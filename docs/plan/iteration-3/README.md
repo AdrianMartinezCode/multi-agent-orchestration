@@ -1,6 +1,6 @@
 # Iteration 3 plan: Claude Code as an agent
 
-Status: planned
+Status: done (2026-12-01). Manual checklist (2–6) run with the real CLI; notes in [E4](E4-wiring.md#as-built).
 
 Scope comes from [architecture.md § Iterations 2 to 5](../../architecture.md#iterations-2-to-5), [§ Agent contract](../../architecture.md#agent-contract), ADR [0004](../../decisions/0004-one-agent-contract.md) and [0008](../../decisions/0008-claude-code-headless.md). Test from the architecture: **Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown.**
 
@@ -24,12 +24,12 @@ A straight line: each epic needs the one before it. E1 and E2 are tested with pl
 
 ## Iteration checklist
 
-1. [ ] `pnpm test` passes: hook-shaped requests to `POST /gate` get allow/deny JSON with the rule; an MCP `send_message` is gated and committed with the turn; a fake `claude` script run by `ClaudeCodeRunner` produces a committed turn, live events, and a resumed session on the second message.
-2. [ ] `agents/coder` (route `claude-code`) and `planner` load; `GET /api/agents` shows `coder` with its route.
-3. [ ] Planner sends a coding task to coder from a human prompt; Claude edits a file in coder's worktree (`data/worktrees/coder`) and sends the result back to planner with `send_message`.
-4. [ ] A Bash command not allowed by coder's frontmatter is blocked; `pnpm cli log` and the page show it as `denied by bash_allowed`, and Claude reports the block.
-5. [ ] A second task in the same thread resumes the same Claude session (Claude remembers the first task).
-6. [ ] Killing `serve` mid-turn and starting it again replays the message; no duplicate messages reach planner.
+1. [x] `pnpm test` passes: hook-shaped requests to `POST /gate` get allow/deny JSON with the rule; an MCP `send_message` is gated and committed with the turn; a fake `claude` script run by `ClaudeCodeRunner` produces a committed turn, live events, and a resumed session on the second message.
+2. [x] `agents/coder` (route `claude-code`) and `planner` load; `GET /api/agents` shows `coder` with its route.
+3. [x] Planner sends a coding task to coder from a human prompt; Claude edits a file in coder's worktree (`data/worktrees/coder`) and sends the result back to planner with `send_message`.
+4. [x] A Bash command not allowed by coder's frontmatter is blocked; `pnpm cli log` and the page show it as `denied by bash_allowed`, and Claude reports the block.
+5. [x] A second task in the same thread resumes the same Claude session (Claude remembers the first task).
+6. [x] Killing `serve` mid-turn and starting it again replays the message; no duplicate messages reach planner.
 
 | Checklist item | Proven by |
 | --- | --- |
@@ -50,6 +50,11 @@ Each needs an ADR in the epic that first implements it.
 7. **agentbus is an HTTP MCP endpoint in the server process**, `POST /mcp` (stateless streamable HTTP, `@modelcontextprotocol/sdk`). It keeps the one-writer rule and starts nothing per turn. Tools this iteration: `send_message` and `remember`, the same two native agents have, both gated. `read_inbox` is left out: each turn already gets its message as the prompt, and nothing else is in the inbox while the turn runs. (ADR in E2.)
 8. **Claude's sends commit with the turn.** A `send_message` from Claude is gated and audited at call time but held in the turn's buffer; when the run ends with a `result`, one transaction enqueues the held messages, saves the turn (final `result` text) and completes the message, as for native turns (ADR 0014). A crash or failed run commits nothing, so a replay cannot duplicate messages. (ADR in E2.)
 9. **Permissions: our gate decides, Claude's settings are the second layer.** Runs use `--permission-mode dontAsk` (and `--permission-prompts none` if E3 shows it is needed) so nothing ever waits for a prompt; `--settings` also lists `permissions.allow` for the tool families the gate governs, so a gate `allow` is not then auto-denied, and a small `permissions.deny` list (`git push`, reading `.env`) stays as the second layer. `--strict-mcp-config` loads only agentbus. (ADR in E3.)
+
+## Follow-up after E4
+
+- **Web opt-in** ([ADR 0030](../../decisions/0030-web-opt-in.md)): frontmatter `web: true` and gate rule `web_allowed/1` allow `WebSearch` and `WebFetch` for that agent; denied otherwise. Added for the `researcher` demo agent, built in the iteration-close PR.
+- Findings from E4 testing, fixed in E4: orphaned `claude` children on Ctrl-C ([ADR 0028](../../decisions/0028-run-starts-server-stops-children.md)), agents added while running, and resumed sessions ignoring a new system prompt ([ADR 0029](../../decisions/0029-resumed-session-prompt-updates.md)).
 
 ## Things to verify in E3
 
