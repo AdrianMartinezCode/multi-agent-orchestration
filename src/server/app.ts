@@ -7,6 +7,7 @@ import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
+import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { gateHook } from "./gate-route.ts";
 import { PAGE_CSP, PAGE_HTML } from "./page.ts";
@@ -131,6 +132,8 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   app.get("/api/events", (c) => liveEvents(c, events));
+
+  approvalRoutes(app, { store, events });
 
   app.post("/gate", (c) => gateHook(c, { store, gate, turns, events }));
 

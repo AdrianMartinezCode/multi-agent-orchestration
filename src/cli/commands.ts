@@ -1,3 +1,4 @@
+import { decideApproval, summarize } from "../approvals.ts";
 import { postFromHuman } from "../post.ts";
 import type { Store } from "../store.ts";
 import { formatLogRow } from "./format.ts";
@@ -32,4 +33,33 @@ export function log(
     const line = formatLogRow(row);
     if (line) ctx.out(line);
   }
+}
+
+/** Lists pending approvals, oldest first (ADR 0037). */
+export function approvals(ctx: CommandContext): void {
+  const pending = ctx.store.approvals.pending();
+  if (pending.length === 0) ctx.out("no pending approvals");
+  for (const a of pending) {
+    ctx.out(
+      `${a.id}  ${a.agent}  ${summarize(a)}  (${a.rule}, thread ${a.thread})`,
+    );
+  }
+}
+
+/** Approves or rejects one request; the agent gets a message in its thread. */
+export function decide(
+  ctx: CommandContext,
+  id: string,
+  approve: boolean,
+  reason?: string,
+): void {
+  const { approval } = decideApproval(
+    { store: ctx.store },
+    id,
+    approve,
+    reason,
+  );
+  ctx.out(
+    `${approve ? "approved" : "rejected"} ${approval.id}: ${approval.agent} ${summarize(approval)}`,
+  );
 }

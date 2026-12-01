@@ -42,6 +42,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       agent: turn.agent,
       gate: deps.gate,
       thread: threadContext(deps.store, turn.message),
+      approvals: deps,
       // The call already happened; write its decision now, like the hook does.
       audit: (entry) => deps.store.audit(entry),
       // Held in the turn until the runner commits it (ADR 0014).
