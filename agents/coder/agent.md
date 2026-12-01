@@ -1,6 +1,7 @@
 ---
 name: Coder
 route: claude-code
+model: sonnet
 workspace: data/sandbox
 can_message: [planner]
 bash: [ls, cat, git status, git diff, node, pnpm test]
