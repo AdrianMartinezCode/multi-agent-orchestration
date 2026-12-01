@@ -34,6 +34,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0028](0028-run-starts-server-stops-children.md) | `run` starts the server on a free port; shutdown stops `claude` children |
 | [0029](0029-resumed-session-prompt-updates.md) | A resumed Claude session gets changed instructions in the message (supersedes part of 0026) |
 | [0030](0030-web-opt-in.md) | `web: true` opts a Claude Code agent into WebSearch and WebFetch |
+| [0031](0031-prolog-engine.md) | One swipl-wasm engine per process; values reach Prolog only as bindings; errors throw and the gate fails closed |
 
 ## Template
 
