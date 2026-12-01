@@ -1,6 +1,6 @@
 # Iteration 7 plan: agent kinds, instances, effort and Claude subagents
 
-Status: planned (2026-12-01).
+Status: built (2026-12-01). Checklist run in [E5](E5-checklist.md#as-built); items 3 (the page) and 5 (the native monitor) wait for the human's browser and OpenRouter quota.
 
 Scope comes from [architecture.md § Iterations 2 to 7](../../architecture.md#iterations-2-to-7) (row 7) and the open questions in [§ Conversations and instances](../../architecture.md#conversations-and-instances), with the vocabulary of [ADR 0040](../../decisions/0040-subconversations-and-agent-kinds.md). Test: **a static monitor woken by a schedule and two researcher instances in different threads run side by side; a Claude subagent's tool calls pass the gate and show on the page.**
 
@@ -36,12 +36,12 @@ E0, E1 and E3 are independent. If the iteration runs long, E3 and E4 (parallel t
 
 ## Iteration checklist
 
-1. [ ] `pnpm check` passes: frontmatter cases for `effort`, `subagents` and `kind`; gate cases for the subagent tool (allowed, denied, asks in a tainted thread); a dispatcher test where two instances run at once and a static agent never does.
-2. [ ] A Claude agent with `effort: low` runs with `--effort low` (visible in its details and in the recorded arguments).
+1. [x] `pnpm check` passes: frontmatter cases for `effort`, `subagents` and `kind`; gate cases for the subagent tool (allowed, denied, asks in a tainted thread); a dispatcher test where two instances run at once and a static agent never does.
+2. [x] A Claude agent with `effort: low` runs with `--effort low` (visible in its details and in the recorded arguments).
 3. [ ] A Claude agent with `subagents: true` uses a subagent: its tool calls go through the gate (a denied Bash inside the subagent shows `denied by bash_allowed`), and the page shows the subagent under the agent with its steps. Without `subagents: true` the subagent tool is denied by `subagent_allowed`.
-4. [ ] Two messages to `researcher` (instantiated) in two threads run at the same time: both cards and the log show overlapping turns; each runs in its own worktree.
+4. [x] Two messages to `researcher` (instantiated) in two threads run at the same time: both cards and the log show overlapping turns; each runs in its own worktree.
 5. [ ] A static `monitor` agent woken every minute by a schedule never runs two turns at once, even when a human message and a schedule message arrive together.
-6. [ ] `run --parallel 1` behaves exactly as before (one turn at a time).
+6. [x] `run --parallel 1` behaves exactly as before (one turn at a time).
 
 | Checklist item | Proven by |
 | --- | --- |

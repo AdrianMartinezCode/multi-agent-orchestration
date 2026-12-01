@@ -58,7 +58,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works ([plan](plan/iteration-4/README.md), done) |
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals; lease renewal deferred | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run ([plan](plan/iteration-5/README.md), done) |
 | 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule; then a conversation view with the thread's subconversation graph, rendered markdown, an agent details view, a database tab, Enter to send ([plan](plan/iteration-6/README.md), done) | Everything the single-file page does works in the React page; the human reviews a thread's subconversation graph and writes into one subconversation |
-| 7 | Agent kinds (static, instantiated), parallel turns, instance routing, `effort:` for Claude agents, Claude subagents gated and shown | A static monitor woken by a schedule and two researcher instances in different threads run side by side; a Claude subagent's tool calls pass the gate and show on the page ([plan](plan/iteration-7/README.md)) |
+| 7 | Agent kinds (static, instantiated), parallel turns, instance routing, `effort:` for Claude agents, Claude subagents gated and shown | A static monitor woken by a schedule and two researcher instances in different threads run side by side; a Claude subagent's tool calls pass the gate and show on the page ([plan](plan/iteration-7/README.md), built) |
 
 ### Deferred
 
@@ -203,7 +203,7 @@ status: queued -> claimed -> done   (or failed after N attempts)
 - Claimed messages are marked `done` only after the turn is saved; unfinished claims return to `queued` on restart.
 - Delivery is at-least-once; the message id makes handling idempotent.
 - **One writer:** only the server process writes the database. Claude Code, the agentbus MCP server and other processes go through the server API.
-- **Leases** are deferred: one process owns the queue and `recover()` re-queues claims on start ([ADR 0036](decisions/0036-lease-renewal-deferred.md)).
+- **Leases** are deferred: one process owns the queue and `recover()` re-queues claims on start ([ADR 0036](decisions/0036-lease-renewal-deferred.md)). Parallel turns in that one process do not change this ([ADR 0050](decisions/0050-parallel-turns.md)).
 - **`Store` interface** for all storage, so Postgres would be a new implementation, not a rewrite.
 - Claude Code session ids are stored; on restart, agents resume with `claude --resume <id>` in the same worktree.
 
@@ -251,18 +251,18 @@ Vocabulary ([ADR 0040](decisions/0040-subconversations-and-agent-kinds.md)):
 - **Subconversation:** the messages in one thread between exactly two agents (not the human), in both directions; it can hold any number of messages from either agent. A thread's subconversations form a directed graph rooted at the human: if A, working on the human's message, asks B, and B asks C, the graph is `human → A → B → C`. An edge points from the agent that opened the subconversation to the one it asked.
 - **Instance:** one running context of an agent. Today a native agent has no lasting instance: each turn rebuilds its context from the store (§ Context). A Claude agent has one session per agent and thread (ADR 0025), resumed on its next message in that thread, all in the agent's one worktree (ADR 0024).
 
-Agent kinds (direction, iteration 7):
+Agent kinds (built in iteration 7, [ADR 0049](decisions/0049-instances-and-agent-kinds.md)):
 
 - **Static:** at most one instance at a time. Meant for long-lived, single-purpose agents, for example one that monitors a service. It is woken by events (schedules, webhooks) like any agent, not run as a process that never ends.
 - **Instantiated:** any number of instances can run at once without affecting each other, for example a researcher.
 
-Open questions, with what the code does today:
+The questions raised before iteration 6, as iteration 7 answered them:
 
-| Question | Today |
+| Question | Answer (iteration 7) |
 | --- | --- |
-| When an agent messages another, which instance picks it up, or does a new one always start? Reusing an ongoing instance may be wanted. | One dispatcher runs one turn at a time across all agents (ADR 0036), so there is one instance per agent. The receiver's context is per thread: a native agent rebuilds it from the thread; a Claude agent resumes its session for that thread, or starts one if the thread is new to it. Nothing picks between instances yet; that choice comes with static and instantiated agents and parallel turns. |
-| How is effort set for a Claude agent, and can it be set per agent? | It is not set: the runner passes no effort, so the CLI default applies. The CLI accepts `--effort <level>`, so an `effort:` frontmatter field passed through by `claudeArgs` would set it per agent. |
-| Can a Claude agent spawn subagents, and can the page show them? | Claude Code can (its subagent tool), but the gate denies it today: the tool is not in `read_only_tool/1` and falls to `default_deny/0`. The stream parser drops subagent messages (those with `parent_tool_use_id`), so the page would not show them. Allowing them needs a gate rule, a check that the `PreToolUse` hook covers the subagent's own tool calls, and the parser keeping subagent events for the page. |
+| When an agent messages another, which instance picks it up, or does a new one always start? Reusing an ongoing instance may be wanted. | An instance is (agent, thread). Messages are addressed to the agent, and the thread picks the instance, so a reply reaches the instance already working in that thread and a new thread starts a new one. A static agent runs one turn at a time; an instantiated one runs one per thread. Up to `--parallel` turns run at once ([ADR 0049](decisions/0049-instances-and-agent-kinds.md), [0050](decisions/0050-parallel-turns.md)). Instantiated Claude agents work in one worktree per thread ([ADR 0051](decisions/0051-worktree-per-instance.md)). Addressing a specific instance from another thread is deferred. |
+| How is effort set for a Claude agent, and can it be set per agent? | `effort:` in `agent.md`, passed as `claude --effort` ([ADR 0047](decisions/0047-claude-effort.md)). Native agents ignore it. |
+| Can a Claude agent spawn subagents, and can the page show them? | Yes, with `subagents: true`. The tool is gated by `subagent_allowed/1`, and the subagent's own tool calls pass the same gate under the agent's turn token. Its steps are stored with the turn, and the page nests them in the details and draws them in the tree ([ADR 0048](decisions/0048-claude-subagents.md)). |
 
 ## Logic programming
 
