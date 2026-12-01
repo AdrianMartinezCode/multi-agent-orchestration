@@ -185,6 +185,23 @@ main {
 .graph .node.error rect {
   stroke: var(--bad);
 }
+.graph .subagent {
+  cursor: pointer;
+}
+.sub-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+.sub-box {
+  fill: var(--bg);
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+.sub-label {
+  font-size: 11px;
+  fill: var(--muted);
+}
 .graph .node[tabindex="0"] {
   cursor: pointer;
 }
@@ -660,4 +677,9 @@ button:disabled {
 .older {
   margin-top: 8px;
   cursor: pointer;
+}
+.subagent-steps {
+  border-left: 2px dashed var(--line);
+  margin: 6px 0 2px;
+  padding-left: 14px;
 }

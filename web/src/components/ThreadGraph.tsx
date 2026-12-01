@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { isOutside, type Pair, samePair } from "../chat.ts";
-import { type Layout, NODE_H, NODE_W } from "../layout.ts";
+import { type Layout, NODE_H, NODE_W, SUB_H } from "../layout.ts";
 import type { ThreadGraph as Graph } from "../wire.ts";
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
   states: Record<string, string>;
   selected: Pair | null;
   onSelect: (pair: Pair) => void;
+  /** Opens an agent's details; a subagent node opens its agent's. */
+  onDetails: (agent: string) => void;
 };
 
 const onEnter = (fn: () => void) => (e: KeyboardEvent) => {
@@ -26,6 +28,7 @@ export function ThreadGraph({
   states,
   selected,
   onSelect,
+  onDetails,
 }: Props) {
   const counts = new Map(graph.subconversations.map((s) => [s.id, s.count]));
   // Clicking a node opens the conversation it was first reached through.
@@ -67,6 +70,36 @@ export function ThreadGraph({
                 {count}
               </text>
             )}
+          </g>
+        );
+      })}
+      {layout.subagents.map((s) => {
+        const open = () => onDetails(s.agent);
+        const calls = `${s.calls} tool call${s.calls === 1 ? "" : "s"}`;
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
+          <g
+            key={`${s.agent}/${s.type}`}
+            className="subagent"
+            role="button"
+            tabIndex={0}
+            aria-label={`${s.agent} used subagent ${s.type} in ${s.turns} turn${s.turns === 1 ? "" : "s"}, ${calls}`}
+            onClick={open}
+            onKeyDown={onEnter(open)}
+          >
+            <path className="sub-line" d={s.path} />
+            <rect
+              className="sub-box"
+              x={s.x}
+              y={s.y}
+              width={NODE_W}
+              height={SUB_H}
+              rx={4}
+            />
+            <text className="sub-label" x={s.x + 8} y={s.y + SUB_H / 2 + 4}>
+              {s.type.length > 14 ? `${s.type.slice(0, 13)}…` : s.type}
+              {s.calls > 0 && ` · ${s.calls}`}
+            </text>
           </g>
         );
       })}

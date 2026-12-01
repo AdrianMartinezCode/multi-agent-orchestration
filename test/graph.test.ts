@@ -197,6 +197,58 @@ describe("thread API", () => {
       "coder~planner",
     ]);
     expect((await get("/api/threads/nope/graph")).status).toBe(404);
+    expect(g?.subagents).toEqual([]);
+  });
+
+  it("lists the subagents the thread's turns used", async () => {
+    const toCoder = store.threadMessages("t1").find((m) => m.to === "coder");
+    const allow = { decision: "allow" as const, rule: "subagent_allowed/1" };
+    store.steps.save(toCoder?.id as string, [
+      { kind: "model_call", round: 1 },
+      {
+        kind: "tool_call",
+        id: "a1",
+        name: "Agent",
+        args: { subagent_type: "Explore" },
+        decision: allow,
+      },
+      { kind: "model_call", round: 1, parent: "a1" },
+      {
+        kind: "tool_call",
+        id: "b1",
+        parent: "a1",
+        name: "Bash",
+        args: { command: "ls" },
+      },
+      {
+        kind: "tool_call",
+        id: "b2",
+        parent: "a1",
+        name: "Grep",
+        args: { pattern: "x" },
+      },
+      {
+        kind: "tool_call",
+        id: "a2",
+        name: "Agent",
+        args: { subagent_type: "Explore" },
+        decision: allow,
+      },
+      {
+        kind: "tool_call",
+        id: "a3",
+        name: "Agent",
+        args: { subagent_type: "Plan" },
+        decision: { decision: "deny", rule: "subagent_allowed/1" },
+      },
+    ]);
+    const g = (await (await get("/api/threads/t1/graph")).json()) as {
+      subagents: unknown[];
+    };
+    // Two Explore subagents in one turn; the denied Plan never ran.
+    expect(g.subagents).toEqual([
+      { agent: "coder", type: "Explore", turns: 1, calls: 2 },
+    ]);
   });
 
   it("returns one conversation's messages, both directions, in order", async () => {

@@ -22,6 +22,7 @@ const graph = (
   edges: edges.map(
     ([from, to]): GraphEdge => ({ from, to, subconversation: `${from}~${to}` }),
   ),
+  subagents: [],
 });
 
 const overlap = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -93,6 +94,34 @@ describe("layoutGraph", () => {
     const back = l.edges.find((e) => e.from === "c" && e.to === "b");
     expect(back?.path).toContain("C");
     noOverlap(l.nodes);
+  });
+
+  it("puts each subagent in the column after its agent, without overlaps", () => {
+    const g = {
+      ...graph(
+        ["human", "planner", "coder"],
+        [
+          ["human", "planner"],
+          ["planner", "coder"],
+        ],
+      ),
+      subagents: [
+        { agent: "planner", type: "Explore", turns: 1, calls: 2 },
+        { agent: "coder", type: "Plan", turns: 2, calls: 0 },
+        { agent: "ghost", type: "Explore", turns: 1, calls: 0 },
+      ],
+    };
+    const l = layoutGraph(g);
+    const at = (id: string) => l.nodes.find((n) => n.id === id);
+    expect(l.subagents.map((s) => s.type)).toEqual(["Explore", "Plan"]);
+    const [explore, plan] = l.subagents;
+    expect(explore?.x).toBe(at("coder")?.x); // planner's next column
+    expect(plan?.x).toBeGreaterThan(at("coder")?.x ?? 0);
+    expect(overlap(explore as never, at("coder") as never)).toBe(false);
+    expect(
+      explore?.path.startsWith(`M${(at("planner")?.x ?? 0) + NODE_W},`),
+    ).toBe(true);
+    expect(l.width).toBeGreaterThanOrEqual((plan?.x ?? 0) + NODE_W);
   });
 
   it("puts outside senders the root cannot reach in column 0", () => {

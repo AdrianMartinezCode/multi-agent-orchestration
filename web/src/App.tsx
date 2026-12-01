@@ -166,6 +166,7 @@ export function App() {
               states={states}
               selected={pair}
               onSelect={setPair}
+              onDetails={setDetails}
               onError={showError}
             />
           </main>

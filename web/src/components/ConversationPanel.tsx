@@ -15,6 +15,7 @@ type Props = {
   states: Record<string, string>;
   selected: Pair | null;
   onSelect: (pair: Pair | null) => void;
+  onDetails: (agent: string) => void;
   onError: (e: unknown) => void;
 };
 
@@ -25,6 +26,7 @@ export function ConversationPanel({
   states,
   selected,
   onSelect,
+  onDetails,
   onError,
 }: Props) {
   const [graph, setGraph] = useState<Graph | null>(null);
@@ -94,6 +96,7 @@ export function ConversationPanel({
           states={states}
           selected={selected}
           onSelect={onSelect}
+          onDetails={onDetails}
         />
       </div>
       {selected === null ? (

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
-import { approvalWhat, clock, toolSubject } from "../rows.ts";
-import type { AgentDetails as Details, TurnStep } from "../wire.ts";
+import { approvalWhat, clock } from "../rows.ts";
+import type { AgentDetails as Details } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
+import { TurnSteps } from "./TurnSteps.tsx";
 
 type Props = {
   id: string;
@@ -13,37 +14,6 @@ type Props = {
 
 const firstLine = (s: string) => s.split("\n", 1)[0] ?? "";
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
-
-function Step({ step }: { step: TurnStep }) {
-  if (step.kind === "model_call") {
-    return (
-      <li className="step model">
-        <div className="head">
-          model reply {step.round}
-          {step.calls?.length ? ` → calls ${step.calls.join(", ")}` : ""}
-        </div>
-        {step.text && (
-          <div className="body">
-            <Markdown text={step.text} />
-          </div>
-        )}
-      </li>
-    );
-  }
-  const d = step.decision;
-  const subject = toolSubject(step.args);
-  return (
-    <li className={`step tool ${d?.decision ?? ""}`}>
-      <div className="head">
-        <b>{step.name}</b>
-        {subject && ` ${subject}`}
-        {d && ` · ${d.decision} by ${shortRule(d.rule)}`}
-      </div>
-      <pre className="args">{JSON.stringify(step.args, null, 2)}</pre>
-      {step.result && <div className="result">{step.result}</div>}
-    </li>
-  );
-}
 
 /** Everything about one agent, from `GET /api/agents/:id` (ADR 0045). */
 export function AgentDetails({ id, version, onClose }: Props) {
@@ -204,12 +174,7 @@ export function AgentDetails({ id, version, onClose }: Props) {
                     {clock(t.at)} · from <b>{t.from}</b> in {t.thread}:{" "}
                     {firstLine(t.trigger)}
                   </summary>
-                  <ol className="steps">
-                    {t.steps.map((s, i) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: steps are stored in order and never change
-                      <Step key={i} step={s} />
-                    ))}
-                  </ol>
+                  <TurnSteps steps={t.steps} />
                   {t.steps.length === 0 && (
                     <p className="hint">
                       No steps stored (turn from before steps were kept).

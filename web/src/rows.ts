@@ -1,6 +1,9 @@
 import type { Row } from "./model.ts";
 import type { Approval } from "./wire.ts";
 
+/** Claude Code's subagent tool (ADR 0048): `Agent`, called `Task` before. */
+const SUBAGENT_TOOLS = ["Agent", "Task"];
+
 /** How one transcript row looks: a CSS class, a head of alternating plain/bold parts, a body. */
 export type RowView = { kind: string; head: string[]; body?: string };
 
@@ -53,6 +56,20 @@ export function rowView(row: Row): RowView | null {
       if (e.action.startsWith("tool:")) {
         const tool = e.action.slice(5);
         const subject = toolSubject(e.args);
+        const type = e.args.subagent_type;
+        if (e.decision === "allow" && SUBAGENT_TOOLS.includes(tool)) {
+          const about = e.args.description;
+          return {
+            kind: "tool",
+            head: [
+              "",
+              e.agent,
+              " used subagent ",
+              typeof type === "string" ? type : "subagent",
+              typeof about === "string" ? `  ${about}` : "",
+            ],
+          };
+        }
         return e.decision === "allow"
           ? {
               kind: "tool",
