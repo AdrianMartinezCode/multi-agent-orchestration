@@ -2,7 +2,7 @@
 
 Status: done (2026-12-01). Manual checklist (2–6) run with the real CLI; notes in [E4](E4-wiring.md#as-built).
 
-Scope comes from [architecture.md § Iterations 2 to 5](../../architecture.md#iterations-2-to-5), [§ Agent contract](../../architecture.md#agent-contract), ADR [0004](../../decisions/0004-one-agent-contract.md) and [0008](../../decisions/0008-claude-code-headless.md). Test from the architecture: **Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown.**
+Scope comes from [architecture.md § Iterations 2 to 6](../../architecture.md#iterations-2-to-6), [§ Agent contract](../../architecture.md#agent-contract), ADR [0004](../../decisions/0004-one-agent-contract.md) and [0008](../../decisions/0008-claude-code-headless.md). Test from the architecture: **Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown.**
 
 The Claude Code CLI details were checked against the current docs (code.claude.com: headless, hooks, cli-reference, settings, sessions, mcp, permission modes) and the local CLI (`claude` 2.1.333) before this plan. What the docs leave open is listed under [Things to verify](#things-to-verify-in-e3) and checked first in E3.
 
