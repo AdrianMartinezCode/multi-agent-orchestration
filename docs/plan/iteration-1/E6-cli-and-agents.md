@@ -1,6 +1,6 @@
 # E6. CLI and sample agents
 
-Status: not started
+Status: built; manual real-model run pending
 Depends on: E5
 Read first: [architecture.md § Iteration 1](../../architecture.md#iteration-1-two-agents-a-durable-queue-a-cli), ADR [0005](../../decisions/0005-local-only.md), [0007](../../decisions/0007-iterative-delivery.md)
 
@@ -34,12 +34,24 @@ A CLI a human uses to drive the system, plus the two sample agents, and a manual
 - [ ] Edit writer's prompt (e.g. "answer in Spanish"), send again, reply changes with no restart (checklist 5).
 - [ ] Remove `writer` from planner's `can_message` → `log` shows `denied by can_message` (checklist 6).
 - [ ] Kill `run` mid-turn (Ctrl-C during model call), run again → `log` shows no lost or duplicated messages (checklist 7).
-- [ ] `test/cli.test.ts`: `send` + `log` against a temp DB (no model).
+- [x] `test/cli.test.ts`: `send` + `log` against a temp DB (no model).
 - [ ] All checklist boxes in `architecture.md` ticked.
 
 ## Open question
 
 What does planner do with its final answer for the human? Options: (a) its final turn text is stored in `turns` and shown by `log`; (b) allow `send_message(to: "human")`. Recommendation: (a) for iteration 1; replies to humans arrive with the UI in iteration 2.
+
+## ADRs to write
+
+- CLI shape, final answers, log format. → [ADR 0015](../../decisions/0015-cli-and-log-format.md)
+
+## As built
+
+- Files: `src/cli.ts` (loads `.env`, calls `main`), `src/cli/main.ts` (`parseArgs`, dispatch, exit codes), `src/cli/commands.ts` (`send`, `run`, `log`), `src/cli/format.ts` (log and turn lines).
+- Open question resolved: (a). Final turn text is stored in `turns` and `log` prints it as `planner = output "..."`.
+- `log` also prints memory notes (`+ memory`) and non-done message states (`[queued]`, `[failed: ...]`).
+- Without `OPENROUTER_API_KEY`, each turn is released with that error and the message ends `failed` after 3 attempts.
+- Manual checklist items 2–7 still need a run with a real model (OpenRouter key in `.env`, or Ollama with `model: local`).
 
 ## Out of scope
 

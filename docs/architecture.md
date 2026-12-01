@@ -39,7 +39,7 @@ test/{loop,gate,store}.test.ts
 
 Checklist:
 
-1. [ ] `pnpm test` passes with `FakeModel`: a message in gives a reply out; a send that `can_message` forbids is denied and logged with its rule; a claimed but never completed message is redelivered after a restart.
+1. [x] `pnpm test` passes with `FakeModel`: a message in gives a reply out; a send that `can_message` forbids is denied and logged with its rule; a claimed but never completed message is redelivered after a restart.
 2. [ ] `cli send planner "..."` prints a message id.
 3. [ ] `run --once` goes planner → writer → planner and stops when no messages are left.
 4. [ ] `log` shows the chain.
