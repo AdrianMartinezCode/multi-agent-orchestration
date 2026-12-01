@@ -60,6 +60,9 @@ export async function gateHook(c: Context, deps: HookDeps) {
     spec,
     workdir: turn.workdir,
   });
+  // The agentbus tool gates and records its own action (send_message, remember);
+  // recording the pass-through as well would show every send twice.
+  if (result.rule === "agentbus_tool/1") return c.json(hookReply(result));
   deps.store.audit({
     agent: spec.id,
     action: `tool:${tool}`,

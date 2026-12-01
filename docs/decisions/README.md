@@ -26,6 +26,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0020](0020-routes-and-dispatcher.md) | `route` picks the runner; a Dispatcher in front of AgentRunners |
 | [0021](0021-gate-hook-turn-tokens.md) | Claude Code reaches the gate through an HTTP PreToolUse hook, with per-turn tokens |
 | [0022](0022-code-tool-rules.md) | Gate rules for Claude Code tools |
+| [0023](0023-agentbus-mcp-endpoint.md) | agentbus is an HTTP MCP endpoint in the server; Claude's sends commit with the turn |
 
 ## Template
 

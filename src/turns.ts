@@ -1,6 +1,7 @@
+import type { Outgoing } from "./act.ts";
 import type { Agent } from "./agent.ts";
 import { newToken, sameToken } from "./token.ts";
-import type { Envelope } from "./types.ts";
+import type { Envelope, ToolCall } from "./types.ts";
 
 /** A Claude Code turn in progress, as `/gate` and `/mcp` see it (ADR 0021). */
 export type OpenTurn = {
@@ -9,6 +10,10 @@ export type OpenTurn = {
   message: Envelope;
   /** The worktree the turn runs in; edits must stay inside it. */
   workdir: string;
+  /** Allowed agentbus sends, held until the runner commits the turn. */
+  outgoing: Outgoing[];
+  /** agentbus calls made this turn, saved with the turn record. */
+  toolCalls: ToolCall[];
 };
 
 /**
@@ -19,8 +24,8 @@ export type OpenTurn = {
 export class TurnRegistry {
   private readonly turns = new Map<string, OpenTurn>();
 
-  open(turn: Omit<OpenTurn, "token">): OpenTurn {
-    const open = { ...turn, token: newToken() };
+  open(turn: Pick<OpenTurn, "agent" | "message" | "workdir">): OpenTurn {
+    const open = { ...turn, token: newToken(), outgoing: [], toolCalls: [] };
     this.turns.set(open.token, open);
     return open;
   }
@@ -34,6 +39,7 @@ export class TurnRegistry {
     return undefined;
   }
 
+  /** Drops the turn and anything it still holds; its token stops working. */
   close(token: string): void {
     this.turns.delete(token);
   }

@@ -1,6 +1,6 @@
 # E2. agentbus MCP endpoint
 
-Status: planned
+Status: done
 Depends on: E1
 Read first: [architecture.md § Agent contract, § Messaging](../../architecture.md#agent-contract), ADR [0003](../../decisions/0003-a2a-messages-mcp-tools.md), [0014](../../decisions/0014-atomic-turn-commit.md); Claude Code docs: [mcp](https://code.claude.com/docs/en/mcp.md) (`--mcp-config`, `"type": "http"`, tool names `mcp__<server>__<tool>`)
 
@@ -22,16 +22,26 @@ A Claude Code agent can message other agents and write memory with the same two 
 
 ## Acceptance
 
-- [ ] An MCP client test (the SDK's client against `app.request`, or raw JSON-RPC) lists the two tools and calls them.
-- [ ] Allowed `send_message` is not in the store until `commit`; after `commit` it is, with the right thread, `from`, `hops + 1`, and a `message_queued` event.
-- [ ] Denied `send_message` returns `denied by can_message`, is audited, and is never enqueued.
-- [ ] Closing a turn without commit enqueues nothing.
-- [ ] Wrong or closed token → 401.
+- [x] An MCP client test (the SDK's client against `app.request`, or raw JSON-RPC) lists the two tools and calls them.
+- [x] Allowed `send_message` is not in the store until `commit`; after `commit` it is, with the right thread, `from`, `hops + 1`, and a `message_queued` event.
+- [x] Denied `send_message` returns `denied by can_message`, is audited, and is never enqueued.
+- [x] Closing a turn without commit enqueues nothing.
+- [x] Wrong or closed token → 401.
 
 ## ADRs to write
 
-- agentbus as an HTTP MCP endpoint in the server process; two tools now, `read_inbox` left out (README decision 7).
-- Claude's sends are buffered and committed with the turn (README decision 8).
+- agentbus as an HTTP MCP endpoint in the server process; two tools now, `read_inbox` left out (README decision 7). → [ADR 0023](../../decisions/0023-agentbus-mcp-endpoint.md)
+- Claude's sends are buffered and committed with the turn (README decision 8). → [ADR 0023](../../decisions/0023-agentbus-mcp-endpoint.md)
+
+## As built
+
+- Files: `src/agentbus/server.ts` (`handleAgentbus`), `src/act.ts` (`runTool`, `Outgoing`, moved from `turn.ts`), `src/commit.ts` (`commitTurn`, moved from `turn.ts`); `OpenTurn` gains `outgoing` and `toolCalls`.
+- `@modelcontextprotocol/sdk` 1.32. Stateless mode is the transport without a `sessionIdGenerator`.
+- There is no `TurnRegistry.commit`: the registry stays a token map, and the runner calls `commitTurn` with the turn's `outgoing` and `toolCalls`, then `close`.
+- `remember` writes immediately with the message-id tag (as native turns do) instead of being buffered.
+- `/gate` does not audit or emit the `agentbus_tool/1` pass-through.
+- A malformed call returns `isError: true`; a denied call is a normal result with the decision text, as for native tools.
+- Tests: `test/agentbus.test.ts` (8), using the SDK's own client over `app.request`. 137 passing.
 
 ## Out of scope
 
