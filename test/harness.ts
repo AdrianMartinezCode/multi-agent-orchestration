@@ -46,6 +46,8 @@ export class Harness {
       events?: EventBus;
       /** Wraps the Prolog gate, e.g. to force a turn decision. */
       gate?: (gate: Gate) => Gate;
+      /** Rules other than rules/ (one folder per test file, see prolog.ts). */
+      rulesDir?: string;
     } = {},
   ) {
     this.writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
@@ -64,7 +66,10 @@ export class Harness {
     );
     const outcomes: TurnOutcome[] = [];
     const store = opts.store ?? this.store;
-    const real = prolog(join(this.root, "agents")).gate;
+    const real = prolog(join(this.root, "agents"), {
+      ...(opts.rulesDir && { rulesDir: opts.rulesDir }),
+      granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
+    }).gate;
     const gate = opts.gate ? opts.gate(real) : real;
     const native = new NativeRunner({
       store,
