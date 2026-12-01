@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ensureWorktree } from "../src/claude/worktree.ts";
+import { ensureWorktree, instanceWorktrees } from "../src/claude/worktree.ts";
 import { gitRepo } from "./git.ts";
 
 let root: string;
@@ -46,6 +46,43 @@ describe("ensureWorktree", () => {
     execFileSync("git", ["worktree", "prune"], { cwd: repo });
     expect(ensureWorktree("coder", repo, join(root, "worktrees"))).toBe(path);
   });
+
+  it("gives each thread of an instance its own worktree and branch, next to the agent's (ADR 0051)", () => {
+    const repo = gitRepo(join(root, "repo"));
+    const dir = join(root, "worktrees");
+    const own = ensureWorktree("res", repo, dir); // agent/res exists first
+    const t1 = ensureWorktree("res", repo, dir, "t1");
+    const t2 = ensureWorktree("res", repo, dir, "t-2b");
+    expect([own, t1, t2]).toEqual([
+      join(dir, "res"),
+      join(dir, "res@t1"),
+      join(dir, "res@t-2b"),
+    ]);
+    const branch = (cwd: string) =>
+      execFileSync("git", ["branch", "--show-current"], {
+        cwd,
+        encoding: "utf8",
+      }).trim();
+    expect([branch(t1), branch(t2)]).toEqual([
+      "agent/res@t1",
+      "agent/res@t-2b",
+    ]);
+    expect(ensureWorktree("res", repo, dir, "t1")).toBe(t1);
+    expect(instanceWorktrees(dir).map((w) => [w.agent, w.thread])).toEqual([
+      ["res", "t-2b"],
+      ["res", "t1"],
+    ]);
+  });
+
+  it.each(["../x", "a/b", "", ".hidden", "x y", "a@b", "t1.lock"])(
+    "refuses the unsafe thread id %j",
+    (thread) => {
+      const repo = gitRepo(join(root, "repo"));
+      expect(() =>
+        ensureWorktree("res", repo, join(root, "worktrees"), thread),
+      ).toThrow(/cannot name a worktree/);
+    },
+  );
 
   it("refuses a workspace that is not a git repository", () => {
     mkdirSync(join(root, "plain"));

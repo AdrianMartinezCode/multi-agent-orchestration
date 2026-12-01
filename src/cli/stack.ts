@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from "node:path";
 import { loadAgents } from "../agent.ts";
+import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
@@ -110,7 +111,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     turns,
     port,
-    worktreesDir: join(root, "data", "worktrees"),
+    worktreesDir: defaultWorktreesDir(agentsDir),
     events,
     ...opts.claude,
   });
