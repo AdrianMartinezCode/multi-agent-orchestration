@@ -29,7 +29,15 @@ Example `log` output:
 10:02:11  planner = output   "Final: Messages wait in line / ..."
 ```
 
-`run` without `--once` keeps polling until Ctrl-C. `pnpm cli serve` runs the same loop plus a local HTTP API on `127.0.0.1:7777`; it prints a URL with a fresh token (the web page arrives later in iteration 2). Options: `--thread <id>` (on `send` and `log`), `--limit <n>` (on `log`), `--db <path>` (default `data/agents.db`), `--agents <dir>` (default `agents/`).
+`run` without `--once` keeps polling until Ctrl-C. Options: `--thread <id>` (on `send` and `log`), `--limit <n>` (on `log`), `--db <path>` (default `data/agents.db`), `--agents <dir>` (default `agents/`).
+
+## Web page
+
+```sh
+pnpm cli serve              # agent loop + page on 127.0.0.1:7777
+```
+
+Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work; the box at the bottom posts as the human. The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`).
 
 ## Agents
 
