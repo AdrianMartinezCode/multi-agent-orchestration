@@ -42,3 +42,25 @@ Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each age
 ## Agents
 
 Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`, and `route` — `provider` by default) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`.
+
+## Claude Code as an agent
+
+`agents/coder` has `route: claude-code`: each message it gets runs one headless `claude -p` in its own git worktree, with every tool call checked by the same gate (`denied by bash_allowed` and so on show in `log` and on the page). It needs:
+
+- Claude Code installed and logged in (`claude` on the PATH). Coder runs on your Claude subscription, not on OpenRouter.
+- A git repo to work in, `data/sandbox` by default (`workspace:` in `agents/coder/agent.md`):
+
+  ```sh
+  git init data/sandbox
+  echo 'console.log("hello")' > data/sandbox/hello.js
+  git -C data/sandbox add . && git -C data/sandbox commit -m initial
+  ```
+
+The runner creates the worktree `data/worktrees/coder` on branch `agent/coder` on first use; review or merge that branch yourself. Frontmatter for Claude agents: `workspace` (required), `bash` (allowed command prefixes; chained or piped commands are denied), `model` (optional, e.g. `sonnet`). Then ask planner for a coding task:
+
+```sh
+pnpm cli serve
+pnpm cli send planner "Fix the bug in hello.js and check it runs"
+```
+
+`run` works too: it starts the same server on a free port so Claude can reach the gate.
