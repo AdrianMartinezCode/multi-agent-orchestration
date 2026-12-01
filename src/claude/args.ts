@@ -62,13 +62,22 @@ export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
       `You work in the git worktree ${workdir}. Edits outside it are denied.`,
       `Bash commands allowed (by prefix): ${bash}. Chained, piped or redirected commands are denied; run them one by one.`,
       "Your messaging tools are mcp__agentbus__send_message and mcp__agentbus__remember.",
+      "A reply to a message you send arrives later, as a new message in another turn; end your turn after sending instead of waiting for it.",
     ].join("\n"),
   ].join("\n\n");
 }
 
-/** The prompt sent on stdin: the incoming message, as native turns render it. */
-export const claudePrompt = (message: Envelope) =>
-  `[from ${message.from}] ${message.body}`;
+/**
+ * The prompt sent on stdin: the incoming message, as native turns render it.
+ * A resumed session keeps the system prompt it started with and ignores a new
+ * `--append-system-prompt` (ADR 0029), so when the prompt has changed since,
+ * the current one goes first in the message.
+ */
+export function claudePrompt(message: Envelope, updated?: string): string {
+  const text = `[from ${message.from}] ${message.body}`;
+  if (updated === undefined) return text;
+  return `[runtime] Your instructions changed since this conversation started. They replace the earlier ones:\n\n${updated}\n\n[runtime] End of instructions.\n\n${text}`;
+}
 
 /**
  * The `claude` command line for one turn (ADR 0026). The prompt goes on stdin
@@ -76,20 +85,19 @@ export const claudePrompt = (message: Envelope) =>
  */
 export function claudeArgs(opts: {
   spec: AgentSpec;
-  workdir: string;
+  /** From `claudeSystemPrompt`; only a new session takes it (ADR 0029). */
+  system: string;
   port: number;
   session: string | null;
 }): string[] {
-  const { spec, workdir, port, session } = opts;
+  const { spec, system, port, session } = opts;
   return [
     "-p",
     "--output-format",
     "stream-json",
     "--verbose",
-    ...(session ? ["--resume", session] : []),
+    ...(session ? ["--resume", session] : ["--append-system-prompt", system]),
     ...(spec.model ? ["--model", spec.model] : []),
-    "--append-system-prompt",
-    claudeSystemPrompt(spec, workdir),
     "--settings",
     JSON.stringify(claudeSettings(port)),
     "--mcp-config",

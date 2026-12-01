@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   agent      TEXT NOT NULL,
   thread     TEXT NOT NULL,
   session_id TEXT NOT NULL,
+  -- sha256 of the system prompt the session started with (ADR 0029).
+  prompt_hash TEXT,
   updated_at TEXT NOT NULL,
   PRIMARY KEY (agent, thread)
 );
@@ -68,6 +70,10 @@ export function openDatabase(path: string): Database.Database {
     );
   }
   db.exec(SCHEMA);
+  if (version === 2) {
+    // v3 (ADR 0029): sessions remember the system prompt they started with.
+    db.exec("ALTER TABLE sessions ADD COLUMN prompt_hash TEXT");
+  }
   db.pragma(`user_version = ${SCHEMA_VERSION}`);
   return db;
 }

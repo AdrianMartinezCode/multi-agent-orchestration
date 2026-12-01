@@ -235,3 +235,26 @@ describe("SqliteStore", () => {
     });
   });
 });
+
+describe("schema upgrade", () => {
+  it("adds prompt_hash to a v2 sessions table and keeps its rows", async () => {
+    const { default: Database } = await import("better-sqlite3");
+    const path = join(dir, "v2.db");
+    const old = new Database(path);
+    old.exec(
+      "CREATE TABLE sessions (agent TEXT NOT NULL, thread TEXT NOT NULL, session_id TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (agent, thread))",
+    );
+    old.exec("INSERT INTO sessions VALUES ('coder', 't1', 's1', 'x')");
+    old.pragma("user_version = 2");
+    old.close();
+
+    const store = new SqliteStore(path);
+    expect(store.getSession("coder", "t1")).toEqual({
+      id: "s1",
+      promptHash: null,
+    });
+    store.saveSession("coder", "t1", { id: "s1", promptHash: "h" });
+    expect(store.getSession("coder", "t1")?.promptHash).toBe("h");
+    store.close();
+  });
+});
