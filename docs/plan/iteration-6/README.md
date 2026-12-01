@@ -1,6 +1,6 @@
 # Iteration 6 plan: the page as a React app
 
-Status: planned. Requirements from the human (2026-12-01); decisions below confirmed by the human the same day.
+Status: built (2026-12-01); the browser click-through (checklist items 2–7) is the human's. Server-side checks and notes are in [E5](E5-db-tab.md#as-built). Requirements and decisions confirmed by the human on 2026-12-01.
 
 Scope comes from [architecture.md § Iterations 2 to 7](../../architecture.md#iterations-2-to-7) and [§ UI](../../architecture.md#ui-iteration-2). Words used below (thread, subconversation, instance) are defined in [architecture.md § Conversations and instances](../../architecture.md#conversations-and-instances) and [ADR 0040](../../decisions/0040-subconversations-and-agent-kinds.md). Test: **everything the single-file page does works in the React page; the human reviews a thread's subconversation graph and writes into one subconversation.**
 
@@ -36,7 +36,7 @@ E2 is server-only and can be built in parallel with E0 and E1.
 
 ## Iteration checklist
 
-1. [ ] `pnpm check` builds the web app and passes, including component tests.
+1. [x] `pnpm check` builds the web app and passes, including component tests.
 2. [ ] With `pnpm cli serve`, the React page shows the agent board, live transcript, post box, "Needs you" panel (approve and reject work) and `reachable/2`, like the old page did.
 3. [ ] A message with markdown (heading, list, code block, link, inline HTML) renders formatted; the inline HTML shows as text, not markup.
 4. [ ] Enter sends; Shift+Enter adds a line; Enter while an input method is composing does not send.

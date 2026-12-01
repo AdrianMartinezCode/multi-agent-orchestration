@@ -16,6 +16,7 @@ import { TurnRegistry } from "../turns.ts";
 import { agentRoutes } from "./agent-route.ts";
 import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
+import { dbRoutes } from "./db-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { liveEvents } from "./sse.ts";
@@ -167,6 +168,7 @@ export function createApp(deps: AppDeps): Hono {
 
   approvalRoutes(app, { store, events });
   threadRoutes(app, { store });
+  dbRoutes(app, { store });
   hookRoutes(app, {
     store,
     agentsDir,

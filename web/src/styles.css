@@ -596,3 +596,68 @@ button:disabled {
   padding-left: 8px;
   margin-top: 6px;
 }
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+.tab {
+  cursor: pointer;
+  padding: 3px 10px;
+}
+.tab.selected {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.database {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  min-height: 0;
+}
+.database .tables {
+  border-right: 1px solid var(--line);
+  padding: 12px;
+  overflow-y: auto;
+}
+.table-box {
+  overflow: auto;
+  padding: 12px 16px;
+}
+.table-box .hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+.table-box table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.table-box th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  text-align: left;
+}
+.table-box th,
+.table-box td {
+  border-bottom: 1px solid var(--line);
+  padding: 3px 8px;
+  vertical-align: top;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+.table-box pre {
+  white-space: pre-wrap;
+  font:
+    11px / 1.4 ui-monospace,
+    monospace;
+  margin: 4px 0;
+}
+.table-box .null {
+  color: var(--muted);
+}
+.older {
+  margin-top: 8px;
+  cursor: pointer;
+}
