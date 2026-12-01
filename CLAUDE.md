@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md). Done: E0 (scaffold and shared types), E1 (store), E2 (agent folder), E3 (gate). Next: E4.
+Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md). Done: E0 (scaffold and shared types), E1 (store), E2 (agent folder), E3 (gate), E4 (model adapter; real-model smoke check pending). Next: store split follow-up, then E5.
 
 ## Stack
 
@@ -33,6 +33,7 @@ Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/p
 - `pnpm format`: apply Biome formatting and safe lint fixes.
 - `pnpm test`: Vitest only.
 - `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`).
+- `pnpm smoke:model [alias]`: one real model call with a tool; needs `.env` (copy `.env.example`) or a running Ollama.
 
 ## Rules
 
