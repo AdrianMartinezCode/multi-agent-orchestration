@@ -119,12 +119,18 @@ describe("api", () => {
     await post({ to: "writer", body: "hi" });
     const agents = await (await get("/api/agents")).json();
     expect(agents).toEqual([
-      { id: "broken", error: expect.stringContaining("model"), queued: 0 },
+      {
+        id: "broken",
+        error: expect.stringContaining("model"),
+        state: "idle",
+        queued: 0,
+      },
       {
         id: "planner",
         name: "Planner",
         model: "default",
         canMessage: ["writer"],
+        state: "idle",
         queued: 0,
       },
       {
@@ -132,6 +138,7 @@ describe("api", () => {
         name: "writer",
         model: "default",
         canMessage: ["planner"],
+        state: "idle",
         queued: 1,
       },
     ]);

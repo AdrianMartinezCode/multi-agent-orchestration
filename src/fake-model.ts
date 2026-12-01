@@ -1,10 +1,10 @@
 import type { ModelAdapter } from "./model.ts";
 import type { TurnEvent, TurnRequest } from "./types.ts";
 
-/** Events for one model call, or a function deciding them from the request. */
+/** Events for one model call, or a (possibly async) function deciding them from the request. */
 export type FakeScript =
   | TurnEvent[][]
-  | ((req: TurnRequest, call: number) => TurnEvent[]);
+  | ((req: TurnRequest, call: number) => TurnEvent[] | Promise<TurnEvent[]>);
 
 /** A scripted model for tests: no network, records every request it gets. */
 export class FakeModel implements ModelAdapter {
@@ -22,7 +22,7 @@ export class FakeModel implements ModelAdapter {
     this.requests.push(structuredClone(req));
     const events =
       typeof this.script === "function"
-        ? this.script(req, call)
+        ? await this.script(req, call)
         : this.script[call];
     if (!events) {
       throw new Error(`FakeModel script has no response for call ${call + 1}`);

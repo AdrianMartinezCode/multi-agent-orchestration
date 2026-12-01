@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
-import type { EventBus } from "../events.ts";
+import { type AgentState, EventBus, stateAfter } from "../events.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Store } from "../store.ts";
 import { localAccess } from "./auth.ts";
+import { liveEvents } from "./sse.ts";
 
 export type AppDeps = {
   store: Store;
@@ -19,6 +20,14 @@ const errorMessage = (e: unknown) =>
 /** The HTTP API. Pure Hono: tests call `app.request()` without opening a port. */
 export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir } = deps;
+  const events = deps.events ?? new EventBus();
+  // The server's view of each agent, kept current from live events.
+  const states = new Map<string, AgentState>();
+  events.subscribe((e) => {
+    const change = stateAfter(e);
+    if (change) states.set(change.agent, change.state);
+  });
+  const stateOf = (id: string) => states.get(id) ?? "idle";
   const app = new Hono();
   app.use("*", localAccess(deps));
 
@@ -32,12 +41,20 @@ export function createApp(deps: AppDeps): Hono {
       loadAgents(agentsDir).map((agent) => {
         try {
           const { id, name, model, canMessage } = agent.load();
-          return { id, name, model, canMessage, queued: queued[id] ?? 0 };
+          return {
+            id,
+            name,
+            model,
+            canMessage,
+            state: stateOf(id),
+            queued: queued[id] ?? 0,
+          };
         } catch (e) {
           // One broken agent.md must not hide the others.
           return {
             id: agent.id,
             error: errorMessage(e),
+            state: stateOf(agent.id),
             queued: queued[agent.id] ?? 0,
           };
         }
@@ -81,6 +98,7 @@ export function createApp(deps: AppDeps): Hono {
     }
     try {
       const msg = postFromHuman(store, agentsDir, { to, body, thread });
+      events.emit({ type: "message_queued", message: msg });
       return c.json({ id: msg.id, thread: msg.thread }, 201);
     } catch (e) {
       return c.json(
@@ -89,6 +107,8 @@ export function createApp(deps: AppDeps): Hono {
       );
     }
   });
+
+  app.get("/api/events", (c) => liveEvents(c, events));
 
   return app;
 }
