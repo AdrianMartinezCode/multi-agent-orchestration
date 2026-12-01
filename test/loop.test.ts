@@ -1,120 +1,27 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Agent } from "../src/agent.ts";
-import { FakeModel, type FakeScript } from "../src/fake-model.ts";
-import { gate } from "../src/gate.ts";
-import { NativeRunner, type TurnOutcome } from "../src/loop.ts";
-import { SqliteStore, type Store } from "../src/store.ts";
 import { MAX_TOOL_ROUNDS } from "../src/turn.ts";
-import type { AgentId, ChatMessage } from "../src/types.ts";
+import {
+  crashOnNextCommit,
+  Harness,
+  lastToolResult,
+  send,
+  text,
+  toolCall,
+} from "./harness.ts";
 
-let root: string;
-let dbPath: string;
-let store: SqliteStore;
-
-const { text, toolCall } = FakeModel;
-const send = (to: string, body: string) =>
-  toolCall("send_message", { to, body });
-
-function writeAgent(
-  id: string,
-  canMessage: string[],
-  prompt = `You are ${id}.`,
-) {
-  const dir = join(root, "agents", id);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(
-    join(dir, "agent.md"),
-    `---\nmodel: ${id}-model\ncan_message: [${canMessage.join(", ")}]\n---\n${prompt}\n`,
-  );
-  return dir;
-}
-
-/** A runner over planner and writer, each with its own scripted FakeModel. */
-function setup(
-  scripts: Record<AgentId, FakeScript>,
-  opts: { plannerCanMessage?: string[]; store?: Store } = {},
-) {
-  writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
-  writeAgent("writer", ["planner"]);
-  const fakes = new Map(
-    Object.entries(scripts).map(([id, s]) => [`${id}-model`, new FakeModel(s)]),
-  );
-  const agents = new Map(
-    ["planner", "writer"].map((id) => [
-      id,
-      new Agent({ dir: join(root, "agents", id) }),
-    ]),
-  );
-  const outcomes: TurnOutcome[] = [];
-  const runner = new NativeRunner({
-    store: opts.store ?? store,
-    gate,
-    agents,
-    models: (alias) => {
-      const fake = fakes.get(alias);
-      if (!fake) throw new Error(`no fake model for ${alias}`);
-      return fake;
-    },
-    onTurn: (o) => outcomes.push(o),
-  });
-  return {
-    runner,
-    outcomes,
-    fake: (id: AgentId) => fakes.get(`${id}-model`) as FakeModel,
-  };
-}
-
-const fromHuman = (to: string, body: string) =>
-  store.enqueue({
-    thread: "t1",
-    from: "human",
-    to,
-    kind: "tell",
-    body,
-    hops: 0,
-  });
-
-const lastToolResult = (messages: ChatMessage[]) => {
-  const last = messages.at(-1);
-  return last?.role === "tool" ? last.content : undefined;
-};
-
-/** Makes the next `saveTurn` throw, simulating a crash before the turn commits. */
-function crashOnNextCommit(s: SqliteStore): Store {
-  let armed = true;
-  return new Proxy(s, {
-    get(target, prop, receiver) {
-      if (prop === "saveTurn" && armed) {
-        return () => {
-          armed = false;
-          throw new Error("crash before commit");
-        };
-      }
-      const value = Reflect.get(target, prop, receiver);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-}
+let h: Harness;
+const setup = (...args: Parameters<Harness["setup"]>) => h.setup(...args);
+const fromHuman = (to: string, body: string) => h.fromHuman(to, body);
+const writeAgent = (...args: Parameters<Harness["writeAgent"]>) =>
+  h.writeAgent(...args);
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "loop-test-"));
-  dbPath = join(root, "agents.db");
-  store = new SqliteStore(dbPath);
+  h = new Harness();
 });
 
-afterEach(() => {
-  store.close();
-  rmSync(root, { recursive: true, force: true });
-});
+afterEach(() => h.cleanup());
 
 describe("NativeRunner", () => {
   it("turns a send_message call into a queued message in the same thread", async () => {
@@ -125,8 +32,8 @@ describe("NativeRunner", () => {
 
     expect(await runner.runOnce()).toBe("worked");
 
-    expect(store.get(trigger.id)?.status).toBe("done");
-    const out = store.claimNext("writer");
+    expect(h.store.get(trigger.id)?.status).toBe("done");
+    const out = h.store.claimNext("writer");
     expect(out).toMatchObject({
       thread: "t1",
       from: "planner",
@@ -150,7 +57,7 @@ describe("NativeRunner", () => {
 
     expect(await runner.runUntilIdle()).toEqual({ turns: 3, stopped: "idle" });
 
-    const rows = store.log();
+    const rows = h.store.log();
     const messages = rows.flatMap((r) =>
       r.type === "message" ? [r.message] : [],
     );
@@ -194,8 +101,8 @@ describe("NativeRunner", () => {
     const trigger = fromHuman("planner", "write a haiku");
     await runner.runUntilIdle();
 
-    expect(store.claimNext("writer")).toBeNull();
-    const audit = store.log().find((r) => r.type === "audit");
+    expect(h.store.claimNext("writer")).toBeNull();
+    const audit = h.store.log().find((r) => r.type === "audit");
     expect(audit).toMatchObject({
       entry: {
         agent: "planner",
@@ -221,7 +128,7 @@ describe("NativeRunner", () => {
           [text("ok")],
         ],
       },
-      { store: crashOnNextCommit(store) },
+      { store: crashOnNextCommit(h.store) },
     );
     const trigger = fromHuman("planner", "go");
 
@@ -230,15 +137,15 @@ describe("NativeRunner", () => {
       status: "released",
       error: "crash before commit",
     });
-    expect(store.get(trigger.id)).toMatchObject({
+    expect(h.store.get(trigger.id)).toMatchObject({
       status: "queued",
       attempts: 1,
     });
-    expect(store.log().some((r) => r.type === "audit")).toBe(false);
+    expect(h.store.log().some((r) => r.type === "audit")).toBe(false);
 
     await runner.runOnce();
-    expect(store.get(trigger.id)?.status).toBe("done");
-    const toWriter = store
+    expect(h.store.get(trigger.id)?.status).toBe("done");
+    const toWriter = h.store
       .log()
       .filter((r) => r.type === "message" && r.message.to === "writer");
     expect(toWriter).toHaveLength(1);
@@ -246,35 +153,33 @@ describe("NativeRunner", () => {
 
   it("redelivers after a process restart and loses nothing", async () => {
     const trigger = fromHuman("planner", "go");
-    expect(store.claimNext()?.id).toBe(trigger.id); // claimed, then the process dies
-    store.close();
-
-    store = new SqliteStore(dbPath);
-    expect(store.recover()).toBe(1);
+    expect(h.store.claimNext()?.id).toBe(trigger.id); // claimed, then the process dies
+    h.reopen();
+    expect(h.store.recover()).toBe(1);
     const { runner } = setup({
       planner: [[send("writer", "draft")], [text("ok")]],
     });
     await runner.runOnce();
 
-    expect(store.get(trigger.id)).toMatchObject({
+    expect(h.store.get(trigger.id)).toMatchObject({
       status: "done",
       attempts: 2,
     });
-    expect(store.claimNext("writer")?.body).toBe("draft");
+    expect(h.store.claimNext("writer")?.body).toBe("draft");
   });
 
   it("writes a remembered note once when the turn is replayed", async () => {
     const note = () => toolCall("remember", { note: "human likes haiku" });
     const { runner } = setup(
       { planner: [[note()], [text("ok")], [note()], [text("ok")]] },
-      { store: crashOnNextCommit(store) },
+      { store: crashOnNextCommit(h.store) },
     );
     const trigger = fromHuman("planner", "remember I like haiku");
     await runner.runOnce();
     await runner.runOnce();
 
     const memory = readFileSync(
-      join(root, "agents", "planner", "memory", "MEMORY.md"),
+      join(h.root, "agents", "planner", "memory", "MEMORY.md"),
       "utf8",
     );
     expect(memory).toBe(`- human likes haiku <!-- msg:${trigger.id} -->\n`);
@@ -301,8 +206,8 @@ describe("NativeRunner", () => {
     await runner.runOnce();
 
     expect(fake("planner").requests).toHaveLength(MAX_TOOL_ROUNDS + 1);
-    expect(store.get(trigger.id)?.status).toBe("done");
-    const turn = store.log().find((r) => r.type === "turn");
+    expect(h.store.get(trigger.id)?.status).toBe("done");
+    const turn = h.store.log().find((r) => r.type === "turn");
     expect(turn).toMatchObject({
       turn: { outputText: expect.stringContaining("stopped") },
     });
@@ -332,7 +237,7 @@ describe("NativeRunner", () => {
     await runner.runOnce();
 
     expect(outcomes[0]?.status).toBe("released");
-    expect(store.get(trigger.id)).toMatchObject({
+    expect(h.store.get(trigger.id)).toMatchObject({
       status: "queued",
       lastError: "429 rate limited",
     });
@@ -342,7 +247,7 @@ describe("NativeRunner", () => {
     const { runner } = setup({});
     const trigger = fromHuman("ghost", "hello?");
     await runner.runOnce();
-    expect(store.get(trigger.id)).toMatchObject({
+    expect(h.store.get(trigger.id)).toMatchObject({
       status: "failed",
       lastError: "unknown agent 'ghost'",
     });

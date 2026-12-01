@@ -1,0 +1,70 @@
+import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
+
+/**
+ * What the loop is doing right now. Not stored: the store keeps the durable record
+ * (messages, audit, turns); these add the in-between steps a live page shows.
+ */
+export type LiveEventBody =
+  /** A message became durable: posted by the human or committed by a turn. */
+  | { type: "message_queued"; message: Envelope }
+  | { type: "turn_started"; agent: AgentId; message: Envelope }
+  | { type: "model_call"; agent: AgentId; round: number }
+  | {
+      type: "tool_result";
+      agent: AgentId;
+      call: ToolCall;
+      result: string;
+      /** Absent for malformed calls, which never reach the gate. */
+      decision?: GateResult;
+    }
+  | {
+      type: "turn_finished";
+      agent: AgentId;
+      messageId: string;
+      status: "done" | "released" | "failed";
+      output?: string;
+      error?: string;
+    };
+
+export type LiveEvent = LiveEventBody & { at: string };
+
+export type AgentState = "idle" | "thinking" | "error";
+
+/** The state an event puts its agent in, or null if it does not change it. */
+export function stateAfter(
+  e: LiveEvent,
+): { agent: AgentId; state: AgentState } | null {
+  if (e.type === "turn_started") return { agent: e.agent, state: "thinking" };
+  if (e.type === "turn_finished") {
+    return { agent: e.agent, state: e.status === "done" ? "idle" : "error" };
+  }
+  return null;
+}
+
+type Listener = (e: LiveEvent) => void;
+
+/** In-process fan-out of live events. A throwing listener never breaks the emitter. */
+export class EventBus {
+  private readonly listeners = new Set<Listener>();
+
+  emit(body: LiveEventBody): void {
+    const event = { ...body, at: new Date().toISOString() } as LiveEvent;
+    for (const listener of this.listeners) {
+      try {
+        listener(event);
+      } catch {
+        // A broken subscriber (e.g. a closed SSE stream) must not fail a turn.
+      }
+    }
+  }
+
+  /** Returns the unsubscribe function. */
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  get size(): number {
+    return this.listeners.size;
+  }
+}
