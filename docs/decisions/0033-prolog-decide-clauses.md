@@ -1,6 +1,6 @@
 # 0033. Prolog gate: ordered decide/4 clauses with cuts, rule names unchanged
 
-- Status: accepted
+- Status: accepted; amended by [0037](0037-approvals-grants.md): the ordered clauses are `decide_rule/4`, wrapped by `decide/4`
 - Date: 2026-12-01
 
 ## Context

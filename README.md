@@ -37,7 +37,7 @@ Example `log` output:
 pnpm cli serve              # agent loop + page on 127.0.0.1:7777
 ```
 
-Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work; the box at the bottom posts as the human. The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`).
+Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work; the box at the bottom posts as the human. The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`).
 
 ## Agents
 
@@ -69,8 +69,20 @@ pnpm cli send planner "Fix the bug in hello.js and check it runs"
 
 The gate's rules are Prolog, in `rules/` (run by SWI-Prolog through swipl-wasm inside the Node process):
 
-- `rules/gate.pl`: `decide(Agent, Action, Decision, Rule)` clauses, tried in order; the first that applies wins and names the rule shown in `log` (`denied by can_message`). `default_deny/0` is last.
+- `rules/gate.pl`: `decide_rule(Agent, Action, Decision, Rule)` clauses, tried in order; the first that applies wins and names the rule shown in `log` (`denied by can_message`). `default_deny/0` is last. A rule may answer `ask` instead of `allow` or `deny` (see Approvals).
 - `rules/reach.pl`: `reachable(From, To)` over `can_message`; `GET /api/agents` and the page show which agents each agent can reach.
 - `rules/limits.pl`: `max_hops` (how far a message chain may go from the human's message) and `max_thread_turns` (turns per thread). A ping-pong between agents stops with `denied by hop_limit` or `denied by turn_limit`.
 
 Edit a file and the next decision uses it, no restart. If the rules do not load (a syntax error, say), every action is denied with `rules_error`, the error prints once in the `serve`/`run` output, and queued messages wait instead of running; fix the file and decisions go back to normal. Agents are not meant to edit `rules/`: native agents have no file tools, and Claude agents' edit tools work only inside their worktree. A `bash:` prefix that runs code (such as `node`) could still write elsewhere, so keep those lists short.
+
+## Approvals
+
+When a rule answers `ask`, the action does not run: the agent is told it needs approval and ends its turn, and the request waits for you.
+
+```sh
+pnpm cli approvals                         # list pending requests with their ids
+pnpm cli approve 1a2b3c4d                  # the agent gets "Approved: ... Retry it now."
+pnpm cli reject 1a2b3c4d --reason "not now"
+```
+
+Approving lets that exact action through once (`allowed by approved` in `log`); the same action later asks again. `log` marks a waiting action with `?`. The API has the same: `GET /api/approvals`, `POST /api/approvals/<id>` with `{ "approve": true }`.
