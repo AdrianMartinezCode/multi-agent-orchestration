@@ -4,6 +4,7 @@ import { type AgentState, EventBus, stateAfter } from "../events.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Store } from "../store.ts";
 import { localAccess } from "./auth.ts";
+import { PAGE_CSP, PAGE_HTML } from "./page.ts";
 import { liveEvents } from "./sse.ts";
 
 export type AppDeps = {
@@ -31,9 +32,12 @@ export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
   app.use("*", localAccess(deps));
 
-  app.get("/", (c) =>
-    c.text("multi-agent-orquestration: the page arrives in iteration 2 E3.\n"),
-  );
+  app.get("/", (c) => {
+    c.header("content-security-policy", PAGE_CSP);
+    c.header("x-content-type-options", "nosniff");
+    c.header("referrer-policy", "no-referrer");
+    return c.html(PAGE_HTML);
+  });
 
   app.get("/api/agents", (c) => {
     const queued = store.queuedCounts();
