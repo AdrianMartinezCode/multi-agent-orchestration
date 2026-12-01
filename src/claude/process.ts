@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
 export type ProcessExit = {
@@ -12,6 +12,15 @@ export type ProcessExit = {
 };
 
 const STDERR_TAIL = 2000;
+
+/** Children still running, so a shutdown can stop them (they ignore our SIGINT). */
+const live = new Set<ChildProcess>();
+
+/** Sends SIGTERM to every child still running. Returns how many there were. */
+export function stopAllProcesses(): number {
+  for (const child of live) child.kill("SIGTERM");
+  return live.size;
+}
 
 /**
  * Runs `bin args` with `input` on stdin, calling `onLine` for each stdout line.
@@ -32,6 +41,7 @@ export function runProcess(opts: {
       env: opts.env,
       stdio: ["pipe", "pipe", "pipe"],
     });
+    live.add(child);
     let stderr = "";
     let stopped: string | undefined;
     let error: string | undefined;
@@ -62,6 +72,7 @@ export function runProcess(opts: {
       error ??= e.message;
     });
     child.on("close", (code) => {
+      live.delete(child);
       clearTimeout(timer);
       done({
         code,
