@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { AgentId, Envelope, MessageStatus } from "../types.ts";
+import { type AgentActivity, agentActivity } from "./agent-details.ts";
 import { type ApprovalStore, SqliteApprovals } from "./approvals.ts";
 import { readLog } from "./log.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
@@ -12,6 +13,7 @@ import {
   type Session,
   saveSession,
 } from "./sessions.ts";
+import { SqliteSteps, type StepStore } from "./steps.ts";
 import {
   listThreads,
   type ThreadSummary,
@@ -33,12 +35,18 @@ export class SqliteStore implements Store {
   private readonly maxAttempts: number;
   readonly approvals: ApprovalStore;
   readonly schedules: ScheduleStore;
+  readonly steps: StepStore;
 
   constructor(path: string, opts: { maxAttempts?: number } = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
     this.db = openDatabase(path);
     this.approvals = new SqliteApprovals(this.db);
     this.schedules = new SqliteSchedules(this.db);
+    this.steps = new SqliteSteps(this.db);
+  }
+
+  activity(agent: AgentId, turnLimit?: number): AgentActivity {
+    return agentActivity(this.db, this.steps, agent, turnLimit);
   }
 
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope {

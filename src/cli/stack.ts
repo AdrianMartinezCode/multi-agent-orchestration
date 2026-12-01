@@ -79,9 +79,10 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     opts.env,
   );
   for (const error of sources.errors) warn(error);
+  const rulesDir = opts.rulesDir ?? join(root, "rules");
   const { gate, reaches } = prologDeps({
     engine: await PrologEngine.start(),
-    rulesDir: opts.rulesDir ?? join(root, "rules"),
+    rulesDir,
     agentsDir,
     granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
   });
@@ -94,6 +95,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     turns,
     gate,
     reaches,
+    rulesDir,
     webhooks: sources.webhooks,
   });
   const server = await listenLocal(app, port);

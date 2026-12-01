@@ -87,6 +87,7 @@ export class ClaudeCodeRunner implements AgentRunner {
             output: result.text,
             toolCalls: turn.toolCalls,
             outgoing: turn.outgoing,
+            steps: turn.steps,
           },
           this.deps.events,
         );
@@ -142,6 +143,12 @@ export class ClaudeCodeRunner implements AgentRunner {
             lastMessageId = event.messageId;
             round++;
             events?.emit({ type: "model_call", agent: agentId, round });
+            turn.steps.push({ kind: "model_call", round });
+          }
+          // Text blocks of one reply may arrive on several lines.
+          const step = turn.steps.findLast((s) => s.kind === "model_call");
+          if (event.text && step?.kind === "model_call") {
+            step.text = step.text ? `${step.text}\n${event.text}` : event.text;
           }
         } else {
           result = event;

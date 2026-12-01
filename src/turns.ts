@@ -1,5 +1,6 @@
 import type { Outgoing } from "./act.ts";
 import type { Agent } from "./agent.ts";
+import type { TurnStep } from "./steps.ts";
 import { newToken, sameToken } from "./token.ts";
 import type { Envelope, ToolCall } from "./types.ts";
 
@@ -14,6 +15,8 @@ export type OpenTurn = {
   outgoing: Outgoing[];
   /** agentbus calls made this turn, saved with the turn record. */
   toolCalls: ToolCall[];
+  /** Model replies and tool calls, stored if the turn commits (ADR 0045). */
+  steps: TurnStep[];
 };
 
 /**
@@ -25,7 +28,13 @@ export class TurnRegistry {
   private readonly turns = new Map<string, OpenTurn>();
 
   open(turn: Pick<OpenTurn, "agent" | "message" | "workdir">): OpenTurn {
-    const open = { ...turn, token: newToken(), outgoing: [], toolCalls: [] };
+    const open = {
+      ...turn,
+      token: newToken(),
+      outgoing: [],
+      toolCalls: [],
+      steps: [],
+    };
     this.turns.set(open.token, open);
     return open;
   }

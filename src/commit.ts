@@ -1,5 +1,6 @@
 import type { Outgoing } from "./act.ts";
 import type { EventBus } from "./events.ts";
+import type { TurnStep } from "./steps.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import type { AgentId, Envelope, ToolCall } from "./types.ts";
 
@@ -11,6 +12,8 @@ export type TurnCommit = {
   outgoing: Outgoing[];
   /** Audit rows still to write; empty when they were written as they happened. */
   audit?: AuditEntry[];
+  /** Model calls and tool calls, stored with the turn (ADR 0045). */
+  steps?: TurnStep[];
 };
 
 /**
@@ -29,6 +32,7 @@ export function commitTurn(
     const sent = turn.outgoing.map((msg) =>
       store.enqueue({ ...msg, cause: turn.trigger.id }),
     );
+    store.steps.save(turn.trigger.id, turn.steps ?? []);
     store.saveTurn({
       messageId: turn.trigger.id,
       agent: turn.agent,

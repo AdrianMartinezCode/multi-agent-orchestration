@@ -5,9 +5,11 @@ import type {
   MessageStatus,
   ToolCall,
 } from "../types.ts";
+import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
+import type { StepStore } from "./steps.ts";
 import type { ThreadSummary } from "./threads.ts";
 
 /** A message as stored, with its delivery state. */
@@ -44,6 +46,10 @@ export interface Store {
   readonly approvals: ApprovalStore;
   /** Last firing per schedule (ADR 0038). */
   readonly schedules: ScheduleStore;
+  /** Steps of committed turns (ADR 0045). */
+  readonly steps: StepStore;
+  /** Sessions, pending messages and recent turns of one agent (ADR 0045). */
+  activity(agent: AgentId, turnLimit?: number): AgentActivity;
   /** Writes a new queued message and returns it with its id. Durable once this returns. */
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope;
   /** Oldest queued message (optionally for one receiver) → claimed, attempts + 1. */

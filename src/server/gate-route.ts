@@ -79,6 +79,13 @@ export async function gateHook(c: Context, deps: HookDeps) {
     rule: result.rule,
     messageId: turn.message.id,
   });
+  turn.steps.push({
+    kind: "tool_call",
+    name: tool,
+    args: input,
+    result: text,
+    decision: result,
+  });
   deps.events.emit({
     type: "tool_result",
     agent: spec.id,

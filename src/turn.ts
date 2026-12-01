@@ -5,6 +5,7 @@ import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate } from "./gate.ts";
 import type { ModelAdapter } from "./model.ts";
+import type { TurnStep } from "./steps.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { TOOL_SPECS } from "./tools.ts";
@@ -27,6 +28,7 @@ type Effects = {
   audit: AuditEntry[];
   texts: string[];
   toolCalls: ToolCall[];
+  steps: TurnStep[];
 };
 
 async function collect(
@@ -58,7 +60,13 @@ export async function runTurn(
   const model = deps.models(alias);
   const history = deps.store.history(spec.id, trigger.thread, HISTORY_LIMIT);
   const messages: ChatMessage[] = buildContext(spec, history, trigger);
-  const fx: Effects = { outgoing: [], audit: [], texts: [], toolCalls: [] };
+  const fx: Effects = {
+    outgoing: [],
+    audit: [],
+    texts: [],
+    toolCalls: [],
+    steps: [],
+  };
   const thread = threadContext(deps.store, trigger);
 
   for (let round = 1; ; round++) {
@@ -67,6 +75,12 @@ export async function runTurn(
       model.complete({ model: alias, messages, tools: TOOL_SPECS }),
     );
     if (text) fx.texts.push(text);
+    fx.steps.push({
+      kind: "model_call",
+      round,
+      ...(text && { text }),
+      ...(calls.length > 0 && { calls: calls.map((c) => c.name) }),
+    });
     if (calls.length === 0) break;
     if (round > MAX_TOOL_ROUNDS) {
       fx.texts.push(`[stopped: more than ${MAX_TOOL_ROUNDS} tool rounds]`);
@@ -89,6 +103,13 @@ export async function runTurn(
         outgoing: fx.outgoing,
       });
       messages.push({ role: "tool", toolCallId: call.id, content });
+      fx.steps.push({
+        kind: "tool_call",
+        name: call.name,
+        args: call.args,
+        result: content,
+        ...(decision && { decision }),
+      });
       deps.events?.emit({
         type: "tool_result",
         agent: spec.id,
@@ -109,6 +130,7 @@ export async function runTurn(
       toolCalls: fx.toolCalls,
       outgoing: fx.outgoing,
       audit: fx.audit,
+      steps: fx.steps,
     },
     deps.events,
   );
