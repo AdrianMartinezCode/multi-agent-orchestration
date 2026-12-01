@@ -1,6 +1,6 @@
 # E3. Single-file page
 
-Status: not started
+Status: built; browser checklist pending
 Depends on: E2
 Read first: [architecture.md § UI](../../architecture.md#ui-iteration-2), README decision 5
 
@@ -27,7 +27,15 @@ The page a human uses instead of the CLI: see agents, post a message, watch the 
 
 ## ADRs to write
 
-- Single-file page with no build step (README decision 5).
+- Single-file page with no build step (README decision 5). → [ADR 0019](../../decisions/0019-single-file-page.md)
+
+## As built
+
+- `src/server/page.html` (the page), `src/server/page.ts` (reads it once, builds the CSP from hashes of its inline blocks). `GET /` serves it with that CSP, `nosniff` and `no-referrer`.
+- Live events become rows of the same shape as `/api/log` rows; failed or released turns show as a red line. "New thread" in the sidebar posts without a thread id; the server picks one and the page selects it.
+- Ctrl+Enter sends.
+- Tests: `test/page.test.ts` (served behind the token, CSP hash matches the script and no `unsafe-inline`, the script parses, no `innerHTML`, no external `src`/`href`).
+- Checked over a socket: `/?token=` → 303 with the cookie → `/` returns the page with the CSP. No headless browser on the build machine, so checklist 3, 4 and 6 need a person with a browser.
 
 ## Out of scope
 
