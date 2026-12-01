@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md). Done: E0 (scaffold and shared types), E1 (store), E2 (agent folder), E3 (gate), E4 (model adapter), E5 (agent loop), E6 (CLI and sample agents). Iteration 1 checklist complete.
+Iteration 1 done ([docs/plan/iteration-1/](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 in progress, epic by epic, following [docs/plan/iteration-2/](docs/plan/iteration-2/README.md). Next: E0.
 
 ## Stack
 

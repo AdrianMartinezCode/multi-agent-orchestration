@@ -1,0 +1,34 @@
+# E3. Single-file page
+
+Status: not started
+Depends on: E2
+Read first: [architecture.md § UI](../../architecture.md#ui-iteration-2), README decision 5
+
+## Goal
+
+The page a human uses instead of the CLI: see agents, post a message, watch the turns.
+
+## Scope
+
+- `src/server/page.html`, served at `GET /` (after the cookie redirect). Inline CSS and plain JS, no build, no external requests.
+- Left: one card per agent (name, model, state, queued count). State updates from events.
+- Right: threads list (newest first) and the selected thread's transcript, same content as `cli log` (messages, denied actions, memory notes, final outputs), plus a "planner is thinking…" line during a turn.
+- Bottom: post box (agent select, text, optional thread: default the selected thread, or a new one).
+- Loads `GET /api/agents` and `GET /api/log`, then follows `GET /api/events`; reloads history after a reconnect.
+- Text is inserted with `textContent`, never `innerHTML` (agent output is untrusted).
+- README quick start gets a "Web page" section.
+
+## Acceptance (manual, real model; record in the PR)
+
+- [ ] Checklist 3: cards for planner and writer with state.
+- [ ] Checklist 4: post from the page → planner → writer → planner appears live; cards go thinking → idle with no reload.
+- [ ] Checklist 6: restart `serve`, open the new URL → transcript reloaded from the store; the old URL's token is rejected.
+- [ ] All iteration 2 checklist boxes ticked in this plan's README and in `architecture.md`.
+
+## ADRs to write
+
+- Single-file page with no build step (README decision 5).
+
+## Out of scope
+
+Styling beyond readable, dark mode, editing agents, approvals, markdown rendering (plain text with line breaks is enough).
