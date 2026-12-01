@@ -1,0 +1,267 @@
+# Architecture
+
+Condensed from the original architecture draft (Nov 30, 2026). Decisions are recorded in [decisions/](decisions/).
+
+## Summary
+
+One local server runs every agent, routes their messages through a durable queue, and asks a small rule base (the gate) what each agent may do. Native agents call models through an OpenAI-compatible client (free OpenRouter models, Ollama as fallback). Heavy coding work goes to Claude Code, run headless on the user's subscription as one more agent. Everything listens on `127.0.0.1` only.
+
+Requirements:
+
+1. **Agents are code plus files.** `new Agent(...)` points at a folder (prompt, memory, rules, knowledge) that can be edited at any time; changes apply on the next turn.
+2. **Agents talk to each other** through a message bus, and receive outside events (email, webhooks, schedules). A human can watch and join any thread.
+3. **Two model routes.** Coding tasks go to the real Claude Code CLI; all other turns go through a model adapter.
+4. **No native app.** A web UI on localhost.
+5. **Logic programming** decides permissions, routing and delegation.
+
+## Iterative plan
+
+Build in small iterations, each working and tested before the next starts.
+
+### Iteration 1: two agents, a durable queue, a CLI
+
+Scope:
+
+- **Agent from a folder.** `agent.md` frontmatter has `name`, `model`, `can_message`; the body is the system prompt. Re-read every turn, so edits apply on the next turn with no file watcher.
+- **One loop.** Claim a message, build context (prompt + `memory/MEMORY.md` + last N messages + trigger), call the model, run its tools, save, mark done.
+- **Two tools.** `send_message(to, body)` and `remember(note)`.
+- **Store.** SQLite `messages` table (`queued`, `claimed`, `done`) behind a `Store` interface: `enqueue`, `claimNext`, `complete`.
+- **Gate.** `gate(action) -> { decision, rule }`, a TypeScript function that checks `can_message`, with the same shape as the future `/gate` and Prolog.
+- **Model.** One OpenAI-compatible client (OpenRouter or Ollama) plus a `FakeModel` for tests.
+- **CLI.** `send`, `run [--once]`, `log`.
+
+```
+src/{agent,loop,store,gate,model,fake-model,cli,types}.ts
+agents/planner/{agent.md, memory/MEMORY.md}
+agents/writer/{agent.md, memory/MEMORY.md}
+test/{loop,gate,store}.test.ts
+```
+
+Checklist:
+
+1. [ ] `pnpm test` passes with `FakeModel`: a message in gives a reply out; a send that `can_message` forbids is denied and logged with its rule; a claimed but never completed message is redelivered after a restart.
+2. [ ] `cli send planner "..."` prints a message id.
+3. [ ] `run --once` goes planner → writer → planner and stops when no messages are left.
+4. [ ] `log` shows the chain.
+5. [ ] Editing writer's `agent.md` changes its next reply with no restart.
+6. [ ] Removing writer from planner's `can_message` makes `log` show "denied by can_message".
+7. [ ] Killing the process mid-run and running again loses no messages.
+
+Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape), MCP and agentbus, the Claude Code runner, multiple providers, topics, ask/reply, tasks, leases, compaction, events, skills, the localhost token.
+
+### Iterations 2 to 5
+
+| # | Adds | Test |
+| --- | --- | --- |
+| 2 | HTTP server; single-file page with Server-Sent Events (agent list, live transcript, box to post as human); localhost startup token | Send from the browser and watch turns stream live |
+| 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `read_inbox`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown |
+| 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works |
+| 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals, lease renewal | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run |
+
+### Deferred
+
+Ideas, not plans, until a real need appears:
+
+- Stacked providers and per-agent provider bounds → one fallback chain in config.
+- Custom models, Hugging Face, ONNX, training export → a separate project.
+- Interactive pty with typed prompts → headless only; attach stays optional.
+- A2A Agent Cards and gateway → the `Envelope` shape is enough.
+- Step-level run resume → replay the whole turn, made idempotent.
+- Embeddings and the seven-layer context budget → last N messages + memory.
+- Per-agent skills, shared overrides, `events.yaml` → add when needed.
+
+## Agent contract
+
+Every agent, native or Claude Code, follows one contract. Only the runner differs.
+
+| Part | Contract | Native agent | Claude Code agent |
+| --- | --- | --- | --- |
+| Folder | `agent.md`, `rules/`, `memory/`, `knowledge/`, `skills/`, `events.yaml` | Read by the context builder | `CLAUDE.md` generated from `agent.md`, `@import`s `memory/MEMORY.md`; skills linked into `.claude/skills/` |
+| Bus tools | One **agentbus** MCP server: `read_inbox`, `send_message`, `ask`, `reply`, `update_task`, `remember`, `search_memory`, `load_skill` | Called by the runtime | Added to its MCP config |
+| Rules | Every action goes through `POST /gate` | Runtime calls the gate before each tool call and send | `PreToolUse` hook calls the gate, blocks on deny |
+| Lifecycle | `turn.started`, `tool.called`, `waiting`, `turn.done` | Emitted by the runtime | Emitted by Claude Code hooks |
+| Runner | `AgentRunner` | `NativeRunner` | `ClaudeCodeRunner` |
+
+```ts
+interface AgentRunner {
+  start(agent: AgentSpec): Promise<void>;
+  deliver(msg: Envelope): Promise<void>; // run one turn for this message
+  stop(): Promise<void>;
+  status(): AgentStatus;                 // idle | working | waiting | error
+}
+```
+
+**The gate** is the only place rules are evaluated:
+
+```
+POST /gate { agent, action, args } -> { decision: allow | deny | ask, rule: "needs_approval/1" }
+```
+
+Actions cover messages, tool calls, Bash commands, file edits and model routes, so Claude Code's shell and edit calls obey the same rules as native tools. `ask` marks the agent "needs you" and waits. Claude Code's own `settings.json` permissions are a second layer under the gate.
+
+Claude Code CLI details (hooks, `--resume`, `stream-json`, `@imports`) must be checked against current docs before implementation.
+
+## Agent definition
+
+An agent is a folder; code only points at it.
+
+```
+agents/reviewer/
+  agent.md        # frontmatter = config, body = system prompt
+  rules/*.pl      # this agent's rules
+  knowledge/*.md  # reference docs
+  memory/*.md     # notes the agent writes itself
+  events.yaml     # outside events it receives
+  tools.ts        # optional custom tools
+  state/          # runtime-managed
+```
+
+```markdown
+---
+id: reviewer
+name: Code reviewer
+route: provider            # provider | claude-code
+model: openrouter/free
+tools: [send_message, read_repo, create_task]
+subscribes: [pr.opened]
+can_message: [planner, dev]
+---
+You review pull requests for correctness and clarity...
+```
+
+```ts
+const reviewer = new Agent({ dir: "agents/reviewer" });
+const dev = new Agent({ dir: "agents/dev", route: "claude-code" }); // overrides frontmatter
+runtime.register(reviewer, dev);
+```
+
+- The folder is the agent and is versioned in git; memory, inbox position and tasks survive restarts.
+- `can_message`, `subscribes` and `route` also become facts for the logic engine.
+- `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
+- Later: `shared/` holds common skills, tools, knowledge, rules and prompts; an agent's own copy overrides a shared one.
+
+## Components (target)
+
+All in one server process at first.
+
+| Component | Role |
+| --- | --- |
+| Web UI | Agent board, live transcripts, approvals; talks to the server on localhost |
+| API gateway | REST + live events; startup token check; `127.0.0.1` only |
+| Event sources | Adapters turning email, webhooks, schedules, files into messages |
+| Agent registry | Loads agent folders, holds `Agent` instances |
+| Agent runtime | Runs one turn: context, model call, tool calls |
+| Message bus | Mailboxes, topics, ask/reply, delivery and retries; persisted |
+| Logic engine | Facts + rules: who may message whom, who takes a task, which route; every decision logged with its rule |
+| Model router | Picks a provider adapter or a Claude Code worker per turn |
+| Claude Code workers | Headless `claude` turns in git worktrees |
+| Store | Messages, runs, tasks, costs, audit log (SQLite) |
+
+## Messaging
+
+Agents never call each other directly. A message goes to the bus, which checks the gate, stores it, and wakes the receiver.
+
+```ts
+type Envelope = {
+  id: string;
+  thread: string;
+  from: AgentId | "human";
+  to: AgentId | `topic:${string}`;
+  kind: "tell" | "ask" | "reply" | "event" | "task";
+  replyTo?: string;
+  body: string;        // markdown
+  attachments?: FileRef[];
+  hops: number;
+  createdAt: string;
+};
+```
+
+- **Direct** (`to: "reviewer"`) and, later, **topics** (`to: "topic:pr.opened"`) fanning out to subscribers.
+- **Ask/reply** parks the sender until the reply or a timeout. **Tasks** create a board row with owner and status.
+- **Human** is a participant who can post anywhere; rules can require approval.
+- **Safety rails:** hop limit, per-thread turn limit, budgets. Blocked messages show the rule that blocked them.
+- **Outside events** arrive as `kind: "event"`, `from: "source:<name>"`, only to subscribed agents, and are treated as untrusted data, never instructions.
+
+### Standards
+
+- **A2A shapes** for messages (role + parts), task states (submitted, working, input-required, completed, failed, canceled) and artifacts. Not A2A over HTTP internally; an A2A gateway is deferred.
+- **MCP** for tools, and as the bridge giving Claude Code `send_message` / `read_inbox`.
+- Neither replaces the durable queue.
+
+## Persistence and recovery
+
+The queue is a SQLite table, not an in-memory bus. Every message is written (WAL, fsync on commit) before the sender gets an ok.
+
+```
+messages(id, thread, from, to, kind, body, status, lease_until, attempts, created_at)
+status: queued -> claimed -> done   (or failed after N attempts)
+```
+
+- Claimed messages are marked `done` only after the turn is saved; unfinished claims return to `queued` on restart.
+- Delivery is at-least-once; the message id makes handling idempotent.
+- **One writer:** only the server process writes the database. Claude Code, the agentbus MCP server and other processes go through the server API.
+- **Leases** are renewed by heartbeat during long turns (iteration 5).
+- **`Store` interface** for all storage, so Postgres would be a new implementation, not a rewrite.
+- Claude Code session ids are stored; on restart, agents resume with `claude --resume <id>` in the same worktree.
+
+## Model routing
+
+| | Provider route | Claude Code route |
+| --- | --- | --- |
+| Used for | Chat, planning, triage, summaries, reviews | Multi-file changes, refactors, features, debugging |
+| Runs as | `ModelAdapter` HTTP call (OpenRouter, Ollama, other OpenAI-compatible) | `claude -p --resume <id> --output-format stream-json` in a worktree |
+| Paid by | Free tiers | User's Claude subscription |
+
+```ts
+interface ModelAdapter {
+  id: string;
+  complete(req: TurnRequest): AsyncIterable<TurnEvent>;
+  cost(usage: Usage): number;
+}
+```
+
+- Model names are aliases mapped in one config file.
+- Free models: OpenRouter free tier (20 req/min; 50/day, or 1,000/day after a one-time 10-credit purchase) with Ollama as the unlimited local fallback. Check limits and privacy settings before use; free models are tested for tool-call reliability before agents rely on them.
+- Claude Code route stays personal, low-volume automation; check Anthropic's terms before running it unattended. It can switch to an API key with no other changes.
+
+## Context
+
+Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. Iteration 1 uses: system prompt + `memory/MEMORY.md` + last N messages + trigger. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; we generate its `CLAUDE.md` and re-inject summary and memory via `SessionStart` / `PreCompact` hooks.
+
+## UI (iteration 2+)
+
+A board with one card per agent: state (idle, thinking, running tool, waiting, needs you, error, paused), route, current activity, inbox count, free requests left. Clicking a card opens a live transcript. For Claude agents the transcript comes from the `stream-json` output; an optional **Attach** opens `claude --resume <id>` in a terminal, and deliveries wait while attached.
+
+## Logic programming
+
+Rules run the control plane, not the agents' thinking. Facts come from agent files and live state:
+
+```prolog
+agent(reviewer). route(reviewer, provider). can_message(reviewer, dev).
+allowed(From, To) :- can_message(From, To), budget_left(From, B), B > 0.
+allowed(human, _).
+needs_approval(Tool) :- tool_effect(Tool, external).
+```
+
+- Explainable: every block or route shows the rule that fired.
+- Editable in `rules/*.pl` without touching TypeScript.
+- Behind one function, so it starts as a TypeScript rule table (iteration 1) and moves to swipl-wasm (iteration 4).
+- **Injection and self-modification guards:** a thread with outside content is tainted, and Claude Code routing, Bash or edits in it require approval; `rules/` is read-only to agents; memory stays writable.
+
+## Access: local only
+
+The server listens on `127.0.0.1`; no login. Localhost is not automatically safe, so from iteration 2:
+
+- A random token is generated at startup, printed, and required on every request and live connection.
+- Requests whose `Host` is not `localhost`/`127.0.0.1` or whose `Origin` is not the UI's own are rejected (DNS rebinding).
+- No permissive CORS.
+
+## Open choices
+
+| Choice | Status |
+| --- | --- |
+| Language | Decided: TypeScript on Node |
+| Server and UI | Open: Hono or Fastify; iteration 2 starts with a single-file page |
+| Logic engine | Decided: swipl-wasm, iteration 4 |
+| Store | Decided: SQLite |
+| Providers | Decided: free tiers (OpenRouter) + Ollama; Claude Code on subscription |
