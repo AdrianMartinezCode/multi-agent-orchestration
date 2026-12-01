@@ -5,6 +5,7 @@ import type {
   MessageStatus,
   ToolCall,
 } from "../types.ts";
+import type { ApprovalStore } from "./approvals.ts";
 import type { Session } from "./sessions.ts";
 
 /** A message as stored, with its delivery state. */
@@ -37,6 +38,8 @@ export type LogRow =
   | { type: "turn"; at: string; turn: TurnRecord };
 
 export interface Store {
+  /** Approval requests and grants (ADR 0037). */
+  readonly approvals: ApprovalStore;
   /** Writes a new queued message and returns it with its id. Durable once this returns. */
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope;
   /** Oldest queued message (optionally for one receiver) → claimed, attempts + 1. */

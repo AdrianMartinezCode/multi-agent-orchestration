@@ -244,6 +244,51 @@ describe("SqliteStore", () => {
   });
 });
 
+describe("approvals", () => {
+  const req = (key = "k1") => ({
+    agent: "coder",
+    thread: "t1",
+    messageId: "m1",
+    action: "tool:Bash",
+    args: { command: "git status" },
+    key,
+    rule: "needs_approval/1",
+  });
+
+  it("reuses a pending request for the same agent and key only", () => {
+    const first = store.approvals.request(req());
+    expect(first.created).toBe(true);
+    expect(first.approval.id).toMatch(/^[0-9a-f]{8}$/);
+    expect(store.approvals.request(req()).created).toBe(false);
+    expect(store.approvals.request(req("k2")).created).toBe(true);
+    store.approvals.decide(first.approval.id, false);
+    expect(store.approvals.request(req()).created).toBe(true);
+  });
+
+  it("a grant is used once and only after approval", () => {
+    const { approval } = store.approvals.request(req());
+    expect(store.approvals.grantFor("coder", "k1")).toBeNull();
+    expect(store.approvals.use(approval.id)).toBe(false);
+    store.approvals.decide(approval.id, true);
+    expect(store.approvals.grantFor("coder", "k1")?.id).toBe(approval.id);
+    expect(store.approvals.grantFor("writer", "k1")).toBeNull();
+    expect(store.approvals.use(approval.id)).toBe(true);
+    expect(store.approvals.use(approval.id)).toBe(false);
+    expect(store.approvals.grantFor("coder", "k1")).toBeNull();
+    expect(() => store.approvals.decide(approval.id, true)).toThrow(
+      /is used, not pending/,
+    );
+    expect(() => store.approvals.decide("nope", true)).toThrow(/no approval/);
+  });
+
+  it("keeps requests across a restart", () => {
+    const { approval } = store.approvals.request(req());
+    store.close();
+    store = new SqliteStore(path);
+    expect(store.approvals.pending()).toEqual([approval]);
+  });
+});
+
 describe("schema upgrade", () => {
   it("adds prompt_hash to a v2 sessions table and keeps its rows", async () => {
     const { default: Database } = await import("better-sqlite3");
