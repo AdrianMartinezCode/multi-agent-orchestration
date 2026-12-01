@@ -34,7 +34,14 @@ Read first: [README checklist](README.md#iteration-checklist), ADR [0018](../../
 - `agents/coder` as planned, plus `model: sonnet`. Planner gained `coder` in `can_message` and a step for coder reports.
 - Page: a `claude-code` badge on the card; `tool:<name>` audit rows and Claude `tool_result` events render as `coder ✓ Edit <path>` / `coder ✗ Bash denied by bash_allowed <command>`.
 - Found in the manual run and fixed: Ctrl-C left the `claude` child running (it ignores the group SIGINT). The CLI entry now stops live children on SIGINT/SIGTERM (`stopAllProcesses()` in `src/claude/process.ts`).
-- Tests: `test/stack.test.ts` (planner on a `FakeModel` → coder through the fake CLI, `/gate` and `/mcp` on a real port → planner; audits, session, `/api/agents` route), `test/process.test.ts`. The runner test now uses `freePort()`. 169 passing.
+- Added after the first manual run, so the iteration can be tested without the OpenRouter planner: `agents/researcher` (`route: claude-code`, read-only Bash, can message coder and planner); coder can reply to it.
+- Found while testing with researcher and fixed:
+  - The dispatcher built its agent list once at start, so an agent folder added while `serve` ran was unknown: the send was gated as allowed, then failed at dispatch. It now looks agents up on every claim.
+  - `claude --resume` keeps the session's first system prompt and ignores a new `--append-system-prompt`, so a resumed coder never saw `researcher` in its `can_message`. Sessions now store a prompt hash, and a changed prompt is sent ahead of the message ([ADR 0029](../../decisions/0029-resumed-session-prompt-updates.md)).
+  - Claude waited for a reply inside its turn ("no response so far"). The workspace section now says replies arrive in a later turn.
+  - `log` lost the space after names longer than the column (`researcher✓`).
+- WebSearch and WebFetch are denied by `default_deny`: the gate has no rule for them yet.
+- Tests: `test/stack.test.ts` (planner on a `FakeModel` → coder through the fake CLI, `/gate` and `/mcp` on a real port → planner; audits, session, `/api/agents` route), `test/process.test.ts`. The runner test now uses `freePort()`. 173 passing.
 
 ### Manual checklist, real CLI (claude 2.1.333, coder on sonnet, planner on the free OpenRouter default)
 

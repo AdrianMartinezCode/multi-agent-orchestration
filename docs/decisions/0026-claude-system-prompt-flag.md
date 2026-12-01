@@ -1,6 +1,6 @@
 # 0026. Claude Code gets the agent's prompt with --append-system-prompt, not a generated CLAUDE.md
 
-- Status: accepted
+- Status: accepted; resume behaviour superseded by [0029](0029-resumed-session-prompt-updates.md)
 - Date: 2026-12-01
 - Supersedes: the "`CLAUDE.md` is generated from `agent.md`" line of [0004](0004-one-agent-contract.md)
 
