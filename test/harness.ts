@@ -5,6 +5,7 @@ import { Agent } from "../src/agent.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
+import type { Gate } from "../src/gate.ts";
 import { NativeRunner } from "../src/loop.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { SqliteStore, type Store } from "../src/store.ts";
@@ -43,6 +44,8 @@ export class Harness {
       plannerCanMessage?: string[];
       store?: Store;
       events?: EventBus;
+      /** Wraps the Prolog gate, e.g. to force a turn decision. */
+      gate?: (gate: Gate) => Gate;
     } = {},
   ) {
     this.writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
@@ -61,9 +64,11 @@ export class Harness {
     );
     const outcomes: TurnOutcome[] = [];
     const store = opts.store ?? this.store;
+    const real = prolog(join(this.root, "agents")).gate;
+    const gate = opts.gate ? opts.gate(real) : real;
     const native = new NativeRunner({
       store,
-      gate: prolog(join(this.root, "agents")).gate,
+      gate,
       models: (alias) => {
         const fake = fakes.get(alias);
         if (!fake) throw new Error(`no fake model for ${alias}`);
@@ -75,6 +80,7 @@ export class Harness {
       store,
       agents: (id) => agents.get(id),
       runners: { provider: native },
+      gate,
       onTurn: (o) => outcomes.push(o),
       ...(opts.events && { events: opts.events }),
     });

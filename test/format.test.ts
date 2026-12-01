@@ -35,3 +35,16 @@ describe("formatLogRow for Claude Code tool calls", () => {
     ).toBe('coder   ✓ Edit     "src/a.ts"');
   });
 });
+
+describe("formatLogRow for limits", () => {
+  it("shows a denied turn with its rule", () => {
+    expect(
+      line({
+        action: "turn",
+        args: {},
+        decision: "deny",
+        rule: "turn_limit/1",
+      }),
+    ).toBe("coder   ✗ turn     denied by turn_limit");
+  });
+});

@@ -265,7 +265,7 @@ function rowView(row) {
         : view("denied", ["", e.agent, " ✗ ", tool, `  ${verb} by ${rule}${subject ? `  ${subject}` : ""}`]);
     }
     if (e.decision !== "allow") {
-      const target = e.action === "send_message" ? e.args.to : "memory";
+      const target = e.action === "send_message" ? e.args.to : e.action === "turn" ? "turn" : "memory";
       return view("denied", ["", e.agent, " ✗ ", String(target), `  ${verb} by ${rule}`]);
     }
     return e.action === "remember" ? view("note", ["", e.agent, " saved to memory"], String(e.args.note)) : null;

@@ -9,6 +9,7 @@ import { runTool } from "../act.ts";
 import type { EventBus } from "../events.ts";
 import type { Gate } from "../gate.ts";
 import type { Store } from "../store.ts";
+import { threadContext } from "../thread-context.ts";
 import { TOOL_SPECS } from "../tools.ts";
 import type { OpenTurn } from "../turns.ts";
 import type { ToolCall } from "../types.ts";
@@ -40,6 +41,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       spec,
       agent: turn.agent,
       gate: deps.gate,
+      thread: threadContext(deps.store, turn.message),
       // The call already happened; write its decision now, like the hook does.
       audit: (entry) => deps.store.audit(entry),
       // Held in the turn until the runner commits it (ADR 0014).

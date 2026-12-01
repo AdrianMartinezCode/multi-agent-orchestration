@@ -6,6 +6,7 @@ import type { EventBus } from "./events.ts";
 import type { Gate } from "./gate.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { AuditEntry, Store } from "./store.ts";
+import { threadContext } from "./thread-context.ts";
 import { TOOL_SPECS } from "./tools.ts";
 import type { ChatMessage, Envelope, ToolCall, TurnEvent } from "./types.ts";
 
@@ -58,6 +59,7 @@ export async function runTurn(
   const history = deps.store.history(spec.id, trigger.thread, HISTORY_LIMIT);
   const messages: ChatMessage[] = buildContext(spec, history, trigger);
   const fx: Effects = { outgoing: [], audit: [], texts: [], toolCalls: [] };
+  const thread = threadContext(deps.store, trigger);
 
   for (let round = 1; ; round++) {
     deps.events?.emit({ type: "model_call", agent: spec.id, round });
@@ -78,6 +80,7 @@ export async function runTurn(
         spec,
         agent,
         gate: deps.gate,
+        thread,
         audit: (entry) => fx.audit.push(entry),
         outgoing: fx.outgoing,
       });

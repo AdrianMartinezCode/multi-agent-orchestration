@@ -157,6 +157,72 @@ const CODE_CASES: GateCase[] = [
   },
 ];
 
+/** Thread limits (ADR 0035); defaults in rules/limits.pl: 10 hops, 30 turns. */
+const thread = (hops: number, turns = 0) => ({ id: "t1", hops, turns });
+const planner = spec("planner", ["writer"]);
+const LIMIT_CASES: GateCase[] = [
+  {
+    name: "a send within the hop limit falls through to can_message",
+    input: {
+      agent: "planner",
+      action: send("writer"),
+      spec: planner,
+      thread: thread(9),
+    },
+    expected: allow("can_message/2"),
+  },
+  {
+    name: "a send past the hop limit is denied",
+    input: {
+      agent: "planner",
+      action: send("writer"),
+      spec: planner,
+      thread: thread(10),
+    },
+    expected: deny("hop_limit/1"),
+  },
+  {
+    name: "the hop limit comes before can_message",
+    input: {
+      agent: "planner",
+      action: send("nobody"),
+      spec: planner,
+      thread: thread(10),
+    },
+    expected: deny("hop_limit/1"),
+  },
+  {
+    name: "the human is never limited",
+    input: { agent: "human", action: send("writer"), thread: thread(50, 50) },
+    expected: allow("human_any/0"),
+  },
+  {
+    name: "a turn under the thread turn limit is allowed",
+    input: {
+      agent: "planner",
+      action: { kind: "turn" },
+      spec: planner,
+      thread: thread(0, 29),
+    },
+    expected: allow("turn_limit/1"),
+  },
+  {
+    name: "a turn at the thread turn limit is denied",
+    input: {
+      agent: "planner",
+      action: { kind: "turn" },
+      spec: planner,
+      thread: thread(0, 30),
+    },
+    expected: deny("turn_limit/1"),
+  },
+  {
+    name: "a turn without a known thread is denied",
+    input: { agent: "planner", action: { kind: "turn" }, spec: planner },
+    expected: deny("turn_limit/1"),
+  },
+];
+
 export type GateCase = { name: string; input: GateInput; expected: GateResult };
 
 export const GATE_CASES: GateCase[] = [
@@ -216,4 +282,5 @@ export const GATE_CASES: GateCase[] = [
     expected: { decision: "deny", rule: "default_deny/0" },
   },
   ...CODE_CASES,
+  ...LIMIT_CASES,
 ];

@@ -7,6 +7,16 @@ export type GateInput = {
   spec?: AgentSpec;
   /** Absolute path of the worktree a Claude Code turn runs in. */
   workdir?: string;
+  /** The thread the action happens in, from the store (ADR 0035). */
+  thread?: ThreadContext;
+};
+
+export type ThreadContext = {
+  id: string;
+  /** Hops of the message being handled; a send from it has `hops + 1`. */
+  hops: number;
+  /** Turns already committed in the thread. */
+  turns: number;
 };
 
 /**

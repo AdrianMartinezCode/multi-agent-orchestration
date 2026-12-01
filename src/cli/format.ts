@@ -43,7 +43,11 @@ export function formatLogRow(row: LogRow): string | null {
       const e = row.entry;
       if (e.action.startsWith("tool:")) return formatToolRow(at, e);
       const target =
-        e.action === "send_message" ? String(e.args.to ?? "?") : "memory";
+        e.action === "send_message"
+          ? String(e.args.to ?? "?")
+          : e.action === "turn"
+            ? "turn"
+            : "memory";
       if (e.decision !== "allow") {
         return `${at}  ${pad(e.agent)}✗ ${pad(target)} ${describeDecision(e)}`;
       }

@@ -22,7 +22,7 @@ function start(ctx: CommandContext, port: number): Promise<Stack> {
 /** Runs turns forever, sleeping while the queue is empty. Ctrl-C stops the process. */
 async function pollForever(dispatcher: Dispatcher): Promise<never> {
   for (;;) {
-    if ((await dispatcher.runOnce()) === "idle") await sleep(POLL_MS);
+    if ((await dispatcher.runOnce()) !== "worked") await sleep(POLL_MS);
   }
 }
 
@@ -41,9 +41,9 @@ export async function run(
     if (opts.once) {
       const { turns, stopped } = await stack.dispatcher.runUntilIdle();
       ctx.out(
-        stopped === "idle"
-          ? `idle after ${turns} turn(s)`
-          : `stopped after ${turns} turns (max turns reached)`,
+        stopped === "paused"
+          ? `paused after ${turns} turn(s): the rules do not load (see the error above)`
+          : `idle after ${turns} turn(s)`,
       );
       return;
     }

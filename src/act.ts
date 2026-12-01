@@ -1,5 +1,5 @@
 import type { Agent } from "./agent.ts";
-import { describeDecision, type Gate } from "./gate.ts";
+import { describeDecision, type Gate, type ThreadContext } from "./gate.ts";
 import type { AuditEntry } from "./store.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
@@ -12,6 +12,8 @@ export type ActContext = {
   spec: AgentSpec;
   agent: Agent;
   gate: Gate;
+  /** The trigger's thread, for the limit rules (ADR 0035). */
+  thread: ThreadContext;
   /** Native turns buffer audit rows for the commit; agentbus writes them at once. */
   audit: (entry: AuditEntry) => void;
   outgoing: Outgoing[];
@@ -31,9 +33,9 @@ export async function runTool(
   const parsed = toAction(call);
   if ("error" in parsed) return { content: `error: ${parsed.error}` };
   const { action } = parsed;
-  const { spec, trigger } = ctx;
+  const { spec, trigger, thread } = ctx;
 
-  const result = await ctx.gate({ agent: spec.id, action, spec });
+  const result = await ctx.gate({ agent: spec.id, action, spec, thread });
   const { kind, ...args } = action;
   ctx.audit({
     agent: spec.id,

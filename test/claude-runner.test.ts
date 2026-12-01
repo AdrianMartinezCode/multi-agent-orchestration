@@ -97,6 +97,7 @@ function setup(script: Script, opts: { timeoutMs?: number } = {}) {
     store,
     agents: (id) => loadAgents(join(root, "agents")).find((a) => a.id === id),
     runners: { "claude-code": runner },
+    gate: prolog(join(root, "agents")).gate,
     events: bus,
     onTurn: (o) => outcomes.push(o),
   });
