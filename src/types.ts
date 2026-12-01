@@ -21,12 +21,21 @@ export type Envelope = {
 
 export type MessageStatus = "queued" | "claimed" | "done" | "failed";
 
+/** Which runner runs an agent's turns (ADR 0020). */
+export type Route = "provider" | "claude-code";
+
 /** An agent folder read from disk, fresh on every turn. */
 export type AgentSpec = {
   id: AgentId; // folder name
   name: string;
-  model: string; // alias from config/models.json
+  route: Route;
+  /** Alias from config/models.json (provider), or a `claude --model` value (claude-code). */
+  model?: string;
+  /** Absolute path of the git repo a claude-code agent works on. */
+  workspace?: string;
   canMessage: AgentId[];
+  /** Bash command prefixes the gate allows (claude-code agents). */
+  bash: string[];
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;

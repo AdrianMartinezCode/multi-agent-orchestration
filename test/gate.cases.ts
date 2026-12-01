@@ -6,8 +6,10 @@ import type { Action, AgentSpec, GateResult } from "../src/types.ts";
 const spec = (id: string, canMessage: string[]): AgentSpec => ({
   id,
   name: id,
+  route: "provider",
   model: "default",
   canMessage,
+  bash: [],
   systemPrompt: "",
   memory: "",
   dir: `agents/${id}`,

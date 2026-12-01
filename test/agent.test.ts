@@ -46,8 +46,10 @@ describe("Agent", () => {
     expect(new Agent({ dir }).load()).toEqual({
       id: "writer",
       name: "Writer",
+      route: "provider",
       model: "default",
       canMessage: ["planner"],
+      bash: [],
       systemPrompt: "You write short texts.",
       memory: "- likes haiku\n",
       dir,
@@ -106,6 +108,24 @@ describe("Agent", () => {
     ["missing model", "---\nname: W\n---\n", "model", /"model" is required/],
     ["model not a string", "---\nmodel: 3\n---\n", "model", /non-empty string/],
     [
+      "unknown route",
+      "---\nmodel: x\nroute: shell\n---\n",
+      "route",
+      /"route" must be one of: provider, claude-code/,
+    ],
+    [
+      "claude-code without workspace",
+      "---\nroute: claude-code\n---\n",
+      "workspace",
+      /"workspace" is required for route claude-code/,
+    ],
+    [
+      "bash not a list of strings",
+      "---\nroute: claude-code\nworkspace: repo\nbash: [ls, 3]\n---\n",
+      "bash",
+      /"bash" must be a list of command prefixes/,
+    ],
+    [
       "can_message not a list",
       "---\nmodel: x\ncan_message: planner\n---\n",
       "can_message",
@@ -124,6 +144,19 @@ describe("Agent", () => {
     expect((error as AgentConfigError).field).toBe(field);
     expect((error as Error).message).toContain(join(dir, "agent.md"));
     expect((error as Error).message).toMatch(message);
+  });
+
+  it("loads a claude-code agent without a model, resolving its workspace from the project root", () => {
+    const dir = writeAgent(
+      "coder",
+      "---\nroute: claude-code\nworkspace: data/sandbox\nbash: [ls, git status]\n---\nCode.",
+    );
+    const spec = new Agent({ dir }).load();
+    expect(spec.route).toBe("claude-code");
+    expect(spec.model).toBeUndefined();
+    expect(spec.bash).toEqual(["ls", "git status"]);
+    // The agent folder is <project>/<agents>/coder, so the project root is two levels up.
+    expect(spec.workspace).toBe(join(root, "..", "data", "sandbox"));
   });
 
   it("rejects a folder without agent.md", () => {

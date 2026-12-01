@@ -103,7 +103,9 @@ export async function runTurn(
   deps: TurnDeps,
 ): Promise<{ output: string }> {
   const spec = agent.load(); // fresh read: edits apply on this turn
-  const model = deps.models(spec.model);
+  if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
+  const alias = spec.model;
+  const model = deps.models(alias);
   const history = deps.store.history(spec.id, trigger.thread, HISTORY_LIMIT);
   const messages: ChatMessage[] = buildContext(spec, history, trigger);
   const fx: Effects = { outgoing: [], audit: [], texts: [], toolCalls: [] };
@@ -111,7 +113,7 @@ export async function runTurn(
   for (let round = 1; ; round++) {
     deps.events?.emit({ type: "model_call", agent: spec.id, round });
     const { text, calls } = await collect(
-      model.complete({ model: spec.model, messages, tools: TOOL_SPECS }),
+      model.complete({ model: alias, messages, tools: TOOL_SPECS }),
     );
     if (text) fx.texts.push(text);
     if (calls.length === 0) break;

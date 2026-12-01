@@ -5,7 +5,7 @@ import {
   readdirSync,
   readFileSync,
 } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import {
   AgentConfigError,
   parseAgentConfig,
@@ -51,14 +51,27 @@ export class Agent {
     const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
     const config = parseAgentConfig(data, file);
     const model = this.modelOverride ?? config.model;
-    if (!model) {
+    if (!model && config.route === "provider") {
       throw new AgentConfigError(file, "model", "is required");
+    }
+    if (!config.workspace && config.route === "claude-code") {
+      throw new AgentConfigError(
+        file,
+        "workspace",
+        "is required for route claude-code",
+      );
     }
     return {
       id: this.id,
       name: config.name ?? this.id,
-      model,
+      route: config.route,
+      ...(model && { model }),
+      ...(config.workspace && {
+        // Relative to the project root: the folder that holds `agents/`.
+        workspace: resolve(dirname(dirname(this.dir)), config.workspace),
+      }),
       canMessage: config.canMessage,
+      bash: config.bash,
       systemPrompt: body,
       memory: existsSync(this.memoryFile)
         ? readFileSync(this.memoryFile, "utf8")

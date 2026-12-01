@@ -41,4 +41,4 @@ Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each age
 
 ## Agents
 
-Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`.
+Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`, and `route` — `provider` by default) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`.
