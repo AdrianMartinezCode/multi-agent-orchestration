@@ -28,6 +28,8 @@ export type AgentCard = {
   canMessage?: string[];
   reaches?: string[];
   state: "idle" | "thinking" | "waiting" | "error";
+  /** Turns of this agent running now (ADR 0050). */
+  running?: number;
   pending: number;
   queued: number;
   /** Set when the agent's `agent.md` does not load. */

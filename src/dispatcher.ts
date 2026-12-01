@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent } from "./agent.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
@@ -10,6 +11,8 @@ export type DispatcherDeps = {
   store: Store;
   /** Looked up on every claim, so an agent folder added while running is found. */
   agents: (id: AgentId) => Agent | undefined;
+  /** Agents with `kind: instantiated`, read on every claim (ADR 0049). Default: none. */
+  instantiated?: () => AgentId[];
   runners: Partial<Record<Route, AgentRunner>>;
   /** Checks each turn before it runs (`turn_limit/1`, ADR 0035). */
   gate: Gate;
@@ -35,7 +38,7 @@ export class Dispatcher {
    * queued; "paused" when the rules do not load, with the message left queued.
    */
   async runOnce(): Promise<"worked" | "idle" | "paused"> {
-    const message = this.deps.store.claimNext();
+    const message = this.claim();
     if (!message) return "idle";
     const outcome = await this.dispatch(message);
     if (outcome === "paused") return "paused";
@@ -44,20 +47,65 @@ export class Dispatcher {
   }
 
   /**
-   * Runs turns until the queue is empty or the rules pause it. The gate's turn
-   * limit ends loops; `maxTurns` is only a guard for tests.
+   * Runs turns until nothing is claimable and none is running, or the rules
+   * pause it. Up to `parallel` turns run at once (ADR 0050), never two of one
+   * instance (the claim skips busy ones, ADR 0049). A freed slot is refilled
+   * at once; while slots are free, the queue is polled every `pollMs` for
+   * messages that arrive during long turns, and `onTick` runs (schedules).
+   * After a pause no new turn starts; running ones finish. With `parallel: 1`
+   * turns run one after another, as before. The gate's turn limit ends loops;
+   * `maxTurns` (turns started) is only a guard for tests.
    */
-  async runUntilIdle(opts: { maxTurns?: number } = {}): Promise<{
-    turns: number;
-    stopped: "idle" | "paused" | "max_turns";
-  }> {
+  async runUntilIdle(
+    opts: {
+      maxTurns?: number;
+      parallel?: number;
+      pollMs?: number;
+      onTick?: () => void;
+    } = {},
+  ): Promise<{ turns: number; stopped: "idle" | "paused" | "max_turns" }> {
+    const parallel = Math.max(1, opts.parallel ?? 1);
+    const pollMs = opts.pollMs ?? 1000;
+    const running = new Set<Promise<void>>();
+    let started = 0;
     let turns = 0;
-    while (opts.maxTurns === undefined || turns < opts.maxTurns) {
-      const ran = await this.runOnce();
-      if (ran !== "worked") return { turns, stopped: ran };
-      turns++;
+    let paused = false;
+    const room = () =>
+      running.size < parallel &&
+      (opts.maxTurns === undefined || started < opts.maxTurns);
+
+    for (;;) {
+      opts.onTick?.();
+      while (!paused && room()) {
+        const message = this.claim();
+        if (!message) break;
+        started++;
+        const run: Promise<void> = this.dispatch(message)
+          .then((outcome) => {
+            if (outcome === "paused") {
+              paused = true;
+              return;
+            }
+            turns++;
+            this.deps.onTurn?.(outcome);
+          })
+          .finally(() => running.delete(run));
+        running.add(run);
+      }
+      if (running.size === 0) {
+        const stopped = paused ? "paused" : room() ? "idle" : "max_turns";
+        return { turns, stopped };
+      }
+      const poll = !paused && room();
+      await Promise.race(poll ? [...running, sleep(pollMs)] : running);
     }
-    return { turns, stopped: "max_turns" };
+  }
+
+  /** The oldest queued message whose instance is free (ADR 0049). */
+  private claim(): Envelope | null {
+    return this.deps.store.claimNext(null, {
+      instantiated: this.deps.instantiated?.() ?? [],
+    });
   }
 
   private async dispatch(message: Envelope): Promise<TurnOutcome | "paused"> {

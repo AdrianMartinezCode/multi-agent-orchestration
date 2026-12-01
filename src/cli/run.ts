@@ -5,6 +5,8 @@ import { type Stack, startStack } from "./stack.ts";
 
 const POLL_MS = 1000;
 export const DEFAULT_PORT = 7777;
+/** Turns running at once (ADR 0050). */
+export const DEFAULT_PARALLEL = 4;
 
 /** Recovers unfinished claims, then starts the server and the dispatcher. */
 function start(ctx: CommandContext, port: number): Promise<Stack> {
@@ -19,13 +21,17 @@ function start(ctx: CommandContext, port: number): Promise<Stack> {
 }
 
 /**
- * Runs turns forever, firing due schedules each tick and sleeping while the
- * queue is empty. Ctrl-C stops the process.
+ * Runs turns forever, up to `parallel` at once, firing due schedules each
+ * tick and sleeping while the queue is empty. Ctrl-C stops the process.
  */
-async function pollForever(stack: Stack): Promise<never> {
+async function pollForever(stack: Stack, parallel: number): Promise<never> {
   for (;;) {
-    stack.fireSchedules();
-    if ((await stack.dispatcher.runOnce()) !== "worked") await sleep(POLL_MS);
+    const { turns } = await stack.dispatcher.runUntilIdle({
+      parallel,
+      pollMs: POLL_MS,
+      onTick: () => stack.fireSchedules(),
+    });
+    if (turns === 0) await sleep(POLL_MS);
   }
 }
 
@@ -37,12 +43,15 @@ async function pollForever(stack: Stack): Promise<never> {
  */
 export async function run(
   ctx: CommandContext,
-  opts: { once?: boolean } = {},
+  opts: { once?: boolean; parallel?: number } = {},
 ): Promise<void> {
+  const parallel = opts.parallel ?? DEFAULT_PARALLEL;
   const stack = await start(ctx, 0);
   try {
     if (opts.once) {
-      const { turns, stopped } = await stack.dispatcher.runUntilIdle();
+      const { turns, stopped } = await stack.dispatcher.runUntilIdle({
+        parallel,
+      });
       ctx.out(
         stopped === "paused"
           ? `paused after ${turns} turn(s): the rules do not load (see the error above)`
@@ -50,8 +59,8 @@ export async function run(
       );
       return;
     }
-    ctx.out("running; Ctrl-C to stop");
-    await pollForever(stack);
+    ctx.out(`running up to ${parallel} turn(s) at once; Ctrl-C to stop`);
+    await pollForever(stack, parallel);
   } finally {
     await stack.close();
   }
@@ -63,10 +72,13 @@ export async function run(
  */
 export async function serve(
   ctx: CommandContext,
-  opts: { port: number },
+  opts: { port: number; parallel?: number },
 ): Promise<void> {
+  const parallel = opts.parallel ?? DEFAULT_PARALLEL;
   const stack = await start(ctx, opts.port);
   ctx.out(`serving on http://127.0.0.1:${stack.port}/?token=${stack.token}`);
-  ctx.out("open that URL in a browser; Ctrl-C to stop");
-  await pollForever(stack);
+  ctx.out(
+    `open that URL in a browser; up to ${parallel} turn(s) at once; Ctrl-C to stop`,
+  );
+  await pollForever(stack, parallel);
 }

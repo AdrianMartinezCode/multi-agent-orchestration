@@ -1,7 +1,8 @@
 import { parse } from "yaml";
-import type { AgentId, Effort, Route } from "./types.ts";
+import type { AgentId, AgentKind, Effort, Route } from "./types.ts";
 
 const ROUTES: readonly Route[] = ["provider", "claude-code"];
+export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
 export const EFFORTS: readonly Effort[] = [
   "low",
   "medium",
@@ -20,6 +21,7 @@ export type AgentConfig = {
   bash: string[];
   web: boolean;
   subagents: boolean;
+  kind: AgentKind;
   effort?: Effort;
 };
 
@@ -93,6 +95,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     bash: [],
     web: false,
     subagents: false,
+    kind: "static",
   };
 
   for (const field of ["name", "model", "workspace"] as const) {
@@ -135,6 +138,18 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       throw new AgentConfigError(file, field, "must be true or false");
     }
     config[field] = value;
+  }
+
+  const kind = raw.kind;
+  if (kind !== undefined && kind !== null) {
+    if (!KINDS.includes(kind as AgentKind)) {
+      throw new AgentConfigError(
+        file,
+        "kind",
+        `must be one of: ${KINDS.join(", ")}`,
+      );
+    }
+    config.kind = kind as AgentKind;
   }
 
   const effort = raw.effort;

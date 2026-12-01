@@ -70,7 +70,12 @@ export async function runTurn(
   const thread = threadContext(deps.store, trigger);
 
   for (let round = 1; ; round++) {
-    deps.events?.emit({ type: "model_call", agent: spec.id, round });
+    deps.events?.emit({
+      type: "model_call",
+      agent: spec.id,
+      messageId: trigger.id,
+      round,
+    });
     const { text, calls } = await collect(
       model.complete({ model: alias, messages, tools: TOOL_SPECS }),
     );
@@ -113,6 +118,7 @@ export async function runTurn(
       deps.events?.emit({
         type: "tool_result",
         agent: spec.id,
+        messageId: trigger.id,
         call,
         result: content,
         ...(decision && { decision }),

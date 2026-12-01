@@ -14,8 +14,8 @@ type Props = {
 export function Transcript({ state, items, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  const thinking = Object.entries(state.thinking).filter(
-    ([, m]) => m.thread === state.selected,
+  const thinking = Object.values(state.thinking).filter(
+    (m) => m.thread === state.selected,
   );
 
   // Keep following new rows only when the reader was already at the bottom.
@@ -71,9 +71,9 @@ export function Transcript({ state, items, onOpen }: Props) {
   return (
     <div className="transcript" ref={box} onScroll={onScroll}>
       {views}
-      {thinking.map(([agent]) => (
-        <div key={`thinking-${agent}`} className="row thinking">
-          <div className="head">{agent} is thinking…</div>
+      {thinking.map((m) => (
+        <div key={`thinking-${m.id}`} className="row thinking">
+          <div className="head">{m.to} is thinking…</div>
         </div>
       ))}
       {views.length === 0 && thinking.length === 0 && (

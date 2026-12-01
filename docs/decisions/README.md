@@ -52,6 +52,8 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0046](0046-database-tab.md) | Database tab: read-only `GET /api/db` and `/api/db/:table` over an allow-list of tables, newest first with a rowid cursor, JSON columns parsed; queries in the store |
 | [0047](0047-claude-effort.md) | `effort:` in `agent.md` (low … max), checked on load, passed as `claude --effort`; Claude agents only |
 | [0048](0048-claude-subagents.md) | Claude subagents: `subagents: true` → `subagent_allowed/1` (asks in tainted threads); the hook covers a subagent's tool calls under the same token; subagent replies and calls are stored as steps with a `parent`; `--forward-subagent-text` |
+| [0049](0049-instances-and-agent-kinds.md) | An instance is (agent, thread); `kind: static \| instantiated`; the claim skips busy instances (static: any claim; instantiated: a claim in the thread) |
+| [0050](0050-parallel-turns.md) | Up to `--parallel` turns at once (default 4) in one process; leases still deferred; events carry `messageId`; cards count running turns |
 
 ## Template
 

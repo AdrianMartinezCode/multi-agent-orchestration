@@ -59,6 +59,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
     deps.events.emit({
       type: "tool_result",
       agent: spec.id,
+      messageId: turn.message.id,
       call,
       result: content,
       ...(decision && { decision }),

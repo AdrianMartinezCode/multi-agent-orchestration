@@ -1,6 +1,9 @@
 {
   "webhooks": {
-    "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" }
+    "ci": {
+      "to": "researcher",
+      "secretEnv": "WEBHOOK_CI_SECRET"
+    }
   },
   "schedules": {
     "standup": {
@@ -8,6 +11,11 @@
       "every": "1d",
       "at": "09:00",
       "body": "Plan today's work."
+    },
+    "heartbeat": {
+      "to": "monitor",
+      "every": "15m",
+      "body": "Scheduled check-in."
     }
   }
 }

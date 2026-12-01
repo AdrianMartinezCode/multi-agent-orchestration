@@ -153,7 +153,13 @@ export class ClaudeCodeRunner implements AgentRunner {
             const round = (rounds.get(key) ?? 0) + 1;
             rounds.set(key, round);
             const tag = parent ? { parent } : {};
-            events?.emit({ type: "model_call", agent: agentId, round, ...tag });
+            events?.emit({
+              type: "model_call",
+              agent: agentId,
+              messageId: message.id,
+              round,
+              ...tag,
+            });
             turn.steps.push({ kind: "model_call", round, ...tag });
           }
           // Text blocks of one reply may arrive on several lines.

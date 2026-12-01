@@ -73,6 +73,7 @@ export class Agent {
       canMessage: config.canMessage,
       bash: config.bash,
       web: config.web,
+      ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),
       ...(config.effort && { effort: config.effort }),
       systemPrompt: body,

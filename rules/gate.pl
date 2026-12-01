@@ -4,7 +4,7 @@
 % turn_limit/1 read rules/limits.pl (ADR 0035). Facts come from
 % src/prolog/facts.ts (ADR 0032).
 
-:- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1, subagents/1.
+:- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember,

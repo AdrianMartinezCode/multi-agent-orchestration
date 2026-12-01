@@ -12,6 +12,8 @@ export type LiveEventBody =
   | {
       type: "model_call";
       agent: AgentId;
+      /** The message the turn is about: one agent may run turns in parallel (ADR 0050). */
+      messageId: string;
       round: number;
       /** Set for a subagent's reply (ADR 0048). */
       parent?: string;
@@ -19,6 +21,8 @@ export type LiveEventBody =
   | {
       type: "tool_result";
       agent: AgentId;
+      /** The message the turn is about (ADR 0050). */
+      messageId: string;
       call: ToolCall;
       result: string;
       /** Absent for malformed calls, which never reach the gate. */
@@ -53,16 +57,36 @@ export function shownState(state: AgentState, pending: number): AgentState {
   return pending > 0 ? "waiting" : state;
 }
 
-/** The state an event puts its agent in, or null if it does not change it. */
+/** One agent's live state: how its last turn ended, and how many run now. */
+export type AgentRun = { last: "idle" | "error"; running: number };
+
+/**
+ * An agent's run state after an event, from the one before (ADR 0050): a
+ * turn start adds one running, a finish removes one and records how it
+ * ended. Null if the event does not concern turns.
+ */
 export function stateAfter(
   e: LiveEvent,
-): { agent: AgentId; state: AgentState } | null {
-  if (e.type === "turn_started") return { agent: e.agent, state: "thinking" };
+  before: AgentRun = { last: "idle", running: 0 },
+): { agent: AgentId; run: AgentRun } | null {
+  if (e.type === "turn_started") {
+    return { agent: e.agent, run: { ...before, running: before.running + 1 } };
+  }
   if (e.type === "turn_finished") {
-    return { agent: e.agent, state: e.status === "done" ? "idle" : "error" };
+    return {
+      agent: e.agent,
+      run: {
+        last: e.status === "done" ? "idle" : "error",
+        running: Math.max(0, before.running - 1),
+      },
+    };
   }
   return null;
 }
+
+/** The state an agent shows from its run: thinking while any turn runs. */
+export const runState = (r: AgentRun | undefined): AgentState =>
+  !r ? "idle" : r.running > 0 ? "thinking" : r.last;
 
 type Listener = (e: LiveEvent) => void;
 

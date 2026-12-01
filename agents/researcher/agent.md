@@ -6,6 +6,7 @@ workspace: data/sandbox
 can_message: [coder, planner]
 bash: [ls, cat, grep, git log, git status, git diff]
 web: true
+kind: instantiated
 ---
 You are the researcher. A human or another agent asks you a question about the code in the current directory, which is your own git worktree.
 
