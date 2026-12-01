@@ -48,6 +48,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0042](0042-markdown-rendering.md) | Markdown rendered as React elements (react-markdown, GFM, rehype-sanitize); raw HTML shown as text; unsafe links as text; images not loaded; Enter sends, Shift+Enter adds a line |
 | [0043](0043-message-cause-thread-graph.md) | `messages.cause` (schema v6) set by `commitTurn` and approval wake-ups; the thread graph (nodes, subconversations with opener and parent, edges) derived on read; `GET /api/threads`, `/graph`, `/messages` |
 | [0044](0044-conversation-view.md) | Conversation view: main chat for the human's conversation; a hand-drawn SVG tree of subconversations (column = depth, row = first appearance); selecting one shows it and the human picks the recipient to write into it |
+| [0045](0045-turn-steps-agent-details.md) | Turn steps (model replies, tool calls with decisions) stored with each committed turn (schema v7); `GET /api/agents/:id` and a details panel show definition, rules, sessions, pending work and recent turns |
 
 ## Template
 
