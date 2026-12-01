@@ -22,3 +22,36 @@ export function threadTurns(db: Database.Database, thread: string): number {
     .get(thread) as { n: number };
   return row.n;
 }
+
+/** One thread in `GET /api/threads`. */
+export type ThreadSummary = {
+  id: string;
+  /** Sender of the first message: `human` or `source:<name>`. */
+  root: string;
+  /** First line of the first message. */
+  title: string;
+  messages: number;
+  lastAt: string;
+};
+
+/** Threads, most recently active first. */
+export function listThreads(
+  db: Database.Database,
+  limit = 100,
+): ThreadSummary[] {
+  const rows = db
+    .prepare(
+      `SELECT m.thread AS id, f.from_agent AS root, f.body AS body,
+              count(*) AS messages, max(m.created_at) AS lastAt
+       FROM messages m
+       JOIN messages f ON f.seq = (SELECT min(seq) FROM messages WHERE thread = m.thread)
+       GROUP BY m.thread
+       ORDER BY max(m.seq) DESC
+       LIMIT ?`,
+    )
+    .all(limit) as (Omit<ThreadSummary, "title"> & { body: string })[];
+  return rows.map(({ body, ...t }) => ({
+    ...t,
+    title: body.split("\n", 1)[0] ?? "",
+  }));
+}

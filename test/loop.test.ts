@@ -41,6 +41,7 @@ describe("NativeRunner", () => {
       body: "draft a haiku",
       hops: 1,
       replyTo: trigger.id,
+      cause: trigger.id,
     });
   });
 

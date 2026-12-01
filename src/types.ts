@@ -14,6 +14,8 @@ export type Envelope = {
   to: AgentId; // topics (`topic:${string}`) are deferred
   kind: "tell" | "ask" | "reply" | "event" | "task";
   replyTo?: string;
+  /** The message whose turn sent this one; absent for the human and outside events (ADR 0043). */
+  cause?: string;
   body: string; // markdown
   hops: number;
   createdAt: string; // ISO 8601

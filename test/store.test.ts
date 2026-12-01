@@ -304,6 +304,35 @@ describe("approvals", () => {
 });
 
 describe("schema upgrade", () => {
+  it("adds cause to a v5 messages table and keeps its rows", async () => {
+    const { default: Database } = await import("better-sqlite3");
+    const path = join(dir, "v5.db");
+    const old = new Database(path);
+    old.exec(
+      `CREATE TABLE messages (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+        thread TEXT NOT NULL, from_agent TEXT NOT NULL, to_agent TEXT NOT NULL, kind TEXT NOT NULL,
+        reply_to TEXT, body TEXT NOT NULL, hops INTEGER NOT NULL, status TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT, lease_until TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    );
+    old.exec(
+      "INSERT INTO messages (id, thread, from_agent, to_agent, kind, body, hops, status, created_at, updated_at) VALUES ('m0', 't1', 'human', 'planner', 'tell', 'old', 0, 'done', 'x', 'x')",
+    );
+    old.pragma("user_version = 5");
+    old.close();
+
+    const store = new SqliteStore(path);
+    expect(store.get("m0")).toMatchObject({ body: "old" });
+    expect(store.get("m0")).not.toHaveProperty("cause");
+    const sent = store.enqueue({
+      ...tell("writer", "new"),
+      from: "planner",
+      cause: "m0",
+    });
+    expect(store.get(sent.id)?.cause).toBe("m0");
+    store.close();
+  });
+
   it("adds prompt_hash to a v2 sessions table and keeps its rows", async () => {
     const { default: Database } = await import("better-sqlite3");
     const path = join(dir, "v2.db");

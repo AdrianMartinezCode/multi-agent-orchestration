@@ -99,6 +99,7 @@ export function decideApproval(
       to: approval.agent,
       kind: "reply",
       replyTo: approval.messageId,
+      cause: approval.messageId,
       body,
       hops: trigger?.hops ?? 0,
     });

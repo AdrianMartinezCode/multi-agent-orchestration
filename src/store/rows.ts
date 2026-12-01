@@ -15,6 +15,7 @@ export type MessageRow = {
   to_agent: string;
   kind: Envelope["kind"];
   reply_to: string | null;
+  cause: string | null;
   body: string;
   hops: number;
   status: MessageStatus;
@@ -51,6 +52,7 @@ export function toEnvelope(row: MessageRow): Envelope {
     createdAt: row.created_at,
   };
   if (row.reply_to !== null) env.replyTo = row.reply_to;
+  if (row.cause !== null) env.cause = row.cause;
   return env;
 }
 
