@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -71,6 +71,12 @@ CREATE TABLE IF NOT EXISTS approvals (
   decided_at TEXT
 );
 CREATE INDEX IF NOT EXISTS approvals_key ON approvals (agent, key, status);
+
+-- When each schedule last fired (version 5, ADR 0038).
+CREATE TABLE IF NOT EXISTS schedules (
+  name          TEXT PRIMARY KEY,
+  last_fired_at TEXT NOT NULL
+);
 `;
 
 /** Opens (or creates) the database with durable settings and the current schema. */
