@@ -19,13 +19,19 @@ export type SubagentUse = {
 /** An allowed subagent tool call in `steps`: a subagent that ran. */
 export function subagentStarts(
   steps: TurnStep[],
-): { id: string; type: string }[] {
+): { id: string; type: string; args: Record<string, unknown> }[] {
   return steps.flatMap((s) =>
     s.kind === "tool_call" &&
     SUBAGENT_TOOLS.includes(s.name) &&
     s.decision?.decision === "allow" &&
     s.id
-      ? [{ id: s.id, type: String(s.args.subagent_type ?? "subagent") }]
+      ? [
+          {
+            id: s.id,
+            type: String(s.args.subagent_type ?? "subagent"),
+            args: s.args,
+          },
+        ]
       : [],
   );
 }
@@ -54,4 +60,46 @@ export function threadSubagents(
     }
   }
   return [...uses.values()];
+}
+
+/** One subagent that ran: what it was asked and what it did. */
+export type SubagentRun = {
+  /** The id of the tool call that started it. */
+  id: string;
+  /** The message whose turn started it. */
+  messageId: string;
+  type: string;
+  description: string;
+  prompt: string;
+  /** Its replies and tool calls, in order. */
+  steps: TurnStep[];
+  /** Its last reply's text: what it reported back, as far as the stream shows. */
+  report: string;
+};
+
+/** The runs of one (agent, subagent type) in a thread's turns, oldest first. */
+export function subagentRuns(
+  turns: { messageId: string; agent: string; steps: TurnStep[] }[],
+  agent: string,
+  type: string,
+): SubagentRun[] {
+  return turns
+    .filter((t) => t.agent === agent)
+    .flatMap(({ messageId, steps }) =>
+      subagentStarts(steps)
+        .filter((s) => s.type === type)
+        .map((start) => {
+          const mine = steps.filter((s) => s.parent === start.id);
+          const last = mine.findLast((s) => s.kind === "model_call" && s.text);
+          return {
+            id: start.id,
+            messageId,
+            type,
+            description: String(start.args.description ?? ""),
+            prompt: String(start.args.prompt ?? ""),
+            steps: mine,
+            report: last?.kind === "model_call" ? (last.text ?? "") : "",
+          };
+        }),
+    );
 }

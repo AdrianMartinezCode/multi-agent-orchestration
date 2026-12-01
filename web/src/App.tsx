@@ -72,7 +72,10 @@ export function App() {
     (event: LiveEvent) => {
       dispatch({ type: "event", event });
       if (refreshesAgents(event)) refreshAgentsSoon();
-      if (event.type === "message_queued") refreshThreadsSoon();
+      // A turn's subagents and steps are stored when it finishes, often with no message sent.
+      if (event.type === "message_queued" || event.type === "turn_finished") {
+        refreshThreadsSoon();
+      }
     },
     [refreshAgentsSoon, refreshThreadsSoon],
   );
