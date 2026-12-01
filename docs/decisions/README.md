@@ -15,6 +15,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0009](0009-tooling-biome-tsx.md) | Tooling: Biome for lint and format, tsx to run TypeScript |
 | [0010](0010-store-audit-turns-ids.md) | Store: `audit` and `turns` tables, UUID ids with a sequence for order |
 | [0011](0011-agent-frontmatter-parsing.md) | Agent frontmatter: `yaml` package, hand-written split and validation |
+| [0012](0012-gate-async-rule-table.md) | Gate: async signature, ordered rule table named like Prolog predicates |
 
 ## Template
 
