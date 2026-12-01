@@ -48,7 +48,9 @@ export type Action =
   | { kind: "send_message"; to: AgentId; body: string }
   | { kind: "remember"; note: string }
   /** A Claude Code tool call, as its PreToolUse hook reports it (ADR 0021). */
-  | { kind: "tool"; tool: string; input: Record<string, unknown> };
+  | { kind: "tool"; tool: string; input: Record<string, unknown> }
+  /** Running a claimed message's turn; checked by the dispatcher (ADR 0035). */
+  | { kind: "turn" };
 
 export type GateDecision = "allow" | "deny" | "ask";
 

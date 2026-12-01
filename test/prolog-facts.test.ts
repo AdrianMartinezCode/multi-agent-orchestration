@@ -97,6 +97,18 @@ describe("decisionFacts", () => {
     expect(facts.some((f) => f.includes("(planner"))).toBe(false);
     expect(facts).toContain("agent(writer)");
   });
+
+  it("adds thread_hops/1 and thread_turns/1 when the thread is known", () => {
+    const input: GateInput = {
+      agent: "planner",
+      action: { kind: "turn" },
+      thread: { id: "t1", hops: 3, turns: 7 },
+    };
+    const facts = fmt(decisionFacts(input, disk));
+    expect(facts).toContain("thread_hops(3)");
+    expect(facts).toContain("thread_turns(7)");
+    expect(actionTerm(input)).toEqual(["turn"]);
+  });
 });
 
 describe("actionTerm", () => {

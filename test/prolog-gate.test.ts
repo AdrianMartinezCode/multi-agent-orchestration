@@ -181,6 +181,44 @@ describe("createPrologGate", () => {
 });
 
 describe("reload", () => {
+  it("applies a changed limit in rules/limits.pl on the next turn", async () => {
+    const dir = rulesFolder();
+    const turn = (turns: number): GateInput => ({
+      agent: "planner",
+      action: { kind: "turn" },
+      spec: spec("planner", []),
+      thread: { id: "t1", hops: 0, turns },
+    });
+    const gate = await gateOn(dir);
+    await expect(gate(turn(5))).resolves.toEqual({
+      decision: "allow",
+      rule: "turn_limit/1",
+    });
+    writeFileSync(
+      join(dir, "limits.pl"),
+      "max_hops(10).\nmax_thread_turns(5).\n",
+    );
+    await expect(gate(turn(5))).resolves.toEqual({
+      decision: "deny",
+      rule: "turn_limit/1",
+    });
+  });
+
+  it("a missing limit fails closed", async () => {
+    const dir = rulesFolder();
+    rmSync(join(dir, "limits.pl"));
+    stderr();
+    const gate = await gateOn(dir);
+    await expect(
+      gate({
+        agent: "planner",
+        action: { kind: "turn" },
+        spec: spec("planner", []),
+        thread: { id: "t1", hops: 0, turns: 0 },
+      }),
+    ).resolves.toEqual(RULES_ERROR);
+  });
+
   const researcher = spec("researcher", [], { web: true });
   const webSearch: GateInput = {
     agent: "researcher",

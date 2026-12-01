@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { EventBus } from "../events.ts";
 import { describeDecision, type Gate } from "../gate.ts";
 import type { Store } from "../store.ts";
+import { threadContext } from "../thread-context.ts";
 import type { TurnRegistry } from "../turns.ts";
 import type { GateResult } from "../types.ts";
 import { bearer } from "./auth.ts";
@@ -59,6 +60,7 @@ export async function gateHook(c: Context, deps: HookDeps) {
     action: { kind: "tool", tool, input },
     spec,
     workdir: turn.workdir,
+    thread: threadContext(deps.store, turn.message),
   });
   // The agentbus tool gates and records its own action (send_message, remember);
   // recording the pass-through as well would show every send twice.

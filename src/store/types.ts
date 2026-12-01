@@ -45,6 +45,8 @@ export interface Store {
   complete(id: string): void;
   /** claimed → queued with the error recorded, so the message is redelivered. */
   release(id: string, error: string): void;
+  /** claimed → queued and the attempt given back, as if it was never claimed. */
+  unclaim(id: string): void;
   /** Any status → failed with the reason recorded. Never claimed again. */
   fail(id: string, reason: string): void;
   /** Every claimed message → queued. Call once on startup (single process, no leases yet). */
@@ -54,6 +56,8 @@ export interface Store {
   get(id: string): StoredMessage | null;
   /** Last `limit` messages in `thread` sent or received by `agent`, oldest first. */
   history(agent: AgentId, thread: string, limit: number): Envelope[];
+  /** Number of committed turns triggered by messages in `thread`. */
+  threadTurns(thread: string): number;
   audit(entry: AuditEntry): void;
   saveTurn(turn: TurnRecord): void;
   /** The Claude Code session id for an agent's thread, if one was saved. */

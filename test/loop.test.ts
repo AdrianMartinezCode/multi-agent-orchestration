@@ -213,20 +213,6 @@ describe("NativeRunner", () => {
     });
   });
 
-  it("stops ping-pong agents at maxTurns", async () => {
-    const { runner } = setup({
-      planner: (req) =>
-        lastToolResult(req.messages) ? [text("ok")] : [send("writer", "ping")],
-      writer: (req) =>
-        lastToolResult(req.messages) ? [text("ok")] : [send("planner", "pong")],
-    });
-    fromHuman("planner", "start");
-    expect(await runner.runUntilIdle({ maxTurns: 6 })).toEqual({
-      turns: 6,
-      stopped: "max_turns",
-    });
-  });
-
   it("releases the message when the model fails, keeping the error", async () => {
     const { runner, outcomes } = setup({
       planner: () => {

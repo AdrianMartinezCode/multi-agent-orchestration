@@ -1,19 +1,28 @@
 % The gate (ADR 0033). decide(Agent, Action, Decision, Rule): ordered
 % clauses with cuts, the first that applies wins and names its rule.
-% Rule names match the old TypeScript table, so logs and the page do not
-% change. Facts come from src/prolog/facts.ts (ADR 0032).
+% Rule names match the old TypeScript table (ADR 0033); hop_limit/1 and
+% turn_limit/1 read rules/limits.pl (ADR 0035). Facts come from
+% src/prolog/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1.
+:- dynamic thread_hops/1, thread_turns/1.
 
 % The nested list from actionTerm/1 → a term: send(To), remember,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
-% other(Kind).
+% turn, other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
 action_term(List, Term) :-
     Term =.. List.
 
 decide(human, _, allow, 'human_any/0') :- !.
+decide(_, send(_), deny, 'hop_limit/1') :-
+    thread_hops(H), max_hops(Max), H + 1 > Max, !.
+decide(_, turn, D, 'turn_limit/1') :- !,
+    (   thread_turns(T), max_thread_turns(Max), T < Max
+    ->  D = allow
+    ;   D = deny
+    ).
 decide(Agent, send(To), D, 'can_message/2') :- !,
     ( can_message(Agent, To) -> D = allow ; D = deny ).
 decide(_, remember, allow, 'remember_own/1') :- !.

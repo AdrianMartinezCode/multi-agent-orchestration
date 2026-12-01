@@ -97,6 +97,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     runners: { provider: native, "claude-code": claude },
+    gate,
     events,
     ...(opts.onTurn && { onTurn: opts.onTurn }),
   });

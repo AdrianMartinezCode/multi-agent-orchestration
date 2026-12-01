@@ -33,14 +33,27 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
  */
 export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
   const others = specs.filter((s) => s.id !== input.agent);
-  return agentFacts(input.spec ? [input.spec, ...others] : others);
+  return [
+    ...agentFacts(input.spec ? [input.spec, ...others] : others),
+    ...threadFacts(input),
+  ];
+}
+
+/** `thread_hops/1` and `thread_turns/1` for the decision's thread, if known. */
+function threadFacts({ thread }: GateInput): Fact[] {
+  if (!thread) return [];
+  return [
+    { name: "thread_hops", args: [thread.hops] },
+    { name: "thread_turns", args: [thread.turns] },
+  ];
 }
 
 /**
  * The action as a nested list the rules turn into a term with `=..`:
  * `[send, To]`, `[remember]`, `[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
- * `[other, Kind]` for an action kind the gate does not know.
+ * `[turn]` for running a claimed message; `[other, Kind]` for an action
+ * kind the gate does not know.
  */
 export function actionTerm(input: GateInput): PlValue[] {
   const { action } = input;
@@ -49,6 +62,8 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["send", action.to];
     case "remember":
       return ["remember"];
+    case "turn":
+      return ["turn"];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
     default:
