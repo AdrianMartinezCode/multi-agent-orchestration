@@ -9,6 +9,7 @@ import { createApp } from "../src/server/app.ts";
 import { ASK_REASON } from "../src/server/gate-route.ts";
 import { SqliteStore } from "../src/store.ts";
 import { TurnRegistry } from "../src/turns.ts";
+import { prolog } from "./prolog.ts";
 
 const PAGE_TOKEN = "page-token";
 const PORT = 7777;
@@ -42,6 +43,7 @@ beforeEach(() => {
     port: PORT,
     events: bus,
     turns,
+    ...prolog(join(root, "agents")),
   });
   const message = store.enqueue({
     thread: "t1",
@@ -144,6 +146,7 @@ describe("POST /gate", () => {
       token: PAGE_TOKEN,
       port: PORT,
       turns,
+      ...prolog(join(root, "agents")),
       gate: async () => ({ decision: "ask", rule: "needs_approval/1" }),
     });
     const res = await asking.request(`${BASE}/gate`, {

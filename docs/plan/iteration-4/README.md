@@ -1,6 +1,6 @@
 # Iteration 4 plan: the gate in Prolog
 
-Status: planned
+Status: done (2026-12-01). Manual checklist (2–5) run with `pnpm cli serve`; notes in [E3](E3-wiring.md#as-built).
 
 Scope comes from [architecture.md § Iterations 2 to 5](../../architecture.md#iterations-2-to-5), [§ Logic programming](../../architecture.md#logic-programming) and ADR [0006](../../decisions/0006-prolog-swipl-wasm.md). Test from the architecture: **gate tests pass unchanged; a recursive reachability rule works.**
 
@@ -33,11 +33,11 @@ E0 ── E1 ── E2 ── E3
 
 ## Iteration checklist
 
-1. [ ] `pnpm test` passes: every case in `test/gate.cases.ts` passes unchanged against the Prolog gate; `reachable/2` answers chains and cycles.
-2. [ ] `pnpm cli serve` uses the Prolog gate; `log` and the page show the same rule names as before (`denied by can_message`, `denied by bash_allowed`, `allowed by web_allowed`).
-3. [ ] Editing `rules/gate.pl` applies on the next decision without a restart (for example, removing `web_allowed` makes researcher's `WebSearch` fall to `default_deny`).
-4. [ ] A syntax error in `rules/` denies every action with `rules_error` and prints the error; fixing the file restores normal decisions.
-5. [ ] `GET /api/agents` and the page show which agents each agent can reach, from `reachable/2`.
+1. [x] `pnpm test` passes: every case in `test/gate.cases.ts` passes unchanged against the Prolog gate; `reachable/2` answers chains and cycles.
+2. [x] `pnpm cli serve` uses the Prolog gate; `log` and the page show the same rule names as before (`denied by can_message`, `denied by bash_allowed`, `allowed by web_allowed`).
+3. [x] Editing `rules/gate.pl` applies on the next decision without a restart (for example, removing `web_allowed` makes researcher's `WebSearch` fall to `default_deny`).
+4. [x] A syntax error in `rules/` denies every action with `rules_error` and prints the error; fixing the file restores normal decisions.
+5. [x] `GET /api/agents` and the page show which agents each agent can reach, from `reachable/2`.
 
 | Checklist item | Proven by |
 | --- | --- |

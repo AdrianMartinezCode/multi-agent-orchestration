@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EventBus } from "../src/events.ts";
 import { createApp } from "../src/server/app.ts";
 import { Harness, send, text } from "./harness.ts";
+import { prolog } from "./prolog.ts";
 
 const TOKEN = "t";
 const PORT = 7777;
@@ -26,6 +27,7 @@ const appFor = () =>
     token: TOKEN,
     port: PORT,
     events: bus,
+    ...prolog(join(h.root, "agents")),
   });
 
 type Sse = { event: string; data: Record<string, unknown> };

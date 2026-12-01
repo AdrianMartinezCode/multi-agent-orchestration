@@ -3,9 +3,10 @@ import { loadAgents } from "../agent.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
-import { gate } from "../gate.ts";
 import { NativeRunner } from "../loop.ts";
 import { createModel, loadModelsConfig, type ModelAdapter } from "../model.ts";
+import { prologDeps } from "../prolog/deps.ts";
+import { PrologEngine } from "../prolog/engine.ts";
 import type { TurnOutcome } from "../runner.ts";
 import { createApp } from "../server/app.ts";
 import { freePort, listenLocal } from "../server/start.ts";
@@ -16,6 +17,8 @@ import { TurnRegistry } from "../turns.ts";
 export type StackOptions = {
   store: Store;
   agentsDir: string;
+  /** Prolog rules; defaults to `rules/` next to the agents folder. */
+  rulesDir?: string;
   /** 0 lets the OS pick a free port. */
   port: number;
   onTurn?: (outcome: TurnOutcome) => void;
@@ -49,7 +52,8 @@ function lazyModels(): (alias: string) => ModelAdapter {
 /**
  * The server and the dispatcher with both runners, sharing one event bus and
  * one turn registry: Claude Code turns call this server's `/gate` and `/mcp`.
- * Worktrees go in `data/worktrees` next to the agents folder.
+ * Worktrees go in `data/worktrees` next to the agents folder. One Prolog
+ * engine decides for every caller: native turns, `/gate` and agentbus.
  */
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
@@ -57,7 +61,22 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const events = new EventBus();
   const turns = new TurnRegistry();
   const token = newToken();
-  const app = createApp({ store, agentsDir, token, port, events, turns });
+  const root = dirname(resolve(agentsDir));
+  const { gate, reaches } = prologDeps({
+    engine: await PrologEngine.start(),
+    rulesDir: opts.rulesDir ?? join(root, "rules"),
+    agentsDir,
+  });
+  const app = createApp({
+    store,
+    agentsDir,
+    token,
+    port,
+    events,
+    turns,
+    gate,
+    reaches,
+  });
   const server = await listenLocal(app, port);
 
   const native = new NativeRunner({
@@ -70,7 +89,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     turns,
     port,
-    worktreesDir: join(dirname(resolve(agentsDir)), "data", "worktrees"),
+    worktreesDir: join(root, "data", "worktrees"),
     events,
     ...opts.claude,
   });

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/app.ts";
 import { PAGE_HTML } from "../src/server/page.ts";
 import { SqliteStore } from "../src/store.ts";
+import { prolog } from "./prolog.ts";
 
 let root: string;
 let store: SqliteStore;
@@ -24,7 +25,13 @@ const script = PAGE_HTML.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";
 
 describe("page", () => {
   it("is served at / with the cookie, under a CSP that allows only its own inline code", async () => {
-    const app = createApp({ store, agentsDir: root, token: "t", port: 7777 });
+    const app = createApp({
+      store,
+      agentsDir: root,
+      token: "t",
+      port: 7777,
+      ...prolog(root),
+    });
     const res = await app.request("http://127.0.0.1:7777/", {
       headers: { cookie: "token=t" },
     });
@@ -41,7 +48,13 @@ describe("page", () => {
   });
 
   it("needs the token like every other route", async () => {
-    const app = createApp({ store, agentsDir: root, token: "t", port: 7777 });
+    const app = createApp({
+      store,
+      agentsDir: root,
+      token: "t",
+      port: 7777,
+      ...prolog(root),
+    });
     expect((await app.request("http://127.0.0.1:7777/")).status).toBe(401);
   });
 

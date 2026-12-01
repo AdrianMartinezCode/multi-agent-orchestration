@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import { handleAgentbus } from "../agentbus/server.ts";
 import { type AgentState, EventBus, stateAfter } from "../events.ts";
-import { gate as defaultGate, type Gate } from "../gate.ts";
+import type { Gate } from "../gate.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
+import type { Reaches } from "../prolog/reach.ts";
 import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
 import { bearer, localAccess } from "./auth.ts";
@@ -19,7 +20,9 @@ export type AppDeps = {
   events?: EventBus;
   /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
-  gate?: Gate;
+  gate: Gate;
+  /** Which agents each agent can reach, from `reachable/2`. */
+  reaches: Reaches;
 };
 
 /** Paths called by Claude Code with a per-turn token instead of the page token. */
@@ -33,7 +36,7 @@ export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir } = deps;
   const events = deps.events ?? new EventBus();
   const turns = deps.turns ?? new TurnRegistry();
-  const gate = deps.gate ?? defaultGate;
+  const { gate } = deps;
   // The server's view of each agent, kept current from live events.
   const states = new Map<string, AgentState>();
   events.subscribe((e) => {
@@ -53,6 +56,7 @@ export function createApp(deps: AppDeps): Hono {
 
   app.get("/api/agents", (c) => {
     const queued = store.queuedCounts();
+    const reaches = deps.reaches();
     return c.json(
       loadAgents(agentsDir).map((agent) => {
         try {
@@ -63,6 +67,7 @@ export function createApp(deps: AppDeps): Hono {
             route,
             ...(model && { model }),
             canMessage,
+            reaches: reaches[id] ?? [],
             state: stateOf(id),
             queued: queued[id] ?? 0,
           };

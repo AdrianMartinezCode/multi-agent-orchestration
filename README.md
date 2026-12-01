@@ -64,3 +64,12 @@ pnpm cli send planner "Fix the bug in hello.js and check it runs"
 ```
 
 `run` works too: it starts the same server on a free port so Claude can reach the gate.
+
+## Rules
+
+The gate's rules are Prolog, in `rules/` (run by SWI-Prolog through swipl-wasm inside the Node process):
+
+- `rules/gate.pl`: `decide(Agent, Action, Decision, Rule)` clauses, tried in order; the first that applies wins and names the rule shown in `log` (`denied by can_message`). `default_deny/0` is last.
+- `rules/reach.pl`: `reachable(From, To)` over `can_message`; `GET /api/agents` and the page show which agents each agent can reach.
+
+Edit a file and the next decision uses it, no restart. If the rules do not load (a syntax error, say), every action is denied with `rules_error`, and the error prints once in the `serve`/`run` output; fix the file and decisions go back to normal. Agents are not meant to edit `rules/`: native agents have no file tools, and Claude agents' edit tools work only inside their worktree. A `bash:` prefix that runs code (such as `node`) could still write elsewhere, so keep those lists short.

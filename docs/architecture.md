@@ -55,7 +55,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | --- | --- | --- |
 | 2 | HTTP server; single-file page with Server-Sent Events (agent list, live transcript, box to post as human); localhost startup token | Send from the browser and watch turns stream live ([plan](plan/iteration-2/README.md), done) |
 | 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `remember`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown ([plan](plan/iteration-3/README.md), done) |
-| 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works |
+| 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works ([plan](plan/iteration-4/README.md), done) |
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals, lease renewal | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run |
 
 ### Deferred
@@ -245,7 +245,7 @@ needs_approval(Tool) :- tool_effect(Tool, external).
 
 - Explainable: every block or route shows the rule that fired.
 - Editable in `rules/*.pl` without touching TypeScript.
-- Behind one function, so it starts as a TypeScript rule table (iteration 1) and moves to swipl-wasm (iteration 4).
+- Behind one function: a TypeScript rule table in iteration 1, Prolog in `rules/*.pl` on swipl-wasm since iteration 4 (ADR 0033, 0034).
 - **Injection and self-modification guards:** a thread with outside content is tainted, and Claude Code routing, Bash or edits in it require approval; `rules/` is read-only to agents; memory stays writable.
 
 ## Access: local only

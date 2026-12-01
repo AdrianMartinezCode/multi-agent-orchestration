@@ -204,7 +204,7 @@ function renderAgents() {
     if (a.route === "claude-code") name.append(el("span", "badge", "claude-code"));
     top.append(name, el("span", `state ${a.error ? "error" : a.state}`, a.error ? "broken" : a.state));
     card.append(top);
-    card.append(el("div", "meta", a.error ? a.error : `${a.model ?? a.route ?? ""} · can message: ${a.canMessage.join(", ") || "nobody"}`));
+    card.append(el("div", "meta", a.error ? a.error : `${a.model ?? a.route ?? ""} · can message: ${a.canMessage.join(", ") || "nobody"} · reaches: ${a.reaches.join(", ") || "nobody"}`));
     if (a.queued) card.append(el("div", "meta", `${a.queued} queued`));
     box.append(card);
   }

@@ -19,6 +19,7 @@ import { freePort, listenLocal } from "../src/server/start.ts";
 import { SqliteStore } from "../src/store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
+import { prolog } from "./prolog.ts";
 
 const FAKE = join(import.meta.dirname, "fixtures", "fake-claude.mjs");
 
@@ -61,6 +62,7 @@ beforeEach(async () => {
     port,
     events: bus,
     turns,
+    ...prolog(agents),
   });
   server = await listenLocal(app, port);
   recordFile = join(root, "record.jsonl");

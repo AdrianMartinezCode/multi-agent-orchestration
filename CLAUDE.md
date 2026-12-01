@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 done ([plan](docs/plan/iteration-2/README.md)): HTTP server with startup token, live events over SSE, single-file page (`pnpm cli serve`). Iteration 3 done ([plan](docs/plan/iteration-3/README.md)): Claude Code runs headless as an agent (`route: claude-code`) in its own git worktree, gated through a `PreToolUse` hook, messaging through the agentbus MCP endpoint. Next: iteration 4, the gate in Prolog ([plan](docs/plan/iteration-4/README.md)).
+Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 done ([plan](docs/plan/iteration-2/README.md)): HTTP server with startup token, live events over SSE, single-file page (`pnpm cli serve`). Iteration 3 done ([plan](docs/plan/iteration-3/README.md)): Claude Code runs headless as an agent (`route: claude-code`) in its own git worktree, gated through a `PreToolUse` hook, messaging through the agentbus MCP endpoint. Iteration 4 done ([plan](docs/plan/iteration-4/README.md)): the gate is Prolog in `rules/*.pl` (swipl-wasm), reloaded on change, failing closed with `rules_error`; `reachable/2` shows on the page. Next: iteration 5 (outside events, hop and turn limits, approvals, lease renewal).
 
 ## Stack
 

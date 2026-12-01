@@ -108,3 +108,14 @@ export function loadAgents(root: string): Agent[] {
     .sort()
     .map((name) => new Agent({ dir: join(root, name) }));
 }
+
+/** Every agent spec that loads; a broken agent.md is left out, not fatal. */
+export function loadSpecs(root: string): AgentSpec[] {
+  return loadAgents(root).flatMap((agent) => {
+    try {
+      return [agent.load()];
+    } catch {
+      return [];
+    }
+  });
+}
