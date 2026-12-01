@@ -1,0 +1,61 @@
+import type {
+  AgentId,
+  Envelope,
+  GateDecision,
+  MessageStatus,
+  ToolCall,
+} from "../types.ts";
+
+/** A message as stored, with its delivery state. */
+export type StoredMessage = Envelope & {
+  status: MessageStatus;
+  attempts: number;
+  lastError?: string;
+};
+
+/** One gate decision, written by the loop for every action it checks. */
+export type AuditEntry = {
+  agent: AgentId | "human";
+  action: string; // Action["kind"]
+  args: Record<string, unknown>;
+  decision: GateDecision;
+  rule: string;
+  messageId?: string; // the message whose turn produced this action
+};
+
+export type TurnRecord = {
+  messageId: string;
+  agent: AgentId;
+  outputText: string;
+  toolCalls: ToolCall[];
+};
+
+export type LogRow =
+  | { type: "message"; at: string; message: StoredMessage }
+  | { type: "audit"; at: string; entry: AuditEntry }
+  | { type: "turn"; at: string; turn: TurnRecord };
+
+export interface Store {
+  /** Writes a new queued message and returns it with its id. Durable once this returns. */
+  enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope;
+  /** Oldest queued message (optionally for one receiver) → claimed, attempts + 1. */
+  claimNext(agent?: AgentId): Envelope | null;
+  /** claimed → done. */
+  complete(id: string): void;
+  /** claimed → queued with the error recorded, so the message is redelivered. */
+  release(id: string, error: string): void;
+  /** Any status → failed with the reason recorded. Never claimed again. */
+  fail(id: string, reason: string): void;
+  /** Every claimed message → queued. Call once on startup (single process, no leases yet). */
+  recover(): number;
+  get(id: string): StoredMessage | null;
+  /** Last `limit` messages in `thread` sent or received by `agent`, oldest first. */
+  history(agent: AgentId, thread: string, limit: number): Envelope[];
+  audit(entry: AuditEntry): void;
+  saveTurn(turn: TurnRecord): void;
+  /** Messages, gate decisions and turns, oldest first (the last `limit` rows). */
+  log(opts?: { thread?: string; limit?: number }): LogRow[];
+  /** Runs `fn` in one transaction; everything in it commits or rolls back together. */
+  transaction<T>(fn: () => T): T;
+  close(): void;
+}

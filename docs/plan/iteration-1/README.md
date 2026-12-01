@@ -54,4 +54,4 @@ These fill gaps the architecture leaves open. Each needs an ADR in the epic that
 
 ## Follow-ups
 
-- **Split `src/store.ts`** (about 400 lines after E1) into smaller modules, e.g. schema, row mapping and queries. Behaviour and the `Store` interface stay the same; `test/store.test.ts` must pass unchanged. Do it before or alongside E5, which adds the most store usage.
+- [x] **Split `src/store.ts`** into `src/store/`: `types.ts` (interface and domain types), `schema.ts` (DDL and `openDatabase`), `rows.ts` (row shapes and mapping), `log.ts` (`readLog`), `sqlite-store.ts` (`SqliteStore`). `src/store.ts` re-exports them, so imports and `test/store.test.ts` are unchanged.

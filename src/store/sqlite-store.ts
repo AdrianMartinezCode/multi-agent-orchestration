@@ -1,0 +1,170 @@
+import { randomUUID } from "node:crypto";
+import type Database from "better-sqlite3";
+import type { AgentId, Envelope, MessageStatus } from "../types.ts";
+import { readLog } from "./log.ts";
+import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
+import { openDatabase } from "./schema.ts";
+import type {
+  AuditEntry,
+  LogRow,
+  Store,
+  StoredMessage,
+  TurnRecord,
+} from "./types.ts";
+
+export const DEFAULT_MAX_ATTEMPTS = 3;
+
+export class SqliteStore implements Store {
+  private readonly db: Database.Database;
+  private readonly maxAttempts: number;
+
+  constructor(path: string, opts: { maxAttempts?: number } = {}) {
+    this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+    this.db = openDatabase(path);
+  }
+
+  enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope {
+    const env: Envelope = { ...msg, id: randomUUID(), createdAt: now() };
+    this.db
+      .prepare(
+        `INSERT INTO messages (id, thread, from_agent, to_agent, kind, reply_to, body, hops,
+                               status, created_at, updated_at)
+         VALUES (@id, @thread, @from, @to, @kind, @replyTo, @body, @hops, 'queued', @createdAt, @createdAt)`,
+      )
+      .run({ ...env, replyTo: env.replyTo ?? null });
+    return env;
+  }
+
+  claimNext(agent?: AgentId): Envelope | null {
+    return this.transaction(() => {
+      const at = now();
+      // Messages that already used every attempt are failed instead of claimed again.
+      this.db
+        .prepare(
+          `UPDATE messages SET status = 'failed', updated_at = ?,
+                  last_error = coalesce(last_error, 'max attempts reached')
+           WHERE status = 'queued' AND attempts >= ?`,
+        )
+        .run(at, this.maxAttempts);
+      const row = this.db
+        .prepare(
+          `UPDATE messages SET status = 'claimed', attempts = attempts + 1, updated_at = @at
+           WHERE seq = (SELECT seq FROM messages
+                        WHERE status = 'queued' AND (@agent IS NULL OR to_agent = @agent)
+                        ORDER BY seq LIMIT 1)
+           RETURNING *`,
+        )
+        .get({ at, agent: agent ?? null }) as MessageRow | undefined;
+      return row ? toEnvelope(row) : null;
+    });
+  }
+
+  complete(id: string): void {
+    this.transition(id, "claimed", "done", null);
+  }
+
+  release(id: string, error: string): void {
+    this.transition(id, "claimed", "queued", error);
+  }
+
+  fail(id: string, reason: string): void {
+    const res = this.db
+      .prepare(
+        "UPDATE messages SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ?",
+      )
+      .run(reason, now(), id);
+    if (res.changes === 0) throw new Error(`No message ${id}`);
+  }
+
+  recover(): number {
+    return this.db
+      .prepare(
+        "UPDATE messages SET status = 'queued', updated_at = ? WHERE status = 'claimed'",
+      )
+      .run(now()).changes;
+  }
+
+  get(id: string): StoredMessage | null {
+    const row = this.db
+      .prepare("SELECT * FROM messages WHERE id = ?")
+      .get(id) as MessageRow | undefined;
+    return row ? toStored(row) : null;
+  }
+
+  history(agent: AgentId, thread: string, limit: number): Envelope[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM messages
+         WHERE thread = @thread AND (from_agent = @agent OR to_agent = @agent)
+         ORDER BY seq DESC LIMIT @limit`,
+      )
+      .all({ thread, agent, limit }) as MessageRow[];
+    return rows.reverse().map(toEnvelope);
+  }
+
+  audit(entry: AuditEntry): void {
+    this.db
+      .prepare(
+        `INSERT INTO audit (agent, action, args_json, decision, rule, message_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        entry.agent,
+        entry.action,
+        JSON.stringify(entry.args),
+        entry.decision,
+        entry.rule,
+        entry.messageId ?? null,
+        now(),
+      );
+  }
+
+  saveTurn(turn: TurnRecord): void {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO turns (message_id, agent, output_text, tool_calls_json, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        turn.messageId,
+        turn.agent,
+        turn.outputText,
+        JSON.stringify(turn.toolCalls),
+        now(),
+      );
+  }
+
+  log(opts: { thread?: string; limit?: number } = {}): LogRow[] {
+    return readLog(this.db, opts);
+  }
+
+  transaction<T>(fn: () => T): T {
+    return this.db.transaction(fn)();
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  private transition(
+    id: string,
+    from: MessageStatus,
+    to: MessageStatus,
+    error: string | null,
+  ): void {
+    const res = this.db
+      .prepare(
+        `UPDATE messages SET status = ?, last_error = coalesce(?, last_error), updated_at = ?
+         WHERE id = ? AND status = ?`,
+      )
+      .run(to, error, now(), id, from);
+    if (res.changes === 0) {
+      const current = this.get(id);
+      throw new Error(
+        current
+          ? `Message ${id} is ${current.status}, expected ${from}`
+          : `No message ${id}`,
+      );
+    }
+  }
+}
