@@ -13,6 +13,7 @@ import type { Reaches } from "../prolog/reach.ts";
 import type { Webhook } from "../sources/config.ts";
 import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
+import { agentRoutes } from "./agent-route.ts";
 import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { gateHook } from "./gate-route.ts";
@@ -36,6 +37,8 @@ export type AppDeps = {
   webhooks?: Map<string, Webhook>;
   /** The built page; `dist/web` by default (ADR 0041). */
   webDir?: string;
+  /** The gate's rules folder, listed in agent details (ADR 0045). */
+  rulesDir?: string;
 };
 
 /** Paths called by Claude Code with a per-turn token instead of the page token. */
@@ -105,6 +108,13 @@ export function createApp(deps: AppDeps): Hono {
         }
       }),
     );
+  });
+
+  agentRoutes(app, {
+    store,
+    agentsDir,
+    reaches: deps.reaches,
+    ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
   });
 
   app.get("/api/log", (c) => {

@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AgentDetails } from "../src/components/AgentDetails.tsx";
+import type { AgentDetails as Details } from "../src/wire.ts";
+
+const details: Details = {
+  id: "coder",
+  definition: {
+    frontmatter: {
+      id: "coder",
+      name: "Coder",
+      route: "claude-code",
+      workspace: "/repo",
+      canMessage: ["planner", "researcher"],
+      bash: ["ls", "git status"],
+      web: false,
+    },
+    systemPrompt: "You write code.",
+    memory: "- prefers **small** commits",
+  },
+  rules: {
+    facts: [
+      "agent(coder)",
+      "route(coder, claude_code)",
+      "bash_prefix(coder, ls)",
+    ],
+    reaches: ["planner", "researcher"],
+    files: ["gate.pl", "limits.pl"],
+  },
+  sessions: [
+    {
+      thread: "t1",
+      sessionId: "sess-1",
+      promptHash: "h",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    },
+  ],
+  pending: [
+    {
+      id: "m9",
+      thread: "t2",
+      from: "planner",
+      to: "coder",
+      kind: "tell",
+      body: "Fix the bug\nin hello.js",
+      hops: 1,
+      createdAt: "2026-12-01T10:01:00.000Z",
+      status: "queued",
+      attempts: 0,
+    },
+  ],
+  approvals: [
+    {
+      id: "ab12cd34",
+      agent: "coder",
+      thread: "t3",
+      messageId: "m8",
+      action: "tool:Bash",
+      args: { command: "git status" },
+      key: "k",
+      rule: "tainted_thread/1",
+      status: "pending",
+      createdAt: "2026-12-01T10:02:00.000Z",
+    },
+  ],
+  turns: [
+    {
+      messageId: "m1",
+      thread: "t1",
+      from: "planner",
+      trigger: "Run the tests",
+      output: "All **green**.",
+      at: "2026-12-01T10:00:00.000Z",
+      steps: [
+        { kind: "model_call", round: 1 },
+        {
+          kind: "tool_call",
+          name: "Bash",
+          args: { command: "git push" },
+          result: "denied by bash_allowed",
+          decision: { decision: "deny", rule: "bash_allowed/2" },
+        },
+        { kind: "model_call", round: 2, text: "Pushing is not allowed." },
+      ],
+      audit: [],
+    },
+  ],
+};
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", async (path: string) =>
+    path === "/api/agents/coder"
+      ? new Response(JSON.stringify(details))
+      : new Response(JSON.stringify({ error: "no agent" }), { status: 404 }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("AgentDetails", () => {
+  it("shows definition, rules, sessions, pending work and the loop", async () => {
+    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    const dialog = await screen.findByRole("dialog", { name: "Agent coder" });
+    const section = (name: string) =>
+      within(within(dialog).getByRole("region", { name }));
+
+    expect(section("Definition").getByText("planner, researcher")).toBeTruthy();
+    expect(section("Definition").getByText("You write code.")).toBeTruthy();
+    expect(section("Definition").getByText("small").tagName).toBe("STRONG");
+    expect(section("Rules").getByText("bash_prefix(coder, ls)")).toBeTruthy();
+    expect(
+      section("Rules").getByText("Rule files: rules/gate.pl, rules/limits.pl"),
+    ).toBeTruthy();
+    expect(section("Sessions").getByText("sess-1")).toBeTruthy();
+    expect(section("Pending").getByText(/in t2: Fix the bug$/)).toBeTruthy();
+    expect(
+      section("Pending").getByText(
+        /needs approval ab12cd34: Bash git status \(tainted_thread\)/,
+      ),
+    ).toBeTruthy();
+
+    const loop = section("Loop");
+    expect(loop.getByText(/in t1: Run the tests/)).toBeTruthy();
+    expect(loop.getByText("Bash")).toBeTruthy();
+    expect(loop.getByText(/git push · deny by bash_allowed/)).toBeTruthy();
+    expect(loop.getByText("Pushing is not allowed.")).toBeTruthy();
+    expect(loop.getByText("green").tagName).toBe("STRONG");
+  });
+
+  it("closes on Escape and on the close button", async () => {
+    const onClose = vi.fn();
+    render(<AgentDetails id="coder" version={0} onClose={onClose} />);
+    await screen.findByRole("dialog");
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    fireEvent.click(screen.getByText("close"));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the error for an unknown agent", async () => {
+    render(<AgentDetails id="ghost" version={0} onClose={() => {}} />);
+    expect(await screen.findByText("no agent")).toBeTruthy();
+  });
+});

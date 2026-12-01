@@ -6,6 +6,8 @@ export type {
   Subconversation,
   ThreadGraph,
 } from "../../src/graph.ts";
+export type { AgentDetails } from "../../src/server/agent-route.ts";
+export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { ThreadSummary } from "../../src/store/threads.ts";
 export type {

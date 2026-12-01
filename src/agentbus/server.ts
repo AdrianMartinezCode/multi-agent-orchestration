@@ -49,6 +49,13 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       outgoing: turn.outgoing,
     });
     turn.toolCalls.push(call);
+    turn.steps.push({
+      kind: "tool_call",
+      name: call.name,
+      args: call.args,
+      result: content,
+      ...(decision && { decision }),
+    });
     deps.events.emit({
       type: "tool_result",
       agent: spec.id,

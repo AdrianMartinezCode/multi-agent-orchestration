@@ -487,3 +487,112 @@ button:disabled {
 .post .error {
   color: var(--bad);
 }
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 35%);
+  display: flex;
+  justify-content: flex-end;
+}
+.details {
+  background: var(--bg);
+  width: min(760px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 20px;
+  border-left: 1px solid var(--line);
+}
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.details-head h2 {
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+.details section {
+  margin-top: 16px;
+}
+.details h3 {
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+.details h4 {
+  font-size: 12px;
+  margin: 10px 0 4px;
+  color: var(--muted);
+}
+.details .hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.details .error {
+  color: var(--bad);
+}
+.details table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.details th,
+.details td {
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 3px 8px 3px 0;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    12px / 1.4 ui-monospace,
+    monospace;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 4px 0;
+}
+.details .facts,
+.details .pending {
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.details .turn {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+.details .turn summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.details .steps {
+  padding-left: 20px;
+  font-size: 12px;
+}
+.details .step {
+  margin: 6px 0;
+}
+.details .step.deny .head,
+.details .step.ask .head {
+  color: var(--bad);
+}
+.details .step .result {
+  color: var(--muted);
+}
+.details .output {
+  border-left: 3px solid var(--ok);
+  padding-left: 8px;
+  margin-top: 6px;
+}

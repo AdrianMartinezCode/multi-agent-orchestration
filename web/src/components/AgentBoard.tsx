@@ -1,7 +1,13 @@
 import { shownState, type UiState } from "../model.ts";
 import type { AgentCard } from "../wire.ts";
 
-function Card({ state, agent }: { state: UiState; agent: AgentCard }) {
+type CardProps = {
+  state: UiState;
+  agent: AgentCard;
+  onDetails: (id: string) => void;
+};
+
+function Card({ state, agent, onDetails }: CardProps) {
   const shown = agent.error ? "error" : shownState(state, agent);
   const label = agent.error
     ? "broken"
@@ -25,17 +31,29 @@ function Card({ state, agent }: { state: UiState; agent: AgentCard }) {
         {agent.error ??
           `${agent.model ?? agent.route ?? ""} · can message: ${list(agent.canMessage)} · reaches: ${list(agent.reaches)}`}
       </div>
-      {agent.queued > 0 && <div className="meta">{agent.queued} queued</div>}
+      <div className="meta card-foot">
+        <span>{agent.queued > 0 ? `${agent.queued} queued` : ""}</span>
+        <button
+          type="button"
+          className="link"
+          aria-label={`details of ${agent.id}`}
+          onClick={() => onDetails(agent.id)}
+        >
+          details
+        </button>
+      </div>
     </div>
   );
 }
 
-export function AgentBoard({ state }: { state: UiState }) {
+type Props = { state: UiState; onDetails: (id: string) => void };
+
+export function AgentBoard({ state, onDetails }: Props) {
   return (
     <section>
       <h2>Agents</h2>
       {state.agents.map((a) => (
-        <Card key={a.id} state={state} agent={a} />
+        <Card key={a.id} state={state} agent={a} onDetails={onDetails} />
       ))}
     </section>
   );

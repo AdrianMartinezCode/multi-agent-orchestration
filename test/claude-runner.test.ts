@@ -181,6 +181,35 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       text: "sent to planner",
     });
 
+    // The fake prints one assistant reply before each tool call, as Claude does.
+    expect(store.steps.forMessage(msg.id)).toEqual([
+      { kind: "model_call", round: 1 },
+      {
+        kind: "tool_call",
+        name: "Bash",
+        args: { command: "ls" },
+        result: "allowed by bash_allowed",
+        decision: { decision: "allow", rule: "bash_allowed/2" },
+      },
+      { kind: "model_call", round: 2 },
+      {
+        kind: "tool_call",
+        name: "Bash",
+        args: { command: "git push" },
+        result: "denied by bash_allowed",
+        decision: { decision: "deny", rule: "bash_allowed/2" },
+      },
+      { kind: "model_call", round: 3 },
+      {
+        kind: "tool_call",
+        name: "send_message",
+        args: { to: "planner", body: "fixed" },
+        result: "sent to planner",
+        decision: { decision: "allow", rule: "can_message/2" },
+      },
+      { kind: "model_call", round: 4, text: "All done." },
+    ]);
+
     expect(store.getSession("coder", "t1")).toMatchObject({
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       promptHash: expect.stringMatching(/^[0-9a-f]{64}$/),
