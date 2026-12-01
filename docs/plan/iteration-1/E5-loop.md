@@ -1,6 +1,6 @@
 # E5. Agent loop
 
-Status: not started
+Status: done
 Depends on: E1, E2, E3, E4
 Read first: [architecture.md § Iteration 1, § Context, § Persistence and recovery](../../architecture.md), ADR [0001](../../decisions/0001-own-agent-loop.md), [0002](../../decisions/0002-sqlite-durable-queue.md), [0004](../../decisions/0004-one-agent-contract.md)
 
@@ -35,21 +35,29 @@ One turn:
 
 ## Acceptance (`test/loop.test.ts`, all with `FakeModel` and a temp-file store)
 
-- [ ] Message in → FakeModel calls `send_message` → a new queued message for the target with same thread, `hops + 1`.
-- [ ] planner → writer → planner chain runs to idle with `runUntilIdle()` and `log` shows three messages.
-- [ ] Forbidden send: no message enqueued, audit row with `deny` and `can_message/2`, model gets `"denied by can_message"` as the tool result.
-- [ ] Crash mid-turn (FakeModel throws or test kills after model call, before commit) → reopen store, `recover()`, run again → exactly one outgoing message in total.
-- [ ] `remember` replayed twice for the same message id writes one memory line.
-- [ ] Editing the agent's `agent.md` between two turns changes the system prompt the FakeModel receives.
-- [ ] Tool loop cap stops a model that keeps calling tools.
+- [x] Message in → FakeModel calls `send_message` → a new queued message for the target with same thread, `hops + 1`.
+- [x] planner → writer → planner chain runs to idle with `runUntilIdle()` and `log` shows three messages.
+- [x] Forbidden send: no message enqueued, audit row with `deny` and `can_message/2`, model gets `"denied by can_message"` as the tool result.
+- [x] Crash mid-turn (FakeModel throws or test kills after model call, before commit) → reopen store, `recover()`, run again → exactly one outgoing message in total.
+- [x] `remember` replayed twice for the same message id writes one memory line.
+- [x] Editing the agent's `agent.md` between two turns changes the system prompt the FakeModel receives.
+- [x] Tool loop cap stops a model that keeps calling tools.
 
 ## ADRs to write
 
-- Atomic turn commit and idempotent replay (README decisions 2 and 3).
+- Atomic turn commit and idempotent replay (README decisions 2 and 3). → [ADR 0014](../../decisions/0014-atomic-turn-commit.md)
 
 ## Open question
 
 Two agents that keep replying to each other never go idle, and hop limits are iteration 5. Recommendation: `runUntilIdle({ maxTurns })` with a default (e.g. 50) as a test/CLI safety stop only, not a rule. Confirm before building; otherwise it waits for iteration 5.
+
+## As built
+
+- Files: `src/tools.ts` (tool specs, `toAction`), `src/context.ts` (`buildContext`), `src/turn.ts` (`runTurn`), `src/loop.ts` (`NativeRunner`).
+- Open question resolved: `runUntilIdle({ maxTurns })` with default 50, returning `{ turns, stopped }`.
+- Failed turns call `store.release` (added in E1); unknown receivers are failed immediately.
+- `NativeRunner` serves all native agents from one queue; the per-agent `AgentRunner` interface waits for iteration 3.
+- `onTurn` callback reports each outcome (`done`, `released`, `failed`) for the CLI.
 
 ## Out of scope
 
