@@ -38,7 +38,7 @@ pnpm build:web              # build the page into dist/web (again after pulling 
 pnpm cli serve              # agent loop + page on 127.0.0.1:7777
 ```
 
-The page is a React app in `web/` (Vite). Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work; the box at the bottom posts as the human. Actions waiting for your approval appear under "Needs you" with Approve and Reject buttons, and the agent's card says "needs you". The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`).
+The page is a React app in `web/` (Vite). Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work, with message bodies rendered as markdown (raw HTML shows as text, images are not loaded); the box at the bottom posts as the human (Enter sends, Shift+Enter adds a line). Actions waiting for your approval appear under "Needs you" with Approve and Reject buttons, and the agent's card says "needs you". The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`).
 
 ## Agents
 

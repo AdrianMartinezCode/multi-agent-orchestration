@@ -45,6 +45,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0039](0039-tainted-threads.md) | Tainted threads (holding a `source:*` message) ask before Claude Bash, edits and sends to Claude agents; `decide/4` runs rule → taint → grant |
 | [0040](0040-subconversations-and-agent-kinds.md) | Vocabulary: thread, subconversation (two agents, both directions, a graph rooted at the human), instance; agent kinds static and instantiated as the direction, mechanics decided when built |
 | [0041](0041-react-page-vite.md) | The page is a React app (Vite) in `web/`, built into `dist/web` and served by the same server under a same-origin-only CSP; wire types imported from the server (supersedes 0019) |
+| [0042](0042-markdown-rendering.md) | Markdown rendered as React elements (react-markdown, GFM, rehype-sanitize); raw HTML shown as text; unsafe links as text; images not loaded; Enter sends, Shift+Enter adds a line |
 
 ## Template
 
