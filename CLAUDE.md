@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Documentation only. No code, no `package.json` yet. Next step: build iteration 1 (see the checklist in `docs/architecture.md`).
+Documentation only. No code, no `package.json` yet. Next step: build iteration 1, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md) (start with E0).
 
 ## Planned stack
 
