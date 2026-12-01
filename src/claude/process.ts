@@ -1,0 +1,74 @@
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+
+export type ProcessExit = {
+  code: number | null;
+  /** Set when we stopped the process: a timeout or a `stop(reason)` call. */
+  stopped?: string;
+  /** The last part of stderr, for error messages. */
+  stderr: string;
+  /** Set when the process could not start or a line handler threw. */
+  error?: string;
+};
+
+const STDERR_TAIL = 2000;
+
+/**
+ * Runs `bin args` with `input` on stdin, calling `onLine` for each stdout line.
+ * `onLine` gets a `stop(reason)` to end the run early. Never rejects.
+ */
+export function runProcess(opts: {
+  bin: string;
+  args: string[];
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  input: string;
+  timeoutMs: number;
+  onLine: (line: string, stop: (reason: string) => void) => void;
+}): Promise<ProcessExit> {
+  return new Promise((done) => {
+    const child = spawn(opts.bin, opts.args, {
+      cwd: opts.cwd,
+      env: opts.env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let stderr = "";
+    let stopped: string | undefined;
+    let error: string | undefined;
+    const stop = (reason: string) => {
+      stopped ??= reason;
+      child.kill("SIGTERM");
+    };
+    const timer = setTimeout(
+      () => stop(`timed out after ${Math.round(opts.timeoutMs / 1000)}s`),
+      opts.timeoutMs,
+    );
+
+    child.stderr.on("data", (d: Buffer) => {
+      stderr = (stderr + d.toString()).slice(-STDERR_TAIL);
+    });
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      try {
+        opts.onLine(line, stop);
+      } catch (e) {
+        error ??= e instanceof Error ? e.message : String(e);
+        stop(error);
+      }
+    });
+    child.stdin.on("error", () => {}); // the child may exit before reading
+    child.stdin.end(opts.input);
+
+    child.on("error", (e) => {
+      error ??= e.message;
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      done({
+        code,
+        stderr: stderr.trim(),
+        ...(stopped !== undefined && { stopped }),
+        ...(error !== undefined && { error }),
+      });
+    });
+  });
+}

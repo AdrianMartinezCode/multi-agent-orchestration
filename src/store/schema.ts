@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -42,6 +42,15 @@ CREATE TABLE IF NOT EXISTS turns (
   output_text     TEXT NOT NULL,
   tool_calls_json TEXT NOT NULL,
   created_at      TEXT NOT NULL
+);
+
+-- Claude Code session per agent and thread (version 2, ADR 0025).
+CREATE TABLE IF NOT EXISTS sessions (
+  agent      TEXT NOT NULL,
+  thread     TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (agent, thread)
 );
 `;
 

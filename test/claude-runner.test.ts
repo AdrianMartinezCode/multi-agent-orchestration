@@ -1,0 +1,288 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loadAgents } from "../src/agent.ts";
+import { ClaudeCodeRunner } from "../src/claude/runner.ts";
+import { Dispatcher } from "../src/dispatcher.ts";
+import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { TurnOutcome } from "../src/runner.ts";
+import { createApp } from "../src/server/app.ts";
+import { listenLocal } from "../src/server/start.ts";
+import { SqliteStore } from "../src/store.ts";
+import { TurnRegistry } from "../src/turns.ts";
+import { gitRepo } from "./git.ts";
+
+const FAKE = join(import.meta.dirname, "fixtures", "fake-claude.mjs");
+
+let root: string;
+let store: SqliteStore;
+let turns: TurnRegistry;
+let bus: EventBus;
+let events: LiveEvent[];
+let server: { close: () => Promise<void> };
+let port: number;
+let recordFile: string;
+
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), "claude-runner-test-"));
+  gitRepo(join(root, "repo"));
+  const agents = join(root, "agents");
+  for (const [id, md] of [
+    [
+      "coder",
+      "route: claude-code\nworkspace: repo\ncan_message: [planner]\nbash: [ls]",
+    ],
+    ["planner", "model: default\ncan_message: [coder]"],
+  ]) {
+    mkdirSync(join(agents, id as string), { recursive: true });
+    writeFileSync(
+      join(agents, id as string, "agent.md"),
+      `---\n${md}\n---\nPrompt.\n`,
+    );
+  }
+  store = new SqliteStore(join(root, "agents.db"));
+  turns = new TurnRegistry();
+  bus = new EventBus();
+  events = [];
+  bus.subscribe((e) => events.push(e));
+  port = 20000 + Math.floor(Math.random() * 20000);
+  const app = createApp({
+    store,
+    agentsDir: agents,
+    token: "page",
+    port,
+    events: bus,
+    turns,
+  });
+  server = await listenLocal(app, port);
+  recordFile = join(root, "record.jsonl");
+});
+
+afterEach(async () => {
+  await server.close();
+  store.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+type Script = Record<string, unknown>;
+
+/** A dispatcher whose claude-code runner spawns the fake CLI with `script`. */
+function setup(script: Script, opts: { timeoutMs?: number } = {}) {
+  const runner = new ClaudeCodeRunner({
+    store,
+    turns,
+    port,
+    worktreesDir: join(root, "worktrees"),
+    events: bus,
+    bin: FAKE,
+    ...(opts.timeoutMs !== undefined && { timeoutMs: opts.timeoutMs }),
+    env: {
+      ...process.env,
+      CLAUDECODE: "1",
+      FAKE_CLAUDE: JSON.stringify({ record: recordFile, ...script }),
+    },
+  });
+  const outcomes: TurnOutcome[] = [];
+  const dispatcher = new Dispatcher({
+    store,
+    agents: new Map(loadAgents(join(root, "agents")).map((a) => [a.id, a])),
+    runners: { "claude-code": runner },
+    events: bus,
+    onTurn: (o) => outcomes.push(o),
+  });
+  return { dispatcher, outcomes };
+}
+
+const task = (body = "fix it", thread = "t1") =>
+  store.enqueue({
+    thread,
+    from: "planner",
+    to: "coder",
+    kind: "tell",
+    body,
+    hops: 1,
+  });
+
+const records = (): Record<string, unknown>[] =>
+  existsSync(recordFile)
+    ? readFileSync(recordFile, "utf8")
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l))
+    : [];
+
+const toPlanner = () =>
+  store
+    .log()
+    .flatMap((r) =>
+      r.type === "message" && r.message.to === "planner" ? [r.message] : [],
+    );
+
+describe("ClaudeCodeRunner with a fake claude", () => {
+  it("runs in the worktree, gates tools, commits a send and saves the session", async () => {
+    const { dispatcher, outcomes } = setup({
+      steps: [
+        { gate: { tool: "Bash", input: { command: "ls" } } },
+        { gate: { tool: "Bash", input: { command: "git push" } } },
+        {
+          mcp: { tool: "send_message", args: { to: "planner", body: "fixed" } },
+        },
+      ],
+      text: "All done.",
+    });
+    const msg = task();
+    await dispatcher.runOnce();
+
+    expect(outcomes[0]).toMatchObject({ status: "done" });
+    expect(store.get(msg.id)?.status).toBe("done");
+    expect(toPlanner()).toMatchObject([
+      { from: "coder", body: "fixed", thread: "t1", hops: 2, status: "queued" },
+    ]);
+
+    const [start, ls, push, send] = records();
+    expect(start).toMatchObject({
+      prompt: "[from planner] fix it",
+      cwd: join(root, "worktrees", "coder"),
+    });
+    const argv = (start?.argv ?? []) as string[];
+    expect(argv.join(" ")).not.toContain(String(start?.token));
+    expect(start?.env).not.toContain("CLAUDECODE");
+    expect(ls).toMatchObject({
+      reply: { hookSpecificOutput: { permissionDecision: "allow" } },
+    });
+    expect(push).toMatchObject({
+      reply: {
+        hookSpecificOutput: {
+          permissionDecision: "deny",
+          permissionDecisionReason: "denied by bash_allowed",
+        },
+      },
+    });
+    expect(send).toMatchObject({
+      mcp: "send_message",
+      text: "sent to planner",
+    });
+
+    expect(store.getSession("coder", "t1")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(store.log().find((r) => r.type === "turn")).toMatchObject({
+      turn: { agent: "coder", outputText: "All done." },
+    });
+    expect(turns.size).toBe(0);
+  });
+
+  it("emits model calls per reply and a finished turn with the output", async () => {
+    const { dispatcher } = setup({
+      steps: [{ gate: { tool: "Read", input: { file_path: "a.txt" } } }],
+      text: "Read it.",
+    });
+    task();
+    await dispatcher.runOnce();
+    const types = events.map((e) => e.type);
+    expect(types).toEqual([
+      "turn_started",
+      "model_call",
+      "tool_result",
+      "model_call",
+      "turn_finished",
+    ]);
+    expect(events.at(-1)).toMatchObject({ status: "done", output: "Read it." });
+  });
+
+  it("resumes the thread's session on the next message", async () => {
+    const { dispatcher } = setup({});
+    task("first");
+    await dispatcher.runOnce();
+    const session = store.getSession("coder", "t1");
+    task("second");
+    await dispatcher.runOnce();
+    const [first, second] = records();
+    expect(first?.argv).not.toContain("--resume");
+    const argv = second?.argv as string[];
+    expect(argv[argv.indexOf("--resume") + 1]).toBe(session);
+  });
+
+  it("keeps sessions apart per thread", async () => {
+    const { dispatcher } = setup({});
+    task("a", "t1");
+    task("b", "t2");
+    await dispatcher.runUntilIdle();
+    expect(store.getSession("coder", "t1")).not.toBe(
+      store.getSession("coder", "t2"),
+    );
+    expect(records()[1]?.argv).not.toContain("--resume");
+  });
+
+  it.each([
+    ["an error result", { result: "error" }, "something broke"],
+    [
+      "a non-zero exit after success",
+      { exitCode: 2 },
+      "claude exited with code 2",
+    ],
+    ["no result at all", { result: "none" }, "ended without a result"],
+    ["a non-JSON line", { steps: [{ raw: "Error: boom" }] }, "non-JSON line"],
+    [
+      "agentbus not connected",
+      { agentbus: "failed" },
+      "agentbus MCP server is failed",
+    ],
+  ])("releases on %s and sends nothing", async (_, script, error) => {
+    const { dispatcher, outcomes } = setup({
+      steps: [
+        { mcp: { tool: "send_message", args: { to: "planner", body: "x" } } },
+      ],
+      ...script,
+    } as Script);
+    const msg = task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(outcomes[0]?.error).toContain(error);
+    expect(store.get(msg.id)).toMatchObject({ status: "queued" });
+    expect(toPlanner()).toEqual([]);
+    expect(turns.size).toBe(0);
+  });
+
+  it("kills a run that takes too long", async () => {
+    const { dispatcher, outcomes } = setup(
+      { steps: [{ sleep: 5000 }] },
+      { timeoutMs: 300 },
+    );
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]).toMatchObject({
+      status: "released",
+      error: "timed out after 0s",
+    });
+  });
+
+  it("forgets a session whose transcript is gone, so the retry starts fresh", async () => {
+    store.saveSession("coder", "t1", "missing-session");
+    const { dispatcher, outcomes } = setup({});
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.error).toContain("No conversation found");
+    expect(store.getSession("coder", "t1")).toBeNull();
+    await dispatcher.runOnce();
+    expect(outcomes[1]?.status).toBe("done");
+  });
+
+  it("releases when the workspace is not a git repo", async () => {
+    writeFileSync(
+      join(root, "agents", "coder", "agent.md"),
+      "---\nroute: claude-code\nworkspace: nowhere\n---\nPrompt.\n",
+    );
+    const { dispatcher, outcomes } = setup({});
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(outcomes[0]?.error).toMatch(/not a git repository/);
+  });
+});
