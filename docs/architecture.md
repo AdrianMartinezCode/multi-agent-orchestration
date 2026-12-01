@@ -40,12 +40,12 @@ test/{loop,gate,store}.test.ts
 Checklist:
 
 1. [x] `pnpm test` passes with `FakeModel`: a message in gives a reply out; a send that `can_message` forbids is denied and logged with its rule; a claimed but never completed message is redelivered after a restart.
-2. [ ] `cli send planner "..."` prints a message id.
-3. [ ] `run --once` goes planner → writer → planner and stops when no messages are left.
-4. [ ] `log` shows the chain.
-5. [ ] Editing writer's `agent.md` changes its next reply with no restart.
-6. [ ] Removing writer from planner's `can_message` makes `log` show "denied by can_message".
-7. [ ] Killing the process mid-run and running again loses no messages.
+2. [x] `cli send planner "..."` prints a message id.
+3. [x] `run --once` goes planner → writer → planner and stops when no messages are left.
+4. [x] `log` shows the chain.
+5. [x] Editing writer's `agent.md` changes its next reply with no restart.
+6. [x] Removing writer from planner's `can_message` makes `log` show "denied by can_message".
+7. [x] Killing the process mid-run and running again loses no messages.
 
 Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape), MCP and agentbus, the Claude Code runner, multiple providers, topics, ask/reply, tasks, leases, compaction, events, skills, the localhost token.
 

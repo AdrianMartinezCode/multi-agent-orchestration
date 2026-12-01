@@ -1,6 +1,6 @@
 # E6. CLI and sample agents
 
-Status: built; manual real-model run pending
+Status: done
 Depends on: E5
 Read first: [architecture.md § Iteration 1](../../architecture.md#iteration-1-two-agents-a-durable-queue-a-cli), ADR [0005](../../decisions/0005-local-only.md), [0007](../../decisions/0007-iterative-delivery.md)
 
@@ -28,14 +28,14 @@ A CLI a human uses to drive the system, plus the two sample agents, and a manual
 
 ## Acceptance (manual, with a real model; record results in the PR description)
 
-- [ ] `pnpm cli send planner "..."` prints a message id (checklist 2).
-- [ ] `pnpm cli run --once` runs planner → writer → planner and exits (checklist 3).
-- [ ] `pnpm cli log` shows the chain (checklist 4).
-- [ ] Edit writer's prompt (e.g. "answer in Spanish"), send again, reply changes with no restart (checklist 5).
-- [ ] Remove `writer` from planner's `can_message` → `log` shows `denied by can_message` (checklist 6).
-- [ ] Kill `run` mid-turn (Ctrl-C during model call), run again → `log` shows no lost or duplicated messages (checklist 7).
+- [x] `pnpm cli send planner "..."` prints a message id (checklist 2).
+- [x] `pnpm cli run --once` runs planner → writer → planner and exits (checklist 3).
+- [x] `pnpm cli log` shows the chain (checklist 4).
+- [x] Edit writer's prompt (e.g. "answer in Spanish"), send again, reply changes with no restart (checklist 5).
+- [x] Remove `writer` from planner's `can_message` → `log` shows `denied by can_message` (checklist 6).
+- [x] Kill `run` mid-turn (Ctrl-C during model call), run again → `log` shows no lost or duplicated messages (checklist 7).
 - [x] `test/cli.test.ts`: `send` + `log` against a temp DB (no model).
-- [ ] All checklist boxes in `architecture.md` ticked.
+- [x] All checklist boxes in `architecture.md` ticked.
 
 ## Open question
 
@@ -51,7 +51,12 @@ What does planner do with its final answer for the human? Options: (a) its final
 - Open question resolved: (a). Final turn text is stored in `turns` and `log` prints it as `planner = output "..."`.
 - `log` also prints memory notes (`+ memory`) and non-done message states (`[queued]`, `[failed: ...]`).
 - Without `OPENROUTER_API_KEY`, each turn is released with that error and the message ends `failed` after 3 attempts.
-- Manual checklist items 2–7 still need a run with a real model (OpenRouter key in `.env`, or Ollama with `model: local`).
+- Manual run on 2026-12-01 with `nvidia/nemotron-3-ultra-550b-a55b:free` (ADR 0016), agents copied to a temp dir so the repo stayed clean:
+  - send → run --once → planner → writer → planner, `idle after 3 turn(s)`, `log` shows the chain and `Final: ...`.
+  - Writer prompt + "Always answer in Spanish." → next haiku in Spanish, no restart.
+  - `can_message: []` on planner → `planner ✗ writer   denied by can_message`.
+  - `kill -9` 4 s into `run --once` → message left `[claimed]`; next run printed `recovered 1 unfinished message(s)`, finished the chain; 3 messages, all `done`, trigger `attempts: 2`, no duplicates.
+- Found in the run: planner once wrote `[to writer] ...` as text instead of calling the tool. The runtime prompt section now says those prefixes send nothing.
 
 ## Out of scope
 

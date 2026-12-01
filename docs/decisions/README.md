@@ -19,6 +19,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0013](0013-openai-client-tool-format.md) | Model calls: `openai` client, OpenAI tool format normalised into `TurnEvent` |
 | [0014](0014-atomic-turn-commit.md) | Loop: atomic turn commit, idempotent replay, safety caps |
 | [0015](0015-cli-and-log-format.md) | CLI: `parseArgs`, final answers in `turns`, plain log lines |
+| [0016](0016-default-model-nemotron.md) | Default model `nvidia/nemotron-3-ultra-550b-a55b:free` (supersedes 0013's provisional pick) |
 
 ## Template
 

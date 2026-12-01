@@ -1,6 +1,6 @@
 # 0013. Model calls: `openai` client, OpenAI tool format normalised into `TurnEvent`
 
-- Status: accepted
+- Status: accepted; default model superseded by [0016](0016-default-model-nemotron.md)
 - Date: 2026-12-01
 
 ## Context
