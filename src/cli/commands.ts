@@ -1,4 +1,10 @@
 import { decideApproval, summarize } from "../approvals.ts";
+import {
+  defaultWorktreesDir,
+  listInstances,
+  prunable,
+  removeInstance,
+} from "../claude/instances.ts";
 import { postFromHuman } from "../post.ts";
 import type { Store } from "../store.ts";
 import { formatLogRow } from "./format.ts";
@@ -62,4 +68,39 @@ export function decide(
   ctx.out(
     `${approve ? "approved" : "rejected"} ${approval.id}: ${approval.agent} ${summarize(approval)}`,
   );
+}
+
+/**
+ * Lists instance worktrees of instantiated Claude agents (ADR 0051); with
+ * `prune`, removes those with no pending work, no uncommitted changes and
+ * no commits ahead of the workspace.
+ */
+export function worktrees(
+  ctx: CommandContext,
+  opts: { prune?: boolean; worktreesDir?: string } = {},
+): void {
+  const list = listInstances({
+    store: ctx.store,
+    agentsDir: ctx.agentsDir,
+    worktreesDir: opts.worktreesDir ?? defaultWorktreesDir(ctx.agentsDir),
+  });
+  if (list.length === 0) {
+    ctx.out("no instance worktrees");
+    return;
+  }
+  for (const i of list) {
+    const state = [
+      i.running ? "running" : i.pending > 0 ? `${i.pending} pending` : "idle",
+      i.ahead === null ? "ahead ?" : `${i.ahead} ahead`,
+      ...(i.dirty ? ["uncommitted changes"] : []),
+    ].join(", ");
+    if (opts.prune && prunable(i)) {
+      removeInstance(i);
+      ctx.out(`removed  ${i.folder}  (${i.branch})`);
+    } else {
+      ctx.out(
+        `${opts.prune ? "kept     " : ""}${i.folder}  ${i.branch}  ${state}`,
+      );
+    }
+  }
 }

@@ -71,6 +71,18 @@ const details: Details = {
       createdAt: "2026-12-01T10:02:00.000Z",
     },
   ],
+  instances: [
+    {
+      agent: "coder",
+      thread: "t5",
+      folder: "coder@t5",
+      branch: "agent/coder@t5",
+      ahead: 2,
+      dirty: false,
+      pending: 0,
+      running: true,
+    },
+  ],
   turns: [
     {
       messageId: "m1",
@@ -175,6 +187,14 @@ describe("AgentDetails", () => {
     expect(sub.closest("li")?.textContent).toMatch(/^Agent subagent Explore/);
     expect(within(sub).queryByText("Found it.")).toBeNull();
     expect(screen.getByText("Found it.")).toBeTruthy();
+  });
+
+  it("lists instance worktrees", async () => {
+    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    const box = await screen.findByRole("region", { name: "Instances" });
+    expect(within(box).getByText("agent/coder@t5")).toBeTruthy();
+    expect(within(box).getByText("running")).toBeTruthy();
+    expect(within(box).getByText("2")).toBeTruthy();
   });
 
   it("closes on Escape and on the close button", async () => {

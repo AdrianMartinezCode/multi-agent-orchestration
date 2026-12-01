@@ -58,10 +58,12 @@ export class ClaudeCodeRunner implements AgentRunner {
       const spec = agent.load();
       if (!spec.workspace)
         throw new Error(`agent '${spec.id}' has no workspace`);
+      // An instantiated agent works in one worktree per thread (ADR 0051).
       const workdir = ensureWorktree(
         spec.id,
         spec.workspace,
         this.deps.worktreesDir,
+        spec.kind === "instantiated" ? message.thread : undefined,
       );
       turn = this.deps.turns.open({ agent, message, workdir });
       const system = claudeSystemPrompt(spec, workdir);

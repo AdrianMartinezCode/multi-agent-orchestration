@@ -344,6 +344,40 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     });
   });
 
+  it("runs an instantiated agent's threads in their own worktrees (ADR 0051)", async () => {
+    writeFileSync(
+      join(root, "agents", "coder", "agent.md"),
+      "---\nroute: claude-code\nworkspace: repo\nkind: instantiated\n---\nPrompt.\n",
+    );
+    const other = join(root, "worktrees", "coder@t2", "x.txt");
+    const mine = join(root, "worktrees", "coder@t1", "x.txt");
+    const { dispatcher } = setup({
+      steps: [
+        { gate: { tool: "Edit", input: { file_path: mine } } },
+        { gate: { tool: "Edit", input: { file_path: other } } },
+      ],
+    });
+    task("one", "t1");
+    task("two", "t2");
+    await dispatcher.runUntilIdle({ parallel: 2, pollMs: 5 });
+    const starts = records().filter((r) => r.argv);
+    expect(starts.map((r) => r.cwd).sort()).toEqual([
+      join(root, "worktrees", "coder@t1"),
+      join(root, "worktrees", "coder@t2"),
+    ]);
+    // In t1's turn, an edit in t2's worktree is outside the workdir.
+    const t1Edits = store
+      .log()
+      .flatMap((r) =>
+        r.type === "audit" && r.entry.action === "tool:Edit" ? [r.entry] : [],
+      )
+      .filter((e) => store.get(e.messageId ?? "")?.thread === "t1");
+    expect(t1Edits.map((e) => [e.args.file_path, e.decision])).toEqual([
+      [mine, "allow"],
+      [other, "deny"],
+    ]);
+  });
+
   it("runs with the agent's effort", async () => {
     writeFileSync(
       join(root, "agents", "coder", "agent.md"),

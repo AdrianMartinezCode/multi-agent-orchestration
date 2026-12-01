@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { approvalWhat, clock } from "../rows.ts";
 import type { AgentDetails as Details } from "../wire.ts";
+import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { TurnSteps } from "./TurnSteps.tsx";
 
@@ -140,6 +141,8 @@ export function AgentDetails({ id, version, onClose }: Props) {
                 </table>
               )}
             </section>
+
+            <Instances instances={details.instances} />
 
             <section aria-label="Pending">
               <h3>Pending</h3>

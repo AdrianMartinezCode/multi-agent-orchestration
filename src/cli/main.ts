@@ -6,6 +6,7 @@ import {
   decide,
   log,
   send,
+  worktrees,
 } from "./commands.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 
@@ -19,6 +20,8 @@ commands:
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
+  worktrees [--prune]                     instance worktrees of instantiated Claude agents
+                                          (--prune: remove idle ones with nothing new)
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -87,6 +90,9 @@ export async function main(
       case "approvals":
         approvals(ctx);
         break;
+      case "worktrees":
+        worktrees(ctx, { prune: values.prune });
+        break;
       case "approve":
       case "reject": {
         const [id] = rest;
@@ -124,6 +130,7 @@ function parse(argv: string[]) {
       parallel: { type: "string" },
       reason: { type: "string" },
       once: { type: "boolean", default: false },
+      prune: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });

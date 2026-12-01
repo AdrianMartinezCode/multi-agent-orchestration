@@ -1,6 +1,11 @@
 import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
+import {
+  defaultWorktreesDir,
+  type InstanceInfo,
+  listInstances,
+} from "../claude/instances.ts";
 import { agentFacts } from "../prolog/facts.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { AgentActivity } from "../store/agent-details.ts";
@@ -20,6 +25,8 @@ export type AgentDetails = AgentActivity & {
     | { error: string };
   rules: { facts: string[]; reaches: string[]; files: string[] };
   approvals: Approval[];
+  /** Instance worktrees of an instantiated Claude agent (ADR 0051), without absolute paths. */
+  instances: Omit<InstanceInfo, "path" | "workspace">[];
 };
 
 type Deps = {
@@ -28,6 +35,8 @@ type Deps = {
   reaches: Reaches;
   /** The gate's rules folder, to list the files every decision consults. */
   rulesDir?: string;
+  /** Where Claude worktrees live; default `data/worktrees` next to the agents folder. */
+  worktreesDir?: string;
 };
 
 const fact = ({ name, args }: { name: string; args: unknown[] }) =>
@@ -70,6 +79,12 @@ export function agentRoutes(app: Hono, deps: Deps): void {
         files: ruleFiles(deps.rulesDir),
       },
       approvals: deps.store.approvals.pending().filter((a) => a.agent === id),
+      instances: listInstances({
+        store: deps.store,
+        agentsDir: deps.agentsDir,
+        worktreesDir: deps.worktreesDir ?? defaultWorktreesDir(deps.agentsDir),
+        agent: id,
+      }).map(({ path: _, workspace: __, ...rest }) => rest),
       ...deps.store.activity(id),
     };
     return c.json(details);
