@@ -53,7 +53,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 
 | # | Adds | Test |
 | --- | --- | --- |
-| 2 | HTTP server; single-file page with Server-Sent Events (agent list, live transcript, box to post as human); localhost startup token | Send from the browser and watch turns stream live ([plan](plan/iteration-2/README.md)) |
+| 2 | HTTP server; single-file page with Server-Sent Events (agent list, live transcript, box to post as human); localhost startup token | Send from the browser and watch turns stream live ([plan](plan/iteration-2/README.md), done) |
 | 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `read_inbox`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown |
 | 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works |
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals, lease renewal | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run |

@@ -1,6 +1,6 @@
 # E3. Single-file page
 
-Status: built; browser checklist pending
+Status: done
 Depends on: E2
 Read first: [architecture.md § UI](../../architecture.md#ui-iteration-2), README decision 5
 
@@ -20,10 +20,10 @@ The page a human uses instead of the CLI: see agents, post a message, watch the 
 
 ## Acceptance (manual, real model; record in the PR)
 
-- [ ] Checklist 3: cards for planner and writer with state.
-- [ ] Checklist 4: post from the page → planner → writer → planner appears live; cards go thinking → idle with no reload.
-- [ ] Checklist 6: restart `serve`, open the new URL → transcript reloaded from the store; the old URL's token is rejected.
-- [ ] All iteration 2 checklist boxes ticked in this plan's README and in `architecture.md`.
+- [x] Checklist 3: cards for planner and writer with state.
+- [x] Checklist 4: post from the page → planner → writer → planner appears live; cards go thinking → idle with no reload.
+- [x] Checklist 6: restart `serve`, open the new URL → transcript reloaded from the store; the old URL's token is rejected.
+- [x] All iteration 2 checklist boxes ticked in this plan's README and in `architecture.md`.
 
 ## ADRs to write
 
@@ -35,7 +35,7 @@ The page a human uses instead of the CLI: see agents, post a message, watch the 
 - Live events become rows of the same shape as `/api/log` rows; failed or released turns show as a red line. "New thread" in the sidebar posts without a thread id; the server picks one and the page selects it.
 - Ctrl+Enter sends.
 - Tests: `test/page.test.ts` (served behind the token, CSP hash matches the script and no `unsafe-inline`, the script parses, no `innerHTML`, no external `src`/`href`).
-- Checked over a socket: `/?token=` → 303 with the cookie → `/` returns the page with the CSP. No headless browser on the build machine, so checklist 3, 4 and 6 need a person with a browser.
+- Checked over a socket: `/?token=` → 303 with the cookie → `/` returns the page with the CSP. No headless browser on the build machine; checklist 3, 4 and 6 were run by hand in a browser by the project owner and passed.
 
 ## Out of scope
 
