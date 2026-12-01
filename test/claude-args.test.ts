@@ -16,6 +16,7 @@ const spec: AgentSpec = {
   workspace: "/repo",
   canMessage: ["planner"],
   bash: ["ls", "pnpm test"],
+  web: false,
   systemPrompt: "You write code.",
   memory: "- uses pnpm",
   dir: "/agents/coder",
@@ -133,6 +134,10 @@ describe("prompts", () => {
     expect(text).toContain("- uses pnpm");
     expect(text).toContain("git worktree /wt/coder");
     expect(text).toContain("`ls`, `pnpm test`");
+    expect(text).toContain("WebSearch and WebFetch are denied.");
+    expect(claudeSystemPrompt({ ...spec, web: true }, "/wt")).toContain(
+      "WebSearch and WebFetch are allowed.",
+    );
   });
 
   it("renders the incoming message like a native turn", () => {

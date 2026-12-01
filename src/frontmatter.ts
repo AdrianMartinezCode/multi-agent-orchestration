@@ -11,6 +11,7 @@ export type AgentConfig = {
   workspace?: string;
   canMessage: AgentId[];
   bash: string[];
+  web: boolean;
 };
 
 export class AgentConfigError extends Error {
@@ -77,7 +78,12 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     );
   }
   const raw = data as Record<string, unknown>;
-  const config: AgentConfig = { route: "provider", canMessage: [], bash: [] };
+  const config: AgentConfig = {
+    route: "provider",
+    canMessage: [],
+    bash: [],
+    web: false,
+  };
 
   for (const field of ["name", "model", "workspace"] as const) {
     const value = raw[field];
@@ -110,6 +116,14 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       );
     }
     config.bash = bash.map((b) => b.trim());
+  }
+
+  const web = raw.web;
+  if (web !== undefined && web !== null) {
+    if (typeof web !== "boolean") {
+      throw new AgentConfigError(file, "web", "must be true or false");
+    }
+    config.web = web;
   }
 
   const canMessage = raw.can_message;

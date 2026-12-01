@@ -230,7 +230,7 @@ function renderThreads() {
 
 /** What a Claude Code tool call acted on: the command, a path, or a pattern. */
 function toolSubject(args) {
-  for (const key of ["command", "file_path", "notebook_path", "pattern", "path"]) {
+  for (const key of ["command", "file_path", "notebook_path", "pattern", "query", "url", "path"]) {
     if (typeof args[key] === "string") return args[key];
   }
   return "";

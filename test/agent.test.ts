@@ -50,6 +50,7 @@ describe("Agent", () => {
       model: "default",
       canMessage: ["planner"],
       bash: [],
+      web: false,
       systemPrompt: "You write short texts.",
       memory: "- likes haiku\n",
       dir,
@@ -126,6 +127,12 @@ describe("Agent", () => {
       /"bash" must be a list of command prefixes/,
     ],
     [
+      "web not a boolean",
+      "---\nroute: claude-code\nworkspace: repo\nweb: yes please\n---\n",
+      "web",
+      /"web" must be true or false/,
+    ],
+    [
       "can_message not a list",
       "---\nmodel: x\ncan_message: planner\n---\n",
       "can_message",
@@ -149,12 +156,13 @@ describe("Agent", () => {
   it("loads a claude-code agent without a model, resolving its workspace from the project root", () => {
     const dir = writeAgent(
       "coder",
-      "---\nroute: claude-code\nworkspace: data/sandbox\nbash: [ls, git status]\n---\nCode.",
+      "---\nroute: claude-code\nworkspace: data/sandbox\nbash: [ls, git status]\nweb: true\n---\nCode.",
     );
     const spec = new Agent({ dir }).load();
     expect(spec.route).toBe("claude-code");
     expect(spec.model).toBeUndefined();
     expect(spec.bash).toEqual(["ls", "git status"]);
+    expect(spec.web).toBe(true);
     // The agent folder is <project>/<agents>/coder, so the project root is two levels up.
     expect(spec.workspace).toBe(join(root, "..", "data", "sandbox"));
   });

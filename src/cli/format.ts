@@ -67,6 +67,8 @@ function toolSubject(args: Record<string, unknown>): string {
     "file_path",
     "notebook_path",
     "pattern",
+    "query",
+    "url",
     "path",
   ]) {
     if (typeof args[key] === "string") return args[key];

@@ -14,6 +14,7 @@ const spec = (
   model: "default",
   canMessage,
   bash,
+  web: false,
   systemPrompt: "",
   memory: "",
   dir: `agents/${id}`,
@@ -127,6 +128,19 @@ const CODE_CASES: GateCase[] = [
     expected: deny("bash_allowed/2"),
   },
   {
+    name: "WebSearch is denied without web: true",
+    input: tool("WebSearch", { query: "x" }),
+    expected: deny("web_allowed/1"),
+  },
+  {
+    name: "WebFetch is allowed with web: true",
+    input: {
+      ...tool("WebFetch", { url: "https://example.com" }),
+      spec: { ...coder, web: true },
+    },
+    expected: allow("web_allowed/1"),
+  },
+  {
     name: "agentbus MCP tools are allowed (the tool gates its action)",
     input: tool("mcp__agentbus__send_message", { to: "planner", body: "x" }),
     expected: allow("agentbus_tool/1"),
@@ -138,7 +152,7 @@ const CODE_CASES: GateCase[] = [
   },
   {
     name: "unknown Claude Code tools fall to the default deny",
-    input: tool("WebFetch", { url: "https://example.com" }),
+    input: tool("KillShell", { shell_id: "1" }),
     expected: deny("default_deny/0"),
   },
 ];

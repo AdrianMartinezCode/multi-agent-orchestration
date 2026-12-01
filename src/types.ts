@@ -36,6 +36,8 @@ export type AgentSpec = {
   canMessage: AgentId[];
   /** Bash command prefixes the gate allows (claude-code agents). */
   bash: string[];
+  /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
+  web: boolean;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
