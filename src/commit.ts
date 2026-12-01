@@ -1,0 +1,42 @@
+import type { Outgoing } from "./act.ts";
+import type { EventBus } from "./events.ts";
+import type { AuditEntry, Store } from "./store.ts";
+import type { AgentId, Envelope, ToolCall } from "./types.ts";
+
+export type TurnCommit = {
+  trigger: Envelope;
+  agent: AgentId;
+  output: string;
+  toolCalls: ToolCall[];
+  outgoing: Outgoing[];
+  /** Audit rows still to write; empty when they were written as they happened. */
+  audit?: AuditEntry[];
+};
+
+/**
+ * Ends a turn in one transaction (ADR 0014): audit rows, outgoing messages, the
+ * turn record and `complete` commit or roll back together. `message_queued` is
+ * emitted only after the commit, so a rolled-back message is never announced.
+ */
+export function commitTurn(
+  store: Store,
+  turn: TurnCommit,
+  events?: EventBus,
+): Envelope[] {
+  const queued = store.transaction(() => {
+    for (const entry of turn.audit ?? []) store.audit(entry);
+    const sent = turn.outgoing.map((msg) => store.enqueue(msg));
+    store.saveTurn({
+      messageId: turn.trigger.id,
+      agent: turn.agent,
+      outputText: turn.output,
+      toolCalls: turn.toolCalls,
+    });
+    store.complete(turn.trigger.id);
+    return sent;
+  });
+  for (const message of queued) {
+    events?.emit({ type: "message_queued", message });
+  }
+  return queued;
+}
