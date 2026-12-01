@@ -1,0 +1,118 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Agent } from "../src/agent.ts";
+import type { EventBus } from "../src/events.ts";
+import { FakeModel, type FakeScript } from "../src/fake-model.ts";
+import { gate } from "../src/gate.ts";
+import { NativeRunner, type TurnOutcome } from "../src/loop.ts";
+import { SqliteStore, type Store } from "../src/store.ts";
+import type { AgentId, ChatMessage } from "../src/types.ts";
+
+export const { text, toolCall } = FakeModel;
+export const send = (to: string, body: string) =>
+  toolCall("send_message", { to, body });
+
+export const lastToolResult = (messages: ChatMessage[]) => {
+  const last = messages.at(-1);
+  return last?.role === "tool" ? last.content : undefined;
+};
+
+/** A temp folder with `agents/` and a SQLite file; call `cleanup()` after each test. */
+export class Harness {
+  readonly root = mkdtempSync(join(tmpdir(), "loop-test-"));
+  readonly dbPath = join(this.root, "agents.db");
+  store = new SqliteStore(this.dbPath);
+
+  writeAgent(id: string, canMessage: string[], prompt = `You are ${id}.`) {
+    const dir = join(this.root, "agents", id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "agent.md"),
+      `---\nmodel: ${id}-model\ncan_message: [${canMessage.join(", ")}]\n---\n${prompt}\n`,
+    );
+    return dir;
+  }
+
+  /** A runner over planner and writer, each with its own scripted FakeModel. */
+  setup(
+    scripts: Record<AgentId, FakeScript>,
+    opts: {
+      plannerCanMessage?: string[];
+      store?: Store;
+      events?: EventBus;
+    } = {},
+  ) {
+    this.writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
+    this.writeAgent("writer", ["planner"]);
+    const fakes = new Map(
+      Object.entries(scripts).map(([id, s]) => [
+        `${id}-model`,
+        new FakeModel(s),
+      ]),
+    );
+    const agents = new Map(
+      ["planner", "writer"].map((id) => [
+        id,
+        new Agent({ dir: join(this.root, "agents", id) }),
+      ]),
+    );
+    const outcomes: TurnOutcome[] = [];
+    const runner = new NativeRunner({
+      store: opts.store ?? this.store,
+      gate,
+      agents,
+      models: (alias) => {
+        const fake = fakes.get(alias);
+        if (!fake) throw new Error(`no fake model for ${alias}`);
+        return fake;
+      },
+      onTurn: (o) => outcomes.push(o),
+      ...(opts.events && { events: opts.events }),
+    });
+    return {
+      runner,
+      outcomes,
+      fake: (id: AgentId) => fakes.get(`${id}-model`) as FakeModel,
+    };
+  }
+
+  fromHuman(to: string, body: string, thread = "t1") {
+    return this.store.enqueue({
+      thread,
+      from: "human",
+      to,
+      kind: "tell",
+      body,
+      hops: 0,
+    });
+  }
+
+  /** Closes the store and opens the same file again, like a process restart. */
+  reopen() {
+    this.store.close();
+    this.store = new SqliteStore(this.dbPath);
+  }
+
+  cleanup() {
+    this.store.close();
+    rmSync(this.root, { recursive: true, force: true });
+  }
+}
+
+/** Makes the next `saveTurn` throw, simulating a crash before the turn commits. */
+export function crashOnNextCommit(s: SqliteStore): Store {
+  let armed = true;
+  return new Proxy(s, {
+    get(target, prop, receiver) {
+      if (prop === "saveTurn" && armed) {
+        return () => {
+          armed = false;
+          throw new Error("crash before commit");
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
