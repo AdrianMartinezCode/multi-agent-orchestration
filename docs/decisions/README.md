@@ -33,6 +33,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0027](0027-claude-invocation-flags.md) | How the runner invokes Claude Code: flags, permissions, environment |
 | [0028](0028-run-starts-server-stops-children.md) | `run` starts the server on a free port; shutdown stops `claude` children |
 | [0029](0029-resumed-session-prompt-updates.md) | A resumed Claude session gets changed instructions in the message (supersedes part of 0026) |
+| [0030](0030-web-opt-in.md) | `web: true` opts a Claude Code agent into WebSearch and WebFetch |
 
 ## Template
 
