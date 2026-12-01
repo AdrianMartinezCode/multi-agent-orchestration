@@ -1,11 +1,12 @@
 import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
+import { handleAgentbus } from "../agentbus/server.ts";
 import { type AgentState, EventBus, stateAfter } from "../events.ts";
 import { gate as defaultGate, type Gate } from "../gate.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
-import { localAccess } from "./auth.ts";
+import { bearer, localAccess } from "./auth.ts";
 import { gateHook } from "./gate-route.ts";
 import { PAGE_CSP, PAGE_HTML } from "./page.ts";
 import { liveEvents } from "./sse.ts";
@@ -16,13 +17,13 @@ export type AppDeps = {
   token: string;
   port: number;
   events?: EventBus;
-  /** Claude Code turns in progress; `/gate` accepts only their tokens. */
+  /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
   gate?: Gate;
 };
 
 /** Paths called by Claude Code with a per-turn token instead of the page token. */
-const TURN_PATHS = ["/gate"];
+const TURN_PATHS = ["/gate", "/mcp"];
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -127,6 +128,12 @@ export function createApp(deps: AppDeps): Hono {
   app.get("/api/events", (c) => liveEvents(c, events));
 
   app.post("/gate", (c) => gateHook(c, { store, gate, turns, events }));
+
+  app.all("/mcp", async (c) => {
+    const turn = turns.get(bearer(c));
+    if (!turn) return c.json({ error: "missing or bad turn token" }, 401);
+    return handleAgentbus(c.req.raw, turn, { store, gate, events });
+  });
 
   return app;
 }
