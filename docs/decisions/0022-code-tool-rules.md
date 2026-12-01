@@ -1,6 +1,6 @@
 # 0022. Gate rules for Claude Code tools
 
-- Status: accepted
+- Status: accepted; `ToolSearch` added to `read_only_tool/1` by [0027](0027-claude-invocation-flags.md)
 - Date: 2026-12-01
 
 ## Context

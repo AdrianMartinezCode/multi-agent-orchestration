@@ -1,6 +1,6 @@
 # E3. ClaudeCodeRunner
 
-Status: planned
+Status: done
 Depends on: E0, E1, E2
 Read first: ADR [0004](../../decisions/0004-one-agent-contract.md), [0008](../../decisions/0008-claude-code-headless.md), [0014](../../decisions/0014-atomic-turn-commit.md); Claude Code docs: [headless](https://code.claude.com/docs/en/headless.md), [cli-reference](https://code.claude.com/docs/en/cli-reference.md), [sessions](https://code.claude.com/docs/en/sessions.md), [permission modes](https://code.claude.com/docs/en/permission-modes.md)
 
@@ -36,18 +36,28 @@ A message to a `route: claude-code` agent runs one headless Claude Code turn in 
 
 ## Acceptance
 
-- [ ] Probe answers recorded in the ADR.
-- [ ] `args` tests: first turn has no `--resume`; second has it; token is never in argv; settings and MCP JSON parse and point at the right port.
-- [ ] `stream` tests over captured real output (saved from the probe) and over malformed lines.
-- [ ] Runner tests with the fake CLI: success commits a send made over MCP and saves the session; second message in the thread resumes it; error result, non-zero exit and timeout release with no messages enqueued; a Bash call the gate denies is audited and the fake sees the deny JSON.
-- [ ] Worktree test on a temp git repo: created once, reused, branch `agent/<id>`.
+- [x] Probe answers recorded in the ADR.
+- [x] `args` tests: first turn has no `--resume`; second has it; token is never in argv; settings and MCP JSON parse and point at the right port.
+- [x] `stream` tests over captured real output (saved from the probe) and over malformed lines.
+- [x] Runner tests with the fake CLI: success commits a send made over MCP and saves the session; second message in the thread resumes it; error result, non-zero exit and timeout release with no messages enqueued; a Bash call the gate denies is audited and the fake sees the deny JSON.
+- [x] Worktree test on a temp git repo: created once, reused, branch `agent/<id>`.
 
 ## ADRs to write
 
-- One worktree per Claude Code agent (README decision 2).
-- One session per agent and thread (README decision 3).
-- `--append-system-prompt` instead of a generated `CLAUDE.md`; supersedes that part of ADR 0004 (README decision 4); update 0004's status line.
-- Permissions and flags, with the probe's answers (README decision 9).
+- One worktree per Claude Code agent (README decision 2). → [ADR 0024](../../decisions/0024-worktree-per-claude-agent.md)
+- One session per agent and thread (README decision 3). → [ADR 0025](../../decisions/0025-claude-session-per-thread.md)
+- `--append-system-prompt` instead of a generated `CLAUDE.md`; supersedes that part of ADR 0004 (README decision 4); update 0004's status line. → [ADR 0026](../../decisions/0026-claude-system-prompt-flag.md)
+- Permissions and flags, with the probe's answers (README decision 9). → [ADR 0027](../../decisions/0027-claude-invocation-flags.md)
+
+## As built
+
+- Probe (real CLI 2.1.333, haiku, our real server): hook `allow` works under `dontAsk` with no `permissions.allow`; `--verbose` is required; `--setting-sources ""` keeps the user's hooks out while `--settings`/`--mcp-config` still apply; matcher `*` covers MCP tools; `--settings` deny rules apply; stdin prompt and `--resume` work. Details in ADR 0027.
+- Found by the probe: agentbus tools are deferred, so Claude calls `ToolSearch` first. It is now a read-only tool (gate case added). A parent Claude Code session's `CLAUDE*` env vars are stripped from the child.
+- Files: `src/claude/` (`worktree.ts`, `args.ts`, `stream.ts`, `process.ts`, `runner.ts`), `src/store/sessions.ts`; schema version 2 adds `sessions`; `Store` gains `getSession`/`saveSession`/`clearSession`.
+- The prompt goes on stdin, not as an argument. The system prompt is the native `systemMessage` plus a workspace section.
+- Missing-session resume returns a `result` error "No conversation found with session ID" with exit 1 and no `init`; the runner clears the session and releases.
+- `--permission-prompts none` was not needed.
+- Tests: `test/claude-args.test.ts` (7), `test/claude-stream.test.ts` (7, over `test/fixtures/claude-stream.jsonl`, real output with local paths removed), `test/worktree.test.ts` (3), `test/claude-runner.test.ts` (12, with `test/fixtures/fake-claude.mjs`, which calls `/gate` and `/mcp` like the real CLI). 167 passing.
 
 ## Out of scope
 
