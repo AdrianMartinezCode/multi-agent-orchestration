@@ -2,10 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Agent } from "../src/agent.ts";
+import { Dispatcher } from "../src/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
 import { gate } from "../src/gate.ts";
-import { NativeRunner, type TurnOutcome } from "../src/loop.ts";
+import { NativeRunner } from "../src/loop.ts";
+import type { TurnOutcome } from "../src/runner.ts";
 import { SqliteStore, type Store } from "../src/store.ts";
 import type { AgentId, ChatMessage } from "../src/types.ts";
 
@@ -58,15 +60,21 @@ export class Harness {
       ]),
     );
     const outcomes: TurnOutcome[] = [];
-    const runner = new NativeRunner({
-      store: opts.store ?? this.store,
+    const store = opts.store ?? this.store;
+    const native = new NativeRunner({
+      store,
       gate,
-      agents,
       models: (alias) => {
         const fake = fakes.get(alias);
         if (!fake) throw new Error(`no fake model for ${alias}`);
         return fake;
       },
+      ...(opts.events && { events: opts.events }),
+    });
+    const runner = new Dispatcher({
+      store,
+      agents,
+      runners: { provider: native },
       onTurn: (o) => outcomes.push(o),
       ...(opts.events && { events: opts.events }),
     });

@@ -1,11 +1,16 @@
 import { parse } from "yaml";
-import type { AgentId } from "./types.ts";
+import type { AgentId, Route } from "./types.ts";
 
-/** The `agent.md` frontmatter keys iteration 1 uses. Other keys are allowed and ignored. */
+const ROUTES: readonly Route[] = ["provider", "claude-code"];
+
+/** The `agent.md` frontmatter keys in use. Other keys are allowed and ignored. */
 export type AgentConfig = {
   name?: string;
   model?: string;
+  route: Route;
+  workspace?: string;
   canMessage: AgentId[];
+  bash: string[];
 };
 
 export class AgentConfigError extends Error {
@@ -59,7 +64,10 @@ export function splitFrontmatter(
   };
 }
 
-/** Checks the frontmatter keys iteration 1 uses. */
+const isStringList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/** Checks the frontmatter keys in use. */
 export function parseAgentConfig(data: unknown, file: string): AgentConfig {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     throw new AgentConfigError(
@@ -69,9 +77,9 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     );
   }
   const raw = data as Record<string, unknown>;
-  const config: AgentConfig = { canMessage: [] };
+  const config: AgentConfig = { route: "provider", canMessage: [], bash: [] };
 
-  for (const field of ["name", "model"] as const) {
+  for (const field of ["name", "model", "workspace"] as const) {
     const value = raw[field];
     if (value === undefined) continue;
     if (typeof value !== "string" || value.trim() === "") {
@@ -80,12 +88,33 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     config[field] = value.trim();
   }
 
+  const route = raw.route;
+  if (route !== undefined) {
+    if (!ROUTES.includes(route as Route)) {
+      throw new AgentConfigError(
+        file,
+        "route",
+        `must be one of: ${ROUTES.join(", ")}`,
+      );
+    }
+    config.route = route as Route;
+  }
+
+  const bash = raw.bash;
+  if (bash !== undefined && bash !== null) {
+    if (!isStringList(bash) || bash.some((b) => b.trim() === "")) {
+      throw new AgentConfigError(
+        file,
+        "bash",
+        "must be a list of command prefixes",
+      );
+    }
+    config.bash = bash.map((b) => b.trim());
+  }
+
   const canMessage = raw.can_message;
   if (canMessage !== undefined && canMessage !== null) {
-    if (
-      !Array.isArray(canMessage) ||
-      !canMessage.every((v) => typeof v === "string")
-    ) {
+    if (!isStringList(canMessage)) {
       throw new AgentConfigError(
         file,
         "can_message",

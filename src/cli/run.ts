@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadAgents } from "../agent.ts";
+import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { gate } from "../gate.ts";
 import { NativeRunner } from "../loop.ts";
@@ -13,17 +14,16 @@ import { formatOutcome } from "./format.ts";
 const POLL_MS = 1000;
 export const DEFAULT_PORT = 7777;
 
-/** Recovers unfinished claims and builds the runner over every agent folder. */
-function startRunner(ctx: CommandContext, events?: EventBus): NativeRunner {
+/** Recovers unfinished claims and builds the dispatcher over every agent folder. */
+function startRunner(ctx: CommandContext, events?: EventBus): Dispatcher {
   const recovered = ctx.store.recover();
   if (recovered > 0) ctx.out(`recovered ${recovered} unfinished message(s)`);
 
   const config = loadModelsConfig();
   const models = new Map<string, ModelAdapter>();
-  return new NativeRunner({
+  const native = new NativeRunner({
     store: ctx.store,
     gate,
-    agents: new Map(loadAgents(ctx.agentsDir).map((a) => [a.id, a])),
     models: (alias) => {
       let model = models.get(alias);
       if (!model) {
@@ -32,13 +32,19 @@ function startRunner(ctx: CommandContext, events?: EventBus): NativeRunner {
       }
       return model;
     },
+    ...(events && { events }),
+  });
+  return new Dispatcher({
+    store: ctx.store,
+    agents: new Map(loadAgents(ctx.agentsDir).map((a) => [a.id, a])),
+    runners: { provider: native },
     onTurn: (o) => ctx.out(formatOutcome(o)),
     ...(events && { events }),
   });
 }
 
 /** Runs turns forever, sleeping while the queue is empty. Ctrl-C stops the process. */
-async function pollForever(runner: NativeRunner): Promise<never> {
+async function pollForever(runner: Dispatcher): Promise<never> {
   for (;;) {
     if ((await runner.runOnce()) === "idle") await sleep(POLL_MS);
   }

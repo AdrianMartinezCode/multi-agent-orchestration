@@ -1,5 +1,5 @@
 import { describeDecision } from "../gate.ts";
-import type { TurnOutcome } from "../loop.ts";
+import type { TurnOutcome } from "../runner.ts";
 import type { LogRow } from "../store.ts";
 
 const NAME_WIDTH = 8;

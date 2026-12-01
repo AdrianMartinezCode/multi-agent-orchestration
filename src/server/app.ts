@@ -44,11 +44,12 @@ export function createApp(deps: AppDeps): Hono {
     return c.json(
       loadAgents(agentsDir).map((agent) => {
         try {
-          const { id, name, model, canMessage } = agent.load();
+          const { id, name, route, model, canMessage } = agent.load();
           return {
             id,
             name,
-            model,
+            route,
+            ...(model && { model }),
             canMessage,
             state: stateOf(id),
             queued: queued[id] ?? 0,

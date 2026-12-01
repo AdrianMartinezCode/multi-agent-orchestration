@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MAX_TOOL_ROUNDS } from "../src/turn.ts";
@@ -251,6 +251,21 @@ describe("NativeRunner", () => {
       status: "failed",
       lastError: "unknown agent 'ghost'",
     });
+  });
+
+  it("fails a message to an agent whose route has no runner", async () => {
+    const { runner, outcomes } = setup({});
+    writeFileSync(
+      join(h.root, "agents", "planner", "agent.md"),
+      "---\nroute: claude-code\nworkspace: repo\n---\nCode.\n",
+    );
+    const trigger = fromHuman("planner", "fix the bug");
+    await runner.runOnce();
+    expect(h.store.get(trigger.id)).toMatchObject({
+      status: "failed",
+      lastError: "no runner for route 'claude-code'",
+    });
+    expect(outcomes[0]?.status).toBe("failed");
   });
 
   it("is idle with an empty queue", async () => {

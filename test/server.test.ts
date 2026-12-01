@@ -128,6 +128,7 @@ describe("api", () => {
       {
         id: "planner",
         name: "Planner",
+        route: "provider",
         model: "default",
         canMessage: ["writer"],
         state: "idle",
@@ -136,6 +137,7 @@ describe("api", () => {
       {
         id: "writer",
         name: "writer",
+        route: "provider",
         model: "default",
         canMessage: ["planner"],
         state: "idle",

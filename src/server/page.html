@@ -197,7 +197,7 @@ function renderAgents() {
     const top = el("div", "top");
     top.append(el("span", "name", a.name || a.id), el("span", `state ${a.error ? "error" : a.state}`, a.error ? "broken" : a.state));
     card.append(top);
-    card.append(el("div", "meta", a.error ? a.error : `${a.model} · can message: ${a.canMessage.join(", ") || "nobody"}`));
+    card.append(el("div", "meta", a.error ? a.error : `${a.model ?? a.route} · can message: ${a.canMessage.join(", ") || "nobody"}`));
     if (a.queued) card.append(el("div", "meta", `${a.queued} queued`));
     box.append(card);
   }
