@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { SqliteStore } from "../store.ts";
-import { type CommandContext, log, run, send } from "./commands.ts";
+import { type CommandContext, log, send } from "./commands.ts";
+import { DEFAULT_PORT, run, serve } from "./run.ts";
 
 export const USAGE = `usage: pnpm cli <command> [options]
 
@@ -8,6 +9,7 @@ commands:
   send <agent> "<body>" [--thread <id>]   enqueue a message from the human
   run [--once]                            run agent turns (--once: until idle)
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
+  serve [--port <n>]                      agent loop + local web server (default port 7777)
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -57,6 +59,9 @@ export async function main(
       case "run":
         await run(ctx, { once: values.once });
         break;
+      case "serve":
+        await serve(ctx, { port: toPort(values.port) });
+        break;
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
@@ -87,6 +92,7 @@ function parse(argv: string[]) {
       agents: { type: "string", default: "agents" },
       thread: { type: "string" },
       limit: { type: "string" },
+      port: { type: "string" },
       once: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -97,6 +103,15 @@ function toLimit(raw: string): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) {
     throw new UsageError(`--limit must be a positive integer, got '${raw}'`);
+  }
+  return n;
+}
+
+function toPort(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_PORT;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 65535) {
+    throw new UsageError(`--port must be 1-65535, got '${raw}'`);
   }
   return n;
 }

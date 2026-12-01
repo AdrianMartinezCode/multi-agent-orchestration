@@ -84,6 +84,15 @@ export class SqliteStore implements Store {
       .run(now()).changes;
   }
 
+  queuedCounts(): Record<AgentId, number> {
+    const rows = this.db
+      .prepare(
+        "SELECT to_agent AS agent, count(*) AS n FROM messages WHERE status = 'queued' GROUP BY to_agent",
+      )
+      .all() as { agent: string; n: number }[];
+    return Object.fromEntries(rows.map((r) => [r.agent, r.n]));
+  }
+
   get(id: string): StoredMessage | null {
     const row = this.db
       .prepare("SELECT * FROM messages WHERE id = ?")

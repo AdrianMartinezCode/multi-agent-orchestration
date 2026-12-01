@@ -34,7 +34,9 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "better-sqlite3": "^13.2.0",
+    "hono": "^4.13.23",
     "openai": "^7.65.0",
     "yaml": "^2.9.1"
   }
