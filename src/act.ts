@@ -1,5 +1,6 @@
 import type { Agent } from "./agent.ts";
-import { describeDecision, type Gate, type ThreadContext } from "./gate.ts";
+import { type ApprovalDeps, settle } from "./approvals.ts";
+import type { Gate, GateInput, ThreadContext } from "./gate.ts";
 import type { AuditEntry } from "./store.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
@@ -14,6 +15,8 @@ export type ActContext = {
   gate: Gate;
   /** The trigger's thread, for the limit rules (ADR 0035). */
   thread: ThreadContext;
+  /** Where an `ask` is recorded and a grant used (ADR 0037). */
+  approvals: ApprovalDeps;
   /** Native turns buffer audit rows for the commit; agentbus writes them at once. */
   audit: (entry: AuditEntry) => void;
   outgoing: Outgoing[];
@@ -35,8 +38,13 @@ export async function runTool(
   const { action } = parsed;
   const { spec, trigger, thread } = ctx;
 
-  const result = await ctx.gate({ agent: spec.id, action, spec, thread });
+  const input: GateInput = { agent: spec.id, action, spec, thread };
   const { kind, ...args } = action;
+  const { result, text } = settle(ctx.approvals, input, await ctx.gate(input), {
+    action: kind,
+    args,
+    trigger,
+  });
   ctx.audit({
     agent: spec.id,
     action: kind,
@@ -46,7 +54,7 @@ export async function runTool(
     messageId: trigger.id,
   });
   if (result.decision !== "allow") {
-    return { content: describeDecision(result), decision: result };
+    return { content: text, decision: result };
   }
 
   if (action.kind === "send_message") {

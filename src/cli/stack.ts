@@ -66,6 +66,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     engine: await PrologEngine.start(),
     rulesDir: opts.rulesDir ?? join(root, "rules"),
     agentsDir,
+    granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
   });
   const app = createApp({
     store,

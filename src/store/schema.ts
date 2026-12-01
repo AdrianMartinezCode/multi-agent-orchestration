@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -54,6 +54,23 @@ CREATE TABLE IF NOT EXISTS sessions (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (agent, thread)
 );
+
+-- Approval requests and one-shot grants (version 4, ADR 0037).
+CREATE TABLE IF NOT EXISTS approvals (
+  id         TEXT PRIMARY KEY,
+  agent      TEXT NOT NULL,
+  thread     TEXT NOT NULL,
+  message_id TEXT NOT NULL,
+  action     TEXT NOT NULL,
+  args_json  TEXT NOT NULL,
+  key        TEXT NOT NULL,
+  rule       TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'used')),
+  reason     TEXT,
+  created_at TEXT NOT NULL,
+  decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS approvals_key ON approvals (agent, key, status);
 `;
 
 /** Opens (or creates) the database with durable settings and the current schema. */

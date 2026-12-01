@@ -40,6 +40,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0034](0034-rules-folder-reload-one-gate.md) | Rules in `rules/*.pl`, reloaded on change, read-only to agents; one Prolog gate, TypeScript rule table deleted (supersedes part of 0012) |
 | [0035](0035-thread-limits-turn-check.md) | Hop and thread turn limits as Prolog rules over thread facts, limits in `rules/limits.pl`, the dispatcher gates each turn, `rules_error` pauses the queue (supersedes 0014's cap) |
 | [0036](0036-lease-renewal-deferred.md) | Lease renewal deferred until a second worker exists (supersedes part of 0002) |
+| [0037](0037-approvals-grants.md) | Approvals: an `ask` records a request and the turn ends; approving gives a one-shot grant (`approved/0`) and a wake-up message; the grant key is the action list (supersedes 0021's `ask` handling) |
 
 ## Template
 

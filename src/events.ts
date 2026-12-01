@@ -1,3 +1,4 @@
+import type { Approval } from "./store/approvals.ts";
 import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
 
 /**
@@ -17,6 +18,9 @@ export type LiveEventBody =
       /** Absent for malformed calls, which never reach the gate. */
       decision?: GateResult;
     }
+  /** A rule asked and a new approval request is pending (ADR 0037). */
+  | { type: "approval_requested"; approval: Approval }
+  | { type: "approval_decided"; approval: Approval }
   | {
       type: "turn_finished";
       agent: AgentId;

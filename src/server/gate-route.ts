@@ -1,13 +1,12 @@
 import type { Context } from "hono";
+import { settle } from "../approvals.ts";
 import type { EventBus } from "../events.ts";
-import { describeDecision, type Gate } from "../gate.ts";
+import { describeDecision, type Gate, type GateInput } from "../gate.ts";
 import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
 import type { TurnRegistry } from "../turns.ts";
 import type { GateResult } from "../types.ts";
 import { bearer } from "./auth.ts";
-
-export const ASK_REASON = "needs approval (approvals arrive in iteration 5)";
 
 type HookDeps = {
   store: Store;
@@ -19,15 +18,16 @@ type HookDeps = {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The PreToolUse reply: allow or deny, with the reason Claude sees. */
-function hookReply(result: GateResult) {
-  const allow = result.decision === "allow";
+/**
+ * The PreToolUse reply: allow or deny, with the reason Claude sees. An `ask`
+ * is a deny whose reason says to end the turn and wait (ADR 0037).
+ */
+function hookReply(result: GateResult, reason = describeDecision(result)) {
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      permissionDecision: allow ? "allow" : "deny",
-      permissionDecisionReason:
-        result.decision === "ask" ? ASK_REASON : describeDecision(result),
+      permissionDecision: result.decision === "allow" ? "allow" : "deny",
+      permissionDecisionReason: reason,
     },
   };
 }
@@ -55,16 +55,22 @@ export async function gateHook(c: Context, deps: HookDeps) {
   const tool = body.tool_name;
   const input = body.tool_input;
   const spec = turn.agent.load();
-  const result = await deps.gate({
+  const gateInput: GateInput = {
     agent: spec.id,
     action: { kind: "tool", tool, input },
     spec,
     workdir: turn.workdir,
     thread: threadContext(deps.store, turn.message),
-  });
+  };
+  const decided = await deps.gate(gateInput);
   // The agentbus tool gates and records its own action (send_message, remember);
   // recording the pass-through as well would show every send twice.
-  if (result.rule === "agentbus_tool/1") return c.json(hookReply(result));
+  if (decided.rule === "agentbus_tool/1") return c.json(hookReply(decided));
+  const { result, text } = settle(deps, gateInput, decided, {
+    action: `tool:${tool}`,
+    args: input,
+    trigger: turn.message,
+  });
   deps.store.audit({
     agent: spec.id,
     action: `tool:${tool}`,
@@ -81,8 +87,8 @@ export async function gateHook(c: Context, deps: HookDeps) {
       name: tool,
       args: input,
     },
-    result: describeDecision(result),
+    result: text,
     decision: result,
   });
-  return c.json(hookReply(result));
+  return c.json(hookReply(result, text));
 }

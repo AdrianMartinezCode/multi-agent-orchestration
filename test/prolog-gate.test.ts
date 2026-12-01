@@ -238,7 +238,7 @@ describe("reload", () => {
 
     // Remove the web_allowed/1 clause: WebSearch falls to the default deny.
     const withoutWeb = original.replace(
-      /^decide\(Agent, tool\(Name, _\), D, 'web_allowed\/1'\)[\s\S]*?\.\n/m,
+      /^decide_rule\(Agent, tool\(Name, _\), D, 'web_allowed\/1'\)[\s\S]*?\.\n/m,
       "",
     );
     expect(withoutWeb).not.toBe(original);

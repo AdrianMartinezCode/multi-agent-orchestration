@@ -81,6 +81,10 @@ export async function runTurn(
         agent,
         gate: deps.gate,
         thread,
+        approvals: {
+          store: deps.store,
+          ...(deps.events && { events: deps.events }),
+        },
         audit: (entry) => fx.audit.push(entry),
         outgoing: fx.outgoing,
       });

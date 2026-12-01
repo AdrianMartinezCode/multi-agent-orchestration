@@ -1,6 +1,6 @@
 # E1. Approvals
 
-Status: planned
+Status: done
 Depends on: E0
 Read first: [README decisions 5–6 and "Things to verify"](README.md), ADR [0021](../../decisions/0021-gate-hook-turn-tokens.md), [0023](../../decisions/0023-agentbus-mcp-endpoint.md), [0032](../../decisions/0032-prolog-facts.md), `src/act.ts`, `src/server/gate-route.ts`
 
@@ -29,16 +29,36 @@ A rule that returns `ask` pauses the action until the human decides, for native 
 
 ## Acceptance
 
-- [ ] A fake native agent whose send asks: a pending approval appears; approving enqueues the wake-up message; the retried send is `allowed by approved`; a third identical send asks again (the grant is used up).
-- [ ] The same through `/gate` with a fake `claude` script.
-- [ ] Rejecting enqueues the rejection message and leaves no grant.
-- [ ] Two identical asks before a decision give one pending approval.
-- [ ] A grant never turns a `deny` into `allow`.
+- [x] A fake native agent whose send asks: a pending approval appears; approving enqueues the wake-up message; the retried send is `allowed by approved`; a third identical send asks again (the grant is used up).
+- [x] The same through `/gate` with a fake `claude` script.
+- [x] Rejecting enqueues the rejection message and leaves no grant.
+- [x] Two identical asks before a decision give one pending approval.
+- [x] A grant never turns a `deny` into `allow`.
 
 ## ADRs to write
 
-- Approvals as one-shot grants plus a wake-up message; the grant key from the normalised action (README decisions 5–6; supersedes the `ask` handling in ADR 0021).
+- [0037](../../decisions/0037-approvals-grants.md): approvals as one-shot grants plus a wake-up message; the grant key from the action list (README decisions 5–6; supersedes the `ask` handling in ADR 0021).
 
 ## Out of scope
 
 The page (E2), which rules ask (E4; tests use a test-only rule), approval expiry, approving several at once.
+
+## As built
+
+- **Probe** (real CLI, researcher on sonnet, a temporary rule asking for `git status`, with the hook reason in the planned wording):
+  1. Claude ended its turn at once and reported that the command was held. It tried nothing else.
+  2. After "Approved: Bash `git status` (request …). Retry it now." in the same thread, it ran exactly `git status`.
+
+  No system prompt line was needed.
+- **Store:** `store.approvals` (`src/store/approvals.ts`, schema version 4) with `request` (reuses a pending one), `decide`, `get`, `pending`, `grantFor`, `use`. The table has a `rule` column too, for the page in E2. Ids are 8 hex characters.
+- **Key:** `actionKey(input)` in `src/prolog/facts.ts`, a sha256 of `[agent, actionTerm(input)]`. The raw Bash command stays in the key (whitespace can change what runs), so the plan's "squashed command" is stricter as built: a retry with different spacing asks again.
+- **Gate:** `createPrologGate({ rules, agents, granted })`, with `granted(agent, key)` coming from the store in `startStack`. It asserts `granted/0`. In `rules/gate.pl` the ordered clauses are now `decide_rule/4`, and `decide/4` wraps them to turn `ask` + `granted` into `allow` by `approved/0`.
+- **Callers:** `settle()` in `src/approvals.ts` is used by `runTool` (via `ActContext.approvals`) and `gateHook`. It uses the grant on `approved/0`, falling back to `ask` if the grant is already spent, and records the request on `ask`. `ASK_REASON` is gone.
+- **Deciding:** `decideApproval()` writes the decision and the wake-up message in one transaction. It is used by `src/server/approvals-route.ts` (`GET /api/approvals`, `POST /api/approvals/:id` with 400/404/409) and by the CLI (`approvals`, `approve <id>`, `reject <id> [--reason]`).
+- **Events:** `approval_requested` (new requests only) and `approval_decided`.
+- **Display:** `log` and the page mark asks with `?`. The request id is shown in the agent's reply, in the wake-up message and in `pnpm cli approvals`, not on the audit line.
+- **Tests:** `test/approvals.test.ts`:
+  - native: ask → approve → retried send `allowed by approved` → the same send asks again;
+  - `/gate`: one pending request per action, an approved retry with a different `description` passes once, reject with reason, 404/409/400, a grant never overrides a deny.
+
+  Also store tests for approvals and a CLI test. `test/prolog.ts` has `rulesWithFirst(clause)` for a rules copy with an extra first clause; the harness takes `rulesDir` and always passes `granted` from its store.

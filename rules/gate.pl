@@ -1,11 +1,11 @@
-% The gate (ADR 0033). decide(Agent, Action, Decision, Rule): ordered
+% The gate (ADR 0033). decide_rule(Agent, Action, Decision, Rule): ordered
 % clauses with cuts, the first that applies wins and names its rule.
 % Rule names match the old TypeScript table (ADR 0033); hop_limit/1 and
 % turn_limit/1 read rules/limits.pl (ADR 0035). Facts come from
 % src/prolog/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1.
-:- dynamic thread_hops/1, thread_turns/1.
+:- dynamic thread_hops/1, thread_turns/1, granted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
@@ -15,31 +15,41 @@ action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
 action_term(List, Term) :-
     Term =.. List.
 
-decide(human, _, allow, 'human_any/0') :- !.
-decide(_, send(_), deny, 'hop_limit/1') :-
+% decide/4 is what the gate queries: the first decide_rule/4 that applies,
+% except that an ask with a grant for this exact action (the granted fact,
+% ADR 0037) becomes allow by approved/0. A grant never overrides a deny.
+decide(Agent, Action, D, R) :-
+    decide_rule(Agent, Action, D0, R0), !,
+    (   D0 == ask, granted
+    ->  D = allow, R = 'approved/0'
+    ;   D = D0, R = R0
+    ).
+
+decide_rule(human, _, allow, 'human_any/0') :- !.
+decide_rule(_, send(_), deny, 'hop_limit/1') :-
     thread_hops(H), max_hops(Max), H + 1 > Max, !.
-decide(_, turn, D, 'turn_limit/1') :- !,
+decide_rule(_, turn, D, 'turn_limit/1') :- !,
     (   thread_turns(T), max_thread_turns(Max), T < Max
     ->  D = allow
     ;   D = deny
     ).
-decide(Agent, send(To), D, 'can_message/2') :- !,
+decide_rule(Agent, send(To), D, 'can_message/2') :- !,
     ( can_message(Agent, To) -> D = allow ; D = deny ).
-decide(_, remember, allow, 'remember_own/1') :- !.
-decide(_, tool(Name, _), allow, 'read_only_tool/1') :-
+decide_rule(_, remember, allow, 'remember_own/1') :- !.
+decide_rule(_, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
-decide(_, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
+decide_rule(_, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
     ( inside(Dir, Path) -> D = allow ; D = deny ).
-decide(_, tool(_, bash(Raw, _)), deny, 'bash_simple/1') :-
+decide_rule(_, tool(_, bash(Raw, _)), deny, 'bash_simple/1') :-
     compound_shell(Raw), !.
-decide(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
+decide_rule(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
     ( bash_ok(Agent, Cmd) -> D = allow ; D = deny ).
-decide(Agent, tool(Name, _), D, 'web_allowed/1') :-
+decide_rule(Agent, tool(Name, _), D, 'web_allowed/1') :-
     web_tool(Name), !,
     ( web(Agent) -> D = allow ; D = deny ).
-decide(_, tool(Name, _), allow, 'agentbus_tool/1') :-
+decide_rule(_, tool(Name, _), allow, 'agentbus_tool/1') :-
     sub_atom(Name, 0, _, _, 'mcp__agentbus__'), !.
-decide(_, _, deny, 'default_deny/0').
+decide_rule(_, _, deny, 'default_deny/0').
 
 % Claude Code tools that only read or plan. ToolSearch loads deferred tool
 % schemas (agentbus tools are deferred) and runs nothing.

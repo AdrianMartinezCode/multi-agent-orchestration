@@ -1,6 +1,12 @@
 import { parseArgs } from "node:util";
 import { SqliteStore } from "../store.ts";
-import { type CommandContext, log, send } from "./commands.ts";
+import {
+  approvals,
+  type CommandContext,
+  decide,
+  log,
+  send,
+} from "./commands.ts";
 import { DEFAULT_PORT, run, serve } from "./run.ts";
 
 export const USAGE = `usage: pnpm cli <command> [options]
@@ -10,6 +16,9 @@ commands:
   run [--once]                            run agent turns (--once: until idle)
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
   serve [--port <n>]                      agent loop + local web server (default port 7777)
+  approvals                               list actions waiting for your approval
+  approve <id>                            approve one; the agent is told to retry
+  reject <id> [--reason <text>]           reject one; the agent is told why
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -68,6 +77,18 @@ export async function main(
           ...(values.limit !== undefined && { limit: toLimit(values.limit) }),
         });
         break;
+      case "approvals":
+        approvals(ctx);
+        break;
+      case "approve":
+      case "reject": {
+        const [id] = rest;
+        if (!id || rest.length > 1) {
+          throw new UsageError(`${command} needs <id>`);
+        }
+        decide(ctx, id, command === "approve", values.reason);
+        break;
+      }
       default:
         throw new UsageError(`unknown command '${command}'`);
     }
@@ -93,6 +114,7 @@ function parse(argv: string[]) {
       thread: { type: "string" },
       limit: { type: "string" },
       port: { type: "string" },
+      reason: { type: "string" },
       once: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },

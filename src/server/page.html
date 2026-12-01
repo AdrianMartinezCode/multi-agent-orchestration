@@ -262,11 +262,11 @@ function rowView(row) {
       const subject = toolSubject(e.args);
       return e.decision === "allow"
         ? view("tool", ["", e.agent, " ✓ ", tool, subject ? `  ${subject}` : ""])
-        : view("denied", ["", e.agent, " ✗ ", tool, `  ${verb} by ${rule}${subject ? `  ${subject}` : ""}`]);
+        : view("denied", ["", e.agent, e.decision === "ask" ? " ? " : " ✗ ", tool, `  ${verb} by ${rule}${subject ? `  ${subject}` : ""}`]);
     }
     if (e.decision !== "allow") {
       const target = e.action === "send_message" ? e.args.to : e.action === "turn" ? "turn" : "memory";
-      return view("denied", ["", e.agent, " ✗ ", String(target), `  ${verb} by ${rule}`]);
+      return view("denied", ["", e.agent, e.decision === "ask" ? " ? " : " ✗ ", String(target), `  ${verb} by ${rule}`]);
     }
     return e.action === "remember" ? view("note", ["", e.agent, " saved to memory"], String(e.args.note)) : null;
   }

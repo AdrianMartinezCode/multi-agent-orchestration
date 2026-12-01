@@ -1,6 +1,7 @@
 // GateInput + agent specs → the facts and action term the Prolog rules
 // decide on (ADR 0032). TypeScript only normalises values here: paths are
 // resolved, whitespace squashed. Every decision is made by the rules.
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import type { GateInput } from "../gate.ts";
 import type { AgentSpec } from "../types.ts";
@@ -69,6 +70,17 @@ export function actionTerm(input: GateInput): PlValue[] {
     default:
       return ["other", String((action as { kind: unknown }).kind)];
   }
+}
+
+/**
+ * What a grant matches (ADR 0037): the agent and the action list, so a retry
+ * with a different Bash `description` or edit content still matches. Bash
+ * keeps its raw command: whitespace such as a newline can change what runs.
+ */
+export function actionKey(input: GateInput): string {
+  return createHash("sha256")
+    .update(JSON.stringify([input.agent, actionTerm(input)]))
+    .digest("hex");
 }
 
 function toolInfo(

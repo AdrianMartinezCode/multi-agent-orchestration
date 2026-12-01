@@ -2,14 +2,21 @@
 // them facts and maps the answer. Any error fails closed with rules_error/0.
 import type { Gate } from "../gate.ts";
 import type { AgentSpec, GateResult } from "../types.ts";
-import { actionTerm, decisionFacts } from "./facts.ts";
+import type { Fact } from "./engine.ts";
+import { actionKey, actionTerm, decisionFacts } from "./facts.ts";
 import { type PrologRules, RulesLoadError } from "./rules.ts";
 
 export type PrologGateOptions = {
   rules: PrologRules;
   /** Every agent's spec, read on each decision (recursive rules need all). */
   agents: () => AgentSpec[];
+  /** Whether an approved grant exists for the agent and action key (ADR 0037). */
+  granted?: Granted;
 };
+
+export type Granted = (agent: string, key: string) => boolean;
+
+const GRANTED: Fact = { name: "granted", args: [] };
 
 const RULES_ERROR: GateResult = { decision: "deny", rule: "rules_error/0" };
 const DECISIONS = new Set<string>(["allow", "deny", "ask"]);
@@ -22,12 +29,20 @@ export function reportRulesError(err: unknown): void {
   process.stderr.write(`gate: rules_error: ${String(err)}\n`);
 }
 
-export function createPrologGate({ rules, agents }: PrologGateOptions): Gate {
+export function createPrologGate({
+  rules,
+  agents,
+  granted,
+}: PrologGateOptions): Gate {
   return async (input) => {
     try {
       // Synchronous from here to the answer, so calls cannot interleave.
       rules.load();
-      rules.engine.assertFacts(decisionFacts(input, agents()));
+      const grant = granted?.(input.agent, actionKey(input)) ?? false;
+      rules.engine.assertFacts([
+        ...decisionFacts(input, agents()),
+        ...(grant ? [GRANTED] : []),
+      ]);
       const answer = rules.engine.once(DECIDE, {
         Agent: input.agent,
         L: actionTerm(input),

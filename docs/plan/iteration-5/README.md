@@ -66,7 +66,7 @@ Each needs an ADR in the epic that first implements it.
 
 ## Things to verify in E1
 
-Short probe against the real CLI before building; answers go in E1's ADR.
+Short probe against the real CLI before building; answers go in E1's ADR. Answered in [ADR 0037](../../decisions/0037-approvals-grants.md): yes, Claude ends the turn without workarounds, and on approval it retries the identical command; no system prompt line is needed.
 
 - After a `PreToolUse` deny whose reason says "needs approval … end your turn", does Claude end the turn instead of trying other ways round (another tool, a different command)? If not, the system prompt gets a line about approvals.
 - When the wake-up message resumes the session, does Claude retry the same command, so the grant key matches?

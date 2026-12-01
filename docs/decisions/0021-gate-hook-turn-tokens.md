@@ -1,6 +1,6 @@
 # 0021. Claude Code reaches the gate through an HTTP PreToolUse hook, with per-turn tokens
 
-- Status: accepted
+- Status: accepted; `ask` handling superseded by [0037](0037-approvals-grants.md)
 - Date: 2026-12-01
 
 ## Context

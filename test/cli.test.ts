@@ -100,11 +100,62 @@ describe("cli", () => {
     expect((await cli("log")).out).toEqual([]);
   });
 
+  it("lists, approves and rejects approvals; log marks the ask with ?", async () => {
+    const sent = await cli("send", "planner", "go");
+    const messageId = sent.out[0]?.split(" ")[0] ?? "";
+    const store = new SqliteStore(db);
+    const request = (command: string) =>
+      store.approvals.request({
+        agent: "planner",
+        thread: "t1",
+        messageId,
+        action: "tool:Bash",
+        args: { command },
+        key: command,
+        rule: "needs_approval/1",
+      }).approval.id;
+    const a = request("git status");
+    const b = request("ls");
+    store.audit({
+      agent: "planner",
+      action: "tool:Bash",
+      args: { command: "git status" },
+      decision: "ask",
+      rule: "needs_approval/1",
+      messageId,
+    });
+    store.close();
+
+    expect((await cli("approvals")).out).toEqual([
+      `${a}  planner  Bash \`git status\`  (needs_approval/1, thread t1)`,
+      `${b}  planner  Bash \`ls\`  (needs_approval/1, thread t1)`,
+    ]);
+    expect((await cli("approve", a)).out).toEqual([
+      `approved ${a}: planner Bash \`git status\``,
+    ]);
+    const rejected = await cli("reject", b, "--reason", "no");
+    expect(rejected.out).toEqual([`rejected ${b}: planner Bash \`ls\``]);
+    expect((await cli("approvals")).out).toEqual(["no pending approvals"]);
+    expect((await cli("approve", a)).code).toBe(1);
+
+    const log = (await cli("log")).out.join("\n");
+    expect(log).toContain(
+      'planner ? Bash     needs approval by needs_approval "git status"',
+    );
+    expect(log).toContain(
+      `Approved: Bash \`git status\` (request ${a}). Retry it now.`,
+    );
+    expect(log).toContain(
+      `Rejected: Bash \`ls\` (request ${b}): no. Do not retry it.`,
+    );
+  });
+
   it("prints usage for a bad command or missing arguments", async () => {
     expect((await cli("fly")).code).toBe(2);
     const res = await cli("send", "planner");
     expect(res.code).toBe(2);
     expect(res.err[0]).toContain("usage: pnpm cli");
     expect((await cli("log", "--limit", "0")).code).toBe(2);
+    expect((await cli("approve")).code).toBe(2);
   });
 });

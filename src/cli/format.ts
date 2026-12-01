@@ -49,7 +49,7 @@ export function formatLogRow(row: LogRow): string | null {
             ? "turn"
             : "memory";
       if (e.decision !== "allow") {
-        return `${at}  ${pad(e.agent)}✗ ${pad(target)} ${describeDecision(e)}`;
+        return `${at}  ${pad(e.agent)}${mark(e)} ${pad(target)} ${describeDecision(e)}`;
       }
       if (e.action === "remember") {
         return `${at}  ${pad(e.agent)}+ ${pad(target)} ${quote(String(e.args.note ?? ""))}`;
@@ -80,6 +80,9 @@ function toolSubject(args: Record<string, unknown>): string {
   return "";
 }
 
+/** ✗ for a denial, ? for an action waiting for approval (ADR 0037). */
+const mark = (e: AuditEntry) => (e.decision === "ask" ? "?" : "✗");
+
 /** `coder ✓ Bash "ls"` or `coder ✗ Bash denied by bash_allowed "git push"`. */
 function formatToolRow(at: string, e: AuditEntry): string {
   const tool = e.action.slice("tool:".length);
@@ -87,7 +90,7 @@ function formatToolRow(at: string, e: AuditEntry): string {
   const tail = subject ? ` ${quote(subject)}` : "";
   return e.decision === "allow"
     ? `${at}  ${pad(e.agent)}✓ ${pad(tool)}${tail}`
-    : `${at}  ${pad(e.agent)}✗ ${pad(tool)} ${describeDecision(e)}${tail}`;
+    : `${at}  ${pad(e.agent)}${mark(e)} ${pad(tool)} ${describeDecision(e)}${tail}`;
 }
 
 /** The line `run` prints after each turn. */
