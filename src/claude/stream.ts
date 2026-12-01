@@ -1,7 +1,15 @@
 /** The parts of Claude Code's stream-json output the runner uses (ADR 0026). */
 export type ClaudeEvent =
   | { kind: "init"; sessionId: string; agentbus: string | undefined }
-  | { kind: "assistant"; messageId: string; text: string }
+  | {
+      kind: "assistant";
+      messageId: string;
+      text: string;
+      /** Set on a subagent's reply: the tool call that started the subagent (ADR 0048). */
+      parent?: string;
+    }
+  /** A subagent started: its task id (the hook's `agent_id`) and the tool call that started it. */
+  | { kind: "task_started"; taskId: string; toolUseId: string }
   | {
       kind: "result";
       success: boolean;
@@ -19,7 +27,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 /**
  * One stdout line → an event, or null for lines the runner ignores (hooks,
- * thinking, rate limits, tool results, unknown types). Throws on non-JSON.
+ * thinking, rate limits, tool results, other task updates, unknown types).
+ * A subagent's replies are kept, marked with their parent (ADR 0048).
+ * Throws on non-JSON.
  */
 export function parseLine(line: string): ClaudeEvent | null {
   if (line.trim() === "") return null;
@@ -41,9 +51,16 @@ export function parseLine(line: string): ClaudeEvent | null {
     return { kind: "init", sessionId, agentbus: str(agentbus?.status) };
   }
 
+  if (data.type === "system" && data.subtype === "task_started") {
+    const taskId = str(data.task_id);
+    const toolUseId = str(data.tool_use_id);
+    return taskId && toolUseId
+      ? { kind: "task_started", taskId, toolUseId }
+      : null;
+  }
+
   if (data.type === "assistant" && isRecord(data.message)) {
-    // Sub-agent messages carry their parent tool call; only the main agent counts.
-    if (data.parent_tool_use_id) return null;
+    const parent = str(data.parent_tool_use_id);
     const messageId = str(data.message.id) ?? "";
     const content = Array.isArray(data.message.content)
       ? data.message.content
@@ -52,7 +69,7 @@ export function parseLine(line: string): ClaudeEvent | null {
       .filter((c): c is Json => isRecord(c) && c.type === "text")
       .map((c) => str(c.text) ?? "")
       .join("\n");
-    return { kind: "assistant", messageId, text };
+    return { kind: "assistant", messageId, text, ...(parent && { parent }) };
   }
 
   if (data.type === "result") {

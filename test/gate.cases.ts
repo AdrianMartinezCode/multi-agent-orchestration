@@ -141,6 +141,24 @@ const CODE_CASES: GateCase[] = [
     expected: allow("web_allowed/1"),
   },
   {
+    name: "the subagent tool (Agent) is denied without subagents: true",
+    input: tool("Agent", { subagent_type: "Explore", prompt: "look" }),
+    expected: deny("subagent_allowed/1"),
+  },
+  {
+    name: "the subagent tool is allowed with subagents: true",
+    input: {
+      ...tool("Agent", { subagent_type: "Explore", prompt: "look" }),
+      spec: { ...coder, subagents: true },
+    },
+    expected: allow("subagent_allowed/1"),
+  },
+  {
+    name: "Task, the older name of the subagent tool, follows the same rule",
+    input: tool("Task", { subagent_type: "Explore", prompt: "look" }),
+    expected: deny("subagent_allowed/1"),
+  },
+  {
     name: "agentbus MCP tools are allowed (the tool gates its action)",
     input: tool("mcp__agentbus__send_message", { to: "planner", body: "x" }),
     expected: allow("agentbus_tool/1"),
@@ -265,6 +283,15 @@ const TAINT_CASES: GateCase[] = [
       thread: tainted,
     },
     expected: allow("can_message/2"),
+  },
+  {
+    name: "in a tainted thread an allowed subagent asks",
+    input: {
+      ...tool("Agent", { subagent_type: "Explore", prompt: "look" }),
+      spec: { ...coder, subagents: true },
+      thread: tainted,
+    },
+    expected: ask("tainted_thread/1"),
   },
   {
     name: "in a tainted thread a denied Bash command stays denied",

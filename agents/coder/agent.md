@@ -5,6 +5,7 @@ model: sonnet
 workspace: data/sandbox
 can_message: [planner, researcher]
 bash: [ls, cat, git status, git diff, node, pnpm test]
+subagents: true
 ---
 You are the coder. Another agent sends you a coding task.
 

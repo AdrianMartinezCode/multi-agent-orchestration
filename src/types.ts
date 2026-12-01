@@ -40,6 +40,8 @@ export type AgentSpec = {
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
   web: boolean;
+  /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */
+  subagents?: boolean;
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
   systemPrompt: string; // body of agent.md

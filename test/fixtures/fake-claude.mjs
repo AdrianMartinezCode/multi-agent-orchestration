@@ -2,7 +2,11 @@
 // A stand-in for `claude -p` in runner tests. It reads the same flags, calls the
 // PreToolUse hook URL and the agentbus MCP URL with the turn token the way the
 // real CLI does, and prints stream-json lines. FAKE_CLAUDE (JSON) scripts it:
-//   { steps: [{ gate: { tool, input } } | { mcp: { tool, args } } | { sleep: ms } | { raw: "line" }],
+//   { steps: [{ gate: { tool, input } } | { mcp: { tool, args } } | { sleep: ms } | { raw: "line" }
+//             | { subagent: { type, prompt, late, steps: [{ text } | { gate: { tool, input } }] } }],
+// A subagent step calls the hook for the Agent tool and, when allowed, prints
+// task_started (after its steps with `late`) and its lines with parent_tool_use_id,
+// calling the hook for its tools with agent_id and agent_type, as the real CLI does.
 //     result: "success" | "error" | "none", text, exitCode, agentbus, record: "<file>" }
 import { randomUUID } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -62,12 +66,87 @@ out({
   mcp_servers: [{ name: "agentbus", status: script.agentbus ?? "connected" }],
 });
 
+const gate = async (tool, input, toolUseId, extra = {}) => {
+  const res = await fetch(hook.url, {
+    method: "POST",
+    headers: { ...expand(hook.headers), "content-type": "application/json" },
+    body: JSON.stringify({
+      session_id: sessionId,
+      hook_event_name: "PreToolUse",
+      tool_name: tool,
+      tool_input: input,
+      tool_use_id: toolUseId,
+      ...extra,
+    }),
+  });
+  const reply = await res.json();
+  record({ gate: tool, status: res.status, reply, ...extra });
+  return reply?.hookSpecificOutput?.permissionDecision === "allow";
+};
+
 let client;
 let n = 0;
 for (const step of script.steps ?? []) {
   const id = `msg_${++n}`;
   if (step.sleep) await new Promise((r) => setTimeout(r, step.sleep));
   if (step.raw) process.stdout.write(`${step.raw}\n`);
+  if (step.subagent) {
+    const sub = step.subagent;
+    const parent = `toolu_${n}`;
+    const input = { subagent_type: sub.type, prompt: sub.prompt };
+    out({
+      type: "assistant",
+      parent_tool_use_id: null,
+      message: {
+        id,
+        content: [{ type: "tool_use", id: parent, name: "Agent", input }],
+      },
+    });
+    if (await gate("Agent", input, parent)) {
+      const taskId = `task_${n}`;
+      const started = {
+        type: "system",
+        subtype: "task_started",
+        task_id: taskId,
+        tool_use_id: parent,
+        subagent_type: sub.type,
+      };
+      if (!sub.late) out(started);
+      let k = 0;
+      for (const inner of sub.steps ?? []) {
+        const innerId = `${id}_sub_${++k}`;
+        const content = inner.text
+          ? [{ type: "text", text: inner.text }]
+          : [
+              {
+                type: "tool_use",
+                id: `toolu_${innerId}`,
+                name: inner.gate.tool,
+                input: inner.gate.input,
+              },
+            ];
+        out({
+          type: "assistant",
+          parent_tool_use_id: parent,
+          message: { id: innerId, content },
+        });
+        if (inner.gate) {
+          await gate(inner.gate.tool, inner.gate.input, `toolu_${innerId}`, {
+            agent_id: taskId,
+            agent_type: sub.type,
+          });
+        }
+      }
+      if (sub.late) out(started);
+      out({
+        type: "system",
+        subtype: "task_notification",
+        task_id: taskId,
+        tool_use_id: parent,
+        status: "completed",
+      });
+    }
+  }
   if (step.gate) {
     out({
       type: "assistant",
@@ -84,22 +163,7 @@ for (const step of script.steps ?? []) {
         ],
       },
     });
-    const res = await fetch(hook.url, {
-      method: "POST",
-      headers: { ...expand(hook.headers), "content-type": "application/json" },
-      body: JSON.stringify({
-        session_id: sessionId,
-        hook_event_name: "PreToolUse",
-        tool_name: step.gate.tool,
-        tool_input: step.gate.input,
-        tool_use_id: `toolu_${n}`,
-      }),
-    });
-    record({
-      gate: step.gate.tool,
-      status: res.status,
-      reply: await res.json(),
-    });
+    await gate(step.gate.tool, step.gate.input, `toolu_${n}`);
   }
   if (step.mcp) {
     out({

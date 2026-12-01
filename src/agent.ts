@@ -73,6 +73,7 @@ export class Agent {
       canMessage: config.canMessage,
       bash: config.bash,
       web: config.web,
+      ...(config.subagents && { subagents: true }),
       ...(config.effort && { effort: config.effort }),
       systemPrompt: body,
       memory: existsSync(this.memoryFile)

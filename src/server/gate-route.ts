@@ -4,7 +4,7 @@ import type { EventBus } from "../events.ts";
 import { describeDecision, type Gate, type GateInput } from "../gate.ts";
 import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
-import type { TurnRegistry } from "../turns.ts";
+import { TASK_PREFIX, type TurnRegistry } from "../turns.ts";
 import type { GateResult } from "../types.ts";
 import { bearer } from "./auth.ts";
 
@@ -54,6 +54,14 @@ export async function gateHook(c: Context, deps: HookDeps) {
   }
   const tool = body.tool_name;
   const input = body.tool_input;
+  const id = typeof body.tool_use_id === "string" ? body.tool_use_id : "";
+  // A subagent's call carries its task id (ADR 0048); it acts as this agent.
+  const task = typeof body.agent_id === "string" ? body.agent_id : undefined;
+  const parent =
+    task === undefined
+      ? undefined
+      : (turn.tasks.get(task) ?? `${TASK_PREFIX}${task}`);
+  const tag = parent ? { parent } : {};
   const spec = turn.agent.load();
   const gateInput: GateInput = {
     agent: spec.id,
@@ -81,6 +89,8 @@ export async function gateHook(c: Context, deps: HookDeps) {
   });
   turn.steps.push({
     kind: "tool_call",
+    ...(id && { id }),
+    ...tag,
     name: tool,
     args: input,
     result: text,
@@ -89,13 +99,10 @@ export async function gateHook(c: Context, deps: HookDeps) {
   deps.events.emit({
     type: "tool_result",
     agent: spec.id,
-    call: {
-      id: typeof body.tool_use_id === "string" ? body.tool_use_id : "",
-      name: tool,
-      args: input,
-    },
+    call: { id, name: tool, args: input },
     result: text,
     decision: result,
+    ...tag,
   });
   return c.json(hookReply(result, text));
 }

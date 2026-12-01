@@ -3,8 +3,9 @@ import type { Agent } from "../agent.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import type { AgentRunner, TurnResult } from "../runner.ts";
+import type { TurnStep } from "../steps.ts";
 import type { Store } from "../store.ts";
-import type { OpenTurn, TurnRegistry } from "../turns.ts";
+import { type OpenTurn, TASK_PREFIX, type TurnRegistry } from "../turns.ts";
 import type { Envelope } from "../types.ts";
 import {
   claudeArgs,
@@ -78,6 +79,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         promptHash,
       });
 
+      resolveParents(turn);
       if (exit.code === 0 && !exit.stopped && !exit.error && result?.success) {
         commitTurn(
           this.deps.store,
@@ -115,8 +117,9 @@ export class ClaudeCodeRunner implements AgentRunner {
     const { message } = turn;
     const agentId = turn.agent.id;
     let result: Result | undefined;
-    let round = 0;
-    let lastMessageId: string | undefined;
+    // Rounds are counted per agent, and per subagent (keyed by parent).
+    const rounds = new Map<string, number>();
+    const lastMessage = new Map<string, string>();
 
     const exit = await runProcess({
       bin: this.deps.bin ?? "claude",
@@ -137,16 +140,24 @@ export class ClaudeCodeRunner implements AgentRunner {
           if (event.agentbus !== "connected") {
             stop(`agentbus MCP server is ${event.agentbus ?? "missing"}`);
           }
+        } else if (event.kind === "task_started") {
+          turn.tasks.set(event.taskId, event.toolUseId);
         } else if (event.kind === "assistant") {
+          const { parent } = event;
+          const key = parent ?? "";
+          const sameReply = (s: TurnStep) =>
+            s.kind === "model_call" && s.parent === parent;
           // One API reply arrives as several lines with the same message id.
-          if (event.messageId !== lastMessageId) {
-            lastMessageId = event.messageId;
-            round++;
-            events?.emit({ type: "model_call", agent: agentId, round });
-            turn.steps.push({ kind: "model_call", round });
+          if (event.messageId !== lastMessage.get(key)) {
+            lastMessage.set(key, event.messageId);
+            const round = (rounds.get(key) ?? 0) + 1;
+            rounds.set(key, round);
+            const tag = parent ? { parent } : {};
+            events?.emit({ type: "model_call", agent: agentId, round, ...tag });
+            turn.steps.push({ kind: "model_call", round, ...tag });
           }
           // Text blocks of one reply may arrive on several lines.
-          const step = turn.steps.findLast((s) => s.kind === "model_call");
+          const step = turn.steps.findLast(sameReply);
           if (event.text && step?.kind === "model_call") {
             step.text = step.text ? `${step.text}\n${event.text}` : event.text;
           }
@@ -162,6 +173,20 @@ export class ClaudeCodeRunner implements AgentRunner {
     // Back to queued; claimNext marks it failed once it used every attempt.
     this.deps.store.release(message.id, error);
     return { status: "released", error };
+  }
+}
+
+/**
+ * A subagent's tool call reaches `/gate` with the subagent's task id. When the
+ * hook ran before the runner read the `task_started` line, the step holds
+ * `task:<id>`; the stream has said which tool call started it by now.
+ */
+function resolveParents(turn: OpenTurn): void {
+  for (const step of turn.steps) {
+    if (step.parent?.startsWith(TASK_PREFIX)) {
+      const id = step.parent.slice(TASK_PREFIX.length);
+      step.parent = turn.tasks.get(id) ?? step.parent;
+    }
   }
 }
 
