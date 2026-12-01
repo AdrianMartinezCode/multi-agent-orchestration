@@ -41,6 +41,18 @@ describe("claudeArgs", () => {
     expect(args).not.toContain("--bare");
   });
 
+  it("passes --effort only when the agent sets it", () => {
+    const args = (effort?: AgentSpec["effort"]) =>
+      claudeArgs({
+        spec: { ...spec, ...(effort && { effort }) },
+        system: "SYS",
+        port: 7777,
+        session: null,
+      });
+    expect(value(args("high"), "--effort")).toBe("high");
+    expect(args()).not.toContain("--effort");
+  });
+
   it("resumes only when a session is known, and passes the model when set", () => {
     const first = claudeArgs({ spec, system: "SYS", port: 1, session: null });
     expect(first).not.toContain("--resume");

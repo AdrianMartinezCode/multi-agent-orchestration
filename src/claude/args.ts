@@ -101,6 +101,7 @@ export function claudeArgs(opts: {
     "--verbose",
     ...(session ? ["--resume", session] : ["--append-system-prompt", system]),
     ...(spec.model ? ["--model", spec.model] : []),
+    ...(spec.effort ? ["--effort", spec.effort] : []),
     "--settings",
     JSON.stringify(claudeSettings(port)),
     "--mcp-config",

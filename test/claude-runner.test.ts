@@ -210,6 +210,8 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       { kind: "model_call", round: 4, text: "All done." },
     ]);
 
+    expect(argv).not.toContain("--effort");
+
     expect(store.getSession("coder", "t1")).toMatchObject({
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       promptHash: expect.stringMatching(/^[0-9a-f]{64}$/),
@@ -218,6 +220,18 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       turn: { agent: "coder", outputText: "All done." },
     });
     expect(turns.size).toBe(0);
+  });
+
+  it("runs with the agent's effort", async () => {
+    writeFileSync(
+      join(root, "agents", "coder", "agent.md"),
+      "---\nroute: claude-code\nworkspace: repo\neffort: low\n---\nPrompt.\n",
+    );
+    const { dispatcher } = setup({});
+    task();
+    await dispatcher.runOnce();
+    const argv = (records()[0]?.argv ?? []) as string[];
+    expect(argv[argv.indexOf("--effort") + 1]).toBe("low");
   });
 
   it("emits model calls per reply and a finished turn with the output", async () => {
