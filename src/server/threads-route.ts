@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import { conversationMessages, threadGraph } from "../graph.ts";
 import type { Store } from "../store.ts";
+import { threadSubagents } from "../subagents.ts";
 
 /**
  * `GET /api/threads`, `GET /api/threads/:id/graph` and
@@ -20,8 +21,17 @@ export function threadRoutes(app: Hono, deps: { store: Store }): void {
 
   app.get("/api/threads/:id/graph", (c) => {
     const id = c.req.param("id");
-    const graph = threadGraph(id, store.threadMessages(id));
-    return graph ? c.json(graph) : c.json({ error: `no thread '${id}'` }, 404);
+    const messages = store.threadMessages(id);
+    const graph = threadGraph(id, messages);
+    if (!graph) return c.json({ error: `no thread '${id}'` }, 404);
+    // Each message's turn belongs to its recipient; steps exist only for committed turns.
+    graph.subagents = threadSubagents(
+      messages.map((m) => ({
+        agent: m.to,
+        steps: store.steps.forMessage(m.id),
+      })),
+    );
+    return c.json(graph);
   });
 
   app.get("/api/threads/:id/messages", (c) => {

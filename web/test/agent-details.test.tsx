@@ -137,6 +137,46 @@ describe("AgentDetails", () => {
     expect(loop.getByText("green").tagName).toBe("STRONG");
   });
 
+  it("nests a subagent's steps under the call that started it", async () => {
+    const withSub: Details = {
+      ...details,
+      turns: [
+        {
+          ...(details.turns[0] as Details["turns"][number]),
+          steps: [
+            { kind: "model_call", round: 1 },
+            {
+              kind: "tool_call",
+              id: "a1",
+              name: "Agent",
+              args: { subagent_type: "Explore", prompt: "find it" },
+              decision: { decision: "allow", rule: "subagent_allowed/1" },
+            },
+            { kind: "model_call", round: 1, parent: "a1", text: "Searching." },
+            {
+              kind: "tool_call",
+              id: "b1",
+              parent: "a1",
+              name: "Bash",
+              args: { command: "ls" },
+              decision: { decision: "allow", rule: "bash_allowed/2" },
+            },
+            { kind: "model_call", round: 2, text: "Found it." },
+          ],
+        },
+      ],
+    };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(withSub)));
+    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    const sub = await screen.findByRole("list", { name: "Subagent steps" });
+    expect(within(sub).getByText("Searching.")).toBeTruthy();
+    expect(within(sub).getByText(/allow by bash_allowed/)).toBeTruthy();
+    // The subagent list hangs under the Agent call, and the main reply stays outside it.
+    expect(sub.closest("li")?.textContent).toMatch(/^Agent subagent Explore/);
+    expect(within(sub).queryByText("Found it.")).toBeNull();
+    expect(screen.getByText("Found it.")).toBeTruthy();
+  });
+
   it("closes on Escape and on the close button", async () => {
     const onClose = vi.fn();
     render(<AgentDetails id="coder" version={0} onClose={onClose} />);

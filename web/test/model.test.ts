@@ -162,4 +162,26 @@ describe("reducer", () => {
       "planner turn released: boom",
     );
   });
+  it("shows an allowed subagent call as the agent using a subagent", () => {
+    const audit = (decision: "allow" | "deny") => ({
+      type: "audit" as const,
+      at: "2026-12-01T10:00:00.000Z",
+      entry: {
+        id: 1,
+        agent: "coder",
+        action: "tool:Agent",
+        args: { subagent_type: "Explore", description: "Find the bug" },
+        decision,
+        rule: "subagent_allowed/1",
+        messageId: "m1",
+        createdAt: "2026-12-01T10:00:00.000Z",
+      },
+    });
+    expect(rowView(audit("allow") as never)?.head.join("")).toBe(
+      "coder used subagent Explore  Find the bug",
+    );
+    expect(rowView(audit("deny") as never)?.head.join("")).toBe(
+      "coder ✗ Agent  denied by subagent_allowed",
+    );
+  });
 });

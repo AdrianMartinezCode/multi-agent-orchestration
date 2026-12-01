@@ -1,3 +1,4 @@
+import type { SubagentUse } from "./subagents.ts";
 import type { Envelope } from "./types.ts";
 
 // The subconversation graph of one thread (ADR 0040, 0043), derived on read.
@@ -42,6 +43,8 @@ export type ThreadGraph = {
   nodes: GraphNode[];
   subconversations: Subconversation[];
   edges: GraphEdge[];
+  /** Claude subagents the thread's turns used (ADR 0048); filled by the route. */
+  subagents: SubagentUse[];
 };
 
 const isOutside = (id: string) => id === "human" || id.startsWith("source:");
@@ -124,6 +127,7 @@ export function threadGraph(
     nodes: [...nodes.values()],
     subconversations: [...subs.values()],
     edges,
+    subagents: [],
   };
 }
 

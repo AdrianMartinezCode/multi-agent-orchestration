@@ -111,6 +111,7 @@ const graph: ThreadGraph = {
     { from: "human", to: "planner", subconversation: null },
     { from: "planner", to: "coder", subconversation: "coder~planner" },
   ],
+  subagents: [],
 };
 const conversation = [
   {
