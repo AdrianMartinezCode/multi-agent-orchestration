@@ -1,6 +1,6 @@
 # E1. HTTP server and access checks
 
-Status: not started
+Status: done
 Depends on: none (E0 for the loop wiring in `serve`, but REST and auth do not need it)
 Read first: [architecture.md § Access: local only, § Open choices](../../architecture.md#access-local-only), ADR [0005](../../decisions/0005-local-only.md), [0002](../../decisions/0002-sqlite-durable-queue.md)
 
@@ -26,12 +26,21 @@ A local HTTP API that only the person at the machine can use, and a `serve` comm
 
 ## Acceptance
 
-- [ ] Tests (no port): 401 without token, 401 wrong token, 403 foreign `Host`, 403 foreign `Origin`, cookie flow sets the cookie and redirects, `POST /api/messages` enqueues and `GET /api/log` returns it, unknown agent 404.
-- [ ] Manual: `pnpm cli serve` prints the URL; `curl` without token → 401; `curl -H "Host: evil.example"` → 403; restart → old token 401.
+- [x] Tests (no port): 401 without token, 401 wrong token, 403 foreign `Host`, 403 foreign `Origin`, cookie flow sets the cookie and redirects, `POST /api/messages` enqueues and `GET /api/log` returns it, unknown agent 404.
+- [x] Manual: `pnpm cli serve` prints the URL; `curl` without token → 401; `curl -H "Host: evil.example"` → 403; restart → old token 401.
 
 ## ADRs to write
 
-- Hono; token cookie plus Bearer; `serve` runs loop and server in one process (README decisions 1, 2, 4).
+- Hono; token cookie plus Bearer; `serve` runs loop and server in one process (README decisions 1, 2, 4). → [ADR 0018](../../decisions/0018-hono-server-token-cookie.md)
+
+## As built
+
+- Files: `src/server/auth.ts` (`localAccess`, `newToken`, `sameToken`), `src/server/app.ts` (`createApp`), `src/server/start.ts` (`listenLocal`), `src/post.ts` (`postFromHuman`, shared with the CLI `send`), `src/cli/run.ts` (`run` and `serve`, moved out of `commands.ts`).
+- `Store.queuedCounts()` added for the `queued` field on agents.
+- `GET /` returns a placeholder text until E3.
+- The Host check reads the request URL, which the Node adapter builds from the `Host` header.
+- Tests: `test/server.test.ts` (12, including one over a real socket).
+- Manual (port 7788): no token → 401; `Host: evil.example` → 403; Bearer → agents JSON; `POST /api/messages` → 201; the machine's LAN IP → connection refused; after restart the old token → 401.
 
 ## Out of scope
 
