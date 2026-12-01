@@ -8,5 +8,6 @@ export function threadContext(store: Store, message: Envelope): ThreadContext {
     id: message.thread,
     hops: message.hops,
     turns: store.threadTurns(message.thread),
+    tainted: store.threadTainted(message.thread),
   };
 }

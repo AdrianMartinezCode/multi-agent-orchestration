@@ -64,6 +64,8 @@ export interface Store {
   history(agent: AgentId, thread: string, limit: number): Envelope[];
   /** Number of committed turns triggered by messages in `thread`. */
   threadTurns(thread: string): number;
+  /** Whether the thread holds a message from `source:*` (ADR 0039). */
+  threadTainted(thread: string): boolean;
   audit(entry: AuditEntry): void;
   saveTurn(turn: TurnRecord): void;
   /** The Claude Code session id for an agent's thread, if one was saved. */

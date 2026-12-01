@@ -40,12 +40,13 @@ export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
   ];
 }
 
-/** `thread_hops/1` and `thread_turns/1` for the decision's thread, if known. */
+/** `thread_hops/1`, `thread_turns/1` and `tainted/0` for the decision's thread. */
 function threadFacts({ thread }: GateInput): Fact[] {
   if (!thread) return [];
   return [
     { name: "thread_hops", args: [thread.hops] },
     { name: "thread_turns", args: [thread.turns] },
+    ...(thread.tainted ? [{ name: "tainted", args: [] }] : []),
   ];
 }
 

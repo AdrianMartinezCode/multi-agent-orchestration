@@ -3,10 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type Stack, startStack } from "../src/cli/stack.ts";
-import { FakeModel } from "../src/fake-model.ts";
+import { FakeModel, type FakeScript } from "../src/fake-model.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { SqliteStore } from "../src/store.ts";
 import { gitRepo } from "./git.ts";
+import { lastToolResult } from "./harness.ts";
 import { RULES_DIR } from "./prolog.ts";
 
 const FAKE = join(import.meta.dirname, "fixtures", "fake-claude.mjs");
@@ -200,6 +201,68 @@ describe("startStack (serve wiring)", () => {
     const now = new Date();
     expect(stack.fireSchedules(now)).toBe(0); // first sight starts the clock
     expect(stack.fireSchedules(new Date(now.getTime() + 60_000))).toBe(1);
+  });
+
+  it("in a webhook thread, a hand-off to Claude asks; approving lets the retry through", async () => {
+    mkdirSync(join(root, "config"));
+    writeFileSync(
+      join(root, "config", "events.json"),
+      JSON.stringify({ webhooks: { ci: { to: "planner", secretEnv: "S" } } }),
+    );
+    // planner hands every message to coder, then stops.
+    const planner: FakeScript = (req) =>
+      lastToolResult(req.messages)
+        ? [FakeModel.text("done")]
+        : [FakeModel.toolCall("send_message", { to: "coder", body: "fix CI" })];
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
+      port: 0,
+      env: { S: "s3cret" },
+      models: () => new FakeModel(planner),
+    });
+    const base = `http://127.0.0.1:${stack.port}`;
+    const page = {
+      authorization: `Bearer ${stack.token}`,
+      "content-type": "application/json",
+    };
+    await fetch(`${base}/hooks/ci`, {
+      method: "POST",
+      headers: { authorization: "Bearer s3cret" },
+      body: "CI failed",
+    });
+    await stack.dispatcher.runOnce();
+
+    const toCoder = () =>
+      store
+        .log()
+        .filter((r) => r.type === "message" && r.message.to === "coder");
+    const pending = (await (
+      await fetch(`${base}/api/approvals`, { headers: page })
+    ).json()) as {
+      id: string;
+      rule: string;
+    }[];
+    expect(pending).toEqual([
+      expect.objectContaining({
+        rule: "tainted_thread/1",
+        action: "send_message",
+      }),
+    ]);
+    expect(toCoder()).toEqual([]);
+
+    await fetch(`${base}/api/approvals/${pending[0]?.id}`, {
+      method: "POST",
+      headers: page,
+      body: JSON.stringify({ approve: true }),
+    });
+    await stack.dispatcher.runOnce(); // planner gets "Approved" and retries
+    expect(toCoder()).toHaveLength(1);
+    const audits = store
+      .log()
+      .flatMap((r) => (r.type === "audit" ? [r.entry.rule] : []));
+    expect(audits).toEqual(["tainted_thread/1", "approved/0"]);
   });
 
   it("finds an agent folder added while it runs", async () => {

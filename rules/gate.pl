@@ -5,7 +5,7 @@
 % src/prolog/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1.
-:- dynamic thread_hops/1, thread_turns/1, granted/0.
+:- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
@@ -15,15 +15,28 @@ action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
 action_term(List, Term) :-
     Term =.. List.
 
-% decide/4 is what the gate queries: the first decide_rule/4 that applies,
-% except that an ask with a grant for this exact action (the granted fact,
-% ADR 0037) becomes allow by approved/0. A grant never overrides a deny.
+% decide/4 is what the gate queries, in three steps:
+% 1. the first decide_rule/4 that applies;
+% 2. in a tainted thread (one holding an outside event, ADR 0039), a risky
+%    action that step 1 allowed becomes ask by tainted_thread/1;
+% 3. an ask with a grant for this exact action (the granted fact, ADR 0037)
+%    becomes allow by approved/0. Neither step ever overrides a deny.
 decide(Agent, Action, D, R) :-
     decide_rule(Agent, Action, D0, R0), !,
-    (   D0 == ask, granted
+    taint(Agent, Action, D0, R0, D1, R1),
+    (   D1 == ask, granted
     ->  D = allow, R = 'approved/0'
-    ;   D = D0, R = R0
+    ;   D = D1, R = R1
     ).
+
+taint(Agent, Action, allow, _, ask, 'tainted_thread/1') :-
+    tainted, Agent \== human, risky(Action), !.
+taint(_, _, D, R, D, R).
+
+% Running a command, editing a file, or handing work to a Claude agent.
+risky(tool(_, bash(_, _))).
+risky(tool(_, edit(_, _))).
+risky(send(To)) :- route(To, claude_code).
 
 decide_rule(human, _, allow, 'human_any/0') :- !.
 decide_rule(_, send(_), deny, 'hop_limit/1') :-
