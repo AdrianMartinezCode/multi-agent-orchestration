@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { rowThread, type UiState } from "../model.ts";
 import { clock, rowView } from "../rows.ts";
+import { Markdown } from "./Markdown.tsx";
 
 /** The selected thread's rows, plus a line per agent still thinking in it. */
 export function Transcript({ state }: { state: UiState }) {
@@ -40,7 +41,11 @@ export function Transcript({ state }: { state: UiState }) {
               i % 2 ? <b key={i}>{part}</b> : <span key={i}>{part}</span>,
             )}
           </div>
-          {v.body !== undefined && <div className="body">{v.body}</div>}
+          {v.body !== undefined && (
+            <div className="body">
+              <Markdown text={v.body} />
+            </div>
+          )}
         </div>
       ))}
       {thinking.map(([agent]) => (

@@ -114,7 +114,7 @@ afterEach(() => {
 
 const ready = async () => {
   render(<App />);
-  await screen.findByText("Plan the work", { selector: ".body" });
+  await screen.findByText("Plan the work", { selector: ".body p" });
 };
 
 describe("App", () => {
