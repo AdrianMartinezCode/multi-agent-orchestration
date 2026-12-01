@@ -12,6 +12,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0006](0006-prolog-swipl-wasm.md) | Prolog via swipl-wasm, deferred to iteration 4 |
 | [0007](0007-iterative-delivery.md) | Iterative delivery, starting with CLI-only iteration 1 |
 | [0008](0008-claude-code-headless.md) | Claude Code headless per message with a `PreToolUse` gate hook |
+| [0009](0009-tooling-biome-tsx.md) | Tooling: Biome for lint and format, tsx to run TypeScript |
 
 ## Template
 

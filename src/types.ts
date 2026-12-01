@@ -1,0 +1,77 @@
+// Shared types for iteration 1. Types only, no logic.
+// Shapes follow docs/architecture.md; later iterations extend them rather than rename.
+
+export type AgentId = string;
+
+/**
+ * A message on the bus. Kept close to A2A shapes (ADR 0003).
+ * Only "tell" is used in iteration 1; the full union is kept for later kinds.
+ */
+export type Envelope = {
+  id: string;
+  thread: string;
+  from: AgentId | "human";
+  to: AgentId; // topics (`topic:${string}`) are deferred
+  kind: "tell" | "ask" | "reply" | "event" | "task";
+  replyTo?: string;
+  body: string; // markdown
+  hops: number;
+  createdAt: string; // ISO 8601
+};
+
+export type MessageStatus = "queued" | "claimed" | "done" | "failed";
+
+/** An agent folder read from disk, fresh on every turn. */
+export type AgentSpec = {
+  id: AgentId; // folder name
+  name: string;
+  model: string; // alias from config/models.json
+  canMessage: AgentId[];
+  systemPrompt: string; // body of agent.md
+  memory: string; // contents of memory/MEMORY.md ("" if missing)
+  dir: string;
+};
+
+/** Something an agent wants to do; every action goes through the gate. */
+export type Action =
+  | { kind: "send_message"; to: AgentId; body: string }
+  | { kind: "remember"; note: string };
+
+export type GateDecision = "allow" | "deny" | "ask";
+
+/** `rule` names the rule that decided, e.g. "can_message/2". */
+export type GateResult = { decision: GateDecision; rule: string };
+
+export type ToolCall = {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+};
+
+export type ChatMessage =
+  | {
+      role: "system" | "user" | "assistant";
+      content: string;
+      toolCalls?: ToolCall[];
+    }
+  | { role: "tool"; toolCallId: string; content: string };
+
+/** `parameters` is a JSON Schema object. */
+export type ToolSpec = {
+  name: string;
+  description: string;
+  parameters: object;
+};
+
+export type TurnRequest = {
+  model: string;
+  messages: ChatMessage[];
+  tools: ToolSpec[];
+};
+
+export type Usage = { inputTokens: number; outputTokens: number };
+
+export type TurnEvent =
+  | { type: "text"; text: string }
+  | { type: "tool_call"; call: ToolCall }
+  | { type: "done"; usage?: Usage };
