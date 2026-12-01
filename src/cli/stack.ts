@@ -76,7 +76,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   });
   const dispatcher = new Dispatcher({
     store,
-    agents: new Map(loadAgents(agentsDir).map((a) => [a.id, a])),
+    agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     runners: { provider: native, "claude-code": claude },
     events,
     ...(opts.onTurn && { onTurn: opts.onTurn }),

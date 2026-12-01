@@ -124,4 +124,28 @@ describe("startStack (serve wiring)", () => {
     );
     expect(store.getSession("coder", "t1")).toBeTruthy();
   });
+
+  it("finds an agent folder added while it runs", async () => {
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      port: 0,
+      models: () => new FakeModel([[FakeModel.text("Hi.")]]),
+    });
+    mkdirSync(join(root, "agents", "helper"));
+    writeFileSync(
+      join(root, "agents", "helper", "agent.md"),
+      "---\nmodel: default\n---\nPrompt.\n",
+    );
+    const msg = store.enqueue({
+      thread: "t2",
+      from: "human",
+      to: "helper",
+      kind: "tell",
+      body: "hi",
+      hops: 0,
+    });
+    await stack.dispatcher.runOnce();
+    expect(store.get(msg.id)?.status).toBe("done");
+  });
 });

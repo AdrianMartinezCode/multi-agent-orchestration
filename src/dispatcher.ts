@@ -9,7 +9,8 @@ export const DEFAULT_MAX_TURNS = 50;
 
 export type DispatcherDeps = {
   store: Store;
-  agents: Map<AgentId, Agent>;
+  /** Looked up on every claim, so an agent folder added while running is found. */
+  agents: (id: AgentId) => Agent | undefined;
   runners: Partial<Record<Route, AgentRunner>>;
   events?: EventBus;
   onTurn?: (outcome: TurnOutcome) => void;
@@ -49,7 +50,7 @@ export class Dispatcher {
 
   private async dispatch(message: Envelope): Promise<TurnOutcome> {
     const { store, agents, runners, events } = this.deps;
-    const agent = agents.get(message.to);
+    const agent = agents(message.to);
     if (!agent) {
       const error = `unknown agent '${message.to}'`;
       store.fail(message.id, error);

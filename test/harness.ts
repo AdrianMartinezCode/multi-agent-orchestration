@@ -73,7 +73,7 @@ export class Harness {
     });
     const runner = new Dispatcher({
       store,
-      agents,
+      agents: (id) => agents.get(id),
       runners: { provider: native },
       onTurn: (o) => outcomes.push(o),
       ...(opts.events && { events: opts.events }),
