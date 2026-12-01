@@ -9,6 +9,7 @@ import { createApp } from "../src/server/app.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { Harness, lastToolResult, send, text } from "./harness.ts";
 import { prolog, rulesWithFirst } from "./prolog.ts";
+import { readUntil } from "./sse-reader.ts";
 
 // One rules folder for this file: `git status` and sends to writer ask.
 const RULES = rulesWithFirst(
@@ -268,5 +269,66 @@ describe("approvals through POST /gate", () => {
         spec: new Agent({ dir: join(h.root, "agents", "coder") }).load(),
       }),
     ).resolves.toEqual({ decision: "deny", rule: "bash_allowed/2" });
+  });
+});
+
+describe("approvals on the page API", () => {
+  it("streams approval events and shows the agent waiting until decided", async () => {
+    const { runner } = h.setup(
+      {
+        planner: (req) =>
+          lastToolResult(req.messages) ? [text("ok")] : [send("writer", "hi")],
+      },
+      { rulesDir: RULES, events: bus },
+    );
+    const app = createApp({
+      store: h.store,
+      agentsDir: join(h.root, "agents"),
+      token: "page",
+      port: 7777,
+      events: bus,
+      ...prolog(join(h.root, "agents"), { rulesDir: RULES }),
+    });
+    const call = (path: string, init: RequestInit = {}) =>
+      app.request(`http://127.0.0.1:7777${path}`, {
+        ...init,
+        headers: {
+          authorization: "Bearer page",
+          "content-type": "application/json",
+        },
+      });
+    const planner = async () =>
+      ((await (await call("/api/agents")).json()) as { id: string }[]).find(
+        (a) => a.id === "planner",
+      );
+    const stream = await call("/api/events");
+    const reader = (stream.body as ReadableStream<Uint8Array>).getReader();
+
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    const asked = await readUntil(
+      reader,
+      (m) => m.event === "approval_requested",
+    );
+    const approval = asked.at(-1)?.data.approval as {
+      id: string;
+      agent: string;
+    };
+    expect(approval.agent).toBe("planner");
+    expect(await planner()).toMatchObject({ state: "waiting", pending: 1 });
+
+    await call(`/api/approvals/${approval.id}`, {
+      method: "POST",
+      body: JSON.stringify({ approve: false }),
+    });
+    const decided = await readUntil(
+      reader,
+      (m) => m.event === "approval_decided",
+    );
+    await reader.cancel();
+    expect(decided.at(-1)?.data).toMatchObject({
+      approval: { id: approval.id, status: "rejected" },
+    });
+    expect(await planner()).toMatchObject({ state: "idle", pending: 0 });
   });
 });

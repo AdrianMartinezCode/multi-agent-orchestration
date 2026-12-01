@@ -58,6 +58,13 @@ describe("page", () => {
     expect((await app.request("http://127.0.0.1:7777/")).status).toBe(401);
   });
 
+  it("has the needs-you panel and follows the approval events", () => {
+    expect(PAGE_HTML).toContain('<section id="needs-you" hidden>');
+    expect(PAGE_HTML).toContain('<div id="approvals">');
+    expect(script).toContain('"approval_requested", "approval_decided"');
+    expect(script).toContain('api("/api/approvals")');
+  });
+
   it("has a script that parses and never writes HTML from strings", () => {
     expect(script.length).toBeGreaterThan(0);
     expect(() => new Function(script)).not.toThrow();
