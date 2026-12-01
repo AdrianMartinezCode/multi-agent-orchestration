@@ -70,6 +70,7 @@ Ideas, not plans, until a real need appears:
 - Step-level run resume → replay the whole turn, made idempotent.
 - Embeddings and the seven-layer context budget → last N messages + memory.
 - Per-agent skills, shared overrides, `events.yaml` → add when needed.
+- Leases with heartbeat renewal → when a second worker or parallel turns exist (ADR 0036).
 
 ## Agent contract
 
@@ -201,7 +202,7 @@ status: queued -> claimed -> done   (or failed after N attempts)
 - Claimed messages are marked `done` only after the turn is saved; unfinished claims return to `queued` on restart.
 - Delivery is at-least-once; the message id makes handling idempotent.
 - **One writer:** only the server process writes the database. Claude Code, the agentbus MCP server and other processes go through the server API.
-- **Leases** are renewed by heartbeat during long turns (iteration 5).
+- **Leases** are deferred: one process owns the queue and `recover()` re-queues claims on start ([ADR 0036](decisions/0036-lease-renewal-deferred.md)).
 - **`Store` interface** for all storage, so Postgres would be a new implementation, not a rewrite.
 - Claude Code session ids are stored; on restart, agents resume with `claude --resume <id>` in the same worktree.
 

@@ -1,6 +1,6 @@
 # 0014. Loop: atomic turn commit, idempotent replay, safety caps
 
-- Status: accepted
+- Status: accepted; the `maxTurns` cap is superseded by [0035](0035-thread-limits-turn-check.md)
 - Date: 2026-12-01
 
 ## Context

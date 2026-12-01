@@ -1,6 +1,6 @@
 # 0002. SQLite durable queue, single writer, behind a Store interface
 
-- Status: accepted
+- Status: accepted; lease renewal is deferred by [0036](0036-lease-renewal-deferred.md)
 - Date: 2026-12-01
 
 ## Context
