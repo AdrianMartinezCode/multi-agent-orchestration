@@ -1,5 +1,7 @@
 # Iteration 2 plan: HTTP server, live page, startup token
 
+Status: done (2026-12-01). Browser checklist (3, 4, 6) run by hand by the project owner.
+
 Scope comes from [architecture.md § Iterations 2 to 5](../../architecture.md#iterations-2-to-5), [§ UI](../../architecture.md#ui-iteration-2), [§ Access: local only](../../architecture.md#access-local-only) and [ADR 0005](../../decisions/0005-local-only.md). Test from the architecture: **send from the browser and watch turns stream live.**
 
 ## Epics
@@ -21,12 +23,12 @@ E0 and E1 touch separate files and can be built in either order.
 
 ## Iteration checklist
 
-1. [ ] `pnpm test` passes: requests without the token get 401, a foreign `Host` or `Origin` gets 403, `POST /api/messages` enqueues, and an SSE client receives a FakeModel turn's events in order.
-2. [ ] `pnpm cli serve` listens on `127.0.0.1` only and prints a URL with the token.
-3. [ ] Opening that URL shows `planner` and `writer` with their state.
-4. [ ] Posting as human from the page shows planner → writer → planner live, and the cards change state (thinking, idle) with no reload.
-5. [ ] `curl` with no token → 401; with `Host: evil.example` → 403.
-6. [ ] After a server restart the old token is rejected, and the page (opened with the new URL) reloads the transcript from the store.
+1. [x] `pnpm test` passes: requests without the token get 401, a foreign `Host` or `Origin` gets 403, `POST /api/messages` enqueues, and an SSE client receives a FakeModel turn's events in order.
+2. [x] `pnpm cli serve` listens on `127.0.0.1` only and prints a URL with the token.
+3. [x] Opening that URL shows `planner` and `writer` with their state.
+4. [x] Posting as human from the page shows planner → writer → planner live, and the cards change state (thinking, idle) with no reload.
+5. [x] `curl` with no token → 401; with `Host: evil.example` → 403.
+6. [x] After a server restart the old token is rejected, and the page (opened with the new URL) reloads the transcript from the store.
 
 | Checklist item | Proven by |
 | --- | --- |
