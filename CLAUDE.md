@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md). E0 (scaffold and shared types) is done; next are E1–E4.
+Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md). Done: E0 (scaffold and shared types), E1 (store). Next: E2–E4.
 
 ## Stack
 

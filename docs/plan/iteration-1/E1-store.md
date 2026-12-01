@@ -1,6 +1,6 @@
 # E1. Durable store
 
-Status: not started
+Status: done
 Depends on: E0
 Read first: [architecture.md § Persistence and recovery](../../architecture.md#persistence-and-recovery), ADR [0002](../../decisions/0002-sqlite-durable-queue.md)
 
@@ -46,17 +46,26 @@ turns(message_id TEXT PK, agent, output_text, tool_calls_json, created_at)
 
 ## Acceptance (`test/store.test.ts`)
 
-- [ ] enqueue → claimNext returns it → complete → claimNext returns null.
-- [ ] FIFO per receiver; `claimNext("writer")` ignores messages for other agents.
-- [ ] Restart test: enqueue, claim, close the store without completing, reopen, `recover()` → message is claimable again with `attempts = 2`.
-- [ ] A message over max attempts ends `failed` and is not claimed again.
-- [ ] `transaction` rolls back both an enqueue and a complete when the callback throws.
-- [ ] `audit` + `log` return messages and a denial row in time order, with the rule text.
+- [x] enqueue → claimNext returns it → complete → claimNext returns null.
+- [x] FIFO per receiver; `claimNext("writer")` ignores messages for other agents.
+- [x] Restart test: enqueue, claim, close the store without completing, reopen, `recover()` → message is claimable again with `attempts = 2`.
+- [x] A message over max attempts ends `failed` and is not claimed again.
+- [x] `transaction` rolls back both an enqueue and a complete when the callback throws.
+- [x] `audit` + `log` return messages and a denial row in time order, with the rule text.
 
 ## ADRs to write
 
 - The `audit` and `turns` tables and their role (cross-cutting decision 1 in the README).
 - ID format.
+
+Both → [ADR 0010](../../decisions/0010-store-audit-turns-ids.md).
+
+## As built
+
+- Added `release(id, error)` (claimed → queued with the error kept) so the loop (E5) can retry a failed turn without a restart, plus `get(id)` and `saveTurn(turn)`.
+- Ids are `crypto.randomUUID()`; FIFO and `log` order come from an autoincrement `seq` column.
+- `log` also returns turn records, so a final answer with no outgoing message is visible.
+- `better-sqlite3` ships prebuilt binaries, so it needs no `allowBuilds` entry.
 
 ## Out of scope
 
