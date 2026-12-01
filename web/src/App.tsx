@@ -4,6 +4,7 @@ import { mainChat, type Pair } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
 import { ConversationPanel } from "./components/ConversationPanel.tsx";
+import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { NeedsYou } from "./components/NeedsYou.tsx";
 import { PostForm } from "./components/PostForm.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
@@ -35,6 +36,7 @@ export function App() {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [pair, setPair] = useState<Pair | null>(null);
   const [details, setDetails] = useState<string | null>(null);
+  const [tab, setTab] = useState<"agents" | "database">("agents");
   const closeDetails = useCallback(() => setDetails(null), []);
   // Bumped when messages arrive: the thread list, graph and open conversation refetch.
   const [version, setVersion] = useState(0);
@@ -116,36 +118,59 @@ export function App() {
     <div className="app">
       <header>
         <h1>agents</h1>
+        <nav className="tabs" aria-label="Views">
+          {(["agents", "database"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={`tab${tab === t ? " selected" : ""}`}
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+            >
+              {t === "agents" ? "Agents" : "Database"}
+            </button>
+          ))}
+        </nav>
         <span className={`conn ${conn}`}>{CONNECTION_TEXT[conn]}</span>
       </header>
-      <aside className="side">
-        <NeedsYou state={state} onDecide={decide} onSelect={select} />
-        <AgentBoard state={state} onDetails={setDetails} />
-        <ThreadList
-          threads={threads}
-          selected={state.selected}
-          onSelect={select}
-        />
-      </aside>
-      <main>
-        <section className="chat">
-          <Transcript state={state} items={mainChat(state)} onOpen={setPair} />
-          <PostForm
-            state={state}
-            error={error}
-            onPost={post}
-            onError={showError}
-          />
-        </section>
-        <ConversationPanel
-          thread={state.selected}
-          version={version}
-          states={states}
-          selected={pair}
-          onSelect={setPair}
-          onError={showError}
-        />
-      </main>
+      {tab === "database" ? (
+        <DatabaseTab onError={showError} />
+      ) : (
+        <>
+          <aside className="side">
+            <NeedsYou state={state} onDecide={decide} onSelect={select} />
+            <AgentBoard state={state} onDetails={setDetails} />
+            <ThreadList
+              threads={threads}
+              selected={state.selected}
+              onSelect={select}
+            />
+          </aside>
+          <main>
+            <section className="chat">
+              <Transcript
+                state={state}
+                items={mainChat(state)}
+                onOpen={setPair}
+              />
+              <PostForm
+                state={state}
+                error={error}
+                onPost={post}
+                onError={showError}
+              />
+            </section>
+            <ConversationPanel
+              thread={state.selected}
+              version={version}
+              states={states}
+              selected={pair}
+              onSelect={setPair}
+              onError={showError}
+            />
+          </main>
+        </>
+      )}
       {details !== null && (
         <AgentDetails id={details} version={version} onClose={closeDetails} />
       )}

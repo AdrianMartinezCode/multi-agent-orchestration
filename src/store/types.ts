@@ -7,6 +7,7 @@ import type {
 } from "../types.ts";
 import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
+import type { DbTable, TablePage } from "./browse.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
 import type { StepStore } from "./steps.ts";
@@ -48,6 +49,13 @@ export interface Store {
   readonly schedules: ScheduleStore;
   /** Steps of committed turns (ADR 0045). */
   readonly steps: StepStore;
+  /** Row counts of the tables the database tab may read (ADR 0046). */
+  tableCounts(): { name: DbTable; rows: number }[];
+  /** One page of an allow-listed table, newest first (ADR 0046). */
+  readTable(
+    table: DbTable,
+    opts: { before: number | null; limit: number },
+  ): TablePage;
   /** Sessions, pending messages and recent turns of one agent (ADR 0045). */
   activity(agent: AgentId, turnLimit?: number): AgentActivity;
   /** Writes a new queued message and returns it with its id. Durable once this returns. */

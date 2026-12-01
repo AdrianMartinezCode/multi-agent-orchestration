@@ -3,6 +3,12 @@ import type Database from "better-sqlite3";
 import type { AgentId, Envelope, MessageStatus } from "../types.ts";
 import { type AgentActivity, agentActivity } from "./agent-details.ts";
 import { type ApprovalStore, SqliteApprovals } from "./approvals.ts";
+import {
+  type DbTable,
+  readTable,
+  type TablePage,
+  tableCounts,
+} from "./browse.ts";
 import { readLog } from "./log.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
 import { type ScheduleStore, SqliteSchedules } from "./schedules.ts";
@@ -43,6 +49,17 @@ export class SqliteStore implements Store {
     this.approvals = new SqliteApprovals(this.db);
     this.schedules = new SqliteSchedules(this.db);
     this.steps = new SqliteSteps(this.db);
+  }
+
+  tableCounts(): { name: DbTable; rows: number }[] {
+    return tableCounts(this.db);
+  }
+
+  readTable(
+    table: DbTable,
+    opts: { before: number | null; limit: number },
+  ): TablePage {
+    return readTable(this.db, table, opts);
   }
 
   activity(agent: AgentId, turnLimit?: number): AgentActivity {

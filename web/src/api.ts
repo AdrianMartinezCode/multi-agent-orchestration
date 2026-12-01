@@ -2,8 +2,10 @@ import type {
   AgentCard,
   AgentDetails,
   Approval,
+  DbTable,
   LogRow,
   StoredMessage,
+  TablePage,
   ThreadGraph,
   ThreadSummary,
 } from "./wire.ts";
@@ -37,6 +39,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(msg),
     }),
+  tables: () => call<{ name: DbTable; rows: number }[]>("/api/db"),
+  table: (name: DbTable, before: number | null) =>
+    call<TablePage>(
+      `/api/db/${name}?limit=50${before === null ? "" : `&before=${before}`}`,
+    ),
   threads: () => call<ThreadSummary[]>("/api/threads"),
   graph: (thread: string) =>
     call<ThreadGraph>(`/api/threads/${encodeURIComponent(thread)}/graph`),

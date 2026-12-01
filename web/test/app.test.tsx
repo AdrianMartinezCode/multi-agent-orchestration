@@ -168,6 +168,14 @@ beforeEach(() => {
       ]);
     }
     if (path === "/api/threads/t1/graph") return json(graph);
+    if (path === "/api/db") return json([{ name: "messages", rows: 1 }]);
+    if (path.startsWith("/api/db/messages")) {
+      return json({
+        table: "messages",
+        rows: [{ _rowid: 1, id: "m1", body: "Plan the work" }],
+        next: null,
+      });
+    }
     if (path === "/api/agents/planner") {
       return json({
         id: "planner",
@@ -346,6 +354,22 @@ describe("App", () => {
     expect(
       await within(dialog).findByText("agent.md does not load: bad yaml"),
     ).toBeTruthy();
+  });
+
+  it("switches to the database tab and back", async () => {
+    await ready();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Database" })),
+    );
+    const db = await screen.findByRole("region", { name: "Database" });
+    expect(
+      await within(db).findByText("Plan the work", { selector: "td" }),
+    ).toBeTruthy();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Agents" })),
+    );
+    expect(screen.queryByRole("region", { name: "Database" })).toBeNull();
+    expect(screen.getByText("Planner")).toBeTruthy();
   });
 
   it("renders message bodies as text, never as HTML", async () => {
