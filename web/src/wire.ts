@@ -1,6 +1,13 @@
 // The JSON the server sends, typed by the server's own types (type-only imports).
 export type { LiveEvent, LiveEventBody } from "../../src/events.ts";
+export type {
+  GraphEdge,
+  GraphNode,
+  Subconversation,
+  ThreadGraph,
+} from "../../src/graph.ts";
 export type { Approval } from "../../src/store/approvals.ts";
+export type { ThreadSummary } from "../../src/store/threads.ts";
 export type {
   AuditEntry,
   LogRow,

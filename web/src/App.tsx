@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { api } from "./api.ts";
+import { mainChat, type Pair } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
+import { ConversationPanel } from "./components/ConversationPanel.tsx";
 import { NeedsYou } from "./components/NeedsYou.tsx";
 import { PostForm } from "./components/PostForm.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { Transcript } from "./components/Transcript.tsx";
 import { useLiveEvents } from "./events.ts";
-import { initialState, reducer, refreshesAgents } from "./model.ts";
-import type { LiveEvent } from "./wire.ts";
+import { initialState, reducer, refreshesAgents, shownState } from "./model.ts";
+import type { LiveEvent, ThreadSummary } from "./wire.ts";
 
 const CONNECTION_TEXT = {
   connecting: "connecting…",
@@ -15,40 +17,59 @@ const CONNECTION_TEXT = {
   down: "reconnecting…",
 };
 
+/** Calls `fn` once, 150 ms after the last call. */
+function useDebounced(fn: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef(fn);
+  latest.current = fn;
+  return useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current(), 150);
+  }, []);
+}
+
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [error, setError] = useState("");
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [pair, setPair] = useState<Pair | null>(null);
+  // Bumped when messages arrive: the thread list, graph and open conversation refetch.
+  const [version, setVersion] = useState(0);
   const showError = useCallback((e: unknown) => {
     setError(e instanceof Error ? e.message : String(e));
   }, []);
 
   const reload = useCallback(async () => {
-    const [agents, rows, approvals] = await Promise.all([
+    const [agents, rows, approvals, list] = await Promise.all([
       api.agents(),
       api.log(),
       api.approvals(),
+      api.threads(),
     ]);
     dispatch({ type: "loaded", agents, rows, approvals });
+    setThreads(list);
+    setVersion((v) => v + 1);
   }, []);
 
-  // Live events change queued counts and pending approvals: refetch the cards, debounced.
-  const agentsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const refreshAgentsSoon = useCallback(() => {
-    clearTimeout(agentsTimer.current);
-    agentsTimer.current = setTimeout(() => {
-      api.agents().then(
-        (agents) => dispatch({ type: "agents", agents }),
-        () => {},
-      );
-    }, 150);
-  }, []);
+  // Live events change queued counts and pending approvals: refetch the cards.
+  const refreshAgentsSoon = useDebounced(() => {
+    api.agents().then(
+      (agents) => dispatch({ type: "agents", agents }),
+      () => {},
+    );
+  });
+  const refreshThreadsSoon = useDebounced(() => {
+    setVersion((v) => v + 1);
+    api.threads().then(setThreads, () => {});
+  });
 
   const onEvent = useCallback(
     (event: LiveEvent) => {
       dispatch({ type: "event", event });
       if (refreshesAgents(event)) refreshAgentsSoon();
+      if (event.type === "message_queued") refreshThreadsSoon();
     },
-    [refreshAgentsSoon],
+    [refreshAgentsSoon, refreshThreadsSoon],
   );
   const conn = useLiveEvents(onEvent, () => {
     reload().catch(showError);
@@ -58,8 +79,10 @@ export function App() {
     reload().catch(showError);
   }, [reload, showError]);
 
-  const select = (thread: string | null) =>
+  const select = (thread: string | null) => {
+    if (thread !== state.selected) setPair(null);
     dispatch({ type: "select", thread });
+  };
 
   const decide = async (id: string, approve: boolean, reason?: string) => {
     setError("");
@@ -82,23 +105,41 @@ export function App() {
     select(sent.thread);
   };
 
+  const states = Object.fromEntries(
+    state.agents.map((a) => [a.id, a.error ? "error" : shownState(state, a)]),
+  );
+
   return (
     <div className="app">
       <header>
         <h1>agents</h1>
         <span className={`conn ${conn}`}>{CONNECTION_TEXT[conn]}</span>
       </header>
-      <aside>
+      <aside className="side">
         <NeedsYou state={state} onDecide={decide} onSelect={select} />
         <AgentBoard state={state} />
-        <ThreadList state={state} onSelect={select} />
+        <ThreadList
+          threads={threads}
+          selected={state.selected}
+          onSelect={select}
+        />
       </aside>
       <main>
-        <Transcript state={state} />
-        <PostForm
-          state={state}
-          error={error}
-          onPost={post}
+        <section className="chat">
+          <Transcript state={state} items={mainChat(state)} onOpen={setPair} />
+          <PostForm
+            state={state}
+            error={error}
+            onPost={post}
+            onError={showError}
+          />
+        </section>
+        <ConversationPanel
+          thread={state.selected}
+          version={version}
+          states={states}
+          selected={pair}
+          onSelect={setPair}
           onError={showError}
         />
       </main>

@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.tsx";
-import type { AgentCard, Approval, LogRow } from "../src/wire.ts";
+import type { AgentCard, Approval, LogRow, ThreadGraph } from "../src/wire.ts";
 
 /** A stand-in EventSource the test drives. */
 class FakeSource {
@@ -87,6 +87,58 @@ const log: LogRow[] = [
   },
 ];
 
+const graph: ThreadGraph = {
+  thread: "t1",
+  root: "human",
+  nodes: [
+    { id: "human", kind: "human" },
+    { id: "planner", kind: "agent" },
+    { id: "coder", kind: "agent" },
+  ],
+  subconversations: [
+    {
+      id: "coder~planner",
+      a: "coder",
+      b: "planner",
+      opener: "planner",
+      parent: "human",
+      count: 2,
+      first: "",
+      last: "",
+    },
+  ],
+  edges: [
+    { from: "human", to: "planner", subconversation: null },
+    { from: "planner", to: "coder", subconversation: "coder~planner" },
+  ],
+};
+const conversation = [
+  {
+    id: "m3",
+    thread: "t1",
+    from: "planner",
+    to: "coder",
+    kind: "tell",
+    body: "Fix **hello.js**",
+    hops: 1,
+    createdAt: "2026-12-01T10:00:03.000Z",
+    status: "done",
+    attempts: 1,
+  },
+  {
+    id: "m4",
+    thread: "t1",
+    from: "coder",
+    to: "planner",
+    kind: "tell",
+    body: "Fixed.",
+    hops: 2,
+    createdAt: "2026-12-01T10:00:04.000Z",
+    status: "queued",
+    attempts: 0,
+  },
+];
+
 let calls: { path: string; init?: RequestInit }[];
 let approvals: Approval[];
 
@@ -104,6 +156,19 @@ beforeEach(() => {
     if (path.startsWith("/api/approvals/"))
       return json({ ...approval, status: "approved" });
     if (path === "/api/messages") return json({ id: "m2", thread: "t1" }, 201);
+    if (path === "/api/threads") {
+      return json([
+        {
+          id: "t1",
+          root: "human",
+          title: "Plan the work",
+          messages: 1,
+          lastAt: "2026-12-01T10:00:00.000Z",
+        },
+      ]);
+    }
+    if (path === "/api/threads/t1/graph") return json(graph);
+    if (path.startsWith("/api/threads/t1/messages")) return json(conversation);
     return json({ error: "nope" }, 404);
   });
 });
@@ -189,6 +254,74 @@ describe("App", () => {
       body: "Next step?",
       thread: "t1",
     });
+  });
+
+  it("draws the thread's tree; an arrow opens that conversation", async () => {
+    await ready();
+    const edge = await screen.findByRole("button", {
+      name: "planner → coder, 2 messages",
+    });
+    expect(
+      screen.getByRole("button", { name: "human → planner" }),
+    ).toBeTruthy();
+    await act(async () => fireEvent.click(edge));
+    const panel = await screen.findByRole("region", {
+      name: "planner and coder",
+    });
+    expect(within(panel).getByText("hello.js").tagName).toBe("STRONG");
+    expect(within(panel).getByText("Fixed.")).toBeTruthy();
+    expect(
+      calls.some(
+        (c) => c.path === "/api/threads/t1/messages?a=planner&b=coder",
+      ),
+    ).toBe(true);
+  });
+
+  it("writes into a subconversation to the agent the human picks", async () => {
+    await ready();
+    await act(async () =>
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "planner → coder, 2 messages",
+        }),
+      ),
+    );
+    const panel = await screen.findByRole("region", {
+      name: "planner and coder",
+    });
+    fireEvent.change(within(panel).getByRole("combobox"), {
+      target: { value: "coder" },
+    });
+    const box = within(panel).getByLabelText("message to coder");
+    fireEvent.change(box, { target: { value: "Also add a test." } });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: "Enter" });
+    });
+    const posted = calls.filter((c) => c.path === "/api/messages").at(-1);
+    expect(JSON.parse(String(posted?.init?.body))).toEqual({
+      to: "coder",
+      thread: "t1",
+      body: "Also add a test.",
+    });
+  });
+
+  it("shows messages between agents in the main chat as links to their conversation", async () => {
+    log.push({
+      type: "message",
+      at: "2026-12-01T10:00:03.000Z",
+      message: { ...conversation[0], status: "done", attempts: 1 } as never,
+    });
+    await ready();
+    await act(async () =>
+      fireEvent.click(screen.getByText("open conversation")),
+    );
+    expect(
+      await screen.findByRole("region", { name: "planner and coder" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("hello.js", { selector: ".chat strong" }),
+    ).toBeNull();
+    log.pop();
   });
 
   it("renders message bodies as text, never as HTML", async () => {

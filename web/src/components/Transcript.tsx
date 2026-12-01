@@ -1,20 +1,19 @@
 import { useLayoutEffect, useRef } from "react";
-import { rowThread, type UiState } from "../model.ts";
+import type { ChatItem, Pair } from "../chat.ts";
+import type { UiState } from "../model.ts";
 import { clock, rowView } from "../rows.ts";
 import { Markdown } from "./Markdown.tsx";
 
-/** The selected thread's rows, plus a line per agent still thinking in it. */
-export function Transcript({ state }: { state: UiState }) {
+type Props = {
+  state: UiState;
+  items: ChatItem[];
+  onOpen: (pair: Pair) => void;
+};
+
+/** The main chat of the selected thread, plus a line per agent still thinking in it. */
+export function Transcript({ state, items, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  const rows =
-    state.selected === null
-      ? []
-      : state.rows.filter((r) => rowThread(state, r) === state.selected);
-  const views = rows.flatMap((row, i) => {
-    const v = rowView(row);
-    return v ? [{ key: i, at: row.at, ...v }] : [];
-  });
   const thinking = Object.entries(state.thinking).filter(
     ([, m]) => m.thread === state.selected,
   );
@@ -30,24 +29,48 @@ export function Transcript({ state }: { state: UiState }) {
       atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   };
 
-  return (
-    <div className="transcript" ref={box} onScroll={onScroll}>
-      {views.map((v) => (
-        <div key={v.key} className={`row ${v.kind}`}>
+  const views = items.flatMap((item) => {
+    if (item.kind === "link") {
+      const m = item.row.message;
+      return [
+        <div key={item.key} className="row link-row">
           <div className="head">
-            {`${clock(v.at)}  `}
-            {v.head.map((part, i) =>
-              // biome-ignore lint/suspicious/noArrayIndexKey: parts are fixed per row
-              i % 2 ? <b key={i}>{part}</b> : <span key={i}>{part}</span>,
-            )}
+            {`${clock(item.row.at)}  `}
+            <b>{m.from}</b> → <b>{m.to}</b>{" "}
+            <button
+              type="button"
+              className="link"
+              onClick={() => onOpen(item.pair)}
+            >
+              open conversation
+            </button>
           </div>
-          {v.body !== undefined && (
-            <div className="body">
-              <Markdown text={v.body} />
-            </div>
+        </div>,
+      ];
+    }
+    const v = rowView(item.row);
+    if (!v) return [];
+    return [
+      <div key={item.key} className={`row ${v.kind}`}>
+        <div className="head">
+          {`${clock(item.row.at)}  `}
+          {v.head.map((part, j) =>
+            // biome-ignore lint/suspicious/noArrayIndexKey: parts are fixed per row
+            j % 2 ? <b key={j}>{part}</b> : <span key={j}>{part}</span>,
           )}
         </div>
-      ))}
+        {v.body !== undefined && (
+          <div className="body">
+            <Markdown text={v.body} />
+          </div>
+        )}
+      </div>,
+    ];
+  });
+
+  return (
+    <div className="transcript" ref={box} onScroll={onScroll}>
+      {views}
       {thinking.map(([agent]) => (
         <div key={`thinking-${agent}`} className="row thinking">
           <div className="head">{agent} is thinking…</div>

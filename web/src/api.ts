@@ -1,4 +1,11 @@
-import type { AgentCard, Approval, LogRow } from "./wire.ts";
+import type {
+  AgentCard,
+  Approval,
+  LogRow,
+  StoredMessage,
+  ThreadGraph,
+  ThreadSummary,
+} from "./wire.ts";
 
 export class ApiError extends Error {}
 
@@ -27,6 +34,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify(msg),
     }),
+  threads: () => call<ThreadSummary[]>("/api/threads"),
+  graph: (thread: string) =>
+    call<ThreadGraph>(`/api/threads/${encodeURIComponent(thread)}/graph`),
+  conversation: (thread: string, a: string, b: string) =>
+    call<StoredMessage[]>(
+      `/api/threads/${encodeURIComponent(thread)}/messages?${new URLSearchParams({ a, b })}`,
+    ),
   decide: (id: string, approve: boolean, reason?: string) =>
     call<Approval>(`/api/approvals/${encodeURIComponent(id)}`, {
       method: "POST",
