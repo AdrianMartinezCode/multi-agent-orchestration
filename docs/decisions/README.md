@@ -23,6 +23,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0017](0017-live-events.md) | Live events: in-process, not stored, announced after commit |
 | [0018](0018-hono-server-token-cookie.md) | Server: Hono, token cookie plus Bearer, loop and server in one process |
 | [0019](0019-single-file-page.md) | Web page: one HTML file, no build, strict CSP |
+| [0020](0020-routes-and-dispatcher.md) | `route` picks the runner; a Dispatcher in front of AgentRunners |
 
 ## Template
 

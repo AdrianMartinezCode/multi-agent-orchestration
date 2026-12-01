@@ -1,6 +1,6 @@
 # E0. Routes and the AgentRunner seam
 
-Status: planned
+Status: done
 Depends on: none
 Read first: [architecture.md § Agent contract, § Agent definition](../../architecture.md#agent-contract), ADR [0004](../../decisions/0004-one-agent-contract.md), [0011](../../decisions/0011-agent-frontmatter-parsing.md), [0014](../../decisions/0014-atomic-turn-commit.md)
 
@@ -33,14 +33,22 @@ The loop can hand a message to different kinds of runner by the agent's `route`,
 
 ## Acceptance
 
-- [ ] Existing loop, events and CLI tests pass with the `Dispatcher` in front of `NativeRunner` (test harness updated, not the assertions).
-- [ ] Frontmatter tests: default route, bad route, `claude-code` without `workspace`, `claude-code` without `model` loads, `bash` must be a list of strings.
-- [ ] A message to a `claude-code` agent with no runner registered ends `failed` with the route in the error.
-- [ ] `GET /api/agents` shows `route`.
+- [x] Existing loop, events and CLI tests pass with the `Dispatcher` in front of `NativeRunner` (test harness updated, not the assertions).
+- [x] Frontmatter tests: default route, bad route, `claude-code` without `workspace`, `claude-code` without `model` loads, `bash` must be a list of strings.
+- [x] A message to a `claude-code` agent with no runner registered ends `failed` with the route in the error.
+- [x] `GET /api/agents` shows `route`.
 
 ## ADRs to write
 
-- `route` picks the runner; `AgentRunner.deliver` only; turns still one at a time (README decision 1).
+- `route` picks the runner; `AgentRunner.deliver` only; turns still one at a time (README decision 1). → [ADR 0020](../../decisions/0020-routes-and-dispatcher.md)
+
+## As built
+
+- Files: `src/runner.ts` (`AgentRunner`, `TurnResult`, `TurnOutcome`), `src/dispatcher.ts` (`Dispatcher`, `DEFAULT_MAX_TURNS`), `src/loop.ts` (`NativeRunner.deliver` only).
+- `workspace` resolves from the folder that holds `agents/` (two levels above the agent folder), so it does not depend on the process cwd.
+- A broken `agent.md` still releases the message (retried, then failed after max attempts), as before E0.
+- The page shows the route in place of the model when an agent has no model.
+- Tests: 5 new (route, workspace, bash parsing; claude-code agent without model; route with no runner). 101 passing.
 
 ## Out of scope
 
