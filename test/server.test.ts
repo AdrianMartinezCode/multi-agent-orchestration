@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/app.ts";
 import { listenLocal } from "../src/server/start.ts";
 import { type LogRow, SqliteStore } from "../src/store.ts";
+import { prolog } from "./prolog.ts";
 
 const TOKEN = "test-token";
 const PORT = 7777;
@@ -31,7 +32,13 @@ beforeEach(() => {
       `---\n${frontmatter}\n---\nPrompt.\n`,
     );
   }
-  app = createApp({ store, agentsDir, token: TOKEN, port: PORT });
+  app = createApp({
+    store,
+    agentsDir,
+    token: TOKEN,
+    port: PORT,
+    ...prolog(agentsDir),
+  });
 });
 
 afterEach(() => {
@@ -131,6 +138,7 @@ describe("api", () => {
         route: "provider",
         model: "default",
         canMessage: ["writer"],
+        reaches: ["writer"],
         state: "idle",
         queued: 0,
       },
@@ -140,6 +148,7 @@ describe("api", () => {
         route: "provider",
         model: "default",
         canMessage: ["planner"],
+        reaches: ["planner"],
         state: "idle",
         queued: 1,
       },
@@ -203,6 +212,7 @@ describe("listenLocal", () => {
       agentsDir: join(root, "agents"),
       token: TOKEN,
       port,
+      ...prolog(join(root, "agents")),
     });
     const server = await listenLocal(real, port);
     try {

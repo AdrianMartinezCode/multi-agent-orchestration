@@ -5,11 +5,11 @@ import { Agent } from "../src/agent.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
-import { gate } from "../src/gate.ts";
 import { NativeRunner } from "../src/loop.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { SqliteStore, type Store } from "../src/store.ts";
 import type { AgentId, ChatMessage } from "../src/types.ts";
+import { prolog } from "./prolog.ts";
 
 export const { text, toolCall } = FakeModel;
 export const send = (to: string, body: string) =>
@@ -63,7 +63,7 @@ export class Harness {
     const store = opts.store ?? this.store;
     const native = new NativeRunner({
       store,
-      gate,
+      gate: prolog(join(this.root, "agents")).gate,
       models: (alias) => {
         const fake = fakes.get(alias);
         if (!fake) throw new Error(`no fake model for ${alias}`);

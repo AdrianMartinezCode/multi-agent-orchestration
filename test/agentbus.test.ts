@@ -17,6 +17,7 @@ import { EventBus, type LiveEvent } from "../src/events.ts";
 import { createApp } from "../src/server/app.ts";
 import { SqliteStore } from "../src/store.ts";
 import { type OpenTurn, TurnRegistry } from "../src/turns.ts";
+import { prolog } from "./prolog.ts";
 
 const PORT = 7777;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -50,6 +51,7 @@ beforeEach(() => {
     port: PORT,
     events: bus,
     turns,
+    ...prolog(join(root, "agents")),
   });
   store.enqueue({
     thread: "t1",

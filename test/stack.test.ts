@@ -7,6 +7,7 @@ import { FakeModel } from "../src/fake-model.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { SqliteStore } from "../src/store.ts";
 import { gitRepo } from "./git.ts";
+import { RULES_DIR } from "./prolog.ts";
 
 const FAKE = join(import.meta.dirname, "fixtures", "fake-claude.mjs");
 
@@ -51,6 +52,7 @@ describe("startStack (serve wiring)", () => {
     stack = await startStack({
       store,
       agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
       port: 0,
       models: () => planner,
       onTurn: (o) => outcomes.push(o),
@@ -85,7 +87,11 @@ describe("startStack (serve wiring)", () => {
       headers: { authorization: `Bearer ${stack.token}` },
     });
     expect(await res.json()).toContainEqual(
-      expect.objectContaining({ id: "coder", route: "claude-code" }),
+      expect.objectContaining({
+        id: "coder",
+        route: "claude-code",
+        reaches: ["planner"],
+      }),
     );
 
     store.enqueue({
@@ -125,10 +131,40 @@ describe("startStack (serve wiring)", () => {
     expect(store.getSession("coder", "t1")).toBeTruthy();
   });
 
+  it("decides with the Prolog rules: a denied send names can_message/2", async () => {
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
+      port: 0,
+      models: () =>
+        new FakeModel([
+          [FakeModel.toolCall("send_message", { to: "writer", body: "x" })],
+          [FakeModel.text("Could not.")],
+        ]),
+    });
+    store.enqueue({
+      thread: "t3",
+      from: "human",
+      to: "planner",
+      kind: "tell",
+      body: "tell writer",
+      hops: 0,
+    });
+    await stack.dispatcher.runOnce();
+    const audits = store
+      .log({ thread: "t3" })
+      .flatMap((r) => (r.type === "audit" ? [r.entry] : []));
+    expect(audits).toContainEqual(
+      expect.objectContaining({ decision: "deny", rule: "can_message/2" }),
+    );
+  });
+
   it("finds an agent folder added while it runs", async () => {
     stack = await startStack({
       store,
       agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
       port: 0,
       models: () => new FakeModel([[FakeModel.text("Hi.")]]),
     });

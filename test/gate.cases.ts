@@ -1,5 +1,5 @@
-// Gate contract cases. Any gate implementation (the TypeScript rule table now,
-// the Prolog gate in iteration 4) must pass all of them unchanged (ADR 0006).
+// Gate contract cases. Any gate implementation (rules/gate.pl since
+// iteration 4) must pass all of them unchanged (ADR 0006).
 import type { GateInput } from "../src/gate.ts";
 import type { Action, AgentSpec, GateResult } from "../src/types.ts";
 
