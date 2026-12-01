@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { describeDecision, ruleName } from "../src/gate.ts";
 import { createPrologGate } from "../src/prolog/gate.ts";
 import { PrologRules } from "../src/prolog/rules.ts";
-import { GATE_CASES } from "./gate.cases.ts";
+import { CASE_AGENTS, GATE_CASES } from "./gate.cases.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 
 describe("gate (rules/gate.pl)", () => {
   const gate = createPrologGate({
     rules: new PrologRules(engine, RULES_DIR),
-    agents: () => [],
+    agents: () => CASE_AGENTS,
   });
 
   it.each(GATE_CASES)("$name", async ({ input, expected }) => {

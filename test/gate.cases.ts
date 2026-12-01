@@ -223,6 +223,74 @@ const LIMIT_CASES: GateCase[] = [
   },
 ];
 
+/**
+ * Agents other than the actor, as a gate reads them from disk: `builder`
+ * is a Claude agent, so a send to it in a tainted thread is risky.
+ */
+export const CASE_AGENTS: AgentSpec[] = [
+  { ...spec("builder", []), route: "claude-code" },
+];
+
+const ask = (rule: string): GateResult => ({ decision: "ask", rule });
+const tainted = { id: "t1", hops: 0, turns: 0, tainted: true };
+
+/** Tainted threads (ADR 0039): risky actions that would be allowed ask. */
+const TAINT_CASES: GateCase[] = [
+  {
+    name: "in a tainted thread an allowed Bash command asks",
+    input: { ...tool("Bash", { command: "git status" }), thread: tainted },
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "in a tainted thread an allowed edit asks",
+    input: { ...tool("Edit", { file_path: "src/a.ts" }), thread: tainted },
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "in a tainted thread a send to a Claude agent asks",
+    input: {
+      agent: "planner",
+      action: send("builder"),
+      spec: spec("planner", ["builder"]),
+      thread: tainted,
+    },
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "in a tainted thread a send to a native agent is allowed",
+    input: {
+      agent: "planner",
+      action: send("writer"),
+      spec: spec("planner", ["writer"]),
+      thread: tainted,
+    },
+    expected: allow("can_message/2"),
+  },
+  {
+    name: "in a tainted thread a denied Bash command stays denied",
+    input: { ...tool("Bash", { command: "git push" }), thread: tainted },
+    expected: deny("bash_allowed/2"),
+  },
+  {
+    name: "in a tainted thread an edit outside the worktree stays denied",
+    input: { ...tool("Write", { file_path: "/etc/x" }), thread: tainted },
+    expected: deny("edit_in_workspace/2"),
+  },
+  {
+    name: "in a tainted thread read-only tools are allowed",
+    input: { ...tool("Read", { file_path: "a.ts" }), thread: tainted },
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "the same Bash command outside a tainted thread is allowed",
+    input: {
+      ...tool("Bash", { command: "git status" }),
+      thread: { ...tainted, tainted: false },
+    },
+    expected: allow("bash_allowed/2"),
+  },
+];
+
 export type GateCase = { name: string; input: GateInput; expected: GateResult };
 
 export const GATE_CASES: GateCase[] = [
@@ -283,4 +351,5 @@ export const GATE_CASES: GateCase[] = [
   },
   ...CODE_CASES,
   ...LIMIT_CASES,
+  ...TAINT_CASES,
 ];

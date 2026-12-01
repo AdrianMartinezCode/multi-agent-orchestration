@@ -42,6 +42,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0036](0036-lease-renewal-deferred.md) | Lease renewal deferred until a second worker exists (supersedes part of 0002) |
 | [0037](0037-approvals-grants.md) | Approvals: an `ask` records a request and the turn ends; approving gives a one-shot grant (`approved/0`) and a wake-up message; the grant key is the action list (supersedes 0021's `ask` handling) |
 | [0038](0038-outside-events.md) | Outside events: `source:<name>` messages from `config/events.json`; local webhooks (`POST /hooks/:name`, per-source secret); simple schedules; bodies framed as untrusted data |
+| [0039](0039-tainted-threads.md) | Tainted threads (holding a `source:*` message) ask before Claude Bash, edits and sends to Claude agents; `decide/4` runs rule → taint → grant |
 
 ## Template
 

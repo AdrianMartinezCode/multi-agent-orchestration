@@ -17,6 +17,8 @@ export type ThreadContext = {
   hops: number;
   /** Turns already committed in the thread. */
   turns: number;
+  /** The thread holds a message from an outside source (ADR 0039). */
+  tainted?: boolean;
 };
 
 /**

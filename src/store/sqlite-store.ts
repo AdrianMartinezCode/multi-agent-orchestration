@@ -12,7 +12,7 @@ import {
   type Session,
   saveSession,
 } from "./sessions.ts";
-import { threadTurns } from "./threads.ts";
+import { threadTainted, threadTurns } from "./threads.ts";
 import type {
   AuditEntry,
   LogRow,
@@ -136,6 +136,10 @@ export class SqliteStore implements Store {
 
   threadTurns(thread: string): number {
     return threadTurns(this.db, thread);
+  }
+
+  threadTainted(thread: string): boolean {
+    return threadTainted(this.db, thread);
   }
 
   audit(entry: AuditEntry): void {

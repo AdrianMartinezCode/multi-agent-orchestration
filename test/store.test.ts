@@ -116,6 +116,20 @@ describe("SqliteStore", () => {
     expect(() => store.unclaim(sent.id)).toThrow(/not claimed/);
   });
 
+  it("a thread is tainted once it holds a message from a source", () => {
+    store.enqueue(tell("planner", "hi"));
+    expect(store.threadTainted("t1")).toBe(false);
+    store.enqueue(
+      tell("planner", "build failed", {
+        from: "source:ci",
+        kind: "event",
+        thread: "t2",
+      }),
+    );
+    expect(store.threadTainted("t2")).toBe(true);
+    expect(store.threadTainted("t1")).toBe(false);
+  });
+
   it("fails a message once it used every attempt", () => {
     store.close();
     store = new SqliteStore(path, { maxAttempts: 2 });

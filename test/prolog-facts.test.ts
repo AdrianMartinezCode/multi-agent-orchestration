@@ -107,6 +107,12 @@ describe("decisionFacts", () => {
     const facts = fmt(decisionFacts(input, disk));
     expect(facts).toContain("thread_hops(3)");
     expect(facts).toContain("thread_turns(7)");
+    expect(facts).not.toContain("tainted()");
+    const taint = {
+      ...input,
+      thread: { id: "t1", hops: 0, turns: 0, tainted: true },
+    };
+    expect(fmt(decisionFacts(taint, disk))).toContain("tainted()");
     expect(actionTerm(input)).toEqual(["turn"]);
   });
 });
