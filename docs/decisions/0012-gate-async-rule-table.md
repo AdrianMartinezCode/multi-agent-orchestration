@@ -1,6 +1,6 @@
 # 0012. Gate: async signature, ordered rule table named like Prolog predicates
 
-- Status: accepted
+- Status: accepted; the TypeScript rule table is superseded by [0034](0034-rules-folder-reload-one-gate.md)
 - Date: 2026-12-01
 
 ## Context
