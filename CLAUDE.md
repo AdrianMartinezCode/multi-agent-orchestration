@@ -21,6 +21,7 @@ Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable 
 ## Stack
 
 - TypeScript (strict) on Node 24, run with `tsx`
+- The page: React + Vite in `web/` ([ADR 0041](docs/decisions/0041-react-page-vite.md))
 - pnpm
 - Vitest
 - Biome for lint and format ([ADR 0009](docs/decisions/0009-tooling-biome-tsx.md))
@@ -29,7 +30,8 @@ Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable 
 
 ## Commands
 
-- `pnpm check`: typecheck + lint + test. Run it before every commit.
+- `pnpm check`: typecheck (server and `web/`) + lint + page build + test. Run it before every commit.
+- `pnpm build:web`: build the React page (`web/`) into `dist/web/`, which `serve` serves.
 - `pnpm format`: apply Biome formatting and safe lint fixes.
 - `pnpm test`: Vitest only.
 - `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`): `send`, `run`, `log`, `serve`.

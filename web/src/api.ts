@@ -1,0 +1,38 @@
+import type { AgentCard, Approval, LogRow } from "./wire.ts";
+
+export class ApiError extends Error {}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: { "content-type": "application/json", ...init?.headers },
+  });
+  if (res.status === 401) {
+    throw new ApiError(
+      "not signed in: open the URL printed by `pnpm cli serve`",
+    );
+  }
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new ApiError(data.error ?? res.statusText);
+  return data;
+}
+
+/** Typed client for the server's API; the cookie set by the startup URL authenticates. */
+export const api = {
+  agents: () => call<AgentCard[]>("/api/agents"),
+  log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
+  approvals: () => call<Approval[]>("/api/approvals"),
+  post: (msg: { to: string; body: string; thread?: string }) =>
+    call<{ id: string; thread: string }>("/api/messages", {
+      method: "POST",
+      body: JSON.stringify(msg),
+    }),
+  decide: (id: string, approve: boolean, reason?: string) =>
+    call<Approval>(`/api/approvals/${encodeURIComponent(id)}`, {
+      method: "POST",
+      body: JSON.stringify({
+        approve,
+        ...(reason !== undefined && { reason }),
+      }),
+    }),
+};

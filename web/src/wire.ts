@@ -1,0 +1,24 @@
+// The JSON the server sends, typed by the server's own types (type-only imports).
+export type { LiveEvent, LiveEventBody } from "../../src/events.ts";
+export type { Approval } from "../../src/store/approvals.ts";
+export type {
+  AuditEntry,
+  LogRow,
+  StoredMessage,
+} from "../../src/store/types.ts";
+export type { Envelope } from "../../src/types.ts";
+
+/** One entry of `GET /api/agents`. */
+export type AgentCard = {
+  id: string;
+  name?: string;
+  route?: "provider" | "claude-code";
+  model?: string;
+  canMessage?: string[];
+  reaches?: string[];
+  state: "idle" | "thinking" | "waiting" | "error";
+  pending: number;
+  queued: number;
+  /** Set when the agent's `agent.md` does not load. */
+  error?: string;
+};

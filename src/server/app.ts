@@ -17,8 +17,8 @@ import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
-import { PAGE_CSP, PAGE_HTML } from "./page.ts";
 import { liveEvents } from "./sse.ts";
+import { webRoutes } from "./web.ts";
 
 export type AppDeps = {
   store: Store;
@@ -33,6 +33,8 @@ export type AppDeps = {
   reaches: Reaches;
   /** Webhook sources from `config/events.json` (ADR 0038); none by default. */
   webhooks?: Map<string, Webhook>;
+  /** The built page; `dist/web` by default (ADR 0041). */
+  webDir?: string;
 };
 
 /** Paths called by Claude Code with a per-turn token instead of the page token. */
@@ -64,12 +66,7 @@ export function createApp(deps: AppDeps): Hono {
     }),
   );
 
-  app.get("/", (c) => {
-    c.header("content-security-policy", PAGE_CSP);
-    c.header("x-content-type-options", "nosniff");
-    c.header("referrer-policy", "no-referrer");
-    return c.html(PAGE_HTML);
-  });
+  webRoutes(app, deps.webDir);
 
   app.get("/api/agents", (c) => {
     const queued = store.queuedCounts();
