@@ -1,6 +1,6 @@
 # E0. Live events
 
-Status: not started
+Status: done
 Depends on: none
 Read first: [architecture.md § UI](../../architecture.md#ui-iteration-2), ADR [0014](../../decisions/0014-atomic-turn-commit.md)
 
@@ -26,14 +26,23 @@ The loop reports what it is doing as it happens, so a page can show agent state 
 
 ## Acceptance
 
-- [ ] FakeModel chain (planner → writer → planner) emits, in order: `turn_started`, `model_call`, `tool_result`, `model_call`, `turn_finished`, `message_queued`, then the writer's turn.
-- [ ] A crashed commit emits `turn_finished` with `released` and no `message_queued`.
-- [ ] A denied send emits `tool_result` with the deny decision and rule.
-- [ ] Existing loop tests pass unchanged (`events` is optional).
+- [x] FakeModel chain (planner → writer → planner) emits, in order: `turn_started`, `model_call`, `tool_result`, `model_call`, `message_queued`, `turn_finished`, then the writer's turn.
+- [x] A crashed commit emits `turn_finished` with `released` and no `message_queued`.
+- [x] A denied send emits `tool_result` with the deny decision and rule.
+- [x] Existing loop tests pass unchanged (`events` is optional).
 
 ## ADRs to write
 
-- Live events: in-process, not stored, emitted after commit (README decision 3).
+- Live events: in-process, not stored, emitted after commit (README decision 3). → [ADR 0017](../../decisions/0017-live-events.md)
+
+## As built
+
+- `src/events.ts`: `LiveEvent`, `EventBus` (`emit`, `subscribe`, `size`), `stateAfter(event)`.
+- `message_queued` comes before `turn_finished`: messages are announced right after the commit, and the turn finishes after that. The acceptance order above was corrected to match.
+- `tool_result` carries no `decision` for malformed calls (they never reach the gate).
+- A message to an unknown agent emits only `turn_finished` with `failed`.
+- `runTurn` returns `{ output }` so `turn_finished` can carry the final text.
+- Tests: `test/events.test.ts`. The loop test setup moved to `test/harness.ts` (`Harness`, `crashOnNextCommit`) so both files share it.
 
 ## Out of scope
 

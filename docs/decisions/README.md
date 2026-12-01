@@ -20,6 +20,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0014](0014-atomic-turn-commit.md) | Loop: atomic turn commit, idempotent replay, safety caps |
 | [0015](0015-cli-and-log-format.md) | CLI: `parseArgs`, final answers in `turns`, plain log lines |
 | [0016](0016-default-model-nemotron.md) | Default model `nvidia/nemotron-3-ultra-550b-a55b:free` (supersedes 0013's provisional pick) |
+| [0017](0017-live-events.md) | Live events: in-process, not stored, announced after commit |
 
 ## Template
 
