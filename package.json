@@ -22,6 +22,7 @@
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
@@ -30,5 +31,8 @@
   "private": true,
   "engines": {
     "node": ">=24"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
   }
 }

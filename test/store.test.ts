@@ -1,0 +1,237 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/store.ts";
+import type { Envelope } from "../src/types.ts";
+
+let dir: string;
+let path: string;
+let store: SqliteStore;
+
+const tell = (
+  to: string,
+  body: string,
+  extra: Partial<Envelope> = {},
+): Omit<Envelope, "id" | "createdAt"> => ({
+  thread: "t1",
+  from: "human",
+  to,
+  kind: "tell",
+  body,
+  hops: 0,
+  ...extra,
+});
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "store-test-"));
+  path = join(dir, "nested", "agents.db");
+  store = new SqliteStore(path);
+});
+
+afterEach(() => {
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe("SqliteStore", () => {
+  it("enqueue → claim → complete, then nothing left", () => {
+    const sent = store.enqueue(tell("planner", "hello"));
+    expect(sent.id).toBeTruthy();
+    expect(store.get(sent.id)?.status).toBe("queued");
+
+    const claimed = store.claimNext();
+    expect(claimed).toEqual(sent);
+    expect(store.get(sent.id)).toMatchObject({
+      status: "claimed",
+      attempts: 1,
+    });
+
+    store.complete(sent.id);
+    expect(store.get(sent.id)?.status).toBe("done");
+    expect(store.claimNext()).toBeNull();
+  });
+
+  it("keeps optional replyTo through the round trip", () => {
+    const sent = store.enqueue(tell("planner", "re", { replyTo: "m0" }));
+    expect(store.claimNext()?.replyTo).toBe("m0");
+    const plain = store.enqueue(tell("planner", "plain"));
+    expect(store.get(plain.id)).not.toHaveProperty("replyTo");
+    expect(sent.replyTo).toBe("m0");
+  });
+
+  it("claims FIFO per receiver and ignores other agents", () => {
+    const w1 = store.enqueue(tell("writer", "w1"));
+    const p1 = store.enqueue(tell("planner", "p1"));
+    const w2 = store.enqueue(tell("writer", "w2"));
+
+    expect(store.claimNext("planner")?.id).toBe(p1.id);
+    expect(store.claimNext("planner")).toBeNull();
+    expect(store.claimNext("writer")?.id).toBe(w1.id);
+    expect(store.claimNext("writer")?.id).toBe(w2.id);
+  });
+
+  it("never hands the same message to two claims", () => {
+    store.enqueue(tell("planner", "once"));
+    expect(store.claimNext()).not.toBeNull();
+    expect(store.claimNext()).toBeNull();
+  });
+
+  it("redelivers a claimed message after a restart", () => {
+    const sent = store.enqueue(tell("planner", "survive"));
+    store.claimNext();
+    store.close(); // crash: never completed
+
+    store = new SqliteStore(path);
+    expect(store.claimNext()).toBeNull(); // still claimed until recovery
+    expect(store.recover()).toBe(1);
+
+    expect(store.claimNext()?.id).toBe(sent.id);
+    expect(store.get(sent.id)?.attempts).toBe(2);
+  });
+
+  it("keeps queued messages across a restart", () => {
+    const sent = store.enqueue(tell("planner", "durable"));
+    store.close();
+    store = new SqliteStore(path);
+    expect(store.claimNext()?.id).toBe(sent.id);
+  });
+
+  it("release puts the message back with its error", () => {
+    const sent = store.enqueue(tell("planner", "retry me"));
+    store.claimNext();
+    store.release(sent.id, "model timeout");
+    expect(store.get(sent.id)).toMatchObject({
+      status: "queued",
+      lastError: "model timeout",
+    });
+    expect(store.claimNext()?.id).toBe(sent.id);
+  });
+
+  it("fails a message once it used every attempt", () => {
+    store.close();
+    store = new SqliteStore(path, { maxAttempts: 2 });
+    const sent = store.enqueue(tell("planner", "poison"));
+
+    store.claimNext();
+    store.release(sent.id, "boom 1");
+    store.claimNext();
+    store.release(sent.id, "boom 2");
+
+    expect(store.claimNext()).toBeNull();
+    expect(store.get(sent.id)).toMatchObject({
+      status: "failed",
+      attempts: 2,
+      lastError: "boom 2",
+    });
+  });
+
+  it("fail marks a message failed and it is never claimed", () => {
+    const sent = store.enqueue(tell("planner", "bad"));
+    store.fail(sent.id, "invalid agent");
+    expect(store.claimNext()).toBeNull();
+    expect(store.get(sent.id)).toMatchObject({
+      status: "failed",
+      lastError: "invalid agent",
+    });
+  });
+
+  it("rejects completing a message that is not claimed", () => {
+    const sent = store.enqueue(tell("planner", "x"));
+    expect(() => store.complete(sent.id)).toThrow(
+      /is queued, expected claimed/,
+    );
+    expect(() => store.complete("nope")).toThrow(/No message nope/);
+  });
+
+  it("rolls back enqueue, complete and audit together when the transaction throws", () => {
+    const trigger = store.enqueue(tell("planner", "go"));
+    store.claimNext();
+
+    expect(() =>
+      store.transaction(() => {
+        store.enqueue(tell("writer", "draft", { from: "planner", hops: 1 }));
+        store.audit({
+          agent: "planner",
+          action: "send_message",
+          args: { to: "writer" },
+          decision: "allow",
+          rule: "can_message/2",
+          messageId: trigger.id,
+        });
+        store.complete(trigger.id);
+        throw new Error("crash before commit");
+      }),
+    ).toThrow("crash before commit");
+
+    expect(store.get(trigger.id)?.status).toBe("claimed");
+    expect(store.claimNext("writer")).toBeNull();
+    expect(store.log().filter((r) => r.type === "audit")).toHaveLength(0);
+  });
+
+  it("history returns the agent's messages in a thread, oldest first, limited", () => {
+    store.enqueue(tell("planner", "1"));
+    store.enqueue(tell("writer", "2", { from: "planner" }));
+    store.enqueue(tell("planner", "3", { from: "writer" }));
+    store.enqueue(tell("planner", "other thread", { thread: "t2" }));
+    store.enqueue(tell("writer", "not planner", { from: "human" }));
+
+    expect(store.history("planner", "t1", 10).map((m) => m.body)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    expect(store.history("planner", "t1", 2).map((m) => m.body)).toEqual([
+      "2",
+      "3",
+    ]);
+  });
+
+  it("log shows messages, a denial with its rule, and turns in order", () => {
+    const m1 = store.enqueue(tell("planner", "write a haiku"));
+    store.claimNext();
+    store.transaction(() => {
+      store.audit({
+        agent: "planner",
+        action: "send_message",
+        args: { to: "writer", body: "draft" },
+        decision: "deny",
+        rule: "can_message/2",
+        messageId: m1.id,
+      });
+      store.saveTurn({
+        messageId: m1.id,
+        agent: "planner",
+        outputText: "could not delegate",
+        toolCalls: [],
+      });
+      store.complete(m1.id);
+    });
+    store.enqueue(tell("planner", "elsewhere", { thread: "t2" }));
+
+    const rows = store.log({ thread: "t1" });
+    expect(rows.map((r) => r.type)).toEqual(["message", "audit", "turn"]);
+    expect(rows[1]).toMatchObject({
+      type: "audit",
+      entry: {
+        agent: "planner",
+        decision: "deny",
+        rule: "can_message/2",
+        args: { to: "writer", body: "draft" },
+        messageId: m1.id,
+      },
+    });
+    expect(rows[2]).toMatchObject({
+      type: "turn",
+      turn: { outputText: "could not delegate" },
+    });
+
+    expect(store.log()).toHaveLength(4);
+    const last = store.log({ limit: 1 });
+    expect(last).toHaveLength(1);
+    expect(last[0]).toMatchObject({
+      type: "message",
+      message: { body: "elsewhere" },
+    });
+  });
+});
