@@ -77,7 +77,10 @@ afterEach(async () => {
 type Script = Record<string, unknown>;
 
 /** A dispatcher whose claude-code runner spawns the fake CLI with `script`. */
-function setup(script: Script, opts: { timeoutMs?: number } = {}) {
+function setup(
+  script: Script,
+  opts: { timeoutMs?: number; sampleMs?: number } = {},
+) {
   const runner = new ClaudeCodeRunner({
     store,
     turns,
@@ -86,6 +89,7 @@ function setup(script: Script, opts: { timeoutMs?: number } = {}) {
     events: bus,
     bin: FAKE,
     ...(opts.timeoutMs !== undefined && { timeoutMs: opts.timeoutMs }),
+    ...(opts.sampleMs !== undefined && { sampleMs: opts.sampleMs }),
     env: {
       ...process.env,
       CLAUDECODE: "1",
@@ -378,6 +382,36 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     ]);
   });
 
+  it("measures the turn: context, tokens, cost, time, memory and CPU (ADR 0053)", async () => {
+    const { dispatcher } = setup(
+      {
+        steps: [
+          { sleep: 120 },
+          { gate: { tool: "Read", input: { file_path: "a.txt" } } },
+        ],
+      },
+      { sampleMs: 20 },
+    );
+    const msg = task();
+    await dispatcher.runOnce();
+    const live = events.filter((e) => e.type === "turn_metrics");
+    expect(live.length).toBeGreaterThan(0);
+    expect(live.at(-1)).toMatchObject({ agent: "coder", messageId: msg.id });
+    const [turn] = store.activity("coder").turns;
+    // The fake prints usage per reply and modelUsage on the result, like the real CLI.
+    expect(turn?.metrics).toMatchObject({
+      contextTokens: 1200,
+      contextWindow: 200000,
+      inputTokens: 30,
+      cachedTokens: 2400,
+      outputTokens: 50,
+      costUsd: 0.01,
+      durationMs: 1234,
+    });
+    expect(turn?.metrics?.peakRssBytes).toBeGreaterThan(0);
+    expect(turn?.metrics?.cpuSeconds).toBeGreaterThanOrEqual(0);
+  });
+
   it("runs with the agent's effort", async () => {
     writeFileSync(
       join(root, "agents", "coder", "agent.md"),
@@ -397,7 +431,8 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     });
     task();
     await dispatcher.runOnce();
-    const types = events.map((e) => e.type);
+    // turn_metrics come from timed samples too; their count varies.
+    const types = events.map((e) => e.type).filter((t) => t !== "turn_metrics");
     expect(types).toEqual([
       "turn_started",
       "model_call",

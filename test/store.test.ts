@@ -369,6 +369,46 @@ describe("schema upgrade", () => {
     store.close();
   });
 
+  it("adds metrics_json to a v7 turns table; old turns have no metrics (ADR 0053)", async () => {
+    const { default: Database } = await import("better-sqlite3");
+    const path = join(dir, "v7.db");
+    const old = new Database(path);
+    old.exec(
+      "CREATE TABLE turns (message_id TEXT PRIMARY KEY, agent TEXT NOT NULL, output_text TEXT NOT NULL, tool_calls_json TEXT NOT NULL, created_at TEXT NOT NULL)",
+    );
+    old.pragma("user_version = 7");
+    old.close();
+
+    const store = new SqliteStore(path);
+    const msg = store.enqueue(tell("planner", "old"));
+    store.saveTurn({
+      messageId: msg.id,
+      agent: "planner",
+      outputText: "ok",
+      toolCalls: [],
+    });
+    expect(store.activity("planner").turns[0]).not.toHaveProperty("metrics");
+    const next = store.enqueue(tell("planner", "new"));
+    const metrics = {
+      inputTokens: 1,
+      cachedTokens: 0,
+      outputTokens: 2,
+      durationMs: 3,
+    };
+    store.saveTurn({
+      messageId: next.id,
+      agent: "planner",
+      outputText: "ok",
+      toolCalls: [],
+      metrics,
+    });
+    expect(
+      store.activity("planner").turns.find((t) => t.messageId === next.id)
+        ?.metrics,
+    ).toEqual(metrics);
+    store.close();
+  });
+
   it("adds prompt_hash to a v2 sessions table and keeps its rows", async () => {
     const { default: Database } = await import("better-sqlite3");
     const path = join(dir, "v2.db");

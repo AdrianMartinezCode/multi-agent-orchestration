@@ -57,6 +57,7 @@ const details: Details = {
       attempts: 0,
     },
   ],
+  live: [],
   approvals: [
     {
       id: "ab12cd34",

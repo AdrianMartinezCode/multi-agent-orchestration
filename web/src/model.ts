@@ -205,7 +205,8 @@ export function reducer(state: UiState, action: Action): UiState {
 }
 
 /** Whether an event changes what `/api/agents` reports (queued counts, pending). */
-export const refreshesAgents = (e: LiveEvent) => e.type !== "model_call";
+export const refreshesAgents = (e: LiveEvent) =>
+  e.type !== "model_call" && e.type !== "turn_metrics";
 
 export function rowThread(state: UiState, row: Row): string | undefined {
   if (row.type === "message") return row.message.thread;

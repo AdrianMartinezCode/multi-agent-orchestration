@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
+import { EventBus } from "../src/events.ts";
 import { FakeModel } from "../src/fake-model.ts";
 import { createApp } from "../src/server/app.ts";
 import { runTurn } from "../src/turn.ts";
@@ -78,6 +79,54 @@ describe("GET /api/agents/:id", () => {
       headers: { authorization: "Bearer t" },
     });
   };
+
+  it("shows a running turn's latest metrics and drops it when it finishes (ADR 0053)", async () => {
+    const events = new EventBus();
+    const app = createApp({
+      store: h.store,
+      agentsDir: join(h.root, "agents"),
+      token: "t",
+      port: 7777,
+      rulesDir: RULES_DIR,
+      events,
+      ...prolog(join(h.root, "agents")),
+    });
+    const live = async () => {
+      const res = await app.request(
+        "http://127.0.0.1:7777/api/agents/planner",
+        {
+          headers: { authorization: "Bearer t" },
+        },
+      );
+      return ((await res.json()) as { live: unknown[] }).live;
+    };
+    h.setup({ planner: [] });
+    const msg = h.fromHuman("planner", "go");
+    events.emit({ type: "turn_started", agent: "planner", message: msg });
+    const metrics = {
+      inputTokens: 5,
+      cachedTokens: 0,
+      outputTokens: 1,
+      durationMs: 9,
+    };
+    events.emit({
+      type: "turn_metrics",
+      agent: "planner",
+      messageId: msg.id,
+      metrics,
+    });
+    expect(await live()).toEqual([
+      { messageId: msg.id, agent: "planner", thread: msg.thread, metrics },
+    ]);
+    events.emit({
+      type: "turn_finished",
+      agent: "planner",
+      messageId: msg.id,
+      status: "done",
+      output: "",
+    });
+    expect(await live()).toEqual([]);
+  });
 
   it("returns the definition, rules, sessions, pending work and recent turns", async () => {
     const { runner } = h.setup({

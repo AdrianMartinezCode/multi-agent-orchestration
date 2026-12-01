@@ -1,5 +1,6 @@
 import type { Outgoing } from "./act.ts";
 import type { EventBus } from "./events.ts";
+import type { TurnMetrics } from "./metrics.ts";
 import type { TurnStep } from "./steps.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import type { AgentId, Envelope, ToolCall } from "./types.ts";
@@ -14,6 +15,8 @@ export type TurnCommit = {
   audit?: AuditEntry[];
   /** Model calls and tool calls, stored with the turn (ADR 0045). */
   steps?: TurnStep[];
+  /** What the turn used (ADR 0053). */
+  metrics?: TurnMetrics;
 };
 
 /**
@@ -38,6 +41,7 @@ export function commitTurn(
       agent: turn.agent,
       outputText: turn.output,
       toolCalls: turn.toolCalls,
+      ...(turn.metrics && { metrics: turn.metrics }),
     });
     store.complete(turn.trigger.id);
     return sent;

@@ -4,12 +4,19 @@ import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate } from "./gate.ts";
+import { MetricsTracker } from "./metrics.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { TurnStep } from "./steps.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { TOOL_SPECS } from "./tools.ts";
-import type { ChatMessage, Envelope, ToolCall, TurnEvent } from "./types.ts";
+import type {
+  ChatMessage,
+  Envelope,
+  ToolCall,
+  TurnEvent,
+  Usage,
+} from "./types.ts";
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;
@@ -33,14 +40,16 @@ type Effects = {
 
 async function collect(
   events: AsyncIterable<TurnEvent>,
-): Promise<{ text: string; calls: ToolCall[] }> {
+): Promise<{ text: string; calls: ToolCall[]; usage?: Usage }> {
   const texts: string[] = [];
   const calls: ToolCall[] = [];
+  let usage: Usage | undefined;
   for await (const e of events) {
     if (e.type === "text") texts.push(e.text);
     if (e.type === "tool_call") calls.push(e.call);
+    if (e.type === "done" && e.usage) usage = e.usage;
   }
-  return { text: texts.join("\n"), calls };
+  return { text: texts.join("\n"), calls, ...(usage && { usage }) };
 }
 
 /**
@@ -68,6 +77,15 @@ export async function runTurn(
     steps: [],
   };
   const thread = threadContext(deps.store, trigger);
+  // Tokens, context and time (ADR 0053); a native turn has no process of its own.
+  const tracker = new MetricsTracker(model.contextWindow);
+  const emitMetrics = () =>
+    deps.events?.emit({
+      type: "turn_metrics",
+      agent: spec.id,
+      messageId: trigger.id,
+      metrics: tracker.snapshot(),
+    });
 
   for (let round = 1; ; round++) {
     deps.events?.emit({
@@ -76,9 +94,18 @@ export async function runTurn(
       messageId: trigger.id,
       round,
     });
-    const { text, calls } = await collect(
+    const { text, calls, usage } = await collect(
       model.complete({ model: alias, messages, tools: TOOL_SPECS }),
     );
+    if (usage) {
+      const { inputTokens: input, outputTokens: output } = usage;
+      tracker.reply(
+        `round ${round}`,
+        { input, cacheRead: 0, cacheWrite: 0, output },
+        true,
+      );
+      emitMetrics();
+    }
     if (text) fx.texts.push(text);
     fx.steps.push({
       kind: "model_call",
@@ -137,6 +164,7 @@ export async function runTurn(
       outgoing: fx.outgoing,
       audit: fx.audit,
       steps: fx.steps,
+      metrics: tracker.snapshot(),
     },
     deps.events,
   );

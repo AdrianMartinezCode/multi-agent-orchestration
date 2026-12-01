@@ -1,3 +1,4 @@
+import type { TurnMetrics } from "./metrics.ts";
 import type { Approval } from "./store/approvals.ts";
 import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
 
@@ -29,6 +30,13 @@ export type LiveEventBody =
       decision?: GateResult;
       /** Set for a subagent's tool call (ADR 0048). */
       parent?: string;
+    }
+  /** What a running turn has used so far, at most once a second (ADR 0053). */
+  | {
+      type: "turn_metrics";
+      agent: AgentId;
+      messageId: string;
+      metrics: TurnMetrics;
     }
   /** A rule asked and a new approval request is pending (ADR 0037). */
   | { type: "approval_requested"; approval: Approval }
@@ -82,6 +90,33 @@ export function stateAfter(
     };
   }
   return null;
+}
+
+/** A running turn as the server sees it from events, with its latest metrics (ADR 0053). */
+export type LiveTurn = {
+  messageId: string;
+  agent: AgentId;
+  thread: string;
+  metrics?: TurnMetrics;
+};
+
+/** Keeps the running turns and their latest metrics; a finished turn is dropped. */
+export function trackLiveTurns(
+  turns: Map<string, LiveTurn>,
+  e: LiveEvent,
+): void {
+  if (e.type === "turn_started") {
+    turns.set(e.message.id, {
+      messageId: e.message.id,
+      agent: e.agent,
+      thread: e.message.thread,
+    });
+  } else if (e.type === "turn_metrics") {
+    const t = turns.get(e.messageId);
+    if (t) t.metrics = e.metrics;
+  } else if (e.type === "turn_finished") {
+    turns.delete(e.messageId);
+  }
 }
 
 /** The state an agent shows from its run: thinking while any turn runs. */

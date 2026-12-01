@@ -1,3 +1,4 @@
+import type { TurnMetrics } from "../metrics.ts";
 import type {
   AgentId,
   Envelope,
@@ -35,6 +36,8 @@ export type TurnRecord = {
   agent: AgentId;
   outputText: string;
   toolCalls: ToolCall[];
+  /** What the turn used (ADR 0053). */
+  metrics?: TurnMetrics;
 };
 
 export type LogRow =

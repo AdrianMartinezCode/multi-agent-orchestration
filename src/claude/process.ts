@@ -34,6 +34,8 @@ export function runProcess(opts: {
   input: string;
   timeoutMs: number;
   onLine: (line: string, stop: (reason: string) => void) => void;
+  /** Called once the child has a pid (ADR 0053: sampling). */
+  onSpawn?: (pid: number) => void;
 }): Promise<ProcessExit> {
   return new Promise((done) => {
     const child = spawn(opts.bin, opts.args, {
@@ -42,6 +44,7 @@ export function runProcess(opts: {
       stdio: ["pipe", "pipe", "pipe"],
     });
     live.add(child);
+    if (child.pid !== undefined) opts.onSpawn?.(child.pid);
     let stderr = "";
     let stopped: string | undefined;
     let error: string | undefined;

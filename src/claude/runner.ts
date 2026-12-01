@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Agent } from "../agent.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
+import { MetricsTracker, type TurnMetrics, throttle } from "../metrics.ts";
 import type { AgentRunner, TurnResult } from "../runner.ts";
 import type { TurnStep } from "../steps.ts";
 import type { Store } from "../store.ts";
@@ -14,6 +15,7 @@ import {
   claudeSystemPrompt,
 } from "./args.ts";
 import { type ProcessExit, runProcess } from "./process.ts";
+import { sampleProcess } from "./sample.ts";
 import { type ClaudeEvent, parseLine } from "./stream.ts";
 import { ensureWorktree } from "./worktree.ts";
 
@@ -33,7 +35,12 @@ export type ClaudeRunnerDeps = {
   bin?: string;
   timeoutMs?: number;
   env?: NodeJS.ProcessEnv;
+  /** How often the `claude` process is sampled for memory and CPU (ADR 0053). */
+  sampleMs?: number;
 };
+
+/** Context windows learned from result lines, by model, for the next turns' live view. */
+const knownWindows = new Map<string, number>();
 
 type Result = Extract<ClaudeEvent, { kind: "result" }>;
 
@@ -70,7 +77,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       const promptHash = sha256(system);
       const session = this.deps.store.getSession(spec.id, message.thread);
       const changed = session !== null && session.promptHash !== promptHash;
-      const { exit, result } = await this.run(turn, {
+      const { exit, result, metrics } = await this.run(turn, {
         args: claudeArgs({
           spec,
           system,
@@ -92,6 +99,7 @@ export class ClaudeCodeRunner implements AgentRunner {
             toolCalls: turn.toolCalls,
             outgoing: turn.outgoing,
             steps: turn.steps,
+            metrics,
           },
           this.deps.events,
         );
@@ -114,11 +122,28 @@ export class ClaudeCodeRunner implements AgentRunner {
   private async run(
     turn: OpenTurn,
     opts: { args: string[]; input: string; promptHash: string },
-  ): Promise<{ exit: ProcessExit; result: Result | undefined }> {
+  ): Promise<{
+    exit: ProcessExit;
+    result: Result | undefined;
+    metrics: TurnMetrics;
+  }> {
     const { store, events } = this.deps;
     const { message } = turn;
     const agentId = turn.agent.id;
     let result: Result | undefined;
+    let mainModel: string | undefined;
+    const tracker = new MetricsTracker();
+    const live = throttle(
+      () =>
+        events?.emit({
+          type: "turn_metrics",
+          agent: agentId,
+          messageId: message.id,
+          metrics: tracker.snapshot(),
+        }),
+      1000,
+    );
+    let stopSampling = () => {};
     // Rounds are counted per agent, and per subagent (keyed by parent).
     const rounds = new Map<string, number>();
     const lastMessage = new Map<string, string>();
@@ -130,6 +155,12 @@ export class ClaudeCodeRunner implements AgentRunner {
       env: claudeEnv(this.deps.env ?? process.env, turn.token),
       input: opts.input,
       timeoutMs: this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      onSpawn: (pid) => {
+        stopSampling = sampleProcess(pid, this.deps.sampleMs ?? 2000, (s) => {
+          tracker.sample(s.rssBytes, s.cpuSeconds);
+          live.call();
+        });
+      },
       onLine: (line, stop) => {
         const event = parseLine(line);
         if (!event) return;
@@ -146,6 +177,15 @@ export class ClaudeCodeRunner implements AgentRunner {
           turn.tasks.set(event.taskId, event.toolUseId);
         } else if (event.kind === "assistant") {
           const { parent } = event;
+          if (!parent && event.model && !mainModel) {
+            mainModel = event.model;
+            const window = knownWindows.get(mainModel);
+            if (window !== undefined) tracker.end({ contextWindow: window });
+          }
+          if (event.usage) {
+            tracker.reply(event.messageId, event.usage, !parent);
+            live.call();
+          }
           const key = parent ?? "";
           const sameReply = (s: TurnStep) =>
             s.kind === "model_call" && s.parent === parent;
@@ -171,10 +211,13 @@ export class ClaudeCodeRunner implements AgentRunner {
           }
         } else {
           result = event;
+          endMetrics(tracker, event, mainModel);
         }
       },
     });
-    return { exit, result };
+    stopSampling();
+    live.flush();
+    return { exit, result, metrics: tracker.snapshot() };
   }
 
   private release(message: Envelope, error: string): TurnResult {
@@ -196,6 +239,37 @@ function resolveParents(turn: OpenTurn): void {
       step.parent = turn.tasks.get(id) ?? step.parent;
     }
   }
+}
+
+/**
+ * The result line's totals over every model (subagents included), its cost
+ * and time, and the main model's context window, remembered for next turns.
+ */
+function endMetrics(
+  tracker: MetricsTracker,
+  result: Result,
+  mainModel: string | undefined,
+): void {
+  const models = Object.entries(result.models);
+  for (const [model, m] of models) {
+    if (m.contextWindow !== undefined) knownWindows.set(model, m.contextWindow);
+  }
+  const main = mainModel ? result.models[mainModel] : undefined;
+  const window =
+    main?.contextWindow ??
+    Math.max(0, ...models.map(([, m]) => m.contextWindow ?? 0));
+  const sum = (k: "input" | "cached" | "output") =>
+    models.reduce((n, [, m]) => n + m[k], 0);
+  tracker.end({
+    ...(models.length > 0 && {
+      input: sum("input"),
+      cached: sum("cached"),
+      output: sum("output"),
+    }),
+    ...(window > 0 && { contextWindow: window }),
+    ...(result.costUsd !== undefined && { costUsd: result.costUsd }),
+    ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
+  });
 }
 
 /** Why a run did not commit, in the most useful words available. */

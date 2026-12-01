@@ -5,9 +5,11 @@ import {
   type AgentRun,
   type AgentState,
   EventBus,
+  type LiveTurn,
   runState,
   shownState,
   stateAfter,
+  trackLiveTurns,
 } from "../events.ts";
 import type { Gate } from "../gate.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
@@ -58,7 +60,9 @@ export function createApp(deps: AppDeps): Hono {
   const { gate } = deps;
   // The server's view of each agent, kept current from live events.
   const runs = new Map<string, AgentRun>();
+  const liveTurns = new Map<string, LiveTurn>();
   events.subscribe((e) => {
+    trackLiveTurns(liveTurns, e);
     const agent = "agent" in e ? e.agent : undefined;
     const change = stateAfter(e, agent ? runs.get(agent) : undefined);
     if (change) runs.set(change.agent, change.run);
@@ -120,6 +124,7 @@ export function createApp(deps: AppDeps): Hono {
     agentsDir,
     reaches: deps.reaches,
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
+    live: (agent) => [...liveTurns.values()].filter((t) => t.agent === agent),
   });
 
   app.get("/api/log", (c) => {
