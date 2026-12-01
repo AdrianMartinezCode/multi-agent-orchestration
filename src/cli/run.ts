@@ -1,5 +1,4 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Dispatcher } from "../dispatcher.ts";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
 import { type Stack, startStack } from "./stack.ts";
@@ -19,10 +18,14 @@ function start(ctx: CommandContext, port: number): Promise<Stack> {
   });
 }
 
-/** Runs turns forever, sleeping while the queue is empty. Ctrl-C stops the process. */
-async function pollForever(dispatcher: Dispatcher): Promise<never> {
+/**
+ * Runs turns forever, firing due schedules each tick and sleeping while the
+ * queue is empty. Ctrl-C stops the process.
+ */
+async function pollForever(stack: Stack): Promise<never> {
   for (;;) {
-    if ((await dispatcher.runOnce()) !== "worked") await sleep(POLL_MS);
+    stack.fireSchedules();
+    if ((await stack.dispatcher.runOnce()) !== "worked") await sleep(POLL_MS);
   }
 }
 
@@ -48,7 +51,7 @@ export async function run(
       return;
     }
     ctx.out("running; Ctrl-C to stop");
-    await pollForever(stack.dispatcher);
+    await pollForever(stack);
   } finally {
     await stack.close();
   }
@@ -65,5 +68,5 @@ export async function serve(
   const stack = await start(ctx, opts.port);
   ctx.out(`serving on http://127.0.0.1:${stack.port}/?token=${stack.token}`);
   ctx.out("open that URL in a browser; Ctrl-C to stop");
-  await pollForever(stack.dispatcher);
+  await pollForever(stack);
 }

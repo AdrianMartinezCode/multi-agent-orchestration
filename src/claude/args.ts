@@ -1,4 +1,4 @@
-import { systemMessage } from "../context.ts";
+import { incoming, systemMessage } from "../context.ts";
 import type { AgentSpec, Envelope } from "../types.ts";
 
 /** Env var that carries the per-turn token to the hook and MCP headers. */
@@ -77,7 +77,7 @@ export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
  * the current one goes first in the message.
  */
 export function claudePrompt(message: Envelope, updated?: string): string {
-  const text = `[from ${message.from}] ${message.body}`;
+  const text = incoming(message);
   if (updated === undefined) return text;
   return `[runtime] Your instructions changed since this conversation started. They replace the earlier ones:\n\n${updated}\n\n[runtime] End of instructions.\n\n${text}`;
 }

@@ -10,6 +10,8 @@ import { PrologEngine } from "../prolog/engine.ts";
 import type { TurnOutcome } from "../runner.ts";
 import { createApp } from "../server/app.ts";
 import { freePort, listenLocal } from "../server/start.ts";
+import { loadSources } from "../sources/config.ts";
+import { fireDueSchedules } from "../sources/schedule.ts";
 import type { Store } from "../store.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
@@ -19,6 +21,12 @@ export type StackOptions = {
   agentsDir: string;
   /** Prolog rules; defaults to `rules/` next to the agents folder. */
   rulesDir?: string;
+  /** Outside event sources; defaults to `config/events.json` next to the agents folder. */
+  eventsConfig?: string;
+  /** Where webhook secrets are read from; defaults to `process.env`. */
+  env?: NodeJS.ProcessEnv;
+  /** Problems worth a line on stderr (bad source entries); defaults to stderr. */
+  warn?: (line: string) => void;
   /** 0 lets the OS pick a free port. */
   port: number;
   onTurn?: (outcome: TurnOutcome) => void;
@@ -30,6 +38,8 @@ export type StackOptions = {
 
 export type Stack = {
   dispatcher: Dispatcher;
+  /** Fires due schedules (ADR 0038); the poll loop calls it each tick. */
+  fireSchedules: (now?: Date) => number;
   port: number;
   token: string;
   close: () => Promise<void>;
@@ -62,6 +72,13 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const turns = new TurnRegistry();
   const token = newToken();
   const root = dirname(resolve(agentsDir));
+  const warn =
+    opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
+  const sources = loadSources(
+    opts.eventsConfig ?? join(root, "config", "events.json"),
+    opts.env,
+  );
+  for (const error of sources.errors) warn(error);
   const { gate, reaches } = prologDeps({
     engine: await PrologEngine.start(),
     rulesDir: opts.rulesDir ?? join(root, "rules"),
@@ -77,6 +94,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     turns,
     gate,
     reaches,
+    webhooks: sources.webhooks,
   });
   const server = await listenLocal(app, port);
 
@@ -102,5 +120,16 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     events,
     ...(opts.onTurn && { onTurn: opts.onTurn }),
   });
-  return { dispatcher, port, token, close: server.close };
+  return {
+    dispatcher,
+    fireSchedules: (now) =>
+      fireDueSchedules(
+        { store, agentsDir, events, warn },
+        sources.schedules,
+        now,
+      ),
+    port,
+    token,
+    close: server.close,
+  };
 }
