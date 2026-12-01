@@ -293,7 +293,7 @@ The server listens on `127.0.0.1`; no login. Localhost is not automatically safe
 | Choice | Status |
 | --- | --- |
 | Language | Decided: TypeScript on Node |
-| Server and UI | Open: Hono or Fastify; iteration 2 starts with a single-file page |
+| Server and UI | Decided: Hono (ADR 0018); the page is a React app built with Vite (ADR 0041) |
 | Logic engine | Decided: swipl-wasm, iteration 4 |
 | Store | Decided: SQLite |
 | Providers | Decided: free tiers (OpenRouter) + Ollama; Claude Code on subscription |
