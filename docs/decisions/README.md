@@ -47,6 +47,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0041](0041-react-page-vite.md) | The page is a React app (Vite) in `web/`, built into `dist/web` and served by the same server under a same-origin-only CSP; wire types imported from the server (supersedes 0019) |
 | [0042](0042-markdown-rendering.md) | Markdown rendered as React elements (react-markdown, GFM, rehype-sanitize); raw HTML shown as text; unsafe links as text; images not loaded; Enter sends, Shift+Enter adds a line |
 | [0043](0043-message-cause-thread-graph.md) | `messages.cause` (schema v6) set by `commitTurn` and approval wake-ups; the thread graph (nodes, subconversations with opener and parent, edges) derived on read; `GET /api/threads`, `/graph`, `/messages` |
+| [0044](0044-conversation-view.md) | Conversation view: main chat for the human's conversation; a hand-drawn SVG tree of subconversations (column = depth, row = first appearance); selecting one shows it and the human picks the recipient to write into it |
 
 ## Template
 
