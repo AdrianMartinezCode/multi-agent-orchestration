@@ -1,28 +1,18 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { describeDecision, type Gate, gate, ruleName } from "../src/gate.ts";
-import { PrologEngine } from "../src/prolog/engine.ts";
+import { describe, expect, it } from "vitest";
+import { describeDecision, ruleName } from "../src/gate.ts";
 import { createPrologGate } from "../src/prolog/gate.ts";
+import { PrologRules } from "../src/prolog/rules.ts";
 import { GATE_CASES } from "./gate.cases.ts";
+import { engine, RULES_DIR } from "./prolog.ts";
 
-describe("gate", () => {
+describe("gate (rules/gate.pl)", () => {
+  const gate = createPrologGate({
+    rules: new PrologRules(engine, RULES_DIR),
+    agents: () => [],
+  });
+
   it.each(GATE_CASES)("$name", async ({ input, expected }) => {
     await expect(gate(input)).resolves.toEqual(expected);
-  });
-});
-
-describe("Prolog gate", () => {
-  let prologGate: Gate;
-  beforeAll(async () => {
-    const engine = await PrologEngine.start();
-    prologGate = createPrologGate({
-      engine,
-      rulesDir: "rules",
-      agents: () => [],
-    });
-  });
-
-  it.each(GATE_CASES)("$name", async ({ input, expected }) => {
-    await expect(prologGate(input)).resolves.toEqual(expected);
   });
 });
 
