@@ -1,3 +1,4 @@
+import { CODE_RULES } from "./code-rules.ts";
 import type { Action, AgentId, AgentSpec, GateResult } from "./types.ts";
 
 export type GateInput = {
@@ -5,6 +6,8 @@ export type GateInput = {
   action: Action;
   /** The acting agent's spec, read this turn. Absent for the human. */
   spec?: AgentSpec;
+  /** Absolute path of the worktree a Claude Code turn runs in. */
+  workdir?: string;
 };
 
 /**
@@ -13,7 +16,7 @@ export type GateInput = {
  */
 export type Gate = (input: GateInput) => Promise<GateResult>;
 
-type Rule = {
+export type Rule = {
   /** Named like the future Prolog predicate, `name/arity`. */
   name: string;
   /** Returns a decision when the rule applies, or null to fall through. */
@@ -37,6 +40,7 @@ const RULES: Rule[] = [
     name: "remember_own/1",
     decide: ({ action }) => (action.kind === "remember" ? "allow" : null),
   },
+  ...CODE_RULES,
 ];
 
 const DEFAULT: GateResult = { decision: "deny", rule: "default_deny/0" };

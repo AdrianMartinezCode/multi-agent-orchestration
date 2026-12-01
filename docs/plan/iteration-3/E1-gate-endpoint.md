@@ -1,6 +1,6 @@
 # E1. Gate for Claude Code tools, `POST /gate`
 
-Status: planned
+Status: done
 Depends on: E0
 Read first: [architecture.md § Agent contract (the gate)](../../architecture.md#agent-contract), ADR [0008](../../decisions/0008-claude-code-headless.md), [0012](../../decisions/0012-gate-async-rule-table.md), [0018](../../decisions/0018-hono-server-token-cookie.md); Claude Code docs: [hooks](https://code.claude.com/docs/en/hooks.md) (PreToolUse input and `hookSpecificOutput`)
 
@@ -29,15 +29,25 @@ Claude Code's tool calls go through the same gate as native tools, over HTTP, an
 
 ## Acceptance
 
-- [ ] Gate unit tests for every new rule, including a path escaping the worktree (`../`), a symlink-free absolute path outside it, a compound Bash command, and a prefix that is not a whole word (`git` allowed must not allow `gitk`).
-- [ ] `POST /gate` tests with hook-shaped bodies: allow, deny with rule in the reason, audit row written, event emitted, page token → 401, closed turn token → 401, foreign Host → 403.
-- [ ] Native gate tests pass unchanged.
+- [x] Gate unit tests for every new rule, including a path escaping the worktree (`../`), a symlink-free absolute path outside it, a compound Bash command, and a prefix that is not a whole word (`git` allowed must not allow `gitk`).
+- [x] `POST /gate` tests with hook-shaped bodies: allow, deny with rule in the reason, audit row written, event emitted, page token → 401, closed turn token → 401, foreign Host → 403.
+- [x] Native gate tests pass unchanged.
 
 ## ADRs to write
 
-- HTTP `PreToolUse` hook to `/gate`, fail closed, `ask` → deny for now (README decision 5).
-- Per-turn tokens (README decision 6).
-- The code-tool rules and why `bash` is an allow-list of prefixes with compound commands denied.
+- HTTP `PreToolUse` hook to `/gate`, fail closed, `ask` → deny for now (README decision 5). → [ADR 0021](../../decisions/0021-gate-hook-turn-tokens.md)
+- Per-turn tokens (README decision 6). → [ADR 0021](../../decisions/0021-gate-hook-turn-tokens.md)
+- The code-tool rules and why `bash` is an allow-list of prefixes with compound commands denied. → [ADR 0022](../../decisions/0022-code-tool-rules.md)
+
+## As built
+
+- Files: `src/code-rules.ts` (`CODE_RULES`, `isInside`, `matchesPrefix`), `src/turns.ts` (`TurnRegistry`, `OpenTurn`), `src/server/gate-route.ts` (`gateHook`, `ASK_REASON`), `src/token.ts` (`newToken`, `sameToken`, moved out of `server/auth.ts` so `turns.ts` does not import from the server).
+- `TurnRegistry` lives in `src/` rather than `src/server/`: the Claude runner (E3) opens and closes turns, the server only reads them.
+- `localAccess` takes `turnPaths`; for those paths it checks Host and Origin and leaves the token to the route.
+- `bash_simple/1` denies a single `&` too (backgrounding), not only `&&`.
+- Hook decisions are audited immediately, not in the turn commit (ADR 0021).
+- `log` prints tool rows: `coder ✓ Edit "src/a.ts"`, `coder ✗ Bash denied by bash_allowed "git push"`. The page still renders tool rows with the old audit layout; E4 updates it.
+- Tests: 19 new gate contract cases (`test/gate.cases.ts`), `test/gate-hook.test.ts` (7), `test/format.test.ts` (2). 129 passing.
 
 ## Out of scope
 

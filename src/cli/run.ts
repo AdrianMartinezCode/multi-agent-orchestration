@@ -6,8 +6,8 @@ import { gate } from "../gate.ts";
 import { NativeRunner } from "../loop.ts";
 import { createModel, loadModelsConfig, type ModelAdapter } from "../model.ts";
 import { createApp } from "../server/app.ts";
-import { newToken } from "../server/auth.ts";
 import { listenLocal } from "../server/start.ts";
+import { newToken } from "../token.ts";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
 

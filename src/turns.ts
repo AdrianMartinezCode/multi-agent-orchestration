@@ -1,0 +1,44 @@
+import type { Agent } from "./agent.ts";
+import { newToken, sameToken } from "./token.ts";
+import type { Envelope } from "./types.ts";
+
+/** A Claude Code turn in progress, as `/gate` and `/mcp` see it (ADR 0021). */
+export type OpenTurn = {
+  token: string;
+  agent: Agent;
+  message: Envelope;
+  /** The worktree the turn runs in; edits must stay inside it. */
+  workdir: string;
+};
+
+/**
+ * Live per-turn tokens. A token names one agent and one message and dies with the
+ * turn, so a Claude Code process can only act as its own agent, and only while
+ * its turn runs.
+ */
+export class TurnRegistry {
+  private readonly turns = new Map<string, OpenTurn>();
+
+  open(turn: Omit<OpenTurn, "token">): OpenTurn {
+    const open = { ...turn, token: newToken() };
+    this.turns.set(open.token, open);
+    return open;
+  }
+
+  /** The open turn for `token`, compared in constant time. */
+  get(token: string | undefined): OpenTurn | undefined {
+    if (token === undefined) return undefined;
+    for (const [key, turn] of this.turns) {
+      if (sameToken(token, key)) return turn;
+    }
+    return undefined;
+  }
+
+  close(token: string): void {
+    this.turns.delete(token);
+  }
+
+  get size(): number {
+    return this.turns.size;
+  }
+}

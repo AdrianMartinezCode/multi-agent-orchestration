@@ -86,9 +86,13 @@ async function runTool(
     });
     return { content: `sent to ${action.to}`, decision: result };
   }
-  // The only effect outside the transaction; tagged so a replayed turn writes it once (ADR 0014).
-  agent.appendMemory(action.note, trigger.id);
-  return { content: "saved to memory", decision: result };
+  if (action.kind === "remember") {
+    // The only effect outside the transaction; tagged so a replayed turn writes it once (ADR 0014).
+    agent.appendMemory(action.note, trigger.id);
+    return { content: "saved to memory", decision: result };
+  }
+  // `toAction` never builds Claude Code tool actions; they only come from the hook.
+  return { content: `error: unsupported action '${action.kind}'` };
 }
 
 /**
