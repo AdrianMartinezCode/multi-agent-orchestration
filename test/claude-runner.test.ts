@@ -15,7 +15,7 @@ import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { createApp } from "../src/server/app.ts";
-import { listenLocal } from "../src/server/start.ts";
+import { freePort, listenLocal } from "../src/server/start.ts";
 import { SqliteStore } from "../src/store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
@@ -53,7 +53,7 @@ beforeEach(async () => {
   bus = new EventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
-  port = 20000 + Math.floor(Math.random() * 20000);
+  port = await freePort();
   const app = createApp({
     store,
     agentsDir: agents,
@@ -93,7 +93,7 @@ function setup(script: Script, opts: { timeoutMs?: number } = {}) {
   const outcomes: TurnOutcome[] = [];
   const dispatcher = new Dispatcher({
     store,
-    agents: new Map(loadAgents(join(root, "agents")).map((a) => [a.id, a])),
+    agents: (id) => loadAgents(join(root, "agents")).find((a) => a.id === id),
     runners: { "claude-code": runner },
     events: bus,
     onTurn: (o) => outcomes.push(o),
@@ -171,7 +171,10 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       text: "sent to planner",
     });
 
-    expect(store.getSession("coder", "t1")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(store.getSession("coder", "t1")).toMatchObject({
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      promptHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
     expect(store.log().find((r) => r.type === "turn")).toMatchObject({
       turn: { agent: "coder", outputText: "All done." },
     });
@@ -200,13 +203,34 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     const { dispatcher } = setup({});
     task("first");
     await dispatcher.runOnce();
-    const session = store.getSession("coder", "t1");
+    const session = store.getSession("coder", "t1")?.id;
     task("second");
     await dispatcher.runOnce();
     const [first, second] = records();
     expect(first?.argv).not.toContain("--resume");
     const argv = second?.argv as string[];
     expect(argv[argv.indexOf("--resume") + 1]).toBe(session);
+    expect(second?.prompt).toBe("[from planner] second");
+  });
+
+  it("sends changed instructions in the message, since a resumed session keeps its first prompt", async () => {
+    const { dispatcher } = setup({});
+    task("first");
+    await dispatcher.runOnce();
+    writeFileSync(
+      join(root, "agents", "coder", "agent.md"),
+      "---\nroute: claude-code\nworkspace: repo\ncan_message: [planner, writer]\n---\nNew prompt.\n",
+    );
+    task("second");
+    await dispatcher.runOnce();
+    task("third");
+    await dispatcher.runOnce();
+    const [, second, third] = records();
+    expect(second?.prompt).toMatch(/^\[runtime\] Your instructions changed/);
+    expect(second?.prompt).toContain("New prompt.");
+    expect(second?.prompt).toContain("`writer`");
+    expect(String(second?.prompt).endsWith("[from planner] second")).toBe(true);
+    expect(third?.prompt).toBe("[from planner] third");
   });
 
   it("keeps sessions apart per thread", async () => {
@@ -214,8 +238,8 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     task("a", "t1");
     task("b", "t2");
     await dispatcher.runUntilIdle();
-    expect(store.getSession("coder", "t1")).not.toBe(
-      store.getSession("coder", "t2"),
+    expect(store.getSession("coder", "t1")?.id).not.toBe(
+      store.getSession("coder", "t2")?.id,
     );
     expect(records()[1]?.argv).not.toContain("--resume");
   });
@@ -264,7 +288,10 @@ describe("ClaudeCodeRunner with a fake claude", () => {
   });
 
   it("forgets a session whose transcript is gone, so the retry starts fresh", async () => {
-    store.saveSession("coder", "t1", "missing-session");
+    store.saveSession("coder", "t1", {
+      id: "missing-session",
+      promptHash: null,
+    });
     const { dispatcher, outcomes } = setup({});
     task();
     await dispatcher.runOnce();

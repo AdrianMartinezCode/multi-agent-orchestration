@@ -1,6 +1,6 @@
 # 0025. One Claude Code session per agent and thread
 
-- Status: accepted
+- Status: accepted; amended by [0029](0029-resumed-session-prompt-updates.md) (sessions store a prompt hash)
 - Date: 2026-12-01
 
 ## Context

@@ -1,75 +1,57 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { loadAgents } from "../agent.ts";
-import { Dispatcher } from "../dispatcher.ts";
-import { EventBus } from "../events.ts";
-import { gate } from "../gate.ts";
-import { NativeRunner } from "../loop.ts";
-import { createModel, loadModelsConfig, type ModelAdapter } from "../model.ts";
-import { createApp } from "../server/app.ts";
-import { listenLocal } from "../server/start.ts";
-import { newToken } from "../token.ts";
+import type { Dispatcher } from "../dispatcher.ts";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
+import { type Stack, startStack } from "./stack.ts";
 
 const POLL_MS = 1000;
 export const DEFAULT_PORT = 7777;
 
-/** Recovers unfinished claims and builds the dispatcher over every agent folder. */
-function startRunner(ctx: CommandContext, events?: EventBus): Dispatcher {
+/** Recovers unfinished claims, then starts the server and the dispatcher. */
+function start(ctx: CommandContext, port: number): Promise<Stack> {
   const recovered = ctx.store.recover();
   if (recovered > 0) ctx.out(`recovered ${recovered} unfinished message(s)`);
-
-  const config = loadModelsConfig();
-  const models = new Map<string, ModelAdapter>();
-  const native = new NativeRunner({
+  return startStack({
     store: ctx.store,
-    gate,
-    models: (alias) => {
-      let model = models.get(alias);
-      if (!model) {
-        model = createModel(alias, config);
-        models.set(alias, model);
-      }
-      return model;
-    },
-    ...(events && { events }),
-  });
-  return new Dispatcher({
-    store: ctx.store,
-    agents: new Map(loadAgents(ctx.agentsDir).map((a) => [a.id, a])),
-    runners: { provider: native },
+    agentsDir: ctx.agentsDir,
+    port,
     onTurn: (o) => ctx.out(formatOutcome(o)),
-    ...(events && { events }),
   });
 }
 
 /** Runs turns forever, sleeping while the queue is empty. Ctrl-C stops the process. */
-async function pollForever(runner: Dispatcher): Promise<never> {
+async function pollForever(dispatcher: Dispatcher): Promise<never> {
   for (;;) {
-    if ((await runner.runOnce()) === "idle") await sleep(POLL_MS);
+    if ((await dispatcher.runOnce()) === "idle") await sleep(POLL_MS);
   }
 }
 
 /**
  * Runs turns: until idle with `once`, else polling forever (Ctrl-C to stop; an
- * interrupted turn is replayed on the next run).
+ * interrupted turn is replayed on the next run). Claude Code turns need
+ * `/gate` and `/mcp`, so the server runs here too, on a free port with no
+ * page URL printed (ADR 0028).
  */
 export async function run(
   ctx: CommandContext,
   opts: { once?: boolean } = {},
 ): Promise<void> {
-  const runner = startRunner(ctx);
-  if (opts.once) {
-    const { turns, stopped } = await runner.runUntilIdle();
-    ctx.out(
-      stopped === "idle"
-        ? `idle after ${turns} turn(s)`
-        : `stopped after ${turns} turns (max turns reached)`,
-    );
-    return;
+  const stack = await start(ctx, 0);
+  try {
+    if (opts.once) {
+      const { turns, stopped } = await stack.dispatcher.runUntilIdle();
+      ctx.out(
+        stopped === "idle"
+          ? `idle after ${turns} turn(s)`
+          : `stopped after ${turns} turns (max turns reached)`,
+      );
+      return;
+    }
+    ctx.out("running; Ctrl-C to stop");
+    await pollForever(stack.dispatcher);
+  } finally {
+    await stack.close();
   }
-  ctx.out("running; Ctrl-C to stop");
-  await pollForever(runner);
 }
 
 /**
@@ -80,18 +62,8 @@ export async function serve(
   ctx: CommandContext,
   opts: { port: number },
 ): Promise<void> {
-  const events = new EventBus();
-  const runner = startRunner(ctx, events);
-  const token = newToken();
-  const app = createApp({
-    store: ctx.store,
-    agentsDir: ctx.agentsDir,
-    token,
-    port: opts.port,
-    events,
-  });
-  await listenLocal(app, opts.port);
-  ctx.out(`serving on http://127.0.0.1:${opts.port}/?token=${token}`);
+  const stack = await start(ctx, opts.port);
+  ctx.out(`serving on http://127.0.0.1:${stack.port}/?token=${stack.token}`);
   ctx.out("open that URL in a browser; Ctrl-C to stop");
-  await pollForever(runner);
+  await pollForever(stack.dispatcher);
 }

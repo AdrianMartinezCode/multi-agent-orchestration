@@ -1,0 +1,85 @@
+import { dirname, join, resolve } from "node:path";
+import { loadAgents } from "../agent.ts";
+import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
+import { Dispatcher } from "../dispatcher.ts";
+import { EventBus } from "../events.ts";
+import { gate } from "../gate.ts";
+import { NativeRunner } from "../loop.ts";
+import { createModel, loadModelsConfig, type ModelAdapter } from "../model.ts";
+import type { TurnOutcome } from "../runner.ts";
+import { createApp } from "../server/app.ts";
+import { freePort, listenLocal } from "../server/start.ts";
+import type { Store } from "../store.ts";
+import { newToken } from "../token.ts";
+import { TurnRegistry } from "../turns.ts";
+
+export type StackOptions = {
+  store: Store;
+  agentsDir: string;
+  /** 0 lets the OS pick a free port. */
+  port: number;
+  onTurn?: (outcome: TurnOutcome) => void;
+  /** Model lookup for native agents; defaults to `config/models.json`. */
+  models?: (alias: string) => ModelAdapter;
+  /** Overrides for the Claude Code runner (tests pass a fake `bin` and `env`). */
+  claude?: Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs">;
+};
+
+export type Stack = {
+  dispatcher: Dispatcher;
+  port: number;
+  token: string;
+  close: () => Promise<void>;
+};
+
+/** Model adapters created on first use and reused. */
+function lazyModels(): (alias: string) => ModelAdapter {
+  const config = loadModelsConfig();
+  const models = new Map<string, ModelAdapter>();
+  return (alias) => {
+    let model = models.get(alias);
+    if (!model) {
+      model = createModel(alias, config);
+      models.set(alias, model);
+    }
+    return model;
+  };
+}
+
+/**
+ * The server and the dispatcher with both runners, sharing one event bus and
+ * one turn registry: Claude Code turns call this server's `/gate` and `/mcp`.
+ * Worktrees go in `data/worktrees` next to the agents folder.
+ */
+export async function startStack(opts: StackOptions): Promise<Stack> {
+  const { store, agentsDir } = opts;
+  const port = opts.port === 0 ? await freePort() : opts.port;
+  const events = new EventBus();
+  const turns = new TurnRegistry();
+  const token = newToken();
+  const app = createApp({ store, agentsDir, token, port, events, turns });
+  const server = await listenLocal(app, port);
+
+  const native = new NativeRunner({
+    store,
+    gate,
+    models: opts.models ?? lazyModels(),
+    events,
+  });
+  const claude = new ClaudeCodeRunner({
+    store,
+    turns,
+    port,
+    worktreesDir: join(dirname(resolve(agentsDir)), "data", "worktrees"),
+    events,
+    ...opts.claude,
+  });
+  const dispatcher = new Dispatcher({
+    store,
+    agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
+    runners: { provider: native, "claude-code": claude },
+    events,
+    ...(opts.onTurn && { onTurn: opts.onTurn }),
+  });
+  return { dispatcher, port, token, close: server.close };
+}

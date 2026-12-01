@@ -4,7 +4,12 @@ import type { AgentId, Envelope, MessageStatus } from "../types.ts";
 import { readLog } from "./log.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
 import { openDatabase } from "./schema.ts";
-import { clearSession, getSession, saveSession } from "./sessions.ts";
+import {
+  clearSession,
+  getSession,
+  type Session,
+  saveSession,
+} from "./sessions.ts";
 import type {
   AuditEntry,
   LogRow,
@@ -144,12 +149,12 @@ export class SqliteStore implements Store {
       );
   }
 
-  getSession(agent: AgentId, thread: string): string | null {
+  getSession(agent: AgentId, thread: string): Session | null {
     return getSession(this.db, agent, thread);
   }
 
-  saveSession(agent: AgentId, thread: string, sessionId: string): void {
-    saveSession(this.db, agent, thread, sessionId);
+  saveSession(agent: AgentId, thread: string, session: Session): void {
+    saveSession(this.db, agent, thread, session);
   }
 
   clearSession(agent: AgentId, thread: string): void {

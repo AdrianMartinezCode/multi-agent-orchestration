@@ -27,7 +27,7 @@ describe("claudeArgs", () => {
   it("runs headless with stream-json, verbose, dontAsk and no settings files", () => {
     const args = claudeArgs({
       spec,
-      workdir: "/wt/coder",
+      system: "SYS",
       port: 7777,
       session: null,
     });
@@ -41,23 +41,26 @@ describe("claudeArgs", () => {
   });
 
   it("resumes only when a session is known, and passes the model when set", () => {
-    const first = claudeArgs({ spec, workdir: "/wt", port: 1, session: null });
+    const first = claudeArgs({ spec, system: "SYS", port: 1, session: null });
     expect(first).not.toContain("--resume");
     expect(first).not.toContain("--model");
     const next = claudeArgs({
       spec: { ...spec, model: "sonnet" },
-      workdir: "/wt",
+      system: "SYS",
       port: 1,
       session: "abc",
     });
     expect(value(next, "--resume")).toBe("abc");
     expect(value(next, "--model")).toBe("sonnet");
+    // A resumed session ignores a new appended prompt (ADR 0029).
+    expect(value(first, "--append-system-prompt")).toBe("SYS");
+    expect(next).not.toContain("--append-system-prompt");
   });
 
   it("points the hook at /gate, fail closed, and agentbus at /mcp, with the token by env var", () => {
     const args = claudeArgs({
       spec,
-      workdir: "/wt",
+      system: "SYS",
       port: 7788,
       session: null,
     });
@@ -83,10 +86,21 @@ describe("claudeArgs", () => {
   });
 
   it("never puts the token or the prompt on the command line", () => {
-    const args = claudeArgs({ spec, workdir: "/wt", port: 1, session: null });
+    const args = claudeArgs({ spec, system: "SYS", port: 1, session: null });
     expect(args.join(" ")).not.toContain("secret-token");
     const env = claudeEnv({ PATH: "/bin" }, "secret-token");
     expect(env[TOKEN_ENV]).toBe("secret-token");
+  });
+});
+
+describe("claudePrompt", () => {
+  const message = { from: "planner", body: "fix it" } as Envelope;
+  it("is the message alone, or the new instructions first when they changed", () => {
+    expect(claudePrompt(message)).toBe("[from planner] fix it");
+    const updated = claudePrompt(message, "New rules.");
+    expect(updated).toMatch(/^\[runtime\] Your instructions changed/);
+    expect(updated).toContain("\n\nNew rules.\n\n");
+    expect(updated.endsWith("[from planner] fix it")).toBe(true);
   });
 });
 

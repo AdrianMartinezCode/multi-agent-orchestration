@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Agent } from "../agent.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
@@ -5,7 +6,12 @@ import type { AgentRunner, TurnResult } from "../runner.ts";
 import type { Store } from "../store.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
 import type { Envelope } from "../types.ts";
-import { claudeArgs, claudeEnv, claudePrompt } from "./args.ts";
+import {
+  claudeArgs,
+  claudeEnv,
+  claudePrompt,
+  claudeSystemPrompt,
+} from "./args.ts";
 import { type ProcessExit, runProcess } from "./process.ts";
 import { type ClaudeEvent, parseLine } from "./stream.ts";
 import { ensureWorktree } from "./worktree.ts";
@@ -29,6 +35,9 @@ export type ClaudeRunnerDeps = {
 };
 
 type Result = Extract<ClaudeEvent, { kind: "result" }>;
+
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -54,9 +63,19 @@ export class ClaudeCodeRunner implements AgentRunner {
         this.deps.worktreesDir,
       );
       turn = this.deps.turns.open({ agent, message, workdir });
+      const system = claudeSystemPrompt(spec, workdir);
+      const promptHash = sha256(system);
       const session = this.deps.store.getSession(spec.id, message.thread);
+      const changed = session !== null && session.promptHash !== promptHash;
       const { exit, result } = await this.run(turn, {
-        args: claudeArgs({ spec, workdir, port: this.deps.port, session }),
+        args: claudeArgs({
+          spec,
+          system,
+          port: this.deps.port,
+          session: session?.id ?? null,
+        }),
+        input: claudePrompt(message, changed ? system : undefined),
+        promptHash,
       });
 
       if (exit.code === 0 && !exit.stopped && !exit.error && result?.success) {
@@ -89,7 +108,7 @@ export class ClaudeCodeRunner implements AgentRunner {
 
   private async run(
     turn: OpenTurn,
-    opts: { args: string[] },
+    opts: { args: string[]; input: string; promptHash: string },
   ): Promise<{ exit: ProcessExit; result: Result | undefined }> {
     const { store, events } = this.deps;
     const { message } = turn;
@@ -103,13 +122,17 @@ export class ClaudeCodeRunner implements AgentRunner {
       args: opts.args,
       cwd: turn.workdir,
       env: claudeEnv(this.deps.env ?? process.env, turn.token),
-      input: claudePrompt(message),
+      input: opts.input,
       timeoutMs: this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       onLine: (line, stop) => {
         const event = parseLine(line);
         if (!event) return;
         if (event.kind === "init") {
-          store.saveSession(agentId, message.thread, event.sessionId);
+          // The session now knows the current prompt (from the flag or the message).
+          store.saveSession(agentId, message.thread, {
+            id: event.sessionId,
+            promptHash: opts.promptHash,
+          });
           if (event.agentbus !== "connected") {
             stop(`agentbus MCP server is ${event.agentbus ?? "missing"}`);
           }

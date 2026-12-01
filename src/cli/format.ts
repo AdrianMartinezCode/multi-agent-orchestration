@@ -18,7 +18,9 @@ export function quote(text: string): string {
   return `"${cut}"`;
 }
 
-const pad = (name: string) => name.padEnd(NAME_WIDTH);
+// Names longer than the column keep one space after them.
+const pad = (name: string) =>
+  name.padEnd(Math.max(NAME_WIDTH, name.length + 1));
 
 /**
  * One `log` line per row, or null for rows the message lines already show

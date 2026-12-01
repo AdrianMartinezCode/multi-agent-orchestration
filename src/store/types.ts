@@ -5,6 +5,7 @@ import type {
   MessageStatus,
   ToolCall,
 } from "../types.ts";
+import type { Session } from "./sessions.ts";
 
 /** A message as stored, with its delivery state. */
 export type StoredMessage = Envelope & {
@@ -56,8 +57,8 @@ export interface Store {
   audit(entry: AuditEntry): void;
   saveTurn(turn: TurnRecord): void;
   /** The Claude Code session id for an agent's thread, if one was saved. */
-  getSession(agent: AgentId, thread: string): string | null;
-  saveSession(agent: AgentId, thread: string, sessionId: string): void;
+  getSession(agent: AgentId, thread: string): Session | null;
+  saveSession(agent: AgentId, thread: string, session: Session): void;
   clearSession(agent: AgentId, thread: string): void;
   /** Messages, gate decisions and turns, oldest first (the last `limit` rows). */
   log(opts?: { thread?: string; limit?: number }): LogRow[];
