@@ -1,0 +1,13 @@
+{
+  "webhooks": {
+    "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" }
+  },
+  "schedules": {
+    "standup": {
+      "to": "planner",
+      "every": "1d",
+      "at": "09:00",
+      "body": "Plan today's work."
+    }
+  }
+}

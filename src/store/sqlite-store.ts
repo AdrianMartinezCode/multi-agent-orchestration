@@ -4,6 +4,7 @@ import type { AgentId, Envelope, MessageStatus } from "../types.ts";
 import { type ApprovalStore, SqliteApprovals } from "./approvals.ts";
 import { readLog } from "./log.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
+import { type ScheduleStore, SqliteSchedules } from "./schedules.ts";
 import { openDatabase } from "./schema.ts";
 import {
   clearSession,
@@ -26,11 +27,13 @@ export class SqliteStore implements Store {
   private readonly db: Database.Database;
   private readonly maxAttempts: number;
   readonly approvals: ApprovalStore;
+  readonly schedules: ScheduleStore;
 
   constructor(path: string, opts: { maxAttempts?: number } = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
     this.db = openDatabase(path);
     this.approvals = new SqliteApprovals(this.db);
+    this.schedules = new SqliteSchedules(this.db);
   }
 
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope {

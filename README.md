@@ -86,3 +86,24 @@ pnpm cli reject 1a2b3c4d --reason "not now"
 ```
 
 Approving lets that exact action through once (`allowed by approved` in `log`); the same action later asks again. `log` marks a waiting action with `?`. The API has the same: `GET /api/approvals`, `POST /api/approvals/<id>` with `{ "approve": true }`.
+
+## Outside events
+
+Webhooks and schedules can wake an agent. Copy `config/events.example.json` to `config/events.json`:
+
+```json
+{
+  "webhooks": { "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" } },
+  "schedules": { "standup": { "to": "planner", "every": "1d", "at": "09:00", "body": "Plan today's work." } }
+}
+```
+
+- A webhook is `POST /hooks/<name>` on the running server, with `Authorization: Bearer <secret>`, where the secret is in the environment variable named by `secretEnv` (for example in `.env`). The body (up to 64 KB) becomes the message:
+
+  ```sh
+  curl -X POST http://127.0.0.1:7777/hooks/ci -H "Authorization: Bearer $WEBHOOK_CI_SECRET" -d '{"build":"failed"}'
+  ```
+
+  The server listens on 127.0.0.1 only; exposing it (a tunnel) is up to you.
+- A schedule fires while `serve` or `run` is running: `every` is `15m`, `2h` or `1d`, and `at` (local `HH:MM`) is for day schedules. A schedule missed while stopped fires once on the next start.
+- Each event starts a new thread from `source:<name>`. Agents get the body marked as untrusted data, not instructions. Bad entries are printed at start and skipped; edit the file and restart to change sources.

@@ -13,7 +13,9 @@ export function bearer(c: Context): string | undefined {
  * Local-only access (ADR 0005, ADR 0018), checked in this order:
  * 1. `Host` must be 127.0.0.1:<port> or localhost:<port> (DNS rebinding) → 403.
  * 2. `Origin`, when sent, must be the page's own → 403.
- * 3. Paths in `turnPaths` stop here: they check a per-turn token themselves (ADR 0021).
+ * 3. Paths in `turnPaths`, and paths under a `ownAuthPrefixes` entry, stop
+ *    here: they check their own credential (per-turn token, ADR 0021;
+ *    webhook secret, ADR 0038).
  * 4. `GET /?token=<t>` with the right token sets an HttpOnly cookie and redirects to `/`.
  * 5. Every other request needs `Authorization: Bearer <t>` or the cookie → 401.
  * No CORS headers are ever sent.
@@ -22,6 +24,7 @@ export function localAccess(opts: {
   token: string;
   port: number;
   turnPaths?: readonly string[];
+  ownAuthPrefixes?: readonly string[];
 }): MiddlewareHandler {
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   const turnPaths = new Set(opts.turnPaths ?? []);
@@ -33,7 +36,12 @@ export function localAccess(opts: {
     if (origin !== undefined && !hosts.has(origin.replace(/^http:\/\//, ""))) {
       return c.json({ error: "forbidden origin" }, 403);
     }
-    if (turnPaths.has(url.pathname)) return next();
+    if (
+      turnPaths.has(url.pathname) ||
+      opts.ownAuthPrefixes?.some((p) => url.pathname.startsWith(p))
+    ) {
+      return next();
+    }
 
     const query = url.searchParams.get("token");
     if (c.req.method === "GET" && url.pathname === "/" && query !== null) {

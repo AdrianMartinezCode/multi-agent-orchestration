@@ -160,6 +160,48 @@ describe("startStack (serve wiring)", () => {
     );
   });
 
+  it("loads config/events.json: a webhook wakes an agent, bad entries warn", async () => {
+    mkdirSync(join(root, "config"));
+    writeFileSync(
+      join(root, "config", "events.json"),
+      JSON.stringify({
+        webhooks: {
+          ci: { to: "planner", secretEnv: "CI_SECRET" },
+          off: { to: "planner", secretEnv: "UNSET_SECRET" },
+        },
+        schedules: { tick: { to: "planner", every: "1m", body: "tick" } },
+      }),
+    );
+    const warnings: string[] = [];
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
+      port: 0,
+      env: { CI_SECRET: "s3cret" },
+      warn: (line) => warnings.push(line),
+      models: () => new FakeModel([[FakeModel.text("seen")]]),
+    });
+    expect(warnings).toEqual([
+      expect.stringContaining(
+        "webhooks.off skipped: environment variable UNSET_SECRET is not set",
+      ),
+    ]);
+    const res = await fetch(`http://127.0.0.1:${stack.port}/hooks/ci`, {
+      method: "POST",
+      headers: { authorization: "Bearer s3cret" },
+      body: "build failed",
+    });
+    expect(res.status).toBe(202);
+    const { id } = (await res.json()) as { id: string };
+    await stack.dispatcher.runOnce();
+    expect(store.get(id)).toMatchObject({ from: "source:ci", status: "done" });
+
+    const now = new Date();
+    expect(stack.fireSchedules(now)).toBe(0); // first sight starts the clock
+    expect(stack.fireSchedules(new Date(now.getTime() + 60_000))).toBe(1);
+  });
+
   it("finds an agent folder added while it runs", async () => {
     stack = await startStack({
       store,

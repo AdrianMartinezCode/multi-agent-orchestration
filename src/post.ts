@@ -13,15 +13,17 @@ export const newThread = () => `t-${randomUUID().slice(0, 8)}`;
  * Enqueues a message from the human, used by the CLI `send` and `POST /api/messages`.
  * Throws `UnknownAgentError` when `agentsDir` has no `<to>/agent.md`.
  */
+/** True when `agentsDir` has `<id>/agent.md` and `id` is a plain name. */
+export function agentExists(agentsDir: string, id: string): boolean {
+  return /^[\w-]+$/.test(id) && existsSync(join(agentsDir, id, "agent.md"));
+}
+
 export function postFromHuman(
   store: Store,
   agentsDir: string,
   msg: { to: string; body: string; thread?: string | undefined },
 ): Envelope {
-  if (
-    !/^[\w-]+$/.test(msg.to) ||
-    !existsSync(join(agentsDir, msg.to, "agent.md"))
-  ) {
+  if (!agentExists(agentsDir, msg.to)) {
     throw new UnknownAgentError(
       `unknown agent '${msg.to}' (no ${msg.to}/agent.md in ${agentsDir})`,
     );
