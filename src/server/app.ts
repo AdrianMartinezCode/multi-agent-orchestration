@@ -1,7 +1,12 @@
 import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import { handleAgentbus } from "../agentbus/server.ts";
-import { type AgentState, EventBus, stateAfter } from "../events.ts";
+import {
+  type AgentState,
+  EventBus,
+  shownState,
+  stateAfter,
+} from "../events.ts";
 import type { Gate } from "../gate.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Reaches } from "../prolog/reach.ts";
@@ -58,6 +63,14 @@ export function createApp(deps: AppDeps): Hono {
   app.get("/api/agents", (c) => {
     const queued = store.queuedCounts();
     const reaches = deps.reaches();
+    const pending: Record<string, number> = {};
+    for (const a of store.approvals.pending()) {
+      pending[a.agent] = (pending[a.agent] ?? 0) + 1;
+    }
+    const shown = (id: string) => ({
+      state: shownState(stateOf(id), pending[id] ?? 0),
+      pending: pending[id] ?? 0,
+    });
     return c.json(
       loadAgents(agentsDir).map((agent) => {
         try {
@@ -69,7 +82,7 @@ export function createApp(deps: AppDeps): Hono {
             ...(model && { model }),
             canMessage,
             reaches: reaches[id] ?? [],
-            state: stateOf(id),
+            ...shown(id),
             queued: queued[id] ?? 0,
           };
         } catch (e) {
@@ -77,7 +90,7 @@ export function createApp(deps: AppDeps): Hono {
           return {
             id: agent.id,
             error: errorMessage(e),
-            state: stateOf(agent.id),
+            ...shown(agent.id),
             queued: queued[agent.id] ?? 0,
           };
         }
