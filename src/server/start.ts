@@ -1,3 +1,4 @@
+import { createServer } from "node:net";
 import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
 
@@ -18,5 +19,21 @@ export function listenLocal(
         }),
     );
     server.once("error", reject);
+  });
+}
+
+/**
+ * A port on 127.0.0.1 that the OS reports free. The app needs its port before
+ * it listens (the Host check), so the port is picked first and then reused.
+ */
+export function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      probe.close(() => resolve(port));
+    });
   });
 }

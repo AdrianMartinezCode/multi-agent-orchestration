@@ -1,0 +1,127 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Stack, startStack } from "../src/cli/stack.ts";
+import { FakeModel } from "../src/fake-model.ts";
+import type { TurnOutcome } from "../src/runner.ts";
+import { SqliteStore } from "../src/store.ts";
+import { gitRepo } from "./git.ts";
+
+const FAKE = join(import.meta.dirname, "fixtures", "fake-claude.mjs");
+
+let root: string;
+let store: SqliteStore;
+let stack: Stack | undefined;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "stack-test-"));
+  gitRepo(join(root, "data", "sandbox"));
+  for (const [id, md] of [
+    [
+      "coder",
+      "route: claude-code\nworkspace: data/sandbox\ncan_message: [planner]\nbash: [ls]",
+    ],
+    ["planner", "model: default\ncan_message: [coder]"],
+  ]) {
+    mkdirSync(join(root, "agents", id as string), { recursive: true });
+    writeFileSync(
+      join(root, "agents", id as string, "agent.md"),
+      `---\n${md}\n---\nPrompt.\n`,
+    );
+  }
+  store = new SqliteStore(join(root, "data", "agents.db"));
+});
+
+afterEach(async () => {
+  await stack?.close();
+  store.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("startStack (serve wiring)", () => {
+  it("runs planner → coder (fake claude via /gate and /mcp) → planner end to end", async () => {
+    const worktree = join(root, "data", "worktrees", "coder");
+    const planner = new FakeModel([
+      [FakeModel.toolCall("send_message", { to: "coder", body: "fix a.txt" })],
+      [FakeModel.text("Delegated.")],
+      [FakeModel.text("Final: fixed")],
+    ]);
+    const outcomes: TurnOutcome[] = [];
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      port: 0,
+      models: () => planner,
+      onTurn: (o) => outcomes.push(o),
+      claude: {
+        bin: FAKE,
+        env: {
+          ...process.env,
+          FAKE_CLAUDE: JSON.stringify({
+            steps: [
+              {
+                gate: {
+                  tool: "Edit",
+                  input: { file_path: join(worktree, "a.txt") },
+                },
+              },
+              { gate: { tool: "Bash", input: { command: "rm -rf x" } } },
+              {
+                mcp: {
+                  tool: "send_message",
+                  args: { to: "planner", body: "fixed a.txt" },
+                },
+              },
+            ],
+            write: { path: join(worktree, "a.txt"), content: "fixed\n" },
+            text: "Done.",
+          }),
+        },
+      },
+    });
+
+    const res = await fetch(`http://127.0.0.1:${stack.port}/api/agents`, {
+      headers: { authorization: `Bearer ${stack.token}` },
+    });
+    expect(await res.json()).toContainEqual(
+      expect.objectContaining({ id: "coder", route: "claude-code" }),
+    );
+
+    store.enqueue({
+      thread: "t1",
+      from: "human",
+      to: "planner",
+      kind: "tell",
+      body: "please fix a.txt",
+      hops: 0,
+    });
+    const { stopped } = await stack.dispatcher.runUntilIdle();
+
+    expect(stopped).toBe("idle");
+    expect(outcomes.map((o) => [o.message.to, o.status])).toEqual([
+      ["planner", "done"],
+      ["coder", "done"],
+      ["planner", "done"],
+    ]);
+    const log = store.log({ thread: "t1" });
+    const messages = log.flatMap((r) =>
+      r.type === "message" ? [[r.message.from, r.message.to]] : [],
+    );
+    expect(messages).toEqual([
+      ["human", "planner"],
+      ["planner", "coder"],
+      ["coder", "planner"],
+    ]);
+    const audits = log.flatMap((r) =>
+      r.type === "audit" ? [[r.entry.action, r.entry.decision]] : [],
+    );
+    expect(audits).toEqual(
+      expect.arrayContaining([
+        ["tool:Edit", "allow"],
+        ["tool:Bash", "deny"],
+      ]),
+    );
+    expect(store.getSession("coder", "t1")).toBeTruthy();
+  });
+});

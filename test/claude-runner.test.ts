@@ -15,7 +15,7 @@ import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { createApp } from "../src/server/app.ts";
-import { listenLocal } from "../src/server/start.ts";
+import { freePort, listenLocal } from "../src/server/start.ts";
 import { SqliteStore } from "../src/store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
@@ -53,7 +53,7 @@ beforeEach(async () => {
   bus = new EventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
-  port = 20000 + Math.floor(Math.random() * 20000);
+  port = await freePort();
   const app = createApp({
     store,
     agentsDir: agents,

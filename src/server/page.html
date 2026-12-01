@@ -32,6 +32,8 @@
     margin-bottom: 6px; }
   .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .card .name { font-weight: 600; }
+  .badge { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px;
+    padding: 0 4px; margin-left: 6px; font-weight: 400; }
   .card .meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   .state { font-size: 12px; }
   .state.idle { color: var(--muted); }
@@ -148,9 +150,12 @@ function onEvent(e) {
   } else if (e.type === "tool_result") {
     const trigger = ui.thinking.get(e.agent);
     const d = e.decision;
-    if (trigger && d && (d.decision !== "allow" || e.call.name === "remember")) {
+    const name = e.call.name;
+    // Native tools keep their names; Claude Code tools are audited as tool:<name>.
+    const native = name === "send_message" || name === "remember";
+    if (trigger && d && (d.decision !== "allow" || name === "remember" || !native)) {
       addRow({ type: "audit", at: e.at, entry: {
-        agent: e.agent, action: e.call.name, args: e.call.args,
+        agent: e.agent, action: native ? name : `tool:${name}`, args: e.call.args,
         decision: d.decision, rule: d.rule, messageId: trigger.id } });
     }
   } else if (e.type === "turn_finished") {
@@ -195,9 +200,11 @@ function renderAgents() {
   for (const a of ui.agents) {
     const card = el("div", "card");
     const top = el("div", "top");
-    top.append(el("span", "name", a.name || a.id), el("span", `state ${a.error ? "error" : a.state}`, a.error ? "broken" : a.state));
+    const name = el("span", "name", a.name || a.id);
+    if (a.route === "claude-code") name.append(el("span", "badge", "claude-code"));
+    top.append(name, el("span", `state ${a.error ? "error" : a.state}`, a.error ? "broken" : a.state));
     card.append(top);
-    card.append(el("div", "meta", a.error ? a.error : `${a.model ?? a.route} · can message: ${a.canMessage.join(", ") || "nobody"}`));
+    card.append(el("div", "meta", a.error ? a.error : `${a.model ?? a.route ?? ""} · can message: ${a.canMessage.join(", ") || "nobody"}`));
     if (a.queued) card.append(el("div", "meta", `${a.queued} queued`));
     box.append(card);
   }
@@ -221,6 +228,14 @@ function renderThreads() {
   $("target").textContent = ui.selected === null ? "posting to a new thread" : `posting to thread ${ui.selected}`;
 }
 
+/** What a Claude Code tool call acted on: the command, a path, or a pattern. */
+function toolSubject(args) {
+  for (const key of ["command", "file_path", "notebook_path", "pattern", "path"]) {
+    if (typeof args[key] === "string") return args[key];
+  }
+  return "";
+}
+
 function rowView(row) {
   const at = clock(row.at);
   const view = (cls, head, body) => {
@@ -240,10 +255,18 @@ function rowView(row) {
   }
   if (row.type === "audit") {
     const e = row.entry;
+    const verb = e.decision === "deny" ? "denied" : "needs approval";
+    const rule = e.rule.replace(/\/\d+$/, "");
+    if (e.action.startsWith("tool:")) {
+      const tool = e.action.slice(5);
+      const subject = toolSubject(e.args);
+      return e.decision === "allow"
+        ? view("tool", ["", e.agent, " ✓ ", tool, subject ? `  ${subject}` : ""])
+        : view("denied", ["", e.agent, " ✗ ", tool, `  ${verb} by ${rule}${subject ? `  ${subject}` : ""}`]);
+    }
     if (e.decision !== "allow") {
       const target = e.action === "send_message" ? e.args.to : "memory";
-      const verb = e.decision === "deny" ? "denied" : "needs approval";
-      return view("denied", ["", e.agent, " ✗ ", String(target), `  ${verb} by ${e.rule.replace(/\/\d+$/, "")}`]);
+      return view("denied", ["", e.agent, " ✗ ", String(target), `  ${verb} by ${rule}`]);
     }
     return e.action === "remember" ? view("note", ["", e.agent, " saved to memory"], String(e.args.note)) : null;
   }
