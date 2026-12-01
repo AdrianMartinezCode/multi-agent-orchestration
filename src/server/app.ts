@@ -18,6 +18,7 @@ import { bearer, localAccess } from "./auth.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { liveEvents } from "./sse.ts";
+import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
 
 export type AppDeps = {
@@ -155,6 +156,7 @@ export function createApp(deps: AppDeps): Hono {
   app.get("/api/events", (c) => liveEvents(c, events));
 
   approvalRoutes(app, { store, events });
+  threadRoutes(app, { store });
   hookRoutes(app, {
     store,
     agentsDir,

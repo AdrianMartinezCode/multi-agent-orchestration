@@ -1,0 +1,44 @@
+import type { Hono } from "hono";
+import { conversationMessages, threadGraph } from "../graph.ts";
+import type { Store } from "../store.ts";
+
+/**
+ * `GET /api/threads`, `GET /api/threads/:id/graph` and
+ * `GET /api/threads/:id/messages?a=&b=` (ADR 0043).
+ */
+export function threadRoutes(app: Hono, deps: { store: Store }): void {
+  const { store } = deps;
+
+  app.get("/api/threads", (c) => {
+    const raw = c.req.query("limit");
+    const limit = raw === undefined ? 100 : Number(raw);
+    if (!Number.isInteger(limit) || limit <= 0 || limit > 1000) {
+      return c.json({ error: "limit must be an integer from 1 to 1000" }, 400);
+    }
+    return c.json(store.threads(limit));
+  });
+
+  app.get("/api/threads/:id/graph", (c) => {
+    const id = c.req.param("id");
+    const graph = threadGraph(id, store.threadMessages(id));
+    return graph ? c.json(graph) : c.json({ error: `no thread '${id}'` }, 404);
+  });
+
+  app.get("/api/threads/:id/messages", (c) => {
+    const id = c.req.param("id");
+    const messages = store.threadMessages(id);
+    if (messages.length === 0) {
+      return c.json({ error: `no thread '${id}'` }, 404);
+    }
+    const a = c.req.query("a");
+    const b = c.req.query("b");
+    if ((a === undefined) !== (b === undefined)) {
+      return c.json({ error: "give both a and b, or neither" }, 400);
+    }
+    return c.json(
+      a !== undefined && b !== undefined
+        ? conversationMessages(messages, a, b)
+        : messages,
+    );
+  });
+}

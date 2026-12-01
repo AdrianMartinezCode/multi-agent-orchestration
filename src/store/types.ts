@@ -8,6 +8,7 @@ import type {
 import type { ApprovalStore } from "./approvals.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
+import type { ThreadSummary } from "./threads.ts";
 
 /** A message as stored, with its delivery state. */
 export type StoredMessage = Envelope & {
@@ -66,6 +67,10 @@ export interface Store {
   threadTurns(thread: string): number;
   /** Whether the thread holds a message from `source:*` (ADR 0039). */
   threadTainted(thread: string): boolean;
+  /** Threads, most recently active first (ADR 0043). */
+  threads(limit?: number): ThreadSummary[];
+  /** Every message in a thread, oldest first. */
+  threadMessages(thread: string): StoredMessage[];
   audit(entry: AuditEntry): void;
   saveTurn(turn: TurnRecord): void;
   /** The Claude Code session id for an agent's thread, if one was saved. */

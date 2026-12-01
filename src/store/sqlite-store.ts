@@ -12,7 +12,12 @@ import {
   type Session,
   saveSession,
 } from "./sessions.ts";
-import { threadTainted, threadTurns } from "./threads.ts";
+import {
+  listThreads,
+  type ThreadSummary,
+  threadTainted,
+  threadTurns,
+} from "./threads.ts";
 import type {
   AuditEntry,
   LogRow,
@@ -140,6 +145,18 @@ export class SqliteStore implements Store {
 
   threadTainted(thread: string): boolean {
     return threadTainted(this.db, thread);
+  }
+
+  threads(limit?: number): ThreadSummary[] {
+    return listThreads(this.db, limit);
+  }
+
+  threadMessages(thread: string): StoredMessage[] {
+    return (
+      this.db
+        .prepare("SELECT * FROM messages WHERE thread = ? ORDER BY seq")
+        .all(thread) as MessageRow[]
+    ).map(toStored);
   }
 
   audit(entry: AuditEntry): void {
