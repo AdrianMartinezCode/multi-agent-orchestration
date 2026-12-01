@@ -1,0 +1,88 @@
+import type {
+  Envelope,
+  GateDecision,
+  MessageStatus,
+  ToolCall,
+} from "../types.ts";
+import type { AuditEntry, StoredMessage, TurnRecord } from "./types.ts";
+
+// SQLite row shapes and their mapping to domain types.
+
+export type MessageRow = {
+  id: string;
+  thread: string;
+  from_agent: string;
+  to_agent: string;
+  kind: Envelope["kind"];
+  reply_to: string | null;
+  body: string;
+  hops: number;
+  status: MessageStatus;
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+};
+
+export type AuditRow = {
+  agent: string;
+  action: string;
+  args_json: string;
+  decision: GateDecision;
+  rule: string;
+  message_id: string | null;
+};
+
+export type TurnRow = {
+  message_id: string;
+  agent: string;
+  output_text: string;
+  tool_calls_json: string;
+};
+
+export function toEnvelope(row: MessageRow): Envelope {
+  const env: Envelope = {
+    id: row.id,
+    thread: row.thread,
+    from: row.from_agent,
+    to: row.to_agent,
+    kind: row.kind,
+    body: row.body,
+    hops: row.hops,
+    createdAt: row.created_at,
+  };
+  if (row.reply_to !== null) env.replyTo = row.reply_to;
+  return env;
+}
+
+export function toStored(row: MessageRow): StoredMessage {
+  const msg: StoredMessage = {
+    ...toEnvelope(row),
+    status: row.status,
+    attempts: row.attempts,
+  };
+  if (row.last_error !== null) msg.lastError = row.last_error;
+  return msg;
+}
+
+export function toAuditEntry(row: AuditRow): AuditEntry {
+  const entry: AuditEntry = {
+    agent: row.agent,
+    action: row.action,
+    args: JSON.parse(row.args_json) as Record<string, unknown>,
+    decision: row.decision,
+    rule: row.rule,
+  };
+  if (row.message_id !== null) entry.messageId = row.message_id;
+  return entry;
+}
+
+export function toTurn(row: TurnRow): TurnRecord {
+  return {
+    messageId: row.message_id,
+    agent: row.agent,
+    outputText: row.output_text,
+    toolCalls: JSON.parse(row.tool_calls_json) as ToolCall[],
+  };
+}
+
+export const now = () => new Date().toISOString();

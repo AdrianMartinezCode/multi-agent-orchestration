@@ -1,0 +1,64 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import Database from "better-sqlite3";
+
+export const SCHEMA_VERSION = 1;
+
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS messages (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  id          TEXT NOT NULL UNIQUE,
+  thread      TEXT NOT NULL,
+  from_agent  TEXT NOT NULL,
+  to_agent    TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  reply_to    TEXT,
+  body        TEXT NOT NULL,
+  hops        INTEGER NOT NULL,
+  status      TEXT NOT NULL CHECK (status IN ('queued', 'claimed', 'done', 'failed')),
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  last_error  TEXT,
+  lease_until TEXT,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_queue ON messages (status, to_agent, seq);
+CREATE INDEX IF NOT EXISTS messages_thread ON messages (thread, seq);
+
+CREATE TABLE IF NOT EXISTS audit (
+  seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent      TEXT NOT NULL,
+  action     TEXT NOT NULL,
+  args_json  TEXT NOT NULL,
+  decision   TEXT NOT NULL,
+  rule       TEXT NOT NULL,
+  message_id TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS turns (
+  message_id      TEXT PRIMARY KEY,
+  agent           TEXT NOT NULL,
+  output_text     TEXT NOT NULL,
+  tool_calls_json TEXT NOT NULL,
+  created_at      TEXT NOT NULL
+);
+`;
+
+/** Opens (or creates) the database with durable settings and the current schema. */
+export function openDatabase(path: string): Database.Database {
+  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  const db = new Database(path);
+  db.pragma("journal_mode = WAL");
+  db.pragma("synchronous = FULL");
+  db.pragma("busy_timeout = 5000");
+  const version = db.pragma("user_version", { simple: true }) as number;
+  if (version > SCHEMA_VERSION) {
+    throw new Error(
+      `Database schema version ${version} is newer than this code (${SCHEMA_VERSION})`,
+    );
+  }
+  db.exec(SCHEMA);
+  db.pragma(`user_version = ${SCHEMA_VERSION}`);
+  return db;
+}
