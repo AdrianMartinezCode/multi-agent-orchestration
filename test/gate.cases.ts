@@ -3,19 +3,140 @@
 import type { GateInput } from "../src/gate.ts";
 import type { Action, AgentSpec, GateResult } from "../src/types.ts";
 
-const spec = (id: string, canMessage: string[]): AgentSpec => ({
+const spec = (
+  id: string,
+  canMessage: string[],
+  bash: string[] = [],
+): AgentSpec => ({
   id,
   name: id,
   route: "provider",
   model: "default",
   canMessage,
-  bash: [],
+  bash,
   systemPrompt: "",
   memory: "",
   dir: `agents/${id}`,
 });
 
 const send = (to: string): Action => ({ kind: "send_message", to, body: "hi" });
+
+const WORKDIR = "/work/coder";
+const coder = spec("coder", ["planner"], ["ls", "git status", "pnpm test"]);
+
+/** A Claude Code tool call by `coder` in its worktree. */
+const tool = (
+  name: string,
+  input: Record<string, unknown>,
+  workdir: string | null = WORKDIR,
+): GateInput => ({
+  agent: "coder",
+  action: { kind: "tool", tool: name, input },
+  spec: coder,
+  ...(workdir !== null && { workdir }),
+});
+
+const allow = (rule: string): GateResult => ({ decision: "allow", rule });
+const deny = (rule: string): GateResult => ({ decision: "deny", rule });
+
+/** Claude Code tool calls (ADR 0021). */
+const CODE_CASES: GateCase[] = [
+  {
+    name: "Read is allowed as a read-only tool",
+    input: tool("Read", { file_path: "/etc/hosts" }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "Grep is allowed as a read-only tool",
+    input: tool("Grep", { pattern: "TODO" }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "Edit inside the worktree is allowed (relative path)",
+    input: tool("Edit", { file_path: "src/a.ts" }),
+    expected: allow("edit_in_workspace/2"),
+  },
+  {
+    name: "Write inside the worktree is allowed (absolute path)",
+    input: tool("Write", { file_path: `${WORKDIR}/notes/b.md` }),
+    expected: allow("edit_in_workspace/2"),
+  },
+  {
+    name: "Edit escaping the worktree with ../ is denied",
+    input: tool("Edit", { file_path: "../other/a.ts" }),
+    expected: deny("edit_in_workspace/2"),
+  },
+  {
+    name: "Write to an absolute path outside the worktree is denied",
+    input: tool("Write", { file_path: "/work/coder-evil/a.ts" }),
+    expected: deny("edit_in_workspace/2"),
+  },
+  {
+    name: "NotebookEdit uses notebook_path",
+    input: tool("NotebookEdit", { notebook_path: "n.ipynb" }),
+    expected: allow("edit_in_workspace/2"),
+  },
+  {
+    name: "Edit without a known worktree is denied",
+    input: tool("Edit", { file_path: "a.ts" }, null),
+    expected: deny("edit_in_workspace/2"),
+  },
+  {
+    name: "Bash with an allowed prefix is allowed",
+    input: tool("Bash", { command: "git status --short" }),
+    expected: allow("bash_allowed/2"),
+  },
+  {
+    name: "Bash equal to an allowed entry is allowed",
+    input: tool("Bash", { command: "  ls  " }),
+    expected: allow("bash_allowed/2"),
+  },
+  {
+    name: "Bash prefix must match whole words (ls does not allow lsof)",
+    input: tool("Bash", { command: "lsof -i" }),
+    expected: deny("bash_allowed/2"),
+  },
+  {
+    name: "Bash not in the list is denied",
+    input: tool("Bash", { command: "git push origin main" }),
+    expected: deny("bash_allowed/2"),
+  },
+  {
+    name: "Bash chaining an allowed command is denied as compound",
+    input: tool("Bash", { command: "ls && rm -rf /" }),
+    expected: deny("bash_simple/1"),
+  },
+  {
+    name: "Bash with a pipe, substitution, redirect or newline is denied",
+    input: tool("Bash", { command: "ls\nrm -rf /" }),
+    expected: deny("bash_simple/1"),
+  },
+  {
+    name: "Bash with command substitution is denied",
+    input: tool("Bash", { command: "ls $(cat /etc/passwd)" }),
+    expected: deny("bash_simple/1"),
+  },
+  {
+    name: "Bash with no command is denied",
+    input: tool("Bash", {}),
+    expected: deny("bash_allowed/2"),
+  },
+  {
+    name: "agentbus MCP tools are allowed (the tool gates its action)",
+    input: tool("mcp__agentbus__send_message", { to: "planner", body: "x" }),
+    expected: allow("agentbus_tool/1"),
+  },
+  {
+    name: "other MCP tools fall to the default deny",
+    input: tool("mcp__other__send_message", {}),
+    expected: deny("default_deny/0"),
+  },
+  {
+    name: "unknown Claude Code tools fall to the default deny",
+    input: tool("WebFetch", { url: "https://example.com" }),
+    expected: deny("default_deny/0"),
+  },
+];
 
 export type GateCase = { name: string; input: GateInput; expected: GateResult };
 
@@ -75,4 +196,5 @@ export const GATE_CASES: GateCase[] = [
     },
     expected: { decision: "deny", rule: "default_deny/0" },
   },
+  ...CODE_CASES,
 ];

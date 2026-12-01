@@ -44,7 +44,9 @@ export type AgentSpec = {
 /** Something an agent wants to do; every action goes through the gate. */
 export type Action =
   | { kind: "send_message"; to: AgentId; body: string }
-  | { kind: "remember"; note: string };
+  | { kind: "remember"; note: string }
+  /** A Claude Code tool call, as its PreToolUse hook reports it (ADR 0021). */
+  | { kind: "tool"; tool: string; input: Record<string, unknown> };
 
 export type GateDecision = "allow" | "deny" | "ask";
 

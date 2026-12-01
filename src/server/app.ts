@@ -1,9 +1,12 @@
 import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import { type AgentState, EventBus, stateAfter } from "../events.ts";
+import { gate as defaultGate, type Gate } from "../gate.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Store } from "../store.ts";
+import { TurnRegistry } from "../turns.ts";
 import { localAccess } from "./auth.ts";
+import { gateHook } from "./gate-route.ts";
 import { PAGE_CSP, PAGE_HTML } from "./page.ts";
 import { liveEvents } from "./sse.ts";
 
@@ -13,7 +16,13 @@ export type AppDeps = {
   token: string;
   port: number;
   events?: EventBus;
+  /** Claude Code turns in progress; `/gate` accepts only their tokens. */
+  turns?: TurnRegistry;
+  gate?: Gate;
 };
+
+/** Paths called by Claude Code with a per-turn token instead of the page token. */
+const TURN_PATHS = ["/gate"];
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -22,6 +31,8 @@ const errorMessage = (e: unknown) =>
 export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir } = deps;
   const events = deps.events ?? new EventBus();
+  const turns = deps.turns ?? new TurnRegistry();
+  const gate = deps.gate ?? defaultGate;
   // The server's view of each agent, kept current from live events.
   const states = new Map<string, AgentState>();
   events.subscribe((e) => {
@@ -30,7 +41,7 @@ export function createApp(deps: AppDeps): Hono {
   });
   const stateOf = (id: string) => states.get(id) ?? "idle";
   const app = new Hono();
-  app.use("*", localAccess(deps));
+  app.use("*", localAccess({ ...deps, turnPaths: TURN_PATHS }));
 
   app.get("/", (c) => {
     c.header("content-security-policy", PAGE_CSP);
@@ -114,6 +125,8 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   app.get("/api/events", (c) => liveEvents(c, events));
+
+  app.post("/gate", (c) => gateHook(c, { store, gate, turns, events }));
 
   return app;
 }

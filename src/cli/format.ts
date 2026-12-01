@@ -1,6 +1,6 @@
 import { describeDecision } from "../gate.ts";
 import type { TurnOutcome } from "../runner.ts";
-import type { LogRow } from "../store.ts";
+import type { AuditEntry, LogRow } from "../store.ts";
 
 const NAME_WIDTH = 8;
 const BODY_WIDTH = 70;
@@ -39,6 +39,7 @@ export function formatLogRow(row: LogRow): string | null {
     }
     case "audit": {
       const e = row.entry;
+      if (e.action.startsWith("tool:")) return formatToolRow(at, e);
       const target =
         e.action === "send_message" ? String(e.args.to ?? "?") : "memory";
       if (e.decision !== "allow") {
@@ -55,6 +56,30 @@ export function formatLogRow(row: LogRow): string | null {
       return `${at}  ${pad(t.agent)}= ${pad("output")} ${quote(t.outputText)}`;
     }
   }
+}
+
+/** What a Claude Code tool call acted on: the command, a path, or a pattern. */
+function toolSubject(args: Record<string, unknown>): string {
+  for (const key of [
+    "command",
+    "file_path",
+    "notebook_path",
+    "pattern",
+    "path",
+  ]) {
+    if (typeof args[key] === "string") return args[key];
+  }
+  return "";
+}
+
+/** `coder ✓ Bash "ls"` or `coder ✗ Bash denied by bash_allowed "git push"`. */
+function formatToolRow(at: string, e: AuditEntry): string {
+  const tool = e.action.slice("tool:".length);
+  const subject = toolSubject(e.args);
+  const tail = subject ? ` ${quote(subject)}` : "";
+  return e.decision === "allow"
+    ? `${at}  ${pad(e.agent)}✓ ${pad(tool)}${tail}`
+    : `${at}  ${pad(e.agent)}✗ ${pad(tool)} ${describeDecision(e)}${tail}`;
 }
 
 /** The line `run` prints after each turn. */
