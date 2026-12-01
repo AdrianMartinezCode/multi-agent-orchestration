@@ -50,6 +50,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0044](0044-conversation-view.md) | Conversation view: main chat for the human's conversation; a hand-drawn SVG tree of subconversations (column = depth, row = first appearance); selecting one shows it and the human picks the recipient to write into it |
 | [0045](0045-turn-steps-agent-details.md) | Turn steps (model replies, tool calls with decisions) stored with each committed turn (schema v7); `GET /api/agents/:id` and a details panel show definition, rules, sessions, pending work and recent turns |
 | [0046](0046-database-tab.md) | Database tab: read-only `GET /api/db` and `/api/db/:table` over an allow-list of tables, newest first with a rowid cursor, JSON columns parsed; queries in the store |
+| [0047](0047-claude-effort.md) | `effort:` in `agent.md` (low … max), checked on load, passed as `claude --effort`; Claude agents only |
 
 ## Template
 

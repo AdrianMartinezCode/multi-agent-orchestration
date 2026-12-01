@@ -133,6 +133,12 @@ describe("Agent", () => {
       /"web" must be true or false/,
     ],
     [
+      "an unknown effort",
+      "---\nroute: claude-code\nworkspace: repo\neffort: extreme\n---\n",
+      "effort",
+      /"effort" must be one of: low, medium, high, xhigh, max/,
+    ],
+    [
       "can_message not a list",
       "---\nmodel: x\ncan_message: planner\n---\n",
       "can_message",
@@ -166,6 +172,22 @@ describe("Agent", () => {
     // The agent folder is <project>/<agents>/coder, so the project root is two levels up.
     expect(spec.workspace).toBe(join(root, "..", "data", "sandbox"));
   });
+
+  it.each(["low", "medium", "high", "xhigh", "max"])(
+    "loads effort %s; unset leaves it out",
+    (effort) => {
+      const dir = writeAgent(
+        "coder",
+        `---\nroute: claude-code\nworkspace: repo\neffort: ${effort}\n---\nCode.`,
+      );
+      expect(new Agent({ dir }).load().effort).toBe(effort);
+      const plain = writeAgent(
+        "plain",
+        "---\nroute: claude-code\nworkspace: repo\n---\nCode.",
+      );
+      expect(new Agent({ dir: plain }).load()).not.toHaveProperty("effort");
+    },
+  );
 
   it("rejects a folder without agent.md", () => {
     expect(() => new Agent({ dir: join(root, "ghost") }).load()).toThrow(

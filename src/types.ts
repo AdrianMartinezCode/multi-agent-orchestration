@@ -40,10 +40,15 @@ export type AgentSpec = {
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
   web: boolean;
+  /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
+  effort?: Effort;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
 };
+
+/** Reasoning effort for Claude agents (ADR 0047). */
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
 /** Something an agent wants to do; every action goes through the gate. */
 export type Action =

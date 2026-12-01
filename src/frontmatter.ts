@@ -1,7 +1,14 @@
 import { parse } from "yaml";
-import type { AgentId, Route } from "./types.ts";
+import type { AgentId, Effort, Route } from "./types.ts";
 
 const ROUTES: readonly Route[] = ["provider", "claude-code"];
+export const EFFORTS: readonly Effort[] = [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
 
 /** The `agent.md` frontmatter keys in use. Other keys are allowed and ignored. */
 export type AgentConfig = {
@@ -12,6 +19,7 @@ export type AgentConfig = {
   canMessage: AgentId[];
   bash: string[];
   web: boolean;
+  effort?: Effort;
 };
 
 export class AgentConfigError extends Error {
@@ -124,6 +132,18 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       throw new AgentConfigError(file, "web", "must be true or false");
     }
     config.web = web;
+  }
+
+  const effort = raw.effort;
+  if (effort !== undefined && effort !== null) {
+    if (!EFFORTS.includes(effort as Effort)) {
+      throw new AgentConfigError(
+        file,
+        "effort",
+        `must be one of: ${EFFORTS.join(", ")}`,
+      );
+    }
+    config.effort = effort as Effort;
   }
 
   const canMessage = raw.can_message;
