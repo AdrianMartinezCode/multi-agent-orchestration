@@ -1,0 +1,102 @@
+import { parseArgs } from "node:util";
+import { SqliteStore } from "../store.ts";
+import { type CommandContext, log, run, send } from "./commands.ts";
+
+export const USAGE = `usage: pnpm cli <command> [options]
+
+commands:
+  send <agent> "<body>" [--thread <id>]   enqueue a message from the human
+  run [--once]                            run agent turns (--once: until idle)
+  log [--thread <id>] [--limit <n>]       show messages and gate decisions
+
+options:
+  --db <path>       SQLite file (default data/agents.db)
+  --agents <dir>    agent folders (default agents/)`;
+
+export type MainIO = {
+  out: (line: string) => void;
+  err: (line: string) => void;
+};
+
+const defaultIO: MainIO = {
+  out: (line) => console.log(line),
+  err: (line) => console.error(line),
+};
+
+/** Parses `argv` (without node and script), runs the command, returns the exit code. */
+export async function main(
+  argv: string[],
+  io: MainIO = defaultIO,
+): Promise<number> {
+  let parsed: ReturnType<typeof parse>;
+  try {
+    parsed = parse(argv);
+  } catch (e) {
+    io.err(`${(e as Error).message}\n\n${USAGE}`);
+    return 2;
+  }
+  const { values, positionals } = parsed;
+  const [command, ...rest] = positionals;
+  if (values.help || !command) {
+    io.out(USAGE);
+    return values.help ? 0 : 2;
+  }
+
+  const store = new SqliteStore(values.db);
+  const ctx: CommandContext = { store, agentsDir: values.agents, out: io.out };
+  try {
+    switch (command) {
+      case "send": {
+        const [agent, body] = rest;
+        if (!agent || body === undefined || rest.length > 2) {
+          throw new UsageError('send needs <agent> "<body>"');
+        }
+        send(ctx, agent, body, values.thread);
+        break;
+      }
+      case "run":
+        await run(ctx, { once: values.once });
+        break;
+      case "log":
+        log(ctx, {
+          ...(values.thread !== undefined && { thread: values.thread }),
+          ...(values.limit !== undefined && { limit: toLimit(values.limit) }),
+        });
+        break;
+      default:
+        throw new UsageError(`unknown command '${command}'`);
+    }
+    return 0;
+  } catch (e) {
+    const usage = e instanceof UsageError ? `\n\n${USAGE}` : "";
+    io.err(`error: ${(e as Error).message}${usage}`);
+    return e instanceof UsageError ? 2 : 1;
+  } finally {
+    store.close();
+  }
+}
+
+class UsageError extends Error {}
+
+function parse(argv: string[]) {
+  return parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      db: { type: "string", default: "data/agents.db" },
+      agents: { type: "string", default: "agents" },
+      thread: { type: "string" },
+      limit: { type: "string" },
+      once: { type: "boolean", default: false },
+      help: { type: "boolean", short: "h", default: false },
+    },
+  });
+}
+
+function toLimit(raw: string): number {
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n <= 0) {
+    throw new UsageError(`--limit must be a positive integer, got '${raw}'`);
+  }
+  return n;
+}

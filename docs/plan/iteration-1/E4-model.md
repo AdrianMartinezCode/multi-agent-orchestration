@@ -37,7 +37,7 @@ function createModel(alias: string, config: ModelsConfig): ModelAdapter;
 - `openai` npm client as the only provider library; OpenAI tool-calling format normalised into `TurnEvent` (README decision 4).
 - Which free model(s) are the default, with the tool-call check result. Check current OpenRouter limits and privacy settings first.
 
-Both → [ADR 0013](../../decisions/0013-openai-client-tool-format.md) (default model provisional until the smoke check).
+Both → [ADR 0013](../../decisions/0013-openai-client-tool-format.md) (default model provisional until the smoke check; replaced after it by [ADR 0016](../../decisions/0016-default-model-nemotron.md)).
 
 ## As built
 

@@ -1,10 +1,7 @@
-// CLI entry point. Commands arrive in E6 (docs/plan/iteration-1/E6-cli-and-agents.md).
+// CLI entry point: `pnpm cli <command>`. See src/cli/main.ts for commands and options.
+import { existsSync } from "node:fs";
+import { main } from "./cli/main.ts";
 
-export const USAGE = `usage: pnpm cli <command>
+if (existsSync(".env")) process.loadEnvFile(".env");
 
-commands (not implemented yet):
-  send <agent> "<body>"   enqueue a message from the human
-  run [--once]            run agent turns
-  log                     show messages and gate decisions`;
-
-console.log(USAGE);
+process.exitCode = await main(process.argv.slice(2));

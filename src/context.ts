@@ -14,6 +14,7 @@ export function systemMessage(spec: AgentSpec): string {
       "## Runtime",
       `You are agent \`${spec.id}\` (${spec.name}). You can send messages to: ${reachable}.`,
       "Use the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.",
+      "The `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.",
     ].join("\n"),
   ];
   if (spec.memory.trim()) parts.push(`## Memory\n${spec.memory.trim()}`);
