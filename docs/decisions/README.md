@@ -36,6 +36,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0030](0030-web-opt-in.md) | `web: true` opts a Claude Code agent into WebSearch and WebFetch |
 | [0031](0031-prolog-engine.md) | One swipl-wasm engine per process; values reach Prolog only as bindings; errors throw and the gate fails closed |
 | [0032](0032-prolog-facts.md) | TypeScript normalises the gate input into facts and an action list; Prolog decides; facts for every agent per decision |
+| [0033](0033-prolog-decide-clauses.md) | The gate as ordered `decide/4` clauses with cuts in `rules/gate.pl`, rule names unchanged; `reachable/2`; `createPrologGate` fails closed with `rules_error/0` |
 
 ## Template
 
