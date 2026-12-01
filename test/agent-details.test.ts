@@ -111,6 +111,7 @@ describe("GET /api/agents/:id", () => {
     expect(body.rules.facts).toEqual([
       "agent(planner)",
       "route(planner, provider)",
+      "kind(planner, static)",
       "can_message(planner, writer)",
     ]);
     expect(body.rules.reaches).toEqual(["writer"]);

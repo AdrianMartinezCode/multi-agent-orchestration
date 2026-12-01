@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EventBus, type LiveEvent, stateAfter } from "../src/events.ts";
+import {
+  type AgentRun,
+  EventBus,
+  type LiveEvent,
+  runState,
+  stateAfter,
+} from "../src/events.ts";
 import { crashOnNextCommit, Harness, send, text, toolCall } from "./harness.ts";
 
 let h: Harness;
@@ -142,7 +148,7 @@ describe("EventBus", () => {
     const off = b.subscribe((e) => seen.push(e));
     expect(b.size).toBe(1);
     off();
-    b.emit({ type: "model_call", agent: "a", round: 1 });
+    b.emit({ type: "model_call", agent: "a", messageId: "m", round: 1 });
     expect(seen).toEqual([]);
     expect(b.size).toBe(0);
   });
@@ -161,10 +167,55 @@ describe("stateAfter", () => {
 
   it("maps turn events to agent states", () => {
     expect(
-      stateAfter({ type: "model_call", agent: "a", round: 1, at }),
+      stateAfter({
+        type: "model_call",
+        agent: "a",
+        messageId: "m",
+        round: 1,
+        at,
+      }),
     ).toBeNull();
-    expect(finished("done")).toEqual({ agent: "a", state: "idle" });
-    expect(finished("released")).toEqual({ agent: "a", state: "error" });
-    expect(finished("failed")).toEqual({ agent: "a", state: "error" });
+    expect(runState(finished("done")?.run)).toBe("idle");
+    expect(runState(finished("released")?.run)).toBe("error");
+    expect(runState(finished("failed")?.run)).toBe("error");
+  });
+
+  it("counts running turns: thinking until the last one finishes (ADR 0050)", () => {
+    const started = (before?: AgentRun) =>
+      stateAfter(
+        {
+          type: "turn_started",
+          agent: "a",
+          message: {
+            id: "m",
+            thread: "t",
+            from: "human",
+            to: "a",
+            kind: "tell",
+            body: "x",
+            hops: 0,
+            createdAt: at,
+          },
+          at,
+        },
+        before,
+      )?.run;
+    const done = (before?: AgentRun) =>
+      stateAfter(
+        {
+          type: "turn_finished",
+          agent: "a",
+          messageId: "m",
+          status: "done",
+          at,
+        },
+        before,
+      )?.run;
+    const two = started(started());
+    expect(two).toEqual({ last: "idle", running: 2 });
+    expect(runState(two)).toBe("thinking");
+    expect(runState(done(two))).toBe("thinking");
+    expect(runState(done(done(two)))).toBe("idle");
+    expect(runState(undefined)).toBe("idle");
   });
 });

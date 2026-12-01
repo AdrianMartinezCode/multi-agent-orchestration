@@ -1,4 +1,4 @@
-import { shownState, type UiState } from "../model.ts";
+import { runningTurns, shownState, type UiState } from "../model.ts";
 import type { AgentCard } from "../wire.ts";
 
 type CardProps = {
@@ -9,11 +9,14 @@ type CardProps = {
 
 function Card({ state, agent, onDetails }: CardProps) {
   const shown = agent.error ? "error" : shownState(state, agent);
+  const running = runningTurns(state, agent);
   const label = agent.error
     ? "broken"
     : shown === "waiting"
       ? "needs you"
-      : shown;
+      : shown === "thinking" && running > 1
+        ? `thinking · ${running}`
+        : shown;
   const list = (ids: string[] | undefined) =>
     ids?.length ? ids.join(", ") : "nobody";
   return (

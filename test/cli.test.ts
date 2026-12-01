@@ -156,6 +156,11 @@ describe("cli", () => {
     expect(res.code).toBe(2);
     expect(res.err[0]).toContain("usage: pnpm cli");
     expect((await cli("log", "--limit", "0")).code).toBe(2);
+    for (const bad of ["0", "65", "two"]) {
+      const res = await cli("run", "--once", "--parallel", bad);
+      expect(res.code).toBe(2);
+      expect(res.err.join("\n")).toContain("--parallel must be 1-64");
+    }
     expect((await cli("approve")).code).toBe(2);
   });
 });

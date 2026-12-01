@@ -78,7 +78,10 @@ export class SqliteStore implements Store {
     return env;
   }
 
-  claimNext(agent?: AgentId): Envelope | null {
+  claimNext(
+    agent?: AgentId | null,
+    opts: { instantiated?: readonly AgentId[] } = {},
+  ): Envelope | null {
     return this.transaction(() => {
       const at = now();
       // Messages that already used every attempt are failed instead of claimed again.
@@ -92,12 +95,23 @@ export class SqliteStore implements Store {
       const row = this.db
         .prepare(
           `UPDATE messages SET status = 'claimed', attempts = attempts + 1, updated_at = @at
-           WHERE seq = (SELECT seq FROM messages
-                        WHERE status = 'queued' AND (@agent IS NULL OR to_agent = @agent)
-                        ORDER BY seq LIMIT 1)
+           WHERE seq = (SELECT m.seq FROM messages m
+                        WHERE m.status = 'queued' AND (@agent IS NULL OR m.to_agent = @agent)
+                          -- Skip a message whose instance is busy (ADR 0049): any claimed
+                          -- message to a static agent, or to an instantiated one in the thread.
+                          AND NOT EXISTS (
+                            SELECT 1 FROM messages c
+                            WHERE c.status = 'claimed' AND c.to_agent = m.to_agent
+                              AND (c.thread = m.thread
+                                   OR m.to_agent NOT IN (SELECT value FROM json_each(@instantiated))))
+                        ORDER BY m.seq LIMIT 1)
            RETURNING *`,
         )
-        .get({ at, agent: agent ?? null }) as MessageRow | undefined;
+        .get({
+          at,
+          agent: agent ?? null,
+          instantiated: JSON.stringify(opts.instantiated ?? []),
+        }) as MessageRow | undefined;
       return row ? toEnvelope(row) : null;
     });
   }

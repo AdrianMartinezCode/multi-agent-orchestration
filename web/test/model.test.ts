@@ -3,6 +3,7 @@ import {
   initialState,
   reducer,
   rowThread,
+  runningTurns,
   threads,
   type UiState,
 } from "../src/model.ts";
@@ -85,6 +86,7 @@ describe("reducer", () => {
       ev({
         type: "tool_result",
         agent: "planner",
+        messageId: "m1",
         call: {
           id: "c1",
           name: "send_message",
@@ -96,7 +98,7 @@ describe("reducer", () => {
     );
     expect(s.selected).toBe("t1");
     expect(s.agents[0]?.state).toBe("thinking");
-    expect(s.thinking.planner?.id).toBe("m1");
+    expect(s.thinking.m1?.to).toBe("planner");
     const done = run(
       s,
       ev({
@@ -118,6 +120,49 @@ describe("reducer", () => {
     );
   });
 
+  it("follows two turns of one agent in two threads (ADR 0050)", () => {
+    const m2 = msg({ id: "m2", thread: "t2" });
+    const s = run(
+      { ...initialState, agents: [agent] },
+      ev({ type: "message_queued", message: msg() }),
+      ev({ type: "message_queued", message: m2 }),
+      ev({ type: "turn_started", agent: "planner", message: msg() }),
+      ev({ type: "turn_started", agent: "planner", message: m2 }),
+      ev({
+        type: "tool_result",
+        agent: "planner",
+        messageId: "m2",
+        call: { id: "c1", name: "send_message", args: { to: "coder" } },
+        result: "denied by can_message",
+        decision: { decision: "deny", rule: "can_message/2" },
+      }),
+    );
+    const denied = s.rows.find((r) => r.type === "audit");
+    expect(denied && rowThread(s, denied)).toBe("t2");
+    expect(runningTurns(s, s.agents[0] as AgentCard)).toBe(2);
+    const one = run(
+      s,
+      ev({
+        type: "turn_finished",
+        agent: "planner",
+        messageId: "m1",
+        status: "done",
+      }),
+    );
+    expect(one.agents[0]?.state).toBe("thinking");
+    expect(runningTurns(one, one.agents[0] as AgentCard)).toBe(1);
+    const both = run(
+      one,
+      ev({
+        type: "turn_finished",
+        agent: "planner",
+        messageId: "m2",
+        status: "done",
+      }),
+    );
+    expect(both.agents[0]?.state).toBe("idle");
+  });
+
   it("leaves allowed native sends out, as the store does", () => {
     const s = run(
       initialState,
@@ -125,6 +170,7 @@ describe("reducer", () => {
       ev({
         type: "tool_result",
         agent: "planner",
+        messageId: "m1",
         call: { id: "c1", name: "send_message", args: { to: "writer" } },
         result: "sent",
         decision: { decision: "allow", rule: "can_message/2" },

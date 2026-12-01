@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import { handleAgentbus } from "../agentbus/server.ts";
 import {
+  type AgentRun,
   type AgentState,
   EventBus,
+  runState,
   shownState,
   stateAfter,
 } from "../events.ts";
@@ -55,12 +57,13 @@ export function createApp(deps: AppDeps): Hono {
   const turns = deps.turns ?? new TurnRegistry();
   const { gate } = deps;
   // The server's view of each agent, kept current from live events.
-  const states = new Map<string, AgentState>();
+  const runs = new Map<string, AgentRun>();
   events.subscribe((e) => {
-    const change = stateAfter(e);
-    if (change) states.set(change.agent, change.state);
+    const agent = "agent" in e ? e.agent : undefined;
+    const change = stateAfter(e, agent ? runs.get(agent) : undefined);
+    if (change) runs.set(change.agent, change.run);
   });
-  const stateOf = (id: string) => states.get(id) ?? "idle";
+  const stateOf = (id: string): AgentState => runState(runs.get(id));
   const app = new Hono();
   app.use(
     "*",
@@ -82,6 +85,7 @@ export function createApp(deps: AppDeps): Hono {
     }
     const shown = (id: string) => ({
       state: shownState(stateOf(id), pending[id] ?? 0),
+      running: runs.get(id)?.running ?? 0,
       pending: pending[id] ?? 0,
     });
     return c.json(

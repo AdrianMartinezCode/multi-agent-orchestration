@@ -40,6 +40,8 @@ export type AgentSpec = {
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
   web: boolean;
+  /** Unset means static (ADR 0049). */
+  kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */
   subagents?: boolean;
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
@@ -48,6 +50,9 @@ export type AgentSpec = {
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
 };
+
+/** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
+export type AgentKind = "static" | "instantiated";
 
 /** Reasoning effort for Claude agents (ADR 0047). */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";

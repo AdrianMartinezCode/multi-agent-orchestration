@@ -117,6 +117,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const dispatcher = new Dispatcher({
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
+    instantiated: () => instantiatedAgents(agentsDir),
     runners: { provider: native, "claude-code": claude },
     gate,
     events,
@@ -134,4 +135,15 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     token,
     close: server.close,
   };
+}
+
+/** Agents whose `agent.md` says `kind: instantiated`; a broken one counts as static. */
+function instantiatedAgents(agentsDir: string): string[] {
+  return loadAgents(agentsDir).flatMap((a) => {
+    try {
+      return a.load().kind === "instantiated" ? [a.id] : [];
+    } catch {
+      return [];
+    }
+  });
 }

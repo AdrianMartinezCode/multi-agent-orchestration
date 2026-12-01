@@ -68,7 +68,43 @@ describe("SqliteStore", () => {
     expect(store.claimNext("planner")?.id).toBe(p1.id);
     expect(store.claimNext("planner")).toBeNull();
     expect(store.claimNext("writer")?.id).toBe(w1.id);
+    store.complete(w1.id);
     expect(store.claimNext("writer")?.id).toBe(w2.id);
+  });
+
+  describe("instances (ADR 0049)", () => {
+    const to = (agent: string, thread: string) =>
+      store.enqueue({ ...tell(agent, thread), thread });
+    const inst = { instantiated: ["researcher"] };
+
+    it("never claims a second message for a busy static agent, in any thread", () => {
+      const a = to("writer", "t1");
+      to("writer", "t2");
+      const p = to("planner", "t3");
+      expect(store.claimNext(null, inst)?.id).toBe(a.id);
+      expect(store.claimNext(null, inst)?.id).toBe(p.id); // skips writer's t2
+      expect(store.claimNext(null, inst)).toBeNull();
+      store.complete(a.id);
+      expect(store.claimNext(null, inst)?.thread).toBe("t2");
+    });
+
+    it("claims an instantiated agent's messages in other threads, not in the same one", () => {
+      const r1 = to("researcher", "t1");
+      to("researcher", "t1");
+      const r3 = to("researcher", "t2");
+      expect(store.claimNext(null, inst)?.id).toBe(r1.id);
+      expect(store.claimNext(null, inst)?.id).toBe(r3.id);
+      expect(store.claimNext(null, inst)).toBeNull(); // t1's second waits
+      store.complete(r1.id);
+      expect(store.claimNext(null, inst)?.thread).toBe("t1");
+    });
+
+    it("treats an agent not listed as static", () => {
+      to("researcher", "t1");
+      to("researcher", "t2");
+      expect(store.claimNext()).not.toBeNull();
+      expect(store.claimNext()).toBeNull();
+    });
   });
 
   it("never hands the same message to two claims", () => {

@@ -61,7 +61,15 @@ export interface Store {
   /** Writes a new queued message and returns it with its id. Durable once this returns. */
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope;
   /** Oldest queued message (optionally for one receiver) → claimed, attempts + 1. */
-  claimNext(agent?: AgentId): Envelope | null;
+  /**
+   * Claims the oldest queued message whose instance is free (ADR 0049): no
+   * other message to the same agent is claimed, or, for an agent listed in
+   * `instantiated`, none in the same thread.
+   */
+  claimNext(
+    agent?: AgentId | null,
+    opts?: { instantiated?: readonly AgentId[] },
+  ): Envelope | null;
   /** claimed → done. */
   complete(id: string): void;
   /** claimed → queued with the error recorded, so the message is redelivered. */

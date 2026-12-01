@@ -7,22 +7,23 @@ import {
   log,
   send,
 } from "./commands.ts";
-import { DEFAULT_PORT, run, serve } from "./run.ts";
+import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 
 export const USAGE = `usage: pnpm cli <command> [options]
 
 commands:
   send <agent> "<body>" [--thread <id>]   enqueue a message from the human
-  run [--once]                            run agent turns (--once: until idle)
+  run [--once] [--parallel <n>]           run agent turns (--once: until idle)
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
-  serve [--port <n>]                      agent loop + local web server (default port 7777)
+  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
 
 options:
   --db <path>       SQLite file (default data/agents.db)
-  --agents <dir>    agent folders (default agents/)`;
+  --agents <dir>    agent folders (default agents/)
+  --parallel <n>    turns running at once, never two of one instance (default 4)`;
 
 export type MainIO = {
   out: (line: string) => void;
@@ -66,10 +67,16 @@ export async function main(
         break;
       }
       case "run":
-        await run(ctx, { once: values.once });
+        await run(ctx, {
+          once: values.once,
+          parallel: toParallel(values.parallel),
+        });
         break;
       case "serve":
-        await serve(ctx, { port: toPort(values.port) });
+        await serve(ctx, {
+          port: toPort(values.port),
+          parallel: toParallel(values.parallel),
+        });
         break;
       case "log":
         log(ctx, {
@@ -114,6 +121,7 @@ function parse(argv: string[]) {
       thread: { type: "string" },
       limit: { type: "string" },
       port: { type: "string" },
+      parallel: { type: "string" },
       reason: { type: "string" },
       once: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
@@ -125,6 +133,15 @@ function toLimit(raw: string): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) {
     throw new UsageError(`--limit must be a positive integer, got '${raw}'`);
+  }
+  return n;
+}
+
+function toParallel(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_PARALLEL;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 64) {
+    throw new UsageError(`--parallel must be 1-64, got '${raw}'`);
   }
   return n;
 }

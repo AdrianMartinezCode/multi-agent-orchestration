@@ -17,11 +17,12 @@ const EDIT_TOOLS: Record<string, string> = {
 
 export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
-/** Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`, `subagents/1`. */
+/** Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`, `subagents/1`, `kind/2`. */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
     { name: "agent", args: [s.id] },
     { name: "route", args: [s.id, s.route.replace("-", "_")] },
+    { name: "kind", args: [s.id, s.kind ?? "static"] },
     ...s.canMessage.map((to) => ({ name: "can_message", args: [s.id, to] })),
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),

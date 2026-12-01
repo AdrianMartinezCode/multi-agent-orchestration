@@ -24,7 +24,7 @@ export type UiState = {
   rows: Row[];
   /** Message id → thread, for rows that only carry a message id. */
   threadOf: Record<string, string>;
-  /** Agent → the message its running turn is about. */
+  /** Message id → the message of a running turn; one agent may run several (ADR 0050). */
   thinking: Record<string, Envelope>;
   /** Pending approval requests, oldest first. */
   approvals: Approval[];
@@ -90,12 +90,15 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
     }
     case "turn_started":
       return withAgentState(
-        { ...state, thinking: { ...state.thinking, [e.agent]: e.message } },
+        {
+          ...state,
+          thinking: { ...state.thinking, [e.message.id]: e.message },
+        },
         e.agent,
         "thinking",
       );
     case "tool_result": {
-      const trigger = state.thinking[e.agent];
+      const trigger = state.thinking[e.messageId];
       const d = e.decision;
       const name = e.call.name;
       const native = NATIVE_TOOLS.has(name);
@@ -123,7 +126,10 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
       ]);
     }
     case "turn_finished": {
-      const { [e.agent]: _, ...thinking } = state.thinking;
+      const { [e.messageId]: _, ...thinking } = state.thinking;
+      const stillRunning = Object.values(thinking).some(
+        (m) => m.to === e.agent,
+      );
       const added: Row[] = [];
       if (e.output?.trim()) {
         added.push({
@@ -150,7 +156,7 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
       return withAgentState(
         withRows({ ...state, thinking }, added),
         e.agent,
-        e.status === "done" ? "idle" : "error",
+        stillRunning ? "thinking" : e.status === "done" ? "idle" : "error",
       );
     }
     case "approval_requested":
@@ -240,4 +246,10 @@ export function shownState(
   if (agent.state === "thinking") return "thinking";
   if (state.approvals.some((a) => a.agent === agent.id)) return "waiting";
   return agent.state === "waiting" ? "idle" : agent.state;
+}
+
+/** How many turns of `agent` run now: live from events, else what the server said. */
+export function runningTurns(state: UiState, agent: AgentCard): number {
+  const live = Object.values(state.thinking).filter((m) => m.to === agent.id);
+  return live.length || (agent.state === "thinking" ? (agent.running ?? 1) : 0);
 }
