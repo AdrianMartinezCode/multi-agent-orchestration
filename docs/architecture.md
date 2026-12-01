@@ -59,6 +59,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals; lease renewal deferred | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run ([plan](plan/iteration-5/README.md), done) |
 | 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule; then a conversation view with the thread's subconversation graph, rendered markdown, an agent details view, a database tab, Enter to send ([plan](plan/iteration-6/README.md), done) | Everything the single-file page does works in the React page; the human reviews a thread's subconversation graph and writes into one subconversation |
 | 7 | Agent kinds (static, instantiated), parallel turns, instance routing, `effort:` for Claude agents, Claude subagents gated and shown | A static monitor woken by a schedule and two researcher instances in different threads run side by side; a Claude subagent's tool calls pass the gate and show on the page ([plan](plan/iteration-7/README.md), built) |
+| 8 | Turn and instance metrics (context, tokens, cost, time, memory, CPU); agents ask the human questions with options | A running Claude turn shows its context use, memory and CPU; an agent's question with options is answered from the page and the answer reaches it in the thread ([plan](plan/iteration-8/README.md)) |
 
 ### Deferred
 
