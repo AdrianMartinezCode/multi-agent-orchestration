@@ -108,6 +108,14 @@ describe("SqliteStore", () => {
     expect(store.claimNext()?.id).toBe(sent.id);
   });
 
+  it("unclaim puts the message back and gives the attempt back", () => {
+    const sent = store.enqueue(tell("planner", "later"));
+    store.claimNext();
+    store.unclaim(sent.id);
+    expect(store.get(sent.id)).toMatchObject({ status: "queued", attempts: 0 });
+    expect(() => store.unclaim(sent.id)).toThrow(/not claimed/);
+  });
+
   it("fails a message once it used every attempt", () => {
     store.close();
     store = new SqliteStore(path, { maxAttempts: 2 });

@@ -10,6 +10,7 @@ import {
   type Session,
   saveSession,
 } from "./sessions.ts";
+import { threadTurns } from "./threads.ts";
 import type {
   AuditEntry,
   LogRow,
@@ -73,6 +74,16 @@ export class SqliteStore implements Store {
     this.transition(id, "claimed", "queued", error);
   }
 
+  unclaim(id: string): void {
+    const res = this.db
+      .prepare(
+        `UPDATE messages SET status = 'queued', attempts = max(attempts - 1, 0), updated_at = ?
+         WHERE id = ? AND status = 'claimed'`,
+      )
+      .run(now(), id);
+    if (res.changes === 0) throw new Error(`Message ${id} is not claimed`);
+  }
+
   fail(id: string, reason: string): void {
     const res = this.db
       .prepare(
@@ -115,6 +126,10 @@ export class SqliteStore implements Store {
       )
       .all({ thread, agent, limit }) as MessageRow[];
     return rows.reverse().map(toEnvelope);
+  }
+
+  threadTurns(thread: string): number {
+    return threadTurns(this.db, thread);
   }
 
   audit(entry: AuditEntry): void {
