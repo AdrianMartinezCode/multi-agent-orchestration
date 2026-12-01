@@ -56,6 +56,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0050](0050-parallel-turns.md) | Up to `--parallel` turns at once (default 4) in one process; leases still deferred; events carry `messageId`; cards count running turns |
 | [0051](0051-worktree-per-instance.md) | Instantiated Claude agents work in `<agent>@<thread>` on `agent/<agent>@<thread>`; safe thread ids only; `pnpm cli worktrees [--prune]`; extends 0024 |
 | [0052](0052-subagent-runs-panel.md) | A subagent node shows its runs (prompt, steps, report) in the right panel via `GET /api/threads/:id/subagents`; the page refetches the tree on `turn_finished` too |
+| [0053](0053-turn-metrics.md) | Per-turn metrics (context, tokens, cost, time; RSS and CPU of the `claude` process by `ps` sampling) stored with the turn and sent live as `turn_metrics` |
 
 ## Template
 
