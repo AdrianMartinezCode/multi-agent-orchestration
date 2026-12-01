@@ -32,7 +32,18 @@ export type LiveEventBody =
 
 export type LiveEvent = LiveEventBody & { at: string };
 
-export type AgentState = "idle" | "thinking" | "error";
+/** `waiting`: the agent has a pending approval, the architecture's "needs you". */
+export type AgentState = "idle" | "thinking" | "waiting" | "error";
+
+/**
+ * The state to show: a running turn wins, then a pending approval. Derived,
+ * not tracked from events, because the asking turn ends (and goes idle)
+ * after its approval_requested event.
+ */
+export function shownState(state: AgentState, pending: number): AgentState {
+  if (state === "thinking") return state;
+  return pending > 0 ? "waiting" : state;
+}
 
 /** The state an event puts its agent in, or null if it does not change it. */
 export function stateAfter(

@@ -130,6 +130,7 @@ describe("api", () => {
         id: "broken",
         error: expect.stringContaining("model"),
         state: "idle",
+        pending: 0,
         queued: 0,
       },
       {
@@ -140,6 +141,7 @@ describe("api", () => {
         canMessage: ["writer"],
         reaches: ["writer"],
         state: "idle",
+        pending: 0,
         queued: 0,
       },
       {
@@ -150,6 +152,7 @@ describe("api", () => {
         canMessage: ["planner"],
         reaches: ["planner"],
         state: "idle",
+        pending: 0,
         queued: 1,
       },
     ]);

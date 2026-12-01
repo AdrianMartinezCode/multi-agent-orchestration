@@ -37,7 +37,7 @@ Example `log` output:
 pnpm cli serve              # agent loop + page on 127.0.0.1:7777
 ```
 
-Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work; the box at the bottom posts as the human. The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`).
+Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work; the box at the bottom posts as the human. Actions waiting for your approval appear under "Needs you" with Approve and Reject buttons, and the agent's card says "needs you". The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`).
 
 ## Agents
 
