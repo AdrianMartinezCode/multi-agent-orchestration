@@ -3,7 +3,24 @@ import type { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import { agentFacts } from "../prolog/facts.ts";
 import type { Reaches } from "../prolog/reach.ts";
+import type { AgentActivity } from "../store/agent-details.ts";
+import type { Approval } from "../store/approvals.ts";
 import type { Store } from "../store.ts";
+import type { AgentSpec } from "../types.ts";
+
+/** The body of `GET /api/agents/:id`. */
+export type AgentDetails = AgentActivity & {
+  id: string;
+  definition:
+    | {
+        frontmatter: Omit<AgentSpec, "dir" | "systemPrompt" | "memory">;
+        systemPrompt: string;
+        memory: string;
+      }
+    | { error: string };
+  rules: { facts: string[]; reaches: string[]; files: string[] };
+  approvals: Approval[];
+};
 
 type Deps = {
   store: Store;
@@ -33,7 +50,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
     const id = c.req.param("id");
     const agent = loadAgents(deps.agentsDir).find((a) => a.id === id);
     if (!agent) return c.json({ error: `no agent '${id}'` }, 404);
-    let definition: Record<string, unknown>;
+    let definition: AgentDetails["definition"];
     let facts: string[] = [];
     try {
       const spec = agent.load();
@@ -44,7 +61,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       // A broken agent.md still shows its activity.
       definition = { error: e instanceof Error ? e.message : String(e) };
     }
-    return c.json({
+    const details: AgentDetails = {
       id,
       definition,
       rules: {
@@ -54,6 +71,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       },
       approvals: deps.store.approvals.pending().filter((a) => a.agent === id),
       ...deps.store.activity(id),
-    });
+    };
+    return c.json(details);
   });
 }

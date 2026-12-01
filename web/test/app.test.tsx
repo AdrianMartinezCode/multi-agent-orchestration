@@ -168,6 +168,17 @@ beforeEach(() => {
       ]);
     }
     if (path === "/api/threads/t1/graph") return json(graph);
+    if (path === "/api/agents/planner") {
+      return json({
+        id: "planner",
+        definition: { error: "bad yaml" },
+        rules: { facts: [], reaches: [], files: [] },
+        approvals: [],
+        sessions: [],
+        pending: [],
+        turns: [],
+      });
+    }
     if (path.startsWith("/api/threads/t1/messages")) return json(conversation);
     return json({ error: "nope" }, 404);
   });
@@ -322,6 +333,19 @@ describe("App", () => {
       screen.queryByText("hello.js", { selector: ".chat strong" }),
     ).toBeNull();
     log.pop();
+  });
+
+  it("opens an agent's details from its card", async () => {
+    await ready();
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "details of planner" }),
+      ),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Agent planner" });
+    expect(
+      await within(dialog).findByText("agent.md does not load: bad yaml"),
+    ).toBeTruthy();
   });
 
   it("renders message bodies as text, never as HTML", async () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { api } from "./api.ts";
 import { mainChat, type Pair } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
+import { AgentDetails } from "./components/AgentDetails.tsx";
 import { ConversationPanel } from "./components/ConversationPanel.tsx";
 import { NeedsYou } from "./components/NeedsYou.tsx";
 import { PostForm } from "./components/PostForm.tsx";
@@ -33,6 +34,8 @@ export function App() {
   const [error, setError] = useState("");
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [pair, setPair] = useState<Pair | null>(null);
+  const [details, setDetails] = useState<string | null>(null);
+  const closeDetails = useCallback(() => setDetails(null), []);
   // Bumped when messages arrive: the thread list, graph and open conversation refetch.
   const [version, setVersion] = useState(0);
   const showError = useCallback((e: unknown) => {
@@ -117,7 +120,7 @@ export function App() {
       </header>
       <aside className="side">
         <NeedsYou state={state} onDecide={decide} onSelect={select} />
-        <AgentBoard state={state} />
+        <AgentBoard state={state} onDetails={setDetails} />
         <ThreadList
           threads={threads}
           selected={state.selected}
@@ -143,6 +146,9 @@ export function App() {
           onError={showError}
         />
       </main>
+      {details !== null && (
+        <AgentDetails id={details} version={version} onClose={closeDetails} />
+      )}
     </div>
   );
 }
