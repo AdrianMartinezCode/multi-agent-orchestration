@@ -17,7 +17,7 @@ Today one dispatcher runs one turn at a time (ADR 0036). Native agents rebuild t
 - **Thread (conversation):** all messages with one `thread` id, rooted at the human or an outside event.
 - **Subconversation:** the messages in a thread between exactly two agents, in both directions, any number of them. The human is not part of one. A thread's subconversations form a directed graph rooted at the human, with an edge from the agent that opened a subconversation to the agent it asked.
 - **Instance:** one running context of an agent (today: a native turn's rebuilt context, or a Claude session for one thread).
-- **Agent kinds, as the direction:** *static* agents have at most one instance at a time and may run long; *instantiated* agents can have many instances at once. How the kind is declared (likely frontmatter), how an instance is chosen for a message, and how parallel turns work are not decided here.
+- **Agent kinds, as the direction:** *static* agents have at most one instance at a time and are long-lived, woken by events (schedules, webhooks) rather than run as a never-ending process; *instantiated* agents can have many instances at once. How the kind is declared (likely frontmatter), how an instance is chosen for a message, and how parallel turns work are not decided here.
 - The open questions (instance choice, effort for Claude agents, Claude subagents) and their current answers are kept in [architecture.md § Conversations and instances](../architecture.md#conversations-and-instances), not decided here.
 
 ## Consequences

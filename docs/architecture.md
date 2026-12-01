@@ -49,7 +49,7 @@ Checklist:
 
 Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape), MCP and agentbus, the Claude Code runner, multiple providers, topics, ask/reply, tasks, leases, compaction, events, skills, the localhost token.
 
-### Iterations 2 to 6
+### Iterations 2 to 7
 
 | # | Adds | Test |
 | --- | --- | --- |
@@ -57,7 +57,8 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `remember`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown ([plan](plan/iteration-3/README.md), done) |
 | 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works ([plan](plan/iteration-4/README.md), done) |
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals; lease renewal deferred | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run ([plan](plan/iteration-5/README.md), done) |
-| 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule; then a conversation view with the thread's subconversation graph, rendered markdown, an agent details view, a database tab, Enter to send ([plan](plan/iteration-6/README.md), draft) | Everything the single-file page does works in the React page, and a new view needs no edits to one big file |
+| 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule; then a conversation view with the thread's subconversation graph, rendered markdown, an agent details view, a database tab, Enter to send ([plan](plan/iteration-6/README.md)) | Everything the single-file page does works in the React page; the human reviews a thread's subconversation graph and writes into one subconversation |
+| 7 | Agent kinds (static, instantiated), parallel turns, instance routing, `effort:` for Claude agents, Claude subagents gated and shown | A static monitor woken by a schedule and two researcher instances in different threads run side by side; a Claude subagent's tool calls pass the gate and show on the page |
 
 ### Deferred
 
@@ -250,9 +251,9 @@ Vocabulary ([ADR 0040](decisions/0040-subconversations-and-agent-kinds.md)):
 - **Subconversation:** the messages in one thread between exactly two agents (not the human), in both directions; it can hold any number of messages from either agent. A thread's subconversations form a directed graph rooted at the human: if A, working on the human's message, asks B, and B asks C, the graph is `human → A → B → C`. An edge points from the agent that opened the subconversation to the one it asked.
 - **Instance:** one running context of an agent. Today a native agent has no lasting instance: each turn rebuilds its context from the store (§ Context). A Claude agent has one session per agent and thread (ADR 0025), resumed on its next message in that thread, all in the agent's one worktree (ADR 0024).
 
-Agent kinds (direction, not built yet):
+Agent kinds (direction, iteration 7):
 
-- **Static:** at most one instance at a time. Meant for long-running, single-purpose agents, for example one that monitors a service.
+- **Static:** at most one instance at a time. Meant for long-lived, single-purpose agents, for example one that monitors a service. It is woken by events (schedules, webhooks) like any agent, not run as a process that never ends.
 - **Instantiated:** any number of instances can run at once without affecting each other, for example a researcher.
 
 Open questions, with what the code does today:

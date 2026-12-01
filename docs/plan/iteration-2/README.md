@@ -2,7 +2,7 @@
 
 Status: done (2026-12-01). Browser checklist (3, 4, 6) run by hand by the project owner.
 
-Scope comes from [architecture.md § Iterations 2 to 6](../../architecture.md#iterations-2-to-6), [§ UI](../../architecture.md#ui-iteration-2), [§ Access: local only](../../architecture.md#access-local-only) and [ADR 0005](../../decisions/0005-local-only.md). Test from the architecture: **send from the browser and watch turns stream live.**
+Scope comes from [architecture.md § Iterations 2 to 7](../../architecture.md#iterations-2-to-7), [§ UI](../../architecture.md#ui-iteration-2), [§ Access: local only](../../architecture.md#access-local-only) and [ADR 0005](../../decisions/0005-local-only.md). Test from the architecture: **send from the browser and watch turns stream live.**
 
 ## Epics
 
