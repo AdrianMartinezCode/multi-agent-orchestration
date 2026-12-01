@@ -1,6 +1,6 @@
 # 0004. One agent contract
 
-- Status: accepted
+- Status: accepted; the generated `CLAUDE.md` is superseded by [0026](0026-claude-system-prompt-flag.md)
 - Date: 2026-12-01
 
 ## Context

@@ -1,0 +1,120 @@
+import { systemMessage } from "../context.ts";
+import type { AgentSpec, Envelope } from "../types.ts";
+
+/** Env var that carries the per-turn token to the hook and MCP headers. */
+export const TOKEN_ENV = "AGENT_TURN_TOKEN";
+
+/** Second layer under the gate (ADR 0026): Claude Code's own deny rules. */
+export const CLAUDE_DENY = [
+  "Read(**/.env)",
+  "Read(**/.env.*)",
+  "Bash(git push:*)",
+];
+
+const AUTH_HEADER = { Authorization: `Bearer \${${TOKEN_ENV}}` };
+
+/** `--settings`: the PreToolUse hook to our gate, fail closed (ADR 0021). */
+export function claudeSettings(port: number): object {
+  return {
+    hooks: {
+      PreToolUse: [
+        {
+          matcher: "*",
+          hooks: [
+            {
+              type: "http",
+              url: `http://127.0.0.1:${port}/gate`,
+              headers: AUTH_HEADER,
+              allowedEnvVars: [TOKEN_ENV],
+              timeout: 30,
+              onFailure: "block",
+            },
+          ],
+        },
+      ],
+    },
+    permissions: { deny: CLAUDE_DENY },
+  };
+}
+
+/** `--mcp-config`: agentbus only (ADR 0023). */
+export function mcpConfig(port: number): object {
+  return {
+    mcpServers: {
+      agentbus: {
+        type: "http",
+        url: `http://127.0.0.1:${port}/mcp`,
+        headers: AUTH_HEADER,
+      },
+    },
+  };
+}
+
+/** The agent's prompt and memory (as native agents get them), plus the workspace rules. */
+export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
+  const bash = spec.bash.length
+    ? spec.bash.map((b) => `\`${b}\``).join(", ")
+    : "none";
+  return [
+    systemMessage(spec),
+    [
+      "## Workspace",
+      `You work in the git worktree ${workdir}. Edits outside it are denied.`,
+      `Bash commands allowed (by prefix): ${bash}. Chained, piped or redirected commands are denied; run them one by one.`,
+      "Your messaging tools are mcp__agentbus__send_message and mcp__agentbus__remember.",
+    ].join("\n"),
+  ].join("\n\n");
+}
+
+/** The prompt sent on stdin: the incoming message, as native turns render it. */
+export const claudePrompt = (message: Envelope) =>
+  `[from ${message.from}] ${message.body}`;
+
+/**
+ * The `claude` command line for one turn (ADR 0026). The prompt goes on stdin
+ * and the token in the environment, so neither is on the command line.
+ */
+export function claudeArgs(opts: {
+  spec: AgentSpec;
+  workdir: string;
+  port: number;
+  session: string | null;
+}): string[] {
+  const { spec, workdir, port, session } = opts;
+  return [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    ...(session ? ["--resume", session] : []),
+    ...(spec.model ? ["--model", spec.model] : []),
+    "--append-system-prompt",
+    claudeSystemPrompt(spec, workdir),
+    "--settings",
+    JSON.stringify(claudeSettings(port)),
+    "--mcp-config",
+    JSON.stringify(mcpConfig(port)),
+    "--strict-mcp-config",
+    "--permission-mode",
+    "dontAsk",
+    "--setting-sources",
+    "",
+  ];
+}
+
+/**
+ * The child's environment: ours minus the variables a parent Claude Code session
+ * sets (they would make the child act as its sub-session), plus the turn token.
+ */
+export function claudeEnv(
+  base: NodeJS.ProcessEnv,
+  token: string,
+): NodeJS.ProcessEnv {
+  const keep = new Set(["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"]);
+  const env = Object.fromEntries(
+    Object.entries(base).filter(
+      ([key]) => !key.startsWith("CLAUDE") || keep.has(key),
+    ),
+  );
+  return { ...env, [TOKEN_ENV]: token };
+}

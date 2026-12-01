@@ -53,7 +53,7 @@ Each needs an ADR in the epic that first implements it.
 
 ## Things to verify in E3
 
-Not stated in the docs; E3 starts with a short probe against the real CLI and records the answers in its ADR:
+Not stated in the docs; E3 starts with a short probe against the real CLI and records the answers in its ADR. Answered in [ADR 0027](../../decisions/0027-claude-invocation-flags.md): yes, `allow` is enough under `dontAsk` (no `permissions.allow`); `--verbose` is required; `--setting-sources ""`; `*` covers MCP tools.
 
 - Does a `PreToolUse` `allow` let `Edit`/`Bash` run under `dontAsk`, or is `permissions.allow` needed as well?
 - Is `--verbose` required with `-p --output-format stream-json`?

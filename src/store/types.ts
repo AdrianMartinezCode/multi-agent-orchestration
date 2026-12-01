@@ -55,6 +55,10 @@ export interface Store {
   history(agent: AgentId, thread: string, limit: number): Envelope[];
   audit(entry: AuditEntry): void;
   saveTurn(turn: TurnRecord): void;
+  /** The Claude Code session id for an agent's thread, if one was saved. */
+  getSession(agent: AgentId, thread: string): string | null;
+  saveSession(agent: AgentId, thread: string, sessionId: string): void;
+  clearSession(agent: AgentId, thread: string): void;
   /** Messages, gate decisions and turns, oldest first (the last `limit` rows). */
   log(opts?: { thread?: string; limit?: number }): LogRow[];
   /** Runs `fn` in one transaction; everything in it commits or rolls back together. */

@@ -52,6 +52,11 @@ const CODE_CASES: GateCase[] = [
     expected: allow("read_only_tool/1"),
   },
   {
+    name: "ToolSearch is allowed: it loads deferred tool schemas (agentbus tools)",
+    input: tool("ToolSearch", { query: "select:mcp__agentbus__send_message" }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
     name: "Edit inside the worktree is allowed (relative path)",
     input: tool("Edit", { file_path: "src/a.ts" }),
     expected: allow("edit_in_workspace/2"),

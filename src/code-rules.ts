@@ -2,7 +2,15 @@ import { isAbsolute, relative, resolve } from "node:path";
 import type { GateInput, Rule } from "./gate.ts";
 
 /** Claude Code tools that only read or plan. */
-const READ_ONLY_TOOLS = new Set(["Read", "Glob", "Grep", "LS", "TodoWrite"]);
+const READ_ONLY_TOOLS = new Set([
+  "Read",
+  "Glob",
+  "Grep",
+  "LS",
+  "TodoWrite",
+  // Loads deferred tool schemas (agentbus tools are deferred); runs nothing.
+  "ToolSearch",
+]);
 
 /** Claude Code tools that write a file, and the input key holding its path. */
 const EDIT_TOOLS: Record<string, string> = {
