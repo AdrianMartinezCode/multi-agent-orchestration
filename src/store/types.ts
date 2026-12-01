@@ -48,6 +48,8 @@ export interface Store {
   fail(id: string, reason: string): void;
   /** Every claimed message → queued. Call once on startup (single process, no leases yet). */
   recover(): number;
+  /** Number of queued messages per receiver; receivers with none are absent. */
+  queuedCounts(): Record<AgentId, number>;
   get(id: string): StoredMessage | null;
   /** Last `limit` messages in `thread` sent or received by `agent`, oldest first. */
   history(agent: AgentId, thread: string, limit: number): Envelope[];

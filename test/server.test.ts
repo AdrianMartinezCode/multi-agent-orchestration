@@ -1,0 +1,210 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Hono } from "hono";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/server/app.ts";
+import { listenLocal } from "../src/server/start.ts";
+import { type LogRow, SqliteStore } from "../src/store.ts";
+
+const TOKEN = "test-token";
+const PORT = 7777;
+const BASE = `http://127.0.0.1:${PORT}`;
+const auth = { authorization: `Bearer ${TOKEN}` };
+
+let root: string;
+let store: SqliteStore;
+let app: Hono;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "server-test-"));
+  store = new SqliteStore(join(root, "agents.db"));
+  const agentsDir = join(root, "agents");
+  for (const [id, frontmatter] of [
+    ["planner", "name: Planner\nmodel: default\ncan_message: [writer]"],
+    ["writer", "model: default\ncan_message: [planner]"],
+    ["broken", "can_message: [planner]"],
+  ] as const) {
+    mkdirSync(join(agentsDir, id), { recursive: true });
+    writeFileSync(
+      join(agentsDir, id, "agent.md"),
+      `---\n${frontmatter}\n---\nPrompt.\n`,
+    );
+  }
+  app = createApp({ store, agentsDir, token: TOKEN, port: PORT });
+});
+
+afterEach(() => {
+  store.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+const get = (path: string, headers: Record<string, string> = auth) =>
+  app.request(`${BASE}${path}`, { headers });
+
+const post = (body: unknown, headers: Record<string, string> = auth) =>
+  app.request(`${BASE}/api/messages`, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+describe("access", () => {
+  it("rejects a request without a token or with a wrong one", async () => {
+    expect((await get("/api/agents", {})).status).toBe(401);
+    expect(
+      (await get("/api/agents", { authorization: "Bearer nope" })).status,
+    ).toBe(401);
+    expect((await get("/api/agents", { cookie: "token=nope" })).status).toBe(
+      401,
+    );
+  });
+
+  it("rejects a foreign Host, even with the token", async () => {
+    const res = await app.request(`http://evil.example:${PORT}/api/agents`, {
+      headers: auth,
+    });
+    expect(res.status).toBe(403);
+    expect(
+      (await app.request(`http://127.0.0.1:9999/api/agents`, { headers: auth }))
+        .status,
+    ).toBe(403);
+  });
+
+  it("rejects a foreign Origin, even with the token", async () => {
+    expect(
+      (await get("/api/agents", { ...auth, origin: "http://evil.example" }))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await get("/api/agents", {
+          ...auth,
+          origin: `http://localhost:${PORT}`,
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  it("accepts localhost as well as 127.0.0.1", async () => {
+    const res = await app.request(`http://localhost:${PORT}/api/agents`, {
+      headers: auth,
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("trades the URL token for an HttpOnly SameSite=Strict cookie", async () => {
+    const res = await get(`/?token=${TOKEN}`, {});
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/");
+    const cookie = res.headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/^token=test-token;/);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("SameSite=Strict");
+
+    expect(
+      (await get("/api/agents", { cookie: `token=${TOKEN}` })).status,
+    ).toBe(200);
+    expect((await get("/?token=nope", {})).status).toBe(401);
+  });
+
+  it("sends no CORS headers", async () => {
+    const res = await get("/api/agents");
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
+describe("api", () => {
+  it("lists agents with queued counts and reports a broken one without failing", async () => {
+    await post({ to: "writer", body: "hi" });
+    const agents = await (await get("/api/agents")).json();
+    expect(agents).toEqual([
+      { id: "broken", error: expect.stringContaining("model"), queued: 0 },
+      {
+        id: "planner",
+        name: "Planner",
+        model: "default",
+        canMessage: ["writer"],
+        queued: 0,
+      },
+      {
+        id: "writer",
+        name: "writer",
+        model: "default",
+        canMessage: ["planner"],
+        queued: 1,
+      },
+    ]);
+  });
+
+  it("posts a message as the human and shows it in the log", async () => {
+    const res = await post({
+      to: "planner",
+      body: "write a haiku",
+      thread: "t1",
+    });
+    expect(res.status).toBe(201);
+    const { id, thread } = (await res.json()) as { id: string; thread: string };
+    expect(thread).toBe("t1");
+
+    const rows = (await (await get("/api/log?thread=t1")).json()) as LogRow[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      type: "message",
+      message: {
+        id,
+        from: "human",
+        to: "planner",
+        body: "write a haiku",
+        status: "queued",
+      },
+    });
+  });
+
+  it("starts a new thread when none is given", async () => {
+    const { thread } = (await (
+      await post({ to: "planner", body: "hi" })
+    ).json()) as {
+      thread: string;
+    };
+    expect(thread).toMatch(/^t-[0-9a-f]{8}$/);
+  });
+
+  it("returns 404 for an unknown agent and 400 for a bad body", async () => {
+    expect((await post({ to: "ghost", body: "hi" })).status).toBe(404);
+    expect((await post({ to: "../planner", body: "hi" })).status).toBe(404);
+    expect((await post({ to: "planner" })).status).toBe(400);
+    expect((await post({ to: "planner", body: "  " })).status).toBe(400);
+    expect((await post("not json")).status).toBe(400);
+    expect((await get("/api/log?limit=0")).status).toBe(400);
+    expect(store.log()).toEqual([]);
+  });
+
+  it("refuses a post without the token", async () => {
+    expect((await post({ to: "planner", body: "hi" }, {})).status).toBe(401);
+    expect(store.log()).toEqual([]);
+  });
+});
+
+describe("listenLocal", () => {
+  it("serves on 127.0.0.1 over a real socket", async () => {
+    const port = 7000 + Math.floor(Math.random() * 1000);
+    const real = createApp({
+      store,
+      agentsDir: join(root, "agents"),
+      token: TOKEN,
+      port,
+    });
+    const server = await listenLocal(real, port);
+    try {
+      const ok = await fetch(`http://127.0.0.1:${port}/api/agents`, {
+        headers: auth,
+      });
+      expect(ok.status).toBe(200);
+      const noToken = await fetch(`http://127.0.0.1:${port}/api/agents`);
+      expect(noToken.status).toBe(401);
+    } finally {
+      await server.close();
+    }
+  });
+});

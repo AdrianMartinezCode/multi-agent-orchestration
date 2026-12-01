@@ -29,7 +29,7 @@ Example `log` output:
 10:02:11  planner = output   "Final: Messages wait in line / ..."
 ```
 
-`run` without `--once` keeps polling until Ctrl-C. Options: `--thread <id>` (on `send` and `log`), `--limit <n>` (on `log`), `--db <path>` (default `data/agents.db`), `--agents <dir>` (default `agents/`).
+`run` without `--once` keeps polling until Ctrl-C. `pnpm cli serve` runs the same loop plus a local HTTP API on `127.0.0.1:7777`; it prints a URL with a fresh token (the web page arrives later in iteration 2). Options: `--thread <id>` (on `send` and `log`), `--limit <n>` (on `log`), `--db <path>` (default `data/agents.db`), `--agents <dir>` (default `agents/`).
 
 ## Agents
 
