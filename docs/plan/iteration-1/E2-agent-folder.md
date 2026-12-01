@@ -1,6 +1,6 @@
 # E2. Agent folder
 
-Status: not started
+Status: done
 Depends on: E0
 Read first: [architecture.md § Agent definition](../../architecture.md#agent-definition), ADR [0004](../../decisions/0004-one-agent-contract.md)
 
@@ -29,16 +29,22 @@ function loadAgents(root: string): Agent[];             // every subfolder of ag
 
 ## Acceptance (`test/agent.test.ts`)
 
-- [ ] Loads a fixture folder into the expected `AgentSpec`.
-- [ ] Edit `agent.md` on disk between two `load()` calls → second call sees the new prompt and `can_message` (checklist item 5).
-- [ ] Constructor `model` override wins over frontmatter.
-- [ ] Missing `MEMORY.md` → `memory: ""`; `appendMemory` creates it.
-- [ ] `appendMemory` with the same tag twice writes one line.
-- [ ] Invalid frontmatter throws an error naming the file and field.
+- [x] Loads a fixture folder into the expected `AgentSpec`.
+- [x] Edit `agent.md` on disk between two `load()` calls → second call sees the new prompt and `can_message` (checklist item 5).
+- [x] Constructor `model` override wins over frontmatter.
+- [x] Missing `MEMORY.md` → `memory: ""`; `appendMemory` creates it.
+- [x] `appendMemory` with the same tag twice writes one line.
+- [x] Invalid frontmatter throws an error naming the file and field.
 
 ## ADRs to write
 
-- Frontmatter parser choice (e.g. `gray-matter` vs `yaml` + split) and the validation approach.
+- Frontmatter parser choice (e.g. `gray-matter` vs `yaml` + split) and the validation approach. → [ADR 0011](../../decisions/0011-agent-frontmatter-parsing.md)
+
+## As built
+
+- Parsing and validation live in `src/frontmatter.ts`; `src/agent.ts` holds `Agent` and `loadAgents`.
+- `name` is optional and defaults to the folder name.
+- Errors are `AgentConfigError` with `file` and `field` properties.
 
 ## Out of scope
 

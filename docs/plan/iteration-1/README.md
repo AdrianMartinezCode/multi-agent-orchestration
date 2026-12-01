@@ -51,3 +51,7 @@ These fill gaps the architecture leaves open. Each needs an ADR in the epic that
 2. **A turn's effects commit atomically.** Outgoing messages, the turn record and `complete(messageId)` are written in one SQLite transaction. A crash before commit replays the whole turn; a crash after it replays nothing. This is how "replay the whole turn, made idempotent" is met. (ADR in E5.)
 3. **`remember` is the only non-transactional effect** (it writes a file). On replay it may append the same note twice; notes are tagged with the message id and skipped if already present. (Covered in E5's ADR.)
 4. **Tool calls use the OpenAI tool-calling format**, normalised by the adapter into our own `TurnEvent` type so the loop never sees provider shapes. (ADR in E4.)
+
+## Follow-ups
+
+- **Split `src/store.ts`** (about 400 lines after E1) into smaller modules, e.g. schema, row mapping and queries. Behaviour and the `Store` interface stay the same; `test/store.test.ts` must pass unchanged. Do it before or alongside E5, which adds the most store usage.
