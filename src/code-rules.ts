@@ -20,6 +20,9 @@ const EDIT_TOOLS: Record<string, string> = {
   NotebookEdit: "notebook_path",
 };
 
+/** Claude Code tools that reach the internet; allowed only with `web: true` (ADR 0030). */
+const WEB_TOOLS = new Set(["WebSearch", "WebFetch"]);
+
 /** Shell syntax that chains, pipes, substitutes or redirects. */
 const COMPOUND = /[;&|`<>\n]|\$\(/;
 
@@ -85,6 +88,13 @@ export const CODE_RULES: Rule[] = [
       return squash(cmd) !== "" && allowed.some((p) => matchesPrefix(cmd, p))
         ? "allow"
         : "deny";
+    },
+  },
+  {
+    name: "web_allowed/1",
+    decide: (input) => {
+      if (!WEB_TOOLS.has(toolCall(input)?.tool ?? "")) return null;
+      return input.spec?.web ? "allow" : "deny";
     },
   },
   {

@@ -54,7 +54,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | # | Adds | Test |
 | --- | --- | --- |
 | 2 | HTTP server; single-file page with Server-Sent Events (agent list, live transcript, box to post as human); localhost startup token | Send from the browser and watch turns stream live ([plan](plan/iteration-2/README.md), done) |
-| 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `read_inbox`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown |
+| 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `remember`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown ([plan](plan/iteration-3/README.md), done) |
 | 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works |
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals, lease renewal | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run |
 
@@ -226,7 +226,7 @@ interface ModelAdapter {
 
 ## Context
 
-Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. Iteration 1 uses: system prompt + `memory/MEMORY.md` + last N messages + trigger. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; we generate its `CLAUDE.md` and re-inject summary and memory via `SessionStart` / `PreCompact` hooks.
+Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. Iteration 1 uses: system prompt + `memory/MEMORY.md` + last N messages + trigger. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
 
 ## UI (iteration 2+)
 

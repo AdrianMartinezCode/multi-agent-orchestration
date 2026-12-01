@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 done ([plan](docs/plan/iteration-2/README.md)): HTTP server with startup token, live events over SSE, single-file page (`pnpm cli serve`). Next: plan iteration 3 (Claude Code runner).
+Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 done ([plan](docs/plan/iteration-2/README.md)): HTTP server with startup token, live events over SSE, single-file page (`pnpm cli serve`). Iteration 3 done ([plan](docs/plan/iteration-3/README.md)): Claude Code runs headless as an agent (`route: claude-code`) in its own git worktree, gated through a `PreToolUse` hook, messaging through the agentbus MCP endpoint. Next: plan iteration 4 (gate in Prolog).
 
 ## Stack
 

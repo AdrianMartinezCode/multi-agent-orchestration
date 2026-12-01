@@ -72,6 +72,7 @@ export class Agent {
       }),
       canMessage: config.canMessage,
       bash: config.bash,
+      web: config.web,
       systemPrompt: body,
       memory: existsSync(this.memoryFile)
         ? readFileSync(this.memoryFile, "utf8")
