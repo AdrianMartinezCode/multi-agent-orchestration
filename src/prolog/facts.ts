@@ -1,0 +1,76 @@
+// GateInput + agent specs → the facts and action term the Prolog rules
+// decide on (ADR 0032). TypeScript only normalises values here: paths are
+// resolved, whitespace squashed. Every decision is made by the rules.
+import { resolve } from "node:path";
+import type { GateInput } from "../gate.ts";
+import type { AgentSpec } from "../types.ts";
+import type { Fact, PlValue } from "./engine.ts";
+
+/** Claude Code tools that write a file, and the input key holding its path. */
+const EDIT_TOOLS: Record<string, string> = {
+  Edit: "file_path",
+  Write: "file_path",
+  MultiEdit: "file_path",
+  NotebookEdit: "notebook_path",
+};
+
+export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
+
+/** Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`. */
+export function agentFacts(specs: AgentSpec[]): Fact[] {
+  return specs.flatMap((s) => [
+    { name: "agent", args: [s.id] },
+    { name: "route", args: [s.id, s.route.replace("-", "_")] },
+    ...s.canMessage.map((to) => ({ name: "can_message", args: [s.id, to] })),
+    ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
+    ...(s.web ? [{ name: "web", args: [s.id] }] : []),
+  ]);
+}
+
+/**
+ * Facts for one decision: the acting agent's spec from the input (read this
+ * turn), every other agent from `specs`. No spec for the actor, no facts.
+ */
+export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
+  const others = specs.filter((s) => s.id !== input.agent);
+  return agentFacts(input.spec ? [input.spec, ...others] : others);
+}
+
+/**
+ * The action as a nested list the rules turn into a term with `=..`:
+ * `[send, To]`, `[remember]`, `[tool, Name, Info]` with Info one of
+ * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
+ * `[other, Kind]` for an action kind the gate does not know.
+ */
+export function actionTerm(input: GateInput): PlValue[] {
+  const { action } = input;
+  switch (action.kind) {
+    case "send_message":
+      return ["send", action.to];
+    case "remember":
+      return ["remember"];
+    case "tool":
+      return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
+    default:
+      return ["other", String((action as { kind: unknown }).kind)];
+  }
+}
+
+function toolInfo(
+  { workdir }: GateInput,
+  tool: string,
+  args: Record<string, unknown>,
+): PlValue[] {
+  const key = EDIT_TOOLS[tool];
+  if (key) {
+    const path = args[key];
+    const dir = workdir ? resolve(workdir) : "none";
+    if (typeof path !== "string") return ["edit", "none", dir];
+    return ["edit", workdir ? resolve(workdir, path) : path, dir];
+  }
+  if (tool === "Bash") {
+    const cmd = typeof args.command === "string" ? args.command : "";
+    return ["bash", cmd, squash(cmd)];
+  }
+  return ["none"];
+}
