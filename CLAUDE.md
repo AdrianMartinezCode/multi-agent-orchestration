@@ -16,19 +16,23 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Documentation only. No code, no `package.json` yet. Next step: build iteration 1, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md) (start with E0).
+Iteration 1 in progress, epic by epic, following [docs/plan/iteration-1/](docs/plan/iteration-1/README.md). E0 (scaffold and shared types) is done; next are E1–E4.
 
-## Planned stack
+## Stack
 
-- TypeScript on Node
+- TypeScript (strict) on Node 24, run with `tsx`
 - pnpm
 - Vitest
+- Biome for lint and format ([ADR 0009](docs/decisions/0009-tooling-biome-tsx.md))
 - SQLite via `better-sqlite3`
 - An OpenAI-compatible client for OpenRouter and Ollama (plus a `FakeModel` for tests)
 
-## Planned commands
+## Commands
 
-- `pnpm check`: typecheck + lint + test. **Not set up yet.** Once it exists, run it before every commit.
+- `pnpm check`: typecheck + lint + test. Run it before every commit.
+- `pnpm format`: apply Biome formatting and safe lint fixes.
+- `pnpm test`: Vitest only.
+- `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`).
 
 ## Rules
 

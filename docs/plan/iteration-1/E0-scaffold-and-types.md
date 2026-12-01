@@ -1,6 +1,6 @@
 # E0. Scaffold and shared types
 
-Status: not started
+Status: done
 Read first: [architecture.md](../../architecture.md) (Messaging, Agent contract, Model routing), ADR [0003](../../decisions/0003-a2a-messages-mcp-tools.md), [0004](../../decisions/0004-one-agent-contract.md), [0007](../../decisions/0007-iterative-delivery.md)
 
 ## Goal
@@ -75,14 +75,14 @@ export type TurnEvent =
 
 ## Acceptance
 
-- [ ] `pnpm install && pnpm check` passes on a clean clone.
-- [ ] `src/types.ts` compiles and exports the types above.
-- [ ] `pnpm cli` runs (may just print usage).
-- [ ] CLAUDE.md status and commands updated.
+- [x] `pnpm install && pnpm check` passes on a clean clone.
+- [x] `src/types.ts` compiles and exports the types above.
+- [x] `pnpm cli` runs (may just print usage).
+- [x] CLAUDE.md status and commands updated.
 
 ## ADRs to write
 
-- Linter choice (ESLint vs Biome) and TS runner (`tsx`).
+- Linter choice (ESLint vs Biome) and TS runner (`tsx`). → [ADR 0009](../../decisions/0009-tooling-biome-tsx.md)
 
 ## Out of scope
 
