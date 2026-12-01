@@ -59,7 +59,7 @@ Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, 
   git -C data/sandbox add . && git -C data/sandbox commit -m initial
   ```
 
-The runner creates the worktree `data/worktrees/coder` on branch `agent/coder` on first use; review or merge that branch yourself. Frontmatter for Claude agents: `workspace` (required), `bash` (allowed command prefixes; chained or piped commands are denied), `model` (optional, e.g. `sonnet`), `effort` (optional: `low`, `medium`, `high`, `xhigh` or `max`, passed as `claude --effort`), `subagents` (`true` allows Claude's subagent tool; the subagent's own tool calls pass the same gate; default `false`, `coder` has it), `web` (`true` allows WebSearch and WebFetch; default `false`, `researcher` has it). Then ask planner for a coding task:
+The runner creates the worktree `data/worktrees/coder` on branch `agent/coder` on first use; review or merge that branch yourself. An instantiated Claude agent (`researcher`) gets one worktree per thread instead, `data/worktrees/researcher@<thread>` on `agent/researcher@<thread>`; `pnpm cli worktrees` lists them and `pnpm cli worktrees --prune` removes the idle ones with no changes and no commits. Frontmatter for Claude agents: `workspace` (required), `bash` (allowed command prefixes; chained or piped commands are denied), `model` (optional, e.g. `sonnet`), `effort` (optional: `low`, `medium`, `high`, `xhigh` or `max`, passed as `claude --effort`), `subagents` (`true` allows Claude's subagent tool; the subagent's own tool calls pass the same gate; default `false`, `coder` has it), `web` (`true` allows WebSearch and WebFetch; default `false`, `researcher` has it). Then ask planner for a coding task:
 
 ```sh
 pnpm cli serve

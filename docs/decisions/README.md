@@ -54,6 +54,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0048](0048-claude-subagents.md) | Claude subagents: `subagents: true` → `subagent_allowed/1` (asks in tainted threads); the hook covers a subagent's tool calls under the same token; subagent replies and calls are stored as steps with a `parent`; `--forward-subagent-text` |
 | [0049](0049-instances-and-agent-kinds.md) | An instance is (agent, thread); `kind: static \| instantiated`; the claim skips busy instances (static: any claim; instantiated: a claim in the thread) |
 | [0050](0050-parallel-turns.md) | Up to `--parallel` turns at once (default 4) in one process; leases still deferred; events carry `messageId`; cards count running turns |
+| [0051](0051-worktree-per-instance.md) | Instantiated Claude agents work in `<agent>@<thread>` on `agent/<agent>@<thread>`; safe thread ids only; `pnpm cli worktrees [--prune]`; extends 0024 |
 
 ## Template
 
