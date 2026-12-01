@@ -44,21 +44,35 @@ export class NativeRunner {
 
   /** One turn for a claimed message. Never throws: failures go back to the queue. */
   private async deliver(message: Envelope): Promise<TurnOutcome> {
-    const { store, agents } = this.deps;
+    const { store, agents, events } = this.deps;
     const agent = agents.get(message.to);
     if (!agent) {
       const error = `unknown agent '${message.to}'`;
       store.fail(message.id, error);
-      return { message, status: "failed", error };
+      return this.finished({ message, status: "failed", error });
     }
+    events?.emit({ type: "turn_started", agent: agent.id, message });
     try {
-      await runTurn(message, agent, this.deps);
-      return { message, status: "done" };
+      const { output } = await runTurn(message, agent, this.deps);
+      return this.finished({ message, status: "done" }, output);
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
       // Back to queued; claimNext marks it failed once it used every attempt.
       store.release(message.id, error);
-      return { message, status: "released", error };
+      return this.finished({ message, status: "released", error });
     }
+  }
+
+  private finished(outcome: TurnOutcome, output?: string): TurnOutcome {
+    const { message, status, error } = outcome;
+    this.deps.events?.emit({
+      type: "turn_finished",
+      agent: message.to,
+      messageId: message.id,
+      status,
+      ...(output !== undefined && { output }),
+      ...(error !== undefined && { error }),
+    });
+    return outcome;
   }
 }

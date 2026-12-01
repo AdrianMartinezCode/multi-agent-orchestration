@@ -1,5 +1,6 @@
 import type { Agent } from "./agent.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
+import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { AuditEntry, Store } from "./store.ts";
@@ -8,6 +9,7 @@ import type {
   AgentSpec,
   ChatMessage,
   Envelope,
+  GateResult,
   ToolCall,
   TurnEvent,
 } from "./types.ts";
@@ -19,6 +21,8 @@ export type TurnDeps = {
   store: Store;
   gate: Gate;
   models: (alias: string) => ModelAdapter;
+  /** Optional live events for a UI; the turn works the same without them. */
+  events?: EventBus;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -41,6 +45,8 @@ async function collect(
   return { text: texts.join("\n"), calls };
 }
 
+type ToolOutcome = { content: string; decision?: GateResult };
+
 /** Checks one tool call with the gate, runs it if allowed, returns the tool result text. */
 async function runTool(
   call: ToolCall,
@@ -49,9 +55,9 @@ async function runTool(
   agent: Agent,
   deps: TurnDeps,
   fx: Effects,
-): Promise<string> {
+): Promise<ToolOutcome> {
   const parsed = toAction(call);
-  if ("error" in parsed) return `error: ${parsed.error}`;
+  if ("error" in parsed) return { content: `error: ${parsed.error}` };
   const { action } = parsed;
 
   const result = await deps.gate({ agent: spec.id, action, spec });
@@ -64,7 +70,9 @@ async function runTool(
     rule: result.rule,
     messageId: trigger.id,
   });
-  if (result.decision !== "allow") return describeDecision(result);
+  if (result.decision !== "allow") {
+    return { content: describeDecision(result), decision: result };
+  }
 
   if (action.kind === "send_message") {
     fx.outgoing.push({
@@ -76,23 +84,24 @@ async function runTool(
       body: action.body,
       hops: trigger.hops + 1,
     });
-    return `sent to ${action.to}`;
+    return { content: `sent to ${action.to}`, decision: result };
   }
   // The only effect outside the transaction; tagged so a replayed turn writes it once (ADR 0014).
   agent.appendMemory(action.note, trigger.id);
-  return "saved to memory";
+  return { content: "saved to memory", decision: result };
 }
 
 /**
  * One turn for a claimed message: build context, call the model, run tools through
  * the gate, then commit outgoing messages, audit rows, the turn record and `complete`
  * in one transaction. Throws on failure without committing anything.
+ * Returns the turn's final text.
  */
 export async function runTurn(
   trigger: Envelope,
   agent: Agent,
   deps: TurnDeps,
-): Promise<void> {
+): Promise<{ output: string }> {
   const spec = agent.load(); // fresh read: edits apply on this turn
   const model = deps.models(spec.model);
   const history = deps.store.history(spec.id, trigger.thread, HISTORY_LIMIT);
@@ -100,6 +109,7 @@ export async function runTurn(
   const fx: Effects = { outgoing: [], audit: [], texts: [], toolCalls: [] };
 
   for (let round = 1; ; round++) {
+    deps.events?.emit({ type: "model_call", agent: spec.id, round });
     const { text, calls } = await collect(
       model.complete({ model: spec.model, messages, tools: TOOL_SPECS }),
     );
@@ -112,20 +122,41 @@ export async function runTurn(
     fx.toolCalls.push(...calls);
     messages.push({ role: "assistant", content: text, toolCalls: calls });
     for (const call of calls) {
-      const content = await runTool(call, trigger, spec, agent, deps, fx);
+      const { content, decision } = await runTool(
+        call,
+        trigger,
+        spec,
+        agent,
+        deps,
+        fx,
+      );
       messages.push({ role: "tool", toolCallId: call.id, content });
+      deps.events?.emit({
+        type: "tool_result",
+        agent: spec.id,
+        call,
+        result: content,
+        ...(decision && { decision }),
+      });
     }
   }
 
-  deps.store.transaction(() => {
+  const output = fx.texts.join("\n");
+  const queued = deps.store.transaction(() => {
     for (const entry of fx.audit) deps.store.audit(entry);
-    for (const msg of fx.outgoing) deps.store.enqueue(msg);
+    const sent = fx.outgoing.map((msg) => deps.store.enqueue(msg));
     deps.store.saveTurn({
       messageId: trigger.id,
       agent: spec.id,
-      outputText: fx.texts.join("\n"),
+      outputText: output,
       toolCalls: fx.toolCalls,
     });
     deps.store.complete(trigger.id);
+    return sent;
   });
+  // Only after the commit: a rolled-back message must never be announced.
+  for (const message of queued) {
+    deps.events?.emit({ type: "message_queued", message });
+  }
+  return { output };
 }
