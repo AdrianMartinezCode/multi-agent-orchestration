@@ -2,7 +2,7 @@
 
 Status: done (2026-12-01). Manual checklist (2–6) run with `pnpm cli serve`; notes in [E4](E4-taint.md#as-built).
 
-Scope comes from [architecture.md § Iterations 2 to 6](../../architecture.md#iterations-2-to-6), [§ Messaging](../../architecture.md#messaging) (safety rails) and [§ Logic programming](../../architecture.md#logic-programming) (injection guards). Test from the architecture: **a webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run.**
+Scope comes from [architecture.md § Iterations 2 to 7](../../architecture.md#iterations-2-to-7), [§ Messaging](../../architecture.md#messaging) (safety rails) and [§ Logic programming](../../architecture.md#logic-programming) (injection guards). Test from the architecture: **a webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run.**
 
 Today nothing stops two agents replying to each other forever except the `maxTurns` safety stop in `runUntilIdle` (ADR 0014). Rules may return `ask`, but every caller treats it as `deny` with "needs approval (approvals arrive in iteration 5)" (ADR 0021). Only the human and agents can start a thread. This iteration closes those three gaps, all through the Prolog gate from iteration 4.
 

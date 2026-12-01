@@ -2,7 +2,7 @@
 
 Status: done (2026-12-01). Manual checklist (2–5) run with `pnpm cli serve`; notes in [E3](E3-wiring.md#as-built).
 
-Scope comes from [architecture.md § Iterations 2 to 6](../../architecture.md#iterations-2-to-6), [§ Logic programming](../../architecture.md#logic-programming) and ADR [0006](../../decisions/0006-prolog-swipl-wasm.md). Test from the architecture: **gate tests pass unchanged; a recursive reachability rule works.**
+Scope comes from [architecture.md § Iterations 2 to 7](../../architecture.md#iterations-2-to-7), [§ Logic programming](../../architecture.md#logic-programming) and ADR [0006](../../decisions/0006-prolog-swipl-wasm.md). Test from the architecture: **gate tests pass unchanged; a recursive reachability rule works.**
 
 The gate today is an ordered TypeScript rule table (`src/gate.ts`, `src/code-rules.ts`, ADR 0012, 0022, 0030) whose rules are already named like Prolog predicates. This iteration moves those rules into `rules/*.pl`, run by SWI-Prolog through swipl-wasm inside the Node process. Callers do not change: `Gate` stays `(input) => Promise<GateResult>`.
 
