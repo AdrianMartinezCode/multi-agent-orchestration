@@ -1,0 +1,35 @@
+# Architecture Decision Records
+
+One file per design decision, numbered in order: `NNNN-short-title.md`. Never rewrite an accepted ADR; write a new one that supersedes it and update the old one's status.
+
+| ADR | Decision |
+| --- | --- |
+| [0001](0001-own-agent-loop.md) | Own agent loop, library only for model calls |
+| [0002](0002-sqlite-durable-queue.md) | SQLite durable queue, single writer, behind a `Store` interface |
+| [0003](0003-a2a-messages-mcp-tools.md) | A2A-shaped messages; MCP for tools and for Claude Code |
+| [0004](0004-one-agent-contract.md) | One agent contract |
+| [0005](0005-local-only.md) | Local only on 127.0.0.1, startup token in iteration 2 |
+| [0006](0006-prolog-swipl-wasm.md) | Prolog via swipl-wasm, deferred to iteration 4 |
+| [0007](0007-iterative-delivery.md) | Iterative delivery, starting with CLI-only iteration 1 |
+| [0008](0008-claude-code-headless.md) | Claude Code headless per message with a `PreToolUse` gate hook |
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- Status: proposed | accepted | superseded by NNNN
+- Date: YYYY-MM-DD
+
+## Context
+
+What problem or force makes this decision necessary.
+
+## Decision
+
+What we will do.
+
+## Consequences
+
+What becomes easier, what becomes harder, and what we must watch for.
+```
