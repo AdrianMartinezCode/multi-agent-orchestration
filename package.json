@@ -8,7 +8,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "cli": "tsx src/cli.ts"
+    "cli": "tsx src/cli.ts",
+    "smoke:model": "tsx scripts/model-smoke.ts"
   },
   "license": "UNLICENSED",
   "devEngines": {
@@ -34,6 +35,7 @@
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
+    "openai": "^7.65.0",
     "yaml": "^2.9.1"
   }
 }

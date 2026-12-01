@@ -1,0 +1,10 @@
+{
+  "default": {
+    "provider": "openrouter",
+    "model": "google/gemma-4-31b-it:free"
+  },
+  "local": {
+    "provider": "ollama",
+    "model": "qwen3:8b"
+  }
+}
