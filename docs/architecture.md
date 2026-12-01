@@ -56,7 +56,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | 2 | HTTP server; single-file page with Server-Sent Events (agent list, live transcript, box to post as human); localhost startup token | Send from the browser and watch turns stream live ([plan](plan/iteration-2/README.md), done) |
 | 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `remember`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown ([plan](plan/iteration-3/README.md), done) |
 | 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works ([plan](plan/iteration-4/README.md), done) |
-| 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals; lease renewal deferred | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run ([plan](plan/iteration-5/README.md)) |
+| 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals; lease renewal deferred | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run ([plan](plan/iteration-5/README.md), done) |
 | 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule | Everything the single-file page does works in the React page, and a new view needs no edits to one big file |
 
 ### Deferred

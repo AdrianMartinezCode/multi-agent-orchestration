@@ -1,6 +1,6 @@
 # Iteration 5 plan: limits, approvals, outside events
 
-Status: planned
+Status: done (2026-12-01). Manual checklist (2–6) run with `pnpm cli serve`; notes in [E4](E4-taint.md#as-built).
 
 Scope comes from [architecture.md § Iterations 2 to 6](../../architecture.md#iterations-2-to-6), [§ Messaging](../../architecture.md#messaging) (safety rails) and [§ Logic programming](../../architecture.md#logic-programming) (injection guards). Test from the architecture: **a webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run.**
 
@@ -36,12 +36,12 @@ E0–E2 (limits and approvals) are useful on their own; if this iteration is too
 
 ## Iteration checklist
 
-1. [ ] `pnpm test` passes: every case in `test/gate.cases.ts` passes (new cases added for the new rules); two fake agents that reply to each other stop at the limit; a grant lets the same action through once.
-2. [ ] A ping-pong between two native agents stops: `log` shows `denied by hop_limit` or `denied by turn_limit`, and the queue goes idle with no `maxTurns` stop.
-3. [ ] A rules syntax error does not fail queued messages: they stay queued while `rules_error` lasts, and run after the fix.
-4. [ ] `curl -X POST /hooks/<name>` with the source's secret wakes the configured agent; `log` shows `source:<name> → <agent>`. A wrong secret is 401.
-5. [ ] A schedule fires on time, once; restarting `serve` does not fire it twice.
-6. [ ] In a thread started by a webhook, coder's allowed Bash command asks: the page shows it under "needs you"; approving wakes coder, which retries and gets `allowed by approved`; rejecting tells coder it was rejected.
+1. [x] `pnpm test` passes: every case in `test/gate.cases.ts` passes (new cases added for the new rules); two fake agents that reply to each other stop at the limit; a grant lets the same action through once.
+2. [x] A ping-pong between two native agents stops: `log` shows `denied by hop_limit` or `denied by turn_limit`, and the queue goes idle with no `maxTurns` stop.
+3. [x] A rules syntax error does not fail queued messages: they stay queued while `rules_error` lasts, and run after the fix.
+4. [x] `curl -X POST /hooks/<name>` with the source's secret wakes the configured agent; `log` shows `source:<name> → <agent>`. A wrong secret is 401.
+5. [x] A schedule fires on time, once; restarting `serve` does not fire it twice.
+6. [x] In a thread started by a webhook, coder's allowed Bash command asks: the page shows it under "needs you"; approving wakes coder, which retries and gets `allowed by approved`; rejecting tells coder it was rejected.
 
 | Checklist item | Proven by |
 | --- | --- |
