@@ -25,7 +25,10 @@ export function commitTurn(
 ): Envelope[] {
   const queued = store.transaction(() => {
     for (const entry of turn.audit ?? []) store.audit(entry);
-    const sent = turn.outgoing.map((msg) => store.enqueue(msg));
+    // Every message a turn sends was caused by the message it delivered (ADR 0043).
+    const sent = turn.outgoing.map((msg) =>
+      store.enqueue({ ...msg, cause: turn.trigger.id }),
+    );
     store.saveTurn({
       messageId: turn.trigger.id,
       agent: turn.agent,

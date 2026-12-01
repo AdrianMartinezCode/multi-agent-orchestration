@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS messages (
   attempts    INTEGER NOT NULL DEFAULT 0,
   last_error  TEXT,
   lease_until TEXT,
+  -- The message whose turn sent this one (version 6, ADR 0043).
+  cause       TEXT,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
@@ -91,6 +93,12 @@ export function openDatabase(path: string): Database.Database {
     throw new Error(
       `Database schema version ${version} is newer than this code (${SCHEMA_VERSION})`,
     );
+  }
+  // v6 (ADR 0043): messages record their cause. Checked by column, not version,
+  // because a table created before v6 may sit under any older version.
+  const columns = db.pragma("table_info(messages)") as { name: string }[];
+  if (columns.length > 0 && !columns.some((c) => c.name === "cause")) {
+    db.exec("ALTER TABLE messages ADD COLUMN cause TEXT");
   }
   db.exec(SCHEMA);
   if (version === 2) {

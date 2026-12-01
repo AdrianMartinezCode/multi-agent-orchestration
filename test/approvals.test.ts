@@ -85,6 +85,7 @@ describe("approvals in native turns", () => {
       kind: "reply",
       thread: "t1",
       body: `Approved: send_message to writer (request ${id}). Retry it now.`,
+      cause: pending?.messageId,
     });
 
     await runner.runOnce(); // planner retries

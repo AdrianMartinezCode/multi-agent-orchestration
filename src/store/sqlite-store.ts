@@ -40,11 +40,11 @@ export class SqliteStore implements Store {
     const env: Envelope = { ...msg, id: randomUUID(), createdAt: now() };
     this.db
       .prepare(
-        `INSERT INTO messages (id, thread, from_agent, to_agent, kind, reply_to, body, hops,
+        `INSERT INTO messages (id, thread, from_agent, to_agent, kind, reply_to, cause, body, hops,
                                status, created_at, updated_at)
-         VALUES (@id, @thread, @from, @to, @kind, @replyTo, @body, @hops, 'queued', @createdAt, @createdAt)`,
+         VALUES (@id, @thread, @from, @to, @kind, @replyTo, @cause, @body, @hops, 'queued', @createdAt, @createdAt)`,
       )
-      .run({ ...env, replyTo: env.replyTo ?? null });
+      .run({ ...env, replyTo: env.replyTo ?? null, cause: env.cause ?? null });
     return env;
   }
 

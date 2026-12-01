@@ -147,7 +147,14 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     expect(outcomes[0]).toMatchObject({ status: "done" });
     expect(store.get(msg.id)?.status).toBe("done");
     expect(toPlanner()).toMatchObject([
-      { from: "coder", body: "fixed", thread: "t1", hops: 2, status: "queued" },
+      {
+        from: "coder",
+        body: "fixed",
+        thread: "t1",
+        hops: 2,
+        status: "queued",
+        cause: msg.id,
+      },
     ]);
 
     const [start, ls, push, send] = records();
