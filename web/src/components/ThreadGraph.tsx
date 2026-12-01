@@ -10,8 +10,10 @@ type Props = {
   states: Record<string, string>;
   selected: Pair | null;
   onSelect: (pair: Pair) => void;
-  /** Opens an agent's details; a subagent node opens its agent's. */
-  onDetails: (agent: string) => void;
+  /** The subagent node shown in the panel, if any. */
+  selectedSubagent: { agent: string; type: string } | null;
+  /** Shows a subagent node's runs (ADR 0052). */
+  onSubagent: (s: { agent: string; type: string }) => void;
 };
 
 const onEnter = (fn: () => void) => (e: KeyboardEvent) => {
@@ -28,7 +30,8 @@ export function ThreadGraph({
   states,
   selected,
   onSelect,
-  onDetails,
+  selectedSubagent,
+  onSubagent,
 }: Props) {
   const counts = new Map(graph.subconversations.map((s) => [s.id, s.count]));
   // Clicking a node opens the conversation it was first reached through.
@@ -74,13 +77,16 @@ export function ThreadGraph({
         );
       })}
       {layout.subagents.map((s) => {
-        const open = () => onDetails(s.agent);
+        const open = () => onSubagent({ agent: s.agent, type: s.type });
+        const chosen =
+          selectedSubagent?.agent === s.agent &&
+          selectedSubagent.type === s.type;
         const calls = `${s.calls} tool call${s.calls === 1 ? "" : "s"}`;
         return (
           // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
           <g
             key={`${s.agent}/${s.type}`}
-            className="subagent"
+            className={`subagent${chosen ? " selected" : ""}`}
             role="button"
             tabIndex={0}
             aria-label={`${s.agent} used subagent ${s.type} in ${s.turns} turn${s.turns === 1 ? "" : "s"}, ${calls}`}

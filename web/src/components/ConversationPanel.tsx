@@ -6,6 +6,7 @@ import { clock } from "../rows.ts";
 import type { ThreadGraph as Graph, StoredMessage } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { SubagentRuns } from "./SubagentRuns.tsx";
 import { ThreadGraph } from "./ThreadGraph.tsx";
 
 type Props = {
@@ -30,6 +31,14 @@ export function ConversationPanel({
   onError,
 }: Props) {
   const [graph, setGraph] = useState<Graph | null>(null);
+  // A subagent node chosen in the tree; choosing a conversation clears it.
+  const [sub, setSub] = useState<{ agent: string; type: string } | null>(null);
+  const choose = (pair: Pair | null) => {
+    setSub(null);
+    onSelect(pair);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new thread drops the choice
+  useEffect(() => setSub(null), [thread]);
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [to, setTo] = useState("");
 
@@ -95,11 +104,25 @@ export function ConversationPanel({
           layout={layout}
           states={states}
           selected={selected}
-          onSelect={onSelect}
-          onDetails={onDetails}
+          selectedSubagent={sub}
+          onSelect={choose}
+          onSubagent={(s) => {
+            onSelect(null);
+            setSub(s);
+          }}
         />
       </div>
-      {selected === null ? (
+      {sub !== null ? (
+        <SubagentRuns
+          thread={thread}
+          agent={sub.agent}
+          type={sub.type}
+          version={version}
+          onClose={() => setSub(null)}
+          onDetails={onDetails}
+          onError={onError}
+        />
+      ) : selected === null ? (
         <p className="hint">
           Select an arrow or an agent to see that conversation.
         </p>
@@ -112,11 +135,7 @@ export function ConversationPanel({
             <h2>
               {selected.a} ↔ {selected.b}
             </h2>
-            <button
-              type="button"
-              className="link"
-              onClick={() => onSelect(null)}
-            >
+            <button type="button" className="link" onClick={() => choose(null)}>
               close
             </button>
           </div>

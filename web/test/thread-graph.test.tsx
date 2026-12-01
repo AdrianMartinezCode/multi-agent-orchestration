@@ -20,8 +20,8 @@ const graph: Graph = {
 };
 
 describe("ThreadGraph", () => {
-  it("draws a dashed subagent node that opens its agent's details", () => {
-    const onDetails = vi.fn();
+  it("draws a dashed subagent node that shows its runs when chosen", () => {
+    const onSubagent = vi.fn();
     render(
       <ThreadGraph
         graph={graph}
@@ -29,7 +29,8 @@ describe("ThreadGraph", () => {
         states={{}}
         selected={null}
         onSelect={() => {}}
-        onDetails={onDetails}
+        selectedSubagent={null}
+        onSubagent={onSubagent}
       />,
     );
     const node = screen.getByRole("button", {
@@ -37,6 +38,9 @@ describe("ThreadGraph", () => {
     });
     expect(node.querySelector("rect")?.getAttribute("class")).toBe("sub-box");
     fireEvent.click(node);
-    expect(onDetails).toHaveBeenCalledWith("coder");
+    expect(onSubagent).toHaveBeenCalledWith({
+      agent: "coder",
+      type: "Explore",
+    });
   });
 });

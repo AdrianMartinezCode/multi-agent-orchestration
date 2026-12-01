@@ -5,6 +5,7 @@ import type {
   DbTable,
   LogRow,
   StoredMessage,
+  SubagentRun,
   TablePage,
   ThreadGraph,
   ThreadSummary,
@@ -50,6 +51,10 @@ export const api = {
   conversation: (thread: string, a: string, b: string) =>
     call<StoredMessage[]>(
       `/api/threads/${encodeURIComponent(thread)}/messages?${new URLSearchParams({ a, b })}`,
+    ),
+  subagentRuns: (thread: string, agent: string, type: string) =>
+    call<SubagentRun[]>(
+      `/api/threads/${encodeURIComponent(thread)}/subagents?${new URLSearchParams({ agent, type })}`,
     ),
   decide: (id: string, approve: boolean, reason?: string) =>
     call<Approval>(`/api/approvals/${encodeURIComponent(id)}`, {

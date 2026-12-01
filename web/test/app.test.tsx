@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -87,7 +88,8 @@ const log: LogRow[] = [
   },
 ];
 
-const graph: ThreadGraph = {
+let graph: ThreadGraph;
+const baseGraph: ThreadGraph = {
   thread: "t1",
   root: "human",
   nodes: [
@@ -145,6 +147,7 @@ let approvals: Approval[];
 
 beforeEach(() => {
   calls = [];
+  graph = baseGraph;
   approvals = [approval];
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
@@ -190,6 +193,21 @@ beforeEach(() => {
       });
     }
     if (path.startsWith("/api/threads/t1/messages")) return json(conversation);
+    if (path.startsWith("/api/threads/t1/subagents")) {
+      return json([
+        {
+          id: "a1",
+          messageId: "m1",
+          type: "Explore",
+          description: "Look around",
+          prompt: "Find the bug",
+          steps: [
+            { kind: "model_call", round: 1, parent: "a1", text: "Searching." },
+          ],
+          report: "It is in a.ts.",
+        },
+      ]);
+    }
     return json({ error: "nope" }, 404);
   });
 });
@@ -251,6 +269,44 @@ describe("App", () => {
     );
     expect(screen.getByText("All planned.")).toBeTruthy();
     expect(screen.queryByText("planner is thinking…")).toBeNull();
+  });
+
+  it("refetches the tree when a turn finishes, so a new subagent shows (ADR 0052)", async () => {
+    await ready();
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/api/threads/t1/graph")).toBe(true),
+    );
+    const before = calls.filter(
+      (c) => c.path === "/api/threads/t1/graph",
+    ).length;
+    graph = {
+      ...graph,
+      subagents: [{ agent: "planner", type: "Explore", turns: 1, calls: 0 }],
+    };
+    act(() =>
+      FakeSource.last?.emit({
+        type: "turn_finished",
+        agent: "planner",
+        messageId: "m1",
+        status: "done",
+      }),
+    );
+    const node = await screen.findByRole("button", {
+      name: /planner used subagent Explore/,
+    });
+    expect(
+      calls.filter((c) => c.path === "/api/threads/t1/graph").length,
+    ).toBeGreaterThan(before);
+
+    // Choosing it shows its runs in the panel, not the agent's details.
+    await act(async () => fireEvent.click(node));
+    const runs = await screen.findByRole("region", {
+      name: "planner's subagent Explore",
+    });
+    expect(await within(runs).findByText("Find the bug")).toBeTruthy();
+    expect(within(runs).getByText("Searching.")).toBeTruthy();
+    expect(within(runs).getByText("It is in a.ts.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("approves through the API and drops the request", async () => {

@@ -251,6 +251,77 @@ describe("thread API", () => {
     ]);
   });
 
+  it("returns a subagent node's runs: prompt, steps and report (ADR 0052)", async () => {
+    const toCoder = store.threadMessages("t1").find((m) => m.to === "coder");
+    const allow = { decision: "allow" as const, rule: "subagent_allowed/1" };
+    store.steps.save(toCoder?.id as string, [
+      { kind: "model_call", round: 1 },
+      {
+        kind: "tool_call",
+        id: "a1",
+        name: "Agent",
+        args: {
+          subagent_type: "Explore",
+          description: "Look",
+          prompt: "Find the bug",
+        },
+        decision: allow,
+      },
+      { kind: "model_call", round: 1, parent: "a1", text: "Searching." },
+      {
+        kind: "tool_call",
+        id: "b1",
+        parent: "a1",
+        name: "Grep",
+        args: { pattern: "x" },
+      },
+      { kind: "model_call", round: 2, parent: "a1", text: "It is in a.ts." },
+      {
+        kind: "tool_call",
+        id: "a2",
+        name: "Agent",
+        args: { subagent_type: "Plan", prompt: "p" },
+        decision: allow,
+      },
+      { kind: "model_call", round: 2, text: "Done." },
+    ]);
+    const res = await get("/api/threads/t1/subagents?agent=coder&type=Explore");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      {
+        id: "a1",
+        messageId: toCoder?.id,
+        type: "Explore",
+        description: "Look",
+        prompt: "Find the bug",
+        steps: [
+          { kind: "model_call", round: 1, parent: "a1", text: "Searching." },
+          {
+            kind: "tool_call",
+            id: "b1",
+            parent: "a1",
+            name: "Grep",
+            args: { pattern: "x" },
+          },
+          {
+            kind: "model_call",
+            round: 2,
+            parent: "a1",
+            text: "It is in a.ts.",
+          },
+        ],
+        report: "It is in a.ts.",
+      },
+    ]);
+    expect((await get("/api/threads/t1/subagents?agent=coder")).status).toBe(
+      400,
+    );
+    expect(
+      (await get("/api/threads/nope/subagents?agent=coder&type=Explore"))
+        .status,
+    ).toBe(404);
+  });
+
   it("returns one conversation's messages, both directions, in order", async () => {
     const res = await get("/api/threads/t1/messages?a=researcher&b=coder");
     const msgs = (await res.json()) as Envelope[];

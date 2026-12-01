@@ -683,3 +683,15 @@ button:disabled {
   margin: 6px 0 2px;
   padding-left: 14px;
 }
+.graph .subagent.selected .sub-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.subagent-run {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.subagent-run h3 {
+  font-size: 13px;
+  margin: 4px 0;
+}

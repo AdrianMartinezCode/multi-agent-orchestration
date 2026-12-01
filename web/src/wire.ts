@@ -16,7 +16,7 @@ export type {
   LogRow,
   StoredMessage,
 } from "../../src/store/types.ts";
-export type { SubagentUse } from "../../src/subagents.ts";
+export type { SubagentRun, SubagentUse } from "../../src/subagents.ts";
 export type { Envelope } from "../../src/types.ts";
 
 /** One entry of `GET /api/agents`. */

@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import { conversationMessages, threadGraph } from "../graph.ts";
 import type { Store } from "../store.ts";
-import { threadSubagents } from "../subagents.ts";
+import { subagentRuns, threadSubagents } from "../subagents.ts";
 
 /**
  * `GET /api/threads`, `GET /api/threads/:id/graph` and
@@ -32,6 +32,29 @@ export function threadRoutes(app: Hono, deps: { store: Store }): void {
       })),
     );
     return c.json(graph);
+  });
+
+  // The runs of one subagent node in the tree (ADR 0052).
+  app.get("/api/threads/:id/subagents", (c) => {
+    const id = c.req.param("id");
+    const agent = c.req.query("agent");
+    const type = c.req.query("type");
+    if (!agent || !type) return c.json({ error: "give agent and type" }, 400);
+    const messages = store.threadMessages(id);
+    if (messages.length === 0) {
+      return c.json({ error: `no thread '${id}'` }, 404);
+    }
+    return c.json(
+      subagentRuns(
+        messages.map((m) => ({
+          messageId: m.id,
+          agent: m.to,
+          steps: store.steps.forMessage(m.id),
+        })),
+        agent,
+        type,
+      ),
+    );
   });
 
   app.get("/api/threads/:id/messages", (c) => {
