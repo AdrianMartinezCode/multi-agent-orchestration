@@ -22,7 +22,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0016](0016-default-model-nemotron.md) | Default model `nvidia/nemotron-3-ultra-550b-a55b:free` (supersedes 0013's provisional pick) |
 | [0017](0017-live-events.md) | Live events: in-process, not stored, announced after commit |
 | [0018](0018-hono-server-token-cookie.md) | Server: Hono, token cookie plus Bearer, loop and server in one process |
-| [0019](0019-single-file-page.md) | Web page: one HTML file, no build, strict CSP |
+| [0019](0019-single-file-page.md) | Web page: one HTML file, no build, strict CSP (superseded by 0041) |
 | [0020](0020-routes-and-dispatcher.md) | `route` picks the runner; a Dispatcher in front of AgentRunners |
 | [0021](0021-gate-hook-turn-tokens.md) | Claude Code reaches the gate through an HTTP PreToolUse hook, with per-turn tokens |
 | [0022](0022-code-tool-rules.md) | Gate rules for Claude Code tools |
@@ -44,6 +44,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0038](0038-outside-events.md) | Outside events: `source:<name>` messages from `config/events.json`; local webhooks (`POST /hooks/:name`, per-source secret); simple schedules; bodies framed as untrusted data |
 | [0039](0039-tainted-threads.md) | Tainted threads (holding a `source:*` message) ask before Claude Bash, edits and sends to Claude agents; `decide/4` runs rule → taint → grant |
 | [0040](0040-subconversations-and-agent-kinds.md) | Vocabulary: thread, subconversation (two agents, both directions, a graph rooted at the human), instance; agent kinds static and instantiated as the direction, mechanics decided when built |
+| [0041](0041-react-page-vite.md) | The page is a React app (Vite) in `web/`, built into `dist/web` and served by the same server under a same-origin-only CSP; wire types imported from the server (supersedes 0019) |
 
 ## Template
 

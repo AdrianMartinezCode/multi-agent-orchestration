@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import {
+  initialState,
+  reducer,
+  rowThread,
+  threads,
+  type UiState,
+} from "../src/model.ts";
+import { rowView } from "../src/rows.ts";
+import type {
+  AgentCard,
+  Approval,
+  Envelope,
+  LiveEvent,
+  LiveEventBody,
+} from "../src/wire.ts";
+
+const msg = (over: Partial<Envelope> = {}): Envelope => ({
+  id: "m1",
+  thread: "t1",
+  from: "human",
+  to: "planner",
+  kind: "tell",
+  body: "hi",
+  hops: 0,
+  createdAt: "2026-12-01T10:00:00.000Z",
+  ...over,
+});
+const agent: AgentCard = {
+  id: "planner",
+  state: "idle",
+  pending: 0,
+  queued: 0,
+  canMessage: [],
+  reaches: [],
+};
+const approval: Approval = {
+  id: "a1",
+  agent: "planner",
+  thread: "t1",
+  messageId: "m1",
+  action: "tool:Bash",
+  args: { command: "ls" },
+  key: "k",
+  rule: "tainted_thread/1",
+  status: "pending",
+  createdAt: "2026-12-01T10:00:00.000Z",
+};
+const at = "2026-12-01T10:00:01.000Z";
+const ev = (e: LiveEventBody) => ({
+  type: "event" as const,
+  event: { ...e, at } as LiveEvent,
+});
+const run = (state: UiState, ...actions: Parameters<typeof reducer>[1][]) =>
+  actions.reduce(reducer, state);
+
+describe("reducer", () => {
+  it("loads the log and selects the most recent thread", () => {
+    const s = run(initialState, {
+      type: "loaded",
+      agents: [agent],
+      approvals: [],
+      rows: [
+        {
+          type: "message",
+          at: "2026-12-01T09:00:00.000Z",
+          message: { ...msg({ thread: "old" }), status: "done", attempts: 1 },
+        },
+        {
+          type: "message",
+          at: "2026-12-01T10:00:00.000Z",
+          message: { ...msg(), status: "done", attempts: 1 },
+        },
+      ],
+    });
+    expect(s.selected).toBe("t1");
+    expect(threads(s).map((t) => t.id)).toEqual(["t1", "old"]);
+  });
+
+  it("follows a turn from live events: thinking, a denied tool, output, idle", () => {
+    const s = run(
+      { ...initialState, agents: [agent] },
+      ev({ type: "message_queued", message: msg() }),
+      ev({ type: "turn_started", agent: "planner", message: msg() }),
+      ev({
+        type: "tool_result",
+        agent: "planner",
+        call: {
+          id: "c1",
+          name: "send_message",
+          args: { to: "coder", body: "x" },
+        },
+        result: "denied by can_message",
+        decision: { decision: "deny", rule: "can_message/2" },
+      }),
+    );
+    expect(s.selected).toBe("t1");
+    expect(s.agents[0]?.state).toBe("thinking");
+    expect(s.thinking.planner?.id).toBe("m1");
+    const done = run(
+      s,
+      ev({
+        type: "turn_finished",
+        agent: "planner",
+        messageId: "m1",
+        status: "done",
+        output: "Done.",
+      }),
+    );
+    expect(done.agents[0]?.state).toBe("idle");
+    expect(done.thinking).toEqual({});
+    const views = done.rows
+      .filter((r) => rowThread(done, r) === "t1")
+      .map(rowView);
+    expect(views.map((v) => v?.kind)).toEqual(["human", "denied", "output"]);
+    expect(views[1]?.head.join("")).toBe(
+      "planner ✗ coder  denied by can_message",
+    );
+  });
+
+  it("leaves allowed native sends out, as the store does", () => {
+    const s = run(
+      initialState,
+      ev({ type: "turn_started", agent: "planner", message: msg() }),
+      ev({
+        type: "tool_result",
+        agent: "planner",
+        call: { id: "c1", name: "send_message", args: { to: "writer" } },
+        result: "sent",
+        decision: { decision: "allow", rule: "can_message/2" },
+      }),
+    );
+    expect(s.rows).toEqual([]);
+  });
+
+  it("adds and removes approvals once", () => {
+    const s = run(
+      initialState,
+      ev({ type: "approval_requested", approval }),
+      ev({ type: "approval_requested", approval }),
+    );
+    expect(s.approvals).toHaveLength(1);
+    expect(
+      run(s, ev({ type: "approval_decided", approval })).approvals,
+    ).toEqual([]);
+    expect(run(s, { type: "decided", id: "a1" }).approvals).toEqual([]);
+  });
+
+  it("records a failed turn", () => {
+    const s = run(
+      { ...initialState, agents: [agent], threadOf: { m1: "t1" } },
+      ev({
+        type: "turn_finished",
+        agent: "planner",
+        messageId: "m1",
+        status: "released",
+        error: "boom",
+      }),
+    );
+    expect(s.agents[0]?.state).toBe("error");
+    expect(rowView(s.rows[0] as never)?.head.join("")).toBe(
+      "planner turn released: boom",
+    );
+  });
+});

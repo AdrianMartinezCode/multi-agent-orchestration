@@ -1,6 +1,6 @@
 # 0019. Web page: one HTML file, no build, strict CSP
 
-- Status: accepted
+- Status: superseded by [0041](0041-react-page-vite.md)
 - Date: 2026-12-01
 
 ## Context

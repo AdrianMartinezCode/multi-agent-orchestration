@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "description": "Local multi-agent orchestration: own agent loop, durable SQLite queue, gate",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "lint": "biome check .",
     "format": "biome check --write .",
+    "build:web": "vite build --config web/vite.config.ts --logLevel warn",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "check": "pnpm typecheck && pnpm lint && pnpm build:web && pnpm test",
     "cli": "tsx src/cli.ts",
     "smoke:model": "tsx scripts/model-smoke.ts"
   },
@@ -23,10 +24,16 @@
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^31.0.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "private": true,
@@ -39,6 +46,8 @@
     "better-sqlite3": "^13.2.0",
     "hono": "^4.13.23",
     "openai": "^7.65.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "swipl-wasm": "8.3.1",
     "yaml": "^2.9.1"
   }
