@@ -16,7 +16,7 @@ The full design is in [docs/architecture.md](docs/architecture.md). Design choic
 
 ## Status
 
-Iteration 1 done ([docs/plan/iteration-1/](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 in progress, epic by epic, following [docs/plan/iteration-2/](docs/plan/iteration-2/README.md). Done: E0 (live events), E1 (HTTP server, `cli serve`). Next: E2.
+Iteration 1 done ([docs/plan/iteration-1/](docs/plan/iteration-1/README.md)): two agents, durable queue, gate, CLI. Iteration 2 in progress, epic by epic, following [docs/plan/iteration-2/](docs/plan/iteration-2/README.md). Done: E0 (live events), E1 (HTTP server, `cli serve`), E2 (live events over SSE). Next: E3.
 
 ## Stack
 
