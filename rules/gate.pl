@@ -4,7 +4,7 @@
 % turn_limit/1 read rules/limits.pl (ADR 0035). Facts come from
 % src/prolog/facts.ts (ADR 0032).
 
-:- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1.
+:- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember,
@@ -33,9 +33,11 @@ taint(Agent, Action, allow, _, ask, 'tainted_thread/1') :-
     tainted, Agent \== human, risky(Action), !.
 taint(_, _, D, R, D, R).
 
-% Running a command, editing a file, or handing work to a Claude agent.
+% Running a command, editing a file, starting a subagent, or handing work
+% to a Claude agent.
 risky(tool(_, bash(_, _))).
 risky(tool(_, edit(_, _))).
+risky(tool(Name, _)) :- subagent_tool(Name).
 risky(send(To)) :- route(To, claude_code).
 
 decide_rule(human, _, allow, 'human_any/0') :- !.
@@ -60,6 +62,9 @@ decide_rule(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
 decide_rule(Agent, tool(Name, _), D, 'web_allowed/1') :-
     web_tool(Name), !,
     ( web(Agent) -> D = allow ; D = deny ).
+decide_rule(Agent, tool(Name, _), D, 'subagent_allowed/1') :-
+    subagent_tool(Name), !,
+    ( subagents(Agent) -> D = allow ; D = deny ).
 decide_rule(_, tool(Name, _), allow, 'agentbus_tool/1') :-
     sub_atom(Name, 0, _, _, 'mcp__agentbus__'), !.
 decide_rule(_, _, deny, 'default_deny/0').
@@ -76,6 +81,11 @@ read_only_tool('ToolSearch').
 % Claude Code tools that reach the internet; allowed only with web: true.
 web_tool('WebSearch').
 web_tool('WebFetch').
+
+% Claude Code's subagent tool (ADR 0048): Agent, called Task before. A
+% subagent's own tool calls reach the gate as the same agent's.
+subagent_tool('Agent').
+subagent_tool('Task').
 
 % Path is Dir or below it. Both are absolute and resolved; none is missing.
 inside(Dir, Path) :-

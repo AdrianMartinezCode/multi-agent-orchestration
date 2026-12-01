@@ -34,6 +34,7 @@ describe("agentFacts", () => {
         "bash_prefix(coder, git diff)",
         "bash_prefix(coder, node)",
         "bash_prefix(coder, pnpm test)",
+        "subagents(coder)",
         "agent(planner)",
         "route(planner, provider)",
         "can_message(planner, writer)",
@@ -67,6 +68,14 @@ describe("agentFacts", () => {
     expect(facts).toContain("route(a, claude_code)");
     expect(facts).toContain("web(b)");
     expect(facts).not.toContain("web(a)");
+  });
+
+  it("gives subagents/1 only for subagents: true", () => {
+    const facts = fmt(
+      agentFacts([spec({ id: "a" }), spec({ id: "b", subagents: true })]),
+    );
+    expect(facts).toContain("subagents(b)");
+    expect(facts).not.toContain("subagents(a)");
   });
 });
 

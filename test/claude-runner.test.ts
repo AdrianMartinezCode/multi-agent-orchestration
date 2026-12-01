@@ -186,6 +186,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       { kind: "model_call", round: 1 },
       {
         kind: "tool_call",
+        id: "toolu_1",
         name: "Bash",
         args: { command: "ls" },
         result: "allowed by bash_allowed",
@@ -194,6 +195,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       { kind: "model_call", round: 2 },
       {
         kind: "tool_call",
+        id: "toolu_2",
         name: "Bash",
         args: { command: "git push" },
         result: "denied by bash_allowed",
@@ -220,6 +222,126 @@ describe("ClaudeCodeRunner with a fake claude", () => {
       turn: { agent: "coder", outputText: "All done." },
     });
     expect(turns.size).toBe(0);
+  });
+
+  describe("subagents (ADR 0048)", () => {
+    const withSubagents = (on: boolean) =>
+      writeFileSync(
+        join(root, "agents", "coder", "agent.md"),
+        `---\nroute: claude-code\nworkspace: repo\ncan_message: [planner]\nbash: [ls]\nsubagents: ${on}\n---\nPrompt.\n`,
+      );
+    const subagent = (late = false) => ({
+      steps: [
+        {
+          subagent: {
+            type: "Explore",
+            prompt: "look around",
+            late,
+            steps: [
+              { text: "Listing." },
+              { gate: { tool: "Bash", input: { command: "ls" } } },
+              { gate: { tool: "Bash", input: { command: "git push" } } },
+            ],
+          },
+        },
+      ],
+    });
+
+    it("gates the subagent's tool calls as the agent's and stores them under the subagent call", async () => {
+      withSubagents(true);
+      const { dispatcher } = setup(subagent());
+      const msg = task();
+      await dispatcher.runOnce();
+
+      const gated = records().filter((r) => r.gate);
+      expect(
+        gated.map((r) => [
+          r.gate,
+          (r.reply as { hookSpecificOutput: { permissionDecision: string } })
+            .hookSpecificOutput.permissionDecision,
+        ]),
+      ).toEqual([
+        ["Agent", "allow"],
+        ["Bash", "allow"],
+        ["Bash", "deny"],
+      ]);
+      expect(
+        store
+          .log()
+          .flatMap((r) =>
+            r.type === "audit" ? [[r.entry.action, r.entry.rule]] : [],
+          ),
+      ).toEqual([
+        ["tool:Agent", "subagent_allowed/1"],
+        ["tool:Bash", "bash_allowed/2"],
+        ["tool:Bash", "bash_allowed/2"],
+      ]);
+      const steps = store.steps.forMessage(msg.id);
+      expect(steps.slice(0, 5)).toEqual([
+        { kind: "model_call", round: 1 },
+        {
+          kind: "tool_call",
+          id: "toolu_1",
+          name: "Agent",
+          args: { subagent_type: "Explore", prompt: "look around" },
+          result: "allowed by subagent_allowed",
+          decision: { decision: "allow", rule: "subagent_allowed/1" },
+        },
+        { kind: "model_call", round: 1, parent: "toolu_1", text: "Listing." },
+        { kind: "model_call", round: 2, parent: "toolu_1" },
+        {
+          kind: "tool_call",
+          id: "toolu_msg_1_sub_2",
+          parent: "toolu_1",
+          name: "Bash",
+          args: { command: "ls" },
+          result: "allowed by bash_allowed",
+          decision: { decision: "allow", rule: "bash_allowed/2" },
+        },
+      ]);
+      expect(steps).toContainEqual(
+        expect.objectContaining({
+          parent: "toolu_1",
+          name: "Bash",
+          decision: { decision: "deny", rule: "bash_allowed/2" },
+        }),
+      );
+      // The main agent's rounds are not the subagent's.
+      expect(steps.at(-1)).toMatchObject({ kind: "model_call", round: 2 });
+      expect(steps.at(-1)).not.toHaveProperty("parent");
+      expect(
+        events.filter((e) => e.type === "tool_result").map((e) => e.parent),
+      ).toEqual([undefined, "toolu_1", "toolu_1"]);
+    });
+
+    it("resolves the parent when task_started comes after the subagent's calls", async () => {
+      withSubagents(true);
+      const { dispatcher } = setup(subagent(true));
+      const msg = task();
+      await dispatcher.runOnce();
+      const bash = store.steps
+        .forMessage(msg.id)
+        .filter((s) => s.kind === "tool_call" && s.name === "Bash");
+      expect(bash.map((s) => s.parent)).toEqual(["toolu_1", "toolu_1"]);
+    });
+
+    it("denies the subagent tool without subagents: true", async () => {
+      withSubagents(false);
+      const { dispatcher } = setup(subagent());
+      task();
+      await dispatcher.runOnce();
+      const gated = records().filter((r) => r.gate);
+      expect(gated).toHaveLength(1);
+      expect(gated[0]).toMatchObject({
+        gate: "Agent",
+        reply: {
+          hookSpecificOutput: {
+            permissionDecision: "deny",
+            permissionDecisionReason: "denied by subagent_allowed",
+          },
+        },
+      });
+    });
   });
 
   it("runs with the agent's effort", async () => {

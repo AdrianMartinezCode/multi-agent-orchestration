@@ -61,12 +61,42 @@ describe("parseLine edge cases", () => {
     });
   });
 
-  it("skips sub-agent assistant lines", () => {
+  // Shapes recorded from Claude Code 2.1.333 (ADR 0048), trimmed.
+  it("keeps a subagent's reply with its parent tool call", () => {
     expect(
       parseLine(
-        '{"type":"assistant","parent_tool_use_id":"toolu_1","message":{"id":"m","content":[]}}',
+        '{"type":"assistant","parent_tool_use_id":"toolu_A","message":{"id":"m","content":[{"type":"text","text":"Looking."},{"type":"tool_use","id":"toolu_B","name":"Bash","input":{"command":"cat a.txt"}}]}}',
       ),
-    ).toBeNull();
+    ).toEqual({
+      kind: "assistant",
+      messageId: "m",
+      text: "Looking.",
+      parent: "toolu_A",
+    });
+    expect(
+      parseLine(
+        '{"type":"assistant","parent_tool_use_id":null,"message":{"id":"m","content":[]}}',
+      ),
+    ).toEqual({ kind: "assistant", messageId: "m", text: "" });
+  });
+
+  it("reads task_started and ignores the other task updates", () => {
+    expect(
+      parseLine(
+        '{"type":"system","subtype":"task_started","task_id":"a5f4","tool_use_id":"toolu_A","description":"Run cat a.txt","subagent_type":"general-purpose","is_backgrounded":false,"spawn_depth":1,"task_type":"local_agent"}',
+      ),
+    ).toEqual({ kind: "task_started", taskId: "a5f4", toolUseId: "toolu_A" });
+    for (const subtype of [
+      "task_progress",
+      "task_updated",
+      "task_notification",
+    ]) {
+      expect(
+        parseLine(
+          `{"type":"system","subtype":"${subtype}","task_id":"a5f4","tool_use_id":"toolu_A"}`,
+        ),
+      ).toBeNull();
+    }
   });
 
   it("throws on a non-JSON line", () => {

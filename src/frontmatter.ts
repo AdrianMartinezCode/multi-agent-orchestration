@@ -19,6 +19,7 @@ export type AgentConfig = {
   canMessage: AgentId[];
   bash: string[];
   web: boolean;
+  subagents: boolean;
   effort?: Effort;
 };
 
@@ -91,6 +92,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     canMessage: [],
     bash: [],
     web: false,
+    subagents: false,
   };
 
   for (const field of ["name", "model", "workspace"] as const) {
@@ -126,12 +128,13 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     config.bash = bash.map((b) => b.trim());
   }
 
-  const web = raw.web;
-  if (web !== undefined && web !== null) {
-    if (typeof web !== "boolean") {
-      throw new AgentConfigError(file, "web", "must be true or false");
+  for (const field of ["web", "subagents"] as const) {
+    const value = raw[field];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== "boolean") {
+      throw new AgentConfigError(file, field, "must be true or false");
     }
-    config.web = web;
+    config[field] = value;
   }
 
   const effort = raw.effort;

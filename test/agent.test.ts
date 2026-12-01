@@ -133,6 +133,12 @@ describe("Agent", () => {
       /"web" must be true or false/,
     ],
     [
+      "subagents not a boolean",
+      "---\nroute: claude-code\nworkspace: repo\nsubagents: sometimes\n---\n",
+      "subagents",
+      /"subagents" must be true or false/,
+    ],
+    [
       "an unknown effort",
       "---\nroute: claude-code\nworkspace: repo\neffort: extreme\n---\n",
       "effort",
@@ -169,6 +175,7 @@ describe("Agent", () => {
     expect(spec.model).toBeUndefined();
     expect(spec.bash).toEqual(["ls", "git status"]);
     expect(spec.web).toBe(true);
+    expect(spec).not.toHaveProperty("subagents");
     // The agent folder is <project>/<agents>/coder, so the project root is two levels up.
     expect(spec.workspace).toBe(join(root, "..", "data", "sandbox"));
   });

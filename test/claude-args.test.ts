@@ -41,6 +41,24 @@ describe("claudeArgs", () => {
     expect(args).not.toContain("--bare");
   });
 
+  it("tells the agent whether it may use subagents", () => {
+    expect(claudeSystemPrompt(spec, "/wt")).toContain(
+      "The Agent tool (subagents) is denied.",
+    );
+    expect(claudeSystemPrompt({ ...spec, subagents: true }, "/wt")).toContain(
+      "You may start subagents with the Agent tool.",
+    );
+    const args = (subagents: boolean) =>
+      claudeArgs({
+        spec: { ...spec, subagents },
+        system: "SYS",
+        port: 7777,
+        session: null,
+      });
+    expect(args(true)).toContain("--forward-subagent-text");
+    expect(args(false)).not.toContain("--forward-subagent-text");
+  });
+
   it("passes --effort only when the agent sets it", () => {
     const args = (effort?: AgentSpec["effort"]) =>
       claudeArgs({

@@ -9,7 +9,13 @@ export type LiveEventBody =
   /** A message became durable: posted by the human or committed by a turn. */
   | { type: "message_queued"; message: Envelope }
   | { type: "turn_started"; agent: AgentId; message: Envelope }
-  | { type: "model_call"; agent: AgentId; round: number }
+  | {
+      type: "model_call";
+      agent: AgentId;
+      round: number;
+      /** Set for a subagent's reply (ADR 0048). */
+      parent?: string;
+    }
   | {
       type: "tool_result";
       agent: AgentId;
@@ -17,6 +23,8 @@ export type LiveEventBody =
       result: string;
       /** Absent for malformed calls, which never reach the gate. */
       decision?: GateResult;
+      /** Set for a subagent's tool call (ADR 0048). */
+      parent?: string;
     }
   /** A rule asked and a new approval request is pending (ADR 0037). */
   | { type: "approval_requested"; approval: Approval }

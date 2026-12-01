@@ -4,6 +4,9 @@ import type { TurnStep } from "./steps.ts";
 import { newToken, sameToken } from "./token.ts";
 import type { Envelope, ToolCall } from "./types.ts";
 
+/** Marks a subagent parent not yet known by tool call id: `task:<task id>`. */
+export const TASK_PREFIX = "task:";
+
 /** A Claude Code turn in progress, as `/gate` and `/mcp` see it (ADR 0021). */
 export type OpenTurn = {
   token: string;
@@ -17,6 +20,8 @@ export type OpenTurn = {
   toolCalls: ToolCall[];
   /** Model replies and tool calls, stored if the turn commits (ADR 0045). */
   steps: TurnStep[];
+  /** Subagent task id → the id of the tool call that started it (ADR 0048). */
+  tasks: Map<string, string>;
 };
 
 /**
@@ -34,6 +39,7 @@ export class TurnRegistry {
       outgoing: [],
       toolCalls: [],
       steps: [],
+      tasks: new Map<string, string>(),
     };
     this.turns.set(open.token, open);
     return open;
