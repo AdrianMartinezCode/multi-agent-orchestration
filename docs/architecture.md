@@ -57,7 +57,7 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | 3 | `ClaudeCodeRunner` (headless `claude -p --resume`), agentbus MCP (`send_message`, `remember`), `PreToolUse` hook calling `POST /gate` | Planner sends a coding task; Claude edits a file in a worktree and replies; a denied Bash command is blocked with its rule shown ([plan](plan/iteration-3/README.md), done) |
 | 4 | Gate moves to Prolog (swipl-wasm), facts from frontmatter | Gate tests pass unchanged; a recursive reachability rule works ([plan](plan/iteration-4/README.md), done) |
 | 5 | Outside events (webhook, schedule), hop limit, per-thread turn limit, approvals; lease renewal deferred | A webhook wakes an agent; a ping-pong loop stops at the limit; an approval pauses a run ([plan](plan/iteration-5/README.md), done) |
-| 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule | Everything the single-file page does works in the React page, and a new view needs no edits to one big file |
+| 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule; then a conversation view with the thread's subconversation graph, rendered markdown, an agent details view, a database tab, Enter to send ([plan](plan/iteration-6/README.md), draft) | Everything the single-file page does works in the React page, and a new view needs no edits to one big file |
 
 ### Deferred
 
@@ -233,6 +233,35 @@ Rebuilt from the store on every model call, so switching model or recovering fro
 ## UI (iteration 2+)
 
 A board with one card per agent: state (idle, thinking, running tool, waiting, needs you, error, paused), route, current activity, inbox count, free requests left. Clicking a card opens a live transcript. For Claude agents the transcript comes from the `stream-json` output; an optional **Attach** opens `claude --resume <id>` in a terminal, and deliveries wait while attached.
+
+From iteration 6 ([plan](plan/iteration-6/README.md)), the page is a React app and adds:
+
+- **Conversation view:** talking with an agent in a thread, a right-hand panel shows the thread's subconversations as a directed graph rooted at the human. Selecting one shows its messages, and the human can write into it.
+- **Markdown** in message bodies and answers is rendered, sanitised.
+- **Agent details:** one button shows an agent's definition, the rules that apply to it, its sessions, pending messages and approvals, and its loop (turns, model and tool calls).
+- **Database tab:** the stored agent data, read-only.
+- **Input:** Enter sends, Shift+Enter adds a new line.
+
+## Conversations and instances
+
+Vocabulary ([ADR 0040](decisions/0040-subconversations-and-agent-kinds.md)):
+
+- **Thread (conversation):** every message with the same `thread` id. A thread is started by the human or by an outside event (`source:<name>`), which is its root.
+- **Subconversation:** the messages in one thread between exactly two agents (not the human), in both directions; it can hold any number of messages from either agent. A thread's subconversations form a directed graph rooted at the human: if A, working on the human's message, asks B, and B asks C, the graph is `human → A → B → C`. An edge points from the agent that opened the subconversation to the one it asked.
+- **Instance:** one running context of an agent. Today a native agent has no lasting instance: each turn rebuilds its context from the store (§ Context). A Claude agent has one session per agent and thread (ADR 0025), resumed on its next message in that thread, all in the agent's one worktree (ADR 0024).
+
+Agent kinds (direction, not built yet):
+
+- **Static:** at most one instance at a time. Meant for long-running, single-purpose agents, for example one that monitors a service.
+- **Instantiated:** any number of instances can run at once without affecting each other, for example a researcher.
+
+Open questions, with what the code does today:
+
+| Question | Today |
+| --- | --- |
+| When an agent messages another, which instance picks it up, or does a new one always start? Reusing an ongoing instance may be wanted. | One dispatcher runs one turn at a time across all agents (ADR 0036), so there is one instance per agent. The receiver's context is per thread: a native agent rebuilds it from the thread; a Claude agent resumes its session for that thread, or starts one if the thread is new to it. Nothing picks between instances yet; that choice comes with static and instantiated agents and parallel turns. |
+| How is effort set for a Claude agent, and can it be set per agent? | It is not set: the runner passes no effort, so the CLI default applies. The CLI accepts `--effort <level>`, so an `effort:` frontmatter field passed through by `claudeArgs` would set it per agent. |
+| Can a Claude agent spawn subagents, and can the page show them? | Claude Code can (its subagent tool), but the gate denies it today: the tool is not in `read_only_tool/1` and falls to `default_deny/0`. The stream parser drops subagent messages (those with `parent_tool_use_id`), so the page would not show them. Allowing them needs a gate rule, a check that the `PreToolUse` hook covers the subagent's own tool calls, and the parser keeping subagent events for the page. |
 
 ## Logic programming
 
