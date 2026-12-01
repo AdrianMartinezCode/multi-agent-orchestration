@@ -1,0 +1,65 @@
+import { describeDecision } from "../gate.ts";
+import type { TurnOutcome } from "../loop.ts";
+import type { LogRow } from "../store.ts";
+
+const NAME_WIDTH = 8;
+const BODY_WIDTH = 70;
+
+/** Local wall-clock time, HH:MM:SS. */
+export function clock(iso: string): string {
+  return new Date(iso).toTimeString().slice(0, 8);
+}
+
+/** One line, quoted, cut to `BODY_WIDTH` characters. */
+export function quote(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const cut =
+    flat.length > BODY_WIDTH ? `${flat.slice(0, BODY_WIDTH - 1)}…` : flat;
+  return `"${cut}"`;
+}
+
+const pad = (name: string) => name.padEnd(NAME_WIDTH);
+
+/**
+ * One `log` line per row, or null for rows the message lines already show
+ * (allowed sends) and turns with no final text.
+ */
+export function formatLogRow(row: LogRow): string | null {
+  const at = clock(row.at);
+  switch (row.type) {
+    case "message": {
+      const m = row.message;
+      const state =
+        m.status === "failed"
+          ? `  [failed: ${m.lastError ?? "unknown"}]`
+          : m.status === "done"
+            ? ""
+            : `  [${m.status}]`;
+      return `${at}  ${pad(m.from)}→ ${pad(m.to)} ${quote(m.body)}${state}`;
+    }
+    case "audit": {
+      const e = row.entry;
+      const target =
+        e.action === "send_message" ? String(e.args.to ?? "?") : "memory";
+      if (e.decision !== "allow") {
+        return `${at}  ${pad(e.agent)}✗ ${pad(target)} ${describeDecision(e)}`;
+      }
+      if (e.action === "remember") {
+        return `${at}  ${pad(e.agent)}+ ${pad(target)} ${quote(String(e.args.note ?? ""))}`;
+      }
+      return null;
+    }
+    default: {
+      const t = row.turn;
+      if (!t.outputText.trim()) return null;
+      return `${at}  ${pad(t.agent)}= ${pad("output")} ${quote(t.outputText)}`;
+    }
+  }
+}
+
+/** The line `run` prints after each turn. */
+export function formatOutcome(o: TurnOutcome): string {
+  const what = `${o.message.to} ← ${o.message.from}`;
+  const tail = o.error ? `: ${o.error}` : "";
+  return `${clock(new Date().toISOString())}  ${what}  ${o.status}${tail}`;
+}

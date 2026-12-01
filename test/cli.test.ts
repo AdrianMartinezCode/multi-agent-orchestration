@@ -1,0 +1,110 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { main } from "../src/cli/main.ts";
+import { SqliteStore } from "../src/store.ts";
+
+let root: string;
+let db: string;
+let agents: string;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "cli-test-"));
+  db = join(root, "data", "agents.db");
+  agents = join(root, "agents");
+  for (const id of ["planner", "writer"]) {
+    mkdirSync(join(agents, id), { recursive: true });
+    writeFileSync(
+      join(agents, id, "agent.md"),
+      `---\nmodel: default\ncan_message: []\n---\nYou are ${id}.\n`,
+    );
+  }
+});
+
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+async function cli(...args: string[]) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await main([...args, "--db", db, "--agents", agents], {
+    out: (l) => out.push(l),
+    err: (l) => err.push(l),
+  });
+  return { code, out, err };
+}
+
+const TIME = String.raw`\d\d:\d\d:\d\d`;
+
+describe("cli", () => {
+  it("send prints the message id and thread, and log shows the message", async () => {
+    const sent = await cli("send", "planner", "Write a haiku\nabout queues");
+    expect(sent.code).toBe(0);
+    const [id, thread] = sent.out[0]?.split(/\s+thread\s+/) ?? [];
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(thread).toMatch(/^t-[0-9a-f]{8}$/);
+
+    const shown = await cli("log");
+    expect(shown.out).toHaveLength(1);
+    expect(shown.out[0]).toMatch(
+      new RegExp(
+        `^${TIME}  human   → planner  "Write a haiku about queues"  \\[queued\\]$`,
+      ),
+    );
+  });
+
+  it("log filters by thread and limits rows", async () => {
+    await cli("send", "planner", "one", "--thread", "a");
+    await cli("send", "writer", "two", "--thread", "b");
+    await cli("send", "planner", "three", "--thread", "a");
+
+    expect((await cli("log", "--thread", "a")).out.join("\n")).not.toContain(
+      "two",
+    );
+    const last = await cli("log", "--limit", "1");
+    expect(last.out).toHaveLength(1);
+    expect(last.out[0]).toContain('"three"');
+  });
+
+  it("log shows a denied action with its rule and a turn's final text", async () => {
+    const sent = await cli("send", "planner", "go", "--thread", "t");
+    const messageId = sent.out[0]?.split(" ")[0] ?? "";
+    const store = new SqliteStore(db);
+    store.audit({
+      agent: "planner",
+      action: "send_message",
+      args: { to: "writer", body: "draft" },
+      decision: "deny",
+      rule: "can_message/2",
+      messageId,
+    });
+    store.saveTurn({
+      messageId,
+      agent: "planner",
+      outputText: "Final: queues wait",
+      toolCalls: [],
+    });
+    store.close();
+
+    const { out } = await cli("log");
+    expect(out[1]).toMatch(
+      new RegExp(`^${TIME}  planner ✗ writer   denied by can_message$`),
+    );
+    expect(out[2]).toMatch(/planner = output {3}"Final: queues wait"$/);
+  });
+
+  it("rejects an unknown agent without queueing anything", async () => {
+    const res = await cli("send", "ghost", "hello?");
+    expect(res.code).toBe(1);
+    expect(res.err[0]).toContain("unknown agent 'ghost'");
+    expect((await cli("log")).out).toEqual([]);
+  });
+
+  it("prints usage for a bad command or missing arguments", async () => {
+    expect((await cli("fly")).code).toBe(2);
+    const res = await cli("send", "planner");
+    expect(res.code).toBe(2);
+    expect(res.err[0]).toContain("usage: pnpm cli");
+    expect((await cli("log", "--limit", "0")).code).toBe(2);
+  });
+});
