@@ -1,0 +1,73 @@
+% The gate (ADR 0033). decide(Agent, Action, Decision, Rule): ordered
+% clauses with cuts, the first that applies wins and names its rule.
+% Rule names match the old TypeScript table, so logs and the page do not
+% change. Facts come from src/prolog/facts.ts (ADR 0032).
+
+:- dynamic agent/1, route/2, can_message/2, bash_prefix/2, web/1.
+
+% The nested list from actionTerm/1 → a term: send(To), remember,
+% tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
+% other(Kind).
+action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
+    Info =.. InfoList.
+action_term(List, Term) :-
+    Term =.. List.
+
+decide(human, _, allow, 'human_any/0') :- !.
+decide(Agent, send(To), D, 'can_message/2') :- !,
+    ( can_message(Agent, To) -> D = allow ; D = deny ).
+decide(_, remember, allow, 'remember_own/1') :- !.
+decide(_, tool(Name, _), allow, 'read_only_tool/1') :-
+    read_only_tool(Name), !.
+decide(_, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
+    ( inside(Dir, Path) -> D = allow ; D = deny ).
+decide(_, tool(_, bash(Raw, _)), deny, 'bash_simple/1') :-
+    compound_shell(Raw), !.
+decide(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
+    ( bash_ok(Agent, Cmd) -> D = allow ; D = deny ).
+decide(Agent, tool(Name, _), D, 'web_allowed/1') :-
+    web_tool(Name), !,
+    ( web(Agent) -> D = allow ; D = deny ).
+decide(_, tool(Name, _), allow, 'agentbus_tool/1') :-
+    sub_atom(Name, 0, _, _, 'mcp__agentbus__'), !.
+decide(_, _, deny, 'default_deny/0').
+
+% Claude Code tools that only read or plan. ToolSearch loads deferred tool
+% schemas (agentbus tools are deferred) and runs nothing.
+read_only_tool('Read').
+read_only_tool('Glob').
+read_only_tool('Grep').
+read_only_tool('LS').
+read_only_tool('TodoWrite').
+read_only_tool('ToolSearch').
+
+% Claude Code tools that reach the internet; allowed only with web: true.
+web_tool('WebSearch').
+web_tool('WebFetch').
+
+% Path is Dir or below it. Both are absolute and resolved; none is missing.
+inside(Dir, Path) :-
+    Dir \== none, Path \== none,
+    (   Path == Dir
+    ->  true
+    ;   ( sub_atom(Dir, _, 1, 0, '/') -> Prefix = Dir
+        ; atom_concat(Dir, '/', Prefix) ),
+        sub_atom(Path, 0, _, _, Prefix)
+    ).
+
+% Shell syntax that chains, pipes, substitutes or redirects.
+compound_shell(Raw) :-
+    sub_atom(Raw, _, 1, _, C),
+    memberchk(C, [';', '&', '|', '`', '<', '>', '\n']), !.
+compound_shell(Raw) :-
+    sub_atom(Raw, _, _, _, '$(').
+
+% A non-empty squashed command equal to an allowed prefix or starting with
+% it plus a space (whole words: ls does not allow lsof).
+bash_ok(Agent, Cmd) :-
+    Cmd \== '',
+    bash_prefix(Agent, Prefix),
+    (   Cmd == Prefix
+    ;   atom_concat(Prefix, ' ', Head),
+        sub_atom(Cmd, 0, _, _, Head)
+    ), !.
