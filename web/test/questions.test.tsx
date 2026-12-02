@@ -44,7 +44,7 @@ describe("QuestionCard (ADR 0055)", () => {
     const { onAnswer, onSelect } = card(q());
     fireEvent.click(screen.getByRole("button", { name: "b" }));
     expect(onAnswer).toHaveBeenCalledWith("q1", { choices: ["b"] });
-    fireEvent.click(screen.getByText("thread t1"));
+    fireEvent.click(screen.getByText("Open thread t1"));
     expect(onSelect).toHaveBeenCalledWith("t1");
     expect(screen.queryByText("Send answer")).toBeNull();
   });

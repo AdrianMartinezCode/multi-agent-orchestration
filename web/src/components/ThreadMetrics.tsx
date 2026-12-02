@@ -53,11 +53,14 @@ export function ThreadMetrics({
   ].filter((a, i, all) => all.indexOf(a) === i);
 
   return (
-    <section className="thread-metrics" aria-label={`metrics of ${thread}`}>
-      <div className="conversation-head">
-        <h2>Metrics</h2>
-        <button type="button" className="link" onClick={onClose}>
-          close
+    <section
+      className="side-view thread-metrics"
+      aria-label={`metrics of ${thread}`}
+    >
+      <div className="side-head">
+        <h3>Metrics</h3>
+        <button type="button" className="btn ghost sm" onClick={onClose}>
+          Close
         </button>
       </div>
       <p className="hint">
@@ -78,14 +81,14 @@ export function ThreadMetrics({
             className="instance"
             aria-label={`${agent} in ${thread}`}
           >
-            <h3>
+            <h4>
               {agent}
               <span className="meta">
                 {" "}
                 {r ? `${r.turns} turn${r.turns === 1 ? "" : "s"}` : ""}
                 {running.length > 0 ? " · running" : ""}
               </span>
-            </h3>
+            </h4>
             {running.map((u) => (
               <p key={u.messageId} className="meta">
                 now: {liveLine(u.metrics)}

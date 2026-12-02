@@ -84,3 +84,13 @@ CSS custom properties in `web/src/styles.css`. Contrast is measured against `--b
 - Empty states say what the area is, why it is empty, and how to start, e.g. "No thread selected. Pick one on the left, or write below to start a new one."
 - Stop: "Stop", with the tooltip "Cancel this thread's queued and running messages".
 - A failure reads "`<agent>` stopped: `<reason>`"; a cancel reads "`<agent>` stopped: cancelled by you".
+
+## Changed in loop 1
+
+- Built as specified ([ADR 0060](../../decisions/0060-thread-centred-page.md)), with these changes after the loop's screenshots:
+  - Pending questions always wait at the end of the chat, not where they were asked.
+  - The tree shows an agent's state only when it is not idle.
+  - The composer's keyboard hint moved under the box.
+  - The flow drawer has its own Close button.
+  - A released turn reads "will retry"; a cancelled thread is marked "stopped".
+

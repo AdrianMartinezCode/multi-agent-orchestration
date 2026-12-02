@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
+import { Avatar } from "./ui.tsx";
 
 export type Answer = { choices?: string[]; text?: string };
 
@@ -38,15 +39,16 @@ export function QuestionCard({
 
   return (
     <section
-      className={inline ? "question inline" : "card question"}
+      className={`card needs question${inline ? " inline" : ""}`}
       aria-label={`${inline ? "answer" : "question"} ${q.id} from ${q.agent}`}
     >
-      {!inline && (
-        <div className="top">
-          <span className="name">{q.agent} asks</span>
-          <span className="meta">{q.id}</span>
-        </div>
-      )}
+      <div className="card-head">
+        <Avatar id={q.agent} />
+        <span>
+          <b>{q.agent}</b> asks you
+        </span>
+        <span className="mono muted">{q.id}</span>
+      </div>
       <Markdown text={q.question} />
       <div className="options">
         {q.options.map((o) =>
@@ -63,7 +65,7 @@ export function QuestionCard({
             <button
               key={o}
               type="button"
-              className="option"
+              className="btn secondary option"
               onClick={() => send({ choices: [o] })}
             >
               {o}
@@ -71,7 +73,11 @@ export function QuestionCard({
           ),
         )}
         {q.options.length > 0 && !other && (
-          <button type="button" className="link" onClick={() => setOther(true)}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setOther(true)}
+          >
             Other…
           </button>
         )}
@@ -84,22 +90,22 @@ export function QuestionCard({
           onChange={(e) => setText(e.target.value)}
         />
       )}
-      <div className="meta card-foot">
+      <div className="card-foot">
         {onSelect ? (
           <button
             type="button"
-            className="link"
+            className="btn ghost sm"
             onClick={() => onSelect(q.thread)}
           >
-            thread {q.thread}
+            Open thread {q.thread}
           </button>
         ) : (
-          <span>{q.id}</span>
+          <span />
         )}
         {(q.multiple || other) && (
           <button
             type="button"
-            className="approve"
+            className="btn primary"
             disabled={!ready}
             onClick={submit}
           >

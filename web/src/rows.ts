@@ -1,4 +1,5 @@
 import type { Row } from "./model.ts";
+import { failureText } from "./thread.ts";
 import type { Approval } from "./wire.ts";
 
 /** Claude Code's subagent tool (ADR 0048): `Agent`, called `Task` before. */
@@ -123,14 +124,16 @@ export function rowView(row: Row): RowView | null {
           }
         : null;
     case "failure":
-      return row.status === "cancelled"
-        ? {
-            kind: "failed",
-            head: ["", row.agent, " stopped: cancelled by you"],
-          }
-        : {
-            kind: "failed",
-            head: ["", row.agent, ` turn ${row.status}: ${row.error ?? ""}`],
-          };
+      // A released turn goes back to the queue and is tried again.
+      return {
+        kind: "failed",
+        head: [
+          "",
+          row.agent,
+          row.status === "released"
+            ? ` will retry: ${row.error ?? "released"}`
+            : ` stopped: ${failureText(row.error, row.status)}`,
+        ],
+      };
   }
 }

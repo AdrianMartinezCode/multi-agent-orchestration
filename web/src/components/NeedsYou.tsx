@@ -1,5 +1,5 @@
 import type { UiState } from "../model.ts";
-import { approvalWhat } from "../rows.ts";
+import { ApprovalCard } from "./ApprovalCard.tsx";
 import { type Answer, QuestionCard } from "./QuestionCard.tsx";
 
 type Props = {
@@ -9,18 +9,17 @@ type Props = {
   onSelect: (thread: string) => void;
 };
 
-/** Pending questions and approvals, oldest first (ADR 0037, 0055). */
+/** Every pending question and approval, oldest first (ADR 0037, 0055), in the Needs you drawer. */
 export function NeedsYou({ state, onDecide, onAnswer, onSelect }: Props) {
-  if (state.approvals.length === 0 && state.questions.length === 0) {
-    return null;
-  }
-  const reject = (id: string) => {
-    const reason = window.prompt("Reason for rejecting (optional)", "");
-    if (reason !== null) onDecide(id, false, reason.trim() || undefined);
-  };
+  const none = state.approvals.length === 0 && state.questions.length === 0;
   return (
     <section className="needs-you" aria-label="Needs you">
-      <h2>Needs you</h2>
+      {none && (
+        <p className="empty">
+          Nothing needs you. Questions from agents and actions waiting for your
+          approval show here.
+        </p>
+      )}
       {state.questions.map((q) => (
         <QuestionCard
           key={q.id}
@@ -30,41 +29,12 @@ export function NeedsYou({ state, onDecide, onAnswer, onSelect }: Props) {
         />
       ))}
       {state.approvals.map((a) => (
-        <div key={a.id} className="card approval">
-          <div className="top">
-            <span className="name">{a.agent}</span>
-            <span className="meta">
-              {a.id} · {a.rule.replace(/\/\d+$/, "")}
-            </span>
-          </div>
-          <div className="what">{approvalWhat(a)}</div>
-          <div className="input">{JSON.stringify(a.args, null, 2)}</div>
-          <div className="meta">
-            <button
-              type="button"
-              className="link"
-              onClick={() => onSelect(a.thread)}
-            >
-              thread {a.thread}
-            </button>
-          </div>
-          <div className="actions">
-            <button
-              type="button"
-              className="approve"
-              onClick={() => onDecide(a.id, true)}
-            >
-              Approve
-            </button>
-            <button
-              type="button"
-              className="reject"
-              onClick={() => reject(a.id)}
-            >
-              Reject
-            </button>
-          </div>
-        </div>
+        <ApprovalCard
+          key={a.id}
+          approval={a}
+          onDecide={onDecide}
+          onSelect={onSelect}
+        />
       ))}
     </section>
   );

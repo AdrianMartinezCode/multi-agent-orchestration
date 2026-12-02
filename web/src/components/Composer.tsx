@@ -55,7 +55,7 @@ export function Composer({ onSend, placeholder, label = "message" }: Props) {
       />
       <button
         type="button"
-        className="send"
+        className="btn primary send"
         disabled={busy || !text.trim()}
         onClick={send}
       >
