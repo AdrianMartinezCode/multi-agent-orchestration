@@ -1,7 +1,9 @@
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 
 // Memory and CPU of a running `claude` process (ADR 0053), read with `ps`,
-// which works on Linux and macOS. Its own children (Bash commands) are not counted.
+// which works on Linux and macOS. `ps` shows CPU time in whole seconds, so on
+// Linux it comes from /proc instead. Its own children (Bash commands) are not counted.
 
 /** `[[dd-]hh:]mm:ss` (ps `time`) → seconds. */
 export function parseCpuTime(s: string): number {
@@ -12,8 +14,31 @@ export function parseCpuTime(s: string): number {
   return Number(days) * 86400 + h * 3600 + m * 60 + sec;
 }
 
+/** Clock ticks per second for /proc times; 100 on every common Linux. */
+const CLK_TCK = 100;
+
+/** utime + stime from a /proc/<pid>/stat line, in seconds. */
+export function procCpuSeconds(stat: string): number | undefined {
+  // Fields after the command name, which is in parentheses and may hold spaces.
+  const rest = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+  const utime = Number(rest[11]);
+  const stime = Number(rest[12]);
+  if (!Number.isFinite(utime) || !Number.isFinite(stime)) return undefined;
+  return (utime + stime) / CLK_TCK;
+}
+
 /** One reading: resident memory in bytes and CPU seconds, or null if the process is gone. */
-export function readProcess(
+export async function readProcess(
+  pid: number,
+): Promise<{ rssBytes: number; cpuSeconds: number } | null> {
+  const s = await readPs(pid);
+  if (!s) return null;
+  const stat = await readFile(`/proc/${pid}/stat`, "utf8").catch(() => "");
+  const cpu = stat ? procCpuSeconds(stat) : undefined;
+  return cpu === undefined ? s : { ...s, cpuSeconds: cpu };
+}
+
+function readPs(
   pid: number,
 ): Promise<{ rssBytes: number; cpuSeconds: number } | null> {
   return new Promise((done) => {
