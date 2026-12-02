@@ -360,6 +360,52 @@ describe("App", () => {
     expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
   });
 
+  it("receives live questions and turn metrics over SSE (regression: unsubscribed types)", async () => {
+    approvals = [];
+    await ready();
+    const message = {
+      id: "m9",
+      thread: "t1",
+      from: "human",
+      to: "planner",
+      kind: "tell",
+      body: "go",
+      hops: 0,
+      createdAt: "2026-12-01T10:00:00.000Z",
+    };
+    act(() => {
+      FakeSource.last?.emit({
+        type: "turn_started",
+        agent: "planner",
+        message,
+      });
+      FakeSource.last?.emit({
+        type: "turn_metrics",
+        agent: "planner",
+        messageId: "m9",
+        metrics: {
+          contextTokens: 1500,
+          inputTokens: 1,
+          cachedTokens: 0,
+          outputTokens: 2,
+          durationMs: 5,
+        },
+      });
+      FakeSource.last?.emit({ type: "question_asked", question });
+    });
+    expect(await screen.findByText("1.5k ctx")).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "question q1a2b3c4 from planner" }),
+    ).toBeTruthy();
+    act(() =>
+      FakeSource.last?.emit({
+        type: "question_answered",
+        question: { ...question, status: "answered" },
+      }),
+    );
+    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+  });
+
   it("posts to the selected thread", async () => {
     await ready();
     fireEvent.change(screen.getByPlaceholderText(/haiku/), {

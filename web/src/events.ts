@@ -1,15 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { LiveEvent } from "./wire.ts";
 
-export const EVENT_TYPES = [
-  "message_queued",
-  "turn_started",
-  "model_call",
-  "tool_result",
-  "turn_finished",
-  "approval_requested",
-  "approval_decided",
-] as const;
+/**
+ * Every live event type, as an object so TypeScript fails when the server adds
+ * a type the page does not subscribe to (EventSource only delivers named
+ * events someone listens for).
+ */
+const SUBSCRIBED: Record<LiveEvent["type"], true> = {
+  message_queued: true,
+  turn_started: true,
+  model_call: true,
+  tool_result: true,
+  turn_finished: true,
+  turn_metrics: true,
+  approval_requested: true,
+  approval_decided: true,
+  question_asked: true,
+  question_answered: true,
+};
+
+export const EVENT_TYPES = Object.keys(SUBSCRIBED) as LiveEvent["type"][];
 
 export type Connection = "connecting" | "live" | "down";
 
