@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { SqliteStore } from "../store.ts";
 import {
@@ -21,6 +22,8 @@ commands:
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
   serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)
         [--url-file <path>]               also write the page URL (with its token) to a file
+        [--claude-bin <path>]             run Claude agents with another binary (page demos)
+        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
@@ -88,6 +91,13 @@ export async function main(
           parallel: toParallel(values.parallel),
           ...(values["url-file"] !== undefined && {
             urlFile: values["url-file"],
+          }),
+          ...(values["claude-bin"] !== undefined && {
+            // The runner spawns it from the agent's worktree.
+            claudeBin: resolve(values["claude-bin"]),
+          }),
+          ...(values.worktrees !== undefined && {
+            worktreesDir: values.worktrees,
           }),
         });
         break;
@@ -158,6 +168,8 @@ function parse(argv: string[]) {
       port: { type: "string" },
       parallel: { type: "string" },
       "url-file": { type: "string" },
+      "claude-bin": { type: "string" },
+      worktrees: { type: "string" },
       reason: { type: "string" },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },

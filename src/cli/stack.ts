@@ -35,7 +35,9 @@ export type StackOptions = {
   /** Model lookup for native agents; defaults to `config/models.json`. */
   models?: (alias: string) => ModelAdapter;
   /** Overrides for the Claude Code runner (tests pass a fake `bin` and `env`). */
-  claude?: Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs">;
+  claude?: Partial<
+    Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs" | "worktreesDir">
+  >;
 };
 
 export type Stack = {

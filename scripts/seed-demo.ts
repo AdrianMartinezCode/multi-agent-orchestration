@@ -1,15 +1,39 @@
 // Fills a database with a demo of every state the page shows (ADR 0060):
 // threads, a subconversation tree, a subagent, metrics, a failure, a cancel,
 // a pending question and a pending approval. Nothing is left queued, so a
-// server started on it runs no turns. Usage: tsx scripts/seed-demo.ts <db>
+// server started on it runs no turns.
+// Usage: tsx scripts/seed-demo.ts <db> [--workspace <dir>]
+// --workspace makes <dir> a git repo with one commit, for Claude agents'
+// worktrees (`pnpm sandbox:live`, ADR 0061).
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { commitTurn } from "../src/commit.ts";
 import type { TurnMetrics } from "../src/metrics.ts";
 import type { TurnStep } from "../src/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
 
-const path = process.argv[2];
-if (!path) throw new Error("usage: seed-demo.ts <db>");
+const [path, flag, workspace] = process.argv.slice(2);
+if (!path || (flag !== undefined && (flag !== "--workspace" || !workspace))) {
+  throw new Error("usage: seed-demo.ts <db> [--workspace <dir>]");
+}
+if (workspace) {
+  mkdirSync(workspace, { recursive: true });
+  writeFileSync(join(workspace, "hello.js"), 'console.log("hello");\n');
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=demo", "-c", "user.email=demo@localhost", ...args],
+      {
+        cwd: workspace,
+        stdio: "pipe",
+      },
+    );
+  git("init", "-q");
+  git("add", "hello.js");
+  git("commit", "-q", "-m", "demo");
+}
 const store = new SqliteStore(path);
 
 const claude = (ctx: number, cost: number, s: number): TurnMetrics => ({
