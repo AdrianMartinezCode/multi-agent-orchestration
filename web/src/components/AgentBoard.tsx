@@ -1,19 +1,26 @@
 import { liveUse, runningTurns, shownState, type UiState } from "../model.ts";
-import type { AgentCard } from "../wire.ts";
+import { agentActivity, ago, plainTitle } from "../thread.ts";
+import type { AgentCard, ThreadSummary } from "../wire.ts";
 import { LiveMetrics } from "./LiveMetrics.tsx";
 import { Avatar, Status } from "./ui.tsx";
 
 type CardProps = {
   state: UiState;
   agent: AgentCard;
+  titles: Map<string, string>;
   onDetails: (id: string) => void;
+  onThread: (thread: string) => void;
 };
+
+/** Threads shown per card; the rest are counted. */
+const RECENT = 3;
 
 const list = (ids: string[] | undefined) =>
   ids?.length ? ids.join(", ") : "nobody";
 
-function Card({ state, agent, onDetails }: CardProps) {
+function Card({ state, agent, titles, onDetails, onThread }: CardProps) {
   const running = runningTurns(state, agent);
+  const activity = agentActivity(state, agent.id);
   return (
     <article className="card agent-card" aria-label={agent.name ?? agent.id}>
       <div className="card-head">
@@ -40,6 +47,28 @@ function Card({ state, agent, onDetails }: CardProps) {
         </dl>
       )}
       <LiveMetrics uses={liveUse(state, agent.id)} />
+      <div className="activity">
+        <span className="muted">
+          {activity.last
+            ? `Last active ${ago(activity.last)} · ${activity.threads.length} thread${activity.threads.length === 1 ? "" : "s"}`
+            : "No messages yet."}
+        </span>
+        {activity.threads.length > 0 && (
+          <ul aria-label={`${agent.id}'s recent threads`}>
+            {activity.threads.slice(0, RECENT).map((t) => (
+              <li key={t}>
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  onClick={() => onThread(t)}
+                >
+                  {plainTitle(titles.get(t) ?? t)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="card-foot">
         <span className="muted">
           {[
@@ -62,16 +91,29 @@ function Card({ state, agent, onDetails }: CardProps) {
   );
 }
 
-type Props = { state: UiState; onDetails: (id: string) => void };
+type Props = {
+  state: UiState;
+  threads: ThreadSummary[];
+  onDetails: (id: string) => void;
+  onThread: (thread: string) => void;
+};
 
 /** The Agents view: every agent as a card (ADR 0060). */
-export function AgentBoard({ state, onDetails }: Props) {
+export function AgentBoard({ state, threads, onDetails, onThread }: Props) {
+  const titles = new Map(threads.map((t) => [t.id, t.title]));
   return (
     <main className="view agents-view" aria-label="Agents">
       <h2 className="view-title">Agents</h2>
       <div className="agent-grid">
         {state.agents.map((a) => (
-          <Card key={a.id} state={state} agent={a} onDetails={onDetails} />
+          <Card
+            key={a.id}
+            state={state}
+            agent={a}
+            titles={titles}
+            onDetails={onDetails}
+            onThread={onThread}
+          />
         ))}
       </div>
     </main>

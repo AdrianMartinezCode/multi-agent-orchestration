@@ -67,6 +67,22 @@ export const plainTitle = (text: string) =>
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .trim();
 
+/** When an agent last had a message, and its threads, most recent first. */
+export function agentActivity(
+  state: UiState,
+  agent: string,
+): { last?: string; threads: string[] } {
+  const lastBy = new Map<string, string>();
+  for (const r of state.rows) {
+    if (r.type !== "message") continue;
+    const m = r.message;
+    if (m.from === agent || m.to === agent) lastBy.set(m.thread, r.at);
+  }
+  const threads = [...lastBy.entries()].sort((a, b) => (a[1] < b[1] ? 1 : -1));
+  const last = threads[0]?.[1];
+  return { ...(last && { last }), threads: threads.map(([t]) => t) };
+}
+
 /** "just now", "5 min ago", "3 h ago", or the date. */
 export function ago(iso: string, now = Date.now()): string {
   const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
