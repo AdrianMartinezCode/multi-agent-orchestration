@@ -89,3 +89,14 @@ describe("models config context", () => {
     expect(loadModelsConfig(path).a?.context).toBe(32768);
   });
 });
+
+describe("procCpuSeconds", () => {
+  it("adds utime and stime after a command name with spaces", async () => {
+    const { procCpuSeconds } = await import("../src/claude/sample.ts");
+    const fields = Array.from({ length: 20 }, (_, i) => String(i));
+    fields[11] = "150"; // utime
+    fields[12] = "25"; // stime
+    expect(procCpuSeconds(`42 (my cmd) ${fields.join(" ")}`)).toBe(1.75);
+    expect(procCpuSeconds("garbage")).toBeUndefined();
+  });
+});

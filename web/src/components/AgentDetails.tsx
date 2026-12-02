@@ -1,15 +1,20 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { fullRows, summaryLine } from "../metrics.ts";
+import type { LiveUse } from "../model.ts";
 import { approvalWhat, clock } from "../rows.ts";
 import type { AgentDetails as Details } from "../wire.ts";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { RunningRow } from "./RunningRow.tsx";
 import { TurnSteps } from "./TurnSteps.tsx";
 
 type Props = {
   id: string;
   /** Bumped when messages arrive, so the details are fetched again. */
   version: number;
+  /** Running turns' metrics from live events; newer than the fetched `live` (ADR 0053). */
+  live?: LiveUse[];
   onClose: () => void;
 };
 
@@ -17,7 +22,7 @@ const firstLine = (s: string) => s.split("\n", 1)[0] ?? "";
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
 /** Everything about one agent, from `GET /api/agents/:id` (ADR 0045). */
-export function AgentDetails({ id, version, onClose }: Props) {
+export function AgentDetails({ id, version, live = [], onClose }: Props) {
   const [details, setDetails] = useState<Details | null>(null);
   const [error, setError] = useState("");
 
@@ -40,6 +45,15 @@ export function AgentDetails({ id, version, onClose }: Props) {
   }, [onClose]);
 
   const def = details?.definition;
+  // Live events win; after a reload, the server's last known metrics fill in.
+  const running: LiveUse[] =
+    live.length > 0
+      ? live
+      : (details?.live ?? []).flatMap((t) =>
+          t.metrics
+            ? [{ messageId: t.messageId, thread: t.thread, metrics: t.metrics }]
+            : [],
+        );
   return (
     <div className="overlay">
       <div
@@ -142,6 +156,31 @@ export function AgentDetails({ id, version, onClose }: Props) {
               )}
             </section>
 
+            <section aria-label="Running">
+              <h3>Running now</h3>
+              {running.length === 0 ? (
+                <p className="hint">No turn running.</p>
+              ) : (
+                <table className="grid">
+                  <thead>
+                    <tr>
+                      <th>thread</th>
+                      <th>context</th>
+                      <th>tokens</th>
+                      <th>memory</th>
+                      <th>CPU</th>
+                      <th>time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {running.map((u) => (
+                      <RunningRow key={u.messageId} use={u} />
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+
             <Instances instances={details.instances} />
 
             <section aria-label="Pending">
@@ -176,7 +215,22 @@ export function AgentDetails({ id, version, onClose }: Props) {
                   <summary>
                     {clock(t.at)} · from <b>{t.from}</b> in {t.thread}:{" "}
                     {firstLine(t.trigger)}
+                    {t.metrics && (
+                      <span className="meta"> · {summaryLine(t.metrics)}</span>
+                    )}
                   </summary>
+                  {t.metrics && (
+                    <table className="kv turn-metrics" aria-label="metrics">
+                      <tbody>
+                        {fullRows(t.metrics).map(([k, v]) => (
+                          <tr key={k}>
+                            <th>{k}</th>
+                            <td>{v}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                   <TurnSteps steps={t.steps} />
                   {t.steps.length === 0 && (
                     <p className="hint">
