@@ -218,8 +218,8 @@ export class SqliteStore implements Store {
   saveTurn(turn: TurnRecord): void {
     this.db
       .prepare(
-        `INSERT OR REPLACE INTO turns (message_id, agent, output_text, tool_calls_json, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO turns (message_id, agent, output_text, tool_calls_json, created_at, metrics_json)
+         VALUES (?, ?, ?, ?, ?, ?)`,
       )
       .run(
         turn.messageId,
@@ -227,6 +227,7 @@ export class SqliteStore implements Store {
         turn.outputText,
         JSON.stringify(turn.toolCalls),
         now(),
+        turn.metrics ? JSON.stringify(turn.metrics) : null,
       );
   }
 

@@ -260,4 +260,31 @@ describe("NativeRunner", () => {
     expect(await runner.runOnce()).toBe("idle");
     expect(await runner.runUntilIdle()).toEqual({ turns: 0, stopped: "idle" });
   });
+
+  it("measures a native turn: tokens, context and time; no process numbers (ADR 0053)", async () => {
+    const usage = (inputTokens: number, outputTokens: number) => ({
+      type: "done" as const,
+      usage: { inputTokens, outputTokens },
+    });
+    const { runner } = h.setup({
+      planner: [
+        [send("writer", "draft"), usage(100, 10)],
+        [text("ok"), usage(150, 5)],
+      ],
+    });
+    const trigger = h.fromHuman("planner", "go");
+    await runner.runOnce();
+    const turn = h.store
+      .activity("planner")
+      .turns.find((t) => t.messageId === trigger.id);
+    expect(turn?.metrics).toMatchObject({
+      contextTokens: 150,
+      inputTokens: 250,
+      cachedTokens: 0,
+      outputTokens: 15,
+    });
+    expect(turn?.metrics?.durationMs).toBeGreaterThanOrEqual(0);
+    expect(turn?.metrics).not.toHaveProperty("peakRssBytes");
+    expect(turn?.metrics).not.toHaveProperty("contextWindow");
+  });
 });

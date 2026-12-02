@@ -6,6 +6,7 @@ import {
   type InstanceInfo,
   listInstances,
 } from "../claude/instances.ts";
+import type { LiveTurn } from "../events.ts";
 import { agentFacts } from "../prolog/facts.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { AgentActivity } from "../store/agent-details.ts";
@@ -25,6 +26,8 @@ export type AgentDetails = AgentActivity & {
     | { error: string };
   rules: { facts: string[]; reaches: string[]; files: string[] };
   approvals: Approval[];
+  /** The agent's running turns with their latest metrics (ADR 0053). */
+  live: LiveTurn[];
   /** Instance worktrees of an instantiated Claude agent (ADR 0051), without absolute paths. */
   instances: Omit<InstanceInfo, "path" | "workspace">[];
 };
@@ -37,6 +40,8 @@ type Deps = {
   rulesDir?: string;
   /** Where Claude worktrees live; default `data/worktrees` next to the agents folder. */
   worktreesDir?: string;
+  /** The agent's running turns, kept from live events (ADR 0053). */
+  live?: (agent: string) => LiveTurn[];
 };
 
 const fact = ({ name, args }: { name: string; args: unknown[] }) =>
@@ -79,6 +84,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
         files: ruleFiles(deps.rulesDir),
       },
       approvals: deps.store.approvals.pending().filter((a) => a.agent === id),
+      live: deps.live?.(id) ?? [],
       instances: listInstances({
         store: deps.store,
         agentsDir: deps.agentsDir,

@@ -8,6 +8,8 @@ export interface ModelAdapter {
   /** One model call. `req.model` is informational; the adapter uses its own configured model. */
   complete(req: TurnRequest): AsyncIterable<TurnEvent>;
   cost(usage: Usage): number;
+  /** The model's context window in tokens, from `context` in `config/models.json` (ADR 0053). */
+  readonly contextWindow?: number;
 }
 
 export type Provider = "openrouter" | "ollama";
@@ -15,6 +17,8 @@ export type ModelEntry = {
   provider: Provider;
   model: string;
   baseURL?: string;
+  /** Context window in tokens, for the metrics (ADR 0053). */
+  context?: number;
 };
 /** Alias → provider model, from `config/models.json`. */
 export type ModelsConfig = Record<string, ModelEntry>;
@@ -38,6 +42,12 @@ export function loadModelsConfig(path = "config/models.json"): ModelsConfig {
     }
     if (typeof e.model !== "string" || e.model === "") {
       throw new Error(`${path}: "${alias}.model" must be a non-empty string`);
+    }
+    if (
+      e.context !== undefined &&
+      (!Number.isInteger(e.context) || (e.context as number) <= 0)
+    ) {
+      throw new Error(`${path}: "${alias}.context" must be a positive integer`);
     }
   }
   return raw as ModelsConfig;
@@ -64,6 +74,7 @@ export function createModel(
       model: entry.model,
       baseURL: entry.baseURL ?? DEFAULT_BASE_URL.openrouter,
       apiKey,
+      ...(entry.context !== undefined && { contextWindow: entry.context }),
     });
   }
   return new OpenAICompatibleModel({
@@ -71,5 +82,6 @@ export function createModel(
     model: entry.model,
     baseURL: entry.baseURL ?? env.OLLAMA_BASE_URL ?? DEFAULT_BASE_URL.ollama,
     apiKey: "ollama", // Ollama ignores the key, the client requires one
+    ...(entry.context !== undefined && { contextWindow: entry.context }),
   });
 }

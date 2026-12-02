@@ -30,6 +30,7 @@ export type OpenAICompatibleOptions = {
   model: string;
   baseURL: string;
   apiKey: string;
+  contextWindow?: number;
   client?: ChatClient;
   onWarning?: (message: string) => void;
 };
@@ -40,6 +41,7 @@ export type OpenAICompatibleOptions = {
  */
 export class OpenAICompatibleModel implements ModelAdapter {
   readonly id: string;
+  readonly contextWindow?: number;
   private readonly model: string;
   private readonly client: ChatClient;
   private readonly onWarning: (message: string) => void;
@@ -47,6 +49,9 @@ export class OpenAICompatibleModel implements ModelAdapter {
   constructor(opts: OpenAICompatibleOptions) {
     this.id = opts.id;
     this.model = opts.model;
+    if (opts.contextWindow !== undefined) {
+      this.contextWindow = opts.contextWindow;
+    }
     // The client retries 429 and 5xx with backoff; one retry, then the error reaches the loop.
     this.client =
       opts.client ??

@@ -58,6 +58,39 @@ describe("parseLine edge cases", () => {
       text: "",
       errors: ["No conversation found with session ID: s"],
       sessionId: "s",
+      models: {},
+    });
+  });
+
+  // Shapes recorded from Claude Code 2.1.333 (ADR 0053), trimmed.
+  it("reads a reply's usage and model, and the result's totals per model", () => {
+    expect(
+      parseLine(
+        '{"type":"assistant","parent_tool_use_id":null,"message":{"id":"m","model":"claude-opus-5-5","content":[],"usage":{"input_tokens":2,"cache_creation_input_tokens":536,"cache_read_input_tokens":19278,"output_tokens":4,"service_tier":"standard"}}}',
+      ),
+    ).toEqual({
+      kind: "assistant",
+      messageId: "m",
+      text: "",
+      model: "claude-opus-5-5",
+      usage: { input: 2, cacheRead: 19278, cacheWrite: 536, output: 4 },
+    });
+    expect(
+      parseLine(
+        '{"type":"result","subtype":"success","is_error":false,"result":"ok","session_id":"s","total_cost_usd":0.1486,"duration_ms":6558,"modelUsage":{"claude-opus-5-5":{"inputTokens":8,"outputTokens":449,"cacheReadInputTokens":43758,"cacheCreationInputTokens":21522,"costUSD":0.1486,"contextWindow":1000000}}}',
+      ),
+    ).toMatchObject({
+      kind: "result",
+      costUsd: 0.1486,
+      durationMs: 6558,
+      models: {
+        "claude-opus-5-5": {
+          input: 8,
+          cached: 65280,
+          output: 449,
+          contextWindow: 1000000,
+        },
+      },
     });
   });
 

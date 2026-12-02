@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import type { TurnMetrics } from "../metrics.ts";
 import type { TurnStep } from "../steps.ts";
 import type { AgentId } from "../types.ts";
 import {
@@ -28,6 +29,8 @@ export type TurnDetail = {
   at: string;
   steps: TurnStep[];
   audit: AuditEntry[];
+  /** What the turn used (ADR 0053); absent for turns from before metrics were kept. */
+  metrics?: TurnMetrics;
 };
 
 /** What the store knows about one agent (ADR 0045). */
@@ -77,7 +80,7 @@ export function agentActivity(
   const turns = (
     db
       .prepare(
-        `SELECT t.message_id, t.output_text, t.created_at, m.thread, m.from_agent, m.body
+        `SELECT t.message_id, t.output_text, t.created_at, t.metrics_json, m.thread, m.from_agent, m.body
          FROM turns t JOIN messages m ON m.id = t.message_id
          WHERE t.agent = ? ORDER BY t.created_at DESC, m.seq DESC LIMIT ?`,
       )
@@ -85,6 +88,7 @@ export function agentActivity(
       message_id: string;
       output_text: string;
       created_at: string;
+      metrics_json: string | null;
       thread: string;
       from_agent: string;
       body: string;
@@ -98,6 +102,9 @@ export function agentActivity(
     at: r.created_at,
     steps: steps.forMessage(r.message_id),
     audit: (auditFor.all(r.message_id) as AuditRow[]).map(toAuditEntry),
+    ...(r.metrics_json && {
+      metrics: JSON.parse(r.metrics_json) as TurnMetrics,
+    }),
   }));
 
   return { sessions, pending, turns };

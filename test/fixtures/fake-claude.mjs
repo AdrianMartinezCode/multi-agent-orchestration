@@ -19,7 +19,20 @@ const flag = (name) => {
   const i = argv.indexOf(name);
   return i === -1 ? undefined : argv[i + 1];
 };
-const out = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
+// Main replies carry usage and the model, like the real CLI (ADR 0053).
+const USAGE = {
+  input_tokens: 10,
+  cache_read_input_tokens: 1000,
+  cache_creation_input_tokens: 190,
+  output_tokens: 20,
+};
+const out = (obj) => {
+  if (obj.type === "assistant" && obj.message && !obj.parent_tool_use_id) {
+    obj.message.model = "claude-fake";
+    obj.message.usage = USAGE;
+  }
+  process.stdout.write(`${JSON.stringify(obj)}\n`);
+};
 const prompt = readFileSync(0, "utf8");
 const token = process.env.AGENT_TURN_TOKEN ?? "";
 const expand = (headers) =>
@@ -216,6 +229,17 @@ if (script.result !== "none") {
           is_error: false,
           result: script.text ?? "Done.",
           session_id: sessionId,
+          total_cost_usd: 0.01,
+          duration_ms: 1234,
+          modelUsage: {
+            "claude-fake": {
+              inputTokens: 30,
+              outputTokens: 50,
+              cacheReadInputTokens: 2000,
+              cacheCreationInputTokens: 400,
+              contextWindow: 200000,
+            },
+          },
         }
       : {
           type: "result",

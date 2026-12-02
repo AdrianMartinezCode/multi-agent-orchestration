@@ -1,3 +1,5 @@
+import type { ReplyUsage } from "../metrics.ts";
+
 /** The parts of Claude Code's stream-json output the runner uses (ADR 0026). */
 export type ClaudeEvent =
   | { kind: "init"; sessionId: string; agentbus: string | undefined }
@@ -7,6 +9,10 @@ export type ClaudeEvent =
       text: string;
       /** Set on a subagent's reply: the tool call that started the subagent (ADR 0048). */
       parent?: string;
+      /** The reply's token counts (ADR 0053). */
+      usage?: ReplyUsage;
+      /** The model that wrote the reply. */
+      model?: string;
     }
   /** A subagent started: its task id (the hook's `agent_id`) and the tool call that started it. */
   | { kind: "task_started"; taskId: string; toolUseId: string }
@@ -16,6 +22,18 @@ export type ClaudeEvent =
       text: string;
       errors: string[];
       sessionId: string | undefined;
+      /** Totals over every model the run used, with their context windows (ADR 0053). */
+      models: Record<
+        string,
+        {
+          input: number;
+          cached: number;
+          output: number;
+          contextWindow?: number;
+        }
+      >;
+      costUsd?: number;
+      durationMs?: number;
     };
 
 type Json = Record<string, unknown>;
@@ -24,6 +42,45 @@ const isRecord = (v: unknown): v is Json =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+const num = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : undefined;
+
+/** A reply's `usage`, or undefined when it has none. */
+function replyUsage(u: unknown): ReplyUsage | undefined {
+  if (!isRecord(u)) return undefined;
+  return {
+    input: num(u.input_tokens) ?? 0,
+    cacheRead: num(u.cache_read_input_tokens) ?? 0,
+    cacheWrite: num(u.cache_creation_input_tokens) ?? 0,
+    output: num(u.output_tokens) ?? 0,
+  };
+}
+
+/** `modelUsage` of a result line: per model, totals and the context window. */
+function modelTotals(
+  m: unknown,
+): Extract<ClaudeEvent, { kind: "result" }>["models"] {
+  if (!isRecord(m)) return {};
+  return Object.fromEntries(
+    Object.entries(m).flatMap(([model, u]) => {
+      if (!isRecord(u)) return [];
+      const window = num(u.contextWindow);
+      return [
+        [
+          model,
+          {
+            input: num(u.inputTokens) ?? 0,
+            cached:
+              (num(u.cacheReadInputTokens) ?? 0) +
+              (num(u.cacheCreationInputTokens) ?? 0),
+            output: num(u.outputTokens) ?? 0,
+            ...(window !== undefined && { contextWindow: window }),
+          },
+        ],
+      ];
+    }),
+  );
+}
 
 /**
  * One stdout line → an event, or null for lines the runner ignores (hooks,
@@ -69,10 +126,21 @@ export function parseLine(line: string): ClaudeEvent | null {
       .filter((c): c is Json => isRecord(c) && c.type === "text")
       .map((c) => str(c.text) ?? "")
       .join("\n");
-    return { kind: "assistant", messageId, text, ...(parent && { parent }) };
+    const usage = replyUsage(data.message.usage);
+    const model = str(data.message.model);
+    return {
+      kind: "assistant",
+      messageId,
+      text,
+      ...(parent && { parent }),
+      ...(usage && { usage }),
+      ...(model && { model }),
+    };
   }
 
   if (data.type === "result") {
+    const cost = num(data.total_cost_usd);
+    const duration = num(data.duration_ms);
     const errors = Array.isArray(data.errors)
       ? data.errors.filter((e): e is string => typeof e === "string")
       : [];
@@ -82,6 +150,9 @@ export function parseLine(line: string): ClaudeEvent | null {
       text: str(data.result) ?? "",
       errors,
       sessionId: str(data.session_id),
+      models: modelTotals(data.modelUsage),
+      ...(cost !== undefined && { costUsd: cost }),
+      ...(duration !== undefined && { durationMs: duration }),
     };
   }
   return null;

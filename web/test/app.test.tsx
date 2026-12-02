@@ -186,6 +186,7 @@ beforeEach(() => {
         definition: { error: "bad yaml" },
         rules: { facts: [], reaches: [], files: [] },
         approvals: [],
+        live: [],
         sessions: [],
         pending: [],
         turns: [],

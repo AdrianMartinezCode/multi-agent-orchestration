@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS turns (
   agent           TEXT NOT NULL,
   output_text     TEXT NOT NULL,
   tool_calls_json TEXT NOT NULL,
-  created_at      TEXT NOT NULL
+  created_at      TEXT NOT NULL,
+  -- What the turn used (version 8, ADR 0053); null for older turns.
+  metrics_json    TEXT
 );
 
 -- Claude Code session per agent and thread (version 2, ADR 0025).
@@ -108,6 +110,14 @@ export function openDatabase(path: string): Database.Database {
   const columns = db.pragma("table_info(messages)") as { name: string }[];
   if (columns.length > 0 && !columns.some((c) => c.name === "cause")) {
     db.exec("ALTER TABLE messages ADD COLUMN cause TEXT");
+  }
+  // v8 (ADR 0053): turns record their metrics. Same column check as v6.
+  const turnColumns = db.pragma("table_info(turns)") as { name: string }[];
+  if (
+    turnColumns.length > 0 &&
+    !turnColumns.some((c) => c.name === "metrics_json")
+  ) {
+    db.exec("ALTER TABLE turns ADD COLUMN metrics_json TEXT");
   }
   db.exec(SCHEMA);
   if (version === 2) {

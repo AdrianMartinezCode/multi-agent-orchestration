@@ -42,7 +42,7 @@ The page is a React app in `web/` (Vite). Open the printed `http://127.0.0.1:777
 
 ## Agents
 
-Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`, `route` — `provider` by default — and `kind`) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`.
+Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`, `route` — `provider` by default — and `kind`) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`; an optional `context` (tokens) per alias lets the page show how full a native turn's context is (ADR 0053).
 
 `kind: static` (the default) runs one turn of the agent at a time; a message waits while its turn runs, whatever the thread (`monitor` is one). `kind: instantiated` runs one turn per thread, and threads in parallel (`researcher` is one): a reply reaches the instance already working in that thread, a new thread starts a new one. `run` and `serve` run up to 4 turns at once (`--parallel <n>`; `--parallel 1` runs them one by one); agent cards show `thinking · 2` while two run.
 
