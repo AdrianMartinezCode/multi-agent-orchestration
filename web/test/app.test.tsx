@@ -152,6 +152,7 @@ let calls: { path: string; init?: RequestInit }[];
 let approvals: Approval[];
 let questions: Question[];
 let extraLog: LogRow[];
+let active: number;
 const question: Question = {
   id: "q1a2b3c4",
   agent: "planner",
@@ -170,6 +171,7 @@ beforeEach(() => {
   approvals = [approval];
   questions = [];
   extraLog = [];
+  active = 0;
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push({ path, ...(init && { init }) });
@@ -179,6 +181,10 @@ beforeEach(() => {
     if (path.startsWith("/api/log")) return json([...log, ...extraLog]);
     if (path === "/api/approvals") return json(approvals);
     if (path === "/api/questions") return json(questions);
+    if (path === "/api/threads/t1/cancel") {
+      active = 0;
+      return json({ messageIds: ["m1"], stopped: 0 });
+    }
     if (path === "/api/threads/t1/metrics") {
       return json([
         {
@@ -217,6 +223,7 @@ beforeEach(() => {
           title: "Plan the work",
           messages: 1,
           lastAt: "2026-12-01T10:00:00.000Z",
+          active,
         },
       ]);
     }
@@ -485,6 +492,21 @@ describe("App", () => {
     expect(
       within(panel).getByText(/older turn\(s\) without metrics/),
     ).toBeTruthy();
+  });
+
+  it("shows Stop while the thread has queued work, and Stop cancels it (ADR 0058)", async () => {
+    await ready();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    active = 1;
+    cleanup();
+    render(<App />);
+    const stop = await screen.findByRole("button", { name: "Stop" });
+    await act(async () => fireEvent.click(stop));
+    const cancelled = calls.find((c) => c.path === "/api/threads/t1/cancel");
+    expect(cancelled?.init?.method).toBe("POST");
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Stop" })).toBeNull(),
+    );
   });
 
   it("posts to the selected thread", async () => {

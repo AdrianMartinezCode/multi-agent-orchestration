@@ -177,7 +177,11 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
       return withAgentState(
         withRows({ ...state, thinking, metrics }, added),
         e.agent,
-        stillRunning ? "thinking" : e.status === "done" ? "idle" : "error",
+        stillRunning
+          ? "thinking"
+          : e.status === "done" || e.status === "cancelled"
+            ? "idle"
+            : "error",
       );
     }
     case "approval_requested":

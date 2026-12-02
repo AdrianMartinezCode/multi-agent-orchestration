@@ -152,3 +152,43 @@ describe("questions in the model", () => {
     });
   });
 });
+
+describe("a cancelled turn", () => {
+  it("leaves the agent idle and says it was cancelled (ADR 0058)", () => {
+    const agent: AgentCard = {
+      id: "coder",
+      state: "idle",
+      pending: 0,
+      queued: 0,
+    };
+    let s: UiState = { ...initialState, agents: [agent] };
+    const message = {
+      id: "m1",
+      thread: "t1",
+      from: "human",
+      to: "coder",
+      kind: "tell" as const,
+      body: "x",
+      hops: 0,
+      createdAt: "2026-12-01T10:00:00.000Z",
+    };
+    s = reducer(s, ev({ type: "turn_started", agent: "coder", message }));
+    s = reducer(
+      s,
+      ev({
+        type: "turn_finished",
+        agent: "coder",
+        messageId: "m1",
+        status: "cancelled",
+        error: "cancelled by the human",
+      }),
+    );
+    expect(s.agents[0]?.state).toBe("idle");
+    const row = s.rows.at(-1);
+    expect(row && rowView(row)?.head).toEqual([
+      "",
+      "coder",
+      " stopped: cancelled by you",
+    ]);
+  });
+});

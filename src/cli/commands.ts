@@ -1,4 +1,5 @@
 import { decideApproval, summarize } from "../approvals.ts";
+import { cancelThread } from "../cancel.ts";
 import {
   defaultWorktreesDir,
   listInstances,
@@ -68,6 +69,19 @@ export function decide(
   );
   ctx.out(
     `${approve ? "approved" : "rejected"} ${approval.id}: ${approval.agent} ${summarize(approval)}`,
+  );
+}
+
+/**
+ * Cancels a thread's queued and running messages (ADR 0058). From the CLI a
+ * running turn is not killed, but it can no longer commit.
+ */
+export function cancel(ctx: CommandContext, thread: string): void {
+  const { messageIds } = cancelThread({ store: ctx.store }, thread);
+  ctx.out(
+    messageIds.length === 0
+      ? `nothing to cancel in thread ${thread}`
+      : `cancelled ${messageIds.length} message(s) in thread ${thread}`,
   );
 }
 

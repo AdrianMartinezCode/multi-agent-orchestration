@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from "node:path";
 import { loadAgents } from "../agent.ts";
+import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
@@ -71,6 +72,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const port = opts.port === 0 ? await freePort() : opts.port;
   const events = new EventBus();
   const turns = new TurnRegistry();
+  const cancels = new CancelRegistry();
   const token = newToken();
   const root = dirname(resolve(agentsDir));
   const warn =
@@ -94,6 +96,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     port,
     events,
     turns,
+    cancels,
     gate,
     reaches,
     rulesDir,
@@ -122,6 +125,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     runners: { provider: native, "claude-code": claude },
     gate,
     events,
+    cancels,
     ...(opts.onTurn && { onTurn: opts.onTurn }),
   });
   return {

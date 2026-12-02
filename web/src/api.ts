@@ -60,6 +60,11 @@ export const api = {
     call<StoredMessage[]>(
       `/api/threads/${encodeURIComponent(thread)}/messages?${new URLSearchParams({ a, b })}`,
     ),
+  cancelThread: (thread: string) =>
+    call<{ messageIds: string[]; stopped: number }>(
+      `/api/threads/${encodeURIComponent(thread)}/cancel`,
+      { method: "POST" },
+    ),
   threadMetrics: (thread: string) =>
     call<InstanceMetrics[]>(
       `/api/threads/${encodeURIComponent(thread)}/metrics`,

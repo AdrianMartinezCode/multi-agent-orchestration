@@ -1,4 +1,5 @@
 import type { TurnMetrics } from "./metrics.ts";
+import type { TurnStatus } from "./runner.ts";
 import type { Approval } from "./store/approvals.ts";
 import type { Question } from "./store/questions.ts";
 import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
@@ -39,6 +40,8 @@ export type LiveEventBody =
       messageId: string;
       metrics: TurnMetrics;
     }
+  /** The human stopped a thread: these messages will not run (ADR 0058). */
+  | { type: "thread_cancelled"; thread: string; messageIds: string[] }
   /** An agent's question to the human is pending (ADR 0055). */
   | { type: "question_asked"; question: Question }
   | { type: "question_answered"; question: Question }
@@ -49,7 +52,7 @@ export type LiveEventBody =
       type: "turn_finished";
       agent: AgentId;
       messageId: string;
-      status: "done" | "released" | "failed";
+      status: TurnStatus;
       output?: string;
       error?: string;
     };
@@ -88,7 +91,9 @@ export function stateAfter(
     return {
       agent: e.agent,
       run: {
-        last: e.status === "done" ? "idle" : "error",
+        // A cancel is the human's choice, not an error (ADR 0058).
+        last:
+          e.status === "done" || e.status === "cancelled" ? "idle" : "error",
         running: Math.max(0, before.running - 1),
       },
     };

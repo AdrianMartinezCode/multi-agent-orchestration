@@ -754,3 +754,14 @@ button:disabled {
   margin: 0.2rem 0;
   font-size: 0.95rem;
 }
+
+/* Stop a thread's flow (ADR 0058). */
+.where .stop {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--bad);
+  border-radius: 0.3rem;
+  background: var(--panel);
+  color: var(--bad);
+  cursor: pointer;
+}

@@ -123,9 +123,14 @@ export function rowView(row: Row): RowView | null {
           }
         : null;
     case "failure":
-      return {
-        kind: "failed",
-        head: ["", row.agent, ` turn ${row.status}: ${row.error ?? ""}`],
-      };
+      return row.status === "cancelled"
+        ? {
+            kind: "failed",
+            head: ["", row.agent, " stopped: cancelled by you"],
+          }
+        : {
+            kind: "failed",
+            head: ["", row.agent, ` turn ${row.status}: ${row.error ?? ""}`],
+          };
   }
 }
