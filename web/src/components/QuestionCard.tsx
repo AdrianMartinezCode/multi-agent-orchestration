@@ -1,0 +1,98 @@
+import { useState } from "react";
+import type { Question } from "../wire.ts";
+import { Markdown } from "./Markdown.tsx";
+
+export type Answer = { choices?: string[]; text?: string };
+
+type Props = {
+  question: Question;
+  onAnswer: (id: string, answer: Answer) => void;
+  onSelect: (thread: string) => void;
+};
+
+/**
+ * An agent's question (ADR 0055): one click per option, or tick several and
+ * send when `multiple`; "Other…" sends free text, with any ticked options.
+ */
+export function QuestionCard({ question: q, onAnswer, onSelect }: Props) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [other, setOther] = useState(q.options.length === 0);
+  const [text, setText] = useState("");
+  const send = (a: Answer) => onAnswer(q.id, a);
+  const toggle = (o: string) =>
+    setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
+  const submit = () =>
+    send({
+      ...(picked.length > 0 && { choices: picked }),
+      ...(text.trim() && { text: text.trim() }),
+    });
+  const ready = picked.length > 0 || text.trim() !== "";
+
+  return (
+    <section
+      className="card question"
+      aria-label={`question ${q.id} from ${q.agent}`}
+    >
+      <div className="top">
+        <span className="name">{q.agent} asks</span>
+        <span className="meta">{q.id}</span>
+      </div>
+      <Markdown text={q.question} />
+      <div className="options">
+        {q.options.map((o) =>
+          q.multiple ? (
+            <label key={o} className="option">
+              <input
+                type="checkbox"
+                checked={picked.includes(o)}
+                onChange={() => toggle(o)}
+              />
+              {o}
+            </label>
+          ) : (
+            <button
+              key={o}
+              type="button"
+              className="option"
+              onClick={() => send({ choices: [o] })}
+            >
+              {o}
+            </button>
+          ),
+        )}
+        {q.options.length > 0 && !other && (
+          <button type="button" className="link" onClick={() => setOther(true)}>
+            Other…
+          </button>
+        )}
+      </div>
+      {other && (
+        <textarea
+          aria-label="your answer"
+          rows={2}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      )}
+      <div className="meta card-foot">
+        <button
+          type="button"
+          className="link"
+          onClick={() => onSelect(q.thread)}
+        >
+          thread {q.thread}
+        </button>
+        {(q.multiple || other) && (
+          <button
+            type="button"
+            className="approve"
+            disabled={!ready}
+            onClick={submit}
+          >
+            Send answer
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

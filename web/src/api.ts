@@ -4,6 +4,7 @@ import type {
   Approval,
   DbTable,
   LogRow,
+  Question,
   StoredMessage,
   SubagentRun,
   TablePage,
@@ -35,6 +36,12 @@ export const api = {
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),
   log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
   approvals: () => call<Approval[]>("/api/approvals"),
+  questions: () => call<Question[]>("/api/questions"),
+  answer: (id: string, answer: { choices?: string[]; text?: string }) =>
+    call<Question>(`/api/questions/${encodeURIComponent(id)}`, {
+      method: "POST",
+      body: JSON.stringify(answer),
+    }),
   post: (msg: { to: string; body: string; thread?: string }) =>
     call<{ id: string; thread: string }>("/api/messages", {
       method: "POST",

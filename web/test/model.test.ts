@@ -59,6 +59,7 @@ describe("reducer", () => {
   it("loads the log and selects the most recent thread", () => {
     const s = run(initialState, {
       type: "loaded",
+      questions: [],
       agents: [agent],
       approvals: [],
       rows: [

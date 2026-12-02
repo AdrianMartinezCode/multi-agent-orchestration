@@ -4,6 +4,7 @@ import type {
   Envelope,
   LiveEvent,
   LogRow,
+  Question,
   TurnMetrics,
 } from "./wire.ts";
 
@@ -31,6 +32,8 @@ export type UiState = {
   metrics: Record<string, { agent: string; metrics: TurnMetrics }>;
   /** Pending approval requests, oldest first. */
   approvals: Approval[];
+  /** Pending questions from agents, oldest first (ADR 0055). */
+  questions: Question[];
   /** Thread shown, or null for "new thread". */
   selected: string | null;
 };
@@ -42,6 +45,7 @@ export const initialState: UiState = {
   thinking: {},
   metrics: {},
   approvals: [],
+  questions: [],
   selected: null,
 };
 
@@ -51,11 +55,13 @@ export type Action =
       agents: AgentCard[];
       rows: LogRow[];
       approvals: Approval[];
+      questions: Question[];
     }
   | { type: "agents"; agents: AgentCard[] }
   | { type: "event"; event: LiveEvent }
   | { type: "select"; thread: string | null }
-  | { type: "decided"; id: string };
+  | { type: "decided"; id: string }
+  | { type: "answered"; id: string };
 
 function withRows(state: UiState, added: Row[]): UiState {
   const threadOf = { ...state.threadOf };
@@ -77,7 +83,9 @@ function withAgentState(
 }
 
 /** Native tools keep their names; Claude Code tools are audited as `tool:<name>`. */
-const NATIVE_TOOLS = new Set(["send_message", "remember"]);
+const NATIVE_TOOLS = new Set(["send_message", "remember", "ask_human"]);
+/** Allowed bus actions the transcript still shows. */
+const SHOWN_WHEN_ALLOWED = new Set(["remember", "ask_human"]);
 
 function onEvent(state: UiState, e: LiveEvent): UiState {
   switch (e.type) {
@@ -110,7 +118,7 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
       if (
         !trigger ||
         !d ||
-        (d.decision === "allow" && name !== "remember" && native)
+        (d.decision === "allow" && !SHOWN_WHEN_ALLOWED.has(name) && native)
       ) {
         return state;
       }
@@ -181,6 +189,15 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
         ...state,
         approvals: state.approvals.filter((a) => a.id !== e.approval.id),
       };
+    case "question_asked":
+      return state.questions.some((q) => q.id === e.question.id)
+        ? state
+        : { ...state, questions: [...state.questions, e.question] };
+    case "question_answered":
+      return {
+        ...state,
+        questions: state.questions.filter((q) => q.id !== e.question.id),
+      };
     default:
       return state; // model_call: nothing new to draw
   }
@@ -194,6 +211,7 @@ export function reducer(state: UiState, action: Action): UiState {
           ...state,
           agents: action.agents,
           approvals: action.approvals,
+          questions: action.questions,
           rows: [],
           threadOf: {},
         },
@@ -213,6 +231,11 @@ export function reducer(state: UiState, action: Action): UiState {
       return {
         ...state,
         approvals: state.approvals.filter((a) => a.id !== action.id),
+      };
+    case "answered":
+      return {
+        ...state,
+        questions: state.questions.filter((q) => q.id !== action.id),
       };
   }
 }
@@ -252,13 +275,16 @@ export function threads(state: UiState): ThreadSummary[] {
   return [...byId.values()].sort((a, b) => (a.last < b.last ? 1 : -1));
 }
 
-/** A running turn wins, then a pending approval (the server derives it the same way). */
+/** A running turn wins, then a pending approval or question (the server derives it the same way). */
 export function shownState(
   state: UiState,
   agent: AgentCard,
 ): AgentCard["state"] {
   if (agent.state === "thinking") return "thinking";
-  if (state.approvals.some((a) => a.agent === agent.id)) return "waiting";
+  const waits = (x: { agent: string }) => x.agent === agent.id;
+  if (state.approvals.some(waits) || state.questions.some(waits)) {
+    return "waiting";
+  }
   return agent.state === "waiting" ? "idle" : agent.state;
 }
 

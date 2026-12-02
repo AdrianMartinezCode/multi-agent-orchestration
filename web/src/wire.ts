@@ -15,6 +15,7 @@ export type { AgentDetails } from "../../src/server/agent-route.ts";
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
+export type { Question } from "../../src/store/questions.ts";
 export type { ThreadSummary } from "../../src/store/threads.ts";
 export type {
   AuditEntry,

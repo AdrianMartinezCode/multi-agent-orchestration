@@ -85,7 +85,11 @@ export function createApp(deps: AppDeps): Hono {
     const queued = store.queuedCounts();
     const reaches = deps.reaches();
     const pending: Record<string, number> = {};
-    for (const a of store.approvals.pending()) {
+    // Approvals and questions both wait for the human (ADR 0037, 0055).
+    for (const a of [
+      ...store.approvals.pending(),
+      ...store.questions.pending(),
+    ]) {
       pending[a.agent] = (pending[a.agent] ?? 0) + 1;
     }
     const shown = (id: string) => ({
