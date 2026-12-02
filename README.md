@@ -90,7 +90,7 @@ Edit a file and the next decision uses it, no restart. If the rules do not load 
 
 ## Checking the page in a browser
 
-`pnpm sandbox` builds the page and serves it on port 7799 with a fresh database in `data/sandbox/` (`pnpm sandbox:demo` first fills it with demo threads showing every state the page has, without calling a model), writing the page URL to `data/sandbox/url` (`serve --url-file <path>` does the same for any server). `.mcp.json` declares a `browser` MCP server (Playwright, headless, allowed to reach only port 7799) that Claude Code uses to open that page, click, type and take screenshots. Run `pnpm browser:install` once to download its Chromium, then approve the server when Claude Code asks (ADR 0056).
+`pnpm sandbox` builds the page and serves it on port 7799 with a fresh database in `data/sandbox/` (`pnpm sandbox:demo` first fills it with demo threads showing every state the page has, without calling a model; `pnpm sandbox:live` also runs Claude agents with a slow scripted stand-in, `serve --claude-bin`, so running turns can be seen at no cost), writing the page URL to `data/sandbox/url` (`serve --url-file <path>` does the same for any server). `.mcp.json` declares a `browser` MCP server (Playwright, headless, allowed to reach only port 7799) that Claude Code uses to open that page, click, type and take screenshots. Run `pnpm browser:install` once to download its Chromium, then approve the server when Claude Code asks (ADR 0056).
 
 ## Approvals
 

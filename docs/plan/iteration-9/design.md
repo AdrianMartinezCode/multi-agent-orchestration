@@ -94,3 +94,10 @@ CSS custom properties in `web/src/styles.css`. Contrast is measured against `--b
   - The flow drawer has its own Close button.
   - A released turn reads "will retry"; a cancelled thread is marked "stopped".
 
+## Changed in loop 2
+
+- See [loop 2](loop-2.md) and [ADR 0061](../../decisions/0061-live-sandbox-grouped-tools.md):
+  - A turn's consecutive tool calls are one expandable row; groups with an ask or a denial start open.
+  - An ask uses the warning color and says it waits for the human; a denial stays red.
+  - The flow panel shows the thread's metrics when no row is selected.
+  - Agent cards show last activity and recent threads; the rail names a thread's starter when it was not the human.
