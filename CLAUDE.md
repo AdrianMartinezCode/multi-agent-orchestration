@@ -39,6 +39,10 @@ Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable 
 - `pnpm sandbox`: build the page and serve on port 7799 with a fresh `data/sandbox/` database; the page URL (with its token) is written to `data/sandbox/url`.
 - `pnpm browser:install`: download the headless Chromium the `browser` MCP server uses (once per machine).
 
+## Claude Code plugins
+
+`.claude/settings.json` enables Anthropic's Design plugin for its skills (design-critique, accessibility-review, design-system, ux-copy, design-handoff, research-synthesis, user-research); its connectors are denied there ([ADR 0059](docs/decisions/0059-design-plugin-skills-only.md)). Use design-critique, accessibility-review and ux-copy when changing the page.
+
 ## Checking the page
 
 After a change to the page or anything it shows, check it in a real browser, not only with unit tests ([ADR 0056](docs/decisions/0056-browser-check.md)):

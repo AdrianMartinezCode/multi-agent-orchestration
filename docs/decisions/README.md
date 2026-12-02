@@ -62,6 +62,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0056](0056-browser-check.md) | Claude checks the page in headless Chromium through the Playwright MCP server (`.mcp.json`, local origins only) against `pnpm sandbox` (`serve --url-file`) |
 | [0057](0057-questions-in-chat-thread-metrics.md) | Pending questions are answered from their row in the chat; a thread's **metrics** button shows per-instance totals (`GET /api/threads/:id/metrics`) |
 | [0058](0058-cancel-thread.md) | **Stop** cancels a thread's queued and running messages (failed, "cancelled by the human"); running turns are aborted and cannot commit |
+| [0059](0059-design-plugin-skills-only.md) | Anthropic's Design plugin enabled at project scope for its skills; its nine connectors denied in `.claude/settings.json` |
 
 ## Template
 
