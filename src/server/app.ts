@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import { handleAgentbus } from "../agentbus/server.ts";
+import { type CancelRegistry, cancelThread } from "../cancel.ts";
 import {
   type AgentRun,
   type AgentState,
@@ -45,6 +46,8 @@ export type AppDeps = {
   webDir?: string;
   /** The gate's rules folder, listed in agent details (ADR 0045). */
   rulesDir?: string;
+  /** Running turns, so cancelling a thread stops them (ADR 0058). */
+  cancels?: CancelRegistry;
 };
 
 /** Paths called by Claude Code with a per-turn token instead of the page token. */
@@ -182,6 +185,20 @@ export function createApp(deps: AppDeps): Hono {
 
   approvalRoutes(app, { store, events });
   questionRoutes(app, { store, events });
+
+  // Stop a thread's flow: queued messages never run, running turns stop (ADR 0058).
+  app.post("/api/threads/:id/cancel", (c) => {
+    const id = c.req.param("id");
+    if (store.threadMessages(id).length === 0) {
+      return c.json({ error: `no thread '${id}'` }, 404);
+    }
+    return c.json(
+      cancelThread(
+        { store, events, ...(deps.cancels && { cancels: deps.cancels }) },
+        id,
+      ),
+    );
+  });
   threadRoutes(app, { store });
   dbRoutes(app, { store });
   hookRoutes(app, {

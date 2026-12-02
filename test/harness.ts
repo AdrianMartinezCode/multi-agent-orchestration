@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Agent } from "../src/agent.ts";
+import type { CancelRegistry } from "../src/cancel.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
@@ -48,6 +49,8 @@ export class Harness {
       gate?: (gate: Gate) => Gate;
       /** Rules other than rules/ (one folder per test file, see prolog.ts). */
       rulesDir?: string;
+      /** Running turns a test can cancel (ADR 0058). */
+      cancels?: CancelRegistry;
     } = {},
   ) {
     this.writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
@@ -88,6 +91,7 @@ export class Harness {
       gate,
       onTurn: (o) => outcomes.push(o),
       ...(opts.events && { events: opts.events }),
+      ...(opts.cancels && { cancels: opts.cancels }),
     });
     return {
       runner,

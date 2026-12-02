@@ -81,7 +81,11 @@ export function App() {
       dispatch({ type: "event", event });
       if (refreshesAgents(event)) refreshAgentsSoon();
       // A turn's subagents and steps are stored when it finishes, often with no message sent.
-      if (event.type === "message_queued" || event.type === "turn_finished") {
+      if (
+        event.type === "message_queued" ||
+        event.type === "turn_finished" ||
+        event.type === "thread_cancelled"
+      ) {
         refreshThreadsSoon();
       }
     },
@@ -122,6 +126,22 @@ export function App() {
     } catch (e) {
       showError(e);
       reload().catch(showError); // answered elsewhere (CLI): show the current list
+    }
+  };
+
+  // Work the Stop button would cancel: queued or running messages (ADR 0058).
+  const busy =
+    state.selected !== null &&
+    ((threads.find((t) => t.id === state.selected)?.active ?? 0) > 0 ||
+      Object.values(state.thinking).some((m) => m.thread === state.selected));
+  const stop = async () => {
+    if (state.selected === null) return;
+    setError("");
+    try {
+      await api.cancelThread(state.selected);
+      setThreads(await api.threads());
+    } catch (e) {
+      showError(e);
     }
   };
 
@@ -189,6 +209,7 @@ export function App() {
                 error={error}
                 onPost={post}
                 onError={showError}
+                {...(busy && { onStop: stop })}
               />
             </section>
             <ConversationPanel

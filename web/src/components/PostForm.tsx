@@ -7,10 +7,12 @@ type Props = {
   error: string;
   onPost: (to: string, body: string) => Promise<void>;
   onError: (e: unknown) => void;
+  /** Shown while the selected thread has work queued or running (ADR 0058). */
+  onStop?: () => void;
 };
 
 /** Posts as the human to the selected thread, or to a new one. */
-export function PostForm({ state, error, onPost, onError }: Props) {
+export function PostForm({ state, error, onPost, onError, onStop }: Props) {
   const agents = state.agents.filter((a) => !a.error);
   const [to, setTo] = useState("");
   const target = to || agents[0]?.id || "";
@@ -48,6 +50,16 @@ export function PostForm({ state, error, onPost, onError }: Props) {
             : `posting to thread ${state.selected}`}
         </span>
         <span className="error">{error}</span>
+        {onStop && (
+          <button
+            type="button"
+            className="stop"
+            title="Cancel every queued or running message in this thread"
+            onClick={onStop}
+          >
+            Stop
+          </button>
+        )}
       </div>
     </div>
   );

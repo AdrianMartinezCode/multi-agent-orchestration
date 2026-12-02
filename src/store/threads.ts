@@ -33,6 +33,8 @@ export type ThreadSummary = {
   title: string;
   messages: number;
   lastAt: string;
+  /** Messages still queued or running: what Stop would cancel (ADR 0058). */
+  active: number;
 };
 
 /** Threads, most recently active first. */
@@ -43,7 +45,8 @@ export function listThreads(
   const rows = db
     .prepare(
       `SELECT m.thread AS id, f.from_agent AS root, f.body AS body,
-              count(*) AS messages, max(m.created_at) AS lastAt
+              count(*) AS messages, max(m.created_at) AS lastAt,
+              sum(m.status IN ('queued', 'claimed')) AS active
        FROM messages m
        JOIN messages f ON f.seq = (SELECT min(seq) FROM messages WHERE thread = m.thread)
        GROUP BY m.thread

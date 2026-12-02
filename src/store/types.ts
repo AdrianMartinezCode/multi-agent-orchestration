@@ -97,6 +97,11 @@ export interface Store {
   threadTainted(thread: string): boolean;
   /** Threads, most recently active first (ADR 0043). */
   threads(limit?: number): ThreadSummary[];
+  /**
+   * Marks the thread's queued and claimed messages failed with `reason`, in one
+   * transaction; returns their ids (ADR 0058).
+   */
+  cancelThread(thread: string, reason: string): string[];
   /** The thread's committed turns with their metrics, oldest first (ADR 0057). */
   threadTurnMetrics(thread: string): ThreadTurnMetrics[];
   /** Every message in a thread, oldest first. */

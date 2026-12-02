@@ -1,0 +1,53 @@
+// Stopping a thread's flow (ADR 0058): queued messages never run, running
+// turns stop and commit nothing.
+import type { EventBus } from "./events.ts";
+import type { Store } from "./store.ts";
+
+export const CANCELLED = "cancelled by the human";
+
+/** Running turns by message id, so a cancel can stop them. */
+export class CancelRegistry {
+  private readonly running = new Map<string, AbortController>();
+
+  /** Called by the dispatcher when a turn starts; `done` when it ends. */
+  start(messageId: string): AbortSignal {
+    const controller = new AbortController();
+    this.running.set(messageId, controller);
+    return controller.signal;
+  }
+
+  done(messageId: string): void {
+    this.running.delete(messageId);
+  }
+
+  /** Aborts the running turns among `messageIds`; returns how many there were. */
+  abort(messageIds: string[]): number {
+    let n = 0;
+    for (const id of messageIds) {
+      const c = this.running.get(id);
+      if (c) {
+        c.abort(new Error(CANCELLED));
+        n += 1;
+      }
+    }
+    return n;
+  }
+}
+
+/**
+ * Cancels every queued or running message of a thread: they are marked failed
+ * ("cancelled by the human") in one transaction, then running turns are
+ * aborted. A turn that is not aborted in time still cannot commit, because
+ * completing needs the message to be claimed (ADR 0014).
+ */
+export function cancelThread(
+  deps: { store: Store; cancels?: CancelRegistry; events?: EventBus },
+  thread: string,
+): { messageIds: string[]; stopped: number } {
+  const messageIds = deps.store.cancelThread(thread, CANCELLED);
+  const stopped = deps.cancels?.abort(messageIds) ?? 0;
+  if (messageIds.length > 0) {
+    deps.events?.emit({ type: "thread_cancelled", thread, messageIds });
+  }
+  return { messageIds, stopped };
+}

@@ -3,7 +3,11 @@ import type { Agent } from "../agent.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import { MetricsTracker, type TurnMetrics, throttle } from "../metrics.ts";
-import type { AgentRunner, TurnResult } from "../runner.ts";
+import {
+  type AgentRunner,
+  releaseOrCancelled,
+  type TurnResult,
+} from "../runner.ts";
 import type { TurnStep } from "../steps.ts";
 import type { Store } from "../store.ts";
 import { type OpenTurn, TASK_PREFIX, type TurnRegistry } from "../turns.ts";
@@ -59,7 +63,11 @@ const errorMessage = (e: unknown) =>
 export class ClaudeCodeRunner implements AgentRunner {
   constructor(private readonly deps: ClaudeRunnerDeps) {}
 
-  async deliver(message: Envelope, agent: Agent): Promise<TurnResult> {
+  async deliver(
+    message: Envelope,
+    agent: Agent,
+    signal?: AbortSignal,
+  ): Promise<TurnResult> {
     let turn: OpenTurn | undefined;
     try {
       const spec = agent.load();
@@ -86,6 +94,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         }),
         input: claudePrompt(message, changed ? system : undefined),
         promptHash,
+        ...(signal && { signal }),
       });
 
       resolveParents(turn);
@@ -122,7 +131,12 @@ export class ClaudeCodeRunner implements AgentRunner {
 
   private async run(
     turn: OpenTurn,
-    opts: { args: string[]; input: string; promptHash: string },
+    opts: {
+      args: string[];
+      input: string;
+      promptHash: string;
+      signal?: AbortSignal;
+    },
   ): Promise<{
     exit: ProcessExit;
     result: Result | undefined;
@@ -156,6 +170,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       env: claudeEnv(this.deps.env ?? process.env, turn.token),
       input: opts.input,
       timeoutMs: this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      ...(opts.signal && { signal: opts.signal }),
       onSpawn: (pid) => {
         stopSampling = sampleProcess(pid, this.deps.sampleMs ?? 2000, (s) => {
           tracker.sample(s.rssBytes, s.cpuSeconds);
@@ -222,9 +237,8 @@ export class ClaudeCodeRunner implements AgentRunner {
   }
 
   private release(message: Envelope, error: string): TurnResult {
-    // Back to queued; claimNext marks it failed once it used every attempt.
-    this.deps.store.release(message.id, error);
-    return { status: "released", error };
+    // Cancelled while running (ADR 0058), or back to the queue.
+    return releaseOrCancelled(this.deps.store, message, error);
   }
 }
 

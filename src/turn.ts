@@ -64,6 +64,8 @@ export async function runTurn(
   trigger: Envelope,
   agent: Agent,
   deps: TurnDeps,
+  /** Aborted when the human cancels the thread (ADR 0058): no more rounds. */
+  signal?: AbortSignal,
 ): Promise<{ output: string }> {
   const spec = agent.load(); // fresh read: edits apply on this turn
   if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
@@ -91,6 +93,7 @@ export async function runTurn(
     });
 
   for (let round = 1; ; round++) {
+    signal?.throwIfAborted();
     deps.events?.emit({
       type: "model_call",
       agent: spec.id,
@@ -158,6 +161,7 @@ export async function runTurn(
   }
 
   const output = fx.texts.join("\n");
+  signal?.throwIfAborted();
   commitTurn(
     deps.store,
     {

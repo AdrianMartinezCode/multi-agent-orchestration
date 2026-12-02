@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
+import { CANCELLED, CancelRegistry, cancelThread } from "../src/cancel.ts";
 import { ClaudeCodeRunner } from "../src/claude/runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
@@ -79,7 +80,11 @@ type Script = Record<string, unknown>;
 /** A dispatcher whose claude-code runner spawns the fake CLI with `script`. */
 function setup(
   script: Script,
-  opts: { timeoutMs?: number; sampleMs?: number } = {},
+  opts: {
+    timeoutMs?: number;
+    sampleMs?: number;
+    cancels?: CancelRegistry;
+  } = {},
 ) {
   const runner = new ClaudeCodeRunner({
     store,
@@ -104,6 +109,7 @@ function setup(
     gate: prolog(join(root, "agents")).gate,
     events: bus,
     onTurn: (o) => outcomes.push(o),
+    ...(opts.cancels && { cancels: opts.cancels }),
   });
   return { dispatcher, outcomes };
 }
@@ -547,6 +553,42 @@ describe("ClaudeCodeRunner with a fake claude", () => {
         options: ["Yes", "No"],
       },
     ]);
+  });
+
+  it("stops a running turn when the human cancels its thread; its send never commits (ADR 0058)", async () => {
+    const cancels = new CancelRegistry();
+    const { dispatcher, outcomes } = setup(
+      {
+        steps: [
+          { mcp: { tool: "send_message", args: { to: "planner", body: "x" } } },
+          { sleep: 5000 },
+        ],
+      },
+      { cancels },
+    );
+    const msg = task();
+    const started = Date.now();
+    const run = dispatcher.runOnce();
+    // Wait until the send was made, then cancel.
+    while (!records().some((r) => r.mcp === "send_message")) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    expect(cancelThread({ store, cancels }, "t1")).toMatchObject({
+      messageIds: [msg.id],
+      stopped: 1,
+    });
+    await run;
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect(outcomes[0]).toMatchObject({
+      status: "cancelled",
+      error: CANCELLED,
+    });
+    expect(store.get(msg.id)).toMatchObject({
+      status: "failed",
+      lastError: CANCELLED,
+    });
+    expect(toPlanner()).toEqual([]);
+    expect(turns.size).toBe(0);
   });
 
   it("kills a run that takes too long", async () => {

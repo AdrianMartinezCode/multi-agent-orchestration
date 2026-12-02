@@ -36,6 +36,8 @@ export function runProcess(opts: {
   onLine: (line: string, stop: (reason: string) => void) => void;
   /** Called once the child has a pid (ADR 0053: sampling). */
   onSpawn?: (pid: number) => void;
+  /** Stops the child when aborted, with the abort reason (ADR 0058). */
+  signal?: AbortSignal;
 }): Promise<ProcessExit> {
   return new Promise((done) => {
     const child = spawn(opts.bin, opts.args, {
@@ -52,6 +54,14 @@ export function runProcess(opts: {
       stopped ??= reason;
       child.kill("SIGTERM");
     };
+    const onAbort = () =>
+      stop(
+        opts.signal?.reason instanceof Error
+          ? opts.signal.reason.message
+          : "aborted",
+      );
+    if (opts.signal?.aborted) onAbort();
+    else opts.signal?.addEventListener("abort", onAbort, { once: true });
     const timer = setTimeout(
       () => stop(`timed out after ${Math.round(opts.timeoutMs / 1000)}s`),
       opts.timeoutMs,
@@ -77,6 +87,7 @@ export function runProcess(opts: {
     child.on("close", (code) => {
       live.delete(child);
       clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onAbort);
       done({
         code,
         stderr: stderr.trim(),

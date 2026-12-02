@@ -139,6 +139,25 @@ export class SqliteStore implements Store {
     if (res.changes === 0) throw new Error(`Message ${id} is not claimed`);
   }
 
+  cancelThread(thread: string, reason: string): string[] {
+    return this.transaction(() => {
+      const ids = (
+        this.db
+          .prepare(
+            "SELECT id FROM messages WHERE thread = ? AND status IN ('queued', 'claimed') ORDER BY seq",
+          )
+          .all(thread) as { id: string }[]
+      ).map((r) => r.id);
+      this.db
+        .prepare(
+          `UPDATE messages SET status = 'failed', last_error = ?, updated_at = ?
+           WHERE thread = ? AND status IN ('queued', 'claimed')`,
+        )
+        .run(reason, now(), thread);
+      return ids;
+    });
+  }
+
   fail(id: string, reason: string): void {
     const res = this.db
       .prepare(

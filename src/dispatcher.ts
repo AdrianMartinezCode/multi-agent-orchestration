@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent } from "./agent.ts";
+import type { CancelRegistry } from "./cancel.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
 import type { AgentRunner, TurnOutcome, TurnResult } from "./runner.ts";
@@ -18,6 +19,8 @@ export type DispatcherDeps = {
   gate: Gate;
   events?: EventBus;
   onTurn?: (outcome: TurnOutcome) => void;
+  /** Running turns the human can cancel (ADR 0058). */
+  cancels?: CancelRegistry;
 };
 
 /** The gate's fail-closed rule (ADR 0031): the rules did not load or answer. */
@@ -163,7 +166,15 @@ export class Dispatcher {
       store.fail(message.id, error);
       return this.finished(message, { status: "failed", error });
     }
-    return this.finished(message, await runner.deliver(message, agent));
+    const signal = this.deps.cancels?.start(message.id);
+    try {
+      return this.finished(
+        message,
+        await runner.deliver(message, agent, signal),
+      );
+    } finally {
+      this.deps.cancels?.done(message.id);
+    }
   }
 
   private finished(message: Envelope, result: TurnResult): TurnOutcome {

@@ -4,6 +4,7 @@ import {
   answer,
   approvals,
   type CommandContext,
+  cancel,
   decide,
   log,
   questions,
@@ -23,6 +24,7 @@ commands:
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
+  cancel <thread>                         stop a thread: its queued and running messages never commit
   questions                               list questions agents asked you
   answer <id> "<text>"                    answer one (an exact option, or free text)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
@@ -101,6 +103,14 @@ export async function main(
       case "questions":
         questions(ctx);
         break;
+      case "cancel": {
+        const [thread] = rest;
+        if (!thread || rest.length > 1) {
+          throw new UsageError("cancel needs <thread>");
+        }
+        cancel(ctx, thread);
+        break;
+      }
       case "answer": {
         const [id, text] = rest;
         if (!id || text === undefined || rest.length > 2) {
