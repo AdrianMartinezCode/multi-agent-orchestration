@@ -10,7 +10,13 @@ import { PostForm } from "./components/PostForm.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { Transcript } from "./components/Transcript.tsx";
 import { useLiveEvents } from "./events.ts";
-import { initialState, reducer, refreshesAgents, shownState } from "./model.ts";
+import {
+  initialState,
+  liveUse,
+  reducer,
+  refreshesAgents,
+  shownState,
+} from "./model.ts";
 import type { LiveEvent, ThreadSummary } from "./wire.ts";
 
 const CONNECTION_TEXT = {
@@ -176,7 +182,12 @@ export function App() {
         </>
       )}
       {details !== null && (
-        <AgentDetails id={details} version={version} onClose={closeDetails} />
+        <AgentDetails
+          id={details}
+          version={version}
+          live={liveUse(state, details)}
+          onClose={closeDetails}
+        />
       )}
     </div>
   );

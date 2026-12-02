@@ -4,6 +4,7 @@ import type {
   Envelope,
   LiveEvent,
   LogRow,
+  TurnMetrics,
 } from "./wire.ts";
 
 /** A failed or released turn, known only from live events. */
@@ -26,6 +27,8 @@ export type UiState = {
   threadOf: Record<string, string>;
   /** Message id → the message of a running turn; one agent may run several (ADR 0050). */
   thinking: Record<string, Envelope>;
+  /** Message id → a running turn's latest metrics, from `turn_metrics` (ADR 0053). */
+  metrics: Record<string, { agent: string; metrics: TurnMetrics }>;
   /** Pending approval requests, oldest first. */
   approvals: Approval[];
   /** Thread shown, or null for "new thread". */
@@ -37,6 +40,7 @@ export const initialState: UiState = {
   rows: [],
   threadOf: {},
   thinking: {},
+  metrics: {},
   approvals: [],
   selected: null,
 };
@@ -125,8 +129,17 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
         },
       ]);
     }
+    case "turn_metrics":
+      return {
+        ...state,
+        metrics: {
+          ...state.metrics,
+          [e.messageId]: { agent: e.agent, metrics: e.metrics },
+        },
+      };
     case "turn_finished": {
       const { [e.messageId]: _, ...thinking } = state.thinking;
+      const { [e.messageId]: __, ...metrics } = state.metrics;
       const stillRunning = Object.values(thinking).some(
         (m) => m.to === e.agent,
       );
@@ -154,7 +167,7 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
         });
       }
       return withAgentState(
-        withRows({ ...state, thinking }, added),
+        withRows({ ...state, thinking, metrics }, added),
         e.agent,
         stillRunning ? "thinking" : e.status === "done" ? "idle" : "error",
       );
@@ -253,4 +266,22 @@ export function shownState(
 export function runningTurns(state: UiState, agent: AgentCard): number {
   const live = Object.values(state.thinking).filter((m) => m.to === agent.id);
   return live.length || (agent.state === "thinking" ? (agent.running ?? 1) : 0);
+}
+
+/** A running turn of an agent with its latest metrics, as the page knows it. */
+export type LiveUse = {
+  messageId: string;
+  thread?: string;
+  metrics: TurnMetrics;
+};
+
+/** The running turns of `agent` that reported metrics, oldest first. */
+export function liveUse(state: UiState, agent: string): LiveUse[] {
+  return Object.entries(state.metrics)
+    .filter(([, m]) => m.agent === agent)
+    .map(([messageId, m]) => {
+      const thread =
+        state.thinking[messageId]?.thread ?? state.threadOf[messageId];
+      return { messageId, metrics: m.metrics, ...(thread && { thread }) };
+    });
 }

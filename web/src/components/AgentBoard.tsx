@@ -1,5 +1,6 @@
-import { runningTurns, shownState, type UiState } from "../model.ts";
+import { liveUse, runningTurns, shownState, type UiState } from "../model.ts";
 import type { AgentCard } from "../wire.ts";
+import { LiveMetrics } from "./LiveMetrics.tsx";
 
 type CardProps = {
   state: UiState;
@@ -34,6 +35,7 @@ function Card({ state, agent, onDetails }: CardProps) {
         {agent.error ??
           `${agent.model ?? agent.route ?? ""} · can message: ${list(agent.canMessage)} · reaches: ${list(agent.reaches)}`}
       </div>
+      <LiveMetrics uses={liveUse(state, agent.id)} />
       <div className="meta card-foot">
         <span>{agent.queued > 0 ? `${agent.queued} queued` : ""}</span>
         <button
