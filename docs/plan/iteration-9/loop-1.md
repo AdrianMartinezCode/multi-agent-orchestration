@@ -1,6 +1,6 @@
 # Loop 1: baseline critique and the new layout
 
-Status: in progress.
+Status: done (2026-12-02). Built in `iter9/loop-1`; [ADR 0060](../../decisions/0060-thread-centred-page.md).
 
 Input: screenshots of the page before the rework, on the seeded demo (`pnpm sandbox:demo`), at 1280×720: home with a failed thread selected, the plan thread, a subconversation, thread metrics, agent details, the code thread, the database view. They were taken from `data/browser/base/`, which is not committed.
 
@@ -93,4 +93,51 @@ One branch, `iter9/loop-1`, one commit per task.
 
 ## Verification
 
-To be filled after the build: screenshots, the requirement check (R1–R37), and the findings for loop 2.
+Screenshots of `pnpm sandbox:demo` in headless Chromium at 1280×720, 1000×700 and 860×700. The states covered: the plan thread, a subconversation, a subagent's runs, metrics, the code thread with its approval, the Needs you drawer, agent details, the Agents view, the Database view, the flow drawer on narrow screens, and keyboard focus. Two rounds of fixes were made inside the loop after looking at them:
+- the thread column inherited the rail row's `.thread` styles;
+- titles showed raw markdown;
+- the subagent icon was missing from the font;
+- the panel composer was cramped;
+- a cancelled thread was marked "failed";
+- the placeholder wrapped;
+- the pending question sat above the agent's last message;
+- "idle" repeated in the tree;
+- the flow drawer covered its own button;
+- database values wrapped;
+- the seed's approval flow did not match a real run.
+
+### Requirement check
+
+| R | Status | Where checked |
+| --- | --- | --- |
+| R1, R29 | ✅ | outline row → subconversation with its composer |
+| R2 | ✅ | bubbles, cards, panel |
+| R3, R32, R33 | ✅ | details drawer (from the roster, the Agents view, a tree row); Escape |
+| R4, R34 | ✅ | Database view: short ids, folded values, older rows |
+| R5 | ✅ | tests (Enter, Shift+Enter) |
+| R6, R30 | ✅ | subagent row → runs; agent row's details button |
+| R7, R19 | ✅ tests, ⚠️ not seen live | thinking row and agent cards show live metrics; the demo has no running turn |
+| R8, R31 | ✅ | Metrics in the thread header |
+| R9, R14, R26 | ✅ | question inline at the end of the chat and in the drawer; checkboxes and free text in tests |
+| R10, R27 | ✅ tests, ⚠️ not seen live | Stop in the header while the thread has work |
+| R11, R13 | ✅ | connection state, three views |
+| R12 | ✅ tests, ⚠️ not seen | the error shows above the composer |
+| R15 | ✅ | approval inline and in the drawer, reason typed in the card |
+| R16, R17, R18 | ✅ | roster and agent cards; broken agent in tests |
+| R20 | ⚠️ | id, relative time and first line are shown, but **who started the thread was dropped** |
+| R21, R22, R23, R24, R25 | ✅ | new thread; bubbles; hop rows; tool rows with ✓ ✗ ?; failures with reasons |
+| R28 | ✅ | outline rows with state (when not idle) and message counts |
+| R35 | ✅ light, ⚠️ dark not seen | tokens pass AA in both themes; focus ring seen; dark mode not captured |
+| R36 | ✅ | 1280, 1000 (flow drawer) and 860 wide |
+| R37 | ✅ | no new dependencies |
+
+### Findings for loop 2
+
+| # | Finding | Severity |
+| --- | --- | --- |
+| 1 | The rail no longer says who started a thread (R20): it matters for threads started by a source (`source:webhook`). | 🟡 Moderate |
+| 2 | The live states (thinking row, live metrics on cards, Stop, an error) were never seen, because the demo has no running turn. | 🟡 Moderate |
+| 3 | Dark mode was never seen: injecting the dark rules did not change the screenshot. Emulate `prefers-color-scheme: dark` instead. | 🟡 Moderate |
+| 4 | Every tool call is its own row; a real Claude turn makes dozens. Group a turn's tool calls into one row that expands. | 🟡 Moderate |
+| 5 | The flow panel is mostly empty when nothing is selected. | 🟢 Minor |
+| 6 | The Agents view leaves most of the screen empty and shows nothing about what each agent is doing. | 🟢 Minor |
