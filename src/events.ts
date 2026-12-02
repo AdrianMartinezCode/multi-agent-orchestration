@@ -1,5 +1,6 @@
 import type { TurnMetrics } from "./metrics.ts";
 import type { Approval } from "./store/approvals.ts";
+import type { Question } from "./store/questions.ts";
 import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
 
 /**
@@ -38,6 +39,9 @@ export type LiveEventBody =
       messageId: string;
       metrics: TurnMetrics;
     }
+  /** An agent's question to the human is pending (ADR 0055). */
+  | { type: "question_asked"; question: Question }
+  | { type: "question_answered"; question: Question }
   /** A rule asked and a new approval request is pending (ADR 0037). */
   | { type: "approval_requested"; approval: Approval }
   | { type: "approval_decided"; approval: Approval }

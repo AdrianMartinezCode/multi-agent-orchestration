@@ -47,9 +47,14 @@ export function formatLogRow(row: LogRow): string | null {
           ? String(e.args.to ?? "?")
           : e.action === "turn"
             ? "turn"
-            : "memory";
+            : e.action === "ask_human"
+              ? "human"
+              : "memory";
       if (e.decision !== "allow") {
         return `${at}  ${pad(e.agent)}${mark(e)} ${pad(target)} ${describeDecision(e)}`;
+      }
+      if (e.action === "ask_human") {
+        return `${at}  ${pad(e.agent)}? ${pad(target)} ${quote(String(e.args.question ?? ""))}`;
       }
       if (e.action === "remember") {
         return `${at}  ${pad(e.agent)}+ ${pad(target)} ${quote(String(e.args.note ?? ""))}`;

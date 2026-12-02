@@ -255,6 +255,20 @@ const tainted = { id: "t1", hops: 0, turns: 0, tainted: true };
 /** Tainted threads (ADR 0039): risky actions that would be allowed ask. */
 const TAINT_CASES: GateCase[] = [
   {
+    name: "in a tainted thread a question to the human is still allowed",
+    input: {
+      agent: "coder",
+      action: {
+        kind: "ask_human",
+        question: "Ok?",
+        options: [],
+        multiple: false,
+      },
+      thread: tainted,
+    },
+    expected: { decision: "allow", rule: "ask_human_any/0" },
+  },
+  {
     name: "in a tainted thread an allowed Bash command asks",
     input: { ...tool("Bash", { command: "git status" }), thread: tainted },
     expected: ask("tainted_thread/1"),
@@ -361,6 +375,20 @@ export const GATE_CASES: GateCase[] = [
       spec: spec("writer", []),
     },
     expected: { decision: "allow", rule: "remember_own/1" },
+  },
+  {
+    name: "any agent may ask the human a question (ADR 0055)",
+    input: {
+      agent: "writer",
+      action: {
+        kind: "ask_human",
+        question: "Which?",
+        options: ["a", "b"],
+        multiple: false,
+      },
+      spec: spec("writer", []),
+    },
+    expected: { decision: "allow", rule: "ask_human_any/0" },
   },
   {
     name: "human may message anyone",

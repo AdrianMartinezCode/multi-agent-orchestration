@@ -9,6 +9,7 @@ import type {
 import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { DbTable, TablePage } from "./browse.ts";
+import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
 import type { StepStore } from "./steps.ts";
@@ -48,6 +49,8 @@ export type LogRow =
 export interface Store {
   /** Approval requests and grants (ADR 0037). */
   readonly approvals: ApprovalStore;
+  /** Questions agents ask the human (ADR 0055). */
+  readonly questions: QuestionStore;
   /** Last firing per schedule (ADR 0038). */
   readonly schedules: ScheduleStore;
   /** Steps of committed turns (ADR 0045). */

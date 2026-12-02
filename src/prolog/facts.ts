@@ -54,7 +54,7 @@ function threadFacts({ thread }: GateInput): Fact[] {
 
 /**
  * The action as a nested list the rules turn into a term with `=..`:
- * `[send, To]`, `[remember]`, `[tool, Name, Info]` with Info one of
+ * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
  * `[turn]` for running a claimed message; `[other, Kind]` for an action
  * kind the gate does not know.
@@ -66,6 +66,8 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["send", action.to];
     case "remember":
       return ["remember"];
+    case "ask_human":
+      return ["ask_human"];
     case "turn":
       return ["turn"];
     case "tool":

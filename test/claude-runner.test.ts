@@ -518,6 +518,37 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     expect(turns.size).toBe(0);
   });
 
+  it("holds a question to the human until the turn commits (ADR 0055)", async () => {
+    const ask = {
+      mcp: {
+        tool: "ask_human",
+        args: { question: "Ship it?", options: ["Yes", "No"] },
+      },
+    };
+    const failed = setup({ steps: [ask], result: "error" } as Script);
+    const msg = task();
+    await failed.dispatcher.runOnce();
+    expect(failed.outcomes[0]?.status).toBe("released");
+    expect(store.questions.pending()).toEqual([]);
+
+    // The retry of the same message asks again, and this time it commits.
+    const ok = setup({ steps: [ask], text: "Asked." });
+    await ok.dispatcher.runOnce();
+    expect(ok.outcomes[0]?.status).toBe("done");
+    const asked = records().find((r) => r.mcp === "ask_human");
+    expect(asked?.text).toMatch(
+      /^asked \(question [0-9a-f]{8}\); end your turn/,
+    );
+    expect(store.questions.pending()).toMatchObject([
+      {
+        agent: "coder",
+        messageId: msg.id,
+        question: "Ship it?",
+        options: ["Yes", "No"],
+      },
+    ]);
+  });
+
   it("kills a run that takes too long", async () => {
     const { dispatcher, outcomes } = setup(
       { steps: [{ sleep: 5000 }] },

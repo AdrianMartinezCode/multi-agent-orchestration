@@ -7,6 +7,7 @@ import type { Gate } from "./gate.ts";
 import { MetricsTracker } from "./metrics.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { TurnStep } from "./steps.ts";
+import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { TOOL_SPECS } from "./tools.ts";
@@ -36,6 +37,7 @@ type Effects = {
   texts: string[];
   toolCalls: ToolCall[];
   steps: TurnStep[];
+  questions: NewQuestion[];
 };
 
 async function collect(
@@ -75,6 +77,7 @@ export async function runTurn(
     texts: [],
     toolCalls: [],
     steps: [],
+    questions: [],
   };
   const thread = threadContext(deps.store, trigger);
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
@@ -133,6 +136,7 @@ export async function runTurn(
         },
         audit: (entry) => fx.audit.push(entry),
         outgoing: fx.outgoing,
+        questions: fx.questions,
       });
       messages.push({ role: "tool", toolCallId: call.id, content });
       fx.steps.push({
@@ -165,6 +169,7 @@ export async function runTurn(
       audit: fx.audit,
       steps: fx.steps,
       metrics: tracker.snapshot(),
+      questions: fx.questions,
     },
     deps.events,
   );

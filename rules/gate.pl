@@ -7,7 +7,7 @@
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
-% The nested list from actionTerm/1 → a term: send(To), remember,
+% The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
 % turn, other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
@@ -51,6 +51,8 @@ decide_rule(_, turn, D, 'turn_limit/1') :- !,
 decide_rule(Agent, send(To), D, 'can_message/2') :- !,
     ( can_message(Agent, To) -> D = allow ; D = deny ).
 decide_rule(_, remember, allow, 'remember_own/1') :- !.
+% Asking the human grants nothing, so every agent may, tainted or not (ADR 0055).
+decide_rule(_, ask_human, allow, 'ask_human_any/0') :- !.
 decide_rule(_, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
 decide_rule(_, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
