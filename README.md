@@ -79,6 +79,10 @@ The gate's rules are Prolog, in `rules/` (run by SWI-Prolog through swipl-wasm i
 
 Edit a file and the next decision uses it, no restart. If the rules do not load (a syntax error, say), every action is denied with `rules_error`, the error prints once in the `serve`/`run` output, and queued messages wait instead of running; fix the file and decisions go back to normal. Agents are not meant to edit `rules/`: native agents have no file tools, and Claude agents' edit tools work only inside their worktree. A `bash:` prefix that runs code (such as `node`) could still write elsewhere, so keep those lists short.
 
+## Checking the page in a browser
+
+`pnpm sandbox` builds the page and serves it on port 7799 with a fresh database in `data/sandbox/`, writing the page URL to `data/sandbox/url` (`serve --url-file <path>` does the same for any server). `.mcp.json` declares a `browser` MCP server (Playwright, headless, allowed to reach only port 7799) that Claude Code uses to open that page, click, type and take screenshots. Run `pnpm browser:install` once to download its Chromium, then approve the server when Claude Code asks (ADR 0056).
+
 ## Approvals
 
 When a rule answers `ask`, the action does not run: the agent is told it needs approval and ends its turn, and the request waits for you.

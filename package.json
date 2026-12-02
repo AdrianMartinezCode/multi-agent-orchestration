@@ -10,7 +10,9 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm build:web && pnpm test",
     "cli": "tsx src/cli.ts",
-    "smoke:model": "tsx scripts/model-smoke.ts"
+    "smoke:model": "tsx scripts/model-smoke.ts",
+    "sandbox": "pnpm build:web && rm -rf data/sandbox && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url",
+    "browser:install": "pnpm dlx playwright@1.66.0-alpha-2026-11-18 install chromium"
   },
   "license": "UNLICENSED",
   "devEngines": {
@@ -24,6 +26,7 @@
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@playwright/mcp": "0.0.86",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
