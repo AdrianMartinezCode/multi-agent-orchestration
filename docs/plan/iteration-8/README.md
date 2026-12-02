@@ -69,3 +69,7 @@ Each needs an ADR in the epic that first implements it.
 ## Out of scope
 
 Answering inside the same turn (the agent ends its turn and gets the answer as a new message, so nothing holds a process open while the human thinks), GPU and disk metrics, metrics for the server process as a whole, cost for free OpenRouter models (shown as 0), history charts.
+
+## After the iteration
+
+Human feedback on 2026-12-02, built the same day: questions answered from their row in the chat, and a per-thread **metrics** button with instance totals that show while idle (ADR [0057](../../decisions/0057-questions-in-chat-thread-metrics.md)). The page did not subscribe to the new live events at first, found with the headless browser check (ADR [0056](../../decisions/0056-browser-check.md)) and fixed.
