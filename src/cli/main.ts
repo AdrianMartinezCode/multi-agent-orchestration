@@ -19,6 +19,7 @@ commands:
   run [--once] [--parallel <n>]           run agent turns (--once: until idle)
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
   serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)
+        [--url-file <path>]               also write the page URL (with its token) to a file
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
@@ -83,6 +84,9 @@ export async function main(
         await serve(ctx, {
           port: toPort(values.port),
           parallel: toParallel(values.parallel),
+          ...(values["url-file"] !== undefined && {
+            urlFile: values["url-file"],
+          }),
         });
         break;
       case "log":
@@ -143,6 +147,7 @@ function parse(argv: string[]) {
       limit: { type: "string" },
       port: { type: "string" },
       parallel: { type: "string" },
+      "url-file": { type: "string" },
       reason: { type: "string" },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },

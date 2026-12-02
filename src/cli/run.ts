@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
@@ -72,11 +74,17 @@ export async function run(
  */
 export async function serve(
   ctx: CommandContext,
-  opts: { port: number; parallel?: number },
+  opts: { port: number; parallel?: number; urlFile?: string },
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
   const stack = await start(ctx, opts.port);
-  ctx.out(`serving on http://127.0.0.1:${stack.port}/?token=${stack.token}`);
+  const url = `http://127.0.0.1:${stack.port}/?token=${stack.token}`;
+  if (opts.urlFile) {
+    // For tools that open the page, such as the browser check (ADR 0056); only we may read it.
+    mkdirSync(dirname(opts.urlFile), { recursive: true });
+    writeFileSync(opts.urlFile, `${url}\n`, { mode: 0o600 });
+  }
+  ctx.out(`serving on ${url}`);
   ctx.out(
     `open that URL in a browser; up to ${parallel} turn(s) at once; Ctrl-C to stop`,
   );

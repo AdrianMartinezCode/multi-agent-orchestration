@@ -36,6 +36,16 @@ Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable 
 - `pnpm test`: Vitest only.
 - `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`): `send`, `run`, `log`, `serve`.
 - `pnpm smoke:model [alias]`: one real model call with a tool; needs `.env` (copy `.env.example`) or a running Ollama.
+- `pnpm sandbox`: build the page and serve on port 7799 with a fresh `data/sandbox/` database; the page URL (with its token) is written to `data/sandbox/url`.
+- `pnpm browser:install`: download the headless Chromium the `browser` MCP server uses (once per machine).
+
+## Checking the page
+
+After a change to the page or anything it shows, check it in a real browser, not only with unit tests ([ADR 0056](docs/decisions/0056-browser-check.md)):
+
+1. Start `pnpm sandbox` in the background and read the URL from `data/sandbox/url`.
+2. Use the `browser` MCP server (`.mcp.json`): navigate to the URL, act (type into `textarea` with submit, click with selectors such as `role=button[name="green"]`), wait for text, and take screenshots with a filename under `data/browser/`, then look at them.
+3. Messages to Claude agents run real turns and cost money; keep them short. Stop the sandbox when done (`pkill -f "[c]li.ts serve --port 7799"`).
 
 ## Rules
 

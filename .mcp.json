@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "browser": {
+      "command": "pnpm",
+      "args": [
+        "exec",
+        "playwright-mcp",
+        "--headless",
+        "--isolated",
+        "--browser",
+        "chromium",
+        "--allowed-origins",
+        "http://127.0.0.1:7799;http://localhost:7799",
+        "--output-dir",
+        "data/browser"
+      ]
+    }
+  }
+}

@@ -59,6 +59,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0053](0053-turn-metrics.md) | Per-turn metrics (context, tokens, cost, time; RSS and CPU of the `claude` process by `ps` sampling) stored with the turn and sent live as `turn_metrics` |
 | [0054](0054-cpu-time-from-proc.md) | CPU time of the `claude` process from `/proc/<pid>/stat` on Linux (`ps` has whole seconds); `ps` stays for memory and macOS |
 | [0055](0055-questions-to-the-human.md) | Agents ask the human with `ask_human(question, options?, multiple?)` (native and agentbus), end the turn, and get the answer as a message in the thread; allowed for all by `ask_human_any/0`; not an approval |
+| [0056](0056-browser-check.md) | Claude checks the page in headless Chromium through the Playwright MCP server (`.mcp.json`, local origins only) against `pnpm sandbox` (`serve --url-file`) |
 
 ## Template
 
