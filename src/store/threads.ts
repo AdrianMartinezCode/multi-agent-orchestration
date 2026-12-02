@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import type { TurnMetrics } from "../metrics.ts";
 
 /** True when the thread holds a message from an outside source (ADR 0039). */
 export function threadTainted(db: Database.Database, thread: string): boolean {
@@ -53,5 +54,36 @@ export function listThreads(
   return rows.map(({ body, ...t }) => ({
     ...t,
     title: body.split("\n", 1)[0] ?? "",
+  }));
+}
+
+/** One committed turn in a thread with its metrics, oldest first (ADR 0057). */
+export type ThreadTurnMetrics = {
+  agent: string;
+  at: string;
+  metrics?: TurnMetrics;
+};
+
+export function threadTurnMetrics(
+  db: Database.Database,
+  thread: string,
+): ThreadTurnMetrics[] {
+  const rows = db
+    .prepare(
+      `SELECT t.agent, t.created_at AS at, t.metrics_json
+       FROM turns t JOIN messages m ON m.id = t.message_id
+       WHERE m.thread = ? ORDER BY t.created_at, m.seq`,
+    )
+    .all(thread) as {
+    agent: string;
+    at: string;
+    metrics_json: string | null;
+  }[];
+  return rows.map((r) => ({
+    agent: r.agent,
+    at: r.at,
+    ...(r.metrics_json && {
+      metrics: JSON.parse(r.metrics_json) as TurnMetrics,
+    }),
   }));
 }

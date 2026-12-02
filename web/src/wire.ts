@@ -10,6 +10,7 @@ export type {
   Subconversation,
   ThreadGraph,
 } from "../../src/graph.ts";
+export type { InstanceMetrics } from "../../src/instance-metrics.ts";
 export type { TurnMetrics } from "../../src/metrics.ts";
 export type { AgentDetails } from "../../src/server/agent-route.ts";
 export type { TurnStep } from "../../src/steps.ts";

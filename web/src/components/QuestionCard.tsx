@@ -7,14 +7,22 @@ export type Answer = { choices?: string[]; text?: string };
 type Props = {
   question: Question;
   onAnswer: (id: string, answer: Answer) => void;
-  onSelect: (thread: string) => void;
+  /** Omitted inside the chat, where the thread is the one shown. */
+  onSelect?: (thread: string) => void;
+  /** In the chat: no card header, the row's head already names the agent. */
+  inline?: boolean;
 };
 
 /**
  * An agent's question (ADR 0055): one click per option, or tick several and
  * send when `multiple`; "Other…" sends free text, with any ticked options.
  */
-export function QuestionCard({ question: q, onAnswer, onSelect }: Props) {
+export function QuestionCard({
+  question: q,
+  onAnswer,
+  onSelect,
+  inline = false,
+}: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [other, setOther] = useState(q.options.length === 0);
   const [text, setText] = useState("");
@@ -30,13 +38,15 @@ export function QuestionCard({ question: q, onAnswer, onSelect }: Props) {
 
   return (
     <section
-      className="card question"
-      aria-label={`question ${q.id} from ${q.agent}`}
+      className={inline ? "question inline" : "card question"}
+      aria-label={`${inline ? "answer" : "question"} ${q.id} from ${q.agent}`}
     >
-      <div className="top">
-        <span className="name">{q.agent} asks</span>
-        <span className="meta">{q.id}</span>
-      </div>
+      {!inline && (
+        <div className="top">
+          <span className="name">{q.agent} asks</span>
+          <span className="meta">{q.id}</span>
+        </div>
+      )}
       <Markdown text={q.question} />
       <div className="options">
         {q.options.map((o) =>
@@ -75,13 +85,17 @@ export function QuestionCard({ question: q, onAnswer, onSelect }: Props) {
         />
       )}
       <div className="meta card-foot">
-        <button
-          type="button"
-          className="link"
-          onClick={() => onSelect(q.thread)}
-        >
-          thread {q.thread}
-        </button>
+        {onSelect ? (
+          <button
+            type="button"
+            className="link"
+            onClick={() => onSelect(q.thread)}
+          >
+            thread {q.thread}
+          </button>
+        ) : (
+          <span>{q.id}</span>
+        )}
         {(q.multiple || other) && (
           <button
             type="button"

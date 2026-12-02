@@ -3,6 +3,7 @@ import type {
   AgentDetails,
   Approval,
   DbTable,
+  InstanceMetrics,
   LogRow,
   Question,
   StoredMessage,
@@ -58,6 +59,10 @@ export const api = {
   conversation: (thread: string, a: string, b: string) =>
     call<StoredMessage[]>(
       `/api/threads/${encodeURIComponent(thread)}/messages?${new URLSearchParams({ a, b })}`,
+    ),
+  threadMetrics: (thread: string) =>
+    call<InstanceMetrics[]>(
+      `/api/threads/${encodeURIComponent(thread)}/metrics`,
     ),
   subagentRuns: (thread: string, agent: string, type: string) =>
     call<SubagentRun[]>(

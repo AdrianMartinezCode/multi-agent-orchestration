@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.ts";
 import { isOutside, type Pair } from "../chat.ts";
 import { layoutGraph } from "../layout.ts";
+import type { LiveUse } from "../model.ts";
 import { clock } from "../rows.ts";
 import type { ThreadGraph as Graph, StoredMessage } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { SubagentRuns } from "./SubagentRuns.tsx";
 import { ThreadGraph } from "./ThreadGraph.tsx";
+import { ThreadMetrics } from "./ThreadMetrics.tsx";
 
 type Props = {
   thread: string | null;
@@ -18,6 +20,8 @@ type Props = {
   onSelect: (pair: Pair | null) => void;
   onDetails: (agent: string) => void;
   onError: (e: unknown) => void;
+  /** This thread's running turns with live metrics (ADR 0057). */
+  live?: (LiveUse & { agent: string })[];
 };
 
 /** The right-hand panel: the thread's subconversation tree and the selected conversation (ADR 0044). */
@@ -29,16 +33,23 @@ export function ConversationPanel({
   onSelect,
   onDetails,
   onError,
+  live = [],
 }: Props) {
   const [graph, setGraph] = useState<Graph | null>(null);
   // A subagent node chosen in the tree; choosing a conversation clears it.
   const [sub, setSub] = useState<{ agent: string; type: string } | null>(null);
+  // The thread's metrics panel (ADR 0057); like a subagent, it takes the conversation's place.
+  const [metrics, setMetrics] = useState(false);
   const choose = (pair: Pair | null) => {
     setSub(null);
+    setMetrics(false);
     onSelect(pair);
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new thread drops the choice
-  useEffect(() => setSub(null), [thread]);
+  useEffect(() => {
+    setSub(null);
+    setMetrics(false);
+  }, [thread]);
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [to, setTo] = useState("");
 
@@ -97,7 +108,21 @@ export function ConversationPanel({
 
   return (
     <aside className="panel">
-      <h2>Subconversations</h2>
+      <div className="conversation-head">
+        <h2>Subconversations</h2>
+        <button
+          type="button"
+          className="link"
+          aria-pressed={metrics}
+          onClick={() => {
+            onSelect(null);
+            setSub(null);
+            setMetrics((m) => !m);
+          }}
+        >
+          metrics
+        </button>
+      </div>
       <div className="graph-box">
         <ThreadGraph
           graph={graph}
@@ -108,11 +133,20 @@ export function ConversationPanel({
           onSelect={choose}
           onSubagent={(s) => {
             onSelect(null);
+            setMetrics(false);
             setSub(s);
           }}
         />
       </div>
-      {sub !== null ? (
+      {metrics ? (
+        <ThreadMetrics
+          thread={thread}
+          version={version}
+          live={live}
+          onClose={() => setMetrics(false)}
+          onError={onError}
+        />
+      ) : sub !== null ? (
         <SubagentRuns
           thread={thread}
           agent={sub.agent}

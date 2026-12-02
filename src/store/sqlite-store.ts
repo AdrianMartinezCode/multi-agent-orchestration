@@ -24,7 +24,9 @@ import { SqliteSteps, type StepStore } from "./steps.ts";
 import {
   listThreads,
   type ThreadSummary,
+  type ThreadTurnMetrics,
   threadTainted,
+  threadTurnMetrics,
   threadTurns,
 } from "./threads.ts";
 import type {
@@ -191,6 +193,10 @@ export class SqliteStore implements Store {
 
   threads(limit?: number): ThreadSummary[] {
     return listThreads(this.db, limit);
+  }
+
+  threadTurnMetrics(thread: string): ThreadTurnMetrics[] {
+    return threadTurnMetrics(this.db, thread);
   }
 
   threadMessages(thread: string): StoredMessage[] {
