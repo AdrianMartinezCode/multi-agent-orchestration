@@ -1,6 +1,6 @@
 # Iteration 8 plan: instance metrics and questions to the human
 
-Status: planned (2026-12-01). Requirements from the human after testing iteration 7.
+Status: built (2026-12-02). Requirements from the human after testing iteration 7. Checklist run in [E4](E4-checklist.md#as-built); the page items and the native agent wait for the human's browser and a working model provider.
 
 Test: **each running or finished turn shows its context use, tokens, cost, time, memory and CPU; an agent asks the human a question with options, the page shows it under "Needs you", and the chosen answer reaches the agent in the same thread.**
 
@@ -34,7 +34,7 @@ E2 ── E3 ──┴── E4
 
 ## Iteration checklist
 
-1. [ ] `pnpm check` passes.
+1. [x] `pnpm check` passes.
 2. [ ] A running Claude turn shows on its card and in the agent's instances: context used out of the window (for example `19.8k / 1M`), tokens so far, memory (RSS) and CPU of its `claude` process. Both update while it runs.
 3. [ ] A finished turn shows in the details panel: context at the end, input, cached and output tokens, cost, duration, peak memory and CPU time (Claude), or tokens and duration (native).
 4. [ ] Asked to "ask me something with options", a Claude agent calls `ask_human`. The question shows under "Needs you" with one button per option, and the card says "needs you". Choosing one sends the answer to the agent in the same thread, and it goes on from there.
