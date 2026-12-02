@@ -1,6 +1,6 @@
 # E2. Questions to the human
 
-Status: planned
+Status: done
 Depends on: none
 Read first: [README decisions 4, 5](README.md), ADR [0023](../../decisions/0023-agentbus-mcp-endpoint.md), [0037](../../decisions/0037-approvals-grants.md), [0039](../../decisions/0039-tainted-threads.md), `src/agentbus/server.ts`, `src/tools.ts`, `src/approvals.ts`, `src/store/approvals.ts`, `rules/gate.pl`
 
@@ -23,11 +23,20 @@ An agent can ask the human a question, with options, and gets the answer in its 
 
 ## Acceptance
 
-- [ ] Gate cases: `ask` allowed, including in a tainted thread.
-- [ ] Native turn test: the tool stores a pending question, and answering enqueues the reply with `cause`. A second answer is a conflict.
-- [ ] Claude runner test with the fake CLI: the question is held until commit and dropped when the turn fails.
-- [ ] API and CLI tests: list, answer, a bad option (400), unknown (404), answered twice (409), the token.
+- [x] Gate cases: `ask` allowed, including in a tainted thread.
+- [x] Native turn test: the tool stores a pending question, and answering enqueues the reply with `cause`. A second answer is a conflict.
+- [x] Claude runner test with the fake CLI: the question is held until commit and dropped when the turn fails.
+- [x] API and CLI tests: list, answer, a bad option (400), unknown (404), answered twice (409), the token.
 
 ## ADRs to write
 
 - Questions to the human as a tool; not an approval (README decisions 4, 5).
+
+## As built
+
+- ADR [0055](../../decisions/0055-questions-to-the-human.md).
+- The gate action is `ask_human` with rule `ask_human_any/0`, not `ask` / `ask_allowed/1` as planned, so it does not read like the `ask` decision.
+- `src/store/questions.ts` (store), `src/questions.ts` (answer checks and the wake-up message), `src/server/questions-route.ts`, CLI `questions` and `answer`. `ActContext`, native `Effects` and `OpenTurn` hold `questions` like `outgoing`; `commitTurn` stores them and emits `question_asked` after the commit.
+- The API takes `{ choices?, text? }` instead of one `answer`, so choices are checked against the options and free text ("Other…") can go with them; the answer reads `a, c — and quickly`.
+- `cli log` shows a question as `? human "<question>"`.
+- Real check (`pnpm cli serve`, scratch DB): asked to "ask me something interactively with some options", coder called `mcp__agentbus__ask_human` with six languages and ended its turn; `POST /api/questions/<id>` `{ "choices": ["Python"] }` woke it in the same thread, and it wrote `hello.py` and told planner "Human chose Python".

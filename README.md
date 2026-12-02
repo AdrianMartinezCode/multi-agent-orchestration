@@ -38,7 +38,7 @@ pnpm build:web              # build the page into dist/web (again after pulling 
 pnpm cli serve              # agent loop + page on 127.0.0.1:7777
 ```
 
-The page is a React app in `web/` (Vite). Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work, with message bodies rendered as markdown (raw HTML shows as text, images are not loaded); the box at the bottom posts as the human (Enter sends, Shift+Enter adds a line). The main chat shows your conversation with the agents you wrote to; on the right, the thread's subconversations (agents asking other agents) are drawn as a tree, with a small dashed node for each Claude subagent an agent used (click it to read each run: the prompt it got, what it did, what it reported). Click an arrow or an agent to read that conversation and write into it, choosing which of its agents gets your message. Each agent card has a **details** button: its definition, rule facts, sessions, pending messages and approvals, and its last turns step by step (model replies, tool calls and gate decisions, with a subagent's steps nested under the call that started it), kept across restarts. The **Database** tab at the top shows the stored tables read-only, newest first, page by page. Actions waiting for your approval appear under "Needs you" with Approve and Reject buttons, and the agent's card says "needs you". The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`, `GET /api/agents/:id`, `GET /api/db`, `GET /api/db/:table`, `GET /api/threads`, `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`).
+The page is a React app in `web/` (Vite). Open the printed `http://127.0.0.1:7777/?token=...` URL. The page shows each agent's state, the threads, and the selected thread live as agents work, with message bodies rendered as markdown (raw HTML shows as text, images are not loaded); the box at the bottom posts as the human (Enter sends, Shift+Enter adds a line). The main chat shows your conversation with the agents you wrote to; on the right, the thread's subconversations (agents asking other agents) are drawn as a tree, with a small dashed node for each Claude subagent an agent used (click it to read each run: the prompt it got, what it did, what it reported). Click an arrow or an agent to read that conversation and write into it, choosing which of its agents gets your message. Each agent card has a **details** button: its definition, rule facts, sessions, pending messages and approvals, and its last turns step by step (model replies, tool calls and gate decisions, with a subagent's steps nested under the call that started it), kept across restarts. The **Database** tab at the top shows the stored tables read-only, newest first, page by page. Actions waiting for your approval appear under "Needs you" with Approve and Reject buttons, and the agent's card says "needs you". The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`, `GET /api/questions`, `POST /api/questions/:id`, `GET /api/agents/:id`, `GET /api/db`, `GET /api/db/:table`, `GET /api/threads`, `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`).
 
 ## Agents
 
@@ -90,6 +90,17 @@ pnpm cli reject 1a2b3c4d --reason "not now"
 ```
 
 Approving lets that exact action through once (`allowed by approved` in `log`); the same action later asks again. `log` marks a waiting action with `?`. The API has the same: `GET /api/approvals`, `POST /api/approvals/<id>` with `{ "approve": true }`.
+
+## Questions
+
+Any agent can ask you something with the `ask_human` tool, with up to six options or none for a free answer. It ends its turn; your answer reaches it as a message in the same thread, and it goes on from there.
+
+```sh
+pnpm cli questions                         # list pending questions with their ids and options
+pnpm cli answer 5e6f7a8b "Python"          # an exact option is chosen; other text is a free answer
+```
+
+`log` shows a question as `? human`. The API: `GET /api/questions`, `POST /api/questions/<id>` with `{ "choices": ["Python"] }`, `{ "text": "..." }` or both. Answering "Approve" to a question grants nothing: only rules and approvals decide what an agent may do.
 
 ## Outside events
 
