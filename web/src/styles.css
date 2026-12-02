@@ -301,6 +301,9 @@ main {
 .row.note .body {
   font-style: italic;
 }
+.row.question .head {
+  color: var(--think);
+}
 .row.denied .head,
 .row.failed .head {
   color: var(--bad);
@@ -715,4 +718,25 @@ button:disabled {
 .turn-metrics th {
   font-weight: normal;
   opacity: 0.7;
+}
+
+/* Questions from agents under "Needs you" (ADR 0055). */
+.question .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+  align-items: center;
+}
+.question .option {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: var(--panel);
+  cursor: pointer;
+}
+.question textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
 }

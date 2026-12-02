@@ -51,13 +51,14 @@ export function App() {
   }, []);
 
   const reload = useCallback(async () => {
-    const [agents, rows, approvals, list] = await Promise.all([
+    const [agents, rows, approvals, questions, list] = await Promise.all([
       api.agents(),
       api.log(),
       api.approvals(),
+      api.questions(),
       api.threads(),
     ]);
-    dispatch({ type: "loaded", agents, rows, approvals });
+    dispatch({ type: "loaded", agents, rows, approvals, questions });
     setThreads(list);
     setVersion((v) => v + 1);
   }, []);
@@ -109,6 +110,20 @@ export function App() {
     }
   };
 
+  const answer = async (
+    id: string,
+    a: { choices?: string[]; text?: string },
+  ) => {
+    setError("");
+    try {
+      await api.answer(id, a);
+      dispatch({ type: "answered", id });
+    } catch (e) {
+      showError(e);
+      reload().catch(showError); // answered elsewhere (CLI): show the current list
+    }
+  };
+
   const post = async (to: string, body: string) => {
     setError("");
     const sent = await api.post({
@@ -147,7 +162,12 @@ export function App() {
       ) : (
         <>
           <aside className="side">
-            <NeedsYou state={state} onDecide={decide} onSelect={select} />
+            <NeedsYou
+              state={state}
+              onDecide={decide}
+              onAnswer={answer}
+              onSelect={select}
+            />
             <AgentBoard state={state} onDetails={setDetails} />
             <ThreadList
               threads={threads}

@@ -10,7 +10,13 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.tsx";
-import type { AgentCard, Approval, LogRow, ThreadGraph } from "../src/wire.ts";
+import type {
+  AgentCard,
+  Approval,
+  LogRow,
+  Question,
+  ThreadGraph,
+} from "../src/wire.ts";
 
 /** A stand-in EventSource the test drives. */
 class FakeSource {
@@ -144,11 +150,24 @@ const conversation = [
 
 let calls: { path: string; init?: RequestInit }[];
 let approvals: Approval[];
+let questions: Question[];
+const question: Question = {
+  id: "q1a2b3c4",
+  agent: "planner",
+  thread: "t1",
+  messageId: "m1",
+  question: "Which **language**?",
+  options: ["Python", "Go"],
+  multiple: false,
+  status: "pending",
+  createdAt: "2026-12-01T10:00:00.000Z",
+};
 
 beforeEach(() => {
   calls = [];
   graph = baseGraph;
   approvals = [approval];
+  questions = [];
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push({ path, ...(init && { init }) });
@@ -157,6 +176,9 @@ beforeEach(() => {
     if (path === "/api/agents") return json(agents);
     if (path.startsWith("/api/log")) return json(log);
     if (path === "/api/approvals") return json(approvals);
+    if (path === "/api/questions") return json(questions);
+    if (path.startsWith("/api/questions/"))
+      return json({ ...question, status: "answered" });
     if (path.startsWith("/api/approvals/"))
       return json({ ...approval, status: "approved" });
     if (path === "/api/messages") return json({ id: "m2", thread: "t1" }, 201);
@@ -317,6 +339,24 @@ describe("App", () => {
     const decided = calls.find((c) => c.path === "/api/approvals/a1b2c3d4");
     expect(decided?.init?.method).toBe("POST");
     expect(JSON.parse(String(decided?.init?.body))).toEqual({ approve: true });
+    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+  });
+
+  it("shows a question under Needs you, the card waits, and a click answers it (ADR 0055)", async () => {
+    questions = [question];
+    approvals = [];
+    await ready();
+    const card = screen.getByRole("region", {
+      name: "question q1a2b3c4 from planner",
+    });
+    expect(within(card).getByText("language").tagName).toBe("STRONG");
+    expect(screen.getAllByText("needs you").length).toBeGreaterThan(0);
+    questions = [];
+    await act(async () => fireEvent.click(within(card).getByText("Go")));
+    const answered = calls.find((c) => c.path === "/api/questions/q1a2b3c4");
+    expect(JSON.parse(String(answered?.init?.body))).toEqual({
+      choices: ["Go"],
+    });
     expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
   });
 

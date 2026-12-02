@@ -234,6 +234,11 @@ describe("GET and POST /api/questions", () => {
     expect((await post({ choices: "Approve" })).status).toBe(400);
     expect((await post({ choices: ["Maybe"] })).status).toBe(400);
     expect((await post({ text: "x" }, "nope")).status).toBe(404);
+    const planner = async () =>
+      ((await (await req("/api/agents")).json()) as { id: string }[]).find(
+        (x) => x.id === "planner",
+      );
+    expect(await planner()).toMatchObject({ state: "waiting", pending: 1 });
     const ok = await post({ choices: ["Reject"], text: "not yet" });
     expect(ok.status).toBe(200);
     expect(await ok.json()).toMatchObject({
@@ -242,6 +247,7 @@ describe("GET and POST /api/questions", () => {
     });
     expect((await post({ text: "x" })).status).toBe(409);
     expect(await (await req("/api/questions")).json()).toEqual([]);
+    expect(await planner()).toMatchObject({ pending: 0 });
   });
 });
 

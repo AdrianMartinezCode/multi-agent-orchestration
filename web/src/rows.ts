@@ -95,6 +95,17 @@ export function rowView(row: Row): RowView | null {
               : "memory";
         return { kind: "denied", head: ["", e.agent, mark, target, `  ${by}`] };
       }
+      if (e.action === "ask_human") {
+        const options = Array.isArray(e.args.options) ? e.args.options : [];
+        return {
+          kind: "question",
+          head: ["", e.agent, " asks you"],
+          body: [
+            String(e.args.question),
+            ...options.map((o) => `- ${String(o)}`),
+          ].join("\n"),
+        };
+      }
       return e.action === "remember"
         ? {
             kind: "note",

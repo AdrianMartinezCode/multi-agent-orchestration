@@ -40,6 +40,7 @@ describe("mainChat", () => {
     ];
     const state = reducer(initialState, {
       type: "loaded",
+      questions: [],
       agents: [],
       approvals: [],
       rows,
