@@ -33,25 +33,22 @@ export function SubagentRuns(props: Props) {
   }, [thread, agent, type, version, onError]);
 
   return (
-    <section
-      className="conversation"
-      aria-label={`${agent}'s subagent ${type}`}
-    >
-      <div className="conversation-head">
-        <h2>
+    <section className="side-view" aria-label={`${agent}'s subagent ${type}`}>
+      <div className="side-head">
+        <h3>
           {agent} → subagent {type}
-        </h2>
-        <button type="button" className="link" onClick={onClose}>
-          close
+        </h3>
+        <button type="button" className="btn ghost sm" onClick={onClose}>
+          Close
         </button>
       </div>
-      <div className="conversation-messages">
+      <div className="side-scroll">
         <p className="hint">
           A subagent runs inside {agent}'s turn, under the same rules; it has no
           messages of its own.{" "}
           <button
             type="button"
-            className="link"
+            className="btn ghost sm"
             onClick={() => onDetails(agent)}
           >
             {agent}'s details
@@ -61,12 +58,12 @@ export function SubagentRuns(props: Props) {
         {runs?.length === 0 && <p className="hint">No runs stored yet.</p>}
         {runs?.map((r, i) => (
           <article key={r.id} className="subagent-run">
-            <h3>
+            <h4>
               Run {i + 1}
               {r.description && `: ${r.description}`}
-            </h3>
-            <div className="row msg">
-              <div className="head">
+            </h4>
+            <div className="bubble theirs">
+              <div className="bubble-head">
                 <b>{agent}</b> → <b>{type}</b>
               </div>
               <div className="body">
@@ -75,8 +72,8 @@ export function SubagentRuns(props: Props) {
             </div>
             <TurnSteps steps={r.steps} />
             {r.report && (
-              <div className="row msg">
-                <div className="head">
+              <div className="bubble theirs">
+                <div className="bubble-head">
                   <b>{type}</b> → <b>{agent}</b>
                 </div>
                 <div className="body">

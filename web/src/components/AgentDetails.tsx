@@ -4,6 +4,7 @@ import { fullRows, summaryLine } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
 import { approvalWhat, clock } from "../rows.ts";
 import type { AgentDetails as Details } from "../wire.ts";
+import { Drawer } from "./Drawer.tsx";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { RunningRow } from "./RunningRow.tsx";
@@ -38,12 +39,6 @@ export function AgentDetails({ id, version, live = [], onClose }: Props) {
     };
   }, [id, version]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const def = details?.definition;
   // Live events win; after a reload, the server's last known metrics fill in.
   const running: LiveUse[] =
@@ -55,19 +50,8 @@ export function AgentDetails({ id, version, live = [], onClose }: Props) {
             : [],
         );
   return (
-    <div className="overlay">
-      <div
-        className="details"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Agent ${id}`}
-      >
-        <div className="details-head">
-          <h2>Agent {id}</h2>
-          <button type="button" className="link" onClick={onClose}>
-            close
-          </button>
-        </div>
+    <Drawer title={`Agent ${id}`} onClose={onClose}>
+      <div className="details">
         {error && <p className="error">{error}</p>}
         {!details ? (
           !error && <p className="hint">Loading…</p>
@@ -248,6 +232,6 @@ export function AgentDetails({ id, version, live = [], onClose }: Props) {
           </>
         )}
       </div>
-    </div>
+    </Drawer>
   );
 }

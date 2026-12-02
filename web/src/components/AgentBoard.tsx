@@ -1,6 +1,7 @@
 import { liveUse, runningTurns, shownState, type UiState } from "../model.ts";
 import type { AgentCard } from "../wire.ts";
 import { LiveMetrics } from "./LiveMetrics.tsx";
+import { Avatar, Status } from "./ui.tsx";
 
 type CardProps = {
   state: UiState;
@@ -8,58 +9,71 @@ type CardProps = {
   onDetails: (id: string) => void;
 };
 
+const list = (ids: string[] | undefined) =>
+  ids?.length ? ids.join(", ") : "nobody";
+
 function Card({ state, agent, onDetails }: CardProps) {
-  const shown = agent.error ? "error" : shownState(state, agent);
   const running = runningTurns(state, agent);
-  const label = agent.error
-    ? "broken"
-    : shown === "waiting"
-      ? "needs you"
-      : shown === "thinking" && running > 1
-        ? `thinking · ${running}`
-        : shown;
-  const list = (ids: string[] | undefined) =>
-    ids?.length ? ids.join(", ") : "nobody";
   return (
-    <div className="card">
-      <div className="top">
-        <span className="name">
-          {agent.name ?? agent.id}
-          {agent.route === "claude-code" && (
-            <span className="badge">claude-code</span>
-          )}
-        </span>
-        <span className={`state ${shown}`}>{label}</span>
+    <article className="card agent-card" aria-label={agent.name ?? agent.id}>
+      <div className="card-head">
+        <Avatar id={agent.id} />
+        <h3>{agent.name ?? agent.id}</h3>
+        {agent.route === "claude-code" && (
+          <span className="badge">claude-code</span>
+        )}
+        <Status
+          state={agent.error ? "broken" : shownState(state, agent)}
+          count={running}
+        />
       </div>
-      <div className="meta">
-        {agent.error ??
-          `${agent.model ?? agent.route ?? ""} · can message: ${list(agent.canMessage)} · reaches: ${list(agent.reaches)}`}
-      </div>
+      {agent.error ? (
+        <p className="error">{agent.error}</p>
+      ) : (
+        <dl className="facts">
+          <dt>Model</dt>
+          <dd>{agent.model ?? agent.route ?? "default"}</dd>
+          <dt>Can message</dt>
+          <dd>{list(agent.canMessage)}</dd>
+          <dt>Reaches</dt>
+          <dd>{list(agent.reaches)}</dd>
+        </dl>
+      )}
       <LiveMetrics uses={liveUse(state, agent.id)} />
-      <div className="meta card-foot">
-        <span>{agent.queued > 0 ? `${agent.queued} queued` : ""}</span>
+      <div className="card-foot">
+        <span className="muted">
+          {[
+            running > 0 && `${running} running`,
+            agent.queued > 0 && `${agent.queued} queued`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
         <button
           type="button"
-          className="link"
+          className="btn secondary sm"
           aria-label={`details of ${agent.id}`}
           onClick={() => onDetails(agent.id)}
         >
-          details
+          Details
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
 type Props = { state: UiState; onDetails: (id: string) => void };
 
+/** The Agents view: every agent as a card (ADR 0060). */
 export function AgentBoard({ state, onDetails }: Props) {
   return (
-    <section>
-      <h2>Agents</h2>
-      {state.agents.map((a) => (
-        <Card key={a.id} state={state} agent={a} onDetails={onDetails} />
-      ))}
-    </section>
+    <main className="view agents-view" aria-label="Agents">
+      <h2 className="view-title">Agents</h2>
+      <div className="agent-grid">
+        {state.agents.map((a) => (
+          <Card key={a.id} state={state} agent={a} onDetails={onDetails} />
+        ))}
+      </div>
+    </main>
   );
 }

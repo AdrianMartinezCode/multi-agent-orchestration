@@ -279,17 +279,35 @@ const ready = async () => {
 };
 
 describe("App", () => {
-  it("renders the board, the needs-you panel and the latest thread from the API", async () => {
+  it("renders the rail, the latest thread and what needs the human (ADR 0060)", async () => {
     await ready();
-    expect(screen.getByText("Planner")).toBeTruthy();
+    const agents = screen.getByRole("region", { name: "Agents" });
+    expect(within(agents).getByText("Planner")).toBeTruthy();
+    // coder has a pending approval: its roster line and the thread's marker say so
+    expect(within(agents).getByText("needs you")).toBeTruthy();
     expect(
-      screen.getByText("default · can message: coder · reaches: coder"),
+      screen.getByText("t1", { selector: ".thread-title .mono" }),
     ).toBeTruthy();
-    expect(screen.getByText("2 queued")).toBeTruthy();
-    expect(screen.getByText("needs you")).toBeTruthy(); // coder has a pending approval
+    // The approval waits in the thread's chat, and in the Needs you drawer.
+    const chat = screen.getByRole("log", { name: "Conversation" });
+    expect(within(chat).getByText("Bash git status")).toBeTruthy();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /Needs you/ })),
+    );
     const panel = screen.getByRole("region", { name: "Needs you" });
     expect(within(panel).getByText("Bash git status")).toBeTruthy();
-    expect(screen.getByText("posting to thread t1")).toBeTruthy();
+  });
+
+  it("shows every agent as a card in the Agents view", async () => {
+    await ready();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Agents" })),
+    );
+    const card = screen.getByRole("article", { name: "Planner" });
+    expect(within(card).getAllByText("coder", { selector: "dd" })).toHaveLength(
+      2,
+    );
+    expect(screen.getByText("2 queued")).toBeTruthy();
   });
 
   it("updates from live events", async () => {
@@ -313,8 +331,10 @@ describe("App", () => {
         },
       }),
     );
-    expect(screen.getByText("thinking")).toBeTruthy();
-    expect(screen.getByText("planner is thinking…")).toBeTruthy();
+    expect(screen.getAllByText("thinking").length).toBeGreaterThan(0);
+    expect(document.querySelector(".line.thinking")?.textContent).toContain(
+      "planner is thinking…",
+    );
     act(() =>
       source.emit({
         type: "turn_finished",
@@ -325,7 +345,7 @@ describe("App", () => {
       }),
     );
     expect(screen.getByText("All planned.")).toBeTruthy();
-    expect(screen.queryByText("planner is thinking…")).toBeNull();
+    expect(document.querySelector(".line.thinking")).toBeNull();
   });
 
   it("refetches the tree when a turn finishes, so a new subagent shows (ADR 0052)", async () => {
@@ -373,13 +393,35 @@ describe("App", () => {
     const decided = calls.find((c) => c.path === "/api/approvals/a1b2c3d4");
     expect(decided?.init?.method).toBe("POST");
     expect(JSON.parse(String(decided?.init?.body))).toEqual({ approve: true });
-    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: /approval a1b2c3d4/ }),
+    ).toBeNull();
+  });
+
+  it("rejects with a reason typed in the card, not a browser prompt", async () => {
+    await ready();
+    approvals = [];
+    fireEvent.click(screen.getByRole("button", { name: "Reject…" }));
+    fireEvent.change(screen.getByLabelText("Reason for rejecting (optional)"), {
+      target: { value: "not now" },
+    });
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Reject" })),
+    );
+    const decided = calls.find((c) => c.path === "/api/approvals/a1b2c3d4");
+    expect(JSON.parse(String(decided?.init?.body))).toEqual({
+      approve: false,
+      reason: "not now",
+    });
   });
 
   it("shows a question under Needs you, the card waits, and a click answers it (ADR 0055)", async () => {
     questions = [question];
     approvals = [];
     await ready();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /Needs you/ })),
+    );
     const card = screen.getByRole("region", {
       name: "question q1a2b3c4 from planner",
     });
@@ -391,7 +433,9 @@ describe("App", () => {
     expect(JSON.parse(String(answered?.init?.body))).toEqual({
       choices: ["Go"],
     });
-    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: /q1a2b3c4 from planner/ }),
+    ).toBeNull();
   });
 
   it("receives live questions and turn metrics over SSE (regression: unsubscribed types)", async () => {
@@ -428,8 +472,9 @@ describe("App", () => {
       FakeSource.last?.emit({ type: "question_asked", question });
     });
     expect(await screen.findByText("1.5k ctx")).toBeTruthy();
+    // In the thread shown, the question waits at the end of the chat.
     expect(
-      screen.getByRole("region", { name: "question q1a2b3c4 from planner" }),
+      screen.getByRole("region", { name: "answer q1a2b3c4 from planner" }),
     ).toBeTruthy();
     act(() =>
       FakeSource.last?.emit({
@@ -437,7 +482,9 @@ describe("App", () => {
         question: { ...question, status: "answered" },
       }),
     );
-    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: /q1a2b3c4 from planner/ }),
+    ).toBeNull();
   });
 
   it("answers a pending question from its row in the chat (ADR 0057)", async () => {
@@ -480,7 +527,7 @@ describe("App", () => {
   it("shows the thread's metrics per agent from the metrics button (ADR 0057)", async () => {
     await ready();
     await act(async () =>
-      fireEvent.click(await screen.findByRole("button", { name: "metrics" })),
+      fireEvent.click(await screen.findByRole("button", { name: "Metrics" })),
     );
     const panel = await screen.findByRole("region", { name: "metrics of t1" });
     const coder = await within(panel).findByRole("region", {
@@ -511,7 +558,7 @@ describe("App", () => {
 
   it("posts to the selected thread", async () => {
     await ready();
-    fireEvent.change(screen.getByPlaceholderText(/haiku/), {
+    fireEvent.change(screen.getByPlaceholderText("Message planner…"), {
       target: { value: "Next step?" },
     });
     await act(async () => fireEvent.click(screen.getByText("Send")));
@@ -580,23 +627,24 @@ describe("App", () => {
     });
     await ready();
     await act(async () =>
-      fireEvent.click(screen.getByText("open conversation")),
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open planner ↔ coder" }),
+      ),
     );
     expect(
       await screen.findByRole("region", { name: "planner and coder" }),
     ).toBeTruthy();
     expect(
-      screen.queryByText("hello.js", { selector: ".chat strong" }),
+      screen.queryByText("hello.js", { selector: ".transcript strong" }),
     ).toBeNull();
     log.pop();
   });
 
-  it("opens an agent's details from its card", async () => {
+  it("opens an agent's details from the roster", async () => {
     await ready();
+    const agents = screen.getByRole("region", { name: "Agents" });
     await act(async () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "details of planner" }),
-      ),
+      fireEvent.click(within(agents).getByRole("button", { name: /Planner/ })),
     );
     const dialog = await screen.findByRole("dialog", { name: "Agent planner" });
     expect(
@@ -611,7 +659,7 @@ describe("App", () => {
     );
     const db = await screen.findByRole("region", { name: "Database" });
     expect(
-      await within(db).findByText("Plan the work", { selector: "td" }),
+      await within(db).findByText("Plan the work", { selector: "td span" }),
     ).toBeTruthy();
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Agents" })),

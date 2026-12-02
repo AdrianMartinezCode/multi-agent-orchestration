@@ -206,7 +206,7 @@ describe("reducer", () => {
     );
     expect(s.agents[0]?.state).toBe("error");
     expect(rowView(s.rows[0] as never)?.head.join("")).toBe(
-      "planner turn released: boom",
+      "planner will retry: boom",
     );
   });
   it("shows an allowed subagent call as the agent using a subagent", () => {

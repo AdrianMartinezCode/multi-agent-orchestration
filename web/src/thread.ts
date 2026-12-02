@@ -1,0 +1,93 @@
+import { isOutside } from "./chat.ts";
+import type { UiState } from "./model.ts";
+import type { StoredMessage, ThreadSummary } from "./wire.ts";
+
+// What the rail and the thread header say about a thread (ADR 0060).
+
+const messagesOf = (state: UiState, thread: string): StoredMessage[] =>
+  state.rows.flatMap((r) =>
+    r.type === "message" && r.message.thread === thread ? [r.message] : [],
+  );
+
+/** Agents with messages in the thread, in order of first appearance. */
+export function participants(state: UiState, thread: string): string[] {
+  const seen = new Set<string>();
+  for (const m of messagesOf(state, thread)) {
+    for (const id of [m.from, m.to]) if (!isOutside(id)) seen.add(id);
+  }
+  return [...seen];
+}
+
+/** The agent the human last wrote to in the thread: the composer's default. */
+export function lastRecipient(
+  state: UiState,
+  thread: string | null,
+): string | undefined {
+  if (thread === null) return undefined;
+  return messagesOf(state, thread)
+    .filter((m) => m.from === "human")
+    .at(-1)?.to;
+}
+
+export type ThreadMarks = {
+  running: boolean;
+  needsYou: number;
+  /** The last message failed, or was cancelled by the human (ADR 0058). */
+  failed: false | "failed" | "cancelled";
+};
+
+/** Markers for a thread in the rail: running, waiting for the human, last turn failed. */
+export function threadMarks(
+  state: UiState,
+  t: Pick<ThreadSummary, "id" | "active">,
+): ThreadMarks {
+  const mine = (x: { thread: string }) => x.thread === t.id;
+  const running =
+    t.active > 0 ||
+    Object.values(state.thinking).some((m) => m.thread === t.id);
+  const last = messagesOf(state, t.id).at(-1);
+  return {
+    running,
+    needsYou:
+      state.questions.filter(mine).length + state.approvals.filter(mine).length,
+    failed:
+      running || last?.status !== "failed"
+        ? false
+        : last.lastError === CANCELLED
+          ? "cancelled"
+          : "failed",
+  };
+}
+
+/** A title without markdown marks: `**a** \`b\`` reads "a b". */
+export const plainTitle = (text: string) =>
+  text
+    .replace(/[*_`~]+/g, "")
+    .replace(/^#+\s*/, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .trim();
+
+/** "just now", "5 min ago", "3 h ago", or the date. */
+export function ago(iso: string, now = Date.now()): string {
+  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+/** One of six avatar hues, the same for an agent everywhere. */
+export function hue(id: string): number {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 6;
+}
+
+/** The reason a cancel stores (ADR 0058). */
+const CANCELLED = "cancelled by the human";
+
+/** Why a turn stopped, in the human's words: a cancel reads "cancelled by you". */
+export const failureText = (error: string | undefined, status = "failed") =>
+  error === CANCELLED || status === "cancelled"
+    ? "cancelled by you"
+    : (error ?? status);

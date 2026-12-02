@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { api } from "./api.ts";
-import { mainChat, type Pair } from "./chat.ts";
+import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
-import { ConversationPanel } from "./components/ConversationPanel.tsx";
+import { AgentRoster } from "./components/AgentRoster.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
+import { Drawer } from "./components/Drawer.tsx";
+import { FlowPanel, type Side } from "./components/FlowPanel.tsx";
 import { NeedsYou } from "./components/NeedsYou.tsx";
 import { PostForm } from "./components/PostForm.tsx";
+import { ThreadHeader } from "./components/ThreadHeader.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
+import { TopBar, type View } from "./components/TopBar.tsx";
 import { Transcript } from "./components/Transcript.tsx";
+import type { Shown } from "./components/ui.tsx";
 import { useLiveEvents } from "./events.ts";
 import {
   initialState,
@@ -18,13 +23,8 @@ import {
   refreshesAgents,
   shownState,
 } from "./model.ts";
+import { participants } from "./thread.ts";
 import type { LiveEvent, ThreadSummary } from "./wire.ts";
-
-const CONNECTION_TEXT = {
-  connecting: "connecting…",
-  live: "live",
-  down: "reconnecting…",
-};
 
 /** Calls `fn` once, 150 ms after the last call. */
 function useDebounced(fn: () => void) {
@@ -41,10 +41,14 @@ export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [error, setError] = useState("");
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
-  const [pair, setPair] = useState<Pair | null>(null);
+  const [side, setSide] = useState<Side>(null);
   const [details, setDetails] = useState<string | null>(null);
-  const [tab, setTab] = useState<"agents" | "database">("agents");
+  const [view, setView] = useState<View>("threads");
+  const [needsOpen, setNeedsOpen] = useState(false);
+  // Below 1100 px the flow panel is a drawer (ADR 0060).
+  const [flowOpen, setFlowOpen] = useState(false);
   const closeDetails = useCallback(() => setDetails(null), []);
+  const closeNeeds = useCallback(() => setNeedsOpen(false), []);
   // Bumped when messages arrive: the thread list, graph and open conversation refetch.
   const [version, setVersion] = useState(0);
   const showError = useCallback((e: unknown) => {
@@ -100,8 +104,9 @@ export function App() {
   }, [reload, showError]);
 
   const select = (thread: string | null) => {
-    if (thread !== state.selected) setPair(null);
+    if (thread !== state.selected) setSide(null);
     dispatch({ type: "select", thread });
+    setView("threads");
   };
 
   const decide = async (id: string, approve: boolean, reason?: string) => {
@@ -155,75 +160,96 @@ export function App() {
     select(sent.thread);
   };
 
-  const states = Object.fromEntries(
-    state.agents.map((a) => [a.id, a.error ? "error" : shownState(state, a)]),
+  const states: Record<string, Shown> = Object.fromEntries(
+    state.agents.map((a) => [a.id, a.error ? "broken" : shownState(state, a)]),
   );
+  const openSide = (next: Side) => {
+    setSide(next);
+    if (next !== null) setFlowOpen(true);
+  };
+  const summary = threads.find((t) => t.id === state.selected);
+  const waiting = state.questions.length + state.approvals.length;
 
   return (
-    <div className="app">
-      <header>
-        <h1>agents</h1>
-        <nav className="tabs" aria-label="Views">
-          {(["agents", "database"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`tab${tab === t ? " selected" : ""}`}
-              aria-pressed={tab === t}
-              onClick={() => setTab(t)}
-            >
-              {t === "agents" ? "Agents" : "Database"}
-            </button>
-          ))}
-        </nav>
-        <span className={`conn ${conn}`}>{CONNECTION_TEXT[conn]}</span>
-      </header>
-      {tab === "database" ? (
+    <div className={`app view-${view}${flowOpen ? " flow-open" : ""}`}>
+      <TopBar
+        view={view}
+        onView={setView}
+        waiting={waiting}
+        onNeedsYou={() => setNeedsOpen(true)}
+        conn={conn}
+      />
+      {view === "database" ? (
         <DatabaseTab onError={showError} />
+      ) : view === "agents" ? (
+        <AgentBoard state={state} onDetails={setDetails} />
       ) : (
         <>
-          <aside className="side">
-            <NeedsYou
-              state={state}
-              onDecide={decide}
-              onAnswer={answer}
-              onSelect={select}
-            />
-            <AgentBoard state={state} onDetails={setDetails} />
+          <aside className="rail">
             <ThreadList
+              state={state}
               threads={threads}
               selected={state.selected}
               onSelect={select}
             />
+            <AgentRoster state={state} onDetails={setDetails} />
           </aside>
-          <main>
-            <section className="chat">
-              <Transcript
-                state={state}
-                items={mainChat(state)}
-                onOpen={setPair}
-                onAnswer={answer}
-              />
-              <PostForm
-                state={state}
-                error={error}
-                onPost={post}
-                onError={showError}
-                {...(busy && { onStop: stop })}
-              />
-            </section>
-            <ConversationPanel
+          <main className="thread" aria-label="Thread">
+            <ThreadHeader
               thread={state.selected}
-              version={version}
-              states={states}
-              selected={pair}
-              onSelect={setPair}
-              onDetails={setDetails}
+              {...(summary && { title: summary.title })}
+              agents={state.selected ? participants(state, state.selected) : []}
+              flowOpen={flowOpen}
+              onFlow={() => setFlowOpen((o) => !o)}
+              onMetrics={() =>
+                openSide(side?.kind === "metrics" ? null : { kind: "metrics" })
+              }
+              {...(busy && { onStop: stop })}
+            />
+            <Transcript
+              state={state}
+              items={mainChat(state)}
+              onOpen={(pair) => openSide({ kind: "pair", pair })}
+              onAnswer={answer}
+              onDecide={decide}
+            />
+            <PostForm
+              key={state.selected ?? "new"}
+              state={state}
+              error={error}
+              onPost={post}
               onError={showError}
-              live={state.selected ? liveInThread(state, state.selected) : []}
             />
           </main>
+          <FlowPanel
+            thread={state.selected}
+            version={version}
+            states={states}
+            side={side}
+            onSide={openSide}
+            onDetails={setDetails}
+            onError={showError}
+            onClose={() => setFlowOpen(false)}
+            live={state.selected ? liveInThread(state, state.selected) : []}
+          />
         </>
+      )}
+      {needsOpen && (
+        <Drawer
+          title={`Needs you (${waiting})`}
+          label="Needs you"
+          onClose={closeNeeds}
+        >
+          <NeedsYou
+            state={state}
+            onDecide={decide}
+            onAnswer={answer}
+            onSelect={(t) => {
+              select(t);
+              setNeedsOpen(false);
+            }}
+          />
+        </Drawer>
       )}
       {details !== null && (
         <AgentDetails

@@ -3,6 +3,10 @@ import { api } from "../api.ts";
 import type { DbTable, TablePage } from "../wire.ts";
 
 const LONG = 80;
+/** Values this short never wrap (ids, statuses, threads). */
+const SHORT = 24;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ISO_TIME = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
 
 /** A cell: short values as they are, long ones folded, objects as JSON. */
 function Cell({ value }: { value: unknown }) {
@@ -10,6 +14,17 @@ function Cell({ value }: { value: unknown }) {
     return <span className="null">null</span>;
   const text =
     typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+  // UUIDs are long and alike: the first 8 characters, the whole on hover.
+  if (UUID.test(text)) {
+    return (
+      <span className="id" title={text}>
+        {text.slice(0, 8)}
+      </span>
+    );
+  }
+  if (ISO_TIME.test(text)) return <span className="id">{text}</span>;
+  if (text.length <= SHORT && !text.includes("\n"))
+    return <span className="nw">{text}</span>;
   if (text.length <= LONG && !text.includes("\n")) return <>{text}</>;
   return (
     <details>
@@ -44,6 +59,17 @@ export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
   const rows = pages.flatMap((p) => p.rows);
   const next = pages.at(-1)?.next ?? null;
   const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  // Columns holding long text get room to read it.
+  const wide = new Set(
+    columns.filter((c) =>
+      rows.some((r) => {
+        const v = r[c];
+        return typeof v === "object"
+          ? v !== null
+          : String(v ?? "").length > SHORT * 2;
+      }),
+    ),
+  );
   const older = () =>
     next !== null &&
     api.table(table, next).then((p) => setPages((ps) => [...ps, p]), onError);
@@ -55,11 +81,11 @@ export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
           <button
             key={t.name}
             type="button"
-            className={`thread${t.name === table ? " selected" : ""}`}
+            className={t.name === table ? "selected" : undefined}
             aria-pressed={t.name === table}
             onClick={() => setTable(t.name)}
           >
-            {t.name} <span className="id">{t.rows}</span>
+            {t.name} <span className="muted">{t.rows}</span>
           </button>
         ))}
       </nav>
@@ -82,7 +108,7 @@ export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
               {rows.map((r) => (
                 <tr key={String(r._rowid)}>
                   {columns.map((c) => (
-                    <td key={c}>
+                    <td key={c} className={wide.has(c) ? "wide" : undefined}>
                       <Cell value={r[c]} />
                     </td>
                   ))}
@@ -92,7 +118,7 @@ export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
           </table>
         )}
         {next !== null && (
-          <button type="button" className="older" onClick={older}>
+          <button type="button" className="btn secondary older" onClick={older}>
             Older rows
           </button>
         )}

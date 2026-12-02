@@ -1,38 +1,67 @@
-import { clock } from "../rows.ts";
+import type { UiState } from "../model.ts";
+import { ago, plainTitle, threadMarks } from "../thread.ts";
 import type { ThreadSummary } from "../wire.ts";
 
 type Props = {
+  state: UiState;
   threads: ThreadSummary[];
   selected: string | null;
   onSelect: (thread: string | null) => void;
 };
 
-/** Threads from `GET /api/threads`, most recently active first. */
-export function ThreadList({ threads, selected, onSelect }: Props) {
-  const cls = (on: boolean) => `thread${on ? " selected" : ""}`;
+/** Threads from `GET /api/threads`, most recently active first, with what each waits for. */
+export function ThreadList({ state, threads, selected, onSelect }: Props) {
   return (
-    <section>
-      <h2>Threads</h2>
+    <nav className="rail-section threads" aria-label="Threads">
       <button
         type="button"
-        className={cls(selected === null)}
+        className={`btn ${selected === null ? "primary" : "secondary"} new-thread`}
+        aria-current={selected === null ? "page" : undefined}
         onClick={() => onSelect(null)}
       >
-        + new thread
+        New thread
       </button>
-      {threads.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          className={cls(t.id === selected)}
-          onClick={() => onSelect(t.id)}
-        >
-          <span className="id">
-            {t.id} · {t.root} · {clock(t.lastAt)}
-          </span>
-          <span className="snippet">{t.title}</span>
-        </button>
-      ))}
-    </section>
+      <h2>Threads</h2>
+      {threads.length === 0 && (
+        <p className="empty">No threads yet. Write a message to start one.</p>
+      )}
+      <ul>
+        {threads.map((t) => {
+          const marks = threadMarks(state, t);
+          return (
+            <li key={t.id}>
+              <button
+                type="button"
+                className={`thread-item${t.id === selected ? " selected" : ""}`}
+                aria-current={t.id === selected ? "page" : undefined}
+                onClick={() => onSelect(t.id)}
+              >
+                <span className="title">{plainTitle(t.title)}</span>
+                <span className="meta">
+                  <span className="mono">{t.id}</span>
+                  <span>{ago(t.lastAt)}</span>
+                </span>
+                <span className="marks">
+                  {marks.running && (
+                    <span className="mark running">running</span>
+                  )}
+                  {marks.needsYou > 0 && (
+                    <span className="mark waiting">
+                      needs you
+                      {marks.needsYou > 1 ? ` · ${marks.needsYou}` : ""}
+                    </span>
+                  )}
+                  {marks.failed && (
+                    <span className="mark error">
+                      {marks.failed === "cancelled" ? "stopped" : "failed"}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

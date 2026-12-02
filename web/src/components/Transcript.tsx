@@ -1,17 +1,23 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
-import type { Row, UiState } from "../model.ts";
-import { clock, rowView } from "../rows.ts";
-import type { Question } from "../wire.ts";
+import { liveInThread, type Row, type UiState } from "../model.ts";
+import { rowView } from "../rows.ts";
+import { failureText, plainTitle } from "../thread.ts";
+import type { Question, StoredMessage } from "../wire.ts";
+import { ApprovalCard } from "./ApprovalCard.tsx";
+import { Bubble } from "./Bubble.tsx";
+import { LiveMetrics } from "./LiveMetrics.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { type Answer, QuestionCard } from "./QuestionCard.tsx";
+import { Avatar } from "./ui.tsx";
 
 type Props = {
   state: UiState;
   items: ChatItem[];
   onOpen: (pair: Pair) => void;
-  /** Answers a pending question from its row in the chat (ADR 0057). */
+  /** Answers a pending question from the chat (ADR 0057). */
   onAnswer?: (id: string, answer: Answer) => void;
+  onDecide?: (id: string, approve: boolean, reason?: string) => void;
 };
 
 /** The pending question an `ask_human` audit row stands for, if still unanswered. */
@@ -24,13 +30,36 @@ function pendingQuestion(state: UiState, row: Row): Question | undefined {
   );
 }
 
-/** The main chat of the selected thread, plus a line per agent still thinking in it. */
-export function Transcript({ state, items, onOpen, onAnswer }: Props) {
+const firstLine = (text: string) => {
+  const line = text.split("\n").find((l) => l.trim()) ?? "";
+  return plainTitle(line.replace(/^[#>\-*\s]+/, "")).slice(0, 120);
+};
+
+/** A stored message that failed: who stopped and why (ADR 0058, 0060). */
+function Failed({ m }: { m: StoredMessage }) {
+  if (m.status !== "failed") return null;
+  return (
+    <div className="line failed" role="status">
+      <b>{m.to}</b> stopped: {failureText(m.lastError)}
+    </div>
+  );
+}
+
+/** The main chat of the selected thread, plus what runs and waits in it now. */
+export function Transcript({
+  state,
+  items,
+  onOpen,
+  onAnswer,
+  onDecide,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  const thread = state.selected;
   const thinking = Object.values(state.thinking).filter(
-    (m) => m.thread === state.selected,
+    (m) => m.thread === thread,
   );
+  const live = thread ? liveInThread(state, thread) : [];
 
   // Keep following new rows only when the reader was already at the bottom.
   useLayoutEffect(() => {
@@ -47,61 +76,105 @@ export function Transcript({ state, items, onOpen, onAnswer }: Props) {
     if (item.kind === "link") {
       const m = item.row.message;
       return [
-        <div key={item.key} className="row link-row">
-          <div className="head">
-            {`${clock(item.row.at)}  `}
-            <b>{m.from}</b> → <b>{m.to}</b>{" "}
-            <button
-              type="button"
-              className="link"
-              onClick={() => onOpen(item.pair)}
-            >
-              open conversation
-            </button>
-          </div>
+        <div key={item.key} className="hop">
+          <Avatar id={m.from} />
+          <span className="hop-who">
+            <b>{m.from}</b> → <b>{m.to}</b>
+          </span>
+          <span className="hop-text">{firstLine(m.body)}</span>
+          {m.status === "failed" && <span className="mark error">failed</span>}
+          <button
+            type="button"
+            className="btn ghost sm"
+            aria-label={`Open ${m.from} ↔ ${m.to}`}
+            onClick={() => onOpen(item.pair)}
+          >
+            Open
+          </button>
         </div>,
       ];
     }
-    const v = rowView(item.row);
+    const row = item.row;
+    if (row.type === "message") {
+      const m = row.message;
+      return [
+        <Bubble
+          key={item.key}
+          from={m.from}
+          to={m.to}
+          at={row.at}
+          body={m.body}
+        />,
+        <Failed key={`${item.key}-failed`} m={m} />,
+      ];
+    }
+    if (row.type === "turn") {
+      return row.turn.outputText.trim()
+        ? [
+            <Bubble
+              key={item.key}
+              from={row.turn.agent}
+              at={row.at}
+              body={row.turn.outputText}
+            />,
+          ]
+        : [];
+    }
+    // A pending question shows once, at the end of the chat.
+    if (onAnswer && pendingQuestion(state, row)) return [];
+    const v = rowView(row);
     if (!v) return [];
-    const question = onAnswer && pendingQuestion(state, item.row);
+    const text = v.head.join("");
     return [
-      <div key={item.key} className={`row ${v.kind}`}>
-        <div className="head">
-          {`${clock(item.row.at)}  `}
-          {v.head.map((part, j) =>
-            // biome-ignore lint/suspicious/noArrayIndexKey: parts are fixed per row
-            j % 2 ? <b key={j}>{part}</b> : <span key={j}>{part}</span>,
-          )}
-        </div>
-        {question && onAnswer ? (
+      <div key={item.key} className={`line ${v.kind}`}>
+        <span className="line-head">{text.trim()}</span>
+        {v.body !== undefined && (
           <div className="body">
-            <QuestionCard question={question} onAnswer={onAnswer} inline />
+            <Markdown text={v.body} />
           </div>
-        ) : (
-          v.body !== undefined && (
-            <div className="body">
-              <Markdown text={v.body} />
-            </div>
-          )
         )}
       </div>,
     ];
   });
 
+  const questions = state.questions.filter((q) => q.thread === thread);
+  const approvals = state.approvals.filter((a) => a.thread === thread);
+
   return (
-    <div className="transcript" ref={box} onScroll={onScroll}>
+    <div
+      className="transcript"
+      ref={box}
+      onScroll={onScroll}
+      aria-label="Conversation"
+      role="log"
+    >
       {views}
       {thinking.map((m) => (
-        <div key={`thinking-${m.id}`} className="row thinking">
-          <div className="head">{m.to} is thinking…</div>
+        <div key={`thinking-${m.id}`} className="line thinking">
+          <span className="line-head">
+            <Avatar id={m.to} /> <b>{m.to}</b> is thinking…
+          </span>
+          <LiveMetrics uses={live.filter((u) => u.messageId === m.id)} />
         </div>
       ))}
+      {onAnswer &&
+        questions.map((q) => (
+          <QuestionCard key={q.id} question={q} onAnswer={onAnswer} inline />
+        ))}
+      {onDecide &&
+        approvals.map((a) => (
+          <ApprovalCard key={a.id} approval={a} onDecide={onDecide} />
+        ))}
       {views.length === 0 && thinking.length === 0 && (
         <div className="empty">
-          {state.selected === null
-            ? "Send a message to start a thread."
-            : "Nothing here yet."}
+          {thread === null ? (
+            <>
+              <h2>No thread selected</h2>
+              <p>Pick one on the left, or write below to start a new one.</p>
+            </>
+          ) : (
+            <p>Nothing here yet.</p>
+          )}
         </div>
       )}
     </div>

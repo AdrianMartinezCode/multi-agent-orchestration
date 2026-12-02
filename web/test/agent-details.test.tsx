@@ -205,7 +205,7 @@ describe("AgentDetails", () => {
     act(() => {
       fireEvent.keyDown(window, { key: "Escape" });
     });
-    fireEvent.click(screen.getByText("close"));
+    fireEvent.click(screen.getByText("Close"));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
