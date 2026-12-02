@@ -61,6 +61,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0055](0055-questions-to-the-human.md) | Agents ask the human with `ask_human(question, options?, multiple?)` (native and agentbus), end the turn, and get the answer as a message in the thread; allowed for all by `ask_human_any/0`; not an approval |
 | [0056](0056-browser-check.md) | Claude checks the page in headless Chromium through the Playwright MCP server (`.mcp.json`, local origins only) against `pnpm sandbox` (`serve --url-file`) |
 | [0057](0057-questions-in-chat-thread-metrics.md) | Pending questions are answered from their row in the chat; a thread's **metrics** button shows per-instance totals (`GET /api/threads/:id/metrics`) |
+| [0058](0058-cancel-thread.md) | **Stop** cancels a thread's queued and running messages (failed, "cancelled by the human"); running turns are aborted and cannot commit |
 
 ## Template
 
