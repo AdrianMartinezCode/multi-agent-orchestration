@@ -311,3 +311,16 @@ export function liveUse(state: UiState, agent: string): LiveUse[] {
       return { messageId, metrics: m.metrics, ...(thread && { thread }) };
     });
 }
+
+/** Running turns in `thread` that reported metrics, with their agent (ADR 0057). */
+export function liveInThread(
+  state: UiState,
+  thread: string,
+): (LiveUse & { agent: string })[] {
+  return Object.entries(state.metrics).flatMap(([messageId, m]) => {
+    const t = state.thinking[messageId]?.thread ?? state.threadOf[messageId];
+    return t === thread
+      ? [{ agent: m.agent, messageId, thread, metrics: m.metrics }]
+      : [];
+  });
+}

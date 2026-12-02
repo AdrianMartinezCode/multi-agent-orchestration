@@ -151,6 +151,7 @@ const conversation = [
 let calls: { path: string; init?: RequestInit }[];
 let approvals: Approval[];
 let questions: Question[];
+let extraLog: LogRow[];
 const question: Question = {
   id: "q1a2b3c4",
   agent: "planner",
@@ -168,15 +169,41 @@ beforeEach(() => {
   graph = baseGraph;
   approvals = [approval];
   questions = [];
+  extraLog = [];
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push({ path, ...(init && { init }) });
     const json = (data: unknown, status = 200) =>
       new Response(JSON.stringify(data), { status });
     if (path === "/api/agents") return json(agents);
-    if (path.startsWith("/api/log")) return json(log);
+    if (path.startsWith("/api/log")) return json([...log, ...extraLog]);
     if (path === "/api/approvals") return json(approvals);
     if (path === "/api/questions") return json(questions);
+    if (path === "/api/threads/t1/metrics") {
+      return json([
+        {
+          agent: "coder",
+          turns: 2,
+          measured: 1,
+          inputTokens: 8,
+          cachedTokens: 65_280,
+          outputTokens: 449,
+          costUsd: 0.1486,
+          durationMs: 6558,
+          cpuSeconds: 3.1,
+          peakRssBytes: 300 * 1024 ** 2,
+          last: {
+            contextTokens: 19_800,
+            contextWindow: 1_000_000,
+            inputTokens: 8,
+            cachedTokens: 65_280,
+            outputTokens: 449,
+            durationMs: 6558,
+          },
+          lastAt: "2026-12-01T10:00:00.000Z",
+        },
+      ]);
+    }
     if (path.startsWith("/api/questions/"))
       return json({ ...question, status: "answered" });
     if (path.startsWith("/api/approvals/"))
@@ -404,6 +431,60 @@ describe("App", () => {
       }),
     );
     expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+  });
+
+  it("answers a pending question from its row in the chat (ADR 0057)", async () => {
+    approvals = [];
+    questions = [question];
+    extraLog = [
+      {
+        type: "audit",
+        at: "2026-12-01T10:00:02.000Z",
+        entry: {
+          agent: "planner",
+          action: "ask_human",
+          args: { question: "Which **language**?", options: ["Python", "Go"] },
+          decision: "allow",
+          rule: "ask_human_any/0",
+          messageId: "m1",
+        },
+      },
+    ];
+    await ready();
+    const inline = screen.getByRole("region", {
+      name: "answer q1a2b3c4 from planner",
+    });
+    expect(within(inline).getByText("language").tagName).toBe("STRONG");
+    questions = [];
+    await act(async () =>
+      fireEvent.click(within(inline).getByRole("button", { name: "Python" })),
+    );
+    const answered = calls.find((c) => c.path === "/api/questions/q1a2b3c4");
+    expect(JSON.parse(String(answered?.init?.body))).toEqual({
+      choices: ["Python"],
+    });
+    // Answered: the row goes back to plain text, and Needs you is empty.
+    expect(
+      screen.queryByRole("region", { name: /answer q1a2b3c4/ }),
+    ).toBeNull();
+    expect(screen.getByText("Python")).toBeTruthy();
+  });
+
+  it("shows the thread's metrics per agent from the metrics button (ADR 0057)", async () => {
+    await ready();
+    await act(async () =>
+      fireEvent.click(await screen.findByRole("button", { name: "metrics" })),
+    );
+    const panel = await screen.findByRole("region", { name: "metrics of t1" });
+    const coder = await within(panel).findByRole("region", {
+      name: "coder in t1",
+    });
+    expect(within(coder).getByText("19.8k / 1M ctx")).toBeTruthy();
+    expect(within(coder).getByText("$0.15")).toBeTruthy();
+    expect(within(coder).getByText(/2 turns/)).toBeTruthy();
+    expect(
+      within(panel).getByText(/older turn\(s\) without metrics/),
+    ).toBeTruthy();
   });
 
   it("posts to the selected thread", async () => {

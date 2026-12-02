@@ -1,17 +1,31 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
-import type { UiState } from "../model.ts";
+import type { Row, UiState } from "../model.ts";
 import { clock, rowView } from "../rows.ts";
+import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
+import { type Answer, QuestionCard } from "./QuestionCard.tsx";
 
 type Props = {
   state: UiState;
   items: ChatItem[];
   onOpen: (pair: Pair) => void;
+  /** Answers a pending question from its row in the chat (ADR 0057). */
+  onAnswer?: (id: string, answer: Answer) => void;
 };
 
+/** The pending question an `ask_human` audit row stands for, if still unanswered. */
+function pendingQuestion(state: UiState, row: Row): Question | undefined {
+  if (row.type !== "audit" || row.entry.action !== "ask_human")
+    return undefined;
+  const { messageId, args } = row.entry;
+  return state.questions.find(
+    (q) => q.messageId === messageId && q.question === args.question,
+  );
+}
+
 /** The main chat of the selected thread, plus a line per agent still thinking in it. */
-export function Transcript({ state, items, onOpen }: Props) {
+export function Transcript({ state, items, onOpen, onAnswer }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const thinking = Object.values(state.thinking).filter(
@@ -50,6 +64,7 @@ export function Transcript({ state, items, onOpen }: Props) {
     }
     const v = rowView(item.row);
     if (!v) return [];
+    const question = onAnswer && pendingQuestion(state, item.row);
     return [
       <div key={item.key} className={`row ${v.kind}`}>
         <div className="head">
@@ -59,10 +74,16 @@ export function Transcript({ state, items, onOpen }: Props) {
             j % 2 ? <b key={j}>{part}</b> : <span key={j}>{part}</span>,
           )}
         </div>
-        {v.body !== undefined && (
+        {question && onAnswer ? (
           <div className="body">
-            <Markdown text={v.body} />
+            <QuestionCard question={question} onAnswer={onAnswer} inline />
           </div>
+        ) : (
+          v.body !== undefined && (
+            <div className="body">
+              <Markdown text={v.body} />
+            </div>
+          )
         )}
       </div>,
     ];

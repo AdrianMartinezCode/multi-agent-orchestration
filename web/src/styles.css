@@ -740,3 +740,17 @@ button:disabled {
   box-sizing: border-box;
   font: inherit;
 }
+.question.inline .options {
+  margin-top: 0.6rem;
+}
+
+/* A thread's metrics per agent instance (ADR 0057). */
+.thread-metrics .instance {
+  border-top: 1px solid var(--line);
+  padding-top: 0.4rem;
+  margin-top: 0.4rem;
+}
+.thread-metrics h3 {
+  margin: 0.2rem 0;
+  font-size: 0.95rem;
+}

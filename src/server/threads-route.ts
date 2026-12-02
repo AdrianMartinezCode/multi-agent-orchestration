@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import { conversationMessages, threadGraph } from "../graph.ts";
+import { instanceMetrics } from "../instance-metrics.ts";
 import type { Store } from "../store.ts";
 import { subagentRuns, threadSubagents } from "../subagents.ts";
 
@@ -55,6 +56,15 @@ export function threadRoutes(app: Hono, deps: { store: Store }): void {
         type,
       ),
     );
+  });
+
+  // What each agent instance in the thread used over its turns (ADR 0057).
+  app.get("/api/threads/:id/metrics", (c) => {
+    const id = c.req.param("id");
+    if (store.threadMessages(id).length === 0) {
+      return c.json({ error: `no thread '${id}'` }, 404);
+    }
+    return c.json(instanceMetrics(store.threadTurnMetrics(id)));
   });
 
   app.get("/api/threads/:id/messages", (c) => {

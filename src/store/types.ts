@@ -13,7 +13,7 @@ import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
 import type { StepStore } from "./steps.ts";
-import type { ThreadSummary } from "./threads.ts";
+import type { ThreadSummary, ThreadTurnMetrics } from "./threads.ts";
 
 /** A message as stored, with its delivery state. */
 export type StoredMessage = Envelope & {
@@ -97,6 +97,8 @@ export interface Store {
   threadTainted(thread: string): boolean;
   /** Threads, most recently active first (ADR 0043). */
   threads(limit?: number): ThreadSummary[];
+  /** The thread's committed turns with their metrics, oldest first (ADR 0057). */
+  threadTurnMetrics(thread: string): ThreadTurnMetrics[];
   /** Every message in a thread, oldest first. */
   threadMessages(thread: string): StoredMessage[];
   audit(entry: AuditEntry): void;

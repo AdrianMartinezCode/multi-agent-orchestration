@@ -12,6 +12,7 @@ import { Transcript } from "./components/Transcript.tsx";
 import { useLiveEvents } from "./events.ts";
 import {
   initialState,
+  liveInThread,
   liveUse,
   reducer,
   refreshesAgents,
@@ -181,6 +182,7 @@ export function App() {
                 state={state}
                 items={mainChat(state)}
                 onOpen={setPair}
+                onAnswer={answer}
               />
               <PostForm
                 state={state}
@@ -197,6 +199,7 @@ export function App() {
               onSelect={setPair}
               onDetails={setDetails}
               onError={showError}
+              live={state.selected ? liveInThread(state, state.selected) : []}
             />
           </main>
         </>
