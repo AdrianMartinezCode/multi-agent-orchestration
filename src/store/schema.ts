@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -75,6 +75,21 @@ CREATE TABLE IF NOT EXISTS approvals (
   decided_at TEXT
 );
 CREATE INDEX IF NOT EXISTS approvals_key ON approvals (agent, key, status);
+
+-- Questions agents ask the human (version 9, ADR 0055).
+CREATE TABLE IF NOT EXISTS questions (
+  id           TEXT PRIMARY KEY,
+  agent        TEXT NOT NULL,
+  thread       TEXT NOT NULL,
+  message_id   TEXT NOT NULL,
+  question     TEXT NOT NULL,
+  options_json TEXT NOT NULL,
+  multiple     INTEGER NOT NULL,
+  status       TEXT NOT NULL CHECK (status IN ('pending', 'answered')),
+  answer       TEXT,
+  created_at   TEXT NOT NULL,
+  answered_at  TEXT
+);
 
 -- Model calls and tool calls of committed turns (version 7, ADR 0045).
 CREATE TABLE IF NOT EXISTS turn_steps (

@@ -10,6 +10,7 @@ import {
   tableCounts,
 } from "./browse.ts";
 import { readLog } from "./log.ts";
+import { type QuestionStore, SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
 import { type ScheduleStore, SqliteSchedules } from "./schedules.ts";
 import { openDatabase } from "./schema.ts";
@@ -40,6 +41,7 @@ export class SqliteStore implements Store {
   private readonly db: Database.Database;
   private readonly maxAttempts: number;
   readonly approvals: ApprovalStore;
+  readonly questions: QuestionStore;
   readonly schedules: ScheduleStore;
   readonly steps: StepStore;
 
@@ -47,6 +49,7 @@ export class SqliteStore implements Store {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
     this.db = openDatabase(path);
     this.approvals = new SqliteApprovals(this.db);
+    this.questions = new SqliteQuestions(this.db);
     this.schedules = new SqliteSchedules(this.db);
     this.steps = new SqliteSteps(this.db);
   }

@@ -1,6 +1,8 @@
+import { randomBytes } from "node:crypto";
 import type { Agent } from "./agent.ts";
 import { type ApprovalDeps, settle } from "./approvals.ts";
 import type { Gate, GateInput, ThreadContext } from "./gate.ts";
+import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry } from "./store.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
@@ -20,12 +22,14 @@ export type ActContext = {
   /** Native turns buffer audit rows for the commit; agentbus writes them at once. */
   audit: (entry: AuditEntry) => void;
   outgoing: Outgoing[];
+  /** Questions to the human, held like `outgoing` until the turn commits (ADR 0055). */
+  questions: NewQuestion[];
 };
 
 export type ToolOutcome = { content: string; decision?: GateResult };
 
 /**
- * Checks one bus tool call (`send_message`, `remember`) with the gate and applies
+ * Checks one bus tool call (`send_message`, `remember`, `ask_human`) with the gate and applies
  * it if allowed. Shared by native turns and the agentbus MCP endpoint, so both
  * kinds of agent get the same checks, texts and guarantees.
  */
@@ -68,6 +72,22 @@ export async function runTool(
       hops: trigger.hops + 1,
     });
     return { content: `sent to ${action.to}`, decision: result };
+  }
+  if (action.kind === "ask_human") {
+    const id = randomBytes(4).toString("hex");
+    ctx.questions.push({
+      id,
+      agent: spec.id,
+      thread: trigger.thread,
+      messageId: trigger.id,
+      question: action.question,
+      options: action.options,
+      multiple: action.multiple,
+    });
+    return {
+      content: `asked (question ${id}); end your turn, the answer arrives as a message`,
+      decision: result,
+    };
   }
   if (action.kind === "remember") {
     // The only effect outside the commit; tagged so a replayed turn writes it once (ADR 0014).

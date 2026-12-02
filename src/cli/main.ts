@@ -1,10 +1,12 @@
 import { parseArgs } from "node:util";
 import { SqliteStore } from "../store.ts";
 import {
+  answer,
   approvals,
   type CommandContext,
   decide,
   log,
+  questions,
   send,
   worktrees,
 } from "./commands.ts";
@@ -20,6 +22,8 @@ commands:
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
+  questions                               list questions agents asked you
+  answer <id> "<text>"                    answer one (an exact option, or free text)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
                                           (--prune: remove idle ones with nothing new)
 
@@ -90,6 +94,17 @@ export async function main(
       case "approvals":
         approvals(ctx);
         break;
+      case "questions":
+        questions(ctx);
+        break;
+      case "answer": {
+        const [id, text] = rest;
+        if (!id || text === undefined || rest.length > 2) {
+          throw new UsageError('answer needs <id> "<text>"');
+        }
+        answer(ctx, id, text);
+        break;
+      }
       case "worktrees":
         worktrees(ctx, { prune: values.prune });
         break;

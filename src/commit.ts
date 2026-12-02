@@ -2,6 +2,7 @@ import type { Outgoing } from "./act.ts";
 import type { EventBus } from "./events.ts";
 import type { TurnMetrics } from "./metrics.ts";
 import type { TurnStep } from "./steps.ts";
+import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import type { AgentId, Envelope, ToolCall } from "./types.ts";
 
@@ -17,6 +18,8 @@ export type TurnCommit = {
   steps?: TurnStep[];
   /** What the turn used (ADR 0053). */
   metrics?: TurnMetrics;
+  /** Questions to the human the turn asked (ADR 0055). */
+  questions?: NewQuestion[];
 };
 
 /**
@@ -35,6 +38,7 @@ export function commitTurn(
     const sent = turn.outgoing.map((msg) =>
       store.enqueue({ ...msg, cause: turn.trigger.id }),
     );
+    const asked = (turn.questions ?? []).map((q) => store.questions.add(q));
     store.steps.save(turn.trigger.id, turn.steps ?? []);
     store.saveTurn({
       messageId: turn.trigger.id,
@@ -44,10 +48,13 @@ export function commitTurn(
       ...(turn.metrics && { metrics: turn.metrics }),
     });
     store.complete(turn.trigger.id);
-    return sent;
+    return { sent, asked };
   });
-  for (const message of queued) {
+  for (const message of queued.sent) {
     events?.emit({ type: "message_queued", message });
   }
-  return queued;
+  for (const question of queued.asked) {
+    events?.emit({ type: "question_asked", question });
+  }
+  return queued.sent;
 }

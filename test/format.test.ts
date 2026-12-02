@@ -48,3 +48,16 @@ describe("formatLogRow for limits", () => {
     ).toBe("coder   ✗ turn     denied by turn_limit");
   });
 });
+
+describe("formatLogRow for questions (ADR 0055)", () => {
+  it("shows a question to the human", () => {
+    expect(
+      line({
+        action: "ask_human",
+        args: { question: "Ship it?", options: ["Yes", "No"] },
+        decision: "allow",
+        rule: "ask_human_any/0",
+      }),
+    ).toBe('coder   ? human    "Ship it?"');
+  });
+});

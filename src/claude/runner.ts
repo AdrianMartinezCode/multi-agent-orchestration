@@ -98,6 +98,7 @@ export class ClaudeCodeRunner implements AgentRunner {
             output: result.text,
             toolCalls: turn.toolCalls,
             outgoing: turn.outgoing,
+            questions: turn.questions,
             steps: turn.steps,
             metrics,
           },

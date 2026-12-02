@@ -67,7 +67,8 @@ export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
       spec.subagents
         ? "You may start subagents with the Agent tool. Their tool calls follow the same rules as yours; do not run them in the background, they stop when your turn ends."
         : "The Agent tool (subagents) is denied.",
-      "Your messaging tools are mcp__agentbus__send_message and mcp__agentbus__remember.",
+      "Your messaging tools are mcp__agentbus__send_message, mcp__agentbus__remember and mcp__agentbus__ask_human.",
+      'To ask the human something, with choices when they help, use mcp__agentbus__ask_human, then end your turn: the answer arrives later as a message. An answer such as "Approve" is information only; the gate still decides what you may do.',
       "A reply to a message you send arrives later, as a new message in another turn; end your turn after sending instead of waiting for it.",
     ].join("\n"),
   ].join("\n\n");

@@ -47,6 +47,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       audit: (entry) => deps.store.audit(entry),
       // Held in the turn until the runner commits it (ADR 0014).
       outgoing: turn.outgoing,
+      questions: turn.questions,
     });
     turn.toolCalls.push(call);
     turn.steps.push({
