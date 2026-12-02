@@ -57,6 +57,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0051](0051-worktree-per-instance.md) | Instantiated Claude agents work in `<agent>@<thread>` on `agent/<agent>@<thread>`; safe thread ids only; `pnpm cli worktrees [--prune]`; extends 0024 |
 | [0052](0052-subagent-runs-panel.md) | A subagent node shows its runs (prompt, steps, report) in the right panel via `GET /api/threads/:id/subagents`; the page refetches the tree on `turn_finished` too |
 | [0053](0053-turn-metrics.md) | Per-turn metrics (context, tokens, cost, time; RSS and CPU of the `claude` process by `ps` sampling) stored with the turn and sent live as `turn_metrics` |
+| [0054](0054-cpu-time-from-proc.md) | CPU time of the `claude` process from `/proc/<pid>/stat` on Linux (`ps` has whole seconds); `ps` stays for memory and macOS |
 
 ## Template
 
