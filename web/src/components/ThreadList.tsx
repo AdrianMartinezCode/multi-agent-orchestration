@@ -38,7 +38,11 @@ export function ThreadList({ state, threads, selected, onSelect }: Props) {
               >
                 <span className="title">{plainTitle(t.title)}</span>
                 <span className="meta">
-                  <span className="mono">{t.id}</span>
+                  <span className="mono">
+                    {t.id}
+                    {t.root !== "human" &&
+                      ` · from ${t.root.replace(/^source:/, "")}`}
+                  </span>
                   <span>{ago(t.lastAt)}</span>
                 </span>
                 <span className="marks">

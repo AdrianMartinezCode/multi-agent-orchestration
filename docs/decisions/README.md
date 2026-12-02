@@ -64,6 +64,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0058](0058-cancel-thread.md) | **Stop** cancels a thread's queued and running messages (failed, "cancelled by the human"); running turns are aborted and cannot commit |
 | [0059](0059-design-plugin-skills-only.md) | Anthropic's Design plugin enabled at project scope for its skills; its nine connectors denied in `.claude/settings.json` |
 | [0060](0060-thread-centred-page.md) | The page centres on the thread: top bar with views and a Needs you drawer, rail with threads and an agent roster, the flow as an indented outline (supersedes the SVG tree of 0044), failures from stored status; `pnpm sandbox:demo` seeds every state |
+| [0061](0061-live-sandbox-grouped-tools.md) | `serve --claude-bin`/`--worktrees` and `pnpm sandbox:live` run Claude agents with a scripted stand-in to see live states; a turn's tool calls group into one expandable row; asks read as waiting, not failed |
 
 ## Template
 

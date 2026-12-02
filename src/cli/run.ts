@@ -10,8 +10,15 @@ export const DEFAULT_PORT = 7777;
 /** Turns running at once (ADR 0050). */
 export const DEFAULT_PARALLEL = 4;
 
+/** For demos of the page (ADR 0061): Claude agents run another binary, worktrees live elsewhere. */
+export type ClaudeOverrides = { claudeBin?: string; worktreesDir?: string };
+
 /** Recovers unfinished claims, then starts the server and the dispatcher. */
-function start(ctx: CommandContext, port: number): Promise<Stack> {
+function start(
+  ctx: CommandContext,
+  port: number,
+  dev: ClaudeOverrides = {},
+): Promise<Stack> {
   const recovered = ctx.store.recover();
   if (recovered > 0) ctx.out(`recovered ${recovered} unfinished message(s)`);
   return startStack({
@@ -19,6 +26,10 @@ function start(ctx: CommandContext, port: number): Promise<Stack> {
     agentsDir: ctx.agentsDir,
     port,
     onTurn: (o) => ctx.out(formatOutcome(o)),
+    claude: {
+      ...(dev.claudeBin !== undefined && { bin: dev.claudeBin }),
+      ...(dev.worktreesDir !== undefined && { worktreesDir: dev.worktreesDir }),
+    },
   });
 }
 
@@ -74,10 +85,10 @@ export async function run(
  */
 export async function serve(
   ctx: CommandContext,
-  opts: { port: number; parallel?: number; urlFile?: string },
+  opts: { port: number; parallel?: number; urlFile?: string } & ClaudeOverrides,
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
-  const stack = await start(ctx, opts.port);
+  const stack = await start(ctx, opts.port, opts);
   const url = `http://127.0.0.1:${stack.port}/?token=${stack.token}`;
   if (opts.urlFile) {
     // For tools that open the page, such as the browser check (ADR 0056); only we may read it.

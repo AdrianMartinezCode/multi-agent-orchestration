@@ -169,6 +169,8 @@ describe("the card", () => {
       <AgentBoard
         state={withRuns(["m1", "t1", claude])}
         onDetails={() => {}}
+        threads={[]}
+        onThread={() => {}}
       />,
     );
     const list = screen.getByRole("list", { name: "running turns" });
@@ -186,6 +188,8 @@ describe("the card", () => {
       <AgentBoard
         state={withRuns(["m1", "t1", claude], ["m2", "t2", native])}
         onDetails={() => {}}
+        threads={[]}
+        onThread={() => {}}
       />,
     );
     expect(screen.getByText(/^t1: 19.8k/)).toBeTruthy();
@@ -198,6 +202,8 @@ describe("the card", () => {
       <AgentBoard
         state={{ ...initialState, agents: [card] }}
         onDetails={() => {}}
+        threads={[]}
+        onThread={() => {}}
       />,
     );
     expect(screen.queryByRole("list", { name: "running turns" })).toBeNull();

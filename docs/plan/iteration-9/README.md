@@ -101,4 +101,5 @@ These are what the page shows and does today, read from `web/src`. A redesign ma
 | Loop | Focus | Status |
 | --- | --- | --- |
 | [1](loop-1.md) | Baseline critique; design system; new layout | done |
-| 2 | Loop 1's findings: live states, dark mode, grouped tool calls, thread starter | next |
+| [2](loop-2.md) | Loop 1's findings: live states, dark mode, grouped tool calls, thread starter | done |
+| 3 | Loop 2's minor findings; the human's review | next |

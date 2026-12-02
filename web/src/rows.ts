@@ -51,12 +51,11 @@ export function rowView(row: Row): RowView | null {
     }
     case "audit": {
       const e = row.entry;
-      const mark = e.decision === "ask" ? " ? " : " ✗ ";
-      const verb = e.decision === "deny" ? "denied" : "needs approval";
-      const by = `${verb} by ${shortRule(e.rule)}`;
+      const rule = shortRule(e.rule);
       if (e.action.startsWith("tool:")) {
         const tool = e.action.slice(5);
         const subject = toolSubject(e.args);
+        const what = `${tool}${subject ? ` ${subject}` : ""}`;
         const type = e.args.subagent_type;
         if (e.decision === "allow" && SUBAGENT_TOOLS.includes(tool)) {
           const about = e.args.description;
@@ -71,30 +70,44 @@ export function rowView(row: Row): RowView | null {
             ],
           };
         }
-        return e.decision === "allow"
+        if (e.decision === "allow") {
+          return { kind: "tool", head: ["", e.agent, ` ✓ ${what}`] };
+        }
+        // An ask is not a failure: the action waits for the human (ADR 0037).
+        return e.decision === "ask"
           ? {
-              kind: "tool",
-              head: ["", e.agent, " ✓ ", tool, subject ? `  ${subject}` : ""],
-            }
-          : {
-              kind: "denied",
+              kind: "asked",
               head: [
                 "",
                 e.agent,
-                mark,
-                tool,
-                `  ${by}${subject ? `  ${subject}` : ""}`,
+                ` asks to run ${what}, waiting for your approval (${rule})`,
               ],
+            }
+          : {
+              kind: "denied",
+              head: ["", e.agent, ` ✗ ${what}, denied by ${rule}`],
             };
       }
       if (e.decision !== "allow") {
         const target =
           e.action === "send_message"
-            ? String(e.args.to)
+            ? `message ${String(e.args.to)}`
             : e.action === "turn"
-              ? "turn"
-              : "memory";
-        return { kind: "denied", head: ["", e.agent, mark, target, `  ${by}`] };
+              ? "take a turn"
+              : "save to memory";
+        return e.decision === "ask"
+          ? {
+              kind: "asked",
+              head: [
+                "",
+                e.agent,
+                ` asks to ${target}, waiting for your approval (${rule})`,
+              ],
+            }
+          : {
+              kind: "denied",
+              head: ["", e.agent, ` ✗ ${target}, denied by ${rule}`],
+            };
       }
       if (e.action === "ask_human") {
         const options = Array.isArray(e.args.options) ? e.args.options : [];

@@ -178,9 +178,18 @@ export function FlowPanel({
             />
           </div>
           {side === null ? (
-            <p className="hint">
-              Select a row to read that subconversation and write into it.
-            </p>
+            // Nothing chosen: the thread's metrics fill the space (ADR 0061).
+            <>
+              <p className="hint">
+                Select a row to read that subconversation and write into it.
+              </p>
+              <ThreadMetrics
+                thread={thread}
+                version={version}
+                live={live}
+                onError={onError}
+              />
+            </>
           ) : side.kind === "metrics" ? (
             <ThreadMetrics
               thread={thread}

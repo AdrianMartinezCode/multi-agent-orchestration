@@ -602,13 +602,46 @@ main.thread {
   margin-top: 4px;
   color: var(--ink);
 }
-.line.tool .line-head {
+.line.tool .line-head,
+.line.asked .line-head,
+.line.denied .line-head {
   font: var(--mono);
 }
 .line.denied,
 .line.failed {
   color: var(--bad);
   border-left-color: var(--bad);
+}
+.line.asked {
+  color: var(--warn);
+  border-left-color: var(--warn);
+}
+.tools {
+  margin-left: 10px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.tools > summary {
+  cursor: pointer;
+  padding: 2px 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tools > summary > * {
+  margin-left: 8px;
+}
+.tools > summary b {
+  color: var(--ink);
+  margin-left: 4px;
+}
+.tools .latest {
+  font: var(--mono);
+}
+.tools .line {
+  border-left: 0;
+  margin-left: 12px;
 }
 .line.thinking {
   color: var(--warn);
@@ -679,6 +712,7 @@ main.thread {
   border-radius: var(--r-card);
   padding: 12px 14px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .card.needs {
@@ -983,9 +1017,12 @@ main.thread {
   font-size: 18px;
   margin-bottom: 16px;
 }
+.agent-card {
+  min-width: 0;
+}
 .agent-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -1001,6 +1038,28 @@ main.thread {
 }
 .facts dd {
   margin: 0;
+}
+.activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.activity ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.activity .btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  line-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
 }
 
 /* Drawers */

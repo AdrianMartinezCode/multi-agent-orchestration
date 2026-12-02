@@ -182,7 +182,12 @@ export function App() {
       {view === "database" ? (
         <DatabaseTab onError={showError} />
       ) : view === "agents" ? (
-        <AgentBoard state={state} onDetails={setDetails} />
+        <AgentBoard
+          state={state}
+          threads={threads}
+          onDetails={setDetails}
+          onThread={select}
+        />
       ) : (
         <>
           <aside className="rail">

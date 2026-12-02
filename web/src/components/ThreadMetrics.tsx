@@ -18,7 +18,8 @@ type Props = {
   version: number;
   /** This thread's running turns, from live events. */
   live: (LiveUse & { agent: string })[];
-  onClose: () => void;
+  /** Omitted where the metrics are the panel's default view. */
+  onClose?: () => void;
   onError: (e: unknown) => void;
 };
 
@@ -59,9 +60,11 @@ export function ThreadMetrics({
     >
       <div className="side-head">
         <h3>Metrics</h3>
-        <button type="button" className="btn ghost sm" onClick={onClose}>
-          Close
-        </button>
+        {onClose && (
+          <button type="button" className="btn ghost sm" onClick={onClose}>
+            Close
+          </button>
+        )}
       </div>
       <p className="hint">
         Per agent in this thread: totals over its turns, and where its context

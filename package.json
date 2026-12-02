@@ -13,6 +13,7 @@
     "smoke:model": "tsx scripts/model-smoke.ts",
     "sandbox": "pnpm build:web && rm -rf data/sandbox && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url",
     "sandbox:demo": "pnpm build:web && rm -rf data/sandbox && mkdir -p data/sandbox && tsx scripts/seed-demo.ts data/sandbox/agents.db && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url",
+    "sandbox:live": "pnpm build:web && rm -rf data/sandbox data/sandbox-worktrees && tsx scripts/seed-demo.ts data/sandbox/agents.db --workspace data/sandbox && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url --claude-bin scripts/demo-claude.mjs --worktrees data/sandbox-worktrees",
     "browser:install": "pnpm dlx playwright@1.66.0-alpha-2026-11-18 install chromium"
   },
   "license": "UNLICENSED",

@@ -117,7 +117,7 @@ describe("reducer", () => {
       .map(rowView);
     expect(views.map((v) => v?.kind)).toEqual(["human", "denied", "output"]);
     expect(views[1]?.head.join("")).toBe(
-      "planner ✗ coder  denied by can_message",
+      "planner ✗ message coder, denied by can_message",
     );
   });
 
@@ -228,7 +228,7 @@ describe("reducer", () => {
       "coder used subagent Explore  Find the bug",
     );
     expect(rowView(audit("deny") as never)?.head.join("")).toBe(
-      "coder ✗ Agent  denied by subagent_allowed",
+      "coder ✗ Agent, denied by subagent_allowed",
     );
   });
 });

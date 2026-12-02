@@ -225,6 +225,14 @@ beforeEach(() => {
           lastAt: "2026-12-01T10:00:00.000Z",
           active,
         },
+        {
+          id: "t9",
+          root: "source:webhook",
+          title: "Build failed",
+          messages: 1,
+          lastAt: "2026-11-30T10:00:00.000Z",
+          active: 0,
+        },
       ]);
     }
     if (path === "/api/threads/t1/graph") return json(graph);
@@ -298,6 +306,44 @@ describe("App", () => {
     expect(within(panel).getByText("Bash git status")).toBeTruthy();
   });
 
+  it("says who started a thread when it was not the human (R20)", async () => {
+    await ready();
+    expect(screen.getByText("t9 · from webhook")).toBeTruthy();
+  });
+
+  it("groups a turn's tool calls into one row; an ask keeps it open (ADR 0061)", async () => {
+    const tool = (name: string, decision: string, at: string) => ({
+      type: "audit",
+      at,
+      entry: {
+        agent: "planner",
+        action: `tool:${name}`,
+        args: { command: `${name.toLowerCase()} x` },
+        decision,
+        rule: decision === "ask" ? "risky/1" : "claude_tools/1",
+        messageId: "m1",
+      },
+    });
+    extraLog = [
+      tool("Read", "allow", "2026-12-01T10:00:02.000Z"),
+      tool("Grep", "allow", "2026-12-01T10:00:03.000Z"),
+      tool("Bash", "ask", "2026-12-01T10:00:04.000Z"),
+    ] as never;
+    await ready();
+    const group = screen
+      .getByText("used 3 tools", { exact: false })
+      .closest("details");
+    expect(group?.open).toBe(true);
+    expect(
+      within(group as HTMLElement).getByText("1 waiting for you"),
+    ).toBeTruthy();
+    expect(
+      within(group as HTMLElement).getByText(
+        "planner asks to run Bash bash x, waiting for your approval (risky)",
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows every agent as a card in the Agents view", async () => {
     await ready();
     await act(async () =>
@@ -308,6 +354,16 @@ describe("App", () => {
       2,
     );
     expect(screen.getByText("2 queued")).toBeTruthy();
+    // Its recent threads open the thread.
+    const recent = within(card).getByRole("list", {
+      name: "planner's recent threads",
+    });
+    await act(async () =>
+      fireEvent.click(
+        within(recent).getByRole("button", { name: "Plan the work" }),
+      ),
+    );
+    expect(screen.getByRole("log", { name: "Conversation" })).toBeTruthy();
   });
 
   it("updates from live events", async () => {
