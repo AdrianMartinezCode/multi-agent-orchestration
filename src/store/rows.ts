@@ -1,3 +1,4 @@
+import type { TurnMetrics } from "../metrics.ts";
 import type {
   Envelope,
   GateDecision,
@@ -38,6 +39,7 @@ export type TurnRow = {
   agent: string;
   output_text: string;
   tool_calls_json: string;
+  metrics_json?: string | null;
 };
 
 export function toEnvelope(row: MessageRow): Envelope {
@@ -84,6 +86,9 @@ export function toTurn(row: TurnRow): TurnRecord {
     agent: row.agent,
     outputText: row.output_text,
     toolCalls: JSON.parse(row.tool_calls_json) as ToolCall[],
+    ...(row.metrics_json && {
+      metrics: JSON.parse(row.metrics_json) as TurnMetrics,
+    }),
   };
 }
 

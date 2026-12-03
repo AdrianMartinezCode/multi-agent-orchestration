@@ -186,6 +186,9 @@ export function Transcript({
               from={row.turn.agent}
               at={row.at}
               body={row.turn.outputText}
+              {...(row.turn.metrics?.model && {
+                model: row.turn.metrics.model,
+              })}
             />,
           ]
         : [];

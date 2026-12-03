@@ -1,3 +1,4 @@
+import { reasonText } from "../routing.ts";
 import { toolSubject } from "../rows.ts";
 import { nestSteps, type StepNode } from "../steps.ts";
 import type { Attempt, TurnStep } from "../wire.ts";
@@ -5,9 +6,11 @@ import { Markdown } from "./Markdown.tsx";
 
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
-/** `groq-llama failed (rate_limited, 429)`, `local skipped (cooling)`. */
+/** `groq-llama failed (rate limited, 429)`, `local skipped (cooling down)`. */
 function attemptText(a: Attempt): string {
-  const why = [a.reason, a.status].filter(Boolean).join(", ");
+  const why = [a.reason && reasonText(a.reason), a.status]
+    .filter(Boolean)
+    .join(", ");
   return `${a.model} ${a.outcome === "ok" ? "answered" : a.outcome}${why ? ` (${why})` : ""}`;
 }
 

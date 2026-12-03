@@ -95,7 +95,7 @@ describe("model routing in agent details", () => {
     await r.findByText(/tries each model in order/);
     const items = r.getAllByRole("listitem").map((li) => li.textContent);
     expect(items[0]).toMatch(
-      /^primary fake\/primary-429 · cooling until .* \(rate_limited\) · 1 calls today$/,
+      /^primary fake\/primary-429 · cooling until .* \(rate limited\) · 1 call today$/,
     );
     expect(items[1]).toBe("backup fake/backup · ready · 2 calls today");
     expect(items[2]).toBe("groq-llama groq/llama · key not set");
@@ -158,8 +158,8 @@ describe("TurnSteps with routing", () => {
     expect(
       attempts.getAllByRole("listitem").map((li) => li.textContent),
     ).toEqual([
-      "primary failed (rate_limited, 429)",
-      "groq-llama skipped (cooling)",
+      "primary failed (rate limited, 429)",
+      "groq-llama skipped (cooling down)",
       "backup answered",
     ]);
     expect(attempts.getByText(/primary failed/).getAttribute("title")).toBe(

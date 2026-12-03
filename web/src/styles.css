@@ -1196,7 +1196,7 @@ main.thread {
 .model-kind {
   color: var(--muted);
 }
-.routing .members {
+.routing ul.members {
   list-style: none;
   padding-left: 0;
 }

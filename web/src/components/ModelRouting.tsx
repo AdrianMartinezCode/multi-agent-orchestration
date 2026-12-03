@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { reasonText } from "../routing.ts";
 import { clock } from "../rows.ts";
 import type { CatalogView } from "../wire.ts";
 
@@ -27,16 +28,18 @@ function Member({ name, view }: { name: string; view: CatalogView }) {
     status = "key not set";
     cls = "cooling";
   } else if (h?.coolUntil) {
-    status = `cooling until ${clock(new Date(h.coolUntil).toISOString())}${h.lastReason ? ` (${h.lastReason})` : ""}`;
+    status = `cooling until ${clock(new Date(h.coolUntil).toISOString())}${h.lastReason ? ` (${reasonText(h.lastReason)})` : ""}`;
     cls = "cooling";
   } else if (h?.lastReason) {
-    status = `last failed (${h.lastReason})`;
+    status = `last failed (${reasonText(h.lastReason)})`;
   }
   return (
     <li>
       <b>{name}</b>
       {m && ` ${m.provider}/${m.model}`} · <span className={cls}>{status}</span>
-      {h && h.callsToday > 0 && ` · ${h.callsToday} calls today`}
+      {h &&
+        h.callsToday > 0 &&
+        ` · ${h.callsToday} ${h.callsToday === 1 ? "call" : "calls"} today`}
     </li>
   );
 }
