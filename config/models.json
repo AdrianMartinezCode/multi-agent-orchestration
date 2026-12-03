@@ -17,43 +17,53 @@
     "default": {
       "provider": "openrouter",
       "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "limits": { "rpm": 20 }
+      "limits": {
+        "rpm": 20
+      }
     },
     "local": {
       "provider": "ollama",
       "model": "qwen3:8b"
     },
-    "groq-llama": {
+    "groq-oss": {
       "provider": "groq",
-      "model": "llama-3.3-70b-versatile",
+      "model": "openai/gpt-oss-120b",
       "context": 131072,
-      "limits": { "rpm": 30, "rpd": 1000 }
+      "limits": {
+        "rpm": 30,
+        "rpd": 1000
+      }
     },
     "cerebras-qwen": {
       "provider": "cerebras",
       "model": "qwen-3-235b-a22b-instruct-2507",
       "context": 65536,
-      "limits": { "rpm": 30 }
+      "limits": {
+        "rpm": 30
+      }
     },
     "gemini-flash": {
       "provider": "gemini",
-      "model": "gemini-2.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "context": 1048576,
-      "limits": { "rpm": 10, "rpd": 250 }
+      "limits": {
+        "rpm": 10,
+        "rpd": 250
+      }
     }
   },
   "chains": {
     "free": {
       "models": [
         "default",
-        "groq-llama",
+        "groq-oss",
         "cerebras-qwen",
         "gemini-flash",
         "local"
       ]
     },
     "free-spread": {
-      "models": ["groq-llama", "cerebras-qwen", "gemini-flash", "default"],
+      "models": ["groq-oss", "cerebras-qwen", "gemini-flash", "default"],
       "strategy": "round-robin"
     }
   },
@@ -62,13 +72,17 @@
       "rules": [
         {
           "name": "long context",
-          "when": { "minTokens": 30000 },
+          "when": {
+            "minTokens": 30000
+          },
           "use": "gemini-flash > default"
         },
         {
           "name": "code",
-          "when": { "match": "\\b(code|bug|refactor|test|stack trace)\\b" },
-          "use": "cerebras-qwen > groq-llama > default"
+          "when": {
+            "match": "\\b(code|bug|refactor|test|stack trace)\\b"
+          },
+          "use": "cerebras-qwen > groq-oss > default"
         }
       ],
       "default": "free-spread"
