@@ -63,12 +63,7 @@
       ]
     },
     "free-spread": {
-      "models": [
-        "groq-oss",
-        "cerebras-qwen",
-        "gemini-flash",
-        "default"
-      ],
+      "models": ["groq-oss", "cerebras-qwen", "gemini-flash", "default"],
       "strategy": "round-robin"
     }
   },
