@@ -6,7 +6,11 @@ import type {
   ChatCompletionCreateParamsNonStreaming,
 } from "openai/resources/chat/completions";
 import { describe, expect, it } from "vitest";
-import { createModel, loadModelsConfig } from "../src/model.ts";
+import {
+  createModel,
+  loadModelsConfig,
+  parseModelsConfig,
+} from "../src/model.ts";
 import {
   type ChatClient,
   fromCompletion,
@@ -245,15 +249,18 @@ describe("OpenAICompatibleModel", () => {
 });
 
 describe("models config", () => {
-  const config = {
-    default: { provider: "openrouter" as const, model: "vendor/model:free" },
-    local: { provider: "ollama" as const, model: "qwen3:8b" },
-  };
+  const config = parseModelsConfig(
+    {
+      default: { provider: "openrouter", model: "vendor/model:free" },
+      local: { provider: "ollama", model: "qwen3:8b" },
+    },
+    "test",
+  );
 
   it("loads the repo config", () => {
     const loaded = loadModelsConfig();
-    expect(loaded.default?.provider).toBe("openrouter");
-    expect(loaded.local?.provider).toBe("ollama");
+    expect(loaded.models.default?.provider).toBe("openrouter");
+    expect(loaded.models.local?.provider).toBe("ollama");
   });
 
   it("rejects a bad entry with the alias and field", () => {

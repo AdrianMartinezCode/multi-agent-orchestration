@@ -1,10 +1,77 @@
 {
-  "default": {
-    "provider": "openrouter",
-    "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+  "providers": {
+    "groq": {
+      "baseURL": "https://api.groq.com/openai/v1",
+      "apiKeyEnv": "GROQ_API_KEY"
+    },
+    "cerebras": {
+      "baseURL": "https://api.cerebras.ai/v1",
+      "apiKeyEnv": "CEREBRAS_API_KEY"
+    },
+    "gemini": {
+      "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    }
   },
-  "local": {
-    "provider": "ollama",
-    "model": "qwen3:8b"
+  "models": {
+    "default": {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "limits": { "rpm": 20 }
+    },
+    "local": {
+      "provider": "ollama",
+      "model": "qwen3:8b"
+    },
+    "groq-llama": {
+      "provider": "groq",
+      "model": "llama-3.3-70b-versatile",
+      "context": 131072,
+      "limits": { "rpm": 30, "rpd": 1000 }
+    },
+    "cerebras-qwen": {
+      "provider": "cerebras",
+      "model": "qwen-3-235b-a22b-instruct-2507",
+      "context": 65536,
+      "limits": { "rpm": 30 }
+    },
+    "gemini-flash": {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "context": 1048576,
+      "limits": { "rpm": 10, "rpd": 250 }
+    }
+  },
+  "chains": {
+    "free": {
+      "models": [
+        "default",
+        "groq-llama",
+        "cerebras-qwen",
+        "gemini-flash",
+        "local"
+      ]
+    },
+    "free-spread": {
+      "models": ["groq-llama", "cerebras-qwen", "gemini-flash", "default"],
+      "strategy": "round-robin"
+    }
+  },
+  "routers": {
+    "by-task": {
+      "rules": [
+        {
+          "name": "long context",
+          "when": { "minTokens": 30000 },
+          "use": "gemini-flash > default"
+        },
+        {
+          "name": "code",
+          "when": { "match": "\\b(code|bug|refactor|test|stack trace)\\b" },
+          "use": "cerebras-qwen > groq-llama > default"
+        }
+      ],
+      "default": "free-spread"
+    }
   }
 }
