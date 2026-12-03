@@ -86,7 +86,7 @@ describe("models config context", () => {
       path,
       JSON.stringify({ a: { provider: "ollama", model: "x", context: 32768 } }),
     );
-    expect(loadModelsConfig(path).a?.context).toBe(32768);
+    expect(loadModelsConfig(path).models.a?.context).toBe(32768);
   });
 });
 

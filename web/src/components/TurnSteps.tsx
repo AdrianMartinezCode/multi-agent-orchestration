@@ -1,17 +1,56 @@
+import { reasonText } from "../routing.ts";
 import { toolSubject } from "../rows.ts";
 import { nestSteps, type StepNode } from "../steps.ts";
-import type { TurnStep } from "../wire.ts";
+import type { Attempt, TurnStep } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
 
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
+/** `groq-llama failed (rate limited, 429)`, `local skipped (cooling down)`. */
+function attemptText(a: Attempt): string {
+  const why = [a.reason && reasonText(a.reason), a.status]
+    .filter(Boolean)
+    .join(", ");
+  return `${a.model} ${a.outcome === "ok" ? "answered" : a.outcome}${why ? ` (${why})` : ""}`;
+}
+
+/** A chain's fallbacks before the answer (ADR 0062). */
+function Attempts({ attempts }: { attempts: Attempt[] }) {
+  return (
+    <ul className="attempts" aria-label="Model attempts">
+      {attempts.map((a, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: attempts are stored in order and never change
+        <li key={i} className={`attempt ${a.outcome}`} title={a.error}>
+          {attemptText(a)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Step({ step }: { step: TurnStep }) {
-  if (step.kind === "model_call") {
+  if (step.kind === "route") {
     return (
       <div className="head">
-        model reply {step.round}
-        {step.calls?.length ? ` → calls ${step.calls.join(", ")}` : ""}
+        router <b>{step.router}</b>: {step.rule} → {step.target}
       </div>
+    );
+  }
+  if (step.kind === "model_call") {
+    return (
+      <>
+        <div className="head">
+          model reply {step.round}
+          {step.model && (
+            <>
+              {" "}
+              by <b>{step.model}</b>
+            </>
+          )}
+          {step.calls?.length ? ` → calls ${step.calls.join(", ")}` : ""}
+        </div>
+        {step.attempts && <Attempts attempts={step.attempts} />}
+      </>
     );
   }
   const d = step.decision;
@@ -36,7 +75,9 @@ function Node({ node }: { node: StepNode }) {
   const cls =
     step.kind === "model_call"
       ? "step model"
-      : `step tool ${step.decision?.decision ?? ""}`;
+      : step.kind === "route"
+        ? "step route"
+        : `step tool ${step.decision?.decision ?? ""}`;
   return (
     <li className={cls}>
       <Step step={step} />

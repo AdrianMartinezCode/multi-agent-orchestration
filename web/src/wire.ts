@@ -12,6 +12,7 @@ export type {
 } from "../../src/graph.ts";
 export type { InstanceMetrics } from "../../src/instance-metrics.ts";
 export type { TurnMetrics } from "../../src/metrics.ts";
+export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
 export type { AgentDetails } from "../../src/server/agent-route.ts";
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
@@ -24,7 +25,7 @@ export type {
   StoredMessage,
 } from "../../src/store/types.ts";
 export type { SubagentRun, SubagentUse } from "../../src/subagents.ts";
-export type { Envelope } from "../../src/types.ts";
+export type { Attempt, Envelope } from "../../src/types.ts";
 
 /** One entry of `GET /api/agents`. */
 export type AgentCard = {
@@ -32,6 +33,8 @@ export type AgentCard = {
   name?: string;
   route?: "provider" | "claude-code";
   model?: string;
+  /** What `model` names, for provider agents (ADR 0062). */
+  modelKind?: "model" | "chain" | "router" | "inline";
   canMessage?: string[];
   reaches?: string[];
   state: "idle" | "thinking" | "waiting" | "error";

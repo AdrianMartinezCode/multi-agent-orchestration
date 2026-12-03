@@ -147,7 +147,7 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
       };
     case "turn_finished": {
       const { [e.messageId]: _, ...thinking } = state.thinking;
-      const { [e.messageId]: __, ...metrics } = state.metrics;
+      const { [e.messageId]: last, ...metrics } = state.metrics;
       const stillRunning = Object.values(thinking).some(
         (m) => m.to === e.agent,
       );
@@ -161,6 +161,8 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
             messageId: e.messageId,
             outputText: e.output,
             toolCalls: [],
+            // The answering model, until the log is fetched again (ADR 0062).
+            ...(last?.metrics && { metrics: last.metrics }),
           },
         });
       }

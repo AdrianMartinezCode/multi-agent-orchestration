@@ -54,6 +54,13 @@ export class Agent {
     if (!model && config.route === "provider") {
       throw new AgentConfigError(file, "model", "is required");
     }
+    if (config.route === "claude-code" && model?.includes(">")) {
+      throw new AgentConfigError(
+        file,
+        "model",
+        "must be one Claude model for route claude-code (chains are for provider agents)",
+      );
+    }
     if (!config.workspace && config.route === "claude-code") {
       throw new AgentConfigError(
         file,
@@ -76,6 +83,7 @@ export class Agent {
       ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),
       ...(config.effort && { effort: config.effort }),
+      ...(config.tags.length > 0 && { tags: config.tags }),
       systemPrompt: body,
       memory: existsSync(this.memoryFile)
         ? readFileSync(this.memoryFile, "utf8")

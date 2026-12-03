@@ -7,6 +7,7 @@ import type { AgentDetails as Details } from "../wire.ts";
 import { Drawer } from "./Drawer.tsx";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { ModelRouting } from "./ModelRouting.tsx";
 import { RunningRow } from "./RunningRow.tsx";
 import { TurnSteps } from "./TurnSteps.tsx";
 
@@ -90,6 +91,13 @@ export function AgentDetails({ id, version, live = [], onClose }: Props) {
                 )
               )}
             </section>
+
+            {def &&
+              !("error" in def) &&
+              def.frontmatter.route === "provider" &&
+              def.frontmatter.model && (
+                <ModelRouting model={def.frontmatter.model} version={version} />
+              )}
 
             <section aria-label="Rules">
               <h3>Rules</h3>

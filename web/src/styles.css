@@ -1175,6 +1175,40 @@ main.thread {
 .step .result {
   color: var(--muted);
 }
+.step.route .head {
+  color: var(--muted);
+}
+.attempts {
+  list-style: none;
+  margin: 2px 0;
+  padding-left: 0;
+  font-size: 12px;
+}
+.attempt.failed {
+  color: var(--bad);
+}
+.attempt.skipped {
+  color: var(--muted);
+}
+.attempt.ok {
+  color: var(--ok);
+}
+.model-kind {
+  color: var(--muted);
+}
+.routing ul.members {
+  list-style: none;
+  padding-left: 0;
+}
+.routing .members li {
+  margin: 2px 0;
+}
+.routing .cooling {
+  color: var(--bad);
+}
+.routing .ready {
+  color: var(--ok);
+}
 .subagent-steps {
   border-left: 2px dashed var(--border);
   margin: 6px 0 2px;

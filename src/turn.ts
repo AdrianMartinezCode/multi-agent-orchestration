@@ -12,8 +12,10 @@ import type { AuditEntry, Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { TOOL_SPECS } from "./tools.ts";
 import type {
+  Attempt,
   ChatMessage,
   Envelope,
+  Served,
   ToolCall,
   TurnEvent,
   Usage,
@@ -40,18 +42,32 @@ type Effects = {
   questions: NewQuestion[];
 };
 
-async function collect(
-  events: AsyncIterable<TurnEvent>,
-): Promise<{ text: string; calls: ToolCall[]; usage?: Usage }> {
+type Reply = {
+  text: string;
+  calls: ToolCall[];
+  usage?: Usage;
+  route?: Extract<TurnEvent, { type: "route" }>;
+  served?: Served;
+  attempts?: Attempt[];
+  costUsd?: number;
+};
+
+async function collect(events: AsyncIterable<TurnEvent>): Promise<Reply> {
   const texts: string[] = [];
-  const calls: ToolCall[] = [];
-  let usage: Usage | undefined;
+  const reply: Reply = { text: "", calls: [] };
   for await (const e of events) {
     if (e.type === "text") texts.push(e.text);
-    if (e.type === "tool_call") calls.push(e.call);
-    if (e.type === "done" && e.usage) usage = e.usage;
+    if (e.type === "tool_call") reply.calls.push(e.call);
+    if (e.type === "route") reply.route = e;
+    if (e.type === "done") {
+      if (e.usage) reply.usage = e.usage;
+      if (e.served) reply.served = e.served;
+      if (e.attempts) reply.attempts = e.attempts;
+      if (e.costUsd !== undefined) reply.costUsd = e.costUsd;
+    }
   }
-  return { text: texts.join("\n"), calls, ...(usage && { usage }) };
+  reply.text = texts.join("\n");
+  return reply;
 }
 
 /**
@@ -82,6 +98,14 @@ export async function runTurn(
     questions: [],
   };
   const thread = threadContext(deps.store, trigger);
+  // What a router's rules look at (ADR 0062).
+  const context = {
+    agent: spec.id,
+    tags: spec.tags ?? [],
+    from: trigger.from,
+    body: trigger.body,
+  };
+  let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
   const tracker = new MetricsTracker(model.contextWindow);
   const emitMetrics = () =>
@@ -100,9 +124,16 @@ export async function runTurn(
       messageId: trigger.id,
       round,
     });
-    const { text, calls, usage } = await collect(
-      model.complete({ model: alias, messages, tools: TOOL_SPECS }),
-    );
+    const { text, calls, usage, route, served, attempts, costUsd } =
+      await collect(
+        model.complete({ model: alias, messages, tools: TOOL_SPECS, context }),
+      );
+    if (route && `${route.rule}>${route.target}` !== lastRoute) {
+      lastRoute = `${route.rule}>${route.target}`;
+      const { router, rule, target } = route;
+      fx.steps.push({ kind: "route", router, rule, target });
+    }
+    if (served) tracker.served(served.name, served.contextWindow, costUsd);
     if (usage) {
       const { inputTokens: input, outputTokens: output } = usage;
       tracker.reply(
@@ -118,6 +149,9 @@ export async function runTurn(
       round,
       ...(text && { text }),
       ...(calls.length > 0 && { calls: calls.map((c) => c.name) }),
+      ...(served && { model: served.name }),
+      // Only a chain that had to fall back is worth showing.
+      ...(attempts?.some((a) => a.outcome !== "ok") && { attempts }),
     });
     if (calls.length === 0) break;
     if (round > MAX_TOOL_ROUNDS) {

@@ -45,6 +45,7 @@ const allTokens = (m: TurnMetrics) =>
 /** A running turn: context, memory and CPU (what changes while it runs). */
 export function liveLine(m: TurnMetrics): string {
   return [
+    m.model,
     context(m) ?? `${tokens(allTokens(m))} tok`,
     m.rssBytes !== undefined && bytes(m.rssBytes),
     m.cpuSeconds !== undefined && `${trim(m.cpuSeconds)} s CPU`,
@@ -56,6 +57,7 @@ export function liveLine(m: TurnMetrics): string {
 /** A finished turn in one line: context, tokens, cost, time. */
 export function summaryLine(m: TurnMetrics): string {
   return [
+    m.model && `by ${m.model}`,
     context(m),
     `${tokens(allTokens(m))} tok`,
     m.costUsd !== undefined && usd(m.costUsd),
@@ -68,6 +70,7 @@ export function summaryLine(m: TurnMetrics): string {
 /** Every field, labelled, for the opened turn. */
 export function fullRows(m: TurnMetrics): [string, string][] {
   const rows: [string, string | false][] = [
+    ["model", m.model ?? false],
     ["context", context(m) ?? false],
     ["input", tokens(m.inputTokens)],
     ["cached", tokens(m.cachedTokens)],

@@ -6,8 +6,10 @@ import type {
   ChatCompletionTool,
 } from "openai/resources/chat/completions";
 import type { ModelAdapter } from "./model.ts";
+import type { Price } from "./models/config.ts";
 import type {
   ChatMessage,
+  Served,
   ToolSpec,
   TurnEvent,
   TurnRequest,
@@ -30,7 +32,13 @@ export type OpenAICompatibleOptions = {
   model: string;
   baseURL: string;
   apiKey: string;
+  /** The provider's name in `config/models.json`, for the served model. */
+  provider?: string;
   contextWindow?: number;
+  /** Client retries on 429 and 5xx; 1 by default, 0 inside a chain (the chain retries). */
+  maxRetries?: number;
+  timeoutMs?: number;
+  price?: Price;
   client?: ChatClient;
   onWarning?: (message: string) => void;
 };
@@ -43,19 +51,35 @@ export class OpenAICompatibleModel implements ModelAdapter {
   readonly id: string;
   readonly contextWindow?: number;
   private readonly model: string;
+  private readonly served: Served;
+  private readonly price: Price | undefined;
   private readonly client: ChatClient;
   private readonly onWarning: (message: string) => void;
 
   constructor(opts: OpenAICompatibleOptions) {
     this.id = opts.id;
     this.model = opts.model;
+    this.served = {
+      name: opts.id,
+      provider: opts.provider ?? "unknown",
+      model: opts.model,
+      ...(opts.contextWindow !== undefined && {
+        contextWindow: opts.contextWindow,
+      }),
+    };
+    this.price = opts.price;
     if (opts.contextWindow !== undefined) {
       this.contextWindow = opts.contextWindow;
     }
     // The client retries 429 and 5xx with backoff; one retry, then the error reaches the loop.
     this.client =
       opts.client ??
-      new OpenAI({ baseURL: opts.baseURL, apiKey: opts.apiKey, maxRetries: 1 });
+      new OpenAI({
+        baseURL: opts.baseURL,
+        apiKey: opts.apiKey,
+        maxRetries: opts.maxRetries ?? 1,
+        ...(opts.timeoutMs !== undefined && { timeout: opts.timeoutMs }),
+      });
     this.onWarning = opts.onWarning ?? ((m) => console.warn(m));
   }
 
@@ -66,11 +90,32 @@ export class OpenAICompatibleModel implements ModelAdapter {
     };
     if (req.tools.length > 0) params.tools = req.tools.map(toOpenAITool);
     const completion = await this.client.chat.completions.create(params);
-    yield* fromCompletion(completion, this.onWarning);
+    const events = fromCompletion(completion, this.onWarning);
+    const done = events.pop() as Extract<TurnEvent, { type: "done" }>;
+    // OpenRouter reports the call's cost in `usage.cost`; otherwise use the configured price.
+    const reported = (completion.usage as { cost?: unknown } | undefined)?.cost;
+    const costUsd =
+      typeof reported === "number"
+        ? reported
+        : done.usage && this.price
+          ? this.cost(done.usage)
+          : undefined;
+    yield* events;
+    yield {
+      ...done,
+      served: this.served,
+      ...(costUsd !== undefined && { costUsd }),
+    };
   }
 
-  cost(_usage: Usage): number {
-    return 0; // free tiers and local models
+  /** From `price` in `config/models.json`; 0 without one (free tiers and local models). */
+  cost(usage: Usage): number {
+    if (!this.price) return 0;
+    return (
+      (usage.inputTokens * this.price.input +
+        usage.outputTokens * this.price.output) /
+      1_000_000
+    );
   }
 }
 

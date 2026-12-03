@@ -2,6 +2,8 @@
 // turns the memory and CPU of the `claude` process.
 
 export type TurnMetrics = {
+  /** The model that answered the latest call, by its name in config/models.json (ADR 0062). */
+  model?: string;
   /** Tokens in the model's context after the latest reply (all input, cached or not). */
   contextTokens?: number;
   /** The model's context window, when the source says. */
@@ -43,6 +45,7 @@ export class MetricsTracker {
   private peakRss: number | undefined;
   private rss: number | undefined;
   private cpu: number | undefined;
+  private model: string | undefined;
 
   constructor(window?: number) {
     this.window = window;
@@ -55,6 +58,13 @@ export class MetricsTracker {
   reply(id: string, usage: ReplyUsage, main: boolean): void {
     this.replies.set(id, usage);
     if (main) this.context = usage.input + usage.cacheRead + usage.cacheWrite;
+  }
+
+  /** A native call's answer (ADR 0062): which model, its window, and what it cost. */
+  served(model: string, window?: number, costUsd?: number): void {
+    this.model = model;
+    if (window !== undefined) this.window = window;
+    if (costUsd !== undefined) this.cost = (this.cost ?? 0) + costUsd;
   }
 
   /** The source's own totals at the end, which replace the sums of replies. */
@@ -95,6 +105,7 @@ export class MetricsTracker {
     );
     const t = this.totals ?? sums;
     return {
+      ...(this.model !== undefined && { model: this.model }),
       ...(this.context !== undefined && { contextTokens: this.context }),
       ...(this.window !== undefined && { contextWindow: this.window }),
       inputTokens: t.input,

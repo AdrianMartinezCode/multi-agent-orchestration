@@ -12,6 +12,7 @@ import {
   send,
   worktrees,
 } from "./commands.ts";
+import { models } from "./models-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 
 export const USAGE = `usage: pnpm cli <command> [options]
@@ -24,6 +25,7 @@ commands:
         [--url-file <path>]               also write the page URL (with its token) to a file
         [--claude-bin <path>]             run Claude agents with another binary (page demos)
         [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
+  models                                  providers, models, chains, routers and what each agent uses
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
@@ -36,7 +38,8 @@ commands:
 options:
   --db <path>       SQLite file (default data/agents.db)
   --agents <dir>    agent folders (default agents/)
-  --parallel <n>    turns running at once, never two of one instance (default 4)`;
+  --parallel <n>    turns running at once, never two of one instance (default 4)
+  --models <path>   models, chains and routers (default config/models.json)`;
 
 export type MainIO = {
   out: (line: string) => void;
@@ -83,6 +86,7 @@ export async function main(
         await run(ctx, {
           once: values.once,
           parallel: toParallel(values.parallel),
+          ...(values.models !== undefined && { modelsConfig: values.models }),
         });
         break;
       case "serve":
@@ -99,7 +103,11 @@ export async function main(
           ...(values.worktrees !== undefined && {
             worktreesDir: values.worktrees,
           }),
+          ...(values.models !== undefined && { modelsConfig: values.models }),
         });
+        break;
+      case "models":
+        models(ctx, values.models);
         break;
       case "log":
         log(ctx, {
@@ -170,6 +178,7 @@ function parse(argv: string[]) {
       "url-file": { type: "string" },
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
+      models: { type: "string" },
       reason: { type: "string" },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },

@@ -249,6 +249,9 @@ importers:
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
+      playwright:
+        specifier: 1.66.0-alpha-2026-11-18
+        version: 1.66.0-alpha-2026-11-18
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

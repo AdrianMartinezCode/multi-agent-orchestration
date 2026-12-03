@@ -65,6 +65,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0059](0059-design-plugin-skills-only.md) | Anthropic's Design plugin enabled at project scope for its skills; its nine connectors denied in `.claude/settings.json` |
 | [0060](0060-thread-centred-page.md) | The page centres on the thread: top bar with views and a Needs you drawer, rail with threads and an agent roster, the flow as an indented outline (supersedes the SVG tree of 0044), failures from stored status; `pnpm sandbox:demo` seeds every state |
 | [0061](0061-live-sandbox-grouped-tools.md) | `serve --claude-bin`/`--worktrees` and `pnpm sandbox:live` run Claude agents with a scripted stand-in to see live states; a turn's tool calls group into one expandable row; asks read as waiting, not failed |
+| [0062](0062-providers-chains-routers.md) | `config/models.json` gains providers, chains and routers; agents pick a fixed model, a fallback chain or a task router by name; chains skip cooling or over-limit models, classify errors, cool down with `Retry-After` and record every attempt |
 
 ## Template
 
