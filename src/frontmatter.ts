@@ -23,6 +23,8 @@ export type AgentConfig = {
   subagents: boolean;
   kind: AgentKind;
   effort?: Effort;
+  /** Labels a router's rules can match on (ADR 0062). */
+  tags: string[];
 };
 
 export class AgentConfigError extends Error {
@@ -96,9 +98,23 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     web: false,
     subagents: false,
     kind: "static",
+    tags: [],
   };
 
+  // A list is an inline fallback chain, stored as `a > b` (ADR 0062).
+  if (Array.isArray(raw.model)) {
+    if (!isStringList(raw.model) || raw.model.length === 0) {
+      throw new AgentConfigError(
+        file,
+        "model",
+        "must be a name or a list of names",
+      );
+    }
+    config.model = raw.model.map((m) => m.trim()).join(" > ");
+  }
+
   for (const field of ["name", "model", "workspace"] as const) {
+    if (field === "model" && config.model) continue;
     const value = raw[field];
     if (value === undefined) continue;
     if (typeof value !== "string" || value.trim() === "") {
@@ -162,6 +178,14 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       );
     }
     config.effort = effort as Effort;
+  }
+
+  const tags = raw.tags;
+  if (tags !== undefined && tags !== null) {
+    if (!isStringList(tags)) {
+      throw new AgentConfigError(file, "tags", "must be a list of strings");
+    }
+    config.tags = tags.map((t) => t.trim()).filter((t) => t !== "");
   }
 
   const canMessage = raw.can_message;

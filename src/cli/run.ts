@@ -12,12 +12,14 @@ export const DEFAULT_PARALLEL = 4;
 
 /** For demos of the page (ADR 0061): Claude agents run another binary, worktrees live elsewhere. */
 export type ClaudeOverrides = { claudeBin?: string; worktreesDir?: string };
+/** Another models file (ADR 0062), for demos and tests. */
+export type StartOptions = ClaudeOverrides & { modelsConfig?: string };
 
 /** Recovers unfinished claims, then starts the server and the dispatcher. */
 function start(
   ctx: CommandContext,
   port: number,
-  dev: ClaudeOverrides = {},
+  dev: StartOptions = {},
 ): Promise<Stack> {
   const recovered = ctx.store.recover();
   if (recovered > 0) ctx.out(`recovered ${recovered} unfinished message(s)`);
@@ -26,6 +28,7 @@ function start(
     agentsDir: ctx.agentsDir,
     port,
     onTurn: (o) => ctx.out(formatOutcome(o)),
+    ...(dev.modelsConfig !== undefined && { modelsConfig: dev.modelsConfig }),
     claude: {
       ...(dev.claudeBin !== undefined && { bin: dev.claudeBin }),
       ...(dev.worktreesDir !== undefined && { worktreesDir: dev.worktreesDir }),
@@ -56,10 +59,12 @@ async function pollForever(stack: Stack, parallel: number): Promise<never> {
  */
 export async function run(
   ctx: CommandContext,
-  opts: { once?: boolean; parallel?: number } = {},
+  opts: { once?: boolean; parallel?: number; modelsConfig?: string } = {},
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
-  const stack = await start(ctx, 0);
+  const stack = await start(ctx, 0, {
+    ...(opts.modelsConfig !== undefined && { modelsConfig: opts.modelsConfig }),
+  });
   try {
     if (opts.once) {
       const { turns, stopped } = await stack.dispatcher.runUntilIdle({
@@ -85,7 +90,7 @@ export async function run(
  */
 export async function serve(
   ctx: CommandContext,
-  opts: { port: number; parallel?: number; urlFile?: string } & ClaudeOverrides,
+  opts: { port: number; parallel?: number; urlFile?: string } & StartOptions,
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
   const stack = await start(ctx, opts.port, opts);

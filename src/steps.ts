@@ -1,4 +1,4 @@
-import type { GateResult } from "./types.ts";
+import type { Attempt, GateResult } from "./types.ts";
 
 /**
  * One step of a turn, stored with it (ADR 0045): a model reply, or a tool call
@@ -15,6 +15,19 @@ export type TurnStep =
       text?: string;
       /** Names of the tools the reply called. */
       calls?: string[];
+      /** The model that answered, by its config name (native turns, ADR 0062). */
+      model?: string;
+      /** A chain's candidates tried or skipped before and including the answer. */
+      attempts?: Attempt[];
+    }
+  | {
+      /** A router's choice (ADR 0062), stored when it changes within the turn. */
+      kind: "route";
+      /** Never set: a router runs in native turns, which have no subagents. */
+      parent?: string;
+      router: string;
+      rule: string;
+      target: string;
     }
   | {
       kind: "tool_call";

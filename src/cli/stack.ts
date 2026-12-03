@@ -6,7 +6,9 @@ import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
-import { createModel, loadModelsConfig, type ModelAdapter } from "../model.ts";
+import type { ModelAdapter } from "../model.ts";
+import { ModelCatalog } from "../models/catalog.ts";
+import { loadModelsConfig } from "../models/config.ts";
 import { prologDeps } from "../prolog/deps.ts";
 import { PrologEngine } from "../prolog/engine.ts";
 import type { TurnOutcome } from "../runner.ts";
@@ -32,8 +34,12 @@ export type StackOptions = {
   /** 0 lets the OS pick a free port. */
   port: number;
   onTurn?: (outcome: TurnOutcome) => void;
-  /** Model lookup for native agents; defaults to `config/models.json`. */
+  /** Model lookup for native agents; defaults to the catalog. */
   models?: (alias: string) => ModelAdapter;
+  /** Models, chains and routers (ADR 0062); defaults to `modelsConfig` unless `models` is given. */
+  catalog?: ModelCatalog;
+  /** Defaults to `config/models.json`. */
+  modelsConfig?: string;
   /** Overrides for the Claude Code runner (tests pass a fake `bin` and `env`). */
   claude?: Partial<
     Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs" | "worktreesDir">
@@ -48,20 +54,6 @@ export type Stack = {
   token: string;
   close: () => Promise<void>;
 };
-
-/** Model adapters created on first use and reused. */
-function lazyModels(): (alias: string) => ModelAdapter {
-  const config = loadModelsConfig();
-  const models = new Map<string, ModelAdapter>();
-  return (alias) => {
-    let model = models.get(alias);
-    if (!model) {
-      model = createModel(alias, config);
-      models.set(alias, model);
-    }
-    return model;
-  };
-}
 
 /**
  * The server and the dispatcher with both runners, sharing one event bus and
@@ -84,6 +76,11 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     opts.env,
   );
   for (const error of sources.errors) warn(error);
+  const catalog =
+    opts.catalog ??
+    (opts.models
+      ? undefined
+      : new ModelCatalog(loadModelsConfig(opts.modelsConfig), opts.env));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
   const { gate, reaches } = prologDeps({
     engine: await PrologEngine.start(),
@@ -103,13 +100,15 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     reaches,
     rulesDir,
     webhooks: sources.webhooks,
+    ...(catalog && { models: catalog }),
   });
   const server = await listenLocal(app, port);
 
   const native = new NativeRunner({
     store,
     gate,
-    models: opts.models ?? lazyModels(),
+    // Adapters are built on first use and reused, so chains share health.
+    models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
     events,
   });
   const claude = new ClaudeCodeRunner({

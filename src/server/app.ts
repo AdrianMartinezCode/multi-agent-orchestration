@@ -13,6 +13,7 @@ import {
   trackLiveTurns,
 } from "../events.ts";
 import type { Gate } from "../gate.ts";
+import type { ModelCatalog } from "../models/catalog.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { Webhook } from "../sources/config.ts";
@@ -48,6 +49,8 @@ export type AppDeps = {
   rulesDir?: string;
   /** Running turns, so cancelling a thread stops them (ADR 0058). */
   cancels?: CancelRegistry;
+  /** Models, chains and routers with their health (ADR 0062). */
+  models?: Pick<ModelCatalog, "view" | "kind">;
 };
 
 /** Paths called by Claude Code with a per-turn token instead of the page token. */
@@ -104,11 +107,16 @@ export function createApp(deps: AppDeps): Hono {
       loadAgents(agentsDir).map((agent) => {
         try {
           const { id, name, route, model, canMessage } = agent.load();
+          const modelKind =
+            route === "provider" && model
+              ? deps.models?.kind(model)
+              : undefined;
           return {
             id,
             name,
             route,
             ...(model && { model }),
+            ...(modelKind && { modelKind }),
             canMessage,
             reaches: reaches[id] ?? [],
             ...shown(id),
@@ -134,6 +142,19 @@ export function createApp(deps: AppDeps): Hono {
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
     live: (agent) => [...liveTurns.values()].filter((t) => t.agent === agent),
   });
+
+  // The catalog and live health (ADR 0062); never a key, only whether it is set.
+  app.get("/api/models", (c) =>
+    c.json(
+      deps.models?.view() ?? {
+        providers: [],
+        models: [],
+        chains: [],
+        routers: [],
+        health: {},
+      },
+    ),
+  );
 
   app.get("/api/log", (c) => {
     const thread = c.req.query("thread");

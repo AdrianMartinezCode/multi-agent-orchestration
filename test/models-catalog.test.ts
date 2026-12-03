@@ -1,0 +1,176 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { Agent } from "../src/agent.ts";
+import { models as modelsCommand } from "../src/cli/models-command.ts";
+import { ModelCatalog } from "../src/models/catalog.ts";
+import { ChainModel } from "../src/models/chain.ts";
+import { parseModelsConfig } from "../src/models/config.ts";
+import { RouterModel } from "../src/models/router.ts";
+import { OpenAICompatibleModel } from "../src/openai-model.ts";
+import type { TurnEvent } from "../src/types.ts";
+
+const config = parseModelsConfig(
+  {
+    providers: {
+      groq: {
+        baseURL: "https://example.invalid/v1",
+        apiKeyEnv: "GROQ_API_KEY",
+      },
+    },
+    models: {
+      g: { provider: "groq", model: "llama" },
+      // Port 9 refuses connections, whether or not Ollama runs here.
+      o: {
+        provider: "ollama",
+        model: "qwen3:8b",
+        baseURL: "http://127.0.0.1:9/v1",
+      },
+    },
+    chains: { free: { models: ["g", "o"] } },
+    routers: { r: { rules: [], default: "free" } },
+  },
+  "test",
+);
+
+describe("ModelCatalog", () => {
+  it("builds the right adapter for each kind of name, once", () => {
+    const c = new ModelCatalog(config, { GROQ_API_KEY: "k" });
+    expect(c.get("g")).toBeInstanceOf(OpenAICompatibleModel);
+    expect(c.get("free")).toBeInstanceOf(ChainModel);
+    expect(c.get("r")).toBeInstanceOf(RouterModel);
+    expect(c.get("g > o")).toBeInstanceOf(ChainModel);
+    expect(c.get("free")).toBe(c.get("free"));
+    expect(c.kind("g > o")).toBe("inline");
+    expect(c.kind("g > nope")).toBeUndefined();
+    expect(() => c.get("nope")).toThrow(
+      /Unknown model alias "nope" \(known: g, o, free, r\)/,
+    );
+  });
+
+  it("a fixed model needs its key; a chain skips the model without one", async () => {
+    const c = new ModelCatalog(config, {});
+    expect(() => c.get("g")).toThrow(/GROQ_API_KEY is not set/);
+    // The chain tries g (no key: 401, cooled down) then o, which refuses connections.
+    const chain = c.get("g > o");
+    const events: TurnEvent[] = [];
+    await expect(async () => {
+      for await (const e of chain.complete({
+        model: "x",
+        messages: [],
+        tools: [],
+      }))
+        events.push(e);
+    }).rejects.toThrow(/g: failed \(auth\)/);
+    expect(c.health.snapshot().g?.lastReason).toBe("auth");
+  });
+
+  it("views the catalog without keys", () => {
+    const view = new ModelCatalog(config, {
+      GROQ_API_KEY: "secret-key",
+    }).view();
+    expect(JSON.stringify(view)).not.toContain("secret-key");
+    expect(view.providers.find((p) => p.name === "groq")).toEqual({
+      name: "groq",
+      baseURL: "https://example.invalid/v1",
+      keyEnv: "GROQ_API_KEY",
+      keySet: true,
+    });
+    expect(view.providers.find((p) => p.name === "ollama")?.keySet).toBe(true);
+    expect(view.chains).toEqual([
+      { name: "free", models: ["g", "o"], strategy: "priority" },
+    ]);
+  });
+});
+
+describe("agent.md model and tags", () => {
+  let root: string | undefined;
+  afterEach(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+  const agent = (frontmatter: string) => {
+    root = mkdtempSync(join(tmpdir(), "agent-models-"));
+    const dir = join(root, "agents", "a");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "agent.md"), `---\n${frontmatter}\n---\nPrompt.\n`);
+    return new Agent({ dir });
+  };
+
+  it("reads a list as an inline chain and keeps tags", () => {
+    const spec = agent(
+      "model: [groq-llama, default]\ntags: [eng, fast]",
+    ).load();
+    expect(spec.model).toBe("groq-llama > default");
+    expect(spec.tags).toEqual(["eng", "fast"]);
+  });
+
+  it("rejects bad tags and a chain for a Claude agent", () => {
+    expect(() => agent("model: m\ntags: oops").load()).toThrow(
+      /"tags" must be a list/,
+    );
+    expect(() =>
+      agent("route: claude-code\nworkspace: .\nmodel: [sonnet, opus]").load(),
+    ).toThrow(/"model" must be one Claude model/);
+  });
+});
+
+describe("pnpm cli models", () => {
+  it("prints providers, models, chains, routers and what agents use, never keys", () => {
+    const root = mkdtempSync(join(tmpdir(), "models-cli-"));
+    try {
+      const file = join(root, "models.json");
+      writeFileSync(
+        file,
+        JSON.stringify({
+          providers: {
+            groq: { baseURL: "https://g/v1", apiKeyEnv: "GROQ_API_KEY" },
+          },
+          models: {
+            g: { provider: "groq", model: "llama", limits: { rpm: 30 } },
+          },
+          chains: { free: { models: ["g"] } },
+          routers: {
+            r: {
+              rules: [{ name: "code", when: { match: "bug" }, use: "g" }],
+              default: "free",
+            },
+          },
+        }),
+      );
+      for (const [id, model] of [
+        ["a", "free"],
+        ["b", "g"],
+      ]) {
+        mkdirSync(join(root, "agents", id as string), { recursive: true });
+        writeFileSync(
+          join(root, "agents", id as string, "agent.md"),
+          `---\nmodel: ${model}\n---\nP.\n`,
+        );
+      }
+      const lines: string[] = [];
+      modelsCommand(
+        {
+          store: undefined as never,
+          agentsDir: join(root, "agents"),
+          out: (l) => lines.push(l),
+        },
+        file,
+        { GROQ_API_KEY: "secret" },
+      );
+      const text = lines.join("\n");
+      expect(text).not.toContain("secret");
+      expect(text).toContain("groq  https://g/v1  (GROQ_API_KEY set)");
+      expect(text).toContain(
+        "openrouter  https://openrouter.ai/api/v1  (OPENROUTER_API_KEY NOT SET)",
+      );
+      expect(text).toContain("g  groq/llama  (30 rpm)");
+      expect(text).toContain("free  g  [priority]");
+      expect(text).toContain('code: {"match":"bug"} → g');
+      expect(text).toContain("a  free  (chain)");
+      expect(text).toContain("b  g  (fixed)");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
