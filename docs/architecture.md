@@ -60,12 +60,12 @@ Not in iteration 1: Prolog, UI, A2A (the `Envelope` keeps A2A's role/parts shape
 | 6 | The page rebuilt as a React app with a small build, replacing the single HTML file (ADR 0019), keeping the same API, live events, access checks and no-HTML-from-strings rule; then a conversation view with the thread's subconversation graph, rendered markdown, an agent details view, a database tab, Enter to send ([plan](plan/iteration-6/README.md), done) | Everything the single-file page does works in the React page; the human reviews a thread's subconversation graph and writes into one subconversation |
 | 7 | Agent kinds (static, instantiated), parallel turns, instance routing, `effort:` for Claude agents, Claude subagents gated and shown | A static monitor woken by a schedule and two researcher instances in different threads run side by side; a Claude subagent's tool calls pass the gate and show on the page ([plan](plan/iteration-7/README.md), built) |
 | 8 | Turn and instance metrics (context, tokens, cost, time, memory, CPU); agents ask the human questions with options | A running Claude turn shows its context use, memory and CPU; an agent's question with options is answered from the page and the answer reaches it in the thread ([plan](plan/iteration-8/README.md)) |
+| 10 | N OpenAI-compatible providers, fallback chains and task routers for native agents ([ADR 0062](decisions/0062-providers-chains-routers.md)) | A chain agent answers from its second model when the first returns 429 and the page shows both attempts; a router sends a bug report to its code rule's model; a fixed agent behaves as before ([plan](plan/iteration-10/README.md)) |
 
 ### Deferred
 
 Ideas, not plans, until a real need appears:
 
-- Stacked providers and per-agent provider bounds → one fallback chain in config.
 - Custom models, Hugging Face, ONNX, training export → a separate project.
 - Interactive pty with typed prompts → headless only; attach stays optional.
 - A2A Agent Cards and gateway → the `Envelope` shape is enough.
@@ -157,7 +157,7 @@ All in one server process at first.
 | Agent runtime | Runs one turn: context, model call, tool calls |
 | Message bus | Mailboxes, topics, ask/reply, delivery and retries; persisted |
 | Logic engine | Facts + rules: who may message whom, who takes a task, which route; every decision logged with its rule |
-| Model router | Picks a provider adapter or a Claude Code worker per turn |
+| Model router | The catalog in `config/models.json` (ADR 0062): a native agent's `model:` names a fixed model, a fallback chain or a rule-based router; Claude Code agents keep their `claude --model` |
 | Claude Code workers | Headless `claude` turns in git worktrees |
 | Store | Messages, runs, tasks, costs, audit log (SQLite) |
 

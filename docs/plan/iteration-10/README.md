@@ -41,6 +41,15 @@ E0 ── E1 ── E2 ── E3 ── E4
 4. [x] E2E (`pnpm test:e2e`): `pnpm sandbox:routing`'s setup in a headless browser; a message to the chain agent shows the reply, the model that answered, and the skipped/failed attempt; the agent panel shows the chain with the cooling model.
 5. [ ] The human points a chain at two real free providers (for example Groq and OpenRouter) and sees a fallback on the page.
 
+## As built
+
+- `src/models/`: `config.ts` (load and check), `errors.ts` (the table), `health.ts` (cooldowns, `rpm`/`rpd`), `chain.ts`, `router.ts`, `catalog.ts` (names → adapters, the view for the API). `src/model.ts` keeps `ModelAdapter` and `createModel`.
+- The leaf adapter reports the served model and its cost (`usage.cost` or `price`); turns store `model` and `attempts` on `model_call` steps, a `route` step when a router's choice changes, and `model` plus `costUsd` in the metrics. Log rows carry the turn's metrics, so a chat bubble says which model answered ("helper by backup").
+- The page: "by <model>" on agent bubbles, the attempts under each model reply, the route step, and a "Model" section in the agent panel (fixed model, chain members with health, or a router's rules), with failure reasons in plain words.
+- `config/models.json` now lists Groq, Cerebras and Gemini as providers (keys optional), chains `free` and `free-spread`, and router `by-task`. Every agent in `agents/` still uses `default`, so nothing changes until an agent opts in.
+- Tests: 41 new unit and integration tests (469 in all), and 5 browser tests in `pnpm test:e2e`. The browser MCP server did not start in this session (`pnpm` was not on the `PATH` of the app), so the browser check used Playwright directly; screenshots are in `data/browser/e2e-routing-*.png`.
+- A design critique of the new parts led to numbering the chain's models (order matters) and plain words for failure reasons.
+
 ## Cross-cutting decisions made in this plan
 
 - One ADR (0062) covers config, chains, routers and the surfaces, since they ship together.
