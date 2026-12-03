@@ -39,7 +39,12 @@ function Card({ state, agent, titles, onDetails, onThread }: CardProps) {
       ) : (
         <dl className="facts">
           <dt>Model</dt>
-          <dd>{agent.model ?? agent.route ?? "default"}</dd>
+          <dd>
+            {agent.model ?? agent.route ?? "default"}
+            {agent.modelKind && agent.modelKind !== "model" && (
+              <span className="model-kind"> ({agent.modelKind})</span>
+            )}
+          </dd>
           <dt>Can message</dt>
           <dd>{list(agent.canMessage)}</dd>
           <dt>Reaches</dt>

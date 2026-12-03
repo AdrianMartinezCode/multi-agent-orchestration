@@ -2,6 +2,7 @@ import type {
   AgentCard,
   AgentDetails,
   Approval,
+  CatalogView,
   DbTable,
   InstanceMetrics,
   LogRow,
@@ -33,6 +34,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 /** Typed client for the server's API; the cookie set by the startup URL authenticates. */
 export const api = {
   agents: () => call<AgentCard[]>("/api/agents"),
+  models: () => call<CatalogView>("/api/models"),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),
   log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),

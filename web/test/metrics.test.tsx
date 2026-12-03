@@ -80,6 +80,15 @@ describe("metric formatting (ADR 0053)", () => {
       "time",
     ]);
   });
+
+  it("names the model that answered a native turn (ADR 0062)", () => {
+    const routed = { ...native, model: "groq-llama" };
+    expect(liveLine(routed)).toBe("groq-llama · 150 ctx");
+    expect(summaryLine(routed)).toBe(
+      "by groq-llama · 150 ctx · 265 tok · 0.9 s",
+    );
+    expect(fullRows(routed)[0]).toEqual(["model", "groq-llama"]);
+  });
 });
 
 const msg: Envelope = {
