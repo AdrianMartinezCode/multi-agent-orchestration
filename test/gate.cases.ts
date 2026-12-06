@@ -246,7 +246,72 @@ const LIMIT_CASES: GateCase[] = [
  * is a Claude agent, so a send to it in a tainted thread is risky.
  */
 export const CASE_AGENTS: AgentSpec[] = [
-  { ...spec("builder", []), route: "claude-code" },
+  { ...spec("builder", []), route: "claude-code", acceptsTasksFrom: ["*"] },
+  { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
+];
+
+const createTask = (agent: string): Action => ({
+  kind: "create_task",
+  agent,
+  input: "look into it",
+});
+
+/** Tasks (ADR 0065): the receiver's accepts_tasks_from decides. */
+const TASK_CASES: GateCase[] = [
+  {
+    name: "a listed caller may hand an agent a task",
+    input: {
+      agent: "planner",
+      action: createTask("scout"),
+      spec: spec("planner", []),
+    },
+    expected: { decision: "allow", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "an unlisted caller may not",
+    input: {
+      agent: "writer",
+      action: createTask("scout"),
+      spec: spec("writer", []),
+    },
+    expected: { decision: "deny", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "* accepts tasks from anyone, outside sessions included",
+    input: {
+      agent: "external:term",
+      action: createTask("builder"),
+    },
+    expected: { decision: "allow", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "an agent that lists no callers accepts no tasks",
+    input: {
+      agent: "planner",
+      action: createTask("writer"),
+      spec: spec("planner", []),
+    },
+    expected: { decision: "deny", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "a task for a Claude agent asks in a tainted thread",
+    input: {
+      agent: "planner",
+      action: createTask("builder"),
+      spec: spec("planner", []),
+      thread: { id: "t1", hops: 0, turns: 0, tainted: true },
+    },
+    expected: { decision: "ask", rule: "tainted_thread/1" },
+  },
+  {
+    name: "updating, replying to and cancelling a task are checked before the gate",
+    input: {
+      agent: "scout",
+      action: { kind: "update_task", state: "completed", message: "done" },
+      spec: spec("scout", []),
+    },
+    expected: { decision: "allow", rule: "own_task/0" },
+  },
 ];
 
 const ask = (rule: string): GateResult => ({ decision: "ask", rule });
@@ -407,4 +472,5 @@ export const GATE_CASES: GateCase[] = [
   ...CODE_CASES,
   ...LIMIT_CASES,
   ...TAINT_CASES,
+  ...TASK_CASES,
 ];

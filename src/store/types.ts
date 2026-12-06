@@ -56,6 +56,8 @@ export interface Store {
   readonly schedules: ScheduleStore;
   /** Steps of committed turns (ADR 0045). */
   readonly steps: StepStore;
+  /** Deliveries a message gets before it is failed. */
+  readonly maxAttempts: number;
   /** Tasks and their stored event log (ADR 0064). */
   readonly tasks: TaskStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */

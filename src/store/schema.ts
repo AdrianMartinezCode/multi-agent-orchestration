@@ -107,6 +107,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   requested_by   TEXT NOT NULL,
   parent_task_id TEXT,
   thread         TEXT NOT NULL,
+  -- Where the caller hears back (an agent's thread) and the message that asked.
+  reply_thread   TEXT,
+  cause          TEXT,
   input          TEXT NOT NULL,
   state          TEXT NOT NULL CHECK (state IN
                    ('submitted', 'working', 'input-required', 'completed', 'failed', 'canceled')),

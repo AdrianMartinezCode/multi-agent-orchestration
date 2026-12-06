@@ -42,7 +42,7 @@ export const DEFAULT_MAX_ATTEMPTS = 3;
 
 export class SqliteStore implements Store {
   private readonly db: Database.Database;
-  private readonly maxAttempts: number;
+  readonly maxAttempts: number;
   readonly approvals: ApprovalStore;
   readonly questions: QuestionStore;
   readonly schedules: ScheduleStore;

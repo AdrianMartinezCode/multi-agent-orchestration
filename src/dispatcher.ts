@@ -5,6 +5,7 @@ import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
 import type { AgentRunner, TurnOutcome, TurnResult } from "./runner.ts";
 import type { Store } from "./store.ts";
+import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
 import type { AgentId, Envelope, Route } from "./types.ts";
 
@@ -142,6 +143,7 @@ export class Dispatcher {
       store.unclaim(message.id);
       return "paused";
     }
+    if (check.decision === "allow") taskRunStarted(store, message);
     events?.emit({ type: "turn_started", agent: agent.id, message });
     if (check.decision !== "allow") {
       const error = describeDecision(check);
@@ -179,6 +181,15 @@ export class Dispatcher {
 
   private finished(message: Envelope, result: TurnResult): TurnOutcome {
     const { status, output, error } = result;
+    if (status !== "done") {
+      settleAfterFailure(
+        this.deps.store,
+        message,
+        status,
+        error ?? status,
+        this.deps.events,
+      );
+    }
     this.deps.events?.emit({
       type: "turn_finished",
       agent: message.to,

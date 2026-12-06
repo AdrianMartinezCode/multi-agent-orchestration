@@ -1,0 +1,343 @@
+// Tasks ride on the message queue (ADR 0065): a task's work runs as messages
+// in its own thread `task:<id>`. This module moves tasks through their states
+// as turns start, commit and fail, and tells an agent caller what happened.
+import type { EventBus } from "./events.ts";
+import type { Caller, Task, TaskState } from "./store/tasks.ts";
+import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
+import type { Store } from "./store.ts";
+import type { Action, AgentId, Envelope } from "./types.ts";
+
+/** A task change a turn asked for, applied only when the turn commits. */
+export type TaskOp =
+  | {
+      op: "create";
+      id: string;
+      agent: AgentId;
+      input: string;
+      requestedBy: Caller;
+      parentTaskId?: string;
+      replyThread: string;
+      cause: string;
+    }
+  | {
+      op: "update";
+      taskId: string;
+      state: "input-required" | "completed" | "failed";
+      message: string;
+    }
+  | {
+      op: "reply";
+      taskId: string;
+      from: Caller;
+      message: string;
+      cause: string;
+    }
+  | { op: "cancel"; taskId: string; by: Caller };
+
+/** The task a message belongs to, if its thread is a task's. */
+export function taskOf(store: Store, message: Envelope): Task | null {
+  const id = taskIdOf(message.thread);
+  return id ? store.tasks.get(id) : null;
+}
+
+/** Callers that hear back through their inbox: agents, not the human or outside sessions. */
+const hasInbox = (caller: Caller) =>
+  caller !== "human" && !caller.startsWith("external:");
+
+/**
+ * Why `actor` may not take a task action, or null. Checked before the gate:
+ * which task an action touches is structure, not policy. Only the task's own
+ * agent updates it, from inside its thread; only its caller replies or cancels.
+ */
+export function taskActionError(
+  store: Store,
+  action: Action,
+  actor: Caller,
+  trigger: Envelope,
+): string | null {
+  if (action.kind === "update_task") {
+    const task = taskOf(store, trigger);
+    if (!task || task.agent !== actor) {
+      return "update_task works only on a task you are doing, from its thread";
+    }
+    return isFinal(task.state) ? `task ${task.id} is ${task.state}` : null;
+  }
+  if (action.kind === "reply_task" || action.kind === "cancel_task") {
+    const task = store.tasks.get(action.taskId);
+    if (!task || task.requestedBy !== actor) {
+      return `no task ${action.taskId} created by you`;
+    }
+    if (action.kind === "reply_task" && task.state !== "input-required") {
+      return `task ${task.id} is ${task.state}, not waiting for input`;
+    }
+    if (isFinal(task.state)) return `task ${task.id} is ${task.state}`;
+  }
+  if (action.kind === "create_task" && action.agent === actor) {
+    return "an agent cannot hand a task to itself";
+  }
+  return null;
+}
+
+/** The first message of a task, as its agent reads it. */
+const taskBody = (task: Task) =>
+  `Task ${task.id} from ${task.requestedBy}:\n\n${task.input}`;
+
+/** What the caller reads when the task asks or ends. */
+function callerBody(task: Task, question?: string): string {
+  const head = `Task ${task.id} (${task.agent})`;
+  if (question !== undefined) {
+    return `${head} needs input:\n\n${question}\n\nAnswer with reply_task("${task.id}", ...).`;
+  }
+  if (task.state === "completed") {
+    return `${head} completed:\n\n${task.result ?? ""}`;
+  }
+  if (task.state === "failed") return `${head} failed: ${task.error ?? ""}`;
+  return `${head} was ${task.state}.`;
+}
+
+/** Posts the task's news to an agent caller's inbox, in the thread it asked from. */
+function notifyCaller(
+  store: Store,
+  task: Task,
+  question?: string,
+): Envelope | null {
+  if (!hasInbox(task.requestedBy)) return null;
+  return store.enqueue({
+    thread: task.replyThread ?? task.thread,
+    from: task.agent,
+    to: task.requestedBy,
+    kind: "reply",
+    ...(task.cause && { replyTo: task.cause, cause: task.cause }),
+    body: callerBody(task, question),
+    hops: 0,
+  });
+}
+
+/** Moves a task if the machine allows it; a stale op (the task ended meanwhile) is skipped. */
+function move(
+  store: Store,
+  id: string,
+  state: TaskState,
+  opts?: { result?: string; error?: string },
+): Task | null {
+  const task = store.tasks.get(id);
+  if (!task || !canMove(task.state, state)) return null;
+  return store.tasks.setState(id, state, opts);
+}
+
+/**
+ * Applies a committing turn's task ops. Runs inside the turn's transaction;
+ * returns the messages it queued and the threads it cancelled.
+ */
+export function applyTaskOps(
+  store: Store,
+  ops: TaskOp[],
+): { queued: Envelope[]; cancelled: { thread: string; ids: string[] }[] } {
+  const queued: Envelope[] = [];
+  const cancelled: { thread: string; ids: string[] }[] = [];
+  const push = (m: Envelope | null) => {
+    if (m) queued.push(m);
+  };
+  for (const op of ops) {
+    if (op.op === "create") {
+      const task = store.tasks.create({
+        id: op.id,
+        agent: op.agent,
+        requestedBy: op.requestedBy,
+        input: op.input,
+        replyThread: op.replyThread,
+        cause: op.cause,
+        ...(op.parentTaskId && { parentTaskId: op.parentTaskId }),
+      });
+      push(
+        store.enqueue({
+          thread: task.thread,
+          from: op.requestedBy,
+          to: op.agent,
+          kind: "task",
+          cause: op.cause,
+          body: taskBody(task),
+          hops: 0,
+        }),
+      );
+    } else if (op.op === "update") {
+      const task = move(
+        store,
+        op.taskId,
+        op.state,
+        op.state === "completed"
+          ? { result: op.message }
+          : op.state === "failed"
+            ? { error: op.message }
+            : undefined,
+      );
+      if (task) {
+        push(
+          notifyCaller(
+            store,
+            task,
+            op.state === "input-required" ? op.message : undefined,
+          ),
+        );
+      }
+    } else if (op.op === "reply") {
+      const task = move(store, op.taskId, "working");
+      if (task) {
+        store.tasks.append(task.id, "message", {
+          from: op.from,
+          body: op.message,
+        });
+        push(
+          store.enqueue({
+            thread: task.thread,
+            from: op.from,
+            to: task.agent,
+            kind: "reply",
+            cause: op.cause,
+            body: op.message,
+            hops: 0,
+          }),
+        );
+      }
+    } else {
+      const task = move(store, op.taskId, "canceled", {
+        error: `canceled by ${op.by}`,
+      });
+      if (task) {
+        const ids = store.cancelThread(task.thread, `canceled by ${op.by}`);
+        if (ids.length > 0) cancelled.push({ thread: task.thread, ids });
+      }
+    }
+  }
+  return { queued, cancelled };
+}
+
+/** Whether the thread still has work queued or running. */
+const busy = (store: Store, thread: string) =>
+  store
+    .threadMessages(thread)
+    .some((m) => m.status === "queued" || m.status === "claimed");
+
+/** Whether something in the thread waits on the human: a question or an approval. */
+const waitsOnHuman = (store: Store, thread: string) =>
+  store.questions.pending().some((q) => q.thread === thread) ||
+  store.approvals.pending().some((a) => a.thread === thread);
+
+/**
+ * After a turn in a task's thread committed (inside its transaction, after
+ * `complete`): records `run.done`, and when the thread has nothing left to do,
+ * completes the task with the output of its own agent's turn (or fails it if
+ * another agent's turn ended the thread). Returns the caller's notice, if any.
+ */
+export function settleAfterCommit(
+  store: Store,
+  trigger: Envelope,
+  agent: AgentId,
+  output: string,
+): Envelope | null {
+  const task = taskOf(store, trigger);
+  if (!task) return null;
+  store.tasks.append(task.id, "run.done", {
+    messageId: trigger.id,
+    agent,
+    status: "done",
+  });
+  const current = store.tasks.get(task.id) as Task;
+  if (current.state !== "working") return null;
+  if (busy(store, task.thread) || waitsOnHuman(store, task.thread)) return null;
+  const done =
+    agent === task.agent
+      ? move(store, task.id, "completed", {
+          result: output.trim() || "(no answer)",
+        })
+      : move(store, task.id, "failed", {
+          error: `the thread went quiet after ${agent}'s turn, without an answer from ${task.agent}`,
+        });
+  return done ? notifyCaller(store, done) : null;
+}
+
+/** When a turn in a task's thread starts: the task is working, the run is recorded. */
+export function taskRunStarted(store: Store, message: Envelope): void {
+  const task = taskOf(store, message);
+  if (!task) return;
+  if (message.to === task.agent) move(store, task.id, "working");
+  store.tasks.append(task.id, "run.started", {
+    messageId: message.id,
+    agent: message.to,
+  });
+}
+
+/**
+ * When a turn in a task's thread did not commit. A released message that used
+ * its last attempt is failed now rather than on the next claim, so the task
+ * fails with its real error. When the thread has nothing left, the task fails.
+ */
+export function settleAfterFailure(
+  store: Store,
+  message: Envelope,
+  status: "released" | "failed" | "cancelled",
+  error: string,
+  events?: EventBus,
+): void {
+  const task = taskOf(store, message);
+  if (!task) return;
+  const notice = store.transaction(() => {
+    const stored = store.get(message.id);
+    if (
+      status === "released" &&
+      stored?.status === "queued" &&
+      stored.attempts >= store.maxAttempts
+    ) {
+      store.fail(message.id, error);
+    }
+    store.tasks.append(task.id, "run.done", {
+      messageId: message.id,
+      agent: message.to,
+      status,
+      error,
+    });
+    if (status === "cancelled" || busy(store, task.thread)) return null;
+    const failed = move(store, task.id, "failed", { error });
+    return failed ? notifyCaller(store, failed) : null;
+  });
+  if (notice) events?.emit({ type: "message_queued", message: notice });
+}
+
+/** When the human cancels a task's thread (ADR 0058): the task is canceled and an agent caller told. */
+export function taskThreadCancelled(
+  store: Store,
+  thread: string,
+  events?: EventBus,
+): void {
+  const id = taskIdOf(thread);
+  if (!id) return;
+  const notice = store.transaction(() => {
+    const task = move(store, id, "canceled", {
+      error: "canceled by the human",
+    });
+    return task ? notifyCaller(store, task) : null;
+  });
+  if (notice) events?.emit({ type: "message_queued", message: notice });
+}
+
+/** Stores each tool call made in a task's thread as a `tool.called` event. */
+export function recordTaskToolCalls(
+  store: Store,
+  events: EventBus,
+): () => void {
+  return events.subscribe((e) => {
+    if (e.type !== "tool_result") return;
+    const message = store.get(e.messageId);
+    const task = message && taskOf(store, message);
+    if (!task) return;
+    store.tasks.append(task.id, "tool.called", {
+      agent: e.agent,
+      name: e.call.name,
+      ...(e.decision && {
+        decision: e.decision.decision,
+        rule: e.decision.rule,
+      }),
+      ...(e.parent && { parent: e.parent }),
+    });
+  });
+}

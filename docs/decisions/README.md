@@ -68,6 +68,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0062](0062-providers-chains-routers.md) | `config/models.json` gains providers, chains and routers; agents pick a fixed model, a fallback chain or a task router by name; chains skip cooling or over-limit models, classify errors, cool down with `Retry-After` and record every attempt |
 | [0063](0063-standalone-agents-and-external-orchestrators.md) | Proposed: agents run on the server with their own subagents (Agent SDK); outside Claude sessions orchestrate through agentbus task tools; runs watchable live; the researcher takes tasks from other agents under gate guards |
 | [0064](0064-task-store-event-log.md) | Tasks with A2A states and a stored per-task event log (`tasks`, `task_events`, schema v10), resumable by `seq` |
+| [0065](0065-tasks-on-the-queue.md) | Tasks run as messages in their own thread `task:<id>`; `create_task`, `update_task`, `reply_task`, `cancel_task` held with the turn; `accepts_tasks_from:` gates who may hand a task; results reach an agent caller's inbox |
 
 ## Template
 

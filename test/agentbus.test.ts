@@ -97,13 +97,17 @@ const messagesTo = (to: string) =>
     );
 
 describe("agentbus MCP endpoint", () => {
-  it("lists send_message, remember and ask_human", async () => {
+  it("lists the messaging and task tools", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual([
       "send_message",
       "remember",
       "ask_human",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
     ]);
     expect(tools[0]?.inputSchema).toMatchObject({ required: ["to", "body"] });
   });

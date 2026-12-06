@@ -41,6 +41,8 @@ export type AgentSpec = {
   /** Absolute path of the git repo a claude-code agent works on. */
   workspace?: string;
   canMessage: AgentId[];
+  /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
+  acceptsTasksFrom?: string[];
   /** Bash command prefixes the gate allows (claude-code agents). */
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
@@ -76,7 +78,19 @@ export type Action =
   /** A Claude Code tool call, as its PreToolUse hook reports it (ADR 0021). */
   | { kind: "tool"; tool: string; input: Record<string, unknown> }
   /** Running a claimed message's turn; checked by the dispatcher (ADR 0035). */
-  | { kind: "turn" };
+  | { kind: "turn" }
+  /** Handing another agent a task (ADR 0065). */
+  | { kind: "create_task"; agent: AgentId; input: string }
+  /** The task's own agent asks its caller or finishes (ADR 0065). */
+  | {
+      kind: "update_task";
+      state: "input-required" | "completed" | "failed";
+      message: string;
+    }
+  /** The caller answers an `input-required` task (ADR 0065). */
+  | { kind: "reply_task"; taskId: string; message: string }
+  /** The caller stops a task it asked for (ADR 0065). */
+  | { kind: "cancel_task"; taskId: string };
 
 export type GateDecision = "allow" | "deny" | "ask";
 

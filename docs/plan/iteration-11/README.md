@@ -26,8 +26,8 @@ Test: **a terminal Claude session calls `create_task("researcher", ...)`, follow
 | # | Epic | Owns | Depends on | ADR |
 | --- | --- | --- | --- | --- |
 | E0 | Task store and event log | `tasks` and `task_events` tables (schema v10), `TaskStore` (create, state machine on A2A states, per-task `seq`, events after a cursor, open count per caller, ancestor chain), database tab lists both | none | 0064 |
-| E1 | Task lifecycle on the queue | `create_task` enqueues a `kind: "task"` message in thread `task:<id>`; turn start, tool calls, subagents and turn end append task events; a turn ending with nothing queued in the thread completes the task with its output; `update_task` for an agent to set `input-required` or finish with a result; results and questions reach the caller's inbox as messages; `reply_task`, `cancel_task` (reuses thread cancel) | E0 | 0065 |
-| E2 | agentbus task tools and outside callers | `list_agents`, `create_task`, `get_task`, `watch_task` (long-poll, milestones only, max 30 s), `reply_task`, `cancel_task` for agents and outside sessions; `external:<name>` identities with a lasting token (`pnpm cli external add <name>`), a `/mcp/external` endpoint, `accepts_tasks_from:` in frontmatter, an `orchestrate` skill for terminals | E1 | 0066 |
+| E1 | Task lifecycle on the queue | `create_task` enqueues a `kind: "task"` message in thread `task:<id>`; turn start, tool calls, subagents and turn end append task events; a turn ending with nothing queued in the thread completes the task with its output; `update_task` for an agent to set `input-required` or finish with a result; results and questions reach the caller's inbox as messages; `reply_task`, `cancel_task` (reuses thread cancel); `accepts_tasks_from:` and its gate rule | E0 | 0065 |
+| E2 | agentbus task tools and outside callers | `list_agents`, `create_task`, `get_task`, `watch_task` (long-poll, milestones only, max 30 s), `reply_task`, `cancel_task` for agents and outside sessions; `external:<name>` identities with a lasting token (`pnpm cli external add <name>`), a `/mcp/external` endpoint, an `orchestrate` skill for terminals | E1 | 0066 |
 | E3 | Delegation guards | Prolog rules over task facts: depth ≤ 3, no cycles, ≤ 3 open tasks per caller, budget inherited and split with a per-agent cap, concurrent runs per agent (others wait as `submitted`) | E2 | 0067 |
 | E4 | Agent SDK runner | `@anthropic-ai/claude-agent-sdk` pinned; `runner: sdk` beside the CLI runner until parity; gate as an in-process `PreToolUse` callback; agentbus as an in-process MCP server; `maxBudgetUsd`; session resume per thread; subagent stream (`parent_tool_use_id`) → steps and task events; metrics from SDK results | E0 | 0068 (supersedes 0008, 0027 when the CLI runner is removed) |
 | E5 | Agent-owned subagents and the researcher | `agents/<name>/subagents/*.md` loaded with the agent and passed as the SDK's `agents`; the web researcher with `research-worker` and `citation-checker`, workspace `runs/<task_id>/` | E4 | 0069 |
@@ -55,6 +55,11 @@ E0 to E3 need no new dependency and no model calls; E4 is the risky one (a new S
 4. [ ] Acceptance (fake SDK): `create_task("researcher")` from an outside caller, `watch_task` sees two `subagent.started` and `subagent.done`, `get_task` returns `runs/<id>/report.md`.
 5. [ ] E2E: `pnpm sandbox:tasks` in a headless browser shows the task, its run and two worker rows live.
 6. [ ] The human runs one real research task from a Claude Code terminal and watches it on the page.
+
+## As built
+
+- E0 ([ADR 0064](../../decisions/0064-task-store-event-log.md)): `src/store/tasks.ts`, schema v10 with `tasks` (plus `reply_thread`, `cause`) and `task_events`; `test/tasks-store.test.ts`.
+- E1 ([ADR 0065](../../decisions/0065-tasks-on-the-queue.md)): `src/tasks.ts` (task ops, settling after commit and failure, caller notices, the `tool.called` listener); the four tools in `src/tools.ts` and `src/act.ts`; `accepts_tasks/2` and `own_task/0` in `rules/gate.pl`; `accepts_tasks_from:` moved here from E2 because the gate needs it. `test/tasks-flow.test.ts` covers create → complete → caller woken, deny, input-required round trip, `cancel_task`, ownership errors, a run that gives up, the human cancelling, and stored tool calls.
 
 ## Cross-cutting decisions made in this plan
 

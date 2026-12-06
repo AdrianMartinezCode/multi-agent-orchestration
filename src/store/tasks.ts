@@ -50,6 +50,10 @@ export type Task = {
   parentTaskId?: string;
   /** `task:<id>`: the thread the task's messages run in. */
   thread: string;
+  /** The caller's thread, where an agent caller hears back (ADR 0065). */
+  replyThread?: string;
+  /** The message whose turn created the task. */
+  cause?: string;
   input: string;
   state: TaskState;
   result?: string;
@@ -61,7 +65,11 @@ export type Task = {
 };
 
 export type NewTask = Pick<Task, "agent" | "requestedBy" | "input"> &
-  Partial<Pick<Task, "parentTaskId" | "budgetUsd">>;
+  Partial<
+    Pick<Task, "id" | "parentTaskId" | "replyThread" | "cause" | "budgetUsd">
+  >;
+
+export const newTaskId = () => `t_${randomBytes(4).toString("hex")}`;
 
 export type TaskEventType =
   | "task.state"
@@ -119,6 +127,8 @@ type TaskRow = {
   requested_by: string;
   parent_task_id: string | null;
   thread: string;
+  reply_thread: string | null;
+  cause: string | null;
   input: string;
   state: TaskState;
   result: string | null;
@@ -143,6 +153,8 @@ const toTask = (r: TaskRow): Task => ({
   requestedBy: r.requested_by as Caller,
   ...(r.parent_task_id !== null && { parentTaskId: r.parent_task_id }),
   thread: r.thread,
+  ...(r.reply_thread !== null && { replyThread: r.reply_thread }),
+  ...(r.cause !== null && { cause: r.cause }),
   input: r.input,
   state: r.state,
   ...(r.result !== null && { result: r.result }),
@@ -161,8 +173,14 @@ const toEvent = (r: EventRow): TaskEvent => ({
   at: r.created_at,
 });
 
+const THREAD_PREFIX = "task:";
+
 /** The thread a task's messages run in. */
-export const taskThread = (id: string) => `task:${id}`;
+export const taskThread = (id: string) => `${THREAD_PREFIX}${id}`;
+
+/** The task a thread belongs to, or null for any other thread. */
+export const taskIdOf = (thread: string): string | null =>
+  thread.startsWith(THREAD_PREFIX) ? thread.slice(THREAD_PREFIX.length) : null;
 
 /** Guards against a corrupt parent loop when walking the chain. */
 const MAX_CHAIN = 64;
@@ -171,14 +189,14 @@ export class SqliteTasks implements TaskStore {
   constructor(private readonly db: Database.Database) {}
 
   create(t: NewTask): Task {
-    const id = `t_${randomBytes(4).toString("hex")}`;
+    const id = t.id ?? newTaskId();
     const at = now();
     return this.db.transaction(() => {
       this.db
         .prepare(
-          `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, input, state,
-                              budget_usd, cost_usd, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'submitted', ?, 0, ?, ?)`,
+          `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, reply_thread,
+                              cause, input, state, budget_usd, cost_usd, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, 0, ?, ?)`,
         )
         .run(
           id,
@@ -186,6 +204,8 @@ export class SqliteTasks implements TaskStore {
           t.requestedBy,
           t.parentTaskId ?? null,
           taskThread(id),
+          t.replyThread ?? null,
+          t.cause ?? null,
           t.input,
           t.budgetUsd ?? null,
           at,

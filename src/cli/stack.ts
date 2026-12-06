@@ -17,6 +17,7 @@ import { freePort, listenLocal } from "../server/start.ts";
 import { loadSources } from "../sources/config.ts";
 import { fireDueSchedules } from "../sources/schedule.ts";
 import type { Store } from "../store.ts";
+import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
 
@@ -65,6 +66,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
   const port = opts.port === 0 ? await freePort() : opts.port;
   const events = new EventBus();
+  recordTaskToolCalls(store, events);
   const turns = new TurnRegistry();
   const cancels = new CancelRegistry();
   const token = newToken();

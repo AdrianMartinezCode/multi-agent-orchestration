@@ -18,6 +18,8 @@ export type AgentConfig = {
   route: Route;
   workspace?: string;
   canMessage: AgentId[];
+  /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). */
+  acceptsTasksFrom: string[];
   bash: string[];
   web: boolean;
   subagents: boolean;
@@ -94,6 +96,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
   const config: AgentConfig = {
     route: "provider",
     canMessage: [],
+    acceptsTasksFrom: [],
     bash: [],
     web: false,
     subagents: false,
@@ -198,6 +201,18 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       );
     }
     config.canMessage = canMessage;
+  }
+
+  const accepts = raw.accepts_tasks_from;
+  if (accepts !== undefined && accepts !== null) {
+    if (!isStringList(accepts) || accepts.some((a) => a.trim() === "")) {
+      throw new AgentConfigError(
+        file,
+        "accepts_tasks_from",
+        "must be a list of agent ids, external:<name>, human or *",
+      );
+    }
+    config.acceptsTasksFrom = accepts.map((a) => a.trim());
   }
   return config;
 }

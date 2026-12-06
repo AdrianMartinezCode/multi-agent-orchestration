@@ -78,6 +78,9 @@ export class Agent {
         workspace: resolve(dirname(dirname(this.dir)), config.workspace),
       }),
       canMessage: config.canMessage,
+      ...(config.acceptsTasksFrom.length > 0 && {
+        acceptsTasksFrom: config.acceptsTasksFrom,
+      }),
       bash: config.bash,
       web: config.web,
       ...(config.kind === "instantiated" && { kind: config.kind }),

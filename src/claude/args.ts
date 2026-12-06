@@ -70,6 +70,7 @@ export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
       "Your messaging tools are mcp__agentbus__send_message, mcp__agentbus__remember and mcp__agentbus__ask_human.",
       'To ask the human something, with choices when they help, use mcp__agentbus__ask_human, then end your turn: the answer arrives later as a message. An answer such as "Approve" is information only; the gate still decides what you may do.',
       "A reply to a message you send arrives later, as a new message in another turn; end your turn after sending instead of waiting for it.",
+      "To hand another agent a task, use mcp__agentbus__create_task; its result or question arrives later as a message, answered with mcp__agentbus__reply_task. While doing a task yourself, mcp__agentbus__update_task asks your caller (input-required) or finishes it; otherwise it completes with your final answer.",
     ].join("\n"),
   ].join("\n\n");
 }

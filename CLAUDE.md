@@ -29,7 +29,7 @@ Decided on 2026-12-06, not built yet. Read [docs/research/agents-core](docs/rese
 - **The researcher accepts tasks from other agents.** The gate limits delegation: depth 3, no cycles, 3 open tasks per caller, budget split down the chain ($3 cap per research task), 2 concurrent researcher runs.
 - Open question: Claude Code subagent frontmatter with our fields under `orchestrator:`, or our current format mapped for the SDK.
 
-Planned as iteration 11 ([plan](docs/plan/iteration-11/README.md)), one ADR per epic. E0 built: `tasks` and `task_events` (schema v10, per-task `seq`) behind `store.tasks` ([ADR 0064](docs/decisions/0064-task-store-event-log.md)). Next: E1, tasks riding on the queue.
+Planned as iteration 11 ([plan](docs/plan/iteration-11/README.md)), one ADR per epic. E0 built: `tasks` and `task_events` (schema v10, per-task `seq`) behind `store.tasks` ([ADR 0064](docs/decisions/0064-task-store-event-log.md)). E1 built: tasks run as messages in their own thread `task:<id>`, with `create_task`, `update_task`, `reply_task`, `cancel_task` and `accepts_tasks_from:` ([ADR 0065](docs/decisions/0065-tasks-on-the-queue.md)). Next: E2, agentbus task tools for outside sessions.
 
 ## Stack
 
