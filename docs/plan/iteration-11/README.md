@@ -42,10 +42,10 @@ E0 ── E1 ── E2 ── E3
 
 E0 to E3 need no new dependency and no model calls; E4 is the risky one (a new SDK) and starts once E0 lands.
 
-## Open questions for the human
+## Decided by the human (2026-12-06)
 
-1. **Agent file format.** Move `agent.md` to Claude Code's subagent frontmatter with our fields under `orchestrator:`, or keep ours (ADR 0011) and map it to the SDK's `agents` option? Recommendation: keep ours and add `subagents: [names]` and `accepts_tasks_from:`; subagent files in `subagents/` use Claude Code's format, since only the SDK reads them. Decided before E5.
-2. **Which agent is the researcher.** `agents/researcher` today reads code and delegates changes to `coder`. Rework it into the web researcher, or add the web researcher under a new name? Recommendation: rework it, since `planner` and `coder` already cover reading code. Decided before E5.
+1. **Agent file format: keep ours** (ADR 0011). `agent.md` gains `subagents: [names]` and `accepts_tasks_from:`; the files in `agents/<name>/subagents/` use Claude Code's subagent format, since only the SDK reads them.
+2. **The researcher: transform `agents/researcher`** into the web researcher (lead + `research-worker` + `citation-checker`). Reading code stays with `planner` and `coder`.
 
 ## Iteration checklist
 
