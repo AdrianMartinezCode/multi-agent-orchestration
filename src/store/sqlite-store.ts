@@ -9,6 +9,7 @@ import {
   type TablePage,
   tableCounts,
 } from "./browse.ts";
+import { type ExternalStore, SqliteExternals } from "./externals.ts";
 import { readLog } from "./log.ts";
 import { type QuestionStore, SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
@@ -21,6 +22,7 @@ import {
   saveSession,
 } from "./sessions.ts";
 import { SqliteSteps, type StepStore } from "./steps.ts";
+import { SqliteTasks, type TaskStore } from "./tasks.ts";
 import {
   listThreads,
   type ThreadSummary,
@@ -41,11 +43,13 @@ export const DEFAULT_MAX_ATTEMPTS = 3;
 
 export class SqliteStore implements Store {
   private readonly db: Database.Database;
-  private readonly maxAttempts: number;
+  readonly maxAttempts: number;
   readonly approvals: ApprovalStore;
   readonly questions: QuestionStore;
   readonly schedules: ScheduleStore;
   readonly steps: StepStore;
+  readonly tasks: TaskStore;
+  readonly externals: ExternalStore;
 
   constructor(path: string, opts: { maxAttempts?: number } = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
@@ -54,6 +58,8 @@ export class SqliteStore implements Store {
     this.questions = new SqliteQuestions(this.db);
     this.schedules = new SqliteSchedules(this.db);
     this.steps = new SqliteSteps(this.db);
+    this.tasks = new SqliteTasks(this.db);
+    this.externals = new SqliteExternals(this.db);
   }
 
   tableCounts(): { name: DbTable; rows: number }[] {
@@ -85,7 +91,10 @@ export class SqliteStore implements Store {
 
   claimNext(
     agent?: AgentId | null,
-    opts: { instantiated?: readonly AgentId[] } = {},
+    opts: {
+      instantiated?: readonly AgentId[];
+      taskLimits?: Readonly<Record<AgentId, number>>;
+    } = {},
   ): Envelope | null {
     return this.transaction(() => {
       const at = now();
@@ -109,6 +118,18 @@ export class SqliteStore implements Store {
                             WHERE c.status = 'claimed' AND c.to_agent = m.to_agent
                               AND (c.thread = m.thread
                                    OR m.to_agent NOT IN (SELECT value FROM json_each(@instantiated))))
+                          -- A task's first message waits while its agent is at
+                          -- max_concurrent_tasks (ADR 0067): tasks working, or
+                          -- with a claimed message, count.
+                          AND NOT (m.kind = 'task' AND EXISTS (
+                            SELECT 1 FROM json_each(@limits) l
+                            WHERE l.key = m.to_agent
+                              AND (SELECT count(*) FROM tasks t
+                                   WHERE t.agent = m.to_agent
+                                     AND (t.state = 'working' OR EXISTS (
+                                       SELECT 1 FROM messages w
+                                       WHERE w.thread = t.thread AND w.status = 'claimed')))
+                                  >= l.value))
                         ORDER BY m.seq LIMIT 1)
            RETURNING *`,
         )
@@ -116,6 +137,7 @@ export class SqliteStore implements Store {
           at,
           agent: agent ?? null,
           instantiated: JSON.stringify(opts.instantiated ?? []),
+          limits: JSON.stringify(opts.taskLimits ?? {}),
         }) as MessageRow | undefined;
       return row ? toEnvelope(row) : null;
     });

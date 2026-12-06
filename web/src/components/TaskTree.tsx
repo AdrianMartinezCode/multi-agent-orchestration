@@ -1,0 +1,94 @@
+import { money, runsOf, type TaskDetail } from "../tasks.ts";
+import type { Task } from "../wire.ts";
+import { Avatar } from "./ui.tsx";
+
+/** A task state as a word with a coloured dot; colour never stands alone. */
+export function TaskState({ state }: { state: Task["state"] }) {
+  return (
+    <span className={`task-state ${state}`}>
+      <span className="dot" aria-hidden="true" />
+      {state}
+    </span>
+  );
+}
+
+/** Longer summaries fold to their start; a subagent's report can run long. */
+const FOLD = 200;
+
+function What({ text }: { text: string }) {
+  if (text.length <= FOLD) return <span className="what">{text}</span>;
+  return (
+    <details className="what">
+      <summary>{text.slice(0, FOLD).replace(/\s+/g, " ")}…</summary>
+      <p>{text}</p>
+    </details>
+  );
+}
+
+const RUN_WORDS: Record<string, string> = {
+  running: "running",
+  done: "done",
+  released: "retrying",
+  failed: "failed",
+  cancelled: "cancelled",
+};
+
+/**
+ * The task's live tree (ADR 0070): each run in its thread, the subagents
+ * that run started, and the tasks it handed to other agents.
+ */
+export function TaskTree({
+  detail,
+  onTask,
+}: {
+  detail: TaskDetail;
+  onTask: (id: string) => void;
+}) {
+  const runs = runsOf(detail.events);
+  if (runs.length === 0 && detail.children.length === 0) {
+    return <p className="muted">No run yet: the task waits in the queue.</p>;
+  }
+  return (
+    <ul className="task-tree" aria-label="Runs">
+      {runs.map((run, i) => (
+        <li key={run.messageId} className={`run ${run.status}`}>
+          <div className="run-row">
+            <Avatar id={run.agent} />
+            <span className="who">{run.agent}</span>
+            <span className="muted">run {i + 1}</span>
+            <span className={`run-status ${run.status}`}>
+              {RUN_WORDS[run.status] ?? run.status}
+            </span>
+          </div>
+          {run.error && <p className="run-error">{run.error}</p>}
+          {run.subagents.length > 0 && (
+            <ul aria-label={`Subagents of run ${i + 1}`}>
+              {run.subagents.map((s) => (
+                <li key={s.key} className={`subagent-row ${s.status}`}>
+                  <span className="who">{s.type}</span>
+                  <span className={`run-status ${s.status}`}>{s.status}</span>
+                  {(s.summary ?? s.description) && (
+                    <What text={(s.summary ?? s.description) as string} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+      {detail.children.map((child) => (
+        <li key={child.id} className="child-task">
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => onTask(child.id)}
+          >
+            Task for {child.agent}
+          </button>
+          <TaskState state={child.state} />
+          <span className="muted">{money(child.costUsd)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

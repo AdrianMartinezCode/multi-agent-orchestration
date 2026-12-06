@@ -48,6 +48,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       // Held in the turn until the runner commits it (ADR 0014).
       outgoing: turn.outgoing,
       questions: turn.questions,
+      taskOps: turn.taskOps,
     });
     turn.toolCalls.push(call);
     turn.steps.push({

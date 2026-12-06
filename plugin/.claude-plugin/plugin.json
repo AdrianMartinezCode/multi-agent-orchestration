@@ -1,0 +1,5 @@
+{
+  "name": "agentbus",
+  "version": "0.1.0",
+  "description": "Hand tasks to the local multi-agent server's agents and follow their runs live (ADR 0066, ADR 0070)."
+}

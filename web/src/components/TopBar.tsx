@@ -1,7 +1,8 @@
-export type View = "threads" | "agents" | "database";
+export type View = "threads" | "tasks" | "agents" | "database";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "threads", label: "Threads" },
+  { id: "tasks", label: "Tasks" },
   { id: "agents", label: "Agents" },
   { id: "database", label: "Database" },
 ];

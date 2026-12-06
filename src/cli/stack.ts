@@ -1,8 +1,13 @@
 import { dirname, join, resolve } from "node:path";
-import { loadAgents } from "../agent.ts";
+import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
+import {
+  ClaudeRunnerSwitch,
+  ClaudeSdkRunner,
+  type QueryFn,
+} from "../claude/sdk-runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
@@ -17,6 +22,7 @@ import { freePort, listenLocal } from "../server/start.ts";
 import { loadSources } from "../sources/config.ts";
 import { fireDueSchedules } from "../sources/schedule.ts";
 import type { Store } from "../store.ts";
+import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
 
@@ -44,6 +50,8 @@ export type StackOptions = {
   claude?: Partial<
     Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs" | "worktreesDir">
   >;
+  /** The Agent SDK's query(); tests pass a fake (ADR 0068). */
+  query?: QueryFn;
 };
 
 export type Stack = {
@@ -65,6 +73,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
   const port = opts.port === 0 ? await freePort() : opts.port;
   const events = new EventBus();
+  recordTaskToolCalls(store, events);
   const turns = new TurnRegistry();
   const cancels = new CancelRegistry();
   const token = newToken();
@@ -111,18 +120,33 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
     events,
   });
-  const claude = new ClaudeCodeRunner({
+  const claudeDeps = {
     store,
     turns,
     port,
     worktreesDir: defaultWorktreesDir(agentsDir),
     events,
     ...opts.claude,
+  };
+  // `runner: sdk` agents run through the Agent SDK (ADR 0068).
+  const claude = new ClaudeRunnerSwitch({
+    cli: new ClaudeCodeRunner(claudeDeps),
+    sdk: new ClaudeSdkRunner({
+      ...claudeDeps,
+      gate,
+      ...(opts.query && { query: opts.query }),
+    }),
   });
   const dispatcher = new Dispatcher({
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     instantiated: () => instantiatedAgents(agentsDir),
+    taskLimits: () =>
+      Object.fromEntries(
+        loadSpecs(agentsDir).flatMap((s) =>
+          s.maxConcurrentTasks ? [[s.id, s.maxConcurrentTasks]] : [],
+        ),
+      ),
     runners: { provider: native, "claude-code": claude },
     gate,
     events,

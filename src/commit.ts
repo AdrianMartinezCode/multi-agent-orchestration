@@ -4,6 +4,7 @@ import type { TurnMetrics } from "./metrics.ts";
 import type { TurnStep } from "./steps.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
+import { applyTaskOps, settleAfterCommit, type TaskOp } from "./tasks.ts";
 import type { AgentId, Envelope, ToolCall } from "./types.ts";
 
 export type TurnCommit = {
@@ -20,6 +21,8 @@ export type TurnCommit = {
   metrics?: TurnMetrics;
   /** Questions to the human the turn asked (ADR 0055). */
   questions?: NewQuestion[];
+  /** Task changes the turn asked for (ADR 0065). */
+  taskOps?: TaskOp[];
 };
 
 /**
@@ -39,6 +42,7 @@ export function commitTurn(
       store.enqueue({ ...msg, cause: turn.trigger.id }),
     );
     const asked = (turn.questions ?? []).map((q) => store.questions.add(q));
+    const tasks = applyTaskOps(store, turn.taskOps ?? []);
     store.steps.save(turn.trigger.id, turn.steps ?? []);
     store.saveTurn({
       messageId: turn.trigger.id,
@@ -48,8 +52,23 @@ export function commitTurn(
       ...(turn.metrics && { metrics: turn.metrics }),
     });
     store.complete(turn.trigger.id);
-    return { sent, asked };
+    // After complete: the task settles only once its thread is idle.
+    const notice = settleAfterCommit(
+      store,
+      turn.trigger,
+      turn.agent,
+      turn.output,
+      turn.metrics?.costUsd,
+    );
+    return {
+      sent: [...sent, ...tasks.queued, ...(notice ? [notice] : [])],
+      asked,
+      cancelled: tasks.cancelled,
+    };
   });
+  for (const { thread, ids } of queued.cancelled) {
+    events?.emit({ type: "thread_cancelled", thread, messageIds: ids });
+  }
   for (const message of queued.sent) {
     events?.emit({ type: "message_queued", message });
   }

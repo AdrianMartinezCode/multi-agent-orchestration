@@ -9,6 +9,7 @@ import { Drawer } from "./components/Drawer.tsx";
 import { FlowPanel, type Side } from "./components/FlowPanel.tsx";
 import { NeedsYou } from "./components/NeedsYou.tsx";
 import { PostForm } from "./components/PostForm.tsx";
+import { TasksView } from "./components/TasksView.tsx";
 import { ThreadHeader } from "./components/ThreadHeader.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { TopBar, type View } from "./components/TopBar.tsx";
@@ -181,6 +182,12 @@ export function App() {
       />
       {view === "database" ? (
         <DatabaseTab onError={showError} />
+      ) : view === "tasks" ? (
+        <TasksView
+          agents={state.agents}
+          onThread={select}
+          onError={showError}
+        />
       ) : view === "agents" ? (
         <AgentBoard
           state={state}

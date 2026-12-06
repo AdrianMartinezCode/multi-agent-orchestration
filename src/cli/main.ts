@@ -7,6 +7,7 @@ import {
   type CommandContext,
   cancel,
   decide,
+  external,
   log,
   questions,
   send,
@@ -32,6 +33,8 @@ commands:
   cancel <thread>                         stop a thread: its queued and running messages never commit
   questions                               list questions agents asked you
   answer <id> "<text>"                    answer one (an exact option, or free text)
+  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
+           [--port <n>]                   (add prints the token and the claude mcp add command)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
                                           (--prune: remove idle ones with nothing new)
 
@@ -140,6 +143,14 @@ export async function main(
       case "worktrees":
         worktrees(ctx, { prune: values.prune });
         break;
+      case "external": {
+        const [action, name] = rest;
+        if (!action || rest.length > 2) {
+          throw new UsageError("external needs add|list|remove [<name>]");
+        }
+        external(ctx, action, name, toPort(values.port));
+        break;
+      }
       case "approve":
       case "reject": {
         const [id] = rest;

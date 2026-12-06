@@ -54,6 +54,7 @@ describe("parseLine edge cases", () => {
       ),
     ).toEqual({
       kind: "result",
+      reason: "error_during_execution",
       success: false,
       text: "",
       errors: ["No conversation found with session ID: s"],
@@ -113,17 +114,29 @@ describe("parseLine edge cases", () => {
     ).toEqual({ kind: "assistant", messageId: "m", text: "" });
   });
 
-  it("reads task_started and ignores the other task updates", () => {
+  it("reads task_started and task_notification, ignores the other task updates", () => {
     expect(
       parseLine(
         '{"type":"system","subtype":"task_started","task_id":"a5f4","tool_use_id":"toolu_A","description":"Run cat a.txt","subagent_type":"general-purpose","is_backgrounded":false,"spawn_depth":1,"task_type":"local_agent"}',
       ),
-    ).toEqual({ kind: "task_started", taskId: "a5f4", toolUseId: "toolu_A" });
-    for (const subtype of [
-      "task_progress",
-      "task_updated",
-      "task_notification",
-    ]) {
+    ).toEqual({
+      kind: "task_started",
+      taskId: "a5f4",
+      toolUseId: "toolu_A",
+      type: "general-purpose",
+      description: "Run cat a.txt",
+    });
+    expect(
+      parseLine(
+        '{"type":"system","subtype":"task_notification","task_id":"a5f4","tool_use_id":"toolu_A","status":"completed","output_file":"","summary":"Read a.txt"}',
+      ),
+    ).toEqual({
+      kind: "task_done",
+      taskId: "a5f4",
+      status: "completed",
+      summary: "Read a.txt",
+    });
+    for (const subtype of ["task_progress", "task_updated"]) {
       expect(
         parseLine(
           `{"type":"system","subtype":"${subtype}","task_id":"a5f4","tool_use_id":"toolu_A"}`,

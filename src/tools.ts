@@ -51,7 +51,66 @@ export const TOOL_SPECS: ToolSpec[] = [
       required: ["question"],
     },
   },
+  {
+    name: "create_task",
+    description:
+      "Hand another agent a task. It runs in its own thread; end your turn, and its result (or a question it needs answered) arrives later as a message here.",
+    parameters: {
+      type: "object",
+      properties: {
+        agent: { type: "string", description: "Id of the agent to do it" },
+        input: {
+          type: "string",
+          description: "What to do, with everything it needs (markdown)",
+        },
+      },
+      required: ["agent", "input"],
+    },
+  },
+  {
+    name: "update_task",
+    description:
+      "Only while working on a task: ask its caller a question (input-required, the answer arrives as a message), or finish it now (completed or failed) with the result. A task also completes on its own with your final answer when your turn ends with nothing pending.",
+    parameters: {
+      type: "object",
+      properties: {
+        state: {
+          type: "string",
+          enum: ["input-required", "completed", "failed"],
+        },
+        message: {
+          type: "string",
+          description: "The question, the result, or why it failed (markdown)",
+        },
+      },
+      required: ["state", "message"],
+    },
+  },
+  {
+    name: "reply_task",
+    description:
+      "Answer the question of a task you created that is waiting for input.",
+    parameters: {
+      type: "object",
+      properties: {
+        task_id: { type: "string" },
+        message: { type: "string", description: "The answer (markdown)" },
+      },
+      required: ["task_id", "message"],
+    },
+  },
+  {
+    name: "cancel_task",
+    description: "Stop a task you created.",
+    parameters: {
+      type: "object",
+      properties: { task_id: { type: "string" } },
+      required: ["task_id"],
+    },
+  },
 ];
+
+const UPDATE_STATES = ["input-required", "completed", "failed"] as const;
 
 const nonEmpty = (v: unknown): v is string =>
   typeof v === "string" && v.trim() !== "";
@@ -61,6 +120,7 @@ export function toAction(
   call: ToolCall,
 ): { action: Action } | { error: string } {
   const { to, body, note, question, options, multiple } = call.args;
+  const { agent, input, state, message, task_id: taskId } = call.args;
   switch (call.name) {
     case "send_message":
       if (!nonEmpty(to) || !nonEmpty(body)) {
@@ -104,6 +164,43 @@ export function toAction(
         },
       };
     }
+    case "create_task":
+      if (!nonEmpty(agent) || !nonEmpty(input)) {
+        return {
+          error:
+            "create_task needs non-empty string arguments 'agent' and 'input'",
+        };
+      }
+      return { action: { kind: "create_task", agent: agent.trim(), input } };
+    case "update_task":
+      if (
+        !UPDATE_STATES.includes(state as (typeof UPDATE_STATES)[number]) ||
+        !nonEmpty(message)
+      ) {
+        return {
+          error: `update_task needs 'state' (one of ${UPDATE_STATES.join(", ")}) and a non-empty 'message'`,
+        };
+      }
+      return {
+        action: {
+          kind: "update_task",
+          state: state as (typeof UPDATE_STATES)[number],
+          message,
+        },
+      };
+    case "reply_task":
+      if (!nonEmpty(taskId) || !nonEmpty(message)) {
+        return {
+          error:
+            "reply_task needs non-empty string arguments 'task_id' and 'message'",
+        };
+      }
+      return { action: { kind: "reply_task", taskId: taskId.trim(), message } };
+    case "cancel_task":
+      if (!nonEmpty(taskId)) {
+        return { error: "cancel_task needs a non-empty string 'task_id'" };
+      }
+      return { action: { kind: "cancel_task", taskId: taskId.trim() } };
     default:
       return { error: `unknown tool '${call.name}'` };
   }

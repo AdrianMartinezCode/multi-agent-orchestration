@@ -11,6 +11,15 @@ export {
   SqliteStore,
 } from "./store/sqlite-store.ts";
 export type {
+  Caller,
+  NewTask,
+  Task,
+  TaskEvent,
+  TaskEventType,
+  TaskState,
+  TaskStore,
+} from "./store/tasks.ts";
+export type {
   AuditEntry,
   LogRow,
   Store,

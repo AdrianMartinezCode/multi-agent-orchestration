@@ -74,15 +74,32 @@ describe("ensureWorktree", () => {
     ]);
   });
 
-  it.each(["../x", "a/b", "", ".hidden", "x y", "a@b", "t1.lock"])(
-    "refuses the unsafe thread id %j",
-    (thread) => {
-      const repo = gitRepo(join(root, "repo"));
-      expect(() =>
-        ensureWorktree("res", repo, join(root, "worktrees"), thread),
-      ).toThrow(/cannot name a worktree/);
-    },
-  );
+  it("names a task thread's worktree task@<id> and reads it back (ADR 0065)", () => {
+    const repo = gitRepo(join(root, "repo"));
+    const dir = join(root, "worktrees");
+    const path = ensureWorktree("res", repo, dir, "task:t_1a2b");
+    expect(path).toMatch(/res@task@t_1a2b$/);
+    expect(instanceWorktrees(dir).map((w) => [w.thread, w.branch])).toEqual([
+      ["task:t_1a2b", "agent/res@task@t_1a2b"],
+    ]);
+  });
+
+  it.each([
+    "../x",
+    "a/b",
+    "",
+    ".hidden",
+    "x y",
+    "a@b",
+    "t1.lock",
+    "task:../x",
+    "task:",
+  ])("refuses the unsafe thread id %j", (thread) => {
+    const repo = gitRepo(join(root, "repo"));
+    expect(() =>
+      ensureWorktree("res", repo, join(root, "worktrees"), thread),
+    ).toThrow(/cannot name a worktree/);
+  });
 
   it("refuses a workspace that is not a git repository", () => {
     mkdirSync(join(root, "plain"));

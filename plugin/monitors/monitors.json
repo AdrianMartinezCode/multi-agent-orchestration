@@ -1,0 +1,7 @@
+[
+  {
+    "name": "agentbus-tasks",
+    "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/watch-tasks.sh",
+    "description": "Milestones of tasks this session handed to the agent server"
+  }
+]

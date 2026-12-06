@@ -179,6 +179,9 @@ describe("thread helpers (ADR 0060)", () => {
     expect(plainTitle("Plan a **durable** `queue` [post](x)")).toBe(
       "Plan a durable queue post",
     );
+    expect(plainTitle("Survey _monads_ for task t_38f2 in snake_case")).toBe(
+      "Survey monads for task t_38f2 in snake_case",
+    );
     expect(failureText("cancelled by the human")).toBe("cancelled by you");
     expect(failureText(undefined, "cancelled")).toBe("cancelled by you");
     expect(failureText("boom")).toBe("boom");

@@ -5,11 +5,14 @@
 % src/prolog/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
+:- dynamic accepts_tasks_from/2, named_subagent/2.
+:- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
-% tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
-% turn, other(Kind).
+% tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
+% subagent(Type) | none,
+% turn, create_task(Agent), update_task, reply_task, cancel_task, other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
 action_term(List, Term) :-
@@ -39,10 +42,14 @@ risky(tool(_, bash(_, _))).
 risky(tool(_, edit(_, _))).
 risky(tool(Name, _)) :- subagent_tool(Name).
 risky(send(To)) :- route(To, claude_code).
+risky(create_task(To)) :- route(To, claude_code).
 
 decide_rule(human, _, allow, 'human_any/0') :- !.
 decide_rule(_, send(_), deny, 'hop_limit/1') :-
     thread_hops(H), max_hops(Max), H + 1 > Max, !.
+% A task that spent its budget runs no more turns (ADR 0067).
+decide_rule(_, turn, deny, 'task_budget/1') :-
+    task_over_budget, !.
 decide_rule(_, turn, D, 'turn_limit/1') :- !,
     (   thread_turns(T), max_thread_turns(Max), T < Max
     ->  D = allow
@@ -51,6 +58,24 @@ decide_rule(_, turn, D, 'turn_limit/1') :- !,
 decide_rule(Agent, send(To), D, 'can_message/2') :- !,
     ( can_message(Agent, To) -> D = allow ; D = deny ).
 decide_rule(_, remember, allow, 'remember_own/1') :- !.
+% Tasks (ADR 0065): the receiving agent lists who may hand it one. Which task
+% an update, reply or cancel touches is checked before the gate: only the
+% task's own agent updates it, only its caller replies or cancels.
+% Then the delegation guards (ADR 0067), limits in limits.pl.
+decide_rule(Agent, create_task(To), deny, 'accepts_tasks/2') :-
+    \+ ( agent(To), ( accepts_tasks_from(To, Agent) ; accepts_tasks_from(To, '*') ) ), !.
+decide_rule(_, create_task(_), deny, 'task_depth/1') :-
+    task_depth(D), max_task_depth(Max), D + 1 > Max, !.
+decide_rule(_, create_task(To), deny, 'task_cycle/1') :-
+    task_chain_agent(To), !.
+decide_rule(_, create_task(_), deny, 'open_tasks/1') :-
+    open_tasks(N), max_open_tasks(Max), N >= Max, !.
+decide_rule(_, create_task(_), deny, 'task_budget/1') :-
+    budget_left(R), R =< 0, !.
+decide_rule(_, create_task(_), allow, 'accepts_tasks/2') :- !.
+decide_rule(_, update_task, allow, 'own_task/0') :- !.
+decide_rule(_, reply_task, allow, 'own_task/0') :- !.
+decide_rule(_, cancel_task, allow, 'own_task/0') :- !.
 % Asking the human grants nothing, so every agent may, tainted or not (ADR 0055).
 decide_rule(_, ask_human, allow, 'ask_human_any/0') :- !.
 decide_rule(_, tool(Name, _), allow, 'read_only_tool/1') :-
@@ -64,9 +89,12 @@ decide_rule(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
 decide_rule(Agent, tool(Name, _), D, 'web_allowed/1') :-
     web_tool(Name), !,
     ( web(Agent) -> D = allow ; D = deny ).
-decide_rule(Agent, tool(Name, _), D, 'subagent_allowed/1') :-
+decide_rule(Agent, tool(Name, Info), D, 'subagent_allowed/1') :-
     subagent_tool(Name), !,
-    ( subagents(Agent) -> D = allow ; D = deny ).
+    ( subagents(Agent), own_subagent(Agent, Info) -> D = allow ; D = deny ).
+% An agent that names its own subagents may start only those (ADR 0069).
+own_subagent(Agent, _) :- \+ named_subagent(Agent, _), !.
+own_subagent(Agent, subagent(Type)) :- named_subagent(Agent, Type).
 decide_rule(_, tool(Name, _), allow, 'agentbus_tool/1') :-
     sub_atom(Name, 0, _, _, 'mcp__agentbus__'), !.
 decide_rule(_, _, deny, 'default_deny/0').

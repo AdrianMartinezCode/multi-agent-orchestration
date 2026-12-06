@@ -30,6 +30,8 @@ export type Route = "provider" | "claude-code";
 export type AgentSpec = {
   id: AgentId; // folder name
   name: string;
+  /** One line on what the agent does (ADR 0066). */
+  description?: string;
   route: Route;
   /**
    * A model, chain or router from config/models.json, or an inline chain `a > b`
@@ -41,6 +43,14 @@ export type AgentSpec = {
   /** Absolute path of the git repo a claude-code agent works on. */
   workspace?: string;
   canMessage: AgentId[];
+  /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
+  acceptsTasksFrom?: string[];
+  /** `sdk` runs a claude-code agent through the Agent SDK; unset or `cli`: `claude -p` (ADR 0068). */
+  runner?: ClaudeRunnerKind;
+  /** Most one task for this agent may spend, in USD (ADR 0067). */
+  maxBudgetUsd?: number;
+  /** Most of its tasks working at once (ADR 0067). */
+  maxConcurrentTasks?: number;
   /** Bash command prefixes the gate allows (claude-code agents). */
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
@@ -49,12 +59,28 @@ export type AgentSpec = {
   kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */
   subagents?: boolean;
+  /** The agent's own subagents; only these types are allowed (ADR 0069). */
+  subagentDefs?: SubagentDef[];
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
 };
+
+/** A subagent the agent owns, from `subagents/<name>.md` (ADR 0069). */
+export type SubagentDef = {
+  name: string;
+  description: string;
+  prompt: string;
+  tools?: string[];
+  model?: string;
+  maxTurns?: number;
+  effort?: Effort;
+};
+
+/** How a claude-code agent runs (ADR 0068). */
+export type ClaudeRunnerKind = "cli" | "sdk";
 
 /** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
 export type AgentKind = "static" | "instantiated";
@@ -76,7 +102,19 @@ export type Action =
   /** A Claude Code tool call, as its PreToolUse hook reports it (ADR 0021). */
   | { kind: "tool"; tool: string; input: Record<string, unknown> }
   /** Running a claimed message's turn; checked by the dispatcher (ADR 0035). */
-  | { kind: "turn" };
+  | { kind: "turn" }
+  /** Handing another agent a task (ADR 0065). */
+  | { kind: "create_task"; agent: AgentId; input: string }
+  /** The task's own agent asks its caller or finishes (ADR 0065). */
+  | {
+      kind: "update_task";
+      state: "input-required" | "completed" | "failed";
+      message: string;
+    }
+  /** The caller answers an `input-required` task (ADR 0065). */
+  | { kind: "reply_task"; taskId: string; message: string }
+  /** The caller stops a task it asked for (ADR 0065). */
+  | { kind: "cancel_task"; taskId: string };
 
 export type GateDecision = "allow" | "deny" | "ask";
 

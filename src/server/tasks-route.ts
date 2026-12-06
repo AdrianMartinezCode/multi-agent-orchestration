@@ -1,0 +1,180 @@
+// Tasks over HTTP (ADR 0070): the page lists, creates and watches tasks as
+// the human; an outside session's monitor streams its milestones as text.
+import type { Context, Hono } from "hono";
+import { streamSSE, stream as textStream } from "hono/streaming";
+import { cancelThread } from "../cancel.ts";
+import { isFinal } from "../store/tasks.ts";
+import { feedSince } from "../task-feed.ts";
+import {
+  createTask,
+  replyTask,
+  TaskError,
+  type TaskServiceDeps,
+} from "../task-service.ts";
+import { bearer } from "./auth.ts";
+import { HEARTBEAT_MS } from "./sse.ts";
+
+/** How often streams look at the store for new task events. */
+export const TASK_POLL_MS = 500;
+
+const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
+
+async function body(c: Context): Promise<Record<string, unknown>> {
+  const b = await c.req.json().catch(() => null);
+  return typeof b === "object" && b !== null && !Array.isArray(b)
+    ? (b as Record<string, unknown>)
+    : {};
+}
+
+function fail(c: Context, e: unknown) {
+  if (e instanceof TaskError)
+    return c.json({ error: e.message }, STATUS[e.code]);
+  throw e;
+}
+
+/** Waits `ms`, or less if the client leaves. */
+const pause = (ms: number, closed: Promise<void>) =>
+  Promise.race([new Promise((r) => setTimeout(r, ms)), closed]);
+
+export function taskRoutes(
+  app: Hono,
+  deps: TaskServiceDeps & { pollMs?: number },
+): void {
+  const { store } = deps;
+  const pollMs = deps.pollMs ?? TASK_POLL_MS;
+
+  app.get("/api/tasks", (c) => {
+    const limit = Number(c.req.query("limit") ?? 100);
+    if (!Number.isInteger(limit) || limit <= 0) {
+      return c.json({ error: "limit must be a positive integer" }, 400);
+    }
+    return c.json(store.tasks.list({ limit }));
+  });
+
+  app.get("/api/tasks/:id", (c) => {
+    const id = c.req.param("id");
+    const task = store.tasks.get(id);
+    if (!task) return c.json({ error: `no task ${id}` }, 404);
+    return c.json({
+      task,
+      events: store.tasks.events(id, 0, 10_000),
+      children: store.tasks.children(id),
+      chain: store.tasks.chain(id).slice(1),
+    });
+  });
+
+  // The human hands an agent a task from the page (ADR 0066's service).
+  app.post("/api/tasks", async (c) => {
+    const { agent, input } = await body(c);
+    if (typeof agent !== "string" || typeof input !== "string") {
+      return c.json(
+        { error: 'expected JSON { "agent": string, "input": string }' },
+        400,
+      );
+    }
+    try {
+      return c.json(await createTask(deps, "human", { agent, input }), 201);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post("/api/tasks/:id/reply", async (c) => {
+    const { message } = await body(c);
+    if (typeof message !== "string" || message.trim() === "") {
+      return c.json({ error: 'expected JSON { "message": string }' }, 400);
+    }
+    try {
+      return c.json(await replyTask(deps, "human", c.req.param("id"), message));
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // The human may stop any task: the same as cancelling its thread (ADR 0058).
+  app.post("/api/tasks/:id/cancel", (c) => {
+    const task = store.tasks.get(c.req.param("id"));
+    if (!task) return c.json({ error: "no such task" }, 404);
+    cancelThread(
+      {
+        store,
+        ...(deps.events && { events: deps.events }),
+        ...(deps.cancels && { cancels: deps.cancels }),
+      },
+      task.thread,
+    );
+    return c.json(store.tasks.get(task.id));
+  });
+
+  /**
+   * SSE of one task's events from `Last-Event-ID` (or `?after=`), each with
+   * `id: <seq>` so the browser resumes where it stopped. Ends once the task
+   * is final and every event is sent.
+   */
+  app.get("/api/tasks/:id/stream", (c) => {
+    const id = c.req.param("id");
+    if (!store.tasks.get(id)) return c.json({ error: `no task ${id}` }, 404);
+    const from = Number(
+      c.req.header("last-event-id") ?? c.req.query("after") ?? 0,
+    );
+    return streamSSE(c, async (stream) => {
+      const closed = new Promise<void>((resolve) => stream.onAbort(resolve));
+      let left = false;
+      void closed.then(() => {
+        left = true;
+      });
+      let cursor = Number.isFinite(from) ? from : 0;
+      let quiet = 0;
+      while (!left) {
+        const events = store.tasks.events(id, cursor);
+        for (const e of events) {
+          await stream.writeSSE({
+            id: String(e.seq),
+            event: "task_event",
+            data: JSON.stringify(e),
+          });
+          cursor = e.seq;
+        }
+        if (
+          events.length === 0 &&
+          isFinal(store.tasks.get(id)?.state ?? "failed")
+        ) {
+          break;
+        }
+        quiet = events.length > 0 ? 0 : quiet + pollMs;
+        if (quiet >= HEARTBEAT_MS) {
+          await stream.write(": ping\n\n");
+          quiet = 0;
+        }
+        await pause(pollMs, closed);
+      }
+    });
+  });
+
+  /**
+   * `GET /external/stream`: an outside caller's milestones as plain text, one
+   * line each, from now on (ADR 0070). A Claude Code plugin monitor runs
+   * `curl -N` on it; each line reaches the session as a notification.
+   */
+  app.get("/external/stream", (c) => {
+    const external = store.externals.byToken(bearer(c));
+    if (!external) return c.json({ error: "missing or bad token" }, 401);
+    const caller = `external:${external.name}` as const;
+    c.header("content-type", "text/plain; charset=utf-8");
+    c.header("cache-control", "no-cache");
+    return textStream(c, async (stream) => {
+      const closed = new Promise<void>((resolve) => stream.onAbort(resolve));
+      let left = false;
+      void closed.then(() => {
+        left = true;
+      });
+      let cursor = store.tasks.latestCursor();
+      while (!left) {
+        const feed = feedSince(store, caller, cursor);
+        cursor = feed.cursor;
+        for (const line of feed.lines) await stream.write(`${line}\n`);
+        await pause(pollMs, closed);
+      }
+    });
+  });
+}

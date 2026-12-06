@@ -2,6 +2,7 @@ import type { Outgoing } from "./act.ts";
 import type { Agent } from "./agent.ts";
 import type { TurnStep } from "./steps.ts";
 import type { NewQuestion } from "./store/questions.ts";
+import type { TaskOp } from "./tasks.ts";
 import { newToken, sameToken } from "./token.ts";
 import type { Envelope, ToolCall } from "./types.ts";
 
@@ -19,6 +20,8 @@ export type OpenTurn = {
   outgoing: Outgoing[];
   /** Questions to the human, held like `outgoing` (ADR 0055). */
   questions: NewQuestion[];
+  /** Task changes, held like `outgoing` (ADR 0065). */
+  taskOps: TaskOp[];
   /** agentbus calls made this turn, saved with the turn record. */
   toolCalls: ToolCall[];
   /** Model replies and tool calls, stored if the turn commits (ADR 0045). */
@@ -41,6 +44,7 @@ export class TurnRegistry {
       token: newToken(),
       outgoing: [],
       questions: [],
+      taskOps: [],
       toolCalls: [],
       steps: [],
       tasks: new Map<string, string>(),

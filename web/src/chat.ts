@@ -1,8 +1,8 @@
 import { type Row, rowThread, type UiState } from "./model.ts";
 
-/** The human or an outside source (`source:<name>`): not an agent. */
+/** The human, an outside source (`source:<name>`) or an outside caller (`external:<name>`, ADR 0066): not an agent. */
 export const isOutside = (id: string) =>
-  id === "human" || id.startsWith("source:");
+  id === "human" || id.startsWith("source:") || id.startsWith("external:");
 
 /** Two participants of a conversation; `a` may be the human or a source. */
 export type Pair = { a: string; b: string };

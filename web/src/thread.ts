@@ -62,7 +62,9 @@ export function threadMarks(
 /** A title without markdown marks: `**a** \`b\`` reads "a b". */
 export const plainTitle = (text: string) =>
   text
-    .replace(/[*_`~]+/g, "")
+    .replace(/[*`~]+/g, "")
+    // Underscores inside a word (`t_42`, `snake_case`) are text, not emphasis.
+    .replace(/(^|\W)_+|_+(?=\W|$)/g, "$1")
     .replace(/^#+\s*/, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .trim();

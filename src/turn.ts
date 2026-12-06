@@ -9,6 +9,7 @@ import type { ModelAdapter } from "./model.ts";
 import type { TurnStep } from "./steps.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
+import type { TaskOp } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
 import { TOOL_SPECS } from "./tools.ts";
 import type {
@@ -40,6 +41,7 @@ type Effects = {
   toolCalls: ToolCall[];
   steps: TurnStep[];
   questions: NewQuestion[];
+  taskOps: TaskOp[];
 };
 
 type Reply = {
@@ -96,6 +98,7 @@ export async function runTurn(
     toolCalls: [],
     steps: [],
     questions: [],
+    taskOps: [],
   };
   const thread = threadContext(deps.store, trigger);
   // What a router's rules look at (ADR 0062).
@@ -174,6 +177,7 @@ export async function runTurn(
         audit: (entry) => fx.audit.push(entry),
         outgoing: fx.outgoing,
         questions: fx.questions,
+        taskOps: fx.taskOps,
       });
       messages.push({ role: "tool", toolCallId: call.id, content });
       fx.steps.push({
@@ -208,6 +212,7 @@ export async function runTurn(
       steps: fx.steps,
       metrics: tracker.snapshot(),
       questions: fx.questions,
+      taskOps: fx.taskOps,
     },
     deps.events,
   );

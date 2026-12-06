@@ -9,10 +9,12 @@ import type {
 import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { DbTable, TablePage } from "./browse.ts";
+import type { ExternalStore } from "./externals.ts";
 import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
 import type { StepStore } from "./steps.ts";
+import type { TaskStore } from "./tasks.ts";
 import type { ThreadSummary, ThreadTurnMetrics } from "./threads.ts";
 
 /** A message as stored, with its delivery state. */
@@ -55,6 +57,12 @@ export interface Store {
   readonly schedules: ScheduleStore;
   /** Steps of committed turns (ADR 0045). */
   readonly steps: StepStore;
+  /** Deliveries a message gets before it is failed. */
+  readonly maxAttempts: number;
+  /** Tasks and their stored event log (ADR 0064). */
+  readonly tasks: TaskStore;
+  /** Outside callers and their token hashes (ADR 0066). */
+  readonly externals: ExternalStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */
   tableCounts(): { name: DbTable; rows: number }[];
   /** One page of an allow-listed table, newest first (ADR 0046). */
@@ -74,7 +82,11 @@ export interface Store {
    */
   claimNext(
     agent?: AgentId | null,
-    opts?: { instantiated?: readonly AgentId[] },
+    opts?: {
+      instantiated?: readonly AgentId[];
+      /** Agent → max_concurrent_tasks; a task's first message waits at the limit (ADR 0067). */
+      taskLimits?: Readonly<Record<AgentId, number>>;
+    },
   ): Envelope | null;
   /** claimed → done. */
   complete(id: string): void;

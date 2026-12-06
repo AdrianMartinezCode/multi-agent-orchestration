@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
+import { handleExternal } from "../agentbus/external.ts";
 import { handleAgentbus } from "../agentbus/server.ts";
 import { type CancelRegistry, cancelThread } from "../cancel.ts";
 import {
@@ -27,6 +28,7 @@ import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { questionRoutes } from "./questions-route.ts";
 import { liveEvents } from "./sse.ts";
+import { taskRoutes } from "./tasks-route.ts";
 import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
 
@@ -51,10 +53,16 @@ export type AppDeps = {
   cancels?: CancelRegistry;
   /** Models, chains and routers with their health (ADR 0062). */
   models?: Pick<ModelCatalog, "view" | "kind">;
+  /** How often task streams poll the store; tests make it short (ADR 0070). */
+  taskPollMs?: number;
 };
 
-/** Paths called by Claude Code with a per-turn token instead of the page token. */
-const TURN_PATHS = ["/gate", "/mcp"];
+/**
+ * Paths that check their own token instead of the page token: per-turn
+ * tokens for Claude Code turns (ADR 0021), an outside caller's for
+ * `/mcp/external` (ADR 0066).
+ */
+const TURN_PATHS = ["/gate", "/mcp", "/mcp/external", "/external/stream"];
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -221,6 +229,14 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
   threadRoutes(app, { store });
+  taskRoutes(app, {
+    store,
+    gate,
+    agentsDir,
+    events,
+    ...(deps.cancels && { cancels: deps.cancels }),
+    ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
+  });
   dbRoutes(app, { store });
   hookRoutes(app, {
     store,
@@ -235,6 +251,18 @@ export function createApp(deps: AppDeps): Hono {
     const turn = turns.get(bearer(c));
     if (!turn) return c.json({ error: "missing or bad turn token" }, 401);
     return handleAgentbus(c.req.raw, turn, { store, gate, events });
+  });
+
+  app.all("/mcp/external", async (c) => {
+    const external = store.externals.byToken(bearer(c));
+    if (!external) return c.json({ error: "missing or bad token" }, 401);
+    return handleExternal(c.req.raw, `external:${external.name}`, {
+      store,
+      gate,
+      agentsDir,
+      events,
+      ...(deps.cancels && { cancels: deps.cancels }),
+    });
   });
 
   return app;

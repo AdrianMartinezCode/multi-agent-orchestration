@@ -18,6 +18,11 @@ export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
 export type { Question } from "../../src/store/questions.ts";
+export type {
+  Task,
+  TaskEvent,
+  TaskState,
+} from "../../src/store/tasks.ts";
 export type { ThreadSummary } from "../../src/store/threads.ts";
 export type {
   AuditEntry,

@@ -17,16 +17,27 @@ const EDIT_TOOLS: Record<string, string> = {
 
 export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
-/** Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`, `subagents/1`, `kind/2`. */
+/**
+ * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
+ * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065).
+ */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
     { name: "agent", args: [s.id] },
     { name: "route", args: [s.id, s.route.replace("-", "_")] },
     { name: "kind", args: [s.id, s.kind ?? "static"] },
     ...s.canMessage.map((to) => ({ name: "can_message", args: [s.id, to] })),
+    ...(s.acceptsTasksFrom ?? []).map((from) => ({
+      name: "accepts_tasks_from",
+      args: [s.id, from],
+    })),
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
     ...(s.subagents ? [{ name: "subagents", args: [s.id] }] : []),
+    ...(s.subagentDefs ?? []).map((d) => ({
+      name: "named_subagent",
+      args: [s.id, d.name],
+    })),
   ]);
 }
 
@@ -39,6 +50,28 @@ export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
   return [
     ...agentFacts(input.spec ? [input.spec, ...others] : others),
     ...threadFacts(input),
+    ...taskFacts(input),
+  ];
+}
+
+/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067). */
+function taskFacts({ task }: GateInput): Fact[] {
+  if (!task) return [];
+  return [
+    ...(task.depth !== undefined
+      ? [{ name: "task_depth", args: [task.depth] }]
+      : []),
+    ...(task.chainAgents ?? []).map((a) => ({
+      name: "task_chain_agent",
+      args: [a],
+    })),
+    ...(task.openTasks !== undefined
+      ? [{ name: "open_tasks", args: [task.openTasks] }]
+      : []),
+    ...(task.budgetLeft !== undefined
+      ? [{ name: "budget_left", args: [task.budgetLeft] }]
+      : []),
+    ...(task.overBudget ? [{ name: "task_over_budget", args: [] }] : []),
   ];
 }
 
@@ -56,7 +89,8 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * The action as a nested list the rules turn into a term with `=..`:
  * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
- * `[turn]` for running a claimed message; `[other, Kind]` for an action
+ * `[turn]` for running a claimed message; `[create_task, Agent]`,
+ * `[update_task]`, `[reply_task]`, `[cancel_task]` (ADR 0065); `[other, Kind]` for an action
  * kind the gate does not know.
  */
 export function actionTerm(input: GateInput): PlValue[] {
@@ -70,6 +104,12 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["ask_human"];
     case "turn":
       return ["turn"];
+    case "create_task":
+      return ["create_task", action.agent];
+    case "update_task":
+    case "reply_task":
+    case "cancel_task":
+      return [action.kind];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
     default:
@@ -99,6 +139,11 @@ function toolInfo(
     const dir = workdir ? resolve(workdir) : "none";
     if (typeof path !== "string") return ["edit", "none", dir];
     return ["edit", workdir ? resolve(workdir, path) : path, dir];
+  }
+  // Which subagent the Agent tool starts (ADR 0069).
+  if (tool === "Agent" || tool === "Task") {
+    const type = args.subagent_type;
+    return ["subagent", typeof type === "string" ? type : "none"];
   }
   if (tool === "Bash") {
     const cmd = typeof args.command === "string" ? args.command : "";

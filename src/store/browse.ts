@@ -9,6 +9,8 @@ export const DB_TABLES = [
   "sessions",
   "approvals",
   "schedules",
+  "tasks",
+  "task_events",
 ] as const;
 
 export type DbTable = (typeof DB_TABLES)[number];

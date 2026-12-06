@@ -2,6 +2,7 @@
 // turns stop and commit nothing.
 import type { EventBus } from "./events.ts";
 import type { Store } from "./store.ts";
+import { taskThreadCancelled } from "./tasks.ts";
 
 export const CANCELLED = "cancelled by the human";
 
@@ -46,6 +47,7 @@ export function cancelThread(
 ): { messageIds: string[]; stopped: number } {
   const messageIds = deps.store.cancelThread(thread, CANCELLED);
   const stopped = deps.cancels?.abort(messageIds) ?? 0;
+  taskThreadCancelled(deps.store, thread, deps.events);
   if (messageIds.length > 0) {
     deps.events?.emit({ type: "thread_cancelled", thread, messageIds });
   }

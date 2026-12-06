@@ -114,6 +114,59 @@ export function answer(ctx: CommandContext, id: string, text: string): void {
 }
 
 /**
+ * Manages outside callers `external:<name>` (ADR 0066). `add` prints the token
+ * once, with the command that registers the server in Claude Code.
+ */
+export function external(
+  ctx: CommandContext,
+  action: string,
+  name: string | undefined,
+  port: number,
+): void {
+  const { externals } = ctx.store;
+  if (action === "list") {
+    const all = externals.list();
+    if (all.length === 0) ctx.out("no outside callers");
+    for (const e of all) {
+      ctx.out(
+        `external:${e.name}  added ${e.createdAt}  last seen ${e.lastSeenAt ?? "never"}`,
+      );
+    }
+    return;
+  }
+  if (!name) throw new Error(`external ${action} needs <name>`);
+  if (action === "remove") {
+    ctx.out(
+      externals.remove(name)
+        ? `removed external:${name}; its token no longer works`
+        : `no external:${name}`,
+    );
+    return;
+  }
+  if (action !== "add") {
+    throw new Error(`unknown external action '${action}' (add, list, remove)`);
+  }
+  const { token } = externals.add(name);
+  ctx.out(`added external:${name}. Its token is shown only now:`);
+  ctx.out(token);
+  ctx.out("");
+  ctx.out("Register it in Claude Code (the server must run on this port):");
+  ctx.out(
+    `claude mcp add --transport http agentbus http://127.0.0.1:${port}/mcp/external --header "Authorization: Bearer ${token}"`,
+  );
+  ctx.out("");
+  ctx.out(
+    "Or, with the plugin in plugin/ (tools, skill and a live monitor), set these in the environment Claude Code starts with:",
+  );
+  ctx.out(`AGENTBUS_URL=http://127.0.0.1:${port}`);
+  ctx.out(`AGENTBUS_TOKEN=${token}`);
+  ctx.out("");
+  ctx.out(
+    `Agents accept its tasks with accepts_tasks_from: [external:${name}] (or "*").`,
+  );
+}
+
+/**
  * Lists instance worktrees of instantiated Claude agents (ADR 0051); with
  * `prune`, removes those with no pending work, no uncommitted changes and
  * no commits ahead of the workspace.
