@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -98,6 +98,36 @@ CREATE TABLE IF NOT EXISTS turn_steps (
   kind       TEXT NOT NULL,
   data_json  TEXT NOT NULL,
   PRIMARY KEY (message_id, seq)
+);
+
+-- Tasks handed to agents, with A2A states (version 10, ADR 0064).
+CREATE TABLE IF NOT EXISTS tasks (
+  id             TEXT PRIMARY KEY,
+  agent          TEXT NOT NULL,
+  requested_by   TEXT NOT NULL,
+  parent_task_id TEXT,
+  thread         TEXT NOT NULL,
+  input          TEXT NOT NULL,
+  state          TEXT NOT NULL CHECK (state IN
+                   ('submitted', 'working', 'input-required', 'completed', 'failed', 'canceled')),
+  result         TEXT,
+  error          TEXT,
+  budget_usd     REAL,
+  cost_usd       REAL NOT NULL DEFAULT 0,
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tasks_requested_by ON tasks (requested_by, state);
+CREATE INDEX IF NOT EXISTS tasks_agent ON tasks (agent, state);
+
+-- Each task's events, resumable by seq (version 10, ADR 0064).
+CREATE TABLE IF NOT EXISTS task_events (
+  task_id    TEXT NOT NULL,
+  seq        INTEGER NOT NULL,
+  type       TEXT NOT NULL,
+  data_json  TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (task_id, seq)
 );
 
 -- When each schedule last fired (version 5, ADR 0038).

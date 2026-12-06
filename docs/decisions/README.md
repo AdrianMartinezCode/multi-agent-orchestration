@@ -67,6 +67,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0061](0061-live-sandbox-grouped-tools.md) | `serve --claude-bin`/`--worktrees` and `pnpm sandbox:live` run Claude agents with a scripted stand-in to see live states; a turn's tool calls group into one expandable row; asks read as waiting, not failed |
 | [0062](0062-providers-chains-routers.md) | `config/models.json` gains providers, chains and routers; agents pick a fixed model, a fallback chain or a task router by name; chains skip cooling or over-limit models, classify errors, cool down with `Retry-After` and record every attempt |
 | [0063](0063-standalone-agents-and-external-orchestrators.md) | Proposed: agents run on the server with their own subagents (Agent SDK); outside Claude sessions orchestrate through agentbus task tools; runs watchable live; the researcher takes tasks from other agents under gate guards |
+| [0064](0064-task-store-event-log.md) | Tasks with A2A states and a stored per-task event log (`tasks`, `task_events`, schema v10), resumable by `seq` |
 
 ## Template
 

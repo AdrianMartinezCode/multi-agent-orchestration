@@ -13,6 +13,7 @@ import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
 import type { StepStore } from "./steps.ts";
+import type { TaskStore } from "./tasks.ts";
 import type { ThreadSummary, ThreadTurnMetrics } from "./threads.ts";
 
 /** A message as stored, with its delivery state. */
@@ -55,6 +56,8 @@ export interface Store {
   readonly schedules: ScheduleStore;
   /** Steps of committed turns (ADR 0045). */
   readonly steps: StepStore;
+  /** Tasks and their stored event log (ADR 0064). */
+  readonly tasks: TaskStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */
   tableCounts(): { name: DbTable; rows: number }[];
   /** One page of an allow-listed table, newest first (ADR 0046). */
