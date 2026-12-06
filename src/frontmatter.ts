@@ -32,6 +32,8 @@ export type AgentConfig = {
   bash: string[];
   web: boolean;
   subagents: boolean;
+  /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
+  subagentNames: string[];
   kind: AgentKind;
   effort?: Effort;
   /** Labels a router's rules can match on (ADR 0062). */
@@ -115,6 +117,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     bash: [],
     web: false,
     subagents: false,
+    subagentNames: [],
     kind: "static",
     tags: [],
   };
@@ -165,7 +168,20 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     config.bash = bash.map((b) => b.trim());
   }
 
+  if (Array.isArray(raw.subagents)) {
+    if (!isStringList(raw.subagents) || raw.subagents.length === 0) {
+      throw new AgentConfigError(
+        file,
+        "subagents",
+        "must be true, false or a list of subagent names",
+      );
+    }
+    config.subagentNames = raw.subagents.map((n) => n.trim());
+    config.subagents = true;
+  }
+
   for (const field of ["web", "subagents"] as const) {
+    if (field === "subagents" && config.subagentNames.length > 0) continue;
     const value = raw[field];
     if (value === undefined || value === null) continue;
     if (typeof value !== "boolean") {

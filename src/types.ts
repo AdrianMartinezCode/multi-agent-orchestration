@@ -59,11 +59,24 @@ export type AgentSpec = {
   kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */
   subagents?: boolean;
+  /** The agent's own subagents; only these types are allowed (ADR 0069). */
+  subagentDefs?: SubagentDef[];
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
+};
+
+/** A subagent the agent owns, from `subagents/<name>.md` (ADR 0069). */
+export type SubagentDef = {
+  name: string;
+  description: string;
+  prompt: string;
+  tools?: string[];
+  model?: string;
+  maxTurns?: number;
+  effort?: Effort;
 };
 
 /** How a claude-code agent runs (ADR 0068). */

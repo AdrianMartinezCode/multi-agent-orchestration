@@ -154,6 +154,34 @@ const CODE_CASES: GateCase[] = [
     expected: allow("subagent_allowed/1"),
   },
   {
+    name: "an agent with named subagents may start only those (ADR 0069)",
+    input: {
+      ...tool("Agent", { subagent_type: "research-worker", prompt: "look" }),
+      spec: {
+        ...coder,
+        subagents: true,
+        subagentDefs: [
+          { name: "research-worker", description: "d", prompt: "p" },
+        ],
+      },
+    },
+    expected: allow("subagent_allowed/1"),
+  },
+  {
+    name: "and not Claude Code's built-in ones",
+    input: {
+      ...tool("Agent", { subagent_type: "Explore", prompt: "look" }),
+      spec: {
+        ...coder,
+        subagents: true,
+        subagentDefs: [
+          { name: "research-worker", description: "d", prompt: "p" },
+        ],
+      },
+    },
+    expected: deny("subagent_allowed/1"),
+  },
+  {
     name: "Task, the older name of the subagent tool, follows the same rule",
     input: tool("Task", { subagent_type: "Explore", prompt: "look" }),
     expected: deny("subagent_allowed/1"),

@@ -5,12 +5,13 @@
 % src/prolog/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
-:- dynamic accepts_tasks_from/2.
+:- dynamic accepts_tasks_from/2, named_subagent/2.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
-% tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) | none,
+% tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
+% subagent(Type) | none,
 % turn, create_task(Agent), update_task, reply_task, cancel_task, other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -88,9 +89,12 @@ decide_rule(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
 decide_rule(Agent, tool(Name, _), D, 'web_allowed/1') :-
     web_tool(Name), !,
     ( web(Agent) -> D = allow ; D = deny ).
-decide_rule(Agent, tool(Name, _), D, 'subagent_allowed/1') :-
+decide_rule(Agent, tool(Name, Info), D, 'subagent_allowed/1') :-
     subagent_tool(Name), !,
-    ( subagents(Agent) -> D = allow ; D = deny ).
+    ( subagents(Agent), own_subagent(Agent, Info) -> D = allow ; D = deny ).
+% An agent that names its own subagents may start only those (ADR 0069).
+own_subagent(Agent, _) :- \+ named_subagent(Agent, _), !.
+own_subagent(Agent, subagent(Type)) :- named_subagent(Agent, Type).
 decide_rule(_, tool(Name, _), allow, 'agentbus_tool/1') :-
     sub_atom(Name, 0, _, _, 'mcp__agentbus__'), !.
 decide_rule(_, _, deny, 'default_deny/0').

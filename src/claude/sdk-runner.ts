@@ -103,6 +103,22 @@ export function sdkOptions(opts: {
     ...(spec.effort && { effort: spec.effort }),
     // Without it the stream carries a subagent's tool calls but not its text (ADR 0048).
     ...(spec.subagents && { forwardSubagentText: true }),
+    // The agent's own subagents, run inside its run (ADR 0069).
+    ...(spec.subagentDefs && {
+      agents: Object.fromEntries(
+        spec.subagentDefs.map((d) => [
+          d.name,
+          {
+            description: d.description,
+            prompt: d.prompt,
+            ...(d.tools && { tools: d.tools }),
+            ...(d.model && { model: d.model }),
+            ...(d.maxTurns && { maxTurns: d.maxTurns }),
+            ...(d.effort && { effort: d.effort }),
+          },
+        ]),
+      ),
+    }),
     settingSources: [],
     settings: { permissions: { deny: CLAUDE_DENY } },
     mcpServers: {

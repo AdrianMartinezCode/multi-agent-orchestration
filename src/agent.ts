@@ -11,6 +11,7 @@ import {
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
+import { loadSubagents } from "./subagent-files.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
 
 export type AgentOptions = {
@@ -61,6 +62,13 @@ export class Agent {
         "must be one Claude model for route claude-code (chains are for provider agents)",
       );
     }
+    if (config.subagentNames.length > 0 && config.runner !== "sdk") {
+      throw new AgentConfigError(
+        file,
+        "subagents",
+        "named subagents need runner: sdk",
+      );
+    }
     if (!config.workspace && config.route === "claude-code") {
       throw new AgentConfigError(
         file,
@@ -93,6 +101,9 @@ export class Agent {
       web: config.web,
       ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),
+      ...(config.subagentNames.length > 0 && {
+        subagentDefs: loadSubagents(this.dir, config.subagentNames),
+      }),
       ...(config.effort && { effort: config.effort }),
       ...(config.tags.length > 0 && { tags: config.tags }),
       systemPrompt: body,

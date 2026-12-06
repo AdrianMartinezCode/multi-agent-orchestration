@@ -34,6 +34,10 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
     ...(s.subagents ? [{ name: "subagents", args: [s.id] }] : []),
+    ...(s.subagentDefs ?? []).map((d) => ({
+      name: "named_subagent",
+      args: [s.id, d.name],
+    })),
   ]);
 }
 
@@ -135,6 +139,11 @@ function toolInfo(
     const dir = workdir ? resolve(workdir) : "none";
     if (typeof path !== "string") return ["edit", "none", dir];
     return ["edit", workdir ? resolve(workdir, path) : path, dir];
+  }
+  // Which subagent the Agent tool starts (ADR 0069).
+  if (tool === "Agent" || tool === "Task") {
+    const type = args.subagent_type;
+    return ["subagent", typeof type === "string" ? type : "none"];
   }
   if (tool === "Bash") {
     const cmd = typeof args.command === "string" ? args.command : "";

@@ -72,6 +72,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0066](0066-external-orchestrators.md) | Outside Claude sessions are `external:<name>` callers with a lasting hashed token (`pnpm cli external add`), reaching `/mcp/external` with `list_agents`, `create_task`, `get_task`, `watch_task` (milestones), `reply_task`, `cancel_task`; an `orchestrate` skill |
 | [0067](0067-delegation-guards.md) | Delegation guards in Prolog over task facts: `task_depth/1` (3), `task_cycle/1`, `open_tasks/1` (3), `task_budget/1`; `max_budget_usd:` caps a task, budgets split down the chain and cost rolls up; `max_concurrent_tasks:` holds task starts at claim |
 | [0068](0068-agent-sdk-runner.md) | `runner: sdk` runs a Claude agent through the Agent SDK (pinned 0.3.337): same worktree, session, prompt and agentbus; the gate as an in-process `PreToolUse` callback shared with `/gate`; one `TurnStream` for both runners; `maxBudgetUsd` from the task; the CLI runner stays the default for now |
+| [0069](0069-agent-owned-subagents-researcher.md) | `subagents:` takes a list of names loaded from `agents/<agent>/subagents/*.md` (Claude Code format) and passed to the SDK as `agents`; the gate allows only those types; `agents/researcher` becomes the web researcher with `research-worker` and `citation-checker` |
 
 ## Template
 
