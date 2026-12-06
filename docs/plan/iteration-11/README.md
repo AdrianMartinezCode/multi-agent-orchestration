@@ -1,6 +1,6 @@
 # Iteration 11 plan: agent core — tasks, outside orchestrators, Agent SDK runner
 
-Status: in progress (started 2026-12-06). Direction in [ADR 0063](../../decisions/0063-standalone-agents-and-external-orchestrators.md); design and research in [docs/research/agents-core](../../research/agents-core/README.md).
+Status: built (2026-12-06); the human's real research run is pending. Direction in [ADR 0063](../../decisions/0063-standalone-agents-and-external-orchestrators.md); design and research in [docs/research/agents-core](../../research/agents-core/README.md).
 
 Test: **a terminal Claude session calls `create_task("researcher", ...)`, follows it with `watch_task`, the page shows the run with two worker rows, and `get_task` returns the report.**
 
@@ -49,11 +49,11 @@ E0 to E3 need no new dependency and no model calls; E4 is the risky one (a new S
 
 ## Iteration checklist
 
-1. [ ] `pnpm check` passes.
-2. [ ] Unit: task state machine (allowed and refused transitions), per-task `seq` and cursor reads, ancestor chain, open count; milestone filter; guard rules (depth, cycle, open tasks, budget split, concurrency); SDK message → step and event mapping.
-3. [ ] Integration: an agent creates a task for another, the result reaches its inbox and wakes it; an `input-required` question round-trips through `reply_task`; `cancel_task` stops the run; an outside token creates and watches a task through `/mcp/external`.
-4. [ ] Acceptance (fake SDK): `create_task("researcher")` from an outside caller, `watch_task` sees two `subagent.started` and `subagent.done`, `get_task` returns `runs/<id>/report.md`.
-5. [ ] E2E: `pnpm sandbox:tasks` in a headless browser shows the task, its run and two worker rows live.
+1. [x] `pnpm check` passes.
+2. [x] Unit: task state machine (allowed and refused transitions), per-task `seq` and cursor reads, ancestor chain, open count; milestone filter; guard rules (depth, cycle, open tasks, budget split, concurrency); SDK message → step and event mapping.
+3. [x] Integration: an agent creates a task for another, the result reaches its inbox and wakes it; an `input-required` question round-trips through `reply_task`; `cancel_task` stops the run; an outside token creates and watches a task through `/mcp/external`.
+4. [x] Acceptance (fake SDK): `create_task("researcher")` from an outside caller, `watch_task` sees two `subagent.started` and `subagent.done`, `get_task` returns `runs/<id>/report.md`.
+5. [x] E2E: `pnpm sandbox:tasks` in a headless browser shows the task, its run and two worker rows live.
 6. [ ] The human runs one real research task from a Claude Code terminal and watches it on the page.
 
 ## As built
@@ -65,6 +65,7 @@ E0 to E3 need no new dependency and no model calls; E4 is the risky one (a new S
 - E4 ([ADR 0068](../../decisions/0068-agent-sdk-runner.md)): `@anthropic-ai/claude-agent-sdk` 0.3.337 pinned; `src/claude/sdk-runner.ts` (`ClaudeSdkRunner`, `sdkOptions`, `ClaudeRunnerSwitch`), `runner: cli | sdk` in frontmatter; `src/claude/turn-stream.ts` now holds the per-event logic for both runners and stores subagent task events; `decideToolUse` in `src/server/gate-route.ts` serves the HTTP hook and the SDK callback. Not sampled for SDK runs: memory and CPU. `test/sdk-runner.test.ts` drives it with a fake `query()`. Real run on 2026-12-06 (Claude Code 2.1.335, `model: haiku`, `runner: sdk`, scratch agents folder): turn 1 ran `ls` (allowed by `bash_allowed/2` through the in-process hook) and answered with the file names; turn 2 in the same thread resumed the same session, had `cat a.txt` denied by `bash_allowed/2`, and called agentbus `remember` over HTTP MCP, which wrote memory. Steps, audit rows, session and metrics were stored as with the CLI runner; both turns together cost under one cent.
 - E5 ([ADR 0069](../../decisions/0069-agent-owned-subagents-researcher.md)): `subagents: [names]` with `src/subagent-files.ts` reading `subagents/<name>.md` in Claude Code's format; named subagents need `runner: sdk` and reach the SDK as `agents`; the `Agent` tool's action carries `subagent(Type)` and `subagent_allowed/1` allows only named types. `agents/researcher` is now the web researcher (Opus lead, Sonnet `research-worker`, Haiku `citation-checker`, `runs/<task id>/` in its worktree, accepts tasks from anyone, $3 cap, 2 at once); `coder` no longer messages it. `test/subagent-files.test.ts`, new gate cases.
 - E6 ([ADR 0070](../../decisions/0070-watching-runs-live.md)): `src/server/tasks-route.ts` (task API, per-task SSE, `/external/stream`), `src/task-feed.ts` (milestone lines, store-wide cursor via `eventsSince`), the plugin manifest, `.mcp.json`, monitor and `scripts/watch-tasks.sh` in `plugin/`, the page's Tasks view (`web/src/tasks.ts`, `TasksView.tsx`, `TaskTree.tsx`), demo tasks in `scripts/seed-tasks.ts`. The browser check found that task threads could not name an instance worktree (`task:` holds a colon), so every researcher task failed; they now use `<agent>@task@<id>`. The monitor script was run against a live server and printed the expected lines; it has not yet run inside an interactive Claude Code session. `test/tasks-route.test.ts`, `web/test/tasks.test.ts`, a worktree case.
+- E7: `scripts/fake-researcher.ts` plays the researcher as a scripted `query()` (asks the gate for two `research-worker`s and a `citation-checker`, streams them, writes `runs/<id>/report.md` in its worktree); `scripts/sandbox-tasks.ts` (`pnpm sandbox:tasks [port]`) serves the real `agents/researcher` with it and adds `external:term`. `test/acceptance-tasks.test.ts` is the acceptance test over real HTTP (create_task, watch_task until completed with two workers started and done, get_task with the report path and $0.42, three `tool:Agent` audit rows allowed by `subagent_allowed/1`); `test/e2e/tasks.e2e.ts` drives the Tasks view and sees a worker running live, then two workers and the checker completed. The plugin monitor script against `sandbox:tasks` printed every milestone of an external task. Not checked: the monitor inside an interactive Claude Code session, and a real research run (checklist item 6).
 
 ## Cross-cutting decisions made in this plan
 
