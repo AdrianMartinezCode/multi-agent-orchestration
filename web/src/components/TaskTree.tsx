@@ -12,6 +12,19 @@ export function TaskState({ state }: { state: Task["state"] }) {
   );
 }
 
+/** Longer summaries fold to their start; a subagent's report can run long. */
+const FOLD = 200;
+
+function What({ text }: { text: string }) {
+  if (text.length <= FOLD) return <span className="what">{text}</span>;
+  return (
+    <details className="what">
+      <summary>{text.slice(0, FOLD).replace(/\s+/g, " ")}…</summary>
+      <p>{text}</p>
+    </details>
+  );
+}
+
 const RUN_WORDS: Record<string, string> = {
   running: "running",
   done: "done",
@@ -55,7 +68,7 @@ export function TaskTree({
                   <span className="who">{s.type}</span>
                   <span className={`run-status ${s.status}`}>{s.status}</span>
                   {(s.summary ?? s.description) && (
-                    <span className="what">{s.summary ?? s.description}</span>
+                    <What text={(s.summary ?? s.description) as string} />
                   )}
                 </li>
               ))}

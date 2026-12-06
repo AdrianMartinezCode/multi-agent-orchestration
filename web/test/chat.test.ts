@@ -65,4 +65,15 @@ describe("mainChat", () => {
   it("is empty with no thread selected", () => {
     expect(mainChat(initialState)).toEqual([]);
   });
+  it("shows a task from an outside caller and the agent's answer (ADR 0066)", () => {
+    n = 0;
+    const state = reducer(initialState, {
+      type: "loaded",
+      questions: [],
+      agents: [],
+      approvals: [],
+      rows: [msg("external:term", "researcher"), output("researcher", "m1")],
+    });
+    expect(mainChat(state).map((i) => i.kind)).toEqual(["row", "row"]);
+  });
 });

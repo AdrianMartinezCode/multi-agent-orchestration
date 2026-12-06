@@ -37,6 +37,8 @@ export type ThreadSummary = {
   active: number;
 };
 
+const TASK_HEADER = /^Task t_\w+ from \S+:\n\n/;
+
 /** Threads, most recently active first. */
 export function listThreads(
   db: Database.Database,
@@ -56,7 +58,8 @@ export function listThreads(
     .all(limit) as (Omit<ThreadSummary, "title"> & { body: string })[];
   return rows.map(({ body, ...t }) => ({
     ...t,
-    title: body.split("\n", 1)[0] ?? "",
+    // A task's thread is titled by what was asked, not its "Task <id> from" header (ADR 0065).
+    title: body.replace(TASK_HEADER, "").trimStart().split("\n", 1)[0] ?? "",
   }));
 }
 

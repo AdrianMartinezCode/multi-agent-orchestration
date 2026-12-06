@@ -1,0 +1,1 @@
+- citation-checker cannot write report.md (Claude Code blocks report files from subagents); it returns the cited report as text, and you write it. <!-- msg:7f24786d-c589-4b15-85ca-5d9a50245447 -->

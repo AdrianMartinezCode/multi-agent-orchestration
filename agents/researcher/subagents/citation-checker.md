@@ -1,7 +1,7 @@
 ---
 name: citation-checker
 description: Adds citations to a finished report without changing its text, and checks each cited URL against the sources list.
-tools: Read, Write, WebFetch
+tools: Read, WebFetch
 model: haiku
 maxTurns: 20
 ---
@@ -12,4 +12,4 @@ You add citations to a finished research report. You are given the paths of `rep
 - If a claim has no source in `sources.md`, leave it uncited and list it under "Unsupported claims" at the end.
 - Fetch a URL only if you cannot tell from `sources.md` whether it supports the claim.
 
-Write the result back to `report.md`. Reply with one line: how many claims you cited and how many are unsupported.
+You cannot write files (Claude Code does not let subagents write report files). Reply with one line, how many claims you cited and how many are unsupported, then a line `---`, then the whole cited report as markdown and nothing after it. The lead writes it to `report.md`.

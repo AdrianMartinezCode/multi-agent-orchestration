@@ -70,6 +70,11 @@ describe("task routes (ADR 0070)", () => {
     ).json()) as { task: Task; events: { type: string }[] };
     expect(one.task.result).toBe("The answer.");
     expect(one.events.map((e) => e.type)).toContain("run.done");
+    // Its thread is titled by what was asked, not the "Task <id> from" header.
+    const threads = (await (
+      await app.request(`${BASE}/api/threads`, { headers: auth })
+    ).json()) as { id: string; title: string }[];
+    expect(threads.find((t) => t.id === `task:${id}`)?.title).toBe("Draft.");
   });
 
   it("lets the human task any agent (human_any/0), and refuses bad requests", async () => {

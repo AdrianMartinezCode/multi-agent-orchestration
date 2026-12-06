@@ -1,6 +1,6 @@
 # Iteration 11 plan: agent core — tasks, outside orchestrators, Agent SDK runner
 
-Status: built (2026-12-06); the human's real research run is pending. Direction in [ADR 0063](../../decisions/0063-standalone-agents-and-external-orchestrators.md); design and research in [docs/research/agents-core](../../research/agents-core/README.md).
+Status: built and checked with a real research run (2026-12-06). Direction in [ADR 0063](../../decisions/0063-standalone-agents-and-external-orchestrators.md); design and research in [docs/research/agents-core](../../research/agents-core/README.md).
 
 Test: **a terminal Claude session calls `create_task("researcher", ...)`, follows it with `watch_task`, the page shows the run with two worker rows, and `get_task` returns the report.**
 
@@ -54,7 +54,7 @@ E0 to E3 need no new dependency and no model calls; E4 is the risky one (a new S
 3. [x] Integration: an agent creates a task for another, the result reaches its inbox and wakes it; an `input-required` question round-trips through `reply_task`; `cancel_task` stops the run; an outside token creates and watches a task through `/mcp/external`.
 4. [x] Acceptance (fake SDK): `create_task("researcher")` from an outside caller, `watch_task` sees two `subagent.started` and `subagent.done`, `get_task` returns `runs/<id>/report.md`.
 5. [x] E2E: `pnpm sandbox:tasks` in a headless browser shows the task, its run and two worker rows live.
-6. [ ] The human runs one real research task from a Claude Code terminal and watches it on the page.
+6. [x] The human runs one real research task from a Claude Code terminal and watches it on the page (2026-12-06, `t_38f2cbd4`, $0.65; fixes in [ADR 0071](../../decisions/0071-first-real-research-run-fixes.md)).
 
 ## As built
 
