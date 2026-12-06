@@ -30,6 +30,8 @@ export type Route = "provider" | "claude-code";
 export type AgentSpec = {
   id: AgentId; // folder name
   name: string;
+  /** One line on what the agent does (ADR 0066). */
+  description?: string;
   route: Route;
   /**
    * A model, chain or router from config/models.json, or an inline chain `a > b`

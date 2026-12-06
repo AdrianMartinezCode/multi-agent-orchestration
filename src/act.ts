@@ -46,7 +46,12 @@ export async function runTool(
   if ("error" in parsed) return { content: `error: ${parsed.error}` };
   const { action } = parsed;
   const { spec, trigger, thread } = ctx;
-  const wrong = taskActionError(ctx.approvals.store, action, spec.id, trigger);
+  const wrong = taskActionError(
+    ctx.approvals.store,
+    action,
+    spec.id,
+    trigger.thread,
+  );
   if (wrong) return { content: `error: ${wrong}` };
 
   const input: GateInput = { agent: spec.id, action, spec, thread };

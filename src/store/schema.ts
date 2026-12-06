@@ -133,6 +133,14 @@ CREATE TABLE IF NOT EXISTS task_events (
   PRIMARY KEY (task_id, seq)
 );
 
+-- Outside callers external:<name>; only the token's hash (version 10, ADR 0066).
+CREATE TABLE IF NOT EXISTS externals (
+  name         TEXT PRIMARY KEY,
+  token_hash   TEXT NOT NULL UNIQUE,
+  created_at   TEXT NOT NULL,
+  last_seen_at TEXT
+);
+
 -- When each schedule last fired (version 5, ADR 0038).
 CREATE TABLE IF NOT EXISTS schedules (
   name          TEXT PRIMARY KEY,

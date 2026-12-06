@@ -102,7 +102,7 @@ export interface TaskStore {
   setState(
     id: string,
     state: TaskState,
-    opts?: { result?: string; error?: string },
+    opts?: { result?: string; error?: string; question?: string },
   ): Task;
   addCost(id: string, usd: number): void;
   /** Appends one event with the task's next `seq`. */
@@ -245,7 +245,7 @@ export class SqliteTasks implements TaskStore {
   setState(
     id: string,
     state: TaskState,
-    opts: { result?: string; error?: string } = {},
+    opts: { result?: string; error?: string; question?: string } = {},
   ): Task {
     return this.db.transaction(() => {
       const task = this.get(id);
@@ -265,6 +265,7 @@ export class SqliteTasks implements TaskStore {
         from: task.state,
         ...(opts.result !== undefined && { result: opts.result }),
         ...(opts.error !== undefined && { error: opts.error }),
+        ...(opts.question !== undefined && { question: opts.question }),
       });
       return this.get(id) as Task;
     })();

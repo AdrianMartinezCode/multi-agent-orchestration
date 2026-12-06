@@ -1,0 +1,243 @@
+// The MCP server outside Claude sessions use to hand agents tasks (ADR 0066).
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import type { Caller, Task } from "../store/tasks.ts";
+import {
+  cancelTask,
+  createTask,
+  getTask,
+  listAgents,
+  MAX_WAIT_SECONDS,
+  replyTask,
+  TaskError,
+  type TaskServiceDeps,
+  waitForFinal,
+  watchTask,
+} from "../task-service.ts";
+
+const taskId = { type: "string", description: "The id create_task returned" };
+const wait = {
+  type: "number",
+  description: `Seconds to wait, at most ${MAX_WAIT_SECONDS}`,
+};
+
+export const EXTERNAL_TOOLS = [
+  {
+    name: "list_agents",
+    description:
+      "The agents on this server, what each does, and whether it accepts tasks from you.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "create_task",
+    description:
+      "Hand an agent a task. It runs on the server; this returns its task_id at once (or its result, if it ends within wait_seconds). Follow it with watch_task or check it later with get_task.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        agent: { type: "string", description: "Agent id from list_agents" },
+        input: {
+          type: "string",
+          description: "What to do, with everything it needs (markdown)",
+        },
+        wait_seconds: wait,
+      },
+      required: ["agent", "input"],
+    },
+  },
+  {
+    name: "get_task",
+    description: "A task's state, result or error, cost, and its last events.",
+    inputSchema: {
+      type: "object",
+      properties: { task_id: taskId },
+      required: ["task_id"],
+    },
+  },
+  {
+    name: "watch_task",
+    description:
+      "Milestones of a task after a cursor (state changes, subagents, runs), waiting up to wait_seconds for one. Pass the returned cursor as after_seq next time.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: taskId,
+        after_seq: { type: "number", description: "The last cursor; 0 first" },
+        wait_seconds: wait,
+      },
+      required: ["task_id"],
+    },
+  },
+  {
+    name: "reply_task",
+    description: "Answer the question of a task waiting for input.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: taskId,
+        message: { type: "string", description: "The answer (markdown)" },
+      },
+      required: ["task_id", "message"],
+    },
+  },
+  {
+    name: "cancel_task",
+    description: "Stop a task you created.",
+    inputSchema: {
+      type: "object",
+      properties: { task_id: taskId },
+      required: ["task_id"],
+    },
+  },
+] as const;
+
+/** What a caller sees of a task: no internal thread or reply routing. */
+const shown = (t: Task) => ({
+  task_id: t.id,
+  agent: t.agent,
+  state: t.state,
+  ...(t.result !== undefined && { result: t.result }),
+  ...(t.error !== undefined && { error: t.error }),
+  cost_usd: t.costUsd,
+  ...(t.parentTaskId && { parent_task_id: t.parentTaskId }),
+  created_at: t.createdAt,
+  updated_at: t.updatedAt,
+});
+
+const str = (v: unknown, name: string): string => {
+  if (typeof v !== "string" || v.trim() === "") {
+    throw new TaskError(`'${name}' must be a non-empty string`, "bad_request");
+  }
+  return v.trim();
+};
+
+const num = (v: unknown, name: string): number | undefined => {
+  if (v === undefined) return undefined;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) {
+    throw new TaskError(`'${name}' must be a number >= 0`, "bad_request");
+  }
+  return v;
+};
+
+/** Runs one tool for `caller`; the result is JSON text. */
+export async function callExternalTool(
+  deps: TaskServiceDeps,
+  caller: Caller,
+  name: string,
+  args: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  switch (name) {
+    case "list_agents":
+      return { agents: listAgents(deps, caller) };
+    case "create_task": {
+      const task = await createTask(deps, caller, {
+        agent: str(args.agent, "agent"),
+        input: str(args.input, "input"),
+      });
+      const waitSeconds = num(args.wait_seconds, "wait_seconds");
+      return shown(
+        waitSeconds
+          ? await waitForFinal(deps, caller, task.id, waitSeconds)
+          : task,
+      );
+    }
+    case "get_task": {
+      const { task, events } = getTask(
+        deps,
+        caller,
+        str(args.task_id, "task_id"),
+      );
+      // The question a waiting task asks is in its last state event.
+      const asked = events.findLast((e) => e.type === "task.state")?.data
+        .question;
+      return {
+        ...shown(task),
+        ...(task.state === "input-required" &&
+          typeof asked === "string" && { question: asked }),
+        events,
+      };
+    }
+    case "watch_task": {
+      const afterSeq = num(args.after_seq, "after_seq");
+      const waitSeconds = num(args.wait_seconds, "wait_seconds");
+      const { task, events, cursor } = await watchTask(
+        deps,
+        caller,
+        str(args.task_id, "task_id"),
+        {
+          ...(afterSeq !== undefined && { afterSeq }),
+          ...(waitSeconds !== undefined && { waitSeconds }),
+          ...(signal && { signal }),
+        },
+      );
+      return { state: task.state, events, cursor };
+    }
+    case "reply_task":
+      return shown(
+        await replyTask(
+          deps,
+          caller,
+          str(args.task_id, "task_id"),
+          str(args.message, "message"),
+        ),
+      );
+    case "cancel_task":
+      return shown(
+        await cancelTask(deps, caller, str(args.task_id, "task_id")),
+      );
+    default:
+      throw new TaskError(`unknown tool '${name}'`, "bad_request");
+  }
+}
+
+function externalServer(deps: TaskServiceDeps, caller: Caller): Server {
+  const server = new Server(
+    { name: "agentbus", version: "0.1.0" },
+    { capabilities: { tools: {} } },
+  );
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: EXTERNAL_TOOLS.map((t) => ({ ...t })),
+  }));
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
+    try {
+      const out = await callExternalTool(
+        deps,
+        caller,
+        req.params.name,
+        req.params.arguments ?? {},
+        extra.signal,
+      );
+      return { content: [{ type: "text", text: JSON.stringify(out) }] };
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      return {
+        content: [{ type: "text", text: `error: ${text}` }],
+        isError: true,
+      };
+    }
+  });
+  return server;
+}
+
+/** Answers one MCP request for an outside caller whose token was already checked. */
+export async function handleExternal(
+  req: Request,
+  caller: Caller,
+  deps: TaskServiceDeps,
+): Promise<Response> {
+  const server = externalServer(deps, caller);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    enableJsonResponse: true,
+  });
+  await server.connect(transport);
+  try {
+    return await transport.handleRequest(req);
+  } finally {
+    await server.close();
+  }
+}

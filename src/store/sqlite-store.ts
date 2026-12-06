@@ -9,6 +9,7 @@ import {
   type TablePage,
   tableCounts,
 } from "./browse.ts";
+import { type ExternalStore, SqliteExternals } from "./externals.ts";
 import { readLog } from "./log.ts";
 import { type QuestionStore, SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
@@ -48,6 +49,7 @@ export class SqliteStore implements Store {
   readonly schedules: ScheduleStore;
   readonly steps: StepStore;
   readonly tasks: TaskStore;
+  readonly externals: ExternalStore;
 
   constructor(path: string, opts: { maxAttempts?: number } = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
@@ -57,6 +59,7 @@ export class SqliteStore implements Store {
     this.schedules = new SqliteSchedules(this.db);
     this.steps = new SqliteSteps(this.db);
     this.tasks = new SqliteTasks(this.db);
+    this.externals = new SqliteExternals(this.db);
   }
 
   tableCounts(): { name: DbTable; rows: number }[] {

@@ -60,6 +60,7 @@ E0 to E3 need no new dependency and no model calls; E4 is the risky one (a new S
 
 - E0 ([ADR 0064](../../decisions/0064-task-store-event-log.md)): `src/store/tasks.ts`, schema v10 with `tasks` (plus `reply_thread`, `cause`) and `task_events`; `test/tasks-store.test.ts`.
 - E1 ([ADR 0065](../../decisions/0065-tasks-on-the-queue.md)): `src/tasks.ts` (task ops, settling after commit and failure, caller notices, the `tool.called` listener); the four tools in `src/tools.ts` and `src/act.ts`; `accepts_tasks/2` and `own_task/0` in `rules/gate.pl`; `accepts_tasks_from:` moved here from E2 because the gate needs it. `test/tasks-flow.test.ts` covers create → complete → caller woken, deny, input-required round trip, `cancel_task`, ownership errors, a run that gives up, the human cancelling, and stored tool calls.
+- E2 ([ADR 0066](../../decisions/0066-external-orchestrators.md)): `src/store/externals.ts` (hashed tokens, schema v10), `pnpm cli external add|list|remove`, `src/task-service.ts` (create, reply, cancel, get, watch with milestones, wait for a final state; shared with the page later), `src/agentbus/external.ts` at `/mcp/external`, `description:` in frontmatter, `plugin/skills/orchestrate/SKILL.md` and `plugin/README.md`. An `input-required` question is stored in its `task.state` event so outside callers can read it. Agents do not get the read tools; they hear back in their inbox. `test/external.test.ts`.
 
 ## Cross-cutting decisions made in this plan
 

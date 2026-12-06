@@ -9,6 +9,7 @@ import type {
 import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { DbTable, TablePage } from "./browse.ts";
+import type { ExternalStore } from "./externals.ts";
 import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
@@ -60,6 +61,8 @@ export interface Store {
   readonly maxAttempts: number;
   /** Tasks and their stored event log (ADR 0064). */
   readonly tasks: TaskStore;
+  /** Outside callers and their token hashes (ADR 0066). */
+  readonly externals: ExternalStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */
   tableCounts(): { name: DbTable; rows: number }[];
   /** One page of an allow-listed table, newest first (ADR 0046). */

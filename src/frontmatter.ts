@@ -14,6 +14,8 @@ export const EFFORTS: readonly Effort[] = [
 /** The `agent.md` frontmatter keys in use. Other keys are allowed and ignored. */
 export type AgentConfig = {
   name?: string;
+  /** One line on what the agent does, shown to orchestrators (ADR 0066). */
+  description?: string;
   model?: string;
   route: Route;
   workspace?: string;
@@ -116,7 +118,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     config.model = raw.model.map((m) => m.trim()).join(" > ");
   }
 
-  for (const field of ["name", "model", "workspace"] as const) {
+  for (const field of ["name", "description", "model", "workspace"] as const) {
     if (field === "model" && config.model) continue;
     const value = raw[field];
     if (value === undefined) continue;

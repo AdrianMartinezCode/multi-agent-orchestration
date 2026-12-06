@@ -69,6 +69,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0063](0063-standalone-agents-and-external-orchestrators.md) | Proposed: agents run on the server with their own subagents (Agent SDK); outside Claude sessions orchestrate through agentbus task tools; runs watchable live; the researcher takes tasks from other agents under gate guards |
 | [0064](0064-task-store-event-log.md) | Tasks with A2A states and a stored per-task event log (`tasks`, `task_events`, schema v10), resumable by `seq` |
 | [0065](0065-tasks-on-the-queue.md) | Tasks run as messages in their own thread `task:<id>`; `create_task`, `update_task`, `reply_task`, `cancel_task` held with the turn; `accepts_tasks_from:` gates who may hand a task; results reach an agent caller's inbox |
+| [0066](0066-external-orchestrators.md) | Outside Claude sessions are `external:<name>` callers with a lasting hashed token (`pnpm cli external add`), reaching `/mcp/external` with `list_agents`, `create_task`, `get_task`, `watch_task` (milestones), `reply_task`, `cancel_task`; an `orchestrate` skill |
 
 ## Template
 

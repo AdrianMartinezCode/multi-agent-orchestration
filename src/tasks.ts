@@ -16,8 +16,9 @@ export type TaskOp =
       input: string;
       requestedBy: Caller;
       parentTaskId?: string;
-      replyThread: string;
-      cause: string;
+      /** Absent for the human and outside callers: they read tasks instead. */
+      replyThread?: string;
+      cause?: string;
     }
   | {
       op: "update";
@@ -30,7 +31,7 @@ export type TaskOp =
       taskId: string;
       from: Caller;
       message: string;
-      cause: string;
+      cause?: string;
     }
   | { op: "cancel"; taskId: string; by: Caller };
 
@@ -53,10 +54,12 @@ export function taskActionError(
   store: Store,
   action: Action,
   actor: Caller,
-  trigger: Envelope,
+  /** The thread the actor acts from; outside callers have none. */
+  thread?: string,
 ): string | null {
   if (action.kind === "update_task") {
-    const task = taskOf(store, trigger);
+    const id = thread === undefined ? null : taskIdOf(thread);
+    const task = id ? store.tasks.get(id) : null;
     if (!task || task.agent !== actor) {
       return "update_task works only on a task you are doing, from its thread";
     }
@@ -118,7 +121,7 @@ function move(
   store: Store,
   id: string,
   state: TaskState,
-  opts?: { result?: string; error?: string },
+  opts?: { result?: string; error?: string; question?: string },
 ): Task | null {
   const task = store.tasks.get(id);
   if (!task || !canMove(task.state, state)) return null;
@@ -145,8 +148,8 @@ export function applyTaskOps(
         agent: op.agent,
         requestedBy: op.requestedBy,
         input: op.input,
-        replyThread: op.replyThread,
-        cause: op.cause,
+        ...(op.replyThread && { replyThread: op.replyThread }),
+        ...(op.cause && { cause: op.cause }),
         ...(op.parentTaskId && { parentTaskId: op.parentTaskId }),
       });
       push(
@@ -155,7 +158,7 @@ export function applyTaskOps(
           from: op.requestedBy,
           to: op.agent,
           kind: "task",
-          cause: op.cause,
+          ...(op.cause && { cause: op.cause }),
           body: taskBody(task),
           hops: 0,
         }),
@@ -169,7 +172,7 @@ export function applyTaskOps(
           ? { result: op.message }
           : op.state === "failed"
             ? { error: op.message }
-            : undefined,
+            : { question: op.message },
       );
       if (task) {
         push(
@@ -193,7 +196,7 @@ export function applyTaskOps(
             from: op.from,
             to: task.agent,
             kind: "reply",
-            cause: op.cause,
+            ...(op.cause && { cause: op.cause }),
             body: op.message,
             hops: 0,
           }),

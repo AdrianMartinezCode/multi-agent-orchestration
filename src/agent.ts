@@ -71,6 +71,7 @@ export class Agent {
     return {
       id: this.id,
       name: config.name ?? this.id,
+      ...(config.description && { description: config.description }),
       route: config.route,
       ...(model && { model }),
       ...(config.workspace && {

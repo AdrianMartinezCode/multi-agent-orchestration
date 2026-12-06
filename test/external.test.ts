@@ -1,0 +1,254 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Hono } from "hono";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { main } from "../src/cli/main.ts";
+import type { FakeScript } from "../src/fake-model.ts";
+import { createApp } from "../src/server/app.ts";
+import { Harness, text, toolCall } from "./harness.ts";
+import { prolog } from "./prolog.ts";
+
+const PORT = 7777;
+const BASE = `http://127.0.0.1:${PORT}`;
+
+let h: Harness;
+let app: Hono;
+let token: string;
+
+beforeEach(() => {
+  h = new Harness();
+});
+afterEach(() => h.cleanup());
+
+/** Planner and writer; writer takes tasks from external:term and says what it does. */
+function setup(writer: FakeScript = [[text("The answer.")]]) {
+  const out = h.setup({ planner: [], writer });
+  const file = join(h.root, "agents", "writer", "agent.md");
+  writeFileSync(
+    file,
+    readFileSync(file, "utf8").replace(
+      "---\n",
+      "---\ndescription: Writes drafts.\naccepts_tasks_from: [external:term]\n",
+    ),
+  );
+  const agentsDir = join(h.root, "agents");
+  app = createApp({
+    store: h.store,
+    agentsDir,
+    token: "page-token",
+    port: PORT,
+    ...prolog(agentsDir),
+  });
+  token = h.store.externals.add("term").token;
+  return out;
+}
+
+async function connect(bearer = token): Promise<Client> {
+  const transport = new StreamableHTTPClientTransport(
+    new URL(`${BASE}/mcp/external`),
+    {
+      requestInit: { headers: { authorization: `Bearer ${bearer}` } },
+      fetch: async (url, init) => app.request(String(url), init),
+    },
+  );
+  const client = new Client({ name: "test", version: "0" });
+  await client.connect(transport);
+  return client;
+}
+
+/** Calls a tool; returns parsed JSON, or the error text. */
+async function call(
+  client: Client,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<Record<string, unknown> | string> {
+  const res = await client.callTool({ name, arguments: args });
+  const body = (res.content as { text: string }[])[0]?.text ?? "";
+  return res.isError ? body : (JSON.parse(body) as Record<string, unknown>);
+}
+
+describe("outside callers (ADR 0066)", () => {
+  it("stores only a token hash; removing a caller revokes it", () => {
+    const { token: t } = h.store.externals.add("desk");
+    expect(h.store.externals.byToken(t)?.name).toBe("desk");
+    expect(h.store.externals.byToken("nope")).toBeNull();
+    expect(() => h.store.externals.add("desk")).toThrow(/exists/);
+    expect(() => h.store.externals.add("Bad Name")).toThrow(/bad name/);
+    expect(h.store.externals.remove("desk")).toBe(true);
+    expect(h.store.externals.byToken(t)).toBeNull();
+  });
+
+  it("the CLI adds, lists and removes callers", async () => {
+    const dbPath = join(h.root, "cli.db");
+    const lines: string[] = [];
+    const io = {
+      out: (l: string) => lines.push(l),
+      err: (l: string) => lines.push(l),
+    };
+    const db = ["--db", dbPath];
+    expect(
+      await main(["external", "add", "term", "--port", "7801", ...db], io),
+    ).toBe(0);
+    expect(lines.join("\n")).toMatch(
+      /claude mcp add --transport http agentbus http:\/\/127\.0\.0\.1:7801\/mcp\/external --header "Authorization: Bearer \S+"/,
+    );
+    lines.length = 0;
+    await main(["external", "list", ...db], io);
+    expect(lines[0]).toMatch(/^external:term {2}added .* last seen never$/);
+    lines.length = 0;
+    await main(["external", "remove", "term", ...db], io);
+    expect(lines).toEqual(["removed external:term; its token no longer works"]);
+  });
+
+  it("refuses requests without a caller token, including the page token", async () => {
+    setup();
+    for (const auth of [undefined, "Bearer page-token", "Bearer nope"]) {
+      const res = await app.request(`${BASE}/mcp/external`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(auth && { authorization: auth }),
+        },
+        body: "{}",
+      });
+      expect(res.status).toBe(401);
+    }
+  });
+
+  it("lists the task tools and the agents with whether they accept this caller", async () => {
+    setup();
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toEqual([
+      "list_agents",
+      "create_task",
+      "get_task",
+      "watch_task",
+      "reply_task",
+      "cancel_task",
+    ]);
+    expect(await call(client, "list_agents")).toEqual({
+      agents: [
+        { id: "planner", name: "planner", acceptsTasks: false },
+        {
+          id: "writer",
+          name: "writer",
+          description: "Writes drafts.",
+          acceptsTasks: true,
+        },
+      ],
+    });
+  });
+
+  it("is denied a task the agent does not accept, and the gate audits it by name", async () => {
+    setup();
+    const client = await connect();
+    expect(
+      await call(client, "create_task", { agent: "planner", input: "x" }),
+    ).toBe("error: denied by accepts_tasks");
+    expect(
+      await call(client, "create_task", { agent: "ghost", input: "x" }),
+    ).toBe("error: unknown agent 'ghost'");
+    const audit = h.store
+      .log()
+      .flatMap((r) => (r.type === "audit" ? [r.entry] : []));
+    expect(audit).toMatchObject([
+      {
+        agent: "external:term",
+        action: "create_task",
+        decision: "deny",
+        rule: "accepts_tasks/2",
+      },
+    ]);
+  });
+
+  it("creates a task, follows its milestones and reads the result", async () => {
+    const { runner } = setup();
+    const client = await connect();
+    const created = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft the intro.",
+    })) as Record<string, unknown>;
+    expect(created).toMatchObject({ agent: "writer", state: "submitted" });
+    const id = created.task_id as string;
+    const [first] = h.store.threadMessages(`task:${id}`);
+    expect(first).toMatchObject({ from: "external:term", kind: "task" });
+
+    await runner.runUntilIdle();
+    expect(await call(client, "get_task", { task_id: id })).toMatchObject({
+      state: "completed",
+      result: "The answer.",
+    });
+    const watched = (await call(client, "watch_task", {
+      task_id: id,
+      wait_seconds: 0,
+    })) as {
+      events: { type: string; data: { state?: string } }[];
+      cursor: number;
+    };
+    // run.started is skipped, but the cursor moves past it.
+    expect(watched.events.map((e) => e.data.state ?? e.type)).toEqual([
+      "submitted",
+      "working",
+      "run.done",
+      "completed",
+    ]);
+    expect(watched.cursor).toBe(5);
+    expect(
+      await call(client, "watch_task", {
+        task_id: id,
+        after_seq: watched.cursor,
+        wait_seconds: 0,
+      }),
+    ).toEqual({ state: "completed", events: [], cursor: 5 });
+  });
+
+  it("answers a waiting task's question with reply_task", async () => {
+    const { runner } = setup([
+      [toolCall("update_task", { state: "input-required", message: "Tone?" })],
+      [text("Waiting.")],
+      [text("A casual intro.")],
+    ]);
+    const client = await connect();
+    const { task_id: id } = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft it.",
+    })) as { task_id: string };
+    await runner.runUntilIdle();
+    expect(await call(client, "get_task", { task_id: id })).toMatchObject({
+      state: "input-required",
+      question: "Tone?",
+    });
+    expect(
+      await call(client, "reply_task", { task_id: id, message: "Casual." }),
+    ).toMatchObject({ state: "working" });
+    await runner.runUntilIdle();
+    expect(await call(client, "get_task", { task_id: id })).toMatchObject({
+      state: "completed",
+      result: "A casual intro.",
+    });
+  });
+
+  it("cancels its own task; another caller cannot see or touch it", async () => {
+    setup();
+    const client = await connect();
+    const { task_id: id } = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft it.",
+    })) as { task_id: string };
+    const other = await connect(h.store.externals.add("other").token);
+    expect(await call(other, "get_task", { task_id: id })).toBe(
+      `error: no task ${id} of yours`,
+    );
+    expect(await call(other, "cancel_task", { task_id: id })).toBe(
+      `error: no task ${id} created by you`,
+    );
+    expect(await call(client, "cancel_task", { task_id: id })).toMatchObject({
+      state: "canceled",
+      error: "canceled by external:term",
+    });
+    expect(h.store.threadMessages(`task:${id}`)[0]?.status).toBe("failed");
+  });
+});
