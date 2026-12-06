@@ -15,7 +15,21 @@ export type ClaudeEvent =
       model?: string;
     }
   /** A subagent started: its task id (the hook's `agent_id`) and the tool call that started it. */
-  | { kind: "task_started"; taskId: string; toolUseId: string }
+  | {
+      kind: "task_started";
+      taskId: string;
+      toolUseId: string;
+      /** `subagent_type`, e.g. `research-worker`. */
+      type?: string;
+      description?: string;
+    }
+  /** A subagent ended (ADR 0068): how, and its one-line summary. */
+  | {
+      kind: "task_done";
+      taskId: string;
+      status: string;
+      summary?: string;
+    }
   | {
       kind: "result";
       success: boolean;
@@ -96,6 +110,14 @@ export function parseLine(line: string): ClaudeEvent | null {
   } catch {
     throw new Error(`claude printed a non-JSON line: ${line.slice(0, 200)}`);
   }
+  return parseMessage(data);
+}
+
+/**
+ * One message → an event. The Agent SDK yields the same objects as the
+ * stream-json lines (ADR 0068), so both runners read them here.
+ */
+export function parseMessage(data: unknown): ClaudeEvent | null {
   if (!isRecord(data)) return null;
 
   if (data.type === "system" && data.subtype === "init") {
@@ -111,8 +133,25 @@ export function parseLine(line: string): ClaudeEvent | null {
   if (data.type === "system" && data.subtype === "task_started") {
     const taskId = str(data.task_id);
     const toolUseId = str(data.tool_use_id);
+    const type = str(data.subagent_type);
+    const description = str(data.description);
     return taskId && toolUseId
-      ? { kind: "task_started", taskId, toolUseId }
+      ? {
+          kind: "task_started",
+          taskId,
+          toolUseId,
+          ...(type && { type }),
+          ...(description && { description }),
+        }
+      : null;
+  }
+
+  if (data.type === "system" && data.subtype === "task_notification") {
+    const taskId = str(data.task_id);
+    const status = str(data.status);
+    const summary = str(data.summary);
+    return taskId && status
+      ? { kind: "task_done", taskId, status, ...(summary && { summary }) }
       : null;
   }
 
