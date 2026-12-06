@@ -45,6 +45,10 @@ export type AgentSpec = {
   canMessage: AgentId[];
   /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
   acceptsTasksFrom?: string[];
+  /** Most one task for this agent may spend, in USD (ADR 0067). */
+  maxBudgetUsd?: number;
+  /** Most of its tasks working at once (ADR 0067). */
+  maxConcurrentTasks?: number;
   /** Bash command prefixes the gate allows (claude-code agents). */
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */

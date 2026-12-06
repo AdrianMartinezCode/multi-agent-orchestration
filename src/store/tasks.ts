@@ -119,6 +119,8 @@ export interface TaskStore {
   runningCount(agent: AgentId): number;
   /** The task, then its parent, up to the root. Empty for an unknown id. */
   chain(id: string): Task[];
+  /** Tasks whose parent is `id`, oldest first. */
+  children(id: string): Task[];
 }
 
 type TaskRow = {
@@ -334,6 +336,16 @@ export class SqliteTasks implements TaskStore {
       next = task.parentTaskId;
     }
     return out;
+  }
+
+  children(id: string): Task[] {
+    return (
+      this.db
+        .prepare(
+          "SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY created_at, rowid",
+        )
+        .all(id) as TaskRow[]
+    ).map(toTask);
   }
 
   private countWhere(

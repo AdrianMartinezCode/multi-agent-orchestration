@@ -1,5 +1,5 @@
 import { dirname, join, resolve } from "node:path";
-import { loadAgents } from "../agent.ts";
+import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
@@ -125,6 +125,12 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     instantiated: () => instantiatedAgents(agentsDir),
+    taskLimits: () =>
+      Object.fromEntries(
+        loadSpecs(agentsDir).flatMap((s) =>
+          s.maxConcurrentTasks ? [[s.id, s.maxConcurrentTasks]] : [],
+        ),
+      ),
     runners: { provider: native, "claude-code": claude },
     gate,
     events,

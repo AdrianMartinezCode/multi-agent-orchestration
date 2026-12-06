@@ -70,6 +70,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0064](0064-task-store-event-log.md) | Tasks with A2A states and a stored per-task event log (`tasks`, `task_events`, schema v10), resumable by `seq` |
 | [0065](0065-tasks-on-the-queue.md) | Tasks run as messages in their own thread `task:<id>`; `create_task`, `update_task`, `reply_task`, `cancel_task` held with the turn; `accepts_tasks_from:` gates who may hand a task; results reach an agent caller's inbox |
 | [0066](0066-external-orchestrators.md) | Outside Claude sessions are `external:<name>` callers with a lasting hashed token (`pnpm cli external add`), reaching `/mcp/external` with `list_agents`, `create_task`, `get_task`, `watch_task` (milestones), `reply_task`, `cancel_task`; an `orchestrate` skill |
+| [0067](0067-delegation-guards.md) | Delegation guards in Prolog over task facts: `task_depth/1` (3), `task_cycle/1`, `open_tasks/1` (3), `task_budget/1`; `max_budget_usd:` caps a task, budgets split down the chain and cost rolls up; `max_concurrent_tasks:` holds task starts at claim |
 
 ## Template
 

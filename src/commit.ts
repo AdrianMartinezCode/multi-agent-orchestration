@@ -58,6 +58,7 @@ export function commitTurn(
       turn.trigger,
       turn.agent,
       turn.output,
+      turn.metrics?.costUsd,
     );
     return {
       sent: [...sent, ...tasks.queued, ...(notice ? [notice] : [])],

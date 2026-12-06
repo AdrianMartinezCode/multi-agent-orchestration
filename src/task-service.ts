@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { loadSpecs } from "./agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import type { EventBus } from "./events.ts";
-import { describeDecision, type Gate } from "./gate.ts";
+import { describeDecision, type Gate, type TaskFacts } from "./gate.ts";
 import { agentExists } from "./post.ts";
 import {
   type Caller,
@@ -16,6 +16,7 @@ import {
   type TaskEventType,
 } from "./store/tasks.ts";
 import type { Store } from "./store.ts";
+import { newTaskBudget, siblingSpec, taskFacts } from "./task-guards.ts";
 import { applyTaskOps, type TaskOp, taskActionError } from "./tasks.ts";
 import type { Action, AgentId } from "./types.ts";
 
@@ -58,8 +59,13 @@ async function gated(
   deps: TaskServiceDeps,
   caller: Caller,
   action: Action,
+  task?: TaskFacts,
 ): Promise<void> {
-  const result = await deps.gate({ agent: caller, action });
+  const result = await deps.gate({
+    agent: caller,
+    action,
+    ...(task && { task }),
+  });
   const { kind, ...args } = action;
   deps.store.audit({
     agent: caller,
@@ -139,8 +145,13 @@ export async function createTask(
     input: req.input,
   };
   checkTask(deps, caller, action);
-  await gated(deps, caller, action);
+  const facts = taskFacts(deps.store, caller);
+  await gated(deps, caller, action, facts);
   const id = newTaskId();
+  const budgetUsd = newTaskBudget(
+    siblingSpec(deps.agentsDir, req.agent),
+    facts,
+  );
   apply(deps, [
     {
       op: "create",
@@ -148,6 +159,7 @@ export async function createTask(
       agent: req.agent,
       input: req.input,
       requestedBy: caller,
+      ...(budgetUsd !== undefined && { budgetUsd }),
     },
   ]);
   return deps.store.tasks.get(id) as Task;

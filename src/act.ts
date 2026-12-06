@@ -1,10 +1,12 @@
 import { randomBytes } from "node:crypto";
+import { dirname } from "node:path";
 import type { Agent } from "./agent.ts";
 import { type ApprovalDeps, settle } from "./approvals.ts";
 import type { Gate, GateInput, ThreadContext } from "./gate.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import { newTaskId, taskIdOf } from "./store/tasks.ts";
 import type { AuditEntry } from "./store.ts";
+import { newTaskBudget, siblingSpec, taskFacts } from "./task-guards.ts";
 import { type TaskOp, taskActionError } from "./tasks.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
@@ -54,7 +56,23 @@ export async function runTool(
   );
   if (wrong) return { content: `error: ${wrong}` };
 
-  const input: GateInput = { agent: spec.id, action, spec, thread };
+  // Delegation guards (ADR 0067); tasks this turn already created count as open.
+  const facts =
+    action.kind === "create_task"
+      ? taskFacts(ctx.approvals.store, spec.id, trigger.thread)
+      : undefined;
+  if (facts) {
+    facts.openTasks =
+      (facts.openTasks ?? 0) +
+      ctx.taskOps.filter((o) => o.op === "create").length;
+  }
+  const input: GateInput = {
+    agent: spec.id,
+    action,
+    spec,
+    thread,
+    ...(facts && { task: facts }),
+  };
   const { kind, ...args } = action;
   const { result, text } = settle(ctx.approvals, input, await ctx.gate(input), {
     action: kind,
@@ -109,6 +127,10 @@ export async function runTool(
   if (action.kind === "create_task") {
     const id = newTaskId();
     const parent = taskIdOf(trigger.thread);
+    const budgetUsd = newTaskBudget(
+      siblingSpec(dirname(spec.dir), action.agent),
+      facts ?? {},
+    );
     ctx.taskOps.push({
       op: "create",
       id,
@@ -116,6 +138,7 @@ export async function runTool(
       input: action.input,
       requestedBy: spec.id,
       ...(parent && { parentTaskId: parent }),
+      ...(budgetUsd !== undefined && { budgetUsd }),
       replyThread: trigger.thread,
       cause: trigger.id,
     });

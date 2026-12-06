@@ -16,6 +16,8 @@ export type TaskOp =
       input: string;
       requestedBy: Caller;
       parentTaskId?: string;
+      /** From the target's cap and the parent's budget left (ADR 0067). */
+      budgetUsd?: number;
       /** Absent for the human and outside callers: they read tasks instead. */
       replyThread?: string;
       cause?: string;
@@ -151,6 +153,7 @@ export function applyTaskOps(
         ...(op.replyThread && { replyThread: op.replyThread }),
         ...(op.cause && { cause: op.cause }),
         ...(op.parentTaskId && { parentTaskId: op.parentTaskId }),
+        ...(op.budgetUsd !== undefined && { budgetUsd: op.budgetUsd }),
       });
       push(
         store.enqueue({
@@ -237,9 +240,15 @@ export function settleAfterCommit(
   trigger: Envelope,
   agent: AgentId,
   output: string,
+  /** What the turn cost; added to the task and every ancestor (ADR 0067). */
+  costUsd?: number,
 ): Envelope | null {
   const task = taskOf(store, trigger);
   if (!task) return null;
+  if (costUsd) {
+    for (const t of store.tasks.chain(task.id))
+      store.tasks.addCost(t.id, costUsd);
+  }
   store.tasks.append(task.id, "run.done", {
     messageId: trigger.id,
     agent,

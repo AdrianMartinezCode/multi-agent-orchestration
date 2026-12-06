@@ -5,6 +5,7 @@ import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
 import type { AgentRunner, TurnOutcome, TurnResult } from "./runner.ts";
 import type { Store } from "./store.ts";
+import { overBudget } from "./task-guards.ts";
 import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
 import type { AgentId, Envelope, Route } from "./types.ts";
@@ -15,6 +16,8 @@ export type DispatcherDeps = {
   agents: (id: AgentId) => Agent | undefined;
   /** Agents with `kind: instantiated`, read on every claim (ADR 0049). Default: none. */
   instantiated?: () => AgentId[];
+  /** Agent → `max_concurrent_tasks`, read on every claim (ADR 0067). Default: none. */
+  taskLimits?: () => Record<AgentId, number>;
   runners: Partial<Record<Route, AgentRunner>>;
   /** Checks each turn before it runs (`turn_limit/1`, ADR 0035). */
   gate: Gate;
@@ -109,6 +112,7 @@ export class Dispatcher {
   private claim(): Envelope | null {
     return this.deps.store.claimNext(null, {
       instantiated: this.deps.instantiated?.() ?? [],
+      taskLimits: this.deps.taskLimits?.() ?? {},
     });
   }
 
@@ -137,6 +141,10 @@ export class Dispatcher {
       action: { kind: "turn" },
       spec,
       thread: threadContext(store, message),
+      // A task that spent its budget runs no more turns (ADR 0067).
+      ...(overBudget(store, message.thread) && {
+        task: { overBudget: true },
+      }),
     });
     if (check.rule === RULES_ERROR) {
       // Not the message's fault: keep it queued, attempts unchanged.

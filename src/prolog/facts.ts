@@ -46,6 +46,28 @@ export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
   return [
     ...agentFacts(input.spec ? [input.spec, ...others] : others),
     ...threadFacts(input),
+    ...taskFacts(input),
+  ];
+}
+
+/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067). */
+function taskFacts({ task }: GateInput): Fact[] {
+  if (!task) return [];
+  return [
+    ...(task.depth !== undefined
+      ? [{ name: "task_depth", args: [task.depth] }]
+      : []),
+    ...(task.chainAgents ?? []).map((a) => ({
+      name: "task_chain_agent",
+      args: [a],
+    })),
+    ...(task.openTasks !== undefined
+      ? [{ name: "open_tasks", args: [task.openTasks] }]
+      : []),
+    ...(task.budgetLeft !== undefined
+      ? [{ name: "budget_left", args: [task.budgetLeft] }]
+      : []),
+    ...(task.overBudget ? [{ name: "task_over_budget", args: [] }] : []),
   ];
 }
 

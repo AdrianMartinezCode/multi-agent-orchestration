@@ -91,7 +91,10 @@ export class SqliteStore implements Store {
 
   claimNext(
     agent?: AgentId | null,
-    opts: { instantiated?: readonly AgentId[] } = {},
+    opts: {
+      instantiated?: readonly AgentId[];
+      taskLimits?: Readonly<Record<AgentId, number>>;
+    } = {},
   ): Envelope | null {
     return this.transaction(() => {
       const at = now();
@@ -115,6 +118,18 @@ export class SqliteStore implements Store {
                             WHERE c.status = 'claimed' AND c.to_agent = m.to_agent
                               AND (c.thread = m.thread
                                    OR m.to_agent NOT IN (SELECT value FROM json_each(@instantiated))))
+                          -- A task's first message waits while its agent is at
+                          -- max_concurrent_tasks (ADR 0067): tasks working, or
+                          -- with a claimed message, count.
+                          AND NOT (m.kind = 'task' AND EXISTS (
+                            SELECT 1 FROM json_each(@limits) l
+                            WHERE l.key = m.to_agent
+                              AND (SELECT count(*) FROM tasks t
+                                   WHERE t.agent = m.to_agent
+                                     AND (t.state = 'working' OR EXISTS (
+                                       SELECT 1 FROM messages w
+                                       WHERE w.thread = t.thread AND w.status = 'claimed')))
+                                  >= l.value))
                         ORDER BY m.seq LIMIT 1)
            RETURNING *`,
         )
@@ -122,6 +137,7 @@ export class SqliteStore implements Store {
           at,
           agent: agent ?? null,
           instantiated: JSON.stringify(opts.instantiated ?? []),
+          limits: JSON.stringify(opts.taskLimits ?? {}),
         }) as MessageRow | undefined;
       return row ? toEnvelope(row) : null;
     });

@@ -1,0 +1,63 @@
+// What the delegation guards (ADR 0067) need from the store, computed before
+// a decision: the parent chain, open tasks and budget left. Prolog decides.
+import { join } from "node:path";
+import { Agent } from "./agent.ts";
+import type { TaskFacts } from "./gate.ts";
+import { type Caller, isFinal, type Task, taskIdOf } from "./store/tasks.ts";
+import type { Store } from "./store.ts";
+import type { AgentSpec } from "./types.ts";
+
+/** What the parent task still has to give: budget minus cost minus what open children hold. */
+export function budgetLeft(store: Store, parent: Task): number | undefined {
+  if (parent.budgetUsd === undefined) return undefined;
+  const held = store.tasks
+    .children(parent.id)
+    .filter((c) => !isFinal(c.state) && c.budgetUsd !== undefined)
+    .reduce((sum, c) => sum + Math.max(0, (c.budgetUsd ?? 0) - c.costUsd), 0);
+  return parent.budgetUsd - parent.costUsd - held;
+}
+
+/** Facts for a `create_task` by `caller`, acting from `thread` (none for outside callers). */
+export function taskFacts(
+  store: Store,
+  caller: Caller,
+  thread?: string,
+): TaskFacts {
+  const parentId = thread === undefined ? null : taskIdOf(thread);
+  const chain = parentId ? store.tasks.chain(parentId) : [];
+  const parent = chain[0];
+  const left = parent && budgetLeft(store, parent);
+  return {
+    depth: chain.length,
+    chainAgents: [...new Set(chain.flatMap((t) => [t.agent, t.requestedBy]))],
+    openTasks: store.tasks.openCount(caller),
+    ...(left !== undefined && { budgetLeft: left }),
+  };
+}
+
+/** The spec of another agent in the same folder, or null if it does not load. */
+export function siblingSpec(agentsDir: string, id: string): AgentSpec | null {
+  try {
+    return new Agent({ dir: join(agentsDir, id) }).load();
+  } catch {
+    return null;
+  }
+}
+
+/** A new task's budget: the smaller of the target's cap and what the parent has left. */
+export function newTaskBudget(
+  target: AgentSpec | null,
+  facts: TaskFacts,
+): number | undefined {
+  const limits = [target?.maxBudgetUsd, facts.budgetLeft].filter(
+    (n): n is number => n !== undefined,
+  );
+  return limits.length > 0 ? Math.max(0, Math.min(...limits)) : undefined;
+}
+
+/** Whether the task a message belongs to has spent its budget. */
+export function overBudget(store: Store, thread: string): boolean {
+  const id = taskIdOf(thread);
+  const task = id ? store.tasks.get(id) : null;
+  return task?.budgetUsd !== undefined && task.costUsd >= task.budgetUsd;
+}

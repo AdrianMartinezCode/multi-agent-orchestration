@@ -82,6 +82,12 @@ export class Agent {
       ...(config.acceptsTasksFrom.length > 0 && {
         acceptsTasksFrom: config.acceptsTasksFrom,
       }),
+      ...(config.maxBudgetUsd !== undefined && {
+        maxBudgetUsd: config.maxBudgetUsd,
+      }),
+      ...(config.maxConcurrentTasks !== undefined && {
+        maxConcurrentTasks: config.maxConcurrentTasks,
+      }),
       bash: config.bash,
       web: config.web,
       ...(config.kind === "instantiated" && { kind: config.kind }),

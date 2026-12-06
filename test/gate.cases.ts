@@ -304,6 +304,82 @@ const TASK_CASES: GateCase[] = [
     expected: { decision: "ask", rule: "tainted_thread/1" },
   },
   {
+    name: "a task may not go deeper than max_task_depth (ADR 0067)",
+    input: {
+      agent: "planner",
+      action: createTask("scout"),
+      spec: spec("planner", []),
+      task: { depth: 3, chainAgents: [], openTasks: 0 },
+    },
+    expected: { decision: "deny", rule: "task_depth/1" },
+  },
+  {
+    name: "a task may not go back to an agent already in its chain",
+    input: {
+      agent: "planner",
+      action: createTask("scout"),
+      spec: spec("planner", []),
+      task: { depth: 1, chainAgents: ["scout", "human"], openTasks: 0 },
+    },
+    expected: { decision: "deny", rule: "task_cycle/1" },
+  },
+  {
+    name: "a caller may hold at most max_open_tasks open tasks",
+    input: {
+      agent: "planner",
+      action: createTask("scout"),
+      spec: spec("planner", []),
+      task: { depth: 0, chainAgents: [], openTasks: 3 },
+    },
+    expected: { decision: "deny", rule: "open_tasks/1" },
+  },
+  {
+    name: "a parent with no budget left cannot hand out more",
+    input: {
+      agent: "planner",
+      action: createTask("scout"),
+      spec: spec("planner", []),
+      task: { depth: 1, chainAgents: ["planner"], openTasks: 0, budgetLeft: 0 },
+    },
+    expected: { decision: "deny", rule: "task_budget/1" },
+  },
+  {
+    name: "within every limit, the task is allowed by accepts_tasks",
+    input: {
+      agent: "planner",
+      action: createTask("scout"),
+      spec: spec("planner", []),
+      task: {
+        depth: 2,
+        chainAgents: ["writer"],
+        openTasks: 2,
+        budgetLeft: 0.5,
+      },
+    },
+    expected: { decision: "allow", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "an unaccepted caller is told so before any guard",
+    input: {
+      agent: "writer",
+      action: createTask("scout"),
+      spec: spec("writer", []),
+      task: { depth: 3, chainAgents: [], openTasks: 9 },
+    },
+    expected: { decision: "deny", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "a task that spent its budget runs no more turns",
+    input: {
+      agent: "scout",
+      action: { kind: "turn" },
+      spec: spec("scout", []),
+      thread: { id: "task:t_1", hops: 0, turns: 0 },
+      task: { overBudget: true },
+    },
+    expected: { decision: "deny", rule: "task_budget/1" },
+  },
+  {
     name: "updating, replying to and cancelling a task are checked before the gate",
     input: {
       agent: "scout",

@@ -82,7 +82,11 @@ export interface Store {
    */
   claimNext(
     agent?: AgentId | null,
-    opts?: { instantiated?: readonly AgentId[] },
+    opts?: {
+      instantiated?: readonly AgentId[];
+      /** Agent → max_concurrent_tasks; a task's first message waits at the limit (ADR 0067). */
+      taskLimits?: Readonly<Record<AgentId, number>>;
+    },
   ): Envelope | null;
   /** claimed → done. */
   complete(id: string): void;

@@ -29,6 +29,10 @@ export type AgentConfig = {
   effort?: Effort;
   /** Labels a router's rules can match on (ADR 0062). */
   tags: string[];
+  /** Most one task for this agent may spend (ADR 0067). */
+  maxBudgetUsd?: number;
+  /** Most of its tasks working at once; more wait as submitted (ADR 0067). */
+  maxConcurrentTasks?: number;
 };
 
 export class AgentConfigError extends Error {
@@ -203,6 +207,30 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       );
     }
     config.canMessage = canMessage;
+  }
+
+  const budget = raw.max_budget_usd;
+  if (budget !== undefined && budget !== null) {
+    if (typeof budget !== "number" || !(budget > 0)) {
+      throw new AgentConfigError(
+        file,
+        "max_budget_usd",
+        "must be a number above 0",
+      );
+    }
+    config.maxBudgetUsd = budget;
+  }
+
+  const concurrent = raw.max_concurrent_tasks;
+  if (concurrent !== undefined && concurrent !== null) {
+    if (!Number.isInteger(concurrent) || (concurrent as number) < 1) {
+      throw new AgentConfigError(
+        file,
+        "max_concurrent_tasks",
+        "must be a whole number of 1 or more",
+      );
+    }
+    config.maxConcurrentTasks = concurrent as number;
   }
 
   const accepts = raw.accepts_tasks_from;

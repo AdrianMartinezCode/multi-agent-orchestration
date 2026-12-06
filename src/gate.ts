@@ -9,6 +9,22 @@ export type GateInput = {
   workdir?: string;
   /** The thread the action happens in, from the store (ADR 0035). */
   thread?: ThreadContext;
+  /** Delegation facts for `create_task` and `turn` (ADR 0067). */
+  task?: TaskFacts;
+};
+
+/** What the delegation guards look at (ADR 0067). */
+export type TaskFacts = {
+  /** Length of the parent chain the caller acts from; 0 outside a task. */
+  depth?: number;
+  /** Agents and callers already in that chain. */
+  chainAgents?: string[];
+  /** The caller's tasks that are not final. */
+  openTasks?: number;
+  /** What the parent task has left to give, when it has a budget. */
+  budgetLeft?: number;
+  /** The task this turn belongs to has spent its budget. */
+  overBudget?: boolean;
 };
 
 export type ThreadContext = {
