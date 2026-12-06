@@ -73,6 +73,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0067](0067-delegation-guards.md) | Delegation guards in Prolog over task facts: `task_depth/1` (3), `task_cycle/1`, `open_tasks/1` (3), `task_budget/1`; `max_budget_usd:` caps a task, budgets split down the chain and cost rolls up; `max_concurrent_tasks:` holds task starts at claim |
 | [0068](0068-agent-sdk-runner.md) | `runner: sdk` runs a Claude agent through the Agent SDK (pinned 0.3.337): same worktree, session, prompt and agentbus; the gate as an in-process `PreToolUse` callback shared with `/gate`; one `TurnStream` for both runners; `maxBudgetUsd` from the task; the CLI runner stays the default for now |
 | [0069](0069-agent-owned-subagents-researcher.md) | `subagents:` takes a list of names loaded from `agents/<agent>/subagents/*.md` (Claude Code format) and passed to the SDK as `agents`; the gate allows only those types; `agents/researcher` becomes the web researcher with `research-worker` and `citation-checker` |
+| [0070](0070-watching-runs-live.md) | Runs are watched from `task_events`: page task API and per-task SSE (`id` = `seq`), `/external/stream` milestone lines for an `agentbus` plugin monitor (token from `AGENTBUS_TOKEN`), the page's Tasks view with the live run tree; task threads name worktrees `<agent>@task@<id>` |
 
 ## Template
 

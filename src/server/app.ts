@@ -28,6 +28,7 @@ import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { questionRoutes } from "./questions-route.ts";
 import { liveEvents } from "./sse.ts";
+import { taskRoutes } from "./tasks-route.ts";
 import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
 
@@ -52,6 +53,8 @@ export type AppDeps = {
   cancels?: CancelRegistry;
   /** Models, chains and routers with their health (ADR 0062). */
   models?: Pick<ModelCatalog, "view" | "kind">;
+  /** How often task streams poll the store; tests make it short (ADR 0070). */
+  taskPollMs?: number;
 };
 
 /**
@@ -59,7 +62,7 @@ export type AppDeps = {
  * tokens for Claude Code turns (ADR 0021), an outside caller's for
  * `/mcp/external` (ADR 0066).
  */
-const TURN_PATHS = ["/gate", "/mcp", "/mcp/external"];
+const TURN_PATHS = ["/gate", "/mcp", "/mcp/external", "/external/stream"];
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -226,6 +229,14 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
   threadRoutes(app, { store });
+  taskRoutes(app, {
+    store,
+    gate,
+    agentsDir,
+    events,
+    ...(deps.cancels && { cancels: deps.cancels }),
+    ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
+  });
   dbRoutes(app, { store });
   hookRoutes(app, {
     store,

@@ -12,6 +12,22 @@ const AT = "@";
 /** A thread id that can name a folder and a branch: letters, digits, `_` and `-`. */
 const SAFE_THREAD = /^[A-Za-z0-9][\w-]{0,63}$/;
 
+/**
+ * A task's thread `task:<id>` (ADR 0065) names its worktree `task@<id>`:
+ * other thread ids never hold `@`, so the name reads back unambiguously.
+ */
+const TASK_THREAD = "task:";
+const TASK_NAME = `task${AT}`;
+
+/** The thread's part of a worktree name, or null when it cannot name one. */
+function threadPart(thread: string): string | null {
+  if (SAFE_THREAD.test(thread)) return thread;
+  const id = thread.startsWith(TASK_THREAD)
+    ? thread.slice(TASK_THREAD.length)
+    : null;
+  return id !== null && SAFE_THREAD.test(id) ? `${TASK_NAME}${id}` : null;
+}
+
 /** Where a worktree lives and which branch it is on. */
 export type WorktreeName = { folder: string; branch: string };
 
@@ -25,12 +41,13 @@ export function worktreeName(agent: AgentId, thread?: string): WorktreeName {
   if (thread === undefined) {
     return { folder: agent, branch: `agent/${agent}` };
   }
-  if (!SAFE_THREAD.test(thread)) {
+  const part = threadPart(thread);
+  if (part === null) {
     throw new Error(
       `thread id '${thread}' cannot name a worktree (letters, digits, _ and - only)`,
     );
   }
-  const name = `${agent}${AT}${thread}`;
+  const name = `${agent}${AT}${part}`;
   return { folder: name, branch: `agent/${name}` };
 }
 
@@ -73,7 +90,10 @@ export function instanceWorktrees(
     const at = e.name.indexOf(AT);
     if (!e.isDirectory() || at <= 0) return [];
     const agent = e.name.slice(0, at);
-    const thread = e.name.slice(at + 1);
+    const part = e.name.slice(at + 1);
+    const thread = part.startsWith(TASK_NAME)
+      ? `${TASK_THREAD}${part.slice(TASK_NAME.length)}`
+      : part;
     return [
       {
         agent,

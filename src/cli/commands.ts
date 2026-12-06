@@ -156,6 +156,12 @@ export function external(
   );
   ctx.out("");
   ctx.out(
+    "Or, with the plugin in plugin/ (tools, skill and a live monitor), set these in the environment Claude Code starts with:",
+  );
+  ctx.out(`AGENTBUS_URL=http://127.0.0.1:${port}`);
+  ctx.out(`AGENTBUS_TOKEN=${token}`);
+  ctx.out("");
+  ctx.out(
     `Agents accept its tasks with accepts_tasks_from: [external:${name}] (or "*").`,
   );
 }

@@ -1,3 +1,4 @@
+import type { TaskDetail } from "./tasks.ts";
 import type {
   AgentCard,
   AgentDetails,
@@ -10,6 +11,7 @@ import type {
   StoredMessage,
   SubagentRun,
   TablePage,
+  Task,
   ThreadGraph,
   ThreadSummary,
 } from "./wire.ts";
@@ -55,6 +57,23 @@ export const api = {
     call<TablePage>(
       `/api/db/${name}?limit=50${before === null ? "" : `&before=${before}`}`,
     ),
+  tasks: () => call<Task[]>("/api/tasks"),
+  task: (id: string) =>
+    call<TaskDetail>(`/api/tasks/${encodeURIComponent(id)}`),
+  createTask: (agent: string, input: string) =>
+    call<Task>("/api/tasks", {
+      method: "POST",
+      body: JSON.stringify({ agent, input }),
+    }),
+  replyTask: (id: string, message: string) =>
+    call<Task>(`/api/tasks/${encodeURIComponent(id)}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+  cancelTask: (id: string) =>
+    call<Task>(`/api/tasks/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    }),
   threads: () => call<ThreadSummary[]>("/api/threads"),
   graph: (thread: string) =>
     call<ThreadGraph>(`/api/threads/${encodeURIComponent(thread)}/graph`),

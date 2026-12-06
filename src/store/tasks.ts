@@ -121,6 +121,15 @@ export interface TaskStore {
   chain(id: string): Task[];
   /** Tasks whose parent is `id`, oldest first. */
   children(id: string): Task[];
+  /**
+   * Events of every task after a store-wide cursor, oldest first, with the
+   * cursor of each (ADR 0070). `latestCursor()` starts a feed at "now".
+   */
+  eventsSince(
+    cursor: number,
+    limit?: number,
+  ): (TaskEvent & { cursor: number })[];
+  latestCursor(): number;
 }
 
 type TaskRow = {
@@ -346,6 +355,23 @@ export class SqliteTasks implements TaskStore {
         )
         .all(id) as TaskRow[]
     ).map(toTask);
+  }
+
+  eventsSince(cursor: number, limit = 200): (TaskEvent & { cursor: number })[] {
+    const rows = this.db
+      .prepare(
+        "SELECT rowid AS cursor, * FROM task_events WHERE rowid > ? ORDER BY rowid LIMIT ?",
+      )
+      .all(cursor, limit) as (EventRow & { cursor: number })[];
+    return rows.map((r) => ({ ...toEvent(r), cursor: r.cursor }));
+  }
+
+  latestCursor(): number {
+    return (
+      this.db
+        .prepare("SELECT coalesce(max(rowid), 0) AS n FROM task_events")
+        .get() as { n: number }
+    ).n;
   }
 
   private countWhere(

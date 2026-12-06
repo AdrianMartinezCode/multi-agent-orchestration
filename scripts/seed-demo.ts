@@ -1,6 +1,6 @@
 // Fills a database with a demo of every state the page shows (ADR 0060):
 // threads, a subconversation tree, a subagent, metrics, a failure, a cancel,
-// a pending question and a pending approval. Nothing is left queued, so a
+// a pending question, a pending approval and tasks. Nothing is left queued, so a
 // server started on it runs no turns.
 // Usage: tsx scripts/seed-demo.ts <db> [--workspace <dir>]
 // --workspace makes <dir> a git repo with one commit, for Claude agents'
@@ -13,6 +13,7 @@ import type { TurnMetrics } from "../src/metrics.ts";
 import type { TurnStep } from "../src/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
+import { seedTasks } from "./seed-tasks.ts";
 
 const [path, flag, workspace] = process.argv.slice(2);
 if (!path || (flag !== undefined && (flag !== "--workspace" || !workspace))) {
@@ -355,6 +356,9 @@ const bad = human("writer", "Write a haiku about message queues.", t4);
 store.claimNext("writer");
 store.release(bad.id, "OpenRouter 503: no healthy upstream");
 store.fail(bad.id, "max attempts reached");
+
+// 4. Tasks: a finished research run, one working, one asking (ADR 0070).
+seedTasks(store);
 
 store.close();
 console.log(`seeded ${path}`);
