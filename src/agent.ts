@@ -82,6 +82,7 @@ export class Agent {
       ...(config.acceptsTasksFrom.length > 0 && {
         acceptsTasksFrom: config.acceptsTasksFrom,
       }),
+      ...(config.runner && { runner: config.runner }),
       ...(config.maxBudgetUsd !== undefined && {
         maxBudgetUsd: config.maxBudgetUsd,
       }),

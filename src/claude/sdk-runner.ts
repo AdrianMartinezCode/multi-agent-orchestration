@@ -1,0 +1,284 @@
+// A claude-code agent's turn through the Agent SDK's query() (ADR 0068):
+// the same worktree, session, prompt, agentbus and gate as the CLI runner,
+// with the gate as an in-process PreToolUse callback and a budget per run.
+import { createHash } from "node:crypto";
+import {
+  type HookCallback,
+  type HookJSONOutput,
+  type Options,
+  query,
+} from "@anthropic-ai/claude-agent-sdk";
+import type { Agent } from "../agent.ts";
+import { commitTurn } from "../commit.ts";
+import type { EventBus } from "../events.ts";
+import type { Gate } from "../gate.ts";
+import {
+  type AgentRunner,
+  releaseOrCancelled,
+  type TurnResult,
+} from "../runner.ts";
+import { decideToolUse } from "../server/gate-route.ts";
+import { taskIdOf } from "../store/tasks.ts";
+import type { Store } from "../store.ts";
+import type { OpenTurn, TurnRegistry } from "../turns.ts";
+import type { AgentSpec, Envelope } from "../types.ts";
+import {
+  CLAUDE_DENY,
+  claudeEnv,
+  claudePrompt,
+  claudeSystemPrompt,
+} from "./args.ts";
+import { DEFAULT_TIMEOUT_MS } from "./runner.ts";
+import { parseMessage } from "./stream.ts";
+import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
+import { ensureWorktree } from "./worktree.ts";
+
+export type QueryFn = typeof query;
+
+export type SdkRunnerDeps = {
+  store: Store;
+  turns: TurnRegistry;
+  gate: Gate;
+  /** Port of the server that serves agentbus at `/mcp`. */
+  port: number;
+  worktreesDir: string;
+  events?: EventBus;
+  /** The `claude` executable the SDK starts; its bundled one by default. */
+  bin?: string;
+  timeoutMs?: number;
+  env?: NodeJS.ProcessEnv;
+  /** query() itself; tests pass a fake. */
+  query?: QueryFn;
+};
+
+const MISSING_SESSION = "No conversation found with session ID";
+/** The result subtype when maxBudgetUsd stopped the run. */
+const BUDGET_SPENT = "error_max_budget_usd";
+
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
+
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** What the turn's task has left to spend, when it has a budget (ADR 0067). */
+function budgetLeft(store: Store, thread: string): number | undefined {
+  const id = taskIdOf(thread);
+  const task = id ? store.tasks.get(id) : null;
+  if (task?.budgetUsd === undefined) return undefined;
+  return Math.max(0, task.budgetUsd - task.costUsd);
+}
+
+/** query() options for one turn: the CLI runner's flags, as SDK options. */
+export function sdkOptions(opts: {
+  spec: AgentSpec;
+  system: string;
+  session: string | null;
+  port: number;
+  turn: OpenTurn;
+  hook: HookCallback;
+  abortController: AbortController;
+  env: NodeJS.ProcessEnv;
+  bin?: string;
+  maxBudgetUsd?: number;
+}): Options {
+  const { spec, turn } = opts;
+  return {
+    cwd: turn.workdir,
+    abortController: opts.abortController,
+    // A resumed session keeps the prompt it started with (ADR 0029).
+    ...(opts.session
+      ? { resume: opts.session }
+      : {
+          systemPrompt: {
+            type: "preset",
+            preset: "claude_code",
+            append: opts.system,
+          },
+        }),
+    ...(spec.model && { model: spec.model }),
+    ...(spec.effort && { effort: spec.effort }),
+    // Without it the stream carries a subagent's tool calls but not its text (ADR 0048).
+    ...(spec.subagents && { forwardSubagentText: true }),
+    settingSources: [],
+    settings: { permissions: { deny: CLAUDE_DENY } },
+    mcpServers: {
+      agentbus: {
+        type: "http",
+        url: `http://127.0.0.1:${opts.port}/mcp`,
+        headers: { Authorization: `Bearer ${turn.token}` },
+      },
+    },
+    strictMcpConfig: true,
+    permissionMode: "dontAsk",
+    // Fail closed: a hook that throws blocks the tool call (ADR 0021).
+    hooks: { PreToolUse: [{ hooks: [opts.hook], onFailure: "block" }] },
+    env: opts.env,
+    ...(opts.bin && { pathToClaudeCodeExecutable: opts.bin }),
+    ...(opts.maxBudgetUsd !== undefined && {
+      maxBudgetUsd: opts.maxBudgetUsd,
+    }),
+  };
+}
+
+/** Why a run did not commit. */
+function failure(
+  stopped: string | undefined,
+  thrown: unknown,
+  result: ClaudeResult | undefined,
+): string {
+  if (stopped) return stopped;
+  if (thrown !== undefined) return errorMessage(thrown);
+  if (result && !result.success) {
+    return (
+      result.errors.join("; ") ||
+      result.text ||
+      (result.reason && `claude stopped: ${result.reason}`) ||
+      "claude reported an error"
+    );
+  }
+  return "claude ended without a result";
+}
+
+/**
+ * Runs a `route: claude-code` agent with `runner: sdk` through query(). Tool
+ * calls are decided in-process by the same code as `POST /gate`; agentbus
+ * sends are held in the open turn and commit with it, as in the CLI runner.
+ */
+export class ClaudeSdkRunner implements AgentRunner {
+  constructor(private readonly deps: SdkRunnerDeps) {}
+
+  async deliver(
+    message: Envelope,
+    agent: Agent,
+    signal?: AbortSignal,
+  ): Promise<TurnResult> {
+    let turn: OpenTurn | undefined;
+    const abortController = new AbortController();
+    let stopped: string | undefined;
+    const stop = (reason: string) => {
+      stopped ??= reason;
+      abortController.abort(new Error(reason));
+    };
+    const onAbort = () => stop(errorMessage(signal?.reason ?? "cancelled"));
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const timeoutMs = this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timer = setTimeout(
+      () => stop(`claude timed out after ${timeoutMs} ms`),
+      timeoutMs,
+    );
+    try {
+      const spec = agent.load();
+      if (!spec.workspace)
+        throw new Error(`agent '${spec.id}' has no workspace`);
+      const workdir = ensureWorktree(
+        spec.id,
+        spec.workspace,
+        this.deps.worktreesDir,
+        spec.kind === "instantiated" ? message.thread : undefined,
+      );
+      const open = this.deps.turns.open({ agent, message, workdir });
+      turn = open;
+      const system = claudeSystemPrompt(spec, workdir);
+      const promptHash = sha256(system);
+      const session = this.deps.store.getSession(spec.id, message.thread);
+      const changed = session !== null && session.promptHash !== promptHash;
+      const stream = new TurnStream(open, this.deps, promptHash);
+      const hook: HookCallback = async (input) => {
+        if (input.hook_event_name !== "PreToolUse") return {};
+        return (await decideToolUse(this.deps, open, {
+          tool: input.tool_name,
+          input: isRecord(input.tool_input) ? input.tool_input : {},
+          id: input.tool_use_id,
+          ...(input.agent_id && { subagent: input.agent_id }),
+        })) as HookJSONOutput;
+      };
+      const budget = budgetLeft(this.deps.store, message.thread);
+      const run = (this.deps.query ?? query)({
+        prompt: claudePrompt(message, changed ? system : undefined),
+        options: sdkOptions({
+          spec,
+          system,
+          session: session?.id ?? null,
+          port: this.deps.port,
+          turn: open,
+          hook,
+          abortController,
+          env: claudeEnv(this.deps.env ?? process.env, open.token),
+          ...(this.deps.bin && { bin: this.deps.bin }),
+          ...(budget !== undefined && { maxBudgetUsd: budget }),
+        }),
+      });
+      let thrown: unknown;
+      try {
+        for await (const msg of run) {
+          const event = parseMessage(msg);
+          if (event) stream.handle(event, stop);
+          if (stopped) break;
+        }
+      } catch (e) {
+        thrown = e;
+      }
+      const metrics = stream.finish();
+      const { result } = stream;
+      if (!stopped && thrown === undefined && result?.success) {
+        commitTurn(
+          this.deps.store,
+          {
+            trigger: message,
+            agent: spec.id,
+            output: result.text,
+            toolCalls: open.toolCalls,
+            outgoing: open.outgoing,
+            questions: open.questions,
+            taskOps: open.taskOps,
+            steps: open.steps,
+            metrics,
+          },
+          this.deps.events,
+        );
+        return { status: "done", output: result.text };
+      }
+      const error = failure(stopped, thrown, result);
+      if (result?.reason === BUDGET_SPENT) {
+        // Retrying would spend more of a budget that is gone.
+        this.deps.store.fail(message.id, error);
+        return { status: "failed", error };
+      }
+      if (session && error.includes(MISSING_SESSION)) {
+        this.deps.store.clearSession(spec.id, message.thread);
+      }
+      return releaseOrCancelled(this.deps.store, message, error);
+    } catch (err) {
+      return releaseOrCancelled(this.deps.store, message, errorMessage(err));
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      if (turn) this.deps.turns.close(turn.token);
+    }
+  }
+}
+
+/** Sends each claude-code turn to the agent's runner: `cli` unless `runner: sdk` (ADR 0068). */
+export class ClaudeRunnerSwitch implements AgentRunner {
+  constructor(
+    private readonly runners: { cli: AgentRunner; sdk: AgentRunner },
+  ) {}
+
+  deliver(
+    message: Envelope,
+    agent: Agent,
+    signal?: AbortSignal,
+  ): Promise<TurnResult> {
+    let kind: "cli" | "sdk" = "cli";
+    try {
+      kind = agent.load().runner ?? "cli";
+    } catch {
+      // The CLI runner reports the broken agent.md like before.
+    }
+    return this.runners[kind].deliver(message, agent, signal);
+  }
+}

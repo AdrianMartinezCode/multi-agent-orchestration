@@ -1,0 +1,343 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type {
+  HookCallback,
+  Options,
+  SDKMessage,
+} from "@anthropic-ai/claude-agent-sdk";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loadAgents } from "../src/agent.ts";
+import {
+  ClaudeRunnerSwitch,
+  ClaudeSdkRunner,
+  type QueryFn,
+} from "../src/claude/sdk-runner.ts";
+import { Dispatcher } from "../src/dispatcher.ts";
+import type { AgentRunner } from "../src/runner.ts";
+import { SqliteStore } from "../src/store.ts";
+import { TurnRegistry } from "../src/turns.ts";
+import { gitRepo } from "./git.ts";
+import { prolog } from "./prolog.ts";
+
+let root: string;
+let agentsDir: string;
+let store: SqliteStore;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "sdk-runner-test-"));
+  gitRepo(join(root, "repo"));
+  agentsDir = join(root, "agents");
+  mkdirSync(join(agentsDir, "coder"), { recursive: true });
+  writeFileSync(
+    join(agentsDir, "coder", "agent.md"),
+    "---\nroute: claude-code\nrunner: sdk\nworkspace: repo\nmodel: sonnet\nbash: [ls]\nsubagents: true\n---\nCode.\n",
+  );
+  store = new SqliteStore(join(root, "agents.db"));
+});
+
+afterEach(() => {
+  store.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+const init = (status = "connected") =>
+  ({
+    type: "system",
+    subtype: "init",
+    session_id: "sess-1",
+    mcp_servers: [{ name: "agentbus", status }],
+  }) as unknown as SDKMessage;
+
+const reply = (id: string, text: string, parent: string | null = null) =>
+  ({
+    type: "assistant",
+    parent_tool_use_id: parent,
+    message: {
+      id,
+      model: "claude-sonnet-5-5",
+      content: [{ type: "text", text }],
+      usage: { input_tokens: 10, output_tokens: 5 },
+    },
+  }) as unknown as SDKMessage;
+
+const result = (text: string, extra: Record<string, unknown> = {}) =>
+  ({
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    result: text,
+    session_id: "sess-1",
+    total_cost_usd: 0.25,
+    duration_ms: 1000,
+    modelUsage: {},
+    ...extra,
+  }) as unknown as SDKMessage;
+
+type Script = (opts: Options, hook: HookCallback) => AsyncIterable<SDKMessage>;
+
+/** A fake query() that records its options and runs `script`. */
+function fakeQuery(script: Script) {
+  const calls: { prompt: string; options: Options }[] = [];
+  const fn = ((params: { prompt: string; options: Options }) => {
+    calls.push(params);
+    const hook = params.options.hooks?.PreToolUse?.[0]?.hooks[0];
+    if (!hook) throw new Error("no PreToolUse hook");
+    return script(params.options, hook);
+  }) as unknown as QueryFn;
+  return { fn, calls };
+}
+
+/** Calls the in-process gate hook as the SDK would before a tool runs. */
+const useTool = (
+  hook: HookCallback,
+  tool: string,
+  input: Record<string, unknown>,
+  agentId?: string,
+) =>
+  hook(
+    {
+      hook_event_name: "PreToolUse",
+      tool_name: tool,
+      tool_input: input,
+      tool_use_id: `toolu_${tool}`,
+      session_id: "sess-1",
+      transcript_path: "",
+      cwd: "",
+      ...(agentId && { agent_id: agentId }),
+    },
+    `toolu_${tool}`,
+    { signal: new AbortController().signal },
+  );
+
+function setup(script: Script) {
+  const { fn, calls } = fakeQuery(script);
+  const { gate } = prolog(agentsDir);
+  const runner = new ClaudeSdkRunner({
+    store,
+    turns: new TurnRegistry(),
+    gate,
+    port: 7777,
+    worktreesDir: join(root, "worktrees"),
+    query: fn,
+  });
+  const dispatcher = new Dispatcher({
+    store,
+    agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
+    runners: { "claude-code": runner },
+    gate,
+  });
+  return { dispatcher, calls };
+}
+
+const send = (body: string, thread = "t1") =>
+  store.enqueue({
+    thread,
+    from: "human",
+    to: "coder",
+    kind: "tell",
+    body,
+    hops: 0,
+  });
+
+describe("Agent SDK runner (ADR 0068)", () => {
+  it("commits a turn, saves the session and resumes it next time", async () => {
+    const { dispatcher, calls } = setup(async function* () {
+      yield init();
+      yield reply("m1", "Looking.");
+      yield result("Done.");
+    });
+    const first = send("fix it");
+    await dispatcher.runUntilIdle();
+    expect(store.get(first.id)?.status).toBe("done");
+    expect(store.getSession("coder", "t1")?.id).toBe("sess-1");
+    const opts = calls[0]?.options as Options;
+    expect(opts).toMatchObject({
+      model: "sonnet",
+      permissionMode: "dontAsk",
+      settingSources: [],
+      strictMcpConfig: true,
+      forwardSubagentText: true,
+      mcpServers: {
+        agentbus: { type: "http", url: "http://127.0.0.1:7777/mcp" },
+      },
+      systemPrompt: { type: "preset", preset: "claude_code" },
+    });
+    expect(opts.cwd).toContain(join("worktrees", "coder"));
+    expect(opts.resume).toBeUndefined();
+    expect(opts.maxBudgetUsd).toBeUndefined();
+    expect(calls[0]?.prompt).toContain("fix it");
+
+    send("again");
+    await dispatcher.runUntilIdle();
+    expect(calls[1]?.options.resume).toBe("sess-1");
+    expect(calls[1]?.options.systemPrompt).toBeUndefined();
+    const [turn] = store
+      .log()
+      .flatMap((r) => (r.type === "turn" ? [r.turn] : []));
+    expect(turn).toMatchObject({
+      outputText: "Done.",
+      metrics: { costUsd: 0.25 },
+    });
+  });
+
+  it("decides tool calls in-process with the gate, and records them", async () => {
+    const decisions: unknown[] = [];
+    const { dispatcher } = setup(async function* (_o, hook) {
+      yield init();
+      decisions.push(await useTool(hook, "Bash", { command: "ls" }));
+      decisions.push(await useTool(hook, "Bash", { command: "rm -rf ." }));
+      yield result("Done.");
+    });
+    const msg = send("look around");
+    await dispatcher.runUntilIdle();
+    expect(decisions).toMatchObject([
+      { hookSpecificOutput: { permissionDecision: "allow" } },
+      {
+        hookSpecificOutput: {
+          permissionDecision: "deny",
+          permissionDecisionReason: "denied by bash_allowed",
+        },
+      },
+    ]);
+    expect(
+      store.steps
+        .forMessage(msg.id)
+        .filter((s) => s.kind === "tool_call")
+        .map((s) => s.kind === "tool_call" && s.decision?.rule),
+    ).toEqual(["bash_allowed/2", "bash_allowed/2"]);
+  });
+
+  it("logs a task run's subagents as task events and tags their steps", async () => {
+    const task = store.tasks.create({
+      agent: "coder",
+      requestedBy: "human",
+      input: "research",
+      budgetUsd: 1,
+    });
+    store.tasks.addCost(task.id, 0.25);
+    const { dispatcher, calls } = setup(async function* (_o, hook) {
+      yield init();
+      yield {
+        type: "system",
+        subtype: "task_started",
+        task_id: "w1",
+        tool_use_id: "toolu_Agent",
+        subagent_type: "research-worker",
+        description: "Sub-question 1",
+      } as unknown as SDKMessage;
+      yield reply("s1", "Searching.", "toolu_Agent");
+      await useTool(hook, "Read", { file_path: "a.txt" }, "w1");
+      yield {
+        type: "system",
+        subtype: "task_notification",
+        task_id: "w1",
+        status: "completed",
+        summary: "3 sources",
+        output_file: "",
+      } as unknown as SDKMessage;
+      yield result("Report ready.");
+    });
+    store.enqueue({
+      thread: task.thread,
+      from: "human",
+      to: "coder",
+      kind: "task",
+      body: "research",
+      hops: 0,
+    });
+    await dispatcher.runUntilIdle();
+    expect(calls[0]?.options.maxBudgetUsd).toBe(0.75);
+    const events = store.tasks.events(task.id).map((e) => [e.type, e.data]);
+    expect(events).toContainEqual([
+      "subagent.started",
+      {
+        agent: "coder",
+        subagent: "research-worker",
+        toolUseId: "toolu_Agent",
+        description: "Sub-question 1",
+      },
+    ]);
+    expect(events).toContainEqual([
+      "subagent.done",
+      {
+        agent: "coder",
+        subagent: "research-worker",
+        status: "completed",
+        toolUseId: "toolu_Agent",
+        summary: "3 sources",
+      },
+    ]);
+    const [message] = store.threadMessages(task.thread);
+    const steps = store.steps.forMessage(message?.id as string);
+    expect(steps.filter((s) => s.parent === "toolu_Agent")).toHaveLength(2);
+    expect(store.tasks.get(task.id)).toMatchObject({
+      state: "completed",
+      result: "Report ready.",
+      costUsd: 0.5,
+    });
+  });
+
+  it("fails the message instead of retrying when the budget stopped the run", async () => {
+    const { dispatcher, calls } = setup(async function* () {
+      yield init();
+      yield result("", {
+        subtype: "error_max_budget_usd",
+        is_error: true,
+        errors: [],
+      });
+    });
+    const msg = send("big job");
+    await dispatcher.runUntilIdle();
+    expect(calls).toHaveLength(1);
+    expect(store.get(msg.id)).toMatchObject({
+      status: "failed",
+      lastError: "claude stopped: error_max_budget_usd",
+    });
+  });
+
+  it("stops and releases the turn when agentbus is not connected", async () => {
+    const { dispatcher } = setup(async function* () {
+      yield init("failed");
+      yield result("never");
+    });
+    const msg = send("hi");
+    await dispatcher.runOnce();
+    expect(store.get(msg.id)).toMatchObject({
+      status: "queued",
+      lastError: "agentbus MCP server is failed",
+    });
+    expect(store.getSession("coder", "t1")?.id).toBe("sess-1");
+  });
+
+  it("releases with the error when query() throws", async () => {
+    const { dispatcher } = setup(() => {
+      throw new Error("spawn failed");
+    });
+    const msg = send("hi");
+    await dispatcher.runOnce();
+    expect(store.get(msg.id)?.lastError).toBe("spawn failed");
+  });
+});
+
+describe("ClaudeRunnerSwitch", () => {
+  it("sends runner: sdk agents to the SDK runner and others to the CLI", async () => {
+    const used: string[] = [];
+    const fake = (name: string): AgentRunner => ({
+      deliver: async () => {
+        used.push(name);
+        return { status: "done" };
+      },
+    });
+    const sw = new ClaudeRunnerSwitch({ cli: fake("cli"), sdk: fake("sdk") });
+    const [coder] = loadAgents(agentsDir);
+    const msg = send("x");
+    await sw.deliver(msg, coder as never);
+    writeFileSync(
+      join(agentsDir, "coder", "agent.md"),
+      "---\nroute: claude-code\nworkspace: repo\n---\nCode.\n",
+    );
+    await sw.deliver(msg, coder as never);
+    expect(used).toEqual(["sdk", "cli"]);
+  });
+});

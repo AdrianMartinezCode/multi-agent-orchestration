@@ -3,6 +3,11 @@ import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
+import {
+  ClaudeRunnerSwitch,
+  ClaudeSdkRunner,
+  type QueryFn,
+} from "../claude/sdk-runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
@@ -45,6 +50,8 @@ export type StackOptions = {
   claude?: Partial<
     Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs" | "worktreesDir">
   >;
+  /** The Agent SDK's query(); tests pass a fake (ADR 0068). */
+  query?: QueryFn;
 };
 
 export type Stack = {
@@ -113,13 +120,22 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
     events,
   });
-  const claude = new ClaudeCodeRunner({
+  const claudeDeps = {
     store,
     turns,
     port,
     worktreesDir: defaultWorktreesDir(agentsDir),
     events,
     ...opts.claude,
+  };
+  // `runner: sdk` agents run through the Agent SDK (ADR 0068).
+  const claude = new ClaudeRunnerSwitch({
+    cli: new ClaudeCodeRunner(claudeDeps),
+    sdk: new ClaudeSdkRunner({
+      ...claudeDeps,
+      gate,
+      ...(opts.query && { query: opts.query }),
+    }),
   });
   const dispatcher = new Dispatcher({
     store,

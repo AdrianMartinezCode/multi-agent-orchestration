@@ -1,7 +1,14 @@
 import { parse } from "yaml";
-import type { AgentId, AgentKind, Effort, Route } from "./types.ts";
+import type {
+  AgentId,
+  AgentKind,
+  ClaudeRunnerKind,
+  Effort,
+  Route,
+} from "./types.ts";
 
 const ROUTES: readonly Route[] = ["provider", "claude-code"];
+export const RUNNERS: readonly ClaudeRunnerKind[] = ["cli", "sdk"];
 export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
 export const EFFORTS: readonly Effort[] = [
   "low",
@@ -29,6 +36,8 @@ export type AgentConfig = {
   effort?: Effort;
   /** Labels a router's rules can match on (ADR 0062). */
   tags: string[];
+  /** How a claude-code agent runs: `cli` (claude -p) or `sdk` (Agent SDK, ADR 0068). */
+  runner?: ClaudeRunnerKind;
   /** Most one task for this agent may spend (ADR 0067). */
   maxBudgetUsd?: number;
   /** Most of its tasks working at once; more wait as submitted (ADR 0067). */
@@ -207,6 +216,18 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       );
     }
     config.canMessage = canMessage;
+  }
+
+  const runner = raw.runner;
+  if (runner !== undefined && runner !== null) {
+    if (!RUNNERS.includes(runner as ClaudeRunnerKind)) {
+      throw new AgentConfigError(
+        file,
+        "runner",
+        `must be one of: ${RUNNERS.join(", ")}`,
+      );
+    }
+    config.runner = runner as ClaudeRunnerKind;
   }
 
   const budget = raw.max_budget_usd;

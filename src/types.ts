@@ -45,6 +45,8 @@ export type AgentSpec = {
   canMessage: AgentId[];
   /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
   acceptsTasksFrom?: string[];
+  /** `sdk` runs a claude-code agent through the Agent SDK; unset or `cli`: `claude -p` (ADR 0068). */
+  runner?: ClaudeRunnerKind;
   /** Most one task for this agent may spend, in USD (ADR 0067). */
   maxBudgetUsd?: number;
   /** Most of its tasks working at once (ADR 0067). */
@@ -63,6 +65,9 @@ export type AgentSpec = {
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
 };
+
+/** How a claude-code agent runs (ADR 0068). */
+export type ClaudeRunnerKind = "cli" | "sdk";
 
 /** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
 export type AgentKind = "static" | "instantiated";

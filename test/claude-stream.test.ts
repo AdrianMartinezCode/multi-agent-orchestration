@@ -54,6 +54,7 @@ describe("parseLine edge cases", () => {
       ),
     ).toEqual({
       kind: "result",
+      reason: "error_during_execution",
       success: false,
       text: "",
       errors: ["No conversation found with session ID: s"],

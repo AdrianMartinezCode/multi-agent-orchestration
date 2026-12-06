@@ -35,6 +35,8 @@ export type ClaudeEvent =
       success: boolean;
       text: string;
       errors: string[];
+      /** Why a run ended without success, e.g. `error_max_budget_usd` (ADR 0068). */
+      reason?: string;
       sessionId: string | undefined;
       /** Totals over every model the run used, with their context windows (ADR 0053). */
       models: Record<
@@ -183,8 +185,10 @@ export function parseMessage(data: unknown): ClaudeEvent | null {
     const errors = Array.isArray(data.errors)
       ? data.errors.filter((e): e is string => typeof e === "string")
       : [];
+    const reason = data.subtype !== "success" ? str(data.subtype) : undefined;
     return {
       kind: "result",
+      ...(reason && { reason }),
       success: data.subtype === "success" && data.is_error !== true,
       text: str(data.result) ?? "",
       errors,
