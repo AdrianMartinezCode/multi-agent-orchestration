@@ -29,7 +29,7 @@ Decided on 2026-12-06, not built yet. Read [docs/research/agents-core](docs/rese
 - **The researcher accepts tasks from other agents.** The gate limits delegation: depth 3, no cycles, 3 open tasks per caller, budget split down the chain ($3 cap per research task), 2 concurrent researcher runs.
 - Open question: Claude Code subagent frontmatter with our fields under `orchestrator:`, or our current format mapped for the SDK.
 
-The next step is to plan this as a new iteration in `docs/plan/`, with one ADR per change. The suggested acceptance test is in the research doc's "Fit with this repo" section.
+Planned as iteration 11 ([plan](docs/plan/iteration-11/README.md)), one ADR per epic. E0 built: `tasks` and `task_events` (schema v10, per-task `seq`) behind `store.tasks` ([ADR 0064](docs/decisions/0064-task-store-event-log.md)). Next: E1, tasks riding on the queue.
 
 ## Stack
 
