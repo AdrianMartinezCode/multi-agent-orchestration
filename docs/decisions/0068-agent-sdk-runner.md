@@ -23,4 +23,4 @@
 - Agents can move to the SDK one at a time by adding `runner: sdk`.
 - Memory and CPU of the `claude` process are not sampled for SDK runs (the SDK does not expose its pid without taking over spawning); the other metrics come from the same events.
 - `scripts/demo-claude.mjs` (`pnpm sandbox:live`) speaks stream-json for the CLI runner only; SDK runs need the real `claude`.
-- Tests drive the runner with a fake `query()`; one real run is on the iteration checklist.
+- Tests drive the runner with a fake `query()`. A real two-turn run (2026-12-06, Claude Code 2.1.335) confirmed the options: the in-process hook allowed and denied Bash, the session resumed, and agentbus tools worked.
