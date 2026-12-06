@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs";
 import { decideApproval, summarize } from "../approvals.ts";
 import { cancelThread } from "../cancel.ts";
 import {
@@ -9,6 +10,7 @@ import {
 import { postFromHuman } from "../post.ts";
 import { answerQuestion, fromText } from "../questions.ts";
 import type { Store } from "../store.ts";
+import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
 
 export type CommandContext = {
@@ -122,6 +124,7 @@ export function external(
   action: string,
   name: string | undefined,
   port: number,
+  save = false,
 ): void {
   const { externals } = ctx.store;
   if (action === "list") {
@@ -136,6 +139,7 @@ export function external(
   }
   if (!name) throw new Error(`external ${action} needs <name>`);
   if (action === "remove") {
+    rmSync(tokenFile(name), { force: true });
     ctx.out(
       externals.remove(name)
         ? `removed external:${name}; its token no longer works`
@@ -147,6 +151,21 @@ export function external(
     throw new Error(`unknown external action '${action}' (add, list, remove)`);
   }
   const { token } = externals.add(name);
+  if (save) {
+    ctx.out(
+      `added external:${name}; its token is in ${saveToken(name, token)}`,
+    );
+    ctx.out("");
+    ctx.out(
+      "For Claude Desktop on Windows, add this to mcpServers in claude_desktop_config.json:",
+    );
+    ctx.out(JSON.stringify({ agentbus: desktopEntry(name, port) }, null, 2));
+    ctx.out("");
+    ctx.out(
+      `Agents accept its tasks with accepts_tasks_from: [external:${name}] (or "*").`,
+    );
+    return;
+  }
   ctx.out(`added external:${name}. Its token is shown only now:`);
   ctx.out(token);
   ctx.out("");
@@ -199,4 +218,35 @@ export function worktrees(
       );
     }
   }
+}
+
+/**
+ * The Claude Desktop entry that starts the stdio bridge inside this WSL
+ * distribution, from this checkout (ADR 0072). No shell: `--cd` sets the
+ * folder and node is named by its full path, since a non-interactive WSL
+ * shell does not load nvm.
+ */
+export function desktopEntry(
+  name: string,
+  port: number,
+  cwd = process.cwd(),
+  distro = process.env.WSL_DISTRO_NAME,
+  node = process.execPath,
+): { command: string; args: string[] } {
+  return {
+    command: "wsl.exe",
+    args: [
+      ...(distro ? ["-d", distro] : []),
+      "--cd",
+      cwd,
+      "-e",
+      node,
+      "node_modules/tsx/dist/cli.mjs",
+      "src/cli.ts",
+      "mcp-stdio",
+      name,
+      "--port",
+      String(port),
+    ],
+  };
 }

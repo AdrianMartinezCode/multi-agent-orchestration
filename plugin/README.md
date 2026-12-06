@@ -22,3 +22,19 @@ What an outside Claude Code session needs to hand the server's agents tasks and 
 Without the plugin, run the printed `claude mcp add ...` command and copy `skills/orchestrate/` into `.claude/skills/`; there is no monitor then, and `watch_task` is the way to follow a task.
 
 `pnpm cli external list` shows callers and when each was last seen; `pnpm cli external remove term` revokes the token (the monitor then stops).
+
+## Claude Desktop (chat and Cowork, on Windows)
+
+Desktop runs local MCP servers only as stdio commands, so it starts a bridge inside WSL ([ADR 0072](../docs/decisions/0072-desktop-stdio-bridge.md)):
+
+1. With the server running, create a caller whose token stays in WSL:
+
+   ```bash
+   pnpm cli external add desktop --save
+   ```
+
+2. Add the `agentbus` entry it prints under `mcpServers` in `claude_desktop_config.json` (for the Store app: `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`), then quit and reopen Desktop.
+3. Run `pnpm skill:zip` and upload `data/orchestrate-skill.zip` in Desktop's skill settings.
+4. Let agents accept `external:desktop` (or `"*"`).
+
+There is no monitor in Desktop: Claude follows a task with `watch_task` or checks it with `get_task`; the page shows it live.

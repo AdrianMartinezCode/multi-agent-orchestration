@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { SqliteStore } from "../store.ts";
+import { mcpStdio } from "./bridge-command.ts";
 import {
   answer,
   approvals,
@@ -34,7 +35,10 @@ commands:
   questions                               list questions agents asked you
   answer <id> "<text>"                    answer one (an exact option, or free text)
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
-           [--port <n>]                   (add prints the token and the claude mcp add command)
+           [--port <n>] [--save]          (add prints the token and the claude mcp add command;
+                                          --save writes it to data/externals/<name>.token instead)
+  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for
+                                          Claude Desktop (reads data/externals/<name>.token)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
                                           (--prune: remove idle ones with nothing new)
 
@@ -71,6 +75,22 @@ export async function main(
   if (values.help || !command) {
     io.out(USAGE);
     return values.help ? 0 : 2;
+  }
+
+  // The stdio bridge talks to a running server, never to the database.
+  if (command === "mcp-stdio") {
+    const [name] = rest;
+    if (!name || rest.length > 1) {
+      io.err(`error: mcp-stdio needs <name>\n\n${USAGE}`);
+      return 2;
+    }
+    try {
+      await mcpStdio(name, toPort(values.port));
+      return 0;
+    } catch (e) {
+      io.err(`error: ${(e as Error).message}`);
+      return 1;
+    }
   }
 
   const store = new SqliteStore(values.db);
@@ -148,7 +168,7 @@ export async function main(
         if (!action || rest.length > 2) {
           throw new UsageError("external needs add|list|remove [<name>]");
         }
-        external(ctx, action, name, toPort(values.port));
+        external(ctx, action, name, toPort(values.port), values.save);
         break;
       }
       case "approve":
@@ -193,6 +213,7 @@ function parse(argv: string[]) {
       reason: { type: "string" },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
+      save: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
