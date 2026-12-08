@@ -94,6 +94,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0088](0088-first-real-ml-run-fixes.md) | After the first real ML run (UCI HAR): commit messages one line per `-m` with no shell syntax or co-author trailer, in every committing agent's prompt; the planner checks that every branch of the scored run had a leakage review; stage 1 publishes the held-out works list; the planner keeps a budget reserve and short turns |
 | [0089](0089-builder-pushes-claude-branches.md) | `builder` may fetch, switch and push to `claude/` branches only (no force), install with pip and run a repo's `.venv/bin/python` and `pytest`, and use `rm`/`cp` inside its worktree and `curl` for downloads; `data-generator` and `ml-engineer` get the venv's tools too |
 | [0090](0090-task-trees-and-ops-agent.md) | Cancelling a task cancels every open task below it; a caller may cancel and read tasks below its own; `list_tasks`/`get_task` with subtasks for outside sessions and agents; `manages_tasks: true` and `external:*`; the read-only `ops` agent, which hands bugs to `debugger` or `lead` as tasks |
+| [0091](0091-ops-ships-and-updates-server.md) | `ops` pushes a reviewed agent branch to `claude/`, opens and merges its PR (no force, no admin), and applies it with `apply_update`: the server pulls main fast-forward, installs and builds what changed, and restarts after running turns end; autonomy comes from the caller's request |
 
 ## Template
 

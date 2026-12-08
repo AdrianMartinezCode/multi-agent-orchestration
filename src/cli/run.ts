@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { DRAIN_MS, respawn, restart } from "../self-update.ts";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
 import { type Stack, startStack } from "./stack.ts";
@@ -45,15 +46,54 @@ function start(
  * Runs turns forever, up to `parallel` at once, firing due schedules each
  * tick and sleeping while the queue is empty. Ctrl-C stops the process.
  */
-async function pollForever(stack: Stack, parallel: number): Promise<never> {
+async function pollForever(
+  stack: Stack,
+  parallel: number,
+  onHeld?: () => Promise<void>,
+): Promise<never> {
   for (;;) {
-    const { turns } = await stack.dispatcher.runUntilIdle({
+    const { turns, stopped } = await stack.dispatcher.runUntilIdle({
       parallel,
       pollMs: POLL_MS,
       onTick: () => stack.fireSchedules(),
+      ...(onHeld && { hold: () => restart.pending !== null }),
     });
+    if (stopped === "held" && onHeld) await onHeld();
     if (turns === 0) await sleep(POLL_MS);
   }
+}
+
+/**
+ * Restarts `serve` when asked (ADR 0091): new turns wait, running ones end
+ * (or `drainMs` passes; a turn cut off is replayed by the next process),
+ * then the server closes, the same command starts again, and this one exits.
+ */
+function restartWhenAsked(
+  ctx: CommandContext,
+  stack: Stack,
+  drainMs = DRAIN_MS,
+): () => Promise<void> {
+  let done = false;
+  const go = async () => {
+    if (done) return;
+    done = true;
+    ctx.out(`restarting: ${restart.pending}`);
+    await stack.close();
+    ctx.store.close();
+    respawn();
+    process.exit(0);
+  };
+  let since: number | null = null;
+  const timer = setInterval(() => {
+    if (restart.pending === null) return;
+    since ??= Date.now();
+    if (Date.now() - since >= drainMs) {
+      ctx.out("restart: running turns did not end in time; restarting anyway");
+      void go();
+    }
+  }, POLL_MS);
+  timer.unref();
+  return go;
 }
 
 /**
@@ -117,5 +157,5 @@ export async function serve(
   ctx.out(
     `open that URL in a browser; up to ${parallel} turn(s) at once; Ctrl-C to stop`,
   );
-  await pollForever(stack, parallel);
+  await pollForever(stack, parallel, restartWhenAsked(ctx, stack));
 }

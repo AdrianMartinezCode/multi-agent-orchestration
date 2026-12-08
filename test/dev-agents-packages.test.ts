@@ -310,3 +310,75 @@ describe("the debugger's CI webhook (ADR 0086)", () => {
     expect(on.errors).toEqual([]);
   });
 });
+
+describe("ops ships this repo (ADR 0090, 0091)", () => {
+  const allowed = { decision: "allow", rule: "bash_allowed/2" };
+
+  it("never edits and hands work only to debugger and lead", async () => {
+    await expect(decide("ops", edit("src/a.ts"))).resolves.toEqual({
+      decision: "deny",
+      rule: "ops:no_code",
+    });
+    await expect(decide("ops", task("builder"))).resolves.toEqual({
+      decision: "deny",
+      rule: "ops:fixers_only",
+    });
+    await expect(decide("ops", task("lead"))).resolves.toMatchObject({
+      decision: "allow",
+    });
+  });
+
+  it("pushes an agent's branch to a claude/ branch, opens and merges a PR", async () => {
+    for (const cmd of [
+      "git push origin agent/builder@task@t_1a2b3c4d:claude/external-approvals",
+      "git push origin claude/external-approvals",
+      "gh pr create --base main --head claude/x --title Add it --body Why",
+      "gh pr checks 88",
+      "gh pr merge 88 --merge --delete-branch",
+      "gh pr merge 88 --squash",
+    ]) {
+      await expect(decide("ops", bash(cmd)), cmd).resolves.toEqual(allowed);
+    }
+  });
+
+  it("never pushes elsewhere, with force, or merges unsafely", async () => {
+    for (const [cmd, rule] of [
+      ["git push origin main", "push_claude_only"],
+      ["git push origin agent/x:main", "push_claude_only"],
+      ["git push origin +agent/x:claude/y", "push_claude_only"],
+      ["git push --force origin claude/y", "push_claude_only"],
+      ["git push other claude/y", "push_claude_only"],
+      ["gh pr merge 88 --admin --merge", "merge_safely"],
+      ["gh pr merge 88", "merge_safely"],
+      ["gh pr merge 88 --merge --repo a/b", "merge_safely"],
+      ["gh pr view 3 --repo a/b", "this_repo_only"],
+    ] as const) {
+      await expect(decide("ops", bash(cmd)), cmd).resolves.toEqual({
+        decision: "deny",
+        rule: `ops:${rule}`,
+      });
+    }
+  });
+
+  it("calls its own apply_update tool, which asks in a tainted thread", async () => {
+    const own = new Agent({ dir: join(AGENTS, "ops") });
+    const loaded = await own.loadWithCode();
+    expect(loaded.spec.tools?.map((t) => t.name)).toEqual(["apply_update"]);
+    const action: Action = {
+      kind: "custom_tool",
+      tool: "apply_update",
+      input: {},
+    };
+    await expect(
+      gate({ agent: "ops", action, spec: loaded.spec } as GateInput),
+    ).resolves.toEqual({ decision: "allow", rule: "own_tool/2" });
+    await expect(
+      gate({
+        agent: "ops",
+        action,
+        spec: loaded.spec,
+        thread: { id: "t", hops: 0, turns: 0, tainted: true },
+      } as GateInput),
+    ).resolves.toEqual({ decision: "ask", rule: "tainted_thread/1" });
+  });
+});
