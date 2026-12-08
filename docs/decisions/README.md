@@ -85,6 +85,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0079](0079-task-budget-wrap-up.md) | A task's run is told its budget, stops at 80% of it, then resumes once with the rest and a wrap-up message to finish with what it has |
 | [0080](0080-foreground-subagents.md) | Claude agents run with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and their own subagents with `background: false`, so subagents and commands stay in the turn |
 | [0081](0081-runner-registry.md) | One `runner:` key (`native`, `claude-cli`, `claude-sdk`; `route:` + `runner: cli \| sdk` still read); each runner kind declares the frontmatter fields it reads and its checks, a key for another kind is an error; the dispatcher picks the runner by name; `ClaudeRunnerSwitch` removed |
+| [0082](0082-agent-code-tools.md) | Optional `agent.ts` default-exports `defineAgent({ tools })`; reloaded each turn by mtime; tools offered to native agents and on agentbus; gated as `custom_tool(Name, InputJson)` by `own_tool/2`, `risky: true` asks in tainted threads; run at once, not at commit |
 
 ## Template
 

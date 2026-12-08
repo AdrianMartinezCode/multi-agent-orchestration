@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import type { Agent } from "./agent.ts";
+import type { AgentTool } from "./agent-code.ts";
 import { type ApprovalDeps, settle } from "./approvals.ts";
+import { runCodeTool } from "./code-tool.ts";
 import type { Gate, GateInput, ThreadContext } from "./gate.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import { newTaskId, taskIdOf } from "./store/tasks.ts";
@@ -35,13 +37,15 @@ export type ActContext = {
   questions: NewQuestion[];
   /** Task changes, held like `outgoing` until the turn commits (ADR 0065). */
   taskOps: TaskOp[];
+  /** Tools from the agent's `agent.ts` (ADR 0082). */
+  tools?: Map<string, AgentTool>;
 };
 
 export type ToolOutcome = { content: string; decision?: GateResult };
 
 /**
  * Checks one bus tool call (`send_message`, `remember`, `ask_human`, the task
- * tools) with the gate and applies
+ * tools, or one of the agent's code tools) with the gate and applies
  * it if allowed. Shared by native turns and the agentbus MCP endpoint, so both
  * kinds of agent get the same checks, texts and guarantees.
  */
@@ -49,6 +53,8 @@ export async function runTool(
   call: ToolCall,
   ctx: ActContext,
 ): Promise<ToolOutcome> {
+  const code = ctx.tools?.get(call.name);
+  if (code) return runCodeTool(code, call, ctx);
   const parsed = toAction(call);
   if ("error" in parsed) return { content: `error: ${parsed.error}` };
   let { action } = parsed;

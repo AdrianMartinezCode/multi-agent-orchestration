@@ -35,7 +35,7 @@ Agents for development replace the demo agents ([ADR 0076](docs/decisions/0076-d
 
 ## Next: agent packages (proposed)
 
-An agent folder should be able to bring code and rules, not only markdown: `agent.ts` (custom tools, hooks, context, its own runner) and restrict-only `rules/*.pl`. The proposal and its five phases are in [docs/research/agent-packages](docs/research/agent-packages/README.md). Phase 1 built: one `runner:` key (`native`, `claude-cli`, `claude-sdk`), each runner kind declaring the frontmatter fields it reads in `src/agent-config/`, and the dispatcher picking the runner by name ([ADR 0081](docs/decisions/0081-runner-registry.md)).
+An agent folder should be able to bring code and rules, not only markdown: `agent.ts` (custom tools, hooks, context, its own runner) and restrict-only `rules/*.pl`. The proposal and its five phases are in [docs/research/agent-packages](docs/research/agent-packages/README.md). Phase 1 built: one `runner:` key (`native`, `claude-cli`, `claude-sdk`), each runner kind declaring the frontmatter fields it reads in `src/agent-config/`, and the dispatcher picking the runner by name ([ADR 0081](docs/decisions/0081-runner-registry.md)). Phase 2 built: an optional `agent.ts` gives an agent its own tools (`defineAgent({ tools })` from `src/agent-code.ts`), offered to native agents and on agentbus, gated by `own_tool/2` ([ADR 0082](docs/decisions/0082-agent-code-tools.md)).
 
 ## Adding an agent
 

@@ -18,6 +18,13 @@ describe("agents/", () => {
     expect(() => agent.load()).not.toThrow();
   });
 
+  it.each(agents.map((a) => [a.id, a] as const))(
+    "%s loads its agent.ts, if any (ADR 0082)",
+    async (_id, agent) => {
+      await expect(agent.loadWithTools()).resolves.toBeDefined();
+    },
+  );
+
   const specs: AgentSpec[] = agents.flatMap((a) => {
     try {
       return [a.load()];

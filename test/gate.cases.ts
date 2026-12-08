@@ -560,6 +560,62 @@ const TAINT_CASES: GateCase[] = [
   },
 ];
 
+/** Tools from an agent's agent.ts (ADR 0082). */
+const scoutTools = {
+  ...spec("scout", []),
+  tools: [
+    { name: "lookup", description: "d", parameters: { type: "object" } },
+    {
+      name: "file_ticket",
+      description: "d",
+      parameters: { type: "object" },
+      risky: true,
+    },
+  ],
+};
+const codeTool = (name: string, over: Partial<GateInput> = {}): GateInput => ({
+  agent: "scout",
+  action: { kind: "custom_tool", tool: name, input: { id: "7" } },
+  spec: scoutTools,
+  ...over,
+});
+
+const CODE_TOOL_CASES: GateCase[] = [
+  {
+    name: "an agent may call a tool its own agent.ts defines",
+    input: codeTool("lookup"),
+    expected: allow("own_tool/2"),
+  },
+  {
+    name: "but not a tool it does not define",
+    input: codeTool("delete_everything"),
+    expected: deny("own_tool/2"),
+  },
+  {
+    name: "nor another agent's tool",
+    input: codeTool("lookup", {
+      agent: "planner",
+      spec: spec("planner", []),
+    }),
+    expected: deny("own_tool/2"),
+  },
+  {
+    name: "in a tainted thread a tool that is not risky is allowed",
+    input: codeTool("lookup", { thread: tainted }),
+    expected: allow("own_tool/2"),
+  },
+  {
+    name: "in a tainted thread a risky tool asks",
+    input: codeTool("file_ticket", { thread: tainted }),
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "outside a tainted thread a risky tool is allowed",
+    input: codeTool("file_ticket"),
+    expected: allow("own_tool/2"),
+  },
+];
+
 export type GateCase = { name: string; input: GateInput; expected: GateResult };
 
 export const GATE_CASES: GateCase[] = [
@@ -635,5 +691,6 @@ export const GATE_CASES: GateCase[] = [
   ...CODE_CASES,
   ...LIMIT_CASES,
   ...TAINT_CASES,
+  ...CODE_TOOL_CASES,
   ...TASK_CASES,
 ];

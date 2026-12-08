@@ -37,13 +37,14 @@ Write these down (in the PR description or the ADR) before any file. Most failur
 ```
 agents/<id>/
   agent.md              # frontmatter = config, body = system prompt (required)
+  agent.ts              # its own tools, in code (optional, any runner)
   memory/MEMORY.md      # notes the agent writes with `remember` (optional; created on first note)
   subagents/<name>.md   # its own helpers, Claude Code format (`runner: claude-sdk` only)
   skills/<name>/SKILL.md  # its own skills, loaded when used (`runner: claude-sdk` only)
   knowledge/            # reference for humans (notes, sources); never loaded
 ```
 
-Only these are read today. `rules/` and `events.yaml` from the [target layout](../architecture.md#agent-definition) are not built; do not add them. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
+Only these are read today. Per-agent `rules/` and `events.yaml` from the [target layout](../architecture.md#agent-definition) are not built; do not add them. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
 
 ### Frontmatter
 
@@ -86,6 +87,15 @@ The body of `agent.md`. Follow the shape the existing agents use (`agents/scout`
 6. **Memory**: when to `remember` (lasting lessons or preferences only).
 
 Keep it plain and short: the prompt is context on every turn. Put long procedures in skills (loaded when used) and long reference material in files it reads, not in the prompt.
+
+### Code tools (`agent.ts`)
+
+When the agent needs a capability no built-in tool gives (read a ticket, query a local service, look up its own data), give it a tool in `agent.ts` ([ADR 0082](../decisions/0082-agent-code-tools.md)); template in `.claude/skills/add-agent/templates/agent.ts`. It default-exports `defineAgent({ tools: [...] })`; each tool has a `name` (`snake_case`, not a built-in name), a `description`, JSON Schema `parameters` with `type: "object"`, an optional `risky: true`, and `run(args, ctx)` returning text. Native agents see the tools next to the built-ins; Claude agents see them on agentbus as `mcp__agentbus__<name>`.
+
+- The gate allows an agent only its own tools (`own_tool/2`, facts `own_tool/2` and `risky_tool/2`); a `risky` tool asks in a tainted thread (`tainted_thread/1`).
+- A tool runs when called, not when the turn commits, so a retried turn may run it again. Keep tools read-only or safe to repeat, and mark the others `risky`.
+- `agent.ts` reloads on the next turn after an edit; files it imports reload only on restart. It runs in the server process, so review it like `src/`.
+- A broken `agent.ts` fails a native agent's turn; a Claude agent keeps the built-in agentbus tools and loses its code tools until it is fixed.
 
 ### Subagents (Claude agents only)
 

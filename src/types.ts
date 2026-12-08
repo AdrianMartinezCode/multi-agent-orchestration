@@ -67,6 +67,8 @@ export type AgentSpec = {
   skills?: SkillDef[];
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
+  /** Tools from the agent's `agent.ts`, when loaded with its code (ADR 0082). */
+  tools?: CodeToolDef[];
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
@@ -83,6 +85,12 @@ export type SubagentDef = {
   effort?: Effort;
   /** The agent's skills preloaded into this subagent (ADR 0078). */
   skills?: string[];
+};
+
+/** A tool an agent's `agent.ts` defines, without its code (ADR 0082). */
+export type CodeToolDef = ToolSpec & {
+  /** Asks in a tainted thread, like Bash and edits (ADR 0039). */
+  risky?: boolean;
 };
 
 /** A skill the agent owns, from `skills/<name>/SKILL.md` (ADR 0078). */
@@ -132,7 +140,9 @@ export type Action =
   /** The caller answers an `input-required` task (ADR 0065). */
   | { kind: "reply_task"; taskId: string; message: string }
   /** The caller stops a task it asked for (ADR 0065). */
-  | { kind: "cancel_task"; taskId: string };
+  | { kind: "cancel_task"; taskId: string }
+  /** A tool from the agent's own `agent.ts` (ADR 0082). */
+  | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };
 
 export type GateDecision = "allow" | "deny" | "ask";
 

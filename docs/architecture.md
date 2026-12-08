@@ -116,7 +116,7 @@ agents/reviewer/
   knowledge/       # reference docs for humans, not loaded
   memory/*.md     # notes the agent writes itself
   events.yaml     # outside events it receives
-  tools.ts        # optional custom tools
+  agent.ts        # optional: its own tools in code (ADR 0082)
   state/          # runtime-managed
 ```
 
