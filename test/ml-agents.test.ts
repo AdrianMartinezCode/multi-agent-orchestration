@@ -94,6 +94,12 @@ describe("the held-out set (ADR 0087)", () => {
     await expect(
       decide("ml-engineer", bash("uv run python -m ml.model.train --seed 1")),
     ).resolves.toEqual({ decision: "allow", rule: "bash_allowed/2" });
+    await expect(
+      decide("ml-engineer", bash(".venv/bin/python -m ml.model.train")),
+    ).resolves.toEqual({ decision: "allow", rule: "bash_allowed/2" });
+    await expect(
+      decide("ml-engineer", bash(".venv/bin/python x.py /home/u/ml-heldout")),
+    ).resolves.toEqual({ decision: "deny", rule: "ml-engineer:no_heldout" });
   });
 
   it("the evaluator reads it only with the human's approval", async () => {

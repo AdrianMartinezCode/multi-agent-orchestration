@@ -92,6 +92,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0086](0086-dev-agents-use-packages.md) | The dev agents use the packages: restrict-only rules for what their prompts say (no edits for scout and reviewer, `runs/` only for architect and researcher, the lead tasks only architect/builder/reviewer, no `--no-verify`, no delegation for leaf agents); `repo_commands`, `repo_outline` from `shared/` and the researcher's `search_knowledge`; the webhook `debugger.ci` |
 | [0087](0087-ml-agent-roster.md) | Agents for training ML models: `ml-planner`, `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`, and an `ml-leakage` lens on `reviewer`; read tools reach the rules with their path (`read(Path, Dir)`), so only the evaluator reads the held-out folder (with approval); an agent's rules files add up (`restrict/3` multifile) |
 | [0088](0088-first-real-ml-run-fixes.md) | After the first real ML run (UCI HAR): commit messages one line per `-m` with no shell syntax or co-author trailer, in every committing agent's prompt; the planner checks that every branch of the scored run had a leakage review; stage 1 publishes the held-out works list; the planner keeps a budget reserve and short turns |
+| [0089](0089-builder-pushes-claude-branches.md) | `builder` may fetch, switch and push to `claude/` branches only (no force), install with pip and run a repo's `.venv/bin/python` and `pytest`, and use `rm`/`cp` inside its worktree and `curl` for downloads; `data-generator` and `ml-engineer` get the venv's tools too |
 
 ## Template
 

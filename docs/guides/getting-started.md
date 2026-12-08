@@ -69,7 +69,7 @@ Agents for everyday development, all Claude agents that take tasks in any git re
 | `lead` | a feature request | the whole flow: spec, your approval, build, review, one fix round; a reviewed branch |
 | `researcher` | a question needing outside sources | a cited report |
 
-Only `builder` and `debugger` change code, each on its own branch. Agents never push or merge; you review and merge.
+Only `builder` and `debugger` change code, each on its own branch. Agents never merge, and only `builder` pushes, to `claude/` branches when the task asks ([ADR 0089](../decisions/0089-builder-pushes-claude-branches.md)); you review and merge.
 
 Agents for training ML models ([ADR 0087](../decisions/0087-ml-agent-roster.md), [why these](../research/ml-agents/README.md)), working in a repo's `ml/` folder with artefacts in `~/ml-store/<project>/` and the held-out test set in `~/ml-heldout/<project>/`, which you fill:
 
