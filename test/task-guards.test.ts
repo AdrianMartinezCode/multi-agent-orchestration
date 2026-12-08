@@ -70,7 +70,7 @@ describe("delegation guards (ADR 0067)", () => {
     expect(out[3]).toBe("denied by open_tasks");
   });
 
-  it("keeps a task working while a task it created is open (ADR 0075)", async () => {
+  it("keeps a task working while a task it created is open (ADR 0076)", async () => {
     const { runner } = h.setup({
       planner: [[task("writer")], [text("Asked.")], [text("Noted.")]],
       writer: [

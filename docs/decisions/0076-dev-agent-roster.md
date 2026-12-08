@@ -1,4 +1,4 @@
-# 0075. Agents for everyday development replace the demo agents
+# 0076. Agents for everyday development replace the demo agents
 
 - Status: accepted
 - Date: 2026-12-08

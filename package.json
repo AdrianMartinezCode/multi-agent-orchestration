@@ -1,5 +1,5 @@
 {
-  "name": "multi-agent-orquestration",
+  "name": "multi-agent-orchestration",
   "version": "0.1.0",
   "description": "Local multi-agent orchestration: own agent loop, durable SQLite queue, gate",
   "scripts": {
@@ -20,7 +20,7 @@
     "skill:zip": "rm -f data/orchestrate-skill.zip && cd plugin/skills && zip -qr ../../data/orchestrate-skill.zip orchestrate",
     "browser:install": "pnpm dlx playwright@1.66.0-alpha-2026-11-18 install chromium"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
@@ -47,6 +47,10 @@
     "vitest": "^5.1.2"
   },
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdrianMartinezCode/multi-agent-orchestration.git"
+  },
   "engines": {
     "node": ">=24"
   },

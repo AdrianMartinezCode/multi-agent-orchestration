@@ -87,7 +87,7 @@ export function taskActionError(
 
 /**
  * The first message of a task, as its agent reads it. A named folder is shown
- * so the agent can name it again in the tasks it creates (ADR 0075).
+ * so the agent can name it again in the tasks it creates (ADR 0076).
  */
 export const taskBody = (task: Task) =>
   `Task ${task.id} from ${task.requestedBy}:\n\n${
@@ -239,7 +239,7 @@ const waitsOnHuman = (store: Store, thread: string) =>
 
 /**
  * Whether the task waits on a task it created that is not final: its notice
- * will come back into the thread (ADR 0075).
+ * will come back into the thread (ADR 0076).
  */
 const waitsOnSubtask = (store: Store, task: Task) =>
   store.tasks.children(task.id).some((c) => !isFinal(c.state));
