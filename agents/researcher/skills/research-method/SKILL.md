@@ -77,8 +77,17 @@ Start one `citation-checker` with the paths of `report.md`, `sources.md` and `fi
 - **dead link / off-topic page**: drop the citation; if the claim then has no source, treat it as unsupported;
 - **uncited factual claim**: find its source in the findings or remove it.
 
-Edit only those sentences, then write the result to `report.md`. Add the checker's counts (citation accuracy, effective citations) to the end of `sources.md`.
+Edit only those sentences, then write the result to `report.md`.
+
+**Re-check what you changed.** A fix is a new claim, and it is unchecked. If you rewrote or added any sentence, or added a source, start one more `citation-checker` in re-check mode: give it the paths of `report.md` and `sources.md` and the list of changed sentences, each with the URL you now rely on. For each one it returns supported or not:
+
+- supported: keep it, with its `[n]`;
+- anything else: remove the claim or move it to "Confidence and gaps" as unverified. Do not rewrite it again: there is no third round.
+
+Skip the re-check only when the runtime has said the budget is nearly spent; then list the changed sentences under "Confidence and gaps" as not re-checked.
+
+Add the checker's counts to the end of `sources.md`: citation accuracy and effective citations from the first pass, and how many changed sentences the re-check kept and removed.
 
 ## Finish
 
-End your turn with: a five-line summary, how many checklist items are fully answered (for example 7/8), the citation accuracy, and the path `runs/<id>/report.md`.
+End your turn with: a five-line summary, how many checklist items are fully answered (for example 7/8), the citation accuracy of the first pass and what the re-check kept and removed, and the path `runs/<id>/report.md`.

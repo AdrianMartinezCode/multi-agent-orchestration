@@ -1,1 +1,2 @@
 - citation-checker cannot write report.md (Claude Code blocks report files from subagents); it returns the cited report as text, and you write it. <!-- msg:7f24786d-c589-4b15-85ca-5d9a50245447 -->
+- research-worker Agent calls start in the background unless run_in_background:false is passed, and Monitor/Bash/SendMessage are denied — always pass run_in_background:false so workers finish before the turn ends. <!-- msg:8ccccfa4-c3a6-42d8-9965-269dee30a4a5 -->

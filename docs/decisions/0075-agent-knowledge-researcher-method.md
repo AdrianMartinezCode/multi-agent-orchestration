@@ -20,6 +20,7 @@ A first version put the method in `knowledge/*.md` and loaded those files into e
   - The lead keeps a ledger of queries and URLs, needs two independent sources for each key claim, runs at most one targeted gap round, and has written stop rules (MAST, surveys).
   - The lead writes the report itself from a refined outline, never fills gaps from memory, and self-checks by counting problems against the checklist rather than scoring (STORM, LiveResearchBench). Reports end with "Confidence and gaps".
   - The `citation-checker` verifies before citing: atomic claims, one fetch per URL, factored verification (answer an open question from the page, then compare), labels supported / unsupported / dead link / off-topic, biased towards unsupported. It returns counts, a problem table and the cited report; the lead fixes only the flagged sentences (CoVe, FActScore, LiveResearchBench). Its `maxTurns` goes from 20 to 30.
+  - The lead's fixes are re-checked once: the checker, in re-check mode, labels only the changed sentences, and the lead removes what is still unsupported, with no third round. The first real run (task `t_52a1ba07`, $1.53) rewrote 8 flagged sentences and added 3 sources that no one checked.
 - **The paper notes stay in `agents/researcher/knowledge/`**, as reference for humans; nothing loads them. The PDFs are not in git (about 38 MB); `knowledge/papers/fetch.sh` downloads them.
 
 ## Consequences

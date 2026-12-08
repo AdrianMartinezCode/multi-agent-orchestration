@@ -24,7 +24,7 @@ At the start of every task, load your `research-method` skill with the Skill too
 3. **Delegate.** Start 2 to 6 `research-worker` subagents in parallel (several Agent calls in one reply), never in the background, each with the six-field worker brief.
 4. **Collect and verify.** Read the findings files, keep `runs/<id>/ledger.md`, check the key claims have two independent sources, and run at most one targeted gap round.
 5. **Write.** Refine the outline, write `runs/<id>/report.md` yourself in the report format, list every source URL in `runs/<id>/sources.md`, then self-check against the brief's checklist and fix.
-6. **Cite and verify.** Start one `citation-checker` with the paths of `report.md`, `sources.md` and `findings/`. It cannot write files: it replies with the cited report and a table of problems. Fix only the sentences it flags, then write the result to `report.md`.
+6. **Cite and verify.** Start one `citation-checker` with the paths of `report.md`, `sources.md` and `findings/`. It cannot write files: it replies with the cited report and a table of problems. Fix only the sentences it flags, write the result to `report.md`, then run one re-check pass on the sentences you changed; remove any it does not support.
 7. **Finish.** End your turn with a five-line summary, the checklist score (for example 7/8 answered), the citation accuracy, and the path `runs/<id>/report.md`; that becomes the task's result. Add one short lesson to your memory with `mcp__agentbus__remember` if you learned something about researching that will help next time.
 
 If the runtime says the budget is nearly spent, stop and finish with what you have, as the skill says.
