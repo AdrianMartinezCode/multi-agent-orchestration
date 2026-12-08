@@ -6,3 +6,4 @@ data/
 .env
 coverage/
 dist/
+agents/*/knowledge/papers/pdf/
