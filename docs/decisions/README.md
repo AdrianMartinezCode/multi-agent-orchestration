@@ -96,7 +96,6 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0090](0090-task-trees-and-ops-agent.md) | Cancelling a task cancels every open task below it; a caller may cancel and read tasks below its own; `list_tasks`/`get_task` with subtasks for outside sessions and agents; `manages_tasks: true` and `external:*`; the read-only `ops` agent, which hands bugs to `debugger` or `lead` as tasks |
 | [0091](0091-ops-ships-and-updates-server.md) | `ops` pushes a reviewed agent branch to `claude/`, opens and merges its PR (no force, no admin), and applies it with `apply_update`: the server pulls main fast-forward, installs and builds what changed, and restarts after running turns end; autonomy comes from the caller's request |
 | [0092](0092-four-open-tasks.md) | A caller may have 4 open tasks, not 3, so an outside session running two efforts can still reach `ops` |
-| [0093](0093-outside-approvals-and-cancel-dismissal.md) | Cancelling or failing dismisses a thread's pending approvals and questions and voids unused grants; stale ones are swept at startup and refused; an outside caller granted from the CLI lists and decides approvals in its own task trees; `decided_by` records who |
 
 ## Template
 
