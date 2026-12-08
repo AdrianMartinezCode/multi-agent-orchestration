@@ -1,13 +1,18 @@
 // What callers do with a gate decision that involves approvals (ADR 0037),
 // and how the human's decision reaches the agent. Shared by native turns,
 // agentbus, the /gate hook, the API and the CLI.
+import { dismissIfStale, emitDismissed } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type GateInput } from "./gate.ts";
 import { actionKey } from "./prolog/facts.ts";
+import type { Caller } from "./store/tasks.ts";
 import type { Approval, Store } from "./store.ts";
 import type { Envelope, GateResult } from "./types.ts";
 
 export const APPROVED_RULE = "approved/0";
+
+export const staleApproval = (id: string, why: string) =>
+  `approval ${id} belongs to an ended task (${why}); dismissed`;
 
 export type ApprovalDeps = { store: Store; events?: EventBus };
 
@@ -75,27 +80,37 @@ export function summarize({ action, args }: Audited): string {
 }
 
 /**
- * The human approves or rejects: the status changes and the agent gets a
- * message in the same thread, in one transaction. Throws when the approval
- * does not exist or is not pending.
+ * The human, or an outside caller they granted (ADR 0093), approves or
+ * rejects: the status changes and the agent gets a message in the same
+ * thread, in one transaction. Throws when the approval does not exist, is not
+ * pending, or belongs to an ended task (it is dismissed then).
  */
 export function decideApproval(
   deps: ApprovalDeps,
   id: string,
   approve: boolean,
   reason?: string,
+  by: Caller = "human",
 ): { approval: Approval; message: Envelope } {
   const { store } = deps;
-  const { approval, message } = store.transaction(() => {
-    const approval = store.approvals.decide(id, approve, reason);
+  const out = store.transaction(() => {
+    const waiting = store.approvals.get(id);
+    const stale =
+      waiting?.status === "pending"
+        ? dismissIfStale(store, waiting.thread)
+        : null;
+    // Returned, not thrown, so the dismissal commits.
+    if (stale) return { stale };
+    const approval = store.approvals.decide(id, approve, reason, by);
     const trigger = store.get(approval.messageId);
     const what = `${summarize(approval)} (request ${approval.id})`;
+    const who = by === "human" ? "" : ` by ${by}`;
     const body = approve
-      ? `Approved: ${what}. Retry it now.`
-      : `Rejected: ${what}${reason ? `: ${reason}` : ""}. Do not retry it.`;
+      ? `Approved${who}: ${what}. Retry it now.`
+      : `Rejected${who}: ${what}${reason ? `: ${reason}` : ""}. Do not retry it.`;
     const message = store.enqueue({
       thread: approval.thread,
-      from: "human",
+      from: by,
       to: approval.agent,
       kind: "reply",
       replyTo: approval.messageId,
@@ -105,6 +120,11 @@ export function decideApproval(
     });
     return { approval, message };
   });
+  if ("stale" in out) {
+    emitDismissed(deps.events, out.stale);
+    throw new Error(staleApproval(id, out.stale.why));
+  }
+  const { approval, message } = out;
   deps.events?.emit({ type: "approval_decided", approval });
   deps.events?.emit({ type: "message_queued", message });
   return { approval, message };

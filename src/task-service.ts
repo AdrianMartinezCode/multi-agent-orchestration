@@ -4,6 +4,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadSpecs } from "./agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
+import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate, type TaskFacts } from "./gate.ts";
 import { agentExists } from "./post.ts";
@@ -95,10 +96,7 @@ function apply(deps: TaskServiceDeps, ops: TaskOp[]): void {
   const { queued, cancelled } = deps.store.transaction(() =>
     applyTaskOps(deps.store, ops),
   );
-  for (const { thread, ids } of cancelled) {
-    deps.cancels?.abort(ids);
-    deps.events?.emit({ type: "thread_cancelled", thread, messageIds: ids });
-  }
+  emitCancelled(deps, cancelled);
   for (const message of queued) {
     deps.events?.emit({ type: "message_queued", message });
   }

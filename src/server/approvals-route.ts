@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
-import { decideApproval } from "../approvals.ts";
+import { decideApproval, staleApproval } from "../approvals.ts";
+import { dismissIfStale, emitDismissed } from "../dismiss.ts";
 import type { EventBus } from "../events.ts";
 import type { Store } from "../store.ts";
 
@@ -34,6 +35,13 @@ export function approvalRoutes(
     if (!current) return c.json({ error: `no approval ${id}` }, 404);
     if (current.status !== "pending") {
       return c.json({ error: `approval ${id} is ${current.status}` }, 409);
+    }
+    const stale = deps.store.transaction(() =>
+      dismissIfStale(deps.store, current.thread),
+    );
+    if (stale) {
+      emitDismissed(deps.events, stale);
+      return c.json({ error: staleApproval(id, stale.why) }, 409);
     }
     const { approval } = decideApproval(deps, id, approve, reason);
     return c.json(approval);

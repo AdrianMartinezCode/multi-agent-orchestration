@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS approvals (
   status     TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'used')),
   reason     TEXT,
   created_at TEXT NOT NULL,
-  decided_at TEXT
+  decided_at TEXT,
+  -- Who decided: human, external:<name> or cancel (version 12, ADR 0093).
+  decided_by TEXT
 );
 CREATE INDEX IF NOT EXISTS approvals_key ON approvals (agent, key, status);
 
@@ -88,7 +90,9 @@ CREATE TABLE IF NOT EXISTS questions (
   status       TEXT NOT NULL CHECK (status IN ('pending', 'answered')),
   answer       TEXT,
   created_at   TEXT NOT NULL,
-  answered_at  TEXT
+  answered_at  TEXT,
+  -- human, or cancel when dismissed (version 12, ADR 0093).
+  answered_by  TEXT
 );
 
 -- Model calls and tool calls of committed turns (version 7, ADR 0045).
@@ -140,7 +144,9 @@ CREATE TABLE IF NOT EXISTS externals (
   name         TEXT PRIMARY KEY,
   token_hash   TEXT NOT NULL UNIQUE,
   created_at   TEXT NOT NULL,
-  last_seen_at TEXT
+  last_seen_at TEXT,
+  -- Whether the human let it decide approvals (version 12, ADR 0093).
+  can_approve  INTEGER NOT NULL DEFAULT 0
 );
 
 -- When each schedule last fired (version 5, ADR 0038).
@@ -184,6 +190,17 @@ export function openDatabase(path: string): Database.Database {
     !taskColumns.some((c) => c.name === "workspace")
   ) {
     db.exec("ALTER TABLE tasks ADD COLUMN workspace TEXT");
+  }
+  // v12 (ADR 0093): who decided, and who may. Same column check.
+  for (const [table, column, type] of [
+    ["approvals", "decided_by", "TEXT"],
+    ["questions", "answered_by", "TEXT"],
+    ["externals", "can_approve", "INTEGER NOT NULL DEFAULT 0"],
+  ]) {
+    const have = db.pragma(`table_info(${table})`) as { name: string }[];
+    if (have.length > 0 && !have.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    }
   }
   db.exec(SCHEMA);
   if (version === 2) {

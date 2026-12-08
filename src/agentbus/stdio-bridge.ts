@@ -12,6 +12,7 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { EXTERNAL_TOOLS } from "./external.ts";
+import { APPROVAL_TOOLS } from "./external-approvals.ts";
 
 export type BridgeOptions = {
   /** The server's base URL, e.g. `http://127.0.0.1:7777`. */
@@ -76,7 +77,8 @@ export async function runStdioBridge(
     },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: EXTERNAL_TOOLS,
+    // Static, so it works with the server down; the server refuses ungranted callers.
+    tools: [...EXTERNAL_TOOLS, ...APPROVAL_TOOLS],
   }));
   server.setRequestHandler(CallToolRequestSchema, (req) =>
     forward(opts, req.params.name, req.params.arguments ?? {}),

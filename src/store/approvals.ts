@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { AgentId } from "../types.ts";
 import { now } from "./rows.ts";
+import type { Caller } from "./tasks.ts";
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "used";
 
@@ -25,6 +26,8 @@ export type Approval = {
   reason?: string;
   createdAt: string;
   decidedAt?: string;
+  /** `human`, `external:<name>`, or `cancel` when dismissed (ADR 0093). */
+  decidedBy?: Caller | "cancel";
 };
 
 export type ApprovalRequest = Pick<
@@ -36,9 +39,13 @@ export interface ApprovalStore {
   /** The pending request for the same agent and key, or a new one. */
   request(req: ApprovalRequest): { approval: Approval; created: boolean };
   /** pending → approved or rejected. Throws when not pending. */
-  decide(id: string, approve: boolean, reason?: string): Approval;
+  decide(id: string, approve: boolean, reason?: string, by?: Caller): Approval;
+  /** The thread's pending and unused approvals → rejected; returns them. */
+  dismissThread(thread: string, why: string): Approval[];
   get(id: string): Approval | null;
   pending(): Approval[];
+  /** Pending, or approved and not used yet. */
+  open(): Approval[];
   /** An approved, unused grant for the agent and key. */
   grantFor(agent: AgentId, key: string): Approval | null;
   /** approved → used. False when the grant was already used. */
@@ -58,6 +65,7 @@ type Row = {
   reason: string | null;
   created_at: string;
   decided_at: string | null;
+  decided_by: Caller | "cancel" | null;
 };
 
 const toApproval = (r: Row): Approval => ({
@@ -73,6 +81,8 @@ const toApproval = (r: Row): Approval => ({
   ...(r.reason !== null && { reason: r.reason }),
   createdAt: r.created_at,
   ...(r.decided_at !== null && { decidedAt: r.decided_at }),
+  // Decided before v12: only the human could.
+  ...(r.status !== "pending" && { decidedBy: r.decided_by ?? "human" }),
 });
 
 export class SqliteApprovals implements ApprovalStore {
@@ -108,13 +118,18 @@ export class SqliteApprovals implements ApprovalStore {
     })();
   }
 
-  decide(id: string, approve: boolean, reason?: string): Approval {
+  decide(
+    id: string,
+    approve: boolean,
+    reason?: string,
+    by: Caller = "human",
+  ): Approval {
     const res = this.db
       .prepare(
-        `UPDATE approvals SET status = ?, reason = ?, decided_at = ?
+        `UPDATE approvals SET status = ?, reason = ?, decided_at = ?, decided_by = ?
          WHERE id = ? AND status = 'pending'`,
       )
-      .run(approve ? "approved" : "rejected", reason ?? null, now(), id);
+      .run(approve ? "approved" : "rejected", reason ?? null, now(), by, id);
     if (res.changes === 0) {
       const current = this.get(id);
       throw new Error(
@@ -135,6 +150,34 @@ export class SqliteApprovals implements ApprovalStore {
       this.db
         .prepare(
           "SELECT * FROM approvals WHERE status = 'pending' ORDER BY created_at, rowid",
+        )
+        .all() as Row[]
+    ).map(toApproval);
+  }
+
+  dismissThread(thread: string, why: string): Approval[] {
+    // Every SET reads the row as it was, so `status` is the old one.
+    return (
+      this.db
+        .prepare(
+          `UPDATE approvals SET
+             reason = CASE status WHEN 'pending' THEN 'dismissed: '
+                      ELSE 'dismissed after approval: ' END || ?,
+             decided_by = CASE status WHEN 'pending' THEN 'cancel' ELSE decided_by END,
+             decided_at = CASE status WHEN 'pending' THEN ? ELSE decided_at END,
+             status = 'rejected'
+           WHERE thread = ? AND status IN ('pending', 'approved')
+           RETURNING *`,
+        )
+        .all(why, now(), thread) as Row[]
+    ).map(toApproval);
+  }
+
+  open(): Approval[] {
+    return (
+      this.db
+        .prepare(
+          "SELECT * FROM approvals WHERE status IN ('pending', 'approved') ORDER BY created_at, rowid",
         )
         .all() as Row[]
     ).map(toApproval);

@@ -1,6 +1,6 @@
 # 0058. Stopping a thread's flow
 
-- Status: accepted
+- Status: accepted; pending questions and approvals no longer stay pending, see [0093](0093-outside-approvals-and-cancel-dismissal.md)
 - Date: 2026-12-02
 
 ## Context

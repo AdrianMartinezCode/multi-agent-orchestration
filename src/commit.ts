@@ -1,4 +1,5 @@
 import type { Outgoing } from "./act.ts";
+import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import type { TurnMetrics } from "./metrics.ts";
 import type { TurnStep } from "./steps.ts";
@@ -42,7 +43,6 @@ export function commitTurn(
       store.enqueue({ ...msg, cause: turn.trigger.id }),
     );
     const asked = (turn.questions ?? []).map((q) => store.questions.add(q));
-    const tasks = applyTaskOps(store, turn.taskOps ?? []);
     store.steps.save(turn.trigger.id, turn.steps ?? []);
     store.saveTurn({
       messageId: turn.trigger.id,
@@ -52,8 +52,11 @@ export function commitTurn(
       ...(turn.metrics && { metrics: turn.metrics }),
     });
     store.complete(turn.trigger.id);
-    // After complete: the task settles only once its thread is idle.
-    const notice = settleAfterCommit(
+    // After complete: a task op that ends this thread must not cancel the
+    // message this turn delivered.
+    const tasks = applyTaskOps(store, turn.taskOps ?? []);
+    // And the task settles only once its thread is idle.
+    const settled = settleAfterCommit(
       store,
       turn.trigger,
       turn.agent,
@@ -61,19 +64,22 @@ export function commitTurn(
       turn.metrics?.costUsd,
     );
     return {
-      sent: [...sent, ...tasks.queued, ...(notice ? [notice] : [])],
+      sent: [
+        ...sent,
+        ...tasks.queued,
+        ...(settled.notice ? [settled.notice] : []),
+      ],
       asked,
-      cancelled: tasks.cancelled,
+      cancelled: [...tasks.cancelled, ...settled.ended],
     };
   });
-  for (const { thread, ids } of queued.cancelled) {
-    events?.emit({ type: "thread_cancelled", thread, messageIds: ids });
-  }
-  for (const message of queued.sent) {
-    events?.emit({ type: "message_queued", message });
-  }
+  // Asked before cancelled: a question the same commit dismissed must not come back.
   for (const question of queued.asked) {
     events?.emit({ type: "question_asked", question });
+  }
+  emitCancelled({ ...(events && { events }) }, queued.cancelled);
+  for (const message of queued.sent) {
+    events?.emit({ type: "message_queued", message });
   }
   return queued.sent;
 }

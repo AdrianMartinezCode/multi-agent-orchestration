@@ -19,6 +19,8 @@ export type Question = {
   answer?: string;
   createdAt: string;
   answeredAt?: string;
+  /** `cancel`: dismissed with its thread, without an answer (ADR 0093). */
+  answeredBy?: "human" | "cancel";
 };
 
 export type NewQuestion = Pick<
@@ -32,6 +34,8 @@ export interface QuestionStore {
   pending(): Question[];
   /** pending → answered. Throws when not pending. */
   answer(id: string, answer: string): Question;
+  /** The thread's pending questions → answered with nothing; returns them. */
+  dismissThread(thread: string): Question[];
 }
 
 type Row = {
@@ -46,6 +50,7 @@ type Row = {
   answer: string | null;
   created_at: string;
   answered_at: string | null;
+  answered_by: "human" | "cancel" | null;
 };
 
 const toQuestion = (r: Row): Question => ({
@@ -60,6 +65,7 @@ const toQuestion = (r: Row): Question => ({
   ...(r.answer !== null && { answer: r.answer }),
   createdAt: r.created_at,
   ...(r.answered_at !== null && { answeredAt: r.answered_at }),
+  ...(r.status === "answered" && { answeredBy: r.answered_by ?? "human" }),
 });
 
 export class SqliteQuestions implements QuestionStore {
@@ -105,7 +111,8 @@ export class SqliteQuestions implements QuestionStore {
   answer(id: string, answer: string): Question {
     const res = this.db
       .prepare(
-        `UPDATE questions SET status = 'answered', answer = ?, answered_at = ?
+        `UPDATE questions SET status = 'answered', answer = ?, answered_at = ?,
+                              answered_by = 'human'
          WHERE id = ? AND status = 'pending'`,
       )
       .run(answer, now(), id);
@@ -115,5 +122,17 @@ export class SqliteQuestions implements QuestionStore {
       );
     }
     return this.get(id) as Question;
+  }
+
+  dismissThread(thread: string): Question[] {
+    return (
+      this.db
+        .prepare(
+          `UPDATE questions SET status = 'answered', answer = NULL, answered_at = ?,
+                                answered_by = 'cancel'
+           WHERE thread = ? AND status = 'pending' RETURNING *`,
+        )
+        .all(now(), thread) as Row[]
+    ).map(toQuestion);
   }
 }

@@ -1,5 +1,6 @@
 // Answering an agent's question (ADR 0055). The answer reaches the agent as a
 // message from the human in the same thread, like an approval's wake-up.
+import { dismissIfStale, emitDismissed } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import type { Question } from "./store/questions.ts";
 import type { Store } from "./store.ts";
@@ -58,7 +59,10 @@ export function answerQuestion(
     throw new AnswerError(`question ${id} is already answered`, 409);
   }
   const answer = answerText(current, a);
-  const { question, message } = store.transaction(() => {
+  const out = store.transaction(() => {
+    const stale = dismissIfStale(store, current.thread);
+    // Returned, not thrown, so the dismissal commits (ADR 0093).
+    if (stale) return { stale };
     const question = store.questions.answer(id, answer);
     const trigger = store.get(question.messageId);
     const message = store.enqueue({
@@ -73,6 +77,14 @@ export function answerQuestion(
     });
     return { question, message };
   });
+  if ("stale" in out) {
+    emitDismissed(deps.events, out.stale);
+    throw new AnswerError(
+      `question ${id} belongs to an ended task (${out.stale.why}); dismissed`,
+      409,
+    );
+  }
+  const { question, message } = out;
   deps.events?.emit({ type: "question_answered", question });
   deps.events?.emit({ type: "message_queued", message });
   return { question, message };
