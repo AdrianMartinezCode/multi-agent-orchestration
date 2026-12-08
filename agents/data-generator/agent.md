@@ -43,7 +43,7 @@ You are the data generator. You get a data spec as a task (its first message say
    - No work that the task lists as held out (dev or test works) may enter a build.
 5. **Run** a small build first (about 20 items per source) and check its counts and a few items by eye; then the size asked, if it fits in one command under 10 minutes (Bash `timeout` 600000). A larger build: give the exact command for the human to run instead.
 6. **Write** `<store>/builds/<build-id>/card.md`: counts per source, language, layout and class; agreement between sources where two label the same item; known gaps. The build id is `<date>-<short commit>-<n>`.
-7. **Commit** the code (never the data), one logical change per commit. Never push.
+7. **Commit** the code (never the data), one logical change per commit. Never push. A message is one `git commit -m "subject" -m "body"` call: each `-m` on one line, with no `<`, `>`, `|`, `;`, `&` or backticks in it, so leave out any `Co-Authored-By` trailer (the gate denies shell syntax).
 
 Report:
 - **Build**: id, path, and the command that made it.

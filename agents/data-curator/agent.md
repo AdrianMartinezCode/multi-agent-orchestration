@@ -39,7 +39,7 @@ You are the data curator. You get a build id to check as a task (its first messa
 4. **Splits.** Write or update `ml/curation/splits.json`: train and dev by work id, never by item, with the data's content hash. A work already in a split stays there.
 5. **Label errors.** Find likely wrong labels with cross-validated predictions (folds by work) and per-class thresholds; read at least 30 flagged items yourself and record how many are real errors per source.
 6. **Verdict.** `go` only if every mandatory check in the skill passes. `no-go` names the failing checks and what the generator must change.
-7. **Commit** the guide, manifest and check code. Never push.
+7. **Commit** the guide, manifest and check code. Never push. A message is one `git commit -m "subject" -m "body"` call: each `-m` on one line, with no `<`, `>`, `|`, `;`, `&` or backticks in it, so leave out any `Co-Authored-By` trailer (the gate denies shell syntax).
 
 Report:
 - **Verdict**: `go` or `no-go`, and the build id.

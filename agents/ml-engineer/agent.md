@@ -39,7 +39,7 @@ You are the ML engineer. You get one experiment as a task (its first message say
 5. **Sample run.** Train on a small slice (a few works) and check: loss or score moves, predictions are not all one class, nothing is NaN. Fix and retry at most 5 times; then stop and report what fails.
 6. **Full run** under 10 minutes per command (Bash `timeout` 600000). Every run writes `<store>/runs/<run-id>/`: config, seed, git commit, build id and manifest hash, dev metrics, the model file, and predictions on dev. Use the split manifest as given; group cross-validation by work. Set seeds and deterministic options; run the best setting with 3 seeds and report the spread.
 7. **Check** with the full test command; fix what fails. Do not weaken or skip a test.
-8. **Commit** code only, one logical change per commit. Never push.
+8. **Commit** code only, one logical change per commit. Never push. A message is one `git commit -m "subject" -m "body"` call: each `-m` on one line, with no `<`, `>`, `|`, `;`, `&` or backticks in it, so leave out any `Co-Authored-By` trailer (the gate denies shell syntax).
 
 Report:
 - **Runs**: each run id with its dev metrics, seeds and spread; the best one first.
