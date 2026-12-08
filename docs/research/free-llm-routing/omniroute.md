@@ -406,4 +406,4 @@ prompt caching on Anthropic models (cache-read tokens are much cheaper).
 The provider census comes from grepping the first `id:` / `authType:` / `baseUrl:` in each registry
 `index.ts`. A few entries report a model ID instead of the provider ID (for example `claude-fable-5`,
 `qwen3.8-max-preview`), so treat the counts as ±5%. The full raw list is
-`/tmp/claude-1000/-home-amart-multi-agent-orquestration/f6255629-702e-4294-b67c-4b1fd8c74ac2/scratchpad/providers.txt`.
+kept in a scratch file (`providers.txt`), not in the repo.
