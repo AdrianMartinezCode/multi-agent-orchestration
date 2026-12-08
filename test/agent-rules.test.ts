@@ -1,0 +1,200 @@
+// An agent's own rules, agents/<id>/rules/*.pl, restrict-only (ADR 0083).
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Agent } from "../src/agent.ts";
+import type { GateInput } from "../src/gate.ts";
+import type { Action } from "../src/types.ts";
+import { prolog } from "./prolog.ts";
+
+let root: string;
+let agentsDir: string;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "agent-rules-"));
+  agentsDir = join(root, "agents");
+  write(
+    "builder",
+    "agent.md",
+    '---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\ncan_message: [scout]\naccepts_tasks_from: ["*"]\n---\nBuild.\n',
+  );
+  write(
+    "scout",
+    "agent.md",
+    '---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\ncan_message: [builder]\naccepts_tasks_from: ["*"]\n---\nLook.\n',
+  );
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(root, { recursive: true, force: true });
+});
+
+function write(agent: string, file: string, text: string) {
+  const path = join(agentsDir, agent, file);
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, text);
+}
+
+const rules = (agent: string, text: string, file = "own.pl") =>
+  write(agent, join("rules", file), text);
+
+const input = (agent: string, action: Action, over = {}): GateInput => ({
+  agent,
+  action,
+  spec: new Agent({ dir: join(agentsDir, agent) }).load(),
+  workdir: join(root, "work"),
+  ...over,
+});
+
+const bash = (command: string): Action => ({
+  kind: "tool",
+  tool: "Bash",
+  input: { command },
+});
+const send = (to: string): Action => ({ kind: "send_message", to, body: "x" });
+const task = (agent: string): Action => ({
+  kind: "create_task",
+  agent,
+  input: "do it",
+});
+
+const PUSH =
+  "restrict(tool(_, bash(_, Cmd)), deny, no_push) :- sub_atom(Cmd, 0, _, _, 'git push').\n";
+
+describe("agent rules (ADR 0083)", () => {
+  it("tighten an allowed action, named after the agent, and leave other agents alone", async () => {
+    rules("builder", PUSH);
+    const { gate } = prolog(agentsDir);
+    await expect(gate(input("builder", bash("git push")))).resolves.toEqual({
+      decision: "deny",
+      rule: "builder:no_push",
+    });
+    await expect(gate(input("builder", bash("git status")))).resolves.toEqual({
+      decision: "allow",
+      rule: "bash_allowed/2",
+    });
+    await expect(gate(input("scout", bash("git push")))).resolves.toEqual({
+      decision: "allow",
+      rule: "bash_allowed/2",
+    });
+  });
+
+  it("can ask, and a grant approves that ask", async () => {
+    rules(
+      "builder",
+      "restrict(create_task(_, _), ask, ask_before_delegating).\n",
+    );
+    await expect(
+      prolog(agentsDir).gate(input("builder", task("scout"))),
+    ).resolves.toEqual({
+      decision: "ask",
+      rule: "builder:ask_before_delegating",
+    });
+    await expect(
+      prolog(agentsDir, { granted: () => true }).gate(
+        input("builder", task("scout")),
+      ),
+    ).resolves.toEqual({ decision: "allow", rule: "approved/0" });
+  });
+
+  it("never loosen: an allow for a denied send changes nothing", async () => {
+    rules("builder", "restrict(send(_), allow, let_me).\n");
+    await expect(
+      prolog(agentsDir).gate(input("builder", send("lead"))),
+    ).resolves.toEqual({ decision: "deny", rule: "can_message/2" });
+  });
+
+  it("take the strictest answer; an unknown decision or an error is deny", async () => {
+    const { gate } = prolog(agentsDir);
+    rules(
+      "builder",
+      "restrict(send(_), ask, a).\nrestrict(send(_), deny, b).\n",
+    );
+    await expect(gate(input("builder", send("scout")))).resolves.toEqual({
+      decision: "deny",
+      rule: "builder:b",
+    });
+    rules("builder", "restrict(send(_), maybe, odd).\n", "own.pl");
+    await expect(gate(input("builder", send("scout")))).resolves.toEqual({
+      decision: "deny",
+      rule: "builder:odd",
+    });
+    rules("builder", "restrict(send(_), deny, x) :- no_such_thing.\n");
+    await expect(gate(input("builder", send("scout")))).resolves.toEqual({
+      decision: "deny",
+      rule: "builder:rules_error",
+    });
+  });
+
+  it("see the shared facts, such as a tainted thread", async () => {
+    rules("builder", "restrict(send(_), ask, outside_content) :- tainted.\n");
+    const { gate } = prolog(agentsDir);
+    const thread = { id: "t1", hops: 0, turns: 0, tainted: false };
+    await expect(
+      gate(input("builder", send("scout"), { thread })),
+    ).resolves.toEqual({ decision: "allow", rule: "can_message/2" });
+    await expect(
+      gate(
+        input("builder", send("scout"), {
+          thread: { ...thread, tainted: true },
+        }),
+      ),
+    ).resolves.toEqual({ decision: "ask", rule: "builder:outside_content" });
+  });
+
+  it("reload on change: an edit applies, a removed file or folder stops applying", async () => {
+    const { gate } = prolog(agentsDir);
+    rules("builder", PUSH);
+    rules("builder", "restrict(send(_), deny, quiet).\n", "quiet.pl");
+    await expect(gate(input("builder", send("scout")))).resolves.toMatchObject({
+      rule: "builder:quiet",
+    });
+    rules("builder", "restrict(send(_), ask, quieter).\n", "quiet.pl");
+    await expect(gate(input("builder", send("scout")))).resolves.toMatchObject({
+      rule: "builder:quieter",
+    });
+    unlinkSync(join(agentsDir, "builder", "rules", "quiet.pl"));
+    await expect(gate(input("builder", send("scout")))).resolves.toEqual({
+      decision: "allow",
+      rule: "can_message/2",
+    });
+    await expect(
+      gate(input("builder", bash("git push"))),
+    ).resolves.toMatchObject({
+      rule: "builder:no_push",
+    });
+    rmSync(join(agentsDir, "builder", "rules"), { recursive: true });
+    await expect(gate(input("builder", bash("git push")))).resolves.toEqual({
+      decision: "allow",
+      rule: "bash_allowed/2",
+    });
+  });
+
+  it("a file that does not load fails that agent's decisions only, until fixed", async () => {
+    const { gate } = prolog(agentsDir);
+    rules("builder", "restrict(send(_), deny, \n");
+    const error = { decision: "deny", rule: "rules_error/0" };
+    await expect(gate(input("builder", send("scout")))).resolves.toEqual(error);
+    await expect(gate(input("builder", { kind: "turn" }))).resolves.toEqual(
+      error,
+    );
+    await expect(gate(input("scout", send("builder")))).resolves.toEqual({
+      decision: "allow",
+      rule: "can_message/2",
+    });
+    rules("builder", PUSH);
+    await expect(gate(input("builder", send("scout")))).resolves.toEqual({
+      decision: "allow",
+      rule: "can_message/2",
+    });
+  });
+});

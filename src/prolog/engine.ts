@@ -16,6 +16,10 @@ type Answer = { success?: boolean; error?: boolean; message?: string };
 type Module = Awaited<ReturnType<typeof SWIPL>>;
 
 const RULES_DIR = "/rules";
+const AGENTS_DIR = "/agents";
+
+/** The module an agent's own rules live in (ADR 0083); `gate.pl` builds the same name. */
+export const agentModule = (id: string) => `agent:${id}`;
 
 /** A query variable left unbound comes back as `{ $t: "v" }`. */
 const isUnbound = (value: unknown): boolean =>
@@ -40,6 +44,7 @@ export class PrologEngine {
       printErr: (text: string) => engine.#stderr(text),
     });
     engine.#swipl.FS.mkdir(RULES_DIR);
+    engine.#swipl.FS.mkdir(AGENTS_DIR);
     return engine;
   }
 
@@ -50,19 +55,45 @@ export class PrologEngine {
    */
   consult(files: { name: string; text: string }[]): void {
     for (const { name, text } of files) {
-      if (!/^[\w.-]+\.pl$/.test(name)) {
-        throw new Error(`bad rules file name: ${name}`);
-      }
-      const path = `${RULES_DIR}/${name}`;
-      this.#swipl.FS.writeFile(path, text);
-      this.#captured = [];
-      try {
-        this.once("consult(File)", { File: path });
-        const errors = this.#captured.filter((l) => l.startsWith("ERROR"));
-        if (errors.length > 0) throw new Error(errors.join("\n"));
-      } finally {
-        this.#captured = null;
-      }
+      this.#consultFile(RULES_DIR, name, text, "consult(File)", {});
+    }
+  }
+
+  /**
+   * Load an agent's rule files into the module `agent:<id>` (ADR 0083), so
+   * its clauses never clash with another agent's. Same file rules as
+   * `consult`; consulting a file empty removes its clauses.
+   */
+  consultAgent(id: string, files: { name: string; text: string }[]): void {
+    if (!/^[\w.-]+$/.test(id)) throw new Error(`bad agent id: ${id}`);
+    const dir = `${AGENTS_DIR}/${id}`;
+    if (!this.#swipl.FS.analyzePath(dir).exists) this.#swipl.FS.mkdir(dir);
+    for (const { name, text } of files) {
+      this.#consultFile(dir, name, text, "M:consult(File)", {
+        M: agentModule(id),
+      });
+    }
+  }
+
+  #consultFile(
+    dir: string,
+    name: string,
+    text: string,
+    goal: string,
+    bindings: Record<string, PlValue>,
+  ): void {
+    if (!/^[\w.-]+\.pl$/.test(name)) {
+      throw new Error(`bad rules file name: ${name}`);
+    }
+    const path = `${dir}/${name}`;
+    this.#swipl.FS.writeFile(path, text);
+    this.#captured = [];
+    try {
+      this.once(goal, { ...bindings, File: path });
+      const errors = this.#captured.filter((l) => l.startsWith("ERROR"));
+      if (errors.length > 0) throw new Error(errors.join("\n"));
+    } finally {
+      this.#captured = null;
     }
   }
 

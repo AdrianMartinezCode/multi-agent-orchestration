@@ -20,19 +20,48 @@ action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
 action_term(List, Term) :-
     Term =.. List.
 
-% decide/4 is what the gate queries, in three steps:
+% decide/4 is what the gate queries, in four steps:
 % 1. the first decide_rule/4 that applies;
-% 2. in a tainted thread (one holding an outside event, ADR 0039), a risky
+% 2. the acting agent's own rules may make it stricter (ADR 0083);
+% 3. in a tainted thread (one holding an outside event, ADR 0039), a risky
 %    action that step 1 allowed becomes ask by tainted_thread/1;
-% 3. an ask with a grant for this exact action (the granted fact, ADR 0037)
-%    becomes allow by approved/0. Neither step ever overrides a deny.
+% 4. an ask with a grant for this exact action (the granted fact, ADR 0037)
+%    becomes allow by approved/0. No step ever overrides a deny.
 decide(Agent, Action, D, R) :-
     decide_rule(Agent, Action, D0, R0), !,
-    taint(Agent, Action, D0, R0, D1, R1),
-    (   D1 == ask, granted
+    agent_restrict(Agent, Action, D0, R0, D1, R1),
+    taint(Agent, Action, D1, R1, D2, R2),
+    (   D2 == ask, granted
     ->  D = allow, R = 'approved/0'
-    ;   D = D1, R = R1
+    ;   D = D2, R = R2
     ).
+
+% An agent's own rules, agents/<Id>/rules/*.pl in module 'agent:<Id>'
+% (ADR 0083), define restrict(Action, Decision, Name). The strictest answer
+% replaces the decision only when it is stricter, named '<Id>:<Name>'; so
+% they can tighten but never loosen. An unknown decision or an error while
+% running them counts as deny.
+agent_restrict(Agent, Action, D0, R0, D, R) :-
+    D0 \== deny, atom(Agent),
+    atom_concat('agent:', Agent, M),
+    current_predicate(M:restrict/3), !,
+    catch(findall(D1-N1, M:restrict(Action, D1, N1), Found), _,
+          Found = [deny-rules_error]),
+    foldl(stricter, Found, D0-keep, D-Why),
+    (   Why == keep
+    ->  R = R0
+    ;   format(atom(R), '~w:~w', [Agent, Why])
+    ).
+agent_restrict(_, _, D, R, D, R).
+
+stricter(D1-N1, D0-W0, D-W) :-
+    decision_rank(D1, Dn, Rank1),
+    decision_rank(D0, _, Rank0),
+    (   Rank1 > Rank0 -> D = Dn, W = N1 ; D = D0, W = W0 ).
+
+decision_rank(D, allow, 0) :- D == allow, !.
+decision_rank(D, ask, 1) :- D == ask, !.
+decision_rank(_, deny, 2).
 
 taint(Agent, Action, allow, _, ask, 'tainted_thread/1') :-
     tainted, Agent \== human,
