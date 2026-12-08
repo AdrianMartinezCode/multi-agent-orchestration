@@ -42,6 +42,8 @@ export type AgentSpec = {
   tags?: string[];
   /** Absolute path of the git repo a claude-code agent works on. */
   workspace?: string;
+  /** Absolute folders a task may name as its workspace (ADR 0073). */
+  workspaces?: string[];
   canMessage: AgentId[];
   /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
   acceptsTasksFrom?: string[];
@@ -65,7 +67,7 @@ export type AgentSpec = {
   effort?: Effort;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
-  /** The `knowledge/*.md` files (top level only), joined; unset when there are none (ADR 0073). */
+  /** The `knowledge/*.md` files (top level only), joined; unset when there are none (ADR 0074). */
   knowledge?: string;
   dir: string;
 };
@@ -106,7 +108,13 @@ export type Action =
   /** Running a claimed message's turn; checked by the dispatcher (ADR 0035). */
   | { kind: "turn" }
   /** Handing another agent a task (ADR 0065). */
-  | { kind: "create_task"; agent: AgentId; input: string }
+  | {
+      kind: "create_task";
+      agent: AgentId;
+      input: string;
+      /** The repo to work in, normalised to its top before the gate (ADR 0073). */
+      workspace?: string;
+    }
   /** The task's own agent asks its caller or finishes (ADR 0065). */
   | {
       kind: "update_task";

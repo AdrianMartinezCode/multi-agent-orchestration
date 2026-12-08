@@ -59,6 +59,8 @@ export type Task = {
   result?: string;
   error?: string;
   budgetUsd?: number;
+  /** The repo the task's agent works in, when the caller named one (ADR 0073). */
+  workspace?: string;
   costUsd: number;
   createdAt: string;
   updatedAt: string;
@@ -66,7 +68,15 @@ export type Task = {
 
 export type NewTask = Pick<Task, "agent" | "requestedBy" | "input"> &
   Partial<
-    Pick<Task, "id" | "parentTaskId" | "replyThread" | "cause" | "budgetUsd">
+    Pick<
+      Task,
+      | "id"
+      | "parentTaskId"
+      | "replyThread"
+      | "cause"
+      | "budgetUsd"
+      | "workspace"
+    >
   >;
 
 export const newTaskId = () => `t_${randomBytes(4).toString("hex")}`;
@@ -145,6 +155,7 @@ type TaskRow = {
   result: string | null;
   error: string | null;
   budget_usd: number | null;
+  workspace: string | null;
   cost_usd: number;
   created_at: string;
   updated_at: string;
@@ -171,6 +182,7 @@ const toTask = (r: TaskRow): Task => ({
   ...(r.result !== null && { result: r.result }),
   ...(r.error !== null && { error: r.error }),
   ...(r.budget_usd !== null && { budgetUsd: r.budget_usd }),
+  ...(r.workspace !== null && { workspace: r.workspace }),
   costUsd: r.cost_usd,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -206,8 +218,9 @@ export class SqliteTasks implements TaskStore {
       this.db
         .prepare(
           `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, reply_thread,
-                              cause, input, state, budget_usd, cost_usd, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, 0, ?, ?)`,
+                              cause, input, state, budget_usd, workspace, cost_usd,
+                              created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, 0, ?, ?)`,
         )
         .run(
           id,
@@ -219,6 +232,7 @@ export class SqliteTasks implements TaskStore {
           t.cause ?? null,
           t.input,
           t.budgetUsd ?? null,
+          t.workspace ?? null,
           at,
           at,
         );

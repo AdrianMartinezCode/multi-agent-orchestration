@@ -26,6 +26,8 @@ export type AgentConfig = {
   model?: string;
   route: Route;
   workspace?: string;
+  /** Folders a task may name as its workspace (ADR 0073). */
+  workspaces: string[];
   canMessage: AgentId[];
   /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). */
   acceptsTasksFrom: string[];
@@ -114,6 +116,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     route: "provider",
     canMessage: [],
     acceptsTasksFrom: [],
+    workspaces: [],
     bash: [],
     web: false,
     subagents: false,
@@ -220,6 +223,18 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       throw new AgentConfigError(file, "tags", "must be a list of strings");
     }
     config.tags = tags.map((t) => t.trim()).filter((t) => t !== "");
+  }
+
+  const workspaces = raw.workspaces;
+  if (workspaces !== undefined && workspaces !== null) {
+    if (!isStringList(workspaces) || workspaces.some((w) => w.trim() === "")) {
+      throw new AgentConfigError(
+        file,
+        "workspaces",
+        "must be a list of folders",
+      );
+    }
+    config.workspaces = workspaces.map((w) => w.trim());
   }
 
   const canMessage = raw.can_message;

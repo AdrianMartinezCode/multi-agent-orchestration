@@ -1,4 +1,4 @@
-# 0073. Agents read `knowledge/*.md`; the researcher follows a method drawn from the literature
+# 0074. Agents read `knowledge/*.md`; the researcher follows a method drawn from the literature
 
 - Status: accepted
 - Date: 2026-12-08

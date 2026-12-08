@@ -31,7 +31,7 @@ import {
 import { DEFAULT_TIMEOUT_MS } from "./runner.ts";
 import { parseMessage } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
-import { ensureWorktree } from "./worktree.ts";
+import { turnWorkdir } from "./workdir.ts";
 
 export type QueryFn = typeof query;
 
@@ -188,13 +188,12 @@ export class ClaudeSdkRunner implements AgentRunner {
     );
     try {
       const spec = agent.load();
-      if (!spec.workspace)
-        throw new Error(`agent '${spec.id}' has no workspace`);
-      const workdir = ensureWorktree(
-        spec.id,
-        spec.workspace,
+      // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
+      const workdir = turnWorkdir(
+        this.deps.store,
+        spec,
+        message.thread,
         this.deps.worktreesDir,
-        spec.kind === "instantiated" ? message.thread : undefined,
       );
       const open = this.deps.turns.open({ agent, message, workdir });
       turn = open;

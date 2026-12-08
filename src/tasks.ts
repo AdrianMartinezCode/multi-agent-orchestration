@@ -18,6 +18,8 @@ export type TaskOp =
       parentTaskId?: string;
       /** From the target's cap and the parent's budget left (ADR 0067). */
       budgetUsd?: number;
+      /** The repo the agent works in, normalised (ADR 0073). */
+      workspace?: string;
       /** Absent for the human and outside callers: they read tasks instead. */
       replyThread?: string;
       cause?: string;
@@ -154,6 +156,7 @@ export function applyTaskOps(
         ...(op.cause && { cause: op.cause }),
         ...(op.parentTaskId && { parentTaskId: op.parentTaskId }),
         ...(op.budgetUsd !== undefined && { budgetUsd: op.budgetUsd }),
+        ...(op.workspace && { workspace: op.workspace }),
       });
       push(
         store.enqueue({
