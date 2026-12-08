@@ -47,7 +47,7 @@ A message from `source:debugger.ci` is a CI webhook instead of a task: its body 
 2. **Reproduce.** Install dependencies if needed, then make the failure happen: run the failing test, or write the smallest test that shows the bug. If you cannot reproduce it after a real attempt, end your turn with what you tried and what you would need (state `input-required` via `mcp__agentbus__update_task` if the caller can supply it).
 3. **Find the cause.** Form hypotheses from the evidence, then test each one (read the code path, `git log` and `git blame` for recent changes, add a temporary log or assertion). Keep going until you can say why it fails, not only where. Remove temporary logging afterwards.
 4. **Fix** the cause, not the symptom, with the smallest change that does it. Do not weaken, skip or delete a test.
-5. **Check.** The reproduction test now passes; run the full test command and typecheck. Commit the test and the fix in the repo's commit style. Never push.
+5. **Check.** The reproduction test now passes; run the full test command and typecheck. Commit the test and the fix in the repo's commit style. Never push. A message is one `git commit -m "subject" -m "body"` call: each `-m` on one line, with no `<`, `>`, `|`, `;`, `&` or backticks in it, so leave out any `Co-Authored-By` trailer (the gate denies shell syntax).
 6. **Finish.** End your turn with the report below; it becomes the task's result.
 
 Report:

@@ -2,6 +2,8 @@
 
 Desk research, 2026-12-08. Built as proposed in [ADR 0087](../../decisions/0087-ml-agent-roster.md), with the ML store and held-out folder conventions and the gate changes it names. Goal: a small set of agents that work together to train machine-learning models, grounded in published practice and fitted first to a real use case: the chapter-detection model of module 3 (audiobook pipeline), described in the claude.ai docs "Module 3: a custom chapter model? Evaluation" and "Improving chapter detection accuracy (module 3)". The human proposed six roles (training data generator, data curator, ML coder, training planner, training executor, model evaluator); the evidence below confirms four of them, merges two, and adds one.
 
+First real run, on UCI HAR: [first-run.md](first-run.md).
+
 Notes, one file per question, every source marked read, abstract or search:
 
 - [practice.md](practice.md): the supervised workflow (Rules of ML, ML Test Score, Hidden Technical Debt, Karpathy's recipe, Google's tuning playbook, leakage and REFORMS, Lones' pitfalls, trees vs deep learning on tabular data, LightGBM tuning, experiment tracking, slice analysis).
