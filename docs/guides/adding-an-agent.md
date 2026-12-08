@@ -43,7 +43,7 @@ agents/<id>/
   knowledge/            # reference for humans (notes, sources); never loaded
 ```
 
-Only these are read today. `rules/` and `events.yaml` from the [target layout](../architecture.md#agent-definition) are not built; do not add them. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0076](../decisions/0076-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
+Only these are read today. `rules/` and `events.yaml` from the [target layout](../architecture.md#agent-definition) are not built; do not add them. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
 
 ### Frontmatter
 
@@ -66,7 +66,7 @@ Parsed by `src/frontmatter.ts`; unknown keys are ignored, so check spelling. Eac
 | `bash` | claude-code | none | Allowed command prefixes, whole words (`ls` does not allow `lsof`). Chained, piped or redirected commands are always denied. | `bash_prefix/2` → `bash_simple/1`, `bash_allowed/2` |
 | `web` | claude-code | `false` | Allows WebSearch and WebFetch. | `web/1` → `web_allowed/1` |
 | `subagents` | claude-code | `false` | `true`: any Claude subagent. A list of names: only those, from `subagents/<name>.md`; needs `runner: sdk`. | `subagents/1`, `named_subagent/2` → `subagent_allowed/1` |
-| `skills` | claude-code | none | Names of the agent's skills in `skills/<name>/SKILL.md` ([ADR 0076](../decisions/0076-agent-skills.md)); only their descriptions are in context until used; needs `runner: sdk`. | `own_skill/2` → `skill_allowed/1` |
+| `skills` | claude-code | none | Names of the agent's skills in `skills/<name>/SKILL.md` ([ADR 0078](../decisions/0078-agent-skills.md)); only their descriptions are in context until used; needs `runner: sdk`. | `own_skill/2` → `skill_allowed/1` |
 | `max_budget_usd` | claude-code tasks | none | Most one task may spend; split down delegation chains ([ADR 0067](../decisions/0067-delegation-guards.md)). | `budget_left/1` → `task_budget/1` |
 | `max_concurrent_tasks` | tasks | unlimited | Most of its tasks working at once; more wait. | |
 
@@ -90,7 +90,7 @@ Keep it plain and short: the prompt is context on every turn. Put long procedure
 
 ### Subagents (Claude agents only)
 
-Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)): `name` (must equal the file name), `description` (required), `tools`, `model`, `maxTurns`, `effort`, `skills` (the lead's skills to preload, [ADR 0076](../decisions/0076-agent-skills.md)); the body is the prompt. Give each one objective, a call budget, an output path or shape, and a one-line reply. Subagents cannot write report files: have them return text for the lead to write, or give them `Write` and an exact path. Their tool calls are gated as the lead's.
+Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)): `name` (must equal the file name), `description` (required), `tools`, `model`, `maxTurns`, `effort`, `skills` (the lead's skills to preload, [ADR 0078](../decisions/0078-agent-skills.md)); the body is the prompt. Give each one objective, a call budget, an output path or shape, and a one-line reply. Subagents cannot write report files: have them return text for the lead to write, or give them `Write` and an exact path. Their tool calls are gated as the lead's.
 
 ## 4. Wire it in
 

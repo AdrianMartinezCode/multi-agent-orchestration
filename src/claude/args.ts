@@ -144,7 +144,7 @@ export function claudeEnv(
     ),
   );
   // Subagents and commands run in the foreground: a background one outlives
-  // the turn's gate and stops when the turn ends (ADR 0078).
+  // the turn's gate and stops when the turn ends (ADR 0080).
   return {
     ...env,
     [TOKEN_ENV]: token,

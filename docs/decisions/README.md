@@ -80,10 +80,10 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0074](0074-adding-an-agent-guide.md) | Adding an agent: `docs/guides/adding-an-agent.md` (design card, fields with their gate facts, prompt shape, checklist), a thin `add-agent` project skill with templates, and `test/agents-folder.test.ts` over the real `agents/`; `description` on every agent |
 | [0075](0075-public-repo-docs-license.md) | Public repo: MIT license; the root README is a landing page; reference moves to `docs/guides/`, indexed by `docs/README.md`; `CONTRIBUTING.md` |
 | [0076](0076-dev-agent-roster.md) | Agents for everyday development (`scout`, `architect`, `builder`, `reviewer`, `debugger`, `lead`) replace the demo agents; a task's first message shows its `Workspace:`; a task stays working while its subtasks are open; descriptions say "Use when …" |
-| [0075](0075-agent-knowledge-researcher-method.md) | The researcher's method comes from eleven papers and four write-ups (notes in `agents/researcher/knowledge/papers/`): checklist brief, perspectives, six-field worker briefs, ledger, two-source key claims, one gap round, a verify-then-cite checker; it lives in three skills |
-| [0076](0076-agent-skills.md) | `skills: [names]` loads `skills/<name>/SKILL.md`; the SDK runner loads the agent folder as a local plugin and enables only those skills, subagents preload theirs with `skills:`, the gate allows only own skills (`skill_allowed/1`); replaces the `knowledge/*.md` loader |
-| [0077](0077-task-budget-wrap-up.md) | A task's run is told its budget, stops at 80% of it, then resumes once with the rest and a wrap-up message to finish with what it has |
-| [0078](0078-foreground-subagents.md) | Claude agents run with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and their own subagents with `background: false`, so subagents and commands stay in the turn |
+| [0077](0077-agent-knowledge-researcher-method.md) | The researcher's method comes from eleven papers and four write-ups (notes in `agents/researcher/knowledge/papers/`): checklist brief, perspectives, six-field worker briefs, ledger, two-source key claims, one gap round, a verify-then-cite checker; it lives in three skills |
+| [0078](0078-agent-skills.md) | `skills: [names]` loads `skills/<name>/SKILL.md`; the SDK runner loads the agent folder as a local plugin and enables only those skills, subagents preload theirs with `skills:`, the gate allows only own skills (`skill_allowed/1`); replaces the `knowledge/*.md` loader |
+| [0079](0079-task-budget-wrap-up.md) | A task's run is told its budget, stops at 80% of it, then resumes once with the rest and a wrap-up message to finish with what it has |
+| [0080](0080-foreground-subagents.md) | Claude agents run with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and their own subagents with `background: false`, so subagents and commands stay in the turn |
 
 ## Template
 
