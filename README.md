@@ -36,7 +36,7 @@ One turn: the loop claims a message, builds the context (the agent's prompt, its
 - **Native agents** on any OpenAI-compatible provider, with fallback chains and task routers across free models ([guide](docs/guides/getting-started.md#models)).
 - **Claude Code agents** that run headless in their own git worktree, through the CLI or the Agent SDK, with their own subagents, every tool call gated ([guide](docs/guides/claude-code-agents.md)).
 - **Prolog gate** with message permissions, hop and turn limits, delegation guards, and approvals ([guide](docs/guides/rules-and-approvals.md)).
-- **Development agents** in `agents/`: `scout`, `architect`, `builder`, `reviewer`, `debugger`, `lead` and `researcher`, each returning a fixed result (a code map, a spec, a tested branch, validated findings, a root cause and fix, a cited report) ([guide](docs/guides/getting-started.md#agents)).
+- **Development agents** in `agents/`: `scout`, `architect`, `builder`, `reviewer`, `debugger`, `lead`, `researcher` and `ops` (operates this system), each returning a fixed result (a code map, a spec, a tested branch, validated findings, a root cause and fix, a cited report) ([guide](docs/guides/getting-started.md#agents)).
 - **Tasks** that agents and outside Claude sessions (terminal, Desktop) hand to each other, followed live ([guide](docs/guides/tasks-and-orchestrators.md)).
 - **Web page** (React) with threads, the subconversation tree, agent details, per-turn tokens and cost, and a read-only database view ([guide](docs/guides/web-page.md)).
 - **Webhooks and schedules** that wake agents, with their content treated as untrusted ([guide](docs/guides/outside-events.md)).

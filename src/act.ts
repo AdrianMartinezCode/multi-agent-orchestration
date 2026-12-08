@@ -14,7 +14,8 @@ import {
   taskFacts,
   withTaskWorkspace,
 } from "./task-guards.ts";
-import { type TaskOp, taskActionError } from "./tasks.ts";
+import { listTasks, shownTask, subtasksOf } from "./task-views.ts";
+import { type TaskOp, taskActionError, taskRelation } from "./tasks.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
 
@@ -66,6 +67,12 @@ export async function runTool(
     trigger.thread,
   );
   if (wrong) return { content: `error: ${wrong}` };
+  if (
+    action.kind === "get_task" &&
+    !ctx.approvals.store.tasks.get(action.taskId)
+  ) {
+    return { content: `error: no task ${action.taskId}` };
+  }
   if (action.kind === "create_task") {
     const ws = withTaskWorkspace(dirname(spec.dir), action);
     if ("error" in ws) return { content: `error: ${ws.error}` };
@@ -73,11 +80,18 @@ export async function runTool(
   }
 
   // Delegation guards (ADR 0067); tasks this turn already created count as open.
+  // Whose task a cancel or read names, for the gate (ADR 0090).
   const facts =
     action.kind === "create_task"
       ? taskFacts(ctx.approvals.store, spec.id, trigger.thread)
-      : undefined;
-  if (facts) {
+      : action.kind === "cancel_task" || action.kind === "get_task"
+        ? {
+            relation:
+              taskRelation(ctx.approvals.store, action.taskId, spec.id) ??
+              "other",
+          }
+        : undefined;
+  if (facts && action.kind === "create_task") {
     facts.openTasks =
       (facts.openTasks ?? 0) +
       ctx.taskOps.filter((o) => o.op === "create").length;
@@ -193,6 +207,26 @@ export async function runTool(
       content: `task ${action.taskId} is canceled when your turn ends`,
       decision: result,
     };
+  }
+  // Reads answer at once; they change nothing (ADR 0090).
+  if (action.kind === "get_task") {
+    const store = ctx.approvals.store;
+    const task = store.tasks.get(action.taskId);
+    if (!task) return { content: `error: no task ${action.taskId}` };
+    const events = store.tasks.events(task.id, 0, 100_000).slice(-10);
+    const view = {
+      ...shownTask(task),
+      subtasks: subtasksOf(store, task.id),
+      events,
+    };
+    return { content: JSON.stringify(view), decision: result };
+  }
+  if (action.kind === "list_tasks") {
+    const tasks = listTasks(ctx.approvals.store, spec.id, {
+      ...(action.all !== undefined && { all: action.all }),
+      ...(action.open !== undefined && { open: action.open }),
+    });
+    return { content: JSON.stringify({ tasks }), decision: result };
   }
   // `toAction` never builds Claude Code tool actions; they only come from the hook.
   return { content: `error: unsupported action '${action.kind}'` };

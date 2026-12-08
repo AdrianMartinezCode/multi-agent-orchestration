@@ -106,11 +106,41 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "cancel_task",
-    description: "Stop a task you created.",
+    description:
+      "Stop a task you created, or a task below one; every task below it stops too.",
     parameters: {
       type: "object",
       properties: { task_id: { type: "string" } },
       required: ["task_id"],
+    },
+  },
+  {
+    name: "get_task",
+    description:
+      "Read a task you created, or one below it: its state, result or error, cost, subtasks and last events.",
+    parameters: {
+      type: "object",
+      properties: { task_id: { type: "string" } },
+      required: ["task_id"],
+    },
+  },
+  {
+    name: "list_tasks",
+    description:
+      "Your tasks and every task below them, newest first; open ones unless open_only is false.",
+    parameters: {
+      type: "object",
+      properties: {
+        open_only: {
+          type: "boolean",
+          description: "Leave out finished tasks; true by default",
+        },
+        all: {
+          type: "boolean",
+          description:
+            "Every task on the server, not only yours (needs manages_tasks)",
+        },
+      },
     },
   },
 ];
@@ -135,7 +165,7 @@ export function toAction(
 ): { action: Action } | { error: string } {
   const { to, body, note, question, options, multiple } = call.args;
   const { agent, input, state, message, task_id: taskId } = call.args;
-  const { workspace } = call.args;
+  const { workspace, open_only: openOnly, all } = call.args;
   switch (call.name) {
     case "send_message":
       if (!nonEmpty(to) || !nonEmpty(body)) {
@@ -228,6 +258,25 @@ export function toAction(
         return { error: "cancel_task needs a non-empty string 'task_id'" };
       }
       return { action: { kind: "cancel_task", taskId: taskId.trim() } };
+    case "get_task":
+      if (!nonEmpty(taskId)) {
+        return { error: "get_task needs a non-empty string 'task_id'" };
+      }
+      return { action: { kind: "get_task", taskId: taskId.trim() } };
+    case "list_tasks":
+      if (
+        (openOnly !== undefined && typeof openOnly !== "boolean") ||
+        (all !== undefined && typeof all !== "boolean")
+      ) {
+        return { error: "list_tasks 'open_only' and 'all' must be booleans" };
+      }
+      return {
+        action: {
+          kind: "list_tasks",
+          ...(all !== undefined && { all }),
+          ...(openOnly !== undefined && { open: openOnly }),
+        },
+      };
     default:
       return { error: `unknown tool '${call.name}'` };
   }

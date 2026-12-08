@@ -6,7 +6,7 @@
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
-:- dynamic own_tool/2, risky_tool/2.
+:- dynamic own_tool/2, risky_tool/2, manages_tasks/1.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
@@ -14,7 +14,9 @@
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
 % read(Path, Dir) for Read, Grep, Glob, LS (ADR 0087) | subagent(Type) |
 % skill(Name) | none,
-% turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task,
+% turn, create_task(Agent, Workspace), update_task, reply_task,
+% cancel_task(Rel), get_task(Rel) with Rel own | below | other and
+% list_tasks(mine | all) (ADR 0090),
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -76,6 +78,8 @@ risky(tool(_, edit(_, _))).
 risky(tool(Name, _)) :- subagent_tool(Name).
 risky(send(To)) :- route(To, claude_code).
 risky(create_task(To, _)) :- route(To, claude_code).
+% Stopping work someone else started (ADR 0090).
+risky(cancel_task(other)).
 % An agent.ts tool its agent marked risky: true (ADR 0082).
 risky_tool_call(Agent, custom_tool(Name, _)) :- risky_tool(Agent, Name).
 
@@ -94,11 +98,18 @@ decide_rule(Agent, send(To), D, 'can_message/2') :- !,
     ( can_message(Agent, To) -> D = allow ; D = deny ).
 decide_rule(_, remember, allow, 'remember_own/1') :- !.
 % Tasks (ADR 0065): the receiving agent lists who may hand it one. Which task
-% an update, reply or cancel touches is checked before the gate: only the
-% task's own agent updates it, only its caller replies or cancels.
+% an update or reply touches is checked before the gate: only the task's own
+% agent updates it, only its caller replies. A cancel or read arrives with
+% how the task relates to the caller (ADR 0090).
 % Then the delegation guards (ADR 0067), limits in limits.pl.
 decide_rule(Agent, create_task(To, _), deny, 'accepts_tasks/2') :-
-    \+ ( agent(To), ( accepts_tasks_from(To, Agent) ; accepts_tasks_from(To, '*') ) ), !.
+    \+ ( agent(To), accepts_task(To, Agent) ), !.
+% 'external:*' takes every outside session, and no agent (ADR 0090).
+accepts_task(To, Agent) :- accepts_tasks_from(To, Agent), !.
+accepts_task(To, _) :- accepts_tasks_from(To, '*'), !.
+accepts_task(To, Agent) :-
+    accepts_tasks_from(To, 'external:*'),
+    sub_atom(Agent, 0, _, _, 'external:').
 % A task that names a folder (ADR 0073): the agent's default or one of its
 % workspaces, or inside one. TypeScript already made it a repo's top.
 decide_rule(_, create_task(To, Ws), deny, 'workspace_allowed/2') :-
@@ -115,7 +126,17 @@ decide_rule(_, create_task(_, _), deny, 'task_budget/1') :-
 decide_rule(_, create_task(_, _), allow, 'accepts_tasks/2') :- !.
 decide_rule(_, update_task, allow, 'own_task/0') :- !.
 decide_rule(_, reply_task, allow, 'own_task/0') :- !.
-decide_rule(_, cancel_task, allow, 'own_task/0') :- !.
+% A caller may cancel or read a task it created and every task below one;
+% another's only with manages_tasks: true (ADR 0090).
+decide_rule(Agent, cancel_task(other), D, 'manages_tasks/1') :- !,
+    ( manages_tasks(Agent) -> D = allow ; D = deny ).
+decide_rule(_, cancel_task(_), allow, 'own_task/0') :- !.
+decide_rule(Agent, get_task(other), D, 'manages_tasks/1') :- !,
+    ( manages_tasks(Agent) -> D = allow ; D = deny ).
+decide_rule(_, get_task(_), allow, 'own_task/0') :- !.
+decide_rule(Agent, list_tasks(all), D, 'manages_tasks/1') :- !,
+    ( manages_tasks(Agent) -> D = allow ; D = deny ).
+decide_rule(_, list_tasks(_), allow, 'own_task/0') :- !.
 % An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
 decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).

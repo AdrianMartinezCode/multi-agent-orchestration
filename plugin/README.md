@@ -2,7 +2,7 @@
 
 What an outside Claude Code session needs to hand the server's agents tasks and follow them ([ADR 0066](../docs/decisions/0066-external-orchestrators.md), [ADR 0070](../docs/decisions/0070-watching-runs-live.md)):
 
-- `.mcp.json`: the `agentbus` MCP server (`list_agents`, `create_task`, `get_task`, `watch_task`, `reply_task`, `cancel_task`).
+- `.mcp.json`: the `agentbus` MCP server (`list_agents`, `create_task`, `list_tasks`, `get_task`, `watch_task`, `reply_task`, `cancel_task`).
 - `skills/orchestrate/`: when and how to use those tools.
 - `monitors/monitors.json`: a background monitor (`scripts/watch-tasks.sh`) that prints one line per milestone of this session's tasks (submitted, working, subagent started or done, input-required, completed, failed). Claude Code turns each line into a notification, so the session learns of progress without polling. Monitors run only in interactive sessions, not with `-p`.
 

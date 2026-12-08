@@ -57,6 +57,8 @@ export type AgentSpec = {
   bash: string[];
   /** Whether the gate allows WebSearch and WebFetch (claude-code agents, ADR 0030). */
   web: boolean;
+  /** May read and cancel any task, not only its own (ADR 0090). */
+  managesTasks?: boolean;
   /** Unset means static (ADR 0049). */
   kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */
@@ -139,8 +141,12 @@ export type Action =
     }
   /** The caller answers an `input-required` task (ADR 0065). */
   | { kind: "reply_task"; taskId: string; message: string }
-  /** The caller stops a task it asked for (ADR 0065). */
+  /** The caller stops a task it asked for, or one below it (ADR 0065, 0090). */
   | { kind: "cancel_task"; taskId: string }
+  /** Reads a task and its subtasks (ADR 0090). */
+  | { kind: "get_task"; taskId: string }
+  /** Lists the caller's tasks and those below them; `all` every task (ADR 0090). */
+  | { kind: "list_tasks"; all?: boolean; open?: boolean }
   /** A tool from the agent's own `agent.ts` (ADR 0082). */
   | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };
 

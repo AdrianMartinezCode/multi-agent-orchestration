@@ -93,6 +93,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0087](0087-ml-agent-roster.md) | Agents for training ML models: `ml-planner`, `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`, and an `ml-leakage` lens on `reviewer`; read tools reach the rules with their path (`read(Path, Dir)`), so only the evaluator reads the held-out folder (with approval); an agent's rules files add up (`restrict/3` multifile) |
 | [0088](0088-first-real-ml-run-fixes.md) | After the first real ML run (UCI HAR): commit messages one line per `-m` with no shell syntax or co-author trailer, in every committing agent's prompt; the planner checks that every branch of the scored run had a leakage review; stage 1 publishes the held-out works list; the planner keeps a budget reserve and short turns |
 | [0089](0089-builder-pushes-claude-branches.md) | `builder` may fetch, switch and push to `claude/` branches only (no force), install with pip and run a repo's `.venv/bin/python` and `pytest`, and use `rm`/`cp` inside its worktree and `curl` for downloads; `data-generator` and `ml-engineer` get the venv's tools too |
+| [0090](0090-task-trees-and-ops-agent.md) | Cancelling a task cancels every open task below it; a caller may cancel and read tasks below its own; `list_tasks`/`get_task` with subtasks for outside sessions and agents; `manages_tasks: true` and `external:*`; the read-only `ops` agent, which hands bugs to `debugger` or `lead` as tasks |
 
 ## Template
 

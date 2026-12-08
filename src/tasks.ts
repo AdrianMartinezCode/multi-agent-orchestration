@@ -69,20 +69,44 @@ export function taskActionError(
     }
     return isFinal(task.state) ? `task ${task.id} is ${task.state}` : null;
   }
-  if (action.kind === "reply_task" || action.kind === "cancel_task") {
+  if (action.kind === "reply_task") {
     const task = store.tasks.get(action.taskId);
     if (!task || task.requestedBy !== actor) {
       return `no task ${action.taskId} created by you`;
     }
-    if (action.kind === "reply_task" && task.state !== "input-required") {
+    if (task.state !== "input-required") {
       return `task ${task.id} is ${task.state}, not waiting for input`;
     }
+  }
+  // Whose task it is goes to the gate as `cancel_task(Relation)` (ADR 0090).
+  if (action.kind === "cancel_task") {
+    const task = store.tasks.get(action.taskId);
+    if (!task) return `no task ${action.taskId}`;
     if (isFinal(task.state)) return `task ${task.id} is ${task.state}`;
   }
   if (action.kind === "create_task" && action.agent === actor) {
     return "an agent cannot hand a task to itself";
   }
   return null;
+}
+
+/** How a task relates to a caller (ADR 0090). */
+export type TaskRelation = "own" | "below" | "other";
+
+/**
+ * `own` when the caller created the task, `below` when it created a task
+ * above it (the task is part of its work), `other` otherwise; null when
+ * there is no such task.
+ */
+export function taskRelation(
+  store: Store,
+  taskId: string,
+  caller: Caller,
+): TaskRelation | null {
+  const chain = store.tasks.chain(taskId);
+  if (!chain[0]) return null;
+  if (chain[0].requestedBy === caller) return "own";
+  return chain.some((t) => t.requestedBy === caller) ? "below" : "other";
 }
 
 /**
@@ -220,10 +244,37 @@ export function applyTaskOps(
       if (task) {
         const ids = store.cancelThread(task.thread, `canceled by ${op.by}`);
         if (ids.length > 0) cancelled.push({ thread: task.thread, ids });
+        cancelled.push(...cancelSubtasks(store, task.id));
       }
     }
   }
   return { queued, cancelled };
+}
+
+/**
+ * Cancels every task below `taskId` that is not final, and their queued and
+ * running messages (ADR 0090). Their callers are not told: each caller is a
+ * task above, which ended too. Runs inside the caller's transaction; returns
+ * the threads it cancelled, for the running turns to be aborted.
+ */
+export function cancelSubtasks(
+  store: Store,
+  taskId: string,
+): { thread: string; ids: string[] }[] {
+  const out: { thread: string; ids: string[] }[] = [];
+  const why = `canceled with task ${taskId}`;
+  const seen = new Set([taskId]);
+  const todo = [...store.tasks.children(taskId)];
+  for (let task = todo.shift(); task; task = todo.shift()) {
+    if (seen.has(task.id)) continue;
+    seen.add(task.id);
+    todo.push(...store.tasks.children(task.id));
+    if (isFinal(task.state)) continue;
+    move(store, task.id, "canceled", { error: why });
+    const ids = store.cancelThread(task.thread, why);
+    if (ids.length > 0) out.push({ thread: task.thread, ids });
+  }
+  return out;
 }
 
 /** Whether the thread still has work queued or running. */
@@ -313,6 +364,7 @@ export function settleAfterFailure(
 ): void {
   const task = taskOf(store, message);
   if (!task) return;
+  const subtasks: { thread: string; ids: string[] }[] = [];
   const notice = store.transaction(() => {
     const stored = store.get(message.id);
     if (
@@ -330,26 +382,38 @@ export function settleAfterFailure(
     });
     if (status === "cancelled" || busy(store, task.thread)) return null;
     const failed = move(store, task.id, "failed", { error });
+    if (failed) subtasks.push(...cancelSubtasks(store, failed.id));
     return failed ? notifyCaller(store, failed) : null;
   });
+  for (const { thread, ids } of subtasks) {
+    events?.emit({ type: "thread_cancelled", thread, messageIds: ids });
+  }
   if (notice) events?.emit({ type: "message_queued", message: notice });
 }
 
-/** When the human cancels a task's thread (ADR 0058): the task is canceled and an agent caller told. */
+/**
+ * When the human cancels a task's thread (ADR 0058): the task is canceled,
+ * an agent caller told, and the tasks below it canceled (ADR 0090). Returns
+ * the subtasks' threads it cancelled.
+ */
 export function taskThreadCancelled(
   store: Store,
   thread: string,
   events?: EventBus,
-): void {
+): { thread: string; ids: string[] }[] {
   const id = taskIdOf(thread);
-  if (!id) return;
-  const notice = store.transaction(() => {
+  if (!id) return [];
+  const { notice, subtasks } = store.transaction(() => {
     const task = move(store, id, "canceled", {
       error: "canceled by the human",
     });
-    return task ? notifyCaller(store, task) : null;
+    return {
+      notice: task ? notifyCaller(store, task) : null,
+      subtasks: cancelSubtasks(store, id),
+    };
   });
   if (notice) events?.emit({ type: "message_queued", message: notice });
+  return subtasks;
 }
 
 /** Stores each tool call made in a task's thread as a `tool.called` event. */

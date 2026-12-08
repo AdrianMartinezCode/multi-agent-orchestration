@@ -22,7 +22,13 @@ import {
   taskFacts,
   withTaskWorkspace,
 } from "./task-guards.ts";
-import { applyTaskOps, type TaskOp, taskActionError } from "./tasks.ts";
+import { listTasks as listTaskLines } from "./task-views.ts";
+import {
+  applyTaskOps,
+  type TaskOp,
+  taskActionError,
+  taskRelation,
+} from "./tasks.ts";
 import type { Action, AgentId } from "./types.ts";
 
 export type TaskServiceDeps = {
@@ -136,7 +142,10 @@ export function listAgents(
     ...(s.workspace && { workspace: s.workspace }),
     ...(s.workspaces && { workspaces: s.workspaces }),
     acceptsTasks: (s.acceptsTasksFrom ?? []).some(
-      (c) => c === "*" || c === caller,
+      (c) =>
+        c === "*" ||
+        c === caller ||
+        (c === "external:*" && caller.startsWith("external:")),
     ),
   }));
 }
@@ -204,9 +213,20 @@ export async function cancelTask(
 ): Promise<Task> {
   const action: Action = { kind: "cancel_task", taskId };
   checkTask(deps, caller, action);
-  await gated(deps, caller, action);
+  // Its own task or one below it; the gate decides on another's (ADR 0090).
+  const relation = taskRelation(deps.store, taskId, caller) ?? "other";
+  await gated(deps, caller, action, { relation });
   apply(deps, [{ op: "cancel", taskId, by: caller }]);
   return deps.store.tasks.get(taskId) as Task;
+}
+
+/** The caller's tasks and those below them, newest first (ADR 0090). */
+export function listTasks(
+  deps: TaskServiceDeps,
+  caller: Caller,
+  opts: { open?: boolean } = {},
+) {
+  return listTaskLines(deps.store, caller, opts);
 }
 
 /** The task with its last `recent` events. */

@@ -5,12 +5,13 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import type { Caller, Task } from "../store/tasks.ts";
+import type { Caller } from "../store/tasks.ts";
 import {
   cancelTask,
   createTask,
   getTask,
   listAgents,
+  listTasks,
   MAX_WAIT_SECONDS,
   replyTask,
   TaskError,
@@ -18,6 +19,7 @@ import {
   waitForFinal,
   watchTask,
 } from "../task-service.ts";
+import { shownTask as shown, subtasksOf } from "../task-views.ts";
 
 const taskId = { type: "string", description: "The id create_task returned" };
 const wait = {
@@ -55,8 +57,23 @@ export const EXTERNAL_TOOLS = [
     },
   },
   {
+    name: "list_tasks",
+    description:
+      "Your tasks and every task below them (the subtasks agents created for your tasks), newest first. Open ones only, unless open_only is false.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        open_only: {
+          type: "boolean",
+          description: "Leave out finished tasks; true by default",
+        },
+      },
+    },
+  },
+  {
     name: "get_task",
-    description: "A task's state, result or error, cost, and its last events.",
+    description:
+      "A task's state, result or error, cost, its subtasks, and its last events. Works on your tasks and any task below them.",
     inputSchema: {
       type: "object",
       properties: { task_id: taskId },
@@ -91,7 +108,8 @@ export const EXTERNAL_TOOLS = [
   },
   {
     name: "cancel_task",
-    description: "Stop a task you created.",
+    description:
+      "Stop a task you created, or any task below one; every task below it stops too.",
     inputSchema: {
       type: "object",
       properties: { task_id: taskId },
@@ -99,19 +117,6 @@ export const EXTERNAL_TOOLS = [
     },
   },
 ] as const;
-
-/** What a caller sees of a task: no internal thread or reply routing. */
-const shown = (t: Task) => ({
-  task_id: t.id,
-  agent: t.agent,
-  state: t.state,
-  ...(t.result !== undefined && { result: t.result }),
-  ...(t.error !== undefined && { error: t.error }),
-  cost_usd: t.costUsd,
-  ...(t.parentTaskId && { parent_task_id: t.parentTaskId }),
-  created_at: t.createdAt,
-  updated_at: t.updatedAt,
-});
 
 const str = (v: unknown, name: string): string => {
   if (typeof v !== "string" || v.trim() === "") {
@@ -139,6 +144,13 @@ export async function callExternalTool(
   switch (name) {
     case "list_agents":
       return { agents: listAgents(deps, caller) };
+    case "list_tasks": {
+      const open = args.open_only;
+      if (open !== undefined && typeof open !== "boolean") {
+        throw new TaskError("'open_only' must be true or false", "bad_request");
+      }
+      return { tasks: listTasks(deps, caller, { open: open ?? true }) };
+    }
     case "create_task": {
       const task = await createTask(deps, caller, {
         agent: str(args.agent, "agent"),
@@ -167,6 +179,7 @@ export async function callExternalTool(
         ...shown(task),
         ...(task.state === "input-required" &&
           typeof asked === "string" && { question: asked }),
+        subtasks: subtasksOf(deps.store, task.id),
         events,
       };
     }
