@@ -68,9 +68,9 @@ Agents for everyday development, all Claude agents that take tasks in any git re
 | `debugger` | a failing test, stack trace, CI log or bug report | the root cause and a fix branch with a reproduction test |
 | `lead` | a feature request | the whole flow: spec, your approval, build, review, one fix round; a reviewed branch |
 | `researcher` | a question needing outside sources | a cited report |
-| `ops` | a question about this system, a stuck or runaway task, a bug in it | an answer from the docs and code, tasks cancelled on your confirmation, or a bug handed to `debugger` or `lead` ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)) |
+| `ops` | a question about this system, a stuck or runaway task, a bug or change to it | an answer from the docs and code, tasks cancelled on your confirmation, or the change built by `debugger` or `lead`, merged and applied to the running server ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md), [ADR 0091](../decisions/0091-ops-ships-and-updates-server.md)) |
 
-Only `builder` and `debugger` change code, each on its own branch. Agents never merge, and only `builder` pushes, to `claude/` branches when the task asks ([ADR 0089](../decisions/0089-builder-pushes-claude-branches.md)); you review and merge.
+Only `builder` and `debugger` change code, each on its own branch. Only `builder` and `ops` push, to `claude/` branches ([ADR 0089](../decisions/0089-builder-pushes-claude-branches.md)). Only `ops` merges, and only in this repo: a reviewed branch, when your request lets it, after which it restarts the server on the new code ([ADR 0091](../decisions/0091-ops-ships-and-updates-server.md)). Otherwise you review and merge.
 
 Agents for training ML models ([ADR 0087](../decisions/0087-ml-agent-roster.md), [why these](../research/ml-agents/README.md)), working in a repo's `ml/` folder with artefacts in `~/ml-store/<project>/` and the held-out test set in `~/ml-heldout/<project>/`, which you fill:
 

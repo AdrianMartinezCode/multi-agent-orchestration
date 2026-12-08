@@ -71,8 +71,13 @@ export class Dispatcher {
       parallel?: number;
       pollMs?: number;
       onTick?: () => void;
+      /** While true, no new turn starts; running ones finish (a restart, ADR 0091). */
+      hold?: () => boolean;
     } = {},
-  ): Promise<{ turns: number; stopped: "idle" | "paused" | "max_turns" }> {
+  ): Promise<{
+    turns: number;
+    stopped: "idle" | "paused" | "max_turns" | "held";
+  }> {
     const parallel = Math.max(1, opts.parallel ?? 1);
     const pollMs = opts.pollMs ?? 1000;
     const running = new Set<Promise<void>>();
@@ -80,6 +85,7 @@ export class Dispatcher {
     let turns = 0;
     let paused = false;
     const room = () =>
+      !opts.hold?.() &&
       running.size < parallel &&
       (opts.maxTurns === undefined || started < opts.maxTurns);
 
@@ -102,7 +108,13 @@ export class Dispatcher {
         running.add(run);
       }
       if (running.size === 0) {
-        const stopped = paused ? "paused" : room() ? "idle" : "max_turns";
+        const stopped = paused
+          ? "paused"
+          : opts.hold?.()
+            ? "held"
+            : room()
+              ? "idle"
+              : "max_turns";
         return { turns, stopped };
       }
       const poll = !paused && room();
