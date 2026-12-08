@@ -1,0 +1,121 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { Hono } from "hono";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
+import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
+import { desktopEntry } from "../src/cli/commands.ts";
+import { createApp } from "../src/server/app.ts";
+import { Harness, text } from "./harness.ts";
+import { prolog } from "./prolog.ts";
+
+const BASE = "http://127.0.0.1:7777";
+let h: Harness;
+let app: Hono;
+beforeEach(() => {
+  h = new Harness();
+});
+afterEach(() => h.cleanup());
+
+/** A client talking to the bridge, which forwards to the app as `external:desk`. */
+async function bridged(token: string, fetchFn?: typeof fetch) {
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await runStdioBridge(
+    {
+      url: BASE,
+      token,
+      fetch: fetchFn ?? (async (url, init) => app.request(String(url), init)),
+    },
+    serverSide,
+  );
+  const client = new Client({ name: "desktop", version: "0" });
+  await client.connect(clientSide);
+  return client;
+}
+
+const body = (res: unknown) =>
+  (res as { content: { text: string }[] }).content[0]?.text ?? "";
+
+describe("stdio bridge (ADR 0072)", () => {
+  beforeEach(() => {
+    h.setup({ planner: [], writer: [[text("Drafted.")]] });
+    const file = join(h.root, "agents", "writer", "agent.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace(
+        "---\n",
+        "---\naccepts_tasks_from: [external:desk]\n",
+      ),
+    );
+    const agentsDir = join(h.root, "agents");
+    app = createApp({
+      store: h.store,
+      agentsDir,
+      token: "page-token",
+      port: 7777,
+      ...prolog(agentsDir),
+    });
+  });
+
+  it("lists the external task tools and forwards calls as the caller", async () => {
+    const { token } = h.store.externals.add("desk");
+    const client = await bridged(token);
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toEqual(EXTERNAL_TOOLS.map((t) => t.name));
+    const created = JSON.parse(
+      body(
+        await client.callTool({
+          name: "create_task",
+          arguments: { agent: "writer", input: "Draft it." },
+        }),
+      ),
+    );
+    expect(h.store.tasks.get(created.task_id)).toMatchObject({
+      requestedBy: "external:desk",
+      agent: "writer",
+    });
+  });
+
+  it("says when the token is refused or the server is down", async () => {
+    const refused = await bridged("wrong");
+    const r1 = await refused.callTool({ name: "list_agents", arguments: {} });
+    expect(r1.isError).toBe(true);
+    expect(body(r1)).toMatch(/refused this caller's token/);
+
+    const down = await bridged("x", async () => {
+      throw new TypeError("fetch failed");
+    });
+    const r2 = await down.callTool({ name: "list_agents", arguments: {} });
+    expect(body(r2)).toMatch(/not reachable at http:\/\/127\.0\.0\.1:7777/);
+  });
+
+  it("builds the Claude Desktop entry that starts it inside WSL", () => {
+    expect(
+      desktopEntry(
+        "desk",
+        7777,
+        "/home/a/repo",
+        "Ubuntu",
+        "/opt/node/bin/node",
+      ),
+    ).toEqual({
+      command: "wsl.exe",
+      args: [
+        "-d",
+        "Ubuntu",
+        "--cd",
+        "/home/a/repo",
+        "-e",
+        "/opt/node/bin/node",
+        "node_modules/tsx/dist/cli.mjs",
+        "src/cli.ts",
+        "mcp-stdio",
+        "desk",
+        "--port",
+        "7777",
+      ],
+    });
+  });
+});

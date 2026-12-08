@@ -55,6 +55,7 @@ Planned as iteration 11 ([plan](docs/plan/iteration-11/README.md)), one ADR per 
 - `pnpm sandbox:live`: the demo database, with Claude agents run by a slow scripted stand-in for `claude` (`serve --claude-bin`), so messages to them show live turns at no cost.
 - `pnpm sandbox:routing [port]`: the page with native agents on a chain, a router and a fixed model, served by a fake OpenAI-compatible server (`scripts/fake-openai.ts`); the URL is written to `data/sandbox-routing/url`. No model calls.
 - `pnpm sandbox:tasks [port]`: the page with the real researcher played by a scripted `query()` (no model calls) and an `external:term` caller whose token is written to `data/sandbox-tasks/external-token`; tasks run live with two workers and a checker.
+- `pnpm cli mcp-stdio <name>`: the agentbus task tools over stdio as `external:<name>`, for Claude Desktop on Windows (`pnpm cli external add <name> --save` stores the token and prints the `claude_desktop_config.json` entry; `pnpm skill:zip` packages the `orchestrate` skill) ([ADR 0072](docs/decisions/0072-desktop-stdio-bridge.md)).
 - `pnpm browser:install`: download the headless Chromium the `browser` MCP server uses (once per machine).
 
 ## Claude Code plugins
