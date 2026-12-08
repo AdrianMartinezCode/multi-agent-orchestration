@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Agent } from "../agent.ts";
+import { contextText } from "../agent-code.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import type { TurnMetrics } from "../metrics.ts";
@@ -65,7 +66,9 @@ export class ClaudeCodeRunner implements AgentRunner {
   ): Promise<TurnResult> {
     let turn: OpenTurn | undefined;
     try {
-      const spec = agent.load();
+      // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
+      const { spec, code } = await agent.loadWithCode();
+      const context = await contextText(code, spec, message);
       // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
       const workdir = turnWorkdir(
         this.deps.store,
@@ -85,7 +88,7 @@ export class ClaudeCodeRunner implements AgentRunner {
           port: this.deps.port,
           session: session?.id ?? null,
         }),
-        input: claudePrompt(message, changed ? system : undefined),
+        input: claudePrompt(message, changed ? system : undefined, context),
         promptHash,
         ...(signal && { signal }),
       });

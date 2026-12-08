@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Agent } from "./agent.ts";
+import type { Agent, LoadedAgent } from "./agent.ts";
+import { turnInfo } from "./agent-code.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
@@ -178,10 +179,9 @@ export class Dispatcher {
     }
     const signal = this.deps.cancels?.start(message.id);
     try {
-      return this.finished(
-        message,
-        await runner.deliver(message, agent, signal),
-      );
+      const result = await runner.deliver(message, agent, signal);
+      await afterTurn(agent, message, result);
+      return this.finished(message, result);
     } finally {
       this.deps.cancels?.done(message.id);
     }
@@ -207,5 +207,39 @@ export class Dispatcher {
       ...(error !== undefined && { error }),
     });
     return { message, status, ...(error !== undefined && { error }) };
+  }
+}
+
+/**
+ * The agent's `afterTurn` hook (ADR 0084): it observes the result and cannot
+ * change it. A throw is printed and ignored; without a loadable agent.ts it
+ * does not run (the turn already reported why).
+ */
+async function afterTurn(
+  agent: Agent,
+  message: Envelope,
+  result: TurnResult,
+): Promise<void> {
+  let loaded: LoadedAgent;
+  try {
+    loaded = await agent.loadWithCode();
+  } catch {
+    return;
+  }
+  const hook = loaded.code.afterTurn;
+  if (!hook) return;
+  const { status, output, error } = result;
+  try {
+    await hook(
+      {
+        status,
+        ...(output !== undefined && { output }),
+        ...(error !== undefined && { error }),
+      },
+      turnInfo(loaded.spec, message),
+    );
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    process.stderr.write(`afterTurn: agents/${agent.id}: ${why}\n`);
   }
 }

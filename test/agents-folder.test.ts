@@ -32,7 +32,7 @@ describe("agents/", () => {
   it.each(agents.map((a) => [a.id, a] as const))(
     "%s loads its agent.ts, if any (ADR 0082)",
     async (_id, agent) => {
-      await expect(agent.loadWithTools()).resolves.toBeDefined();
+      await expect(agent.loadWithCode()).resolves.toBeDefined();
     },
   );
 

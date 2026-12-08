@@ -134,6 +134,16 @@ describe("claudePrompt", () => {
     expect(updated).toContain("\n\nNew rules.\n\n");
     expect(updated.endsWith("[from planner] fix it")).toBe(true);
   });
+
+  it("puts the agent's context before the message, inside any new instructions (ADR 0084)", () => {
+    expect(claudePrompt(message, undefined, "Build is red.")).toBe(
+      "[runtime] Context for this turn:\n\nBuild is red.\n\n[runtime] End of context.\n\n[from planner] fix it",
+    );
+    const both = claudePrompt(message, "New rules.", "Build is red.");
+    expect(both.indexOf("New rules.")).toBeLessThan(
+      both.indexOf("Build is red."),
+    );
+  });
 });
 
 describe("claudeEnv", () => {

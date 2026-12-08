@@ -9,6 +9,7 @@ import {
   query,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { Agent } from "../agent.ts";
+import { contextText } from "../agent-code.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import type { Gate } from "../gate.ts";
@@ -213,7 +214,9 @@ export class ClaudeSdkRunner implements AgentRunner {
       timeoutMs,
     );
     try {
-      const spec = agent.load();
+      // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
+      const { spec, code } = await agent.loadWithCode();
+      const context = await contextText(code, spec, message);
       // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
       const workdir = turnWorkdir(
         this.deps.store,
@@ -269,7 +272,11 @@ export class ClaudeSdkRunner implements AgentRunner {
           thrown = e;
         }
       };
-      const prompt = claudePrompt(message, changed ? system : undefined);
+      const prompt = claudePrompt(
+        message,
+        changed ? system : undefined,
+        context,
+      );
       // A task's run stops at a soft limit, then gets the rest of its budget
       // to finish with what it has (ADR 0079).
       const soft = budget === undefined ? undefined : softBudget(budget);

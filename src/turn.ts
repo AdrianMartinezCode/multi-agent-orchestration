@@ -1,5 +1,6 @@
 import { type Outgoing, runTool } from "./act.ts";
 import type { Agent } from "./agent.ts";
+import { contextText } from "./agent-code.ts";
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
@@ -86,12 +87,17 @@ export async function runTurn(
   signal?: AbortSignal,
 ): Promise<{ output: string }> {
   // Fresh read, with agent.ts: edits apply on this turn (ADR 0082).
-  const { spec, tools } = await agent.loadWithTools();
+  const { spec, tools, code } = await agent.loadWithCode();
   if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
   const alias = spec.model;
   const model = deps.models(alias);
   const history = deps.store.history(spec.id, trigger.thread, HISTORY_LIMIT);
-  const messages: ChatMessage[] = buildContext(spec, history, trigger);
+  const messages: ChatMessage[] = buildContext(
+    spec,
+    history,
+    trigger,
+    await contextText(code, spec, trigger),
+  );
   const fx: Effects = {
     outgoing: [],
     audit: [],
