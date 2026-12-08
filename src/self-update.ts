@@ -100,11 +100,18 @@ export const restart = new RestartRequest();
 /** Most a restart waits for running turns before it goes ahead. */
 export const DRAIN_MS = 15 * 60 * 1000;
 
+/** Whether a service manager restarts this process when it exits (systemd sets INVOCATION_ID). */
+export const supervised = (env: NodeJS.ProcessEnv = process.env) =>
+  Boolean(env.INVOCATION_ID);
+
 /**
  * Starts this same command again as a detached process (same Node flags,
- * so tsx keeps loading TypeScript) with this process's output.
+ * so tsx keeps loading TypeScript) with this process's output. Under
+ * systemd it does nothing: the unit restarts the server on exit
+ * (`Restart=always`), and a child would die with the unit's processes.
  */
 export function respawn(): void {
+  if (supervised()) return;
   const child = spawn(
     process.execPath,
     [...process.execArgv, ...process.argv.slice(1)],

@@ -4,7 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Exec, pullUpdate, RestartRequest } from "../src/self-update.ts";
+import {
+  type Exec,
+  pullUpdate,
+  RestartRequest,
+  supervised,
+} from "../src/self-update.ts";
 import { Harness, text } from "./harness.ts";
 
 const git = (cwd: string, ...args: string[]) =>
@@ -79,6 +84,11 @@ describe("pulling an update (ADR 0091)", () => {
 });
 
 describe("a restart request", () => {
+  it("leaves the restart to systemd when it runs the server", () => {
+    expect(supervised({ INVOCATION_ID: "abc" })).toBe(true);
+    expect(supervised({})).toBe(false);
+  });
+
   it("keeps the first reason until cleared", () => {
     const r = new RestartRequest();
     expect(r.pending).toBeNull();

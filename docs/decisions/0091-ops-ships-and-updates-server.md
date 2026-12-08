@@ -23,6 +23,6 @@ Agent worktrees share the repo's refs, so a branch the builder or debugger commi
 ## Consequences
 
 - One request from a session can end in a merged PR and a restarted server without the human. The human's checks are the caller's wording, the reviewer's verdict, CI, and the rules above.
-- A restart waits for every running turn, so a long Claude turn elsewhere delays it up to 15 minutes, and anything still running then is replayed. The new process keeps the old one's output, detached from whatever started it (a terminal's `pnpm cli serve` returns to the prompt).
+- A restart waits for every running turn, so a long Claude turn elsewhere delays it up to 15 minutes, and anything still running then is replayed. The new process keeps the old one's output, detached from whatever started it (a terminal's `pnpm cli serve` returns to the prompt). Under systemd (`INVOCATION_ID` set) `serve` only exits, and the unit's `Restart=always` starts it again; a unit without it would stay down.
 - `serve` must run from a clean `main` checkout for updates to apply. A broken merge restarts into a broken server; reverting means another PR and update, or a manual restart.
 - `ops` merges with the human's GitHub credentials (`gh`).
