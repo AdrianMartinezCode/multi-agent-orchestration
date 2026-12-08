@@ -143,7 +143,11 @@ describe("POST /api/threads/:id/cancel and cli cancel", () => {
         headers: { authorization: "Bearer t" },
       });
     const res = await post("t1");
-    expect(await res.json()).toEqual({ messageIds: [msg.id], stopped: 0 });
+    expect(await res.json()).toEqual({
+      messageIds: [msg.id],
+      stopped: 0,
+      dismissed: 0,
+    });
     expect((await post("nope")).status).toBe(404);
   });
 

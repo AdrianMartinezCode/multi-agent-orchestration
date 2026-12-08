@@ -1,6 +1,13 @@
 // Tasks ride on the message queue (ADR 0065): a task's work runs as messages
 // in its own thread `task:<id>`. This module moves tasks through their states
 // as turns start, commit and fail, and tells an agent caller what happened.
+import {
+  type CancelledThread,
+  changed,
+  dismissThread,
+  emitCancelled,
+  endThread,
+} from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import type { Caller, Task, TaskState } from "./store/tasks.ts";
 import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
@@ -168,12 +175,13 @@ function move(
 export function applyTaskOps(
   store: Store,
   ops: TaskOp[],
-): { queued: Envelope[]; cancelled: { thread: string; ids: string[] }[] } {
+): { queued: Envelope[]; cancelled: CancelledThread[] } {
   const queued: Envelope[] = [];
-  const cancelled: { thread: string; ids: string[] }[] = [];
+  const cancelled: CancelledThread[] = [];
   const push = (m: Envelope | null) => {
     if (m) queued.push(m);
   };
+  const failed: Task[] = [];
   for (const op of ops) {
     if (op.op === "create") {
       const task = store.tasks.create({
@@ -209,7 +217,8 @@ export function applyTaskOps(
             ? { error: op.message }
             : { question: op.message },
       );
-      if (task) {
+      if (task?.state === "failed") failed.push(task);
+      else if (task) {
         push(
           notifyCaller(
             store,
@@ -242,13 +251,35 @@ export function applyTaskOps(
         error: `canceled by ${op.by}`,
       });
       if (task) {
-        const ids = store.cancelThread(task.thread, `canceled by ${op.by}`);
-        if (ids.length > 0) cancelled.push({ thread: task.thread, ids });
+        const own = endThread(store, task.thread, `canceled by ${op.by}`);
+        if (changed(own)) cancelled.push(own);
         cancelled.push(...cancelSubtasks(store, task.id));
       }
     }
   }
+  // After every op, so a subtask created later in the same turn ends too. The
+  // notice goes last, so ending the thread cannot cancel it.
+  for (const task of failed) {
+    const own = endThread(store, task.thread, task.error ?? "failed");
+    if (changed(own)) cancelled.push(own);
+    cancelled.push(...cancelSubtasks(store, task.id));
+    push(notifyCaller(store, task));
+  }
   return { queued, cancelled };
+}
+
+/**
+ * What a task that failed with nothing left to run takes with it: its thread's
+ * waits and grants, and the tasks below. Runs inside the caller's transaction.
+ */
+function dismissFailed(
+  store: Store,
+  task: Task,
+  why: string,
+): CancelledThread[] {
+  const waits = dismissThread(store, task.thread, why);
+  const own = { thread: task.thread, ids: [], ...waits };
+  return [...(changed(own) ? [own] : []), ...cancelSubtasks(store, task.id)];
 }
 
 /**
@@ -260,8 +291,8 @@ export function applyTaskOps(
 export function cancelSubtasks(
   store: Store,
   taskId: string,
-): { thread: string; ids: string[] }[] {
-  const out: { thread: string; ids: string[] }[] = [];
+): CancelledThread[] {
+  const out: CancelledThread[] = [];
   const why = `canceled with task ${taskId}`;
   const seen = new Set([taskId]);
   const todo = [...store.tasks.children(taskId)];
@@ -271,8 +302,8 @@ export function cancelSubtasks(
     todo.push(...store.tasks.children(task.id));
     if (isFinal(task.state)) continue;
     move(store, task.id, "canceled", { error: why });
-    const ids = store.cancelThread(task.thread, why);
-    if (ids.length > 0) out.push({ thread: task.thread, ids });
+    const ended = endThread(store, task.thread, why);
+    if (changed(ended)) out.push(ended);
   }
   return out;
 }
@@ -299,7 +330,8 @@ const waitsOnSubtask = (store: Store, task: Task) =>
  * After a turn in a task's thread committed (inside its transaction, after
  * `complete`): records `run.done`, and when the thread has nothing left to do,
  * completes the task with the output of its own agent's turn (or fails it if
- * another agent's turn ended the thread). Returns the caller's notice, if any.
+ * another agent's turn ended the thread). Returns the caller's notice, if any,
+ * and what the failure dismissed, to announce after the commit.
  */
 export function settleAfterCommit(
   store: Store,
@@ -308,9 +340,10 @@ export function settleAfterCommit(
   output: string,
   /** What the turn cost; added to the task and every ancestor (ADR 0067). */
   costUsd?: number,
-): Envelope | null {
+): { notice: Envelope | null; ended: CancelledThread[] } {
+  const nothing = { notice: null, ended: [] };
   const task = taskOf(store, trigger);
-  if (!task) return null;
+  if (!task) return nothing;
   if (costUsd) {
     for (const t of store.tasks.chain(task.id))
       store.tasks.addCost(t.id, costUsd);
@@ -321,22 +354,24 @@ export function settleAfterCommit(
     status: "done",
   });
   const current = store.tasks.get(task.id) as Task;
-  if (current.state !== "working") return null;
+  if (current.state !== "working") return nothing;
   if (
     busy(store, task.thread) ||
     waitsOnHuman(store, task.thread) ||
     waitsOnSubtask(store, current)
   )
-    return null;
+    return nothing;
+  const quiet = `the thread went quiet after ${agent}'s turn, without an answer from ${task.agent}`;
   const done =
     agent === task.agent
       ? move(store, task.id, "completed", {
           result: output.trim() || "(no answer)",
         })
-      : move(store, task.id, "failed", {
-          error: `the thread went quiet after ${agent}'s turn, without an answer from ${task.agent}`,
-        });
-  return done ? notifyCaller(store, done) : null;
+      : move(store, task.id, "failed", { error: quiet });
+  if (!done) return nothing;
+  const ended =
+    done.state === "failed" ? dismissFailed(store, done, quiet) : [];
+  return { notice: notifyCaller(store, done), ended };
 }
 
 /** When a turn in a task's thread starts: the task is working, the run is recorded. */
@@ -364,7 +399,7 @@ export function settleAfterFailure(
 ): void {
   const task = taskOf(store, message);
   if (!task) return;
-  const subtasks: { thread: string; ids: string[] }[] = [];
+  const ended: CancelledThread[] = [];
   const notice = store.transaction(() => {
     const stored = store.get(message.id);
     if (
@@ -382,12 +417,10 @@ export function settleAfterFailure(
     });
     if (status === "cancelled" || busy(store, task.thread)) return null;
     const failed = move(store, task.id, "failed", { error });
-    if (failed) subtasks.push(...cancelSubtasks(store, failed.id));
+    if (failed) ended.push(...dismissFailed(store, failed, error));
     return failed ? notifyCaller(store, failed) : null;
   });
-  for (const { thread, ids } of subtasks) {
-    events?.emit({ type: "thread_cancelled", thread, messageIds: ids });
-  }
+  emitCancelled({ ...(events && { events }) }, ended);
   if (notice) events?.emit({ type: "message_queued", message: notice });
 }
 
@@ -400,7 +433,7 @@ export function taskThreadCancelled(
   store: Store,
   thread: string,
   events?: EventBus,
-): { thread: string; ids: string[] }[] {
+): CancelledThread[] {
   const id = taskIdOf(thread);
   if (!id) return [];
   const { notice, subtasks } = store.transaction(() => {

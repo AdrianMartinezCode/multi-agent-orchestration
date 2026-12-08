@@ -20,6 +20,12 @@ import {
   watchTask,
 } from "../task-service.ts";
 import { shownTask as shown, subtasksOf } from "../task-views.ts";
+import {
+  APPROVAL_TOOLS,
+  callApprovalTool,
+  isApprovalTool,
+  mayApprove,
+} from "./external-approvals.ts";
 
 const taskId = { type: "string", description: "The id create_task returned" };
 const wait = {
@@ -141,6 +147,7 @@ export async function callExternalTool(
   args: Record<string, unknown>,
   signal?: AbortSignal,
 ): Promise<unknown> {
+  if (isApprovalTool(name)) return callApprovalTool(deps, caller, name, args);
   switch (name) {
     case "list_agents":
       return { agents: listAgents(deps, caller) };
@@ -222,7 +229,10 @@ function externalServer(deps: TaskServiceDeps, caller: Caller): Server {
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: EXTERNAL_TOOLS.map((t) => ({ ...t })),
+    tools: [
+      ...EXTERNAL_TOOLS,
+      ...(mayApprove(deps.store, caller) ? APPROVAL_TOOLS : []),
+    ].map((t) => ({ ...t })),
   }));
   server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
     try {

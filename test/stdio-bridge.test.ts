@@ -5,6 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
+import { APPROVAL_TOOLS } from "../src/agentbus/external-approvals.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { desktopEntry } from "../src/cli/commands.ts";
 import { createApp } from "../src/server/app.ts";
@@ -63,7 +64,9 @@ describe("stdio bridge (ADR 0072)", () => {
     const { token } = h.store.externals.add("desk");
     const client = await bridged(token);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(EXTERNAL_TOOLS.map((t) => t.name));
+    expect(tools.map((t) => t.name)).toEqual(
+      [...EXTERNAL_TOOLS, ...APPROVAL_TOOLS].map((t) => t.name),
+    );
     const created = JSON.parse(
       body(
         await client.callTool({

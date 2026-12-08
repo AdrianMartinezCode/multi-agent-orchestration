@@ -5,6 +5,7 @@ import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { ClaudeSdkRunner, type QueryFn } from "../claude/sdk-runner.ts";
 import { CodeRunner } from "../code-runner.ts";
+import { dismissStale } from "../dismiss.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
@@ -91,6 +92,13 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     opts.env,
   );
   for (const error of sources.errors) warn(error);
+  // What ended tasks left waiting for the human, once per start (ADR 0093).
+  const stale = dismissStale(store);
+  if (stale.approvals.length + stale.questions.length > 0) {
+    warn(
+      `dismissed ${stale.approvals.length} stale approval(s), ${stale.questions.length} question(s)`,
+    );
+  }
   const catalog =
     opts.catalog ??
     (opts.models

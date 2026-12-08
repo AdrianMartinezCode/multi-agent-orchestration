@@ -1,5 +1,6 @@
 // Stopping a thread's flow (ADR 0058): queued messages never run, running
 // turns stop and commit nothing.
+import { emitCancelled, endThread } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import type { Store } from "./store.ts";
 import { taskThreadCancelled } from "./tasks.ts";
@@ -55,21 +56,18 @@ export class CancelRegistry {
 export function cancelThread(
   deps: { store: Store; cancels?: CancelRegistry; events?: EventBus },
   thread: string,
-): { messageIds: string[]; stopped: number } {
-  const messageIds = deps.store.cancelThread(thread, CANCELLED);
-  const stopped = deps.cancels?.abort(messageIds) ?? 0;
-  const subtasks = taskThreadCancelled(deps.store, thread, deps.events);
-  if (messageIds.length > 0) {
-    deps.events?.emit({ type: "thread_cancelled", thread, messageIds });
-  }
+): { messageIds: string[]; stopped: number; dismissed: number } {
+  const own = deps.store.transaction(() =>
+    endThread(deps.store, thread, CANCELLED),
+  );
+  const stopped = deps.cancels?.abort(own.ids) ?? 0;
   // Tasks below this one stop too (ADR 0090).
-  for (const s of subtasks) {
-    deps.cancels?.abort(s.ids);
-    deps.events?.emit({
-      type: "thread_cancelled",
-      thread: s.thread,
-      messageIds: s.ids,
-    });
-  }
-  return { messageIds, stopped };
+  const subtasks = taskThreadCancelled(deps.store, thread, deps.events);
+  const ended = [own, ...subtasks];
+  emitCancelled(deps, ended);
+  const dismissed = ended.reduce(
+    (n, c) => n + c.approvals.length + c.questions.length,
+    0,
+  );
+  return { messageIds: own.ids, stopped, dismissed };
 }

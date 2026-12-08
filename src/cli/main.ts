@@ -38,6 +38,8 @@ commands:
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
            [--port <n>] [--save]          (add prints the token and the claude mcp add command;
                                           --save writes it to data/externals/<name>.token instead)
+  external grant|revoke <name>            let it approve and reject actions in its own tasks
+           [add ... --can-approve]        (or grant it while adding)
   mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for
                                           Claude Desktop (reads data/externals/<name>.token)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
@@ -168,9 +170,18 @@ export async function main(
       case "external": {
         const [action, name] = rest;
         if (!action || rest.length > 2) {
-          throw new UsageError("external needs add|list|remove [<name>]");
+          throw new UsageError(
+            "external needs add|list|remove|grant|revoke [<name>]",
+          );
         }
-        external(ctx, action, name, toPort(values.port), values.save);
+        external(
+          ctx,
+          action,
+          name,
+          toPort(values.port),
+          values.save,
+          values["can-approve"],
+        );
         break;
       }
       case "approve":
@@ -216,6 +227,7 @@ function parse(argv: string[]) {
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
       save: { type: "boolean", default: false },
+      "can-approve": { type: "boolean", default: false },
       "no-auth": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },

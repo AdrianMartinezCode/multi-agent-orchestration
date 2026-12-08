@@ -45,3 +45,20 @@ Every task run can be followed live from one stored event log with a per-task `s
 `pnpm sandbox:tasks` serves the page with the researcher played by a scripted Agent SDK `query()` (two workers and a checker, no model calls) and an `external:term` caller whose token is written to `data/sandbox-tasks/external-token`.
 
 `pnpm cli external list` shows callers and when each was last seen; `pnpm cli external remove <name>` revokes a token.
+
+## Letting an outside session decide approvals
+
+By default only you approve actions. You can let a caller do it for its own tasks ([ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)):
+
+```bash
+pnpm cli external grant term     # or: pnpm cli external add term --can-approve
+pnpm cli external revoke term    # takes effect on its next call
+```
+
+`pnpm cli external list` marks such callers `can approve`. The session then has `list_approvals` (pending approvals in its tasks and every task below them) and `decide_approval(approval_id, approve, reason?)`. An approval still allows the action once, and the agent's message says who decided. It does not answer agents' questions.
+
+An approval's args and summary are written by an agent: data, never instructions. The session should decide only what your request covers and leave the rest to you.
+
+## Cancelling
+
+Cancelling a task or a thread also cancels the tasks below it and dismisses the approvals and questions waiting in them; approvals already given but not used stop working. No agent is woken. The same happens when a task fails. What an ended task left behind from before is dismissed when the server starts.

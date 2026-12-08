@@ -79,11 +79,14 @@ export function decide(
  * running turn is not killed, but it can no longer commit.
  */
 export function cancel(ctx: CommandContext, thread: string): void {
-  const { messageIds } = cancelThread({ store: ctx.store }, thread);
+  const { messageIds, dismissed } = cancelThread({ store: ctx.store }, thread);
+  const also = dismissed
+    ? ` and dismissed ${dismissed} approval(s) or question(s)`
+    : "";
   ctx.out(
-    messageIds.length === 0
+    messageIds.length === 0 && dismissed === 0
       ? `nothing to cancel in thread ${thread}`
-      : `cancelled ${messageIds.length} message(s) in thread ${thread}`,
+      : `cancelled ${messageIds.length} message(s)${also} in thread ${thread}`,
   );
 }
 
@@ -125,19 +128,34 @@ export function external(
   name: string | undefined,
   port: number,
   save = false,
+  canApprove = false,
 ): void {
   const { externals } = ctx.store;
   if (action === "list") {
     const all = externals.list();
     if (all.length === 0) ctx.out("no outside callers");
     for (const e of all) {
+      const grant = e.canApprove ? "  can approve" : "";
       ctx.out(
-        `external:${e.name}  added ${e.createdAt}  last seen ${e.lastSeenAt ?? "never"}`,
+        `external:${e.name}  added ${e.createdAt}  last seen ${e.lastSeenAt ?? "never"}${grant}`,
       );
     }
     return;
   }
   if (!name) throw new Error(`external ${action} needs <name>`);
+  // The only way to set the grant (ADR 0093): no route or tool does.
+  if (action === "grant" || action === "revoke") {
+    const on = action === "grant";
+    if (!externals.setCanApprove(name, on)) {
+      throw new Error(`no external:${name}`);
+    }
+    ctx.out(
+      on
+        ? `external:${name} can now approve and reject actions in its own tasks`
+        : `external:${name} can no longer decide approvals`,
+    );
+    return;
+  }
   if (action === "remove") {
     rmSync(tokenFile(name), { force: true });
     ctx.out(
@@ -148,9 +166,11 @@ export function external(
     return;
   }
   if (action !== "add") {
-    throw new Error(`unknown external action '${action}' (add, list, remove)`);
+    throw new Error(
+      `unknown external action '${action}' (add, list, remove, grant, revoke)`,
+    );
   }
-  const { token } = externals.add(name);
+  const { token } = externals.add(name, { canApprove });
   if (save) {
     ctx.out(
       `added external:${name}; its token is in ${saveToken(name, token)}`,
