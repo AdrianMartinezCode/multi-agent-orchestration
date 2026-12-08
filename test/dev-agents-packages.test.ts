@@ -319,7 +319,7 @@ describe("ops ships this repo (ADR 0090, 0091)", () => {
       decision: "deny",
       rule: "ops:no_code",
     });
-    await expect(decide("ops", task("builder"))).resolves.toEqual({
+    await expect(decide("ops", task("scout"))).resolves.toEqual({
       decision: "deny",
       rule: "ops:fixers_only",
     });
@@ -380,5 +380,20 @@ describe("ops ships this repo (ADR 0090, 0091)", () => {
         thread: { id: "t", hops: 0, turns: 0, tainted: true },
       } as GateInput),
     ).resolves.toEqual({ decision: "ask", rule: "tainted_thread/1" });
+  });
+});
+
+describe("updating a branch with main (ADR 0095)", () => {
+  it("ops may task the builder; the builder may merge origin/main", async () => {
+    await expect(decide("ops", task("builder"))).resolves.toMatchObject({
+      decision: "allow",
+    });
+    await expect(
+      decide("builder", bash("git merge origin/main --no-edit")),
+    ).resolves.toEqual({ decision: "allow", rule: "bash_allowed/2" });
+    await expect(decide("builder", bash("git merge other"))).resolves.toEqual({
+      decision: "deny",
+      rule: "bash_allowed/2",
+    });
   });
 });

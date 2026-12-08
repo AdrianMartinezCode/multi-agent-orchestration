@@ -1,6 +1,6 @@
 // The server updates itself (ADR 0091).
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -72,6 +72,21 @@ describe("pulling an update (ADR 0091)", () => {
     expect(git(server, "rev-parse", "HEAD")).toBe(
       git(origin, "rev-parse", "HEAD"),
     );
+  });
+
+  it("keeps agents' memory notes across the pull (ADR 0095)", () => {
+    execFileSync("mkdir", ["-p", join(origin, "agents/gen/memory")]);
+    commit("agents/gen/memory/MEMORY.md", "note one");
+    pullUpdate(server, exec([]));
+    writeFileSync(
+      join(server, "agents/gen/memory/MEMORY.md"),
+      "note one\nlocal\n",
+    );
+    commit("a.txt", "three");
+    expect(pullUpdate(server, exec([]))).toMatchObject({ status: "pulled" });
+    expect(
+      readFileSync(join(server, "agents/gen/memory/MEMORY.md"), "utf8"),
+    ).toBe("note one\nlocal\n");
   });
 
   it("refuses a checkout on another branch or with changes", () => {
