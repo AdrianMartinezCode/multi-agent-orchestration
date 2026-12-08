@@ -8,7 +8,7 @@ Every action an agent takes (sending a message, a Bash command, an edit, a web f
 - `rules/reach.pl`: `reachable(From, To)` over `can_message`. `GET /api/agents` and the page show which agents each agent can reach.
 - `agents/<id>/rules/*.pl`: an agent's own `restrict(Action, Decision, Name)` clauses, in the module `agent:<id>`. After `decide_rule/4`, the strictest answer replaces the decision when it is stricter, shown as `<id>:<Name>`; they never loosen one ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)).
 - `rules/limits.pl`: `max_hops` (how far a message chain may go from the human's message) and `max_thread_turns` (turns per thread). A ping-pong between agents stops with `denied by hop_limit` or `denied by turn_limit`.
-- Delegation guards for tasks: depth 3, no cycles, 3 open tasks per caller, and budgets split down the chain ([ADR 0067](../decisions/0067-delegation-guards.md)).
+- Delegation guards for tasks: depth 3, no cycles, 4 open tasks per caller ([ADR 0092](../decisions/0092-four-open-tasks.md)), and budgets split down the chain ([ADR 0067](../decisions/0067-delegation-guards.md)).
 - **Tainted threads.** In a thread that holds an outside event (a webhook or schedule), a Claude agent's Bash command or edit, or a send to a Claude agent, that the rules would allow needs your approval instead (`needs approval by tainted_thread`, [ADR 0039](../decisions/0039-tainted-threads.md)).
 
 Edit a file and the next decision uses it, no restart. If the rules do not load (a syntax error, say), the gate fails closed: every action is denied with `rules_error`, the error prints once in the `serve`/`run` output, and queued messages wait. Fix the file and decisions go back to normal.

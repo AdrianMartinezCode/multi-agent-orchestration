@@ -11,5 +11,5 @@ max_thread_turns(30).
 % A task may sit at most this many tasks below the one its caller started from.
 max_task_depth(3).
 
-% A caller may have at most this many tasks that are not final.
-max_open_tasks(3).
+% A caller may have at most this many tasks that are not final (ADR 0092).
+max_open_tasks(4).
