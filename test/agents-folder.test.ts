@@ -1,0 +1,77 @@
+// The checklist in docs/guides/adding-an-agent.md, run over the real
+// `agents/` folder (ADR 0074). The server leaves a broken agent out without
+// failing, so a mistake in a new agent would otherwise go unnoticed.
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { loadAgents } from "../src/agent.ts";
+import type { AgentSpec } from "../src/types.ts";
+
+const ROOT = join(import.meta.dirname, "..");
+const agents = loadAgents(join(ROOT, "agents"));
+
+describe("agents/", () => {
+  it("has agents", () => {
+    expect(agents.length).toBeGreaterThan(0);
+  });
+
+  it.each(agents.map((a) => [a.id, a] as const))("%s loads", (_id, agent) => {
+    expect(() => agent.load()).not.toThrow();
+  });
+
+  const specs: AgentSpec[] = agents.flatMap((a) => {
+    try {
+      return [a.load()];
+    } catch {
+      return [];
+    }
+  });
+  const ids = new Set(specs.map((s) => s.id));
+
+  describe.each(specs.map((s) => [s.id, s] as const))("%s", (_id, spec) => {
+    it("has a lowercase folder name usable as a Prolog atom", () => {
+      expect(spec.id).toMatch(/^[a-z][a-z0-9_-]*$/);
+    });
+
+    it("has a one-line description", () => {
+      expect(spec.description?.trim()).toBeTruthy();
+      expect(spec.description).not.toContain("\n");
+    });
+
+    it("has a system prompt", () => {
+      expect(spec.systemPrompt.trim()).not.toBe("");
+    });
+
+    it("messages only agents that exist, never itself", () => {
+      for (const to of spec.canMessage) {
+        expect(ids, `can_message: ${to}`).toContain(to);
+        expect(to).not.toBe(spec.id);
+      }
+    });
+
+    it("accepts tasks only from callers that can exist", () => {
+      for (const from of spec.acceptsTasksFrom ?? []) {
+        const known =
+          from === "*" ||
+          from === "human" ||
+          from.startsWith("external:") ||
+          ids.has(from);
+        expect(known, `accepts_tasks_from: ${from}`).toBe(true);
+      }
+    });
+
+    it("keeps Claude-only fields on claude-code agents", () => {
+      if (spec.route === "claude-code") return;
+      expect(spec.bash).toEqual([]);
+      expect(spec.web).toBe(false);
+      expect(spec.subagents ?? false).toBe(false);
+      expect(spec.effort).toBeUndefined();
+      expect(spec.runner).toBeUndefined();
+    });
+
+    it("lists Bash prefixes without shell syntax", () => {
+      for (const prefix of spec.bash) {
+        expect(prefix, `bash: ${prefix}`).not.toMatch(/[;&|`<>]|\$\(/);
+      }
+    });
+  });
+});

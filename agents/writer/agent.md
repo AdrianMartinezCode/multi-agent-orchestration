@@ -1,5 +1,6 @@
 ---
 name: Writer
+description: Writes the text the planner asks for and sends it back.
 model: default
 can_message: [planner]
 ---

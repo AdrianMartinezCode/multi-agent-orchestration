@@ -1,5 +1,6 @@
 ---
 name: Monitor
+description: Answers scheduled check-ins with one line; passes on human requests to the planner.
 model: default
 kind: static
 can_message: [planner]
