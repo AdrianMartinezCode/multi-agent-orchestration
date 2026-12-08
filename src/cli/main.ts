@@ -25,6 +25,7 @@ commands:
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
   serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)
         [--url-file <path>]               also write the page URL (with its token) to a file
+        [--no-auth]                       no token for the page and API from this machine
         [--claude-bin <path>]             run Claude agents with another binary (page demos)
         [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
   models                                  providers, models, chains, routers and what each agent uses
@@ -119,6 +120,7 @@ export async function main(
           ...(values["url-file"] !== undefined && {
             urlFile: values["url-file"],
           }),
+          ...(values["no-auth"] && { noAuth: true }),
           ...(values["claude-bin"] !== undefined && {
             // The runner spawns it from the agent's worktree.
             claudeBin: resolve(values["claude-bin"]),
@@ -214,6 +216,7 @@ function parse(argv: string[]) {
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
       save: { type: "boolean", default: false },
+      "no-auth": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });

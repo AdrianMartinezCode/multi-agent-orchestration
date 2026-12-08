@@ -13,7 +13,11 @@ export const DEFAULT_PARALLEL = 4;
 /** For demos of the page (ADR 0061): Claude agents run another binary, worktrees live elsewhere. */
 export type ClaudeOverrides = { claudeBin?: string; worktreesDir?: string };
 /** Another models file (ADR 0062), for demos and tests. */
-export type StartOptions = ClaudeOverrides & { modelsConfig?: string };
+export type StartOptions = ClaudeOverrides & {
+  modelsConfig?: string;
+  /** The page needs no token from this machine (ADR 0083). */
+  noAuth?: boolean;
+};
 
 /** Recovers unfinished claims, then starts the server and the dispatcher. */
 function start(
@@ -27,6 +31,7 @@ function start(
     store: ctx.store,
     agentsDir: ctx.agentsDir,
     port,
+    ...(dev.noAuth && { noAuth: true }),
     onTurn: (o) => ctx.out(formatOutcome(o)),
     ...(dev.modelsConfig !== undefined && { modelsConfig: dev.modelsConfig }),
     claude: {
@@ -86,7 +91,8 @@ export async function run(
 
 /**
  * The agent loop and the HTTP server in one process (the only writer, ADR 0018).
- * A new token every start; the printed URL is the way in.
+ * A new token every start; the printed URL is the way in. With `noAuth` the
+ * URL has no token and stays the same across restarts (ADR 0083).
  */
 export async function serve(
   ctx: CommandContext,
@@ -94,13 +100,20 @@ export async function serve(
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
   const stack = await start(ctx, opts.port, opts);
-  const url = `http://127.0.0.1:${stack.port}/?token=${stack.token}`;
+  const url = opts.noAuth
+    ? `http://127.0.0.1:${stack.port}/`
+    : `http://127.0.0.1:${stack.port}/?token=${stack.token}`;
   if (opts.urlFile) {
     // For tools that open the page, such as the browser check (ADR 0056); only we may read it.
     mkdirSync(dirname(opts.urlFile), { recursive: true });
     writeFileSync(opts.urlFile, `${url}\n`, { mode: 0o600 });
   }
   ctx.out(`serving on ${url}`);
+  if (opts.noAuth) {
+    ctx.out(
+      "no token: any process on this machine can use the page and the API (ADR 0083)",
+    );
+  }
   ctx.out(
     `open that URL in a browser; up to ${parallel} turn(s) at once; Ctrl-C to stop`,
   );

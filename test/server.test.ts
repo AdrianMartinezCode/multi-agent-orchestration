@@ -115,6 +115,36 @@ describe("access", () => {
     expect((await get("/?token=nope", {})).status).toBe(401);
   });
 
+  it("with noAuth, lets local reads and same-origin writes in without a token", async () => {
+    const open = createApp({
+      store,
+      agentsDir: join(root, "agents"),
+      token: TOKEN,
+      port: PORT,
+      noAuth: true,
+      ...prolog(join(root, "agents")),
+    });
+    const req = (path: string, init: RequestInit = {}) =>
+      open.request(`${BASE}${path}`, init);
+    const write = (headers: Record<string, string>) =>
+      req("/api/messages", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ to: "planner", body: "hi" }),
+      });
+
+    expect((await req("/api/agents")).status).toBe(200);
+    expect((await write({ origin: BASE })).status).toBe(201);
+    // A write with no Origin is not from the page: it still needs the token.
+    expect((await write({})).status).toBe(401);
+    expect((await write(auth)).status).toBe(201);
+    // Host and Origin checks still hold.
+    expect((await write({ origin: "http://evil.example" })).status).toBe(403);
+    expect(
+      (await open.request(`http://evil.example:${PORT}/api/agents`)).status,
+    ).toBe(403);
+  });
+
   it("sends no CORS headers", async () => {
     const res = await get("/api/agents");
     expect(res.headers.get("access-control-allow-origin")).toBeNull();

@@ -9,6 +9,8 @@ pnpm cli serve              # loop + page; prints http://127.0.0.1:7777/?token=.
 
 Open the printed URL. The token changes on every start, so open the new URL after a restart.
 
+When the server runs in the background (for example a systemd service started by a hook), `serve --no-auth` drops the token for this machine: the page is always `http://127.0.0.1:7777/` ([ADR 0083](../decisions/0083-no-auth-local-page.md)). Reads need nothing, writes need the page's own `Origin` (a browser sends it), and the Host and Origin checks stay. Any local process can then use the API, so do not allow agents `curl` while it is on.
+
 ## What it shows
 
 - **Top bar:** the views (**Threads**, **Tasks**, **Agents**, **Database**), a **Needs you** button counting the questions and approvals waiting for you (it opens a drawer with all of them), and the connection state.
@@ -21,7 +23,7 @@ Open the printed URL. The token changes on every start, so open the new URL afte
 
 ## HTTP API
 
-Scripts can call the same API the page uses, with `Authorization: Bearer <token>`:
+Scripts can call the same API the page uses, with `Authorization: Bearer <token>` (with `--no-auth`, reads need no header):
 
 | Area | Endpoints |
 | --- | --- |
