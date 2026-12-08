@@ -16,7 +16,7 @@ import { PrologEngine } from "../prolog/engine.ts";
 import type { AgentRunner, TurnOutcome } from "../runner.ts";
 import { createApp } from "../server/app.ts";
 import { freePort, listenLocal } from "../server/start.ts";
-import { loadSources } from "../sources/config.ts";
+import { addAgentSources, loadSources } from "../sources/config.ts";
 import { fireDueSchedules } from "../sources/schedule.ts";
 import type { Store } from "../store.ts";
 import { recordTaskToolCalls } from "../tasks.ts";
@@ -80,8 +80,13 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const root = dirname(resolve(agentsDir));
   const warn =
     opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
-  const sources = loadSources(
-    opts.eventsConfig ?? join(root, "config", "events.json"),
+  // config/events.json, then each agent's own events.json (ADR 0085).
+  const sources = addAgentSources(
+    loadSources(
+      opts.eventsConfig ?? join(root, "config", "events.json"),
+      opts.env,
+    ),
+    agentsDir,
     opts.env,
   );
   for (const error of sources.errors) warn(error);

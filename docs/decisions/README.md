@@ -88,6 +88,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0082](0082-agent-code-tools.md) | Optional `agent.ts` default-exports `defineAgent({ tools })`; reloaded each turn by mtime; tools offered to native agents and on agentbus; gated as `custom_tool(Name, InputJson)` by `own_tool/2`, `risky: true` asks in tainted threads; run at once, not at commit |
 | [0083](0083-agent-rules-restrict-only.md) | `agents/<id>/rules/*.pl` in module `agent:<id>` define `restrict(Action, Decision, Name)`; `decide/4` runs rule → restrict → taint → grant, the strictest answer replaces the decision only when stricter (`<id>:<Name>`); unknown decisions and errors deny; a broken file is `rules_error/0` for that agent only |
 | [0084](0084-agent-code-hooks-runner.md) | `agent.ts` hooks: `context(turn)` (system section for native, before the message for Claude), `afterTurn(report, turn)` (observes, errors ignored); `runner: code` runs the agent's own `run(turn)` with gated `turn.tool(name, args)` and effects committed with the turn; a broken `agent.ts` now fails Claude turns too (amends 0082) |
+| [0085](0085-agent-events-shared-code.md) | `agents/<id>/events.json` (shape of `config/events.json` without `to`) wakes that agent, names scoped `<agent>.<name>`, read at startup; no `shared/` loader: share code by importing it from `agent.ts`, shared rules are `rules/*.pl`, shared skills wait for a second user |
 
 ## Template
 
