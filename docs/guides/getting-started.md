@@ -71,6 +71,18 @@ Agents for everyday development, all Claude agents that take tasks in any git re
 
 Only `builder` and `debugger` change code, each on its own branch. Agents never push or merge; you review and merge.
 
+Agents for training ML models ([ADR 0087](../decisions/0087-ml-agent-roster.md), [why these](../research/ml-agents/README.md)), working in a repo's `ml/` folder with artefacts in `~/ml-store/<project>/` and the held-out test set in `~/ml-heldout/<project>/`, which you fill:
+
+| Agent | Give it | You get back |
+| --- | --- | --- |
+| `ml-planner` | a goal for a model | the whole effort: problem card, your approval at three gates, data, experiments, scores; an experiment log and branches |
+| `data-generator` | a data spec | a training data build: id, counts, per-source labels with provenance |
+| `data-curator` | a build id | go or no-go: splits by work, leaks, label errors, drift, a data card |
+| `ml-engineer` | one experiment and a build | a branch and run ids with dev metrics over 3 seeds |
+| `model-evaluator` | a run to score, or a milestone | metrics recomputed with per-book intervals and slices; the test set only with your approval |
+
+Only `model-evaluator` reads the held-out folder, and each read asks you first; the other ML agents and `reviewer` are denied it. `reviewer` has an `ml-leakage` lens for training branches.
+
 **Kinds.** `kind: static` (the default) runs one turn of the agent at a time, whatever the thread. `kind: instantiated` runs one instance per thread, so threads run in parallel: a reply reaches the instance already working in that thread, and a new thread starts a new one.
 
 To add your own agent, follow [Adding an agent](adding-an-agent.md).

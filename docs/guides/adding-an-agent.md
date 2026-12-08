@@ -110,7 +110,9 @@ The same `defineAgent({ ... })` takes three optional functions ([ADR 0084](../de
 
 ### Agent rules (`rules/*.pl`)
 
-For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)); template in `.claude/skills/add-agent/templates/rules.pl`. Each clause is `restrict(Action, Decision, Name)` over the action terms of `rules/gate.pl`; the files are loaded into the module `agent:<id>` and reloaded on change. Every dev agent has one to copy from: `agents/scout/rules/read-only.pl` (no edits), `agents/architect/rules/spec-only.pl` (edits under `runs/` only, tasks for two agents), `agents/builder/rules/commits.pl` (a Bash command pattern).
+For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)); template in `.claude/skills/add-agent/templates/rules.pl`. Each clause is `restrict(Action, Decision, Name)` over the action terms of `rules/gate.pl`; the files are loaded into the module `agent:<id>` and reloaded on change. Every dev agent has one to copy from: `agents/scout/rules/read-only.pl` (no edits), `agents/architect/rules/spec-only.pl` (edits under `runs/` only, tasks for two agents), `agents/builder/rules/commits.pl` (a Bash command pattern), `agents/ml-engineer/rules/heldout.pl` (a folder the agent may not read, through the path in `tool(_, read(Path, Dir))`, [ADR 0087](../decisions/0087-ml-agent-roster.md)).
+
+- **Several files add up.** Each file in `rules/` keeps its clauses; helper predicates still need distinct names across the agent's files.
 
 - **Restrict-only.** The strictest answer replaces the gate's decision only when it is stricter (allow → ask → deny), shown as `<id>:<Name>`. An agent's rules never allow what the gate denies; to widen a permission, use a frontmatter field.
 - An unknown decision or an error while running a clause is a deny (`<id>:rules_error` for an error).

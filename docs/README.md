@@ -53,3 +53,4 @@ Background reading done before larger decisions.
 | [Free LLM routing](research/free-llm-routing/README.md): what freellmapi and OmniRoute do | [ADR 0062](decisions/0062-providers-chains-routers.md) |
 | [Agents core](research/agents-core/README.md): terminal-accessible agents and a researcher agent | [ADR 0063](decisions/0063-standalone-agents-and-external-orchestrators.md) |
 | [Agent definition](research/agent-definition/README.md): how the field defines and adds agents | [ADR 0074](decisions/0074-adding-an-agent-guide.md) |
+| [ML agents](research/ml-agents/README.md): best practice for training models, and a proposed roster of ML agents (module 3 first) | [ADR 0087](decisions/0087-ml-agent-roster.md) |
