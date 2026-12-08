@@ -36,6 +36,8 @@ export type StackOptions = {
   warn?: (line: string) => void;
   /** 0 lets the OS pick a free port. */
   port: number;
+  /** The page and the API need no token from local requests (ADR 0083). */
+  noAuth?: boolean;
   onTurn?: (outcome: TurnOutcome) => void;
   /** Model lookup for native agents; defaults to the catalog. */
   models?: (alias: string) => ModelAdapter;
@@ -99,6 +101,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     agentsDir,
     token,
     port,
+    ...(opts.noAuth && { noAuth: true }),
     events,
     turns,
     cancels,

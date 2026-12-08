@@ -37,6 +37,8 @@ export type AppDeps = {
   agentsDir: string;
   token: string;
   port: number;
+  /** The page and the API need no token from local requests (ADR 0083). */
+  noAuth?: boolean;
   events?: EventBus;
   /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
