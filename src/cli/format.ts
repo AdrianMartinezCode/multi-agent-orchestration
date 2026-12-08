@@ -42,14 +42,7 @@ export function formatLogRow(row: LogRow): string | null {
     case "audit": {
       const e = row.entry;
       if (e.action.startsWith("tool:")) return formatToolRow(at, e);
-      const target =
-        e.action === "send_message"
-          ? String(e.args.to ?? "?")
-          : e.action === "turn"
-            ? "turn"
-            : e.action === "ask_human"
-              ? "human"
-              : "memory";
+      const target = auditTarget(e);
       if (e.decision !== "allow") {
         return `${at}  ${pad(e.agent)}${mark(e)} ${pad(target)} ${describeDecision(e)}`;
       }
@@ -66,6 +59,28 @@ export function formatLogRow(row: LogRow): string | null {
       if (!t.outputText.trim()) return null;
       return `${at}  ${pad(t.agent)}= ${pad("output")} ${quote(t.outputText)}`;
     }
+  }
+}
+
+/** What a non-tool audit row acted on: an agent, the human, a task, memory. */
+function auditTarget(e: AuditEntry): string {
+  switch (e.action) {
+    case "send_message":
+      return String(e.args.to ?? "?");
+    case "create_task":
+      return `task→${String(e.args.agent ?? "?")}`;
+    case "update_task":
+    case "reply_task":
+    case "cancel_task":
+      return e.action;
+    case "turn":
+      return "turn";
+    case "ask_human":
+      return "human";
+    case "remember":
+      return "memory";
+    default:
+      return e.action;
   }
 }
 
