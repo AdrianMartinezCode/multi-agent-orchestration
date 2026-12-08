@@ -17,7 +17,9 @@ const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
 });
 
 const fmt = (facts: { name: string; args: unknown[] }[]) =>
-  facts.map((f) => `${f.name}(${f.args.join(", ")})`);
+  facts.map((f) =>
+    `${f.name}(${f.args.join(", ")})`.replaceAll(process.cwd(), "<root>"),
+  );
 
 describe("agentFacts", () => {
   it("matches the demo agents", () => {
@@ -26,8 +28,10 @@ describe("agentFacts", () => {
       [
         "agent(coder)",
         "route(coder, claude_code)",
-        "kind(coder, static)",
+        "kind(coder, instantiated)",
         "can_message(coder, planner)",
+        "accepts_tasks_from(coder, *)",
+        "workspace_root(coder, <root>/data/sandbox)",
         "bash_prefix(coder, ls)",
         "bash_prefix(coder, cat)",
         "bash_prefix(coder, git status)",
@@ -48,6 +52,7 @@ describe("agentFacts", () => {
         "route(researcher, claude_code)",
         "kind(researcher, instantiated)",
         "accepts_tasks_from(researcher, *)",
+        "workspace_root(researcher, <root>/data/sandbox)",
         "web(researcher)",
         "subagents(researcher)",
         "named_subagent(researcher, research-worker)",

@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { loadAgents } from "../agent.ts";
 import type { Store } from "../store.ts";
-import type { AgentId } from "../types.ts";
+import type { AgentId, AgentSpec } from "../types.ts";
+import { workspaceOf } from "./workdir.ts";
 import { git, instanceWorktrees } from "./worktree.ts";
 
 /** `data/worktrees` next to the agents folder, as the runner uses it. */
@@ -45,11 +46,11 @@ export function listInstances(deps: {
   /** Only this agent's instances. */
   agent?: AgentId;
 }): InstanceInfo[] {
-  const workspaces = new Map<string, string>();
+  const specs = new Map<string, AgentSpec>();
   for (const a of loadAgents(deps.agentsDir)) {
     try {
       const spec = a.load();
-      if (spec.workspace) workspaces.set(spec.id, spec.workspace);
+      specs.set(spec.id, spec);
     } catch {
       // A broken agent.md: its instances show with an unknown workspace.
     }
@@ -57,7 +58,11 @@ export function listInstances(deps: {
   const all = instanceWorktrees(deps.worktreesDir);
   const chosen = deps.agent ? all.filter((w) => w.agent === deps.agent) : all;
   return chosen.map((w) => {
-    const workspace = workspaces.get(w.agent) ?? null;
+    // The task's repo when it named one (ADR 0073), else the agent's default.
+    const spec = specs.get(w.agent);
+    const workspace = spec
+      ? (workspaceOf(deps.store, spec, w.thread)?.repo ?? null)
+      : null;
     const ahead =
       workspace === null
         ? null

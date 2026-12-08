@@ -274,18 +274,49 @@ const LIMIT_CASES: GateCase[] = [
  * is a Claude agent, so a send to it in a tainted thread is risky.
  */
 export const CASE_AGENTS: AgentSpec[] = [
-  { ...spec("builder", []), route: "claude-code", acceptsTasksFrom: ["*"] },
+  {
+    ...spec("builder", []),
+    route: "claude-code",
+    acceptsTasksFrom: ["*"],
+    workspace: "/work/default",
+    workspaces: ["/repos"],
+  },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
 ];
 
-const createTask = (agent: string): Action => ({
+const createTask = (agent: string, workspace?: string): Action => ({
   kind: "create_task",
   agent,
   input: "look into it",
+  ...(workspace && { workspace }),
 });
 
 /** Tasks (ADR 0065): the receiver's accepts_tasks_from decides. */
 const TASK_CASES: GateCase[] = [
+  {
+    name: "a task may name a repo inside the agent's workspaces (ADR 0073)",
+    input: {
+      agent: "external:term",
+      action: createTask("builder", "/repos/app"),
+    },
+    expected: { decision: "allow", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "or its default workspace",
+    input: {
+      agent: "external:term",
+      action: createTask("builder", "/work/default"),
+    },
+    expected: { decision: "allow", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "but not a repo outside them",
+    input: {
+      agent: "external:term",
+      action: createTask("builder", "/reposx/app"),
+    },
+    expected: { decision: "deny", rule: "workspace_allowed/2" },
+  },
   {
     name: "a listed caller may hand an agent a task",
     input: {

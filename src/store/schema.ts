@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -116,6 +116,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   result         TEXT,
   error          TEXT,
   budget_usd     REAL,
+  -- The repo the task's agent works in, when the caller named one (version 11, ADR 0073).
+  workspace      TEXT,
   cost_usd       REAL NOT NULL DEFAULT 0,
   created_at     TEXT NOT NULL,
   updated_at     TEXT NOT NULL
@@ -174,6 +176,14 @@ export function openDatabase(path: string): Database.Database {
     !turnColumns.some((c) => c.name === "metrics_json")
   ) {
     db.exec("ALTER TABLE turns ADD COLUMN metrics_json TEXT");
+  }
+  // v11 (ADR 0073): tasks record the repo they work in. Same column check.
+  const taskColumns = db.pragma("table_info(tasks)") as { name: string }[];
+  if (
+    taskColumns.length > 0 &&
+    !taskColumns.some((c) => c.name === "workspace")
+  ) {
+    db.exec("ALTER TABLE tasks ADD COLUMN workspace TEXT");
   }
   db.exec(SCHEMA);
   if (version === 2) {

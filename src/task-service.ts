@@ -16,7 +16,12 @@ import {
   type TaskEventType,
 } from "./store/tasks.ts";
 import type { Store } from "./store.ts";
-import { newTaskBudget, siblingSpec, taskFacts } from "./task-guards.ts";
+import {
+  newTaskBudget,
+  siblingSpec,
+  taskFacts,
+  withTaskWorkspace,
+} from "./task-guards.ts";
 import { applyTaskOps, type TaskOp, taskActionError } from "./tasks.ts";
 import type { Action, AgentId } from "./types.ts";
 
@@ -114,6 +119,10 @@ export type AgentEntry = {
   description?: string;
   /** Whether the agent lists this caller (or `*`) in `accepts_tasks_from`. */
   acceptsTasks: boolean;
+  /** Where a task works when it names no folder (ADR 0073). */
+  workspace?: string;
+  /** Folders a task may name, or lie inside. */
+  workspaces?: string[];
 };
 
 export function listAgents(
@@ -124,6 +133,8 @@ export function listAgents(
     id: s.id,
     name: s.name,
     ...(s.description && { description: s.description }),
+    ...(s.workspace && { workspace: s.workspace }),
+    ...(s.workspaces && { workspaces: s.workspaces }),
     acceptsTasks: (s.acceptsTasksFrom ?? []).some(
       (c) => c === "*" || c === caller,
     ),
@@ -133,18 +144,25 @@ export function listAgents(
 export async function createTask(
   deps: TaskServiceDeps,
   caller: Caller,
-  req: { agent: string; input: string },
+  req: { agent: string; input: string; workspace?: string },
 ): Promise<Task> {
   if (!req.input.trim()) throw new TaskError("input is empty", "bad_request");
   if (!agentExists(deps.agentsDir, req.agent)) {
     throw new TaskError(`unknown agent '${req.agent}'`, "not_found");
   }
-  const action: Action = {
+  checkTask(deps, caller, {
     kind: "create_task",
     agent: req.agent,
     input: req.input,
-  };
-  checkTask(deps, caller, action);
+  });
+  const ws = withTaskWorkspace(deps.agentsDir, {
+    kind: "create_task",
+    agent: req.agent,
+    input: req.input,
+    ...(req.workspace !== undefined && { workspace: req.workspace }),
+  });
+  if ("error" in ws) throw new TaskError(ws.error, "bad_request");
+  const { action } = ws;
   const facts = taskFacts(deps.store, caller);
   await gated(deps, caller, action, facts);
   const id = newTaskId();
@@ -160,6 +178,7 @@ export async function createTask(
       input: req.input,
       requestedBy: caller,
       ...(budgetUsd !== undefined && { budgetUsd }),
+      ...(action.workspace && { workspace: action.workspace }),
     },
   ]);
   return deps.store.tasks.get(id) as Task;

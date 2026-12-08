@@ -6,7 +6,12 @@ import type { Gate, GateInput, ThreadContext } from "./gate.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import { newTaskId, taskIdOf } from "./store/tasks.ts";
 import type { AuditEntry } from "./store.ts";
-import { newTaskBudget, siblingSpec, taskFacts } from "./task-guards.ts";
+import {
+  newTaskBudget,
+  siblingSpec,
+  taskFacts,
+  withTaskWorkspace,
+} from "./task-guards.ts";
 import { type TaskOp, taskActionError } from "./tasks.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
@@ -46,7 +51,7 @@ export async function runTool(
 ): Promise<ToolOutcome> {
   const parsed = toAction(call);
   if ("error" in parsed) return { content: `error: ${parsed.error}` };
-  const { action } = parsed;
+  let { action } = parsed;
   const { spec, trigger, thread } = ctx;
   const wrong = taskActionError(
     ctx.approvals.store,
@@ -55,6 +60,11 @@ export async function runTool(
     trigger.thread,
   );
   if (wrong) return { content: `error: ${wrong}` };
+  if (action.kind === "create_task") {
+    const ws = withTaskWorkspace(dirname(spec.dir), action);
+    if ("error" in ws) return { content: `error: ${ws.error}` };
+    action = ws.action;
+  }
 
   // Delegation guards (ADR 0067); tasks this turn already created count as open.
   const facts =
@@ -139,6 +149,7 @@ export async function runTool(
       requestedBy: spec.id,
       ...(parent && { parentTaskId: parent }),
       ...(budgetUsd !== undefined && { budgetUsd }),
+      ...(action.workspace && { workspace: action.workspace }),
       replyThread: trigger.thread,
       cause: trigger.id,
     });

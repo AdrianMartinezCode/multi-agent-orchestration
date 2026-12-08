@@ -5,14 +5,14 @@
 % src/prolog/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
-:- dynamic accepts_tasks_from/2, named_subagent/2.
+:- dynamic accepts_tasks_from/2, named_subagent/2, workspace_root/2.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
 % subagent(Type) | none,
-% turn, create_task(Agent), update_task, reply_task, cancel_task, other(Kind).
+% turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task, other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
 action_term(List, Term) :-
@@ -42,7 +42,7 @@ risky(tool(_, bash(_, _))).
 risky(tool(_, edit(_, _))).
 risky(tool(Name, _)) :- subagent_tool(Name).
 risky(send(To)) :- route(To, claude_code).
-risky(create_task(To)) :- route(To, claude_code).
+risky(create_task(To, _)) :- route(To, claude_code).
 
 decide_rule(human, _, allow, 'human_any/0') :- !.
 decide_rule(_, send(_), deny, 'hop_limit/1') :-
@@ -62,17 +62,22 @@ decide_rule(_, remember, allow, 'remember_own/1') :- !.
 % an update, reply or cancel touches is checked before the gate: only the
 % task's own agent updates it, only its caller replies or cancels.
 % Then the delegation guards (ADR 0067), limits in limits.pl.
-decide_rule(Agent, create_task(To), deny, 'accepts_tasks/2') :-
+decide_rule(Agent, create_task(To, _), deny, 'accepts_tasks/2') :-
     \+ ( agent(To), ( accepts_tasks_from(To, Agent) ; accepts_tasks_from(To, '*') ) ), !.
-decide_rule(_, create_task(_), deny, 'task_depth/1') :-
+% A task that names a folder (ADR 0073): the agent's default or one of its
+% workspaces, or inside one. TypeScript already made it a repo's top.
+decide_rule(_, create_task(To, Ws), deny, 'workspace_allowed/2') :-
+    Ws \== none,
+    \+ ( workspace_root(To, Dir), inside(Dir, Ws) ), !.
+decide_rule(_, create_task(_, _), deny, 'task_depth/1') :-
     task_depth(D), max_task_depth(Max), D + 1 > Max, !.
-decide_rule(_, create_task(To), deny, 'task_cycle/1') :-
+decide_rule(_, create_task(To, _), deny, 'task_cycle/1') :-
     task_chain_agent(To), !.
-decide_rule(_, create_task(_), deny, 'open_tasks/1') :-
+decide_rule(_, create_task(_, _), deny, 'open_tasks/1') :-
     open_tasks(N), max_open_tasks(Max), N >= Max, !.
-decide_rule(_, create_task(_), deny, 'task_budget/1') :-
+decide_rule(_, create_task(_, _), deny, 'task_budget/1') :-
     budget_left(R), R =< 0, !.
-decide_rule(_, create_task(_), allow, 'accepts_tasks/2') :- !.
+decide_rule(_, create_task(_, _), allow, 'accepts_tasks/2') :- !.
 decide_rule(_, update_task, allow, 'own_task/0') :- !.
 decide_rule(_, reply_task, allow, 'own_task/0') :- !.
 decide_rule(_, cancel_task, allow, 'own_task/0') :- !.

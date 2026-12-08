@@ -44,6 +44,11 @@ export const EXTERNAL_TOOLS = [
           type: "string",
           description: "What to do, with everything it needs (markdown)",
         },
+        workspace: {
+          type: "string",
+          description:
+            "Optional: the git repo (path) a Claude agent works in; one of the workspaces list_agents shows, or inside one. Its default when left out",
+        },
         wait_seconds: wait,
       },
       required: ["agent", "input"],
@@ -138,6 +143,9 @@ export async function callExternalTool(
       const task = await createTask(deps, caller, {
         agent: str(args.agent, "agent"),
         input: str(args.input, "input"),
+        ...(args.workspace !== undefined && {
+          workspace: str(args.workspace, "workspace"),
+        }),
       });
       const waitSeconds = num(args.wait_seconds, "wait_seconds");
       return shown(

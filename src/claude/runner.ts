@@ -21,7 +21,7 @@ import { type ProcessExit, runProcess } from "./process.ts";
 import { sampleProcess } from "./sample.ts";
 import { parseLine } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
-import { ensureWorktree } from "./worktree.ts";
+import { turnWorkdir } from "./workdir.ts";
 
 export const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -66,14 +66,12 @@ export class ClaudeCodeRunner implements AgentRunner {
     let turn: OpenTurn | undefined;
     try {
       const spec = agent.load();
-      if (!spec.workspace)
-        throw new Error(`agent '${spec.id}' has no workspace`);
-      // An instantiated agent works in one worktree per thread (ADR 0051).
-      const workdir = ensureWorktree(
-        spec.id,
-        spec.workspace,
+      // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
+      const workdir = turnWorkdir(
+        this.deps.store,
+        spec,
+        message.thread,
         this.deps.worktreesDir,
-        spec.kind === "instantiated" ? message.thread : undefined,
       );
       turn = this.deps.turns.open({ agent, message, workdir });
       const system = claudeSystemPrompt(spec, workdir);
