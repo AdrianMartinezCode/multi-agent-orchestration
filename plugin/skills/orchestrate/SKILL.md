@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Hand work to the local multi-agent server's agents (a researcher, a planner, ...) and follow it, through the agentbus MCP tools. Use when the user asks to get another agent to do something, to "ask the researcher", or to delegate a long job and keep working.
+description: Hand work to the local multi-agent server's agents (scout, architect, builder, reviewer, debugger, lead, researcher) and follow it, through the agentbus MCP tools. Use when the user asks to get another agent to do something, to "ask the researcher", or to delegate a long job and keep working.
 ---
 
 # Orchestrating server agents
@@ -17,6 +17,17 @@ The agents run on the user's local server, not in this session. You hand them ta
    - call `get_task(task_id)` later, when the user asks or when you need the result.
 5. **Answer questions.** When the state is `input-required`, `get_task` returns the agent's `question` (a `watch_task` milestone carries it in its `task.state` event data too). Answer from context if you can, otherwise ask the user, then call `reply_task(task_id, message)`.
 6. **Use the result.** When `completed`, `result` holds the agent's answer (for a researcher, a report path and summary). When `failed`, say why from `error`. `cancel_task` stops a task the user no longer wants.
+
+## Which agent
+
+- A question about code ("where", "how does", "what breaks if"): `scout`.
+- A change worth a design: `architect` for the spec; show it to the user before building.
+- A decided change: `builder` with the spec. Then `reviewer` with the branch it returns and the spec. Pass the findings back to `builder` with "Continue branch `<branch>`".
+- Something broken: `debugger` with the failing command and its output, the stack trace or the CI log, verbatim.
+- The whole feature without stepping in between: `lead`; it asks for approval of the spec as `input-required`.
+- A question needing outside sources: `researcher`.
+
+Pass the same `workspace` to every task of one change. Branches are never pushed or merged by agents: tell the user the branch to review.
 
 ## Rules
 

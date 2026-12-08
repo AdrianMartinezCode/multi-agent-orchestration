@@ -12,21 +12,12 @@ cp .env.example .env        # add OPENROUTER_API_KEY, or run Ollama and set `mod
 pnpm check                  # typecheck, lint, tests (no model needed)
 ```
 
-Send a message, run the agents, read what happened:
+The agents in `agents/` are Claude Code agents for everyday development (see [the roster](#the-agents)). Send one a message, run it, read what happened:
 
 ```sh
-pnpm cli send planner "Write a haiku about message queues"
+pnpm cli send scout "Where does a task's first message get its body?"
 pnpm cli run --once         # runs turns until the queue is empty
 pnpm cli log                # messages, denied actions, final answers
-```
-
-Example `log` output:
-
-```
-10:02:01  human   → planner  "Write a haiku about message queues"
-10:02:04  planner → writer   "Draft a haiku about message queues, calm tone"
-10:02:09  writer  → planner  "Messages wait in line / ..."
-10:02:11  planner = output   "Final: Messages wait in line / ..."
 ```
 
 `run` without `--once` keeps polling until Ctrl-C. Options: `--thread <id>` (on `send` and `log`), `--limit <n>` (on `log`), `--db <path>` (default `data/agents.db`), `--agents <dir>` (default `agents/`).
@@ -53,26 +44,29 @@ The token changes on every start; open the new URL after a restart. Scripts can 
 
 Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`, `route` — `provider` by default — and `kind`) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`; an optional `context` (tokens) per alias lets the page show how full a native turn's context is (ADR 0053).
 
-`kind: static` (the default) runs one turn of the agent at a time; a message waits while its turn runs, whatever the thread (`monitor` is one). `kind: instantiated` runs one turn per thread, and threads in parallel (`researcher` is one): a reply reaches the instance already working in that thread, a new thread starts a new one. `run` and `serve` run up to 4 turns at once (`--parallel <n>`; `--parallel 1` runs them one by one); agent cards show `thinking · 2` while two run.
+`kind: static` (the default) runs one turn of the agent at a time; a message waits while its turn runs, whatever the thread. `kind: instantiated` runs one turn per thread, and threads in parallel (every agent in `agents/` is one): a reply reaches the instance already working in that thread, a new thread starts a new one. `run` and `serve` run up to 4 turns at once (`--parallel <n>`; `--parallel 1` runs them one by one); agent cards show `thinking · 2` while two run.
 
-## Claude Code as an agent
+## The agents
 
-`agents/coder` has `route: claude-code`: each message it gets runs one headless `claude -p` in its own git worktree, with every tool call checked by the same gate (`denied by bash_allowed` and so on show in `log` and on the page). It needs:
+Every agent in `agents/` is a Claude Code agent (`route: claude-code`, `runner: sdk`) that takes tasks, works in its own git worktree of the repo the task names, and returns a result in a fixed shape. Why these and not others: [docs/research/dev-agents](docs/research/dev-agents/README.md) ([ADR 0075](docs/decisions/0075-dev-agent-roster.md)).
 
-- Claude Code installed and logged in (`claude` on the PATH). Coder runs on your Claude subscription, not on OpenRouter.
-- A git repo to work in, `data/sandbox` by default (`workspace:` in `agents/coder/agent.md`):
+| Agent | Give it | You get back |
+| --- | --- | --- |
+| `scout` | a question about a codebase | a map: `file:line` entry points, the flow, files to read, risks |
+| `architect` | a feature or change request | a spec: goal, design, files, tests to write, done-when checks |
+| `builder` | a spec or a clear change | a branch with tests written first, and the checks it ran |
+| `reviewer` | a branch (and base, spec) | validated correctness findings with `file:line`, or "no findings" |
+| `debugger` | a failing test, stack trace, CI log or bug report | the root cause and a fix branch with a reproduction test |
+| `lead` | a feature request | the whole flow above: spec, your approval, build, review, one fix round; a reviewed branch |
+| `researcher` | a question needing outside sources | a cited report |
 
-  ```sh
-  git init data/sandbox
-  echo 'console.log("hello")' > data/sandbox/hello.js
-  git -C data/sandbox add . && git -C data/sandbox commit -m initial
-  ```
+Only `builder` and `debugger` change code, each on its own branch; nothing is pushed or merged, you review and merge. Hand them work from a Claude session with the `orchestrate` skill (`plugin/`), from the page, or with `pnpm cli send`. A task names the repo with `workspace`; agents accept any git repo under your home folder (`workspaces: ["~"]`) and default to this repo.
 
-The runner creates the worktree `data/worktrees/coder` on branch `agent/coder` on first use; review or merge that branch yourself. An instantiated Claude agent (`researcher`) gets one worktree per thread instead, `data/worktrees/researcher@<thread>` on `agent/researcher@<thread>`; `pnpm cli worktrees` lists them and `pnpm cli worktrees --prune` removes the idle ones with no changes and no commits. Frontmatter for Claude agents: `workspace` (required), `bash` (allowed command prefixes; chained or piped commands are denied), `model` (optional, e.g. `sonnet`), `effort` (optional: `low`, `medium`, `high`, `xhigh` or `max`, passed as `claude --effort`), `subagents` (`true` allows Claude's subagent tool; the subagent's own tool calls pass the same gate; default `false`, `coder` has it), `web` (`true` allows WebSearch and WebFetch; default `false`, `researcher` has it). Then ask planner for a coding task:
+They run on your Claude subscription: Claude Code installed and logged in (`claude` on the PATH). Budgets per task are in each `agent.md` (`max_budget_usd`). Each turn runs in a worktree on its own branch (`data/worktrees/...`, or `<repo>/.git/worktrees` for a named repo); `pnpm cli worktrees` lists them and `pnpm cli worktrees --prune` removes the idle ones with no changes and no commits. Frontmatter for Claude agents: [docs/guides/adding-an-agent.md](docs/guides/adding-an-agent.md).
 
 ```sh
 pnpm cli serve
-pnpm cli send planner "Fix the bug in hello.js and check it runs"
+pnpm cli send debugger "pnpm test fails in test/store.test.ts since this morning; find out why"
 ```
 
 `run` works too: it starts the same server on a free port so Claude can reach the gate.
@@ -122,7 +116,7 @@ Webhooks and schedules can wake an agent. Copy `config/events.example.json` to `
 ```json
 {
   "webhooks": { "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" } },
-  "schedules": { "standup": { "to": "planner", "every": "1d", "at": "09:00", "body": "Plan today's work." } }
+  "schedules": { "nightly-review": { "to": "reviewer", "every": "1d", "at": "07:00", "body": "Review main since yesterday." } }
 }
 ```
 
