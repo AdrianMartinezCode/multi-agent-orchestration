@@ -417,7 +417,7 @@ const TASK_CASES: GateCase[] = [
       agent: "planner",
       action: createTask("scout"),
       spec: spec("planner", []),
-      task: { depth: 0, chainAgents: [], openTasks: 3 },
+      task: { depth: 0, chainAgents: [], openTasks: 4 },
     },
     expected: { decision: "deny", rule: "open_tasks/1" },
   },

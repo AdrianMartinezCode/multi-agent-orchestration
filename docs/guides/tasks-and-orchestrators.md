@@ -16,7 +16,7 @@ A **task** is a piece of work handed to one agent, with a state, a stored event 
 
 `get_task`, `list_tasks` and `cancel_task` work on your tasks and on any task below one, so a subtask an agent created for your task can be read and stopped from your session. Cancelling a task stops all its open subtasks too ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)). Agents have `get_task` and `list_tasks` as well; one with `manages_tasks: true` (the `ops` agent) reads and cancels any task.
 
-An agent accepts tasks only from the callers in its `accepts_tasks_from:` (`"*"` for anyone, `"external:*"` for every outside session). The gate limits delegation: depth 3, no cycles, 3 open tasks per caller, and the budget split down the chain ([ADR 0067](../decisions/0067-delegation-guards.md)).
+An agent accepts tasks only from the callers in its `accepts_tasks_from:` (`"*"` for anyone, `"external:*"` for every outside session). The gate limits delegation: depth 3, no cycles, 4 open tasks per caller ([ADR 0092](../decisions/0092-four-open-tasks.md)), and the budget split down the chain ([ADR 0067](../decisions/0067-delegation-guards.md)).
 
 `workspace` names a repo for a Claude agent to work in. It must be listed in the agent's `workspaces:`, and the task gets its own worktree of that repo ([ADR 0073](../decisions/0073-task-workspace.md)).
 

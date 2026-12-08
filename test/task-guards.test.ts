@@ -56,6 +56,7 @@ describe("delegation guards (ADR 0067)", () => {
           task("writer", "b"),
           task("writer", "c"),
           task("writer", "d"),
+          task("writer", "e"),
         ],
         [text("Asked.")],
       ],
@@ -64,10 +65,10 @@ describe("delegation guards (ADR 0067)", () => {
     h.fromHuman("planner", "go");
     await runner.runOnce();
     const out = results(fake("planner").requests[1]?.messages ?? []);
-    expect(out.slice(0, 3).every((r) => r?.startsWith("created task"))).toBe(
+    expect(out.slice(0, 4).every((r) => r?.startsWith("created task"))).toBe(
       true,
     );
-    expect(out[3]).toBe("denied by open_tasks");
+    expect(out[4]).toBe("denied by open_tasks");
   });
 
   it("keeps a task working while a task it created is open (ADR 0076)", async () => {
