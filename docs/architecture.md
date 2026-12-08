@@ -116,7 +116,7 @@ agents/reviewer/
   knowledge/       # reference docs for humans, not loaded
   memory/*.md     # notes the agent writes itself
   events.yaml     # outside events it receives
-  tools.ts        # optional custom tools
+  agent.ts        # optional: its own tools in code (ADR 0082)
   state/          # runtime-managed
 ```
 
@@ -124,7 +124,7 @@ agents/reviewer/
 ---
 id: reviewer
 name: Code reviewer
-runner: native             # native | claude-cli | claude-sdk (ADR 0079)
+runner: native             # native | claude-cli | claude-sdk (ADR 0081)
 model: openrouter/free
 tools: [send_message, read_repo, create_task]
 subscribes: [pr.opened]

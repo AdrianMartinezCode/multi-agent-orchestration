@@ -1,4 +1,4 @@
-# 0078. Claude agents' subagents and commands run in the foreground
+# 0080. Claude agents' subagents and commands run in the foreground
 
 - Status: accepted
 - Date: 2026-12-08

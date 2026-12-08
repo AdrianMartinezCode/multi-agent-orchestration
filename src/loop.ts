@@ -7,7 +7,7 @@ import {
 import { runTurn, type TurnDeps } from "./turn.ts";
 import type { Envelope } from "./types.ts";
 
-/** Runs a native (`route: provider`) agent's turn: our own loop over a model adapter. */
+/** Runs a `runner: native` agent's turn: our own loop over a model adapter. */
 export class NativeRunner implements AgentRunner {
   constructor(private readonly deps: TurnDeps) {}
 

@@ -11,7 +11,7 @@ import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import type { TaskOp } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
-import { TOOL_SPECS } from "./tools.ts";
+import { modelTools, TOOL_SPECS } from "./tools.ts";
 import type {
   Attempt,
   ChatMessage,
@@ -85,7 +85,8 @@ export async function runTurn(
   /** Aborted when the human cancels the thread (ADR 0058): no more rounds. */
   signal?: AbortSignal,
 ): Promise<{ output: string }> {
-  const spec = agent.load(); // fresh read: edits apply on this turn
+  // Fresh read, with agent.ts: edits apply on this turn (ADR 0082).
+  const { spec, tools } = await agent.loadWithTools();
   if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
   const alias = spec.model;
   const model = deps.models(alias);
@@ -108,6 +109,7 @@ export async function runTurn(
     from: trigger.from,
     body: trigger.body,
   };
+  const toolSpecs = [...TOOL_SPECS, ...modelTools(spec)];
   let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
   const tracker = new MetricsTracker(model.contextWindow);
@@ -129,7 +131,7 @@ export async function runTurn(
     });
     const { text, calls, usage, route, served, attempts, costUsd } =
       await collect(
-        model.complete({ model: alias, messages, tools: TOOL_SPECS, context }),
+        model.complete({ model: alias, messages, tools: toolSpecs, context }),
       );
     if (route && `${route.rule}>${route.target}` !== lastRoute) {
       lastRoute = `${route.rule}>${route.target}`;
@@ -178,6 +180,7 @@ export async function runTurn(
         outgoing: fx.outgoing,
         questions: fx.questions,
         taskOps: fx.taskOps,
+        tools,
       });
       messages.push({ role: "tool", toolCallId: call.id, content });
       fx.steps.push({

@@ -6,6 +6,7 @@ import {
   readFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { type AgentTool, loadAgentTools, toolDefs } from "./agent-code.ts";
 import { RUNNER_KINDS } from "./agent-config/runners.ts";
 import {
   AgentConfigError,
@@ -113,6 +114,17 @@ export class Agent {
   }
 
   /**
+   * `load()` plus the tools of `agent.ts` (ADR 0082), also read fresh. Throws
+   * `AgentConfigError` on a bad `agent.md` or `agent.ts`.
+   */
+  async loadWithTools(): Promise<LoadedAgent> {
+    const spec = this.load();
+    const tools = await loadAgentTools(this.dir);
+    if (tools.size === 0) return { spec, tools };
+    return { spec: { ...spec, tools: toolDefs(tools) }, tools };
+  }
+
+  /**
    * Appends one note to `memory/MEMORY.md`. With a `tag` (the triggering message id),
    * a note already written for that tag is skipped, so a replayed turn adds it once.
    */
@@ -128,6 +140,9 @@ export class Agent {
     appendFileSync(file, sep + line);
   }
 }
+
+/** A spec with its code tools, and the tools to run. */
+export type LoadedAgent = { spec: AgentSpec; tools: Map<string, AgentTool> };
 
 /** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
 export function loadAgents(root: string): Agent[] {

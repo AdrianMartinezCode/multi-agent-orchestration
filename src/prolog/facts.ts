@@ -22,7 +22,8 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 /**
  * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
- * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0076).
+ * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078), `own_tool/2` and
+ * `risky_tool/2` for its `agent.ts` tools (ADR 0082).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
@@ -45,6 +46,10 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
       name: "named_subagent",
       args: [s.id, d.name],
     })),
+    ...(s.tools ?? []).flatMap((t) => [
+      { name: "own_tool", args: [s.id, t.name] },
+      ...(t.risky ? [{ name: "risky_tool", args: [s.id, t.name] }] : []),
+    ]),
     ...(s.skills ?? []).flatMap((k) => [
       { name: "own_skill", args: [s.id, k.name] },
       { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },
@@ -101,7 +106,8 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
- * `[update_task]`, `[reply_task]`, `[cancel_task]` (ADR 0065); `[other, Kind]` for an action
+ * `[update_task]`, `[reply_task]`, `[cancel_task]` (ADR 0065); `[custom_tool, Name, InputJson]`
+ * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
  * kind the gate does not know.
  */
 export function actionTerm(input: GateInput): PlValue[] {
@@ -123,6 +129,8 @@ export function actionTerm(input: GateInput): PlValue[] {
       return [action.kind];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
+    case "custom_tool":
+      return ["custom_tool", action.tool, JSON.stringify(action.input)];
     default:
       return ["other", String((action as { kind: unknown }).kind)];
   }
@@ -156,7 +164,7 @@ function toolInfo(
     const type = args.subagent_type;
     return ["subagent", typeof type === "string" ? type : "none"];
   }
-  // Which skill the Skill tool loads (ADR 0076).
+  // Which skill the Skill tool loads (ADR 0078).
   if (tool === "Skill") {
     const skill = args.skill;
     return ["skill", typeof skill === "string" ? skill : "none"];

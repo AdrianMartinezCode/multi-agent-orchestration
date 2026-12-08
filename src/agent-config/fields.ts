@@ -1,4 +1,4 @@
-// The `agent.md` frontmatter fields, declared once (ADR 0079). Each field
+// The `agent.md` frontmatter fields, declared once (ADR 0081). Each field
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
 import type { AgentConfig } from "../frontmatter.ts";
@@ -197,7 +197,7 @@ export const CLAUDE_FIELDS: readonly Field[] = [
   }),
 ];
 
-/** The agent's own skills in `skills/` (ADR 0076). */
+/** The agent's own skills in `skills/` (ADR 0078). */
 export const SKILLS: Field = list(
   "skills",
   "must be a list of skill names",

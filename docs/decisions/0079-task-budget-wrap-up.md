@@ -1,11 +1,11 @@
-# 0077. A task's run stops at a soft budget, then gets the rest to finish
+# 0079. A task's run stops at a soft budget, then gets the rest to finish
 
 - Status: accepted
 - Date: 2026-12-08
 
 ## Context
 
-A task's Claude run gets `maxBudgetUsd` set to what the task has left ([0067](0067-delegation-guards.md), [0068](0068-agent-sdk-runner.md)). When it is reached the SDK stops the run and the task fails, so a research run that had gathered most of its findings returned nothing. The agent could not pace itself either: nothing told it the budget or how much was spent. The research method ([0075](0075-agent-knowledge-researcher-method.md)) asked it to stop at two-thirds of a budget it could not see.
+A task's Claude run gets `maxBudgetUsd` set to what the task has left ([0067](0067-delegation-guards.md), [0068](0068-agent-sdk-runner.md)). When it is reached the SDK stops the run and the task fails, so a research run that had gathered most of its findings returned nothing. The agent could not pace itself either: nothing told it the budget or how much was spent. The research method ([0077](0077-agent-knowledge-researcher-method.md)) asked it to stop at two-thirds of a budget it could not see.
 
 The SDK has an alpha `taskBudget` option that shows the model its remaining tokens, but it counts tokens, not dollars, and needs a beta header.
 

@@ -6,15 +6,33 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { runTool } from "../act.ts";
+import type { LoadedAgent } from "../agent.ts";
 import type { EventBus } from "../events.ts";
+import { AgentConfigError } from "../frontmatter.ts";
 import type { Gate } from "../gate.ts";
 import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
-import { TOOL_SPECS } from "../tools.ts";
+import { modelTools, TOOL_SPECS } from "../tools.ts";
 import type { OpenTurn } from "../turns.ts";
 import type { ToolCall } from "../types.ts";
 
 export type AgentbusDeps = { store: Store; gate: Gate; events: EventBus };
+
+/**
+ * The agent with its code tools (ADR 0082). A broken `agent.ts` leaves only
+ * the built-in tools, so the agent can still send and finish its turn.
+ */
+async function loaded(turn: OpenTurn): Promise<LoadedAgent> {
+  try {
+    return await turn.agent.loadWithTools();
+  } catch (err) {
+    if (!(err instanceof AgentConfigError) || !err.file.endsWith("agent.ts")) {
+      throw err;
+    }
+    process.stderr.write(`agentbus: ${err.message}\n`);
+    return { spec: turn.agent.load(), tools: new Map() };
+  }
+}
 
 /** The MCP server for one request, acting for the agent of `turn` (ADR 0023). */
 function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
@@ -22,20 +40,23 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
     { name: "agentbus", version: "0.1.0" },
     { capabilities: { tools: {} } },
   );
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: TOOL_SPECS.map((t) => ({
-      name: t.name,
-      description: t.description,
-      inputSchema: t.parameters as { type: "object" },
-    })),
-  }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const { spec } = await loaded(turn);
+    return {
+      tools: [...TOOL_SPECS, ...modelTools(spec)].map((t) => ({
+        name: t.name,
+        description: t.description,
+        inputSchema: t.parameters as { type: "object" },
+      })),
+    };
+  });
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const call: ToolCall = {
       id: randomUUID(),
       name: req.params.name,
       args: req.params.arguments ?? {},
     };
-    const spec = turn.agent.load();
+    const { spec, tools } = await loaded(turn);
     const { content, decision } = await runTool(call, {
       trigger: turn.message,
       spec,
@@ -49,6 +70,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       outgoing: turn.outgoing,
       questions: turn.questions,
       taskOps: turn.taskOps,
+      tools,
     });
     turn.toolCalls.push(call);
     turn.steps.push({

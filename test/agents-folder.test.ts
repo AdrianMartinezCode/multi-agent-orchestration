@@ -18,6 +18,13 @@ describe("agents/", () => {
     expect(() => agent.load()).not.toThrow();
   });
 
+  it.each(agents.map((a) => [a.id, a] as const))(
+    "%s loads its agent.ts, if any (ADR 0082)",
+    async (_id, agent) => {
+      await expect(agent.loadWithTools()).resolves.toBeDefined();
+    },
+  );
+
   const specs: AgentSpec[] = agents.flatMap((a) => {
     try {
       return [a.load()];
@@ -35,6 +42,11 @@ describe("agents/", () => {
     it("has a one-line description", () => {
       expect(spec.description?.trim()).toBeTruthy();
       expect(spec.description).not.toContain("\n");
+    });
+
+    it("describes what it returns and when to use it, briefly (ADR 0076)", () => {
+      expect(spec.description?.length ?? 0).toBeLessThanOrEqual(300);
+      expect(spec.description).toMatch(/\bUse (when|before|after|to)\b/);
     });
 
     it("has a system prompt", () => {

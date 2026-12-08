@@ -6,13 +6,15 @@
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
+:- dynamic own_tool/2, risky_tool/2.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
 % subagent(Type) | skill(Name) | none,
-% turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task, other(Kind).
+% turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task,
+% custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
 action_term(List, Term) :-
@@ -33,7 +35,8 @@ decide(Agent, Action, D, R) :-
     ).
 
 taint(Agent, Action, allow, _, ask, 'tainted_thread/1') :-
-    tainted, Agent \== human, risky(Action), !.
+    tainted, Agent \== human,
+    ( risky(Action) ; risky_tool_call(Agent, Action) ), !.
 taint(_, _, D, R, D, R).
 
 % Running a command, editing a file, starting a subagent, or handing work
@@ -43,6 +46,8 @@ risky(tool(_, edit(_, _))).
 risky(tool(Name, _)) :- subagent_tool(Name).
 risky(send(To)) :- route(To, claude_code).
 risky(create_task(To, _)) :- route(To, claude_code).
+% An agent.ts tool its agent marked risky: true (ADR 0082).
+risky_tool_call(Agent, custom_tool(Name, _)) :- risky_tool(Agent, Name).
 
 decide_rule(human, _, allow, 'human_any/0') :- !.
 decide_rule(_, send(_), deny, 'hop_limit/1') :-
@@ -81,6 +86,9 @@ decide_rule(_, create_task(_, _), allow, 'accepts_tasks/2') :- !.
 decide_rule(_, update_task, allow, 'own_task/0') :- !.
 decide_rule(_, reply_task, allow, 'own_task/0') :- !.
 decide_rule(_, cancel_task, allow, 'own_task/0') :- !.
+% An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
+decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
+    ( own_tool(Agent, Name) -> D = allow ; D = deny ).
 % Asking the human grants nothing, so every agent may, tainted or not (ADR 0055).
 decide_rule(_, ask_human, allow, 'ask_human_any/0') :- !.
 decide_rule(_, tool(Name, _), allow, 'read_only_tool/1') :-
@@ -100,7 +108,7 @@ decide_rule(Agent, tool(Name, Info), D, 'subagent_allowed/1') :-
 % An agent that names its own subagents may start only those (ADR 0069).
 own_subagent(Agent, _) :- \+ named_subagent(Agent, _), !.
 own_subagent(Agent, subagent(Type)) :- named_subagent(Agent, Type).
-% An agent may load only its own skills (ADR 0076): its instructions, read
+% An agent may load only its own skills (ADR 0078): its instructions, read
 % from its own folder, so not risky in a tainted thread.
 decide_rule(Agent, tool('Skill', Info), D, 'skill_allowed/1') :- !,
     ( Info = skill(Name), own_skill(Agent, Name) -> D = allow ; D = deny ).

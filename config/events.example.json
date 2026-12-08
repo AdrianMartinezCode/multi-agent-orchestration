@@ -1,21 +1,16 @@
 {
   "webhooks": {
     "ci": {
-      "to": "researcher",
+      "to": "debugger",
       "secretEnv": "WEBHOOK_CI_SECRET"
     }
   },
   "schedules": {
-    "standup": {
-      "to": "planner",
+    "nightly-review": {
+      "to": "reviewer",
       "every": "1d",
-      "at": "09:00",
-      "body": "Plan today's work."
-    },
-    "heartbeat": {
-      "to": "monitor",
-      "every": "15m",
-      "body": "Scheduled check-in."
+      "at": "07:00",
+      "body": "Review branch main against the last commit older than 24 hours (find it with `git log -1 --before=24.hours main`) as base."
     }
   }
 }

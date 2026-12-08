@@ -1,4 +1,4 @@
-// Runner kinds (ADR 0079): which runner runs an agent's turns, the route
+// Runner kinds (ADR 0081): which runner runs an agent's turns, the route
 // it belongs to (the `route/2` gate fact), the frontmatter fields only it
 // reads, and its checks across fields.
 import type { AgentConfig } from "../frontmatter.ts";

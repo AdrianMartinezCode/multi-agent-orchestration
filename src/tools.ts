@@ -1,4 +1,4 @@
-import type { Action, ToolCall, ToolSpec } from "./types.ts";
+import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
 /** Most options an `ask_human` question may offer. */
 export const MAX_OPTIONS = 6;
@@ -114,6 +114,15 @@ export const TOOL_SPECS: ToolSpec[] = [
     },
   },
 ];
+
+/** An agent's code tools as the model sees them, without `risky` (ADR 0082). */
+export function modelTools(spec: AgentSpec): ToolSpec[] {
+  return (spec.tools ?? []).map(({ name, description, parameters }) => ({
+    name,
+    description,
+    parameters,
+  }));
+}
 
 const UPDATE_STATES = ["input-required", "completed", "failed"] as const;
 

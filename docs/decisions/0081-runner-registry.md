@@ -1,4 +1,4 @@
-# 0079. One `runner:` key, runner kinds own their frontmatter fields
+# 0081. One `runner:` key, runner kinds own their frontmatter fields
 
 - Status: accepted
 - Date: 2026-12-08
