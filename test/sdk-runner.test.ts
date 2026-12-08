@@ -12,6 +12,7 @@ import {
   ClaudeRunnerSwitch,
   ClaudeSdkRunner,
   type QueryFn,
+  WRAP_UP_PROMPT,
 } from "../src/claude/sdk-runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { AgentRunner } from "../src/runner.ts";
@@ -247,7 +248,9 @@ describe("Agent SDK runner (ADR 0068)", () => {
       hops: 0,
     });
     await dispatcher.runUntilIdle();
-    expect(calls[0]?.options.maxBudgetUsd).toBe(0.75);
+    // The soft limit: the $0.75 left less the wrap-up share (ADR 0077).
+    expect(calls[0]?.options.maxBudgetUsd).toBeCloseTo(0.6);
+    expect(calls[0]?.prompt).toMatch(/^\[runtime\] This task has \$0\.75 left/);
     const events = store.tasks.events(task.id).map((e) => [e.type, e.data]);
     expect(events).toContainEqual([
       "subagent.started",
@@ -275,6 +278,47 @@ describe("Agent SDK runner (ADR 0068)", () => {
       state: "completed",
       result: "Report ready.",
       costUsd: 0.5,
+    });
+  });
+
+  it("asks a task's run stopped at its soft limit to finish, on the rest of its budget (ADR 0077)", async () => {
+    const task = store.tasks.create({
+      agent: "coder",
+      requestedBy: "human",
+      input: "research",
+      budgetUsd: 1,
+    });
+    let run = 0;
+    const { dispatcher, calls } = setup(async function* () {
+      run += 1;
+      yield init();
+      if (run === 1) {
+        yield result("", {
+          subtype: "error_max_budget_usd",
+          is_error: true,
+          errors: [],
+        });
+      } else {
+        yield result("Partial report: two parts missing.");
+      }
+    });
+    store.enqueue({
+      thread: task.thread,
+      from: "human",
+      to: "coder",
+      kind: "task",
+      body: "research",
+      hops: 0,
+    });
+    await dispatcher.runUntilIdle();
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.options.maxBudgetUsd).toBeCloseTo(0.8);
+    expect(calls[1]?.options).toMatchObject({ resume: "sess-1" });
+    expect(calls[1]?.options.maxBudgetUsd).toBeCloseTo(0.2);
+    expect(calls[1]?.prompt).toBe(WRAP_UP_PROMPT);
+    expect(store.tasks.get(task.id)).toMatchObject({
+      state: "completed",
+      result: "Partial report: two parts missing.",
     });
   });
 

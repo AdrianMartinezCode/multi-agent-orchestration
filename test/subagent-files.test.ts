@@ -93,6 +93,7 @@ describe("subagent files (ADR 0069)", () => {
       "research-worker": {
         description: "Researches one sub-question.",
         prompt: "You research ONE sub-question.",
+        background: false,
         tools: ["WebSearch", "WebFetch", "Read", "Write"],
         model: "sonnet",
         maxTurns: 25,
@@ -116,5 +117,13 @@ describe("subagent files (ADR 0069)", () => {
       ["research-worker", "sonnet"],
       ["citation-checker", "haiku"],
     ]);
+    expect(spec.skills?.map((s) => s.name)).toEqual([
+      "research-method",
+      "report-format",
+      "source-quality",
+    ]);
+    expect(
+      spec.subagentDefs?.find((d) => d.name === "research-worker")?.skills,
+    ).toEqual(["source-quality"]);
   });
 });

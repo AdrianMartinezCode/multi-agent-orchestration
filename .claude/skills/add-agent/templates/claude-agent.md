@@ -15,6 +15,7 @@ max_concurrent_tasks: 1
 bash: []                           # plain command prefixes only, e.g. [ls, git status, pnpm test]
 web: false
 # subagents: [<name>]              # files in subagents/<name>.md; needs runner: sdk
+# skills: [<name>]                 # folders skills/<name>/SKILL.md; needs runner: sdk
 ---
 You are the <role>. You get work as a task (its first message says `Task <id> from <caller>`). The current directory is your own git worktree.
 

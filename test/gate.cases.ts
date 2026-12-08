@@ -168,6 +168,33 @@ const CODE_CASES: GateCase[] = [
     expected: allow("subagent_allowed/1"),
   },
   {
+    name: "an agent may load its own skills, by bare or plugin name (ADR 0076)",
+    input: {
+      ...tool("Skill", { skill: "coder:research-method" }),
+      spec: {
+        ...coder,
+        skills: [{ name: "research-method", description: "d" }],
+      },
+    },
+    expected: allow("skill_allowed/1"),
+  },
+  {
+    name: "but no other skill",
+    input: {
+      ...tool("Skill", { skill: "code-review" }),
+      spec: {
+        ...coder,
+        skills: [{ name: "research-method", description: "d" }],
+      },
+    },
+    expected: deny("skill_allowed/1"),
+  },
+  {
+    name: "and none without skills",
+    input: tool("Skill", { skill: "research-method" }),
+    expected: deny("skill_allowed/1"),
+  },
+  {
     name: "and not Claude Code's built-in ones",
     input: {
       ...tool("Agent", { subagent_type: "Explore", prompt: "look" }),

@@ -36,6 +36,8 @@ export type AgentConfig = {
   subagents: boolean;
   /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
   subagentNames: string[];
+  /** The agent's own skills in `skills/` (ADR 0076). */
+  skillNames: string[];
   kind: AgentKind;
   effort?: Effort;
   /** Labels a router's rules can match on (ADR 0062). */
@@ -121,6 +123,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     web: false,
     subagents: false,
     subagentNames: [],
+    skillNames: [],
     kind: "static",
     tags: [],
   };
@@ -181,6 +184,17 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     }
     config.subagentNames = raw.subagents.map((n) => n.trim());
     config.subagents = true;
+  }
+
+  if (raw.skills !== undefined && raw.skills !== null) {
+    if (!isStringList(raw.skills) || raw.skills.length === 0) {
+      throw new AgentConfigError(
+        file,
+        "skills",
+        "must be a list of skill names",
+      );
+    }
+    config.skillNames = raw.skills.map((n) => n.trim());
   }
 
   for (const field of ["web", "subagents"] as const) {
