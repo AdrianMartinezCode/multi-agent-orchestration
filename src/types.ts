@@ -23,8 +23,8 @@ export type Envelope = {
 
 export type MessageStatus = "queued" | "claimed" | "done" | "failed";
 
-/** Which runner runs an agent's turns (ADR 0020). */
-export type Route = "provider" | "claude-code";
+/** The family a runner kind belongs to (ADR 0020, 0081); a gate fact. */
+export type Route = "provider" | "claude-code" | "code";
 
 /** An agent folder read from disk, fresh on every turn. */
 export type AgentSpec = {
@@ -47,8 +47,8 @@ export type AgentSpec = {
   canMessage: AgentId[];
   /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
   acceptsTasksFrom?: string[];
-  /** `sdk` runs a claude-code agent through the Agent SDK; unset or `cli`: `claude -p` (ADR 0068). */
-  runner?: ClaudeRunnerKind;
+  /** The runner kind (ADR 0081); `route` is the one it belongs to. */
+  runner: RunnerName;
   /** Most one task for this agent may spend, in USD (ADR 0067). */
   maxBudgetUsd?: number;
   /** Most of its tasks working at once (ADR 0067). */
@@ -67,6 +67,8 @@ export type AgentSpec = {
   skills?: SkillDef[];
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
+  /** Tools from the agent's `agent.ts`, when loaded with its code (ADR 0082). */
+  tools?: CodeToolDef[];
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
@@ -85,14 +87,20 @@ export type SubagentDef = {
   skills?: string[];
 };
 
+/** A tool an agent's `agent.ts` defines, without its code (ADR 0082). */
+export type CodeToolDef = ToolSpec & {
+  /** Asks in a tainted thread, like Bash and edits (ADR 0039). */
+  risky?: boolean;
+};
+
 /** A skill the agent owns, from `skills/<name>/SKILL.md` (ADR 0078). */
 export type SkillDef = {
   name: string;
   description: string;
 };
 
-/** How a claude-code agent runs (ADR 0068). */
-export type ClaudeRunnerKind = "cli" | "sdk";
+/** The runner kind that runs an agent's turns (ADR 0081). */
+export type RunnerName = "native" | "claude-cli" | "claude-sdk" | "code";
 
 /** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
 export type AgentKind = "static" | "instantiated";
@@ -132,7 +140,9 @@ export type Action =
   /** The caller answers an `input-required` task (ADR 0065). */
   | { kind: "reply_task"; taskId: string; message: string }
   /** The caller stops a task it asked for (ADR 0065). */
-  | { kind: "cancel_task"; taskId: string };
+  | { kind: "cancel_task"; taskId: string }
+  /** A tool from the agent's own `agent.ts` (ADR 0082). */
+  | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };
 
 export type GateDecision = "allow" | "deny" | "ask";
 

@@ -9,7 +9,6 @@ import type {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import {
-  ClaudeRunnerSwitch,
   ClaudeSdkRunner,
   type QueryFn,
   WRAP_UP_PROMPT,
@@ -125,7 +124,7 @@ function setup(script: Script) {
   const dispatcher = new Dispatcher({
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
-    runners: { "claude-code": runner },
+    runners: { "claude-sdk": runner },
     gate,
   });
   return { dispatcher, calls };
@@ -364,24 +363,30 @@ describe("Agent SDK runner (ADR 0068)", () => {
   });
 });
 
-describe("ClaudeRunnerSwitch", () => {
-  it("sends runner: sdk agents to the SDK runner and others to the CLI", async () => {
+describe("runner kinds", () => {
+  it("sends each turn to the runner its agent.md names, read every turn", async () => {
     const used: string[] = [];
     const fake = (name: string): AgentRunner => ({
-      deliver: async () => {
+      deliver: async (message) => {
         used.push(name);
+        store.complete(message.id);
         return { status: "done" };
       },
     });
-    const sw = new ClaudeRunnerSwitch({ cli: fake("cli"), sdk: fake("sdk") });
-    const [coder] = loadAgents(agentsDir);
-    const msg = send("x");
-    await sw.deliver(msg, coder as never);
+    const dispatcher = new Dispatcher({
+      store,
+      agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
+      runners: { "claude-cli": fake("cli"), "claude-sdk": fake("sdk") },
+      gate: prolog(agentsDir).gate,
+    });
+    send("x");
+    await dispatcher.runOnce();
     writeFileSync(
       join(agentsDir, "coder", "agent.md"),
-      "---\nroute: claude-code\nworkspace: repo\n---\nCode.\n",
+      "---\nrunner: claude-cli\nworkspace: repo\n---\nCode.\n",
     );
-    await sw.deliver(msg, coder as never);
+    send("y");
+    await dispatcher.runOnce();
     expect(used).toEqual(["sdk", "cli"]);
   });
 });

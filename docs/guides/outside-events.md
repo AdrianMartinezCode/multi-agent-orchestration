@@ -9,6 +9,17 @@ Webhooks and schedules can wake an agent ([ADR 0038](../decisions/0038-outside-e
 }
 ```
 
+## An agent's own events
+
+An agent can keep its events in its folder: `agents/<id>/events.json`, the same shape without `to` (each entry wakes that agent) ([ADR 0085](../decisions/0085-agent-events-shared-code.md)). Names are scoped by the agent: entry `ci` in `agents/debugger/events.json` is `POST /hooks/debugger.ci` and its messages come from `source:debugger.ci`. Both files are read at startup; restart to apply an edit.
+
+```json
+{
+  "webhooks": { "ci": { "secretEnv": "WEBHOOK_CI_SECRET" } },
+  "schedules": { "morning": { "every": "1d", "at": "07:00", "body": "Check last night's CI." } }
+}
+```
+
 ## Webhooks
 
 A webhook is `POST /hooks/<name>` on the running server, with `Authorization: Bearer <secret>`, where the secret is in the environment variable named by `secretEnv` (for example in `.env`). The body (up to 64 KB) becomes the message:

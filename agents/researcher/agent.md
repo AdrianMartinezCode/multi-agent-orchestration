@@ -1,8 +1,7 @@
 ---
 name: Researcher
 description: Researches a question on the web with parallel workers and returns a cited report and its path. Use when an answer needs current outside sources (libraries, APIs, standards, products).
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: opus
 effort: high
 workspace: data/sandbox

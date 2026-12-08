@@ -9,6 +9,7 @@ import {
   query,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { Agent } from "../agent.ts";
+import { contextText } from "../agent-code.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import type { Gate } from "../gate.ts";
@@ -186,7 +187,7 @@ function failure(
 }
 
 /**
- * Runs a `route: claude-code` agent with `runner: sdk` through query(). Tool
+ * Runs a `runner: claude-sdk` agent through query(). Tool
  * calls are decided in-process by the same code as `POST /gate`; agentbus
  * sends are held in the open turn and commit with it, as in the CLI runner.
  */
@@ -213,7 +214,9 @@ export class ClaudeSdkRunner implements AgentRunner {
       timeoutMs,
     );
     try {
-      const spec = agent.load();
+      // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
+      const { spec, code } = await agent.loadWithCode();
+      const context = await contextText(code, spec, message);
       // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
       const workdir = turnWorkdir(
         this.deps.store,
@@ -269,7 +272,11 @@ export class ClaudeSdkRunner implements AgentRunner {
           thrown = e;
         }
       };
-      const prompt = claudePrompt(message, changed ? system : undefined);
+      const prompt = claudePrompt(
+        message,
+        changed ? system : undefined,
+        context,
+      );
       // A task's run stops at a soft limit, then gets the rest of its budget
       // to finish with what it has (ADR 0079).
       const soft = budget === undefined ? undefined : softBudget(budget);
@@ -326,26 +333,5 @@ export class ClaudeSdkRunner implements AgentRunner {
       signal?.removeEventListener("abort", onAbort);
       if (turn) this.deps.turns.close(turn.token);
     }
-  }
-}
-
-/** Sends each claude-code turn to the agent's runner: `cli` unless `runner: sdk` (ADR 0068). */
-export class ClaudeRunnerSwitch implements AgentRunner {
-  constructor(
-    private readonly runners: { cli: AgentRunner; sdk: AgentRunner },
-  ) {}
-
-  deliver(
-    message: Envelope,
-    agent: Agent,
-    signal?: AbortSignal,
-  ): Promise<TurnResult> {
-    let kind: "cli" | "sdk" = "cli";
-    try {
-      kind = agent.load().runner ?? "cli";
-    } catch {
-      // The CLI runner reports the broken agent.md like before.
-    }
-    return this.runners[kind].deliver(message, agent, signal);
   }
 }

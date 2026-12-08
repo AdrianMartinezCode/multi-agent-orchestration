@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import type { AgentSpec } from "../src/types.ts";
+import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const agents = loadAgents(join(ROOT, "agents"));
@@ -17,6 +18,23 @@ describe("agents/", () => {
   it.each(agents.map((a) => [a.id, a] as const))("%s loads", (_id, agent) => {
     expect(() => agent.load()).not.toThrow();
   });
+
+  it.each(agents.map((a) => [a.id, a] as const))(
+    "%s loads its rules/*.pl, if any (ADR 0083)",
+    async (id, agent) => {
+      const { gate } = prolog(join(ROOT, "agents"));
+      const spec = agent.load();
+      const result = await gate({ agent: id, action: { kind: "turn" }, spec });
+      expect(result.rule).not.toBe("rules_error/0");
+    },
+  );
+
+  it.each(agents.map((a) => [a.id, a] as const))(
+    "%s loads its agent.ts, if any (ADR 0082)",
+    async (_id, agent) => {
+      await expect(agent.loadWithCode()).resolves.toBeDefined();
+    },
+  );
 
   const specs: AgentSpec[] = agents.flatMap((a) => {
     try {
@@ -64,13 +82,13 @@ describe("agents/", () => {
       }
     });
 
-    it("keeps Claude-only fields on claude-code agents", () => {
+    it("keeps Claude-only fields on Claude agents", () => {
       if (spec.route === "claude-code") return;
       expect(spec.bash).toEqual([]);
       expect(spec.web).toBe(false);
       expect(spec.subagents ?? false).toBe(false);
       expect(spec.effort).toBeUndefined();
-      expect(spec.runner).toBeUndefined();
+      expect(spec.runner).toBe("native");
     });
 
     it("lists Bash prefixes without shell syntax", () => {

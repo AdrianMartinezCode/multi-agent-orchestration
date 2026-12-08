@@ -39,6 +39,10 @@ beforeEach(() => {
     webhooks: new Map([
       ["ci", { name: "ci", to: "researcher", secret: "s3cret" }],
       ["gone", { name: "gone", to: "ghost", secret: "s3cret" }],
+      [
+        "researcher.ci",
+        { name: "researcher.ci", to: "researcher", secret: "s3cret" },
+      ],
     ]),
   });
 });
@@ -74,6 +78,13 @@ describe("POST /hooks/:name", () => {
       status: "queued",
     });
     expect(events.map((e) => e.type)).toEqual(["message_queued"]);
+  });
+
+  it("serves an agent's own webhook at /hooks/<agent>.<name> (ADR 0085)", async () => {
+    const res = await hook("researcher.ci", "{}");
+    expect(res.status).toBe(202);
+    const { id } = (await res.json()) as { id: string };
+    expect(store.get(id)).toMatchObject({ from: "source:researcher.ci" });
   });
 
   it("answers 401 for a wrong or missing secret, an unknown source, or the page token", async () => {

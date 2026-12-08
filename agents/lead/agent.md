@@ -1,8 +1,7 @@
 ---
 name: Lead
 description: Runs a feature end to end through the other agents (spec, your approval, build, review, one fix round) and returns the branch. Use to hand off a whole change and come back to a reviewed branch.
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: sonnet
 effort: medium
 workspace: .

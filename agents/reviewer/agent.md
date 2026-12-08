@@ -1,8 +1,7 @@
 ---
 name: Reviewer
 description: Reviews a branch's diff in a fresh context and returns only validated correctness findings with file:line and confidence. Use after a change is built, by an agent or by you, before merging.
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: opus
 effort: high
 workspace: .

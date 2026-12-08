@@ -22,7 +22,7 @@ flowchart LR
   bus --> queue
   queue -->|claim| loop[Agent loop]
   loop -->|context + tools| model[Model catalog<br/>OpenRouter, Ollama, Groq...]
-  loop -->|route: claude-code| claude[Claude Code / Agent SDK<br/>in its own git worktree]
+  loop -->|runner: claude-sdk| claude[Claude Code / Agent SDK<br/>in its own git worktree]
   loop -. every action .-> gate{{Prolog gate<br/>rules/*.pl}}
   claude -. every tool call .-> gate
   loop -->|send_message| queue
@@ -76,7 +76,7 @@ More in [Getting started](docs/guides/getting-started.md).
 | --- | --- |
 | [Getting started](docs/guides/getting-started.md) | Install, models, the CLI, the agents in this repo |
 | [The web page](docs/guides/web-page.md) | The page, its HTTP API, sandboxes |
-| [Claude Code agents](docs/guides/claude-code-agents.md) | `route: claude-code`, worktrees, runners, the researcher |
+| [Claude Code agents](docs/guides/claude-code-agents.md) | `runner: claude-sdk`, worktrees, runners, the researcher |
 | [Rules, approvals and questions](docs/guides/rules-and-approvals.md) | The Prolog gate and the human in the loop |
 | [Tasks and outside sessions](docs/guides/tasks-and-orchestrators.md) | Handing agents tasks from Claude Code or Desktop |
 | [Webhooks and schedules](docs/guides/outside-events.md) | Waking agents from outside |

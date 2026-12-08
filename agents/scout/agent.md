@@ -1,8 +1,7 @@
 ---
 name: Scout
 description: Answers a question about a codebase with a short map of file:line entry points, the flow and the files to read. Use when you need to know where or how something works before changing it.
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: sonnet
 effort: medium
 workspace: .

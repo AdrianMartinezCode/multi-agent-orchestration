@@ -71,7 +71,7 @@ Ideas, not plans, until a real need appears:
 - A2A Agent Cards and gateway → the `Envelope` shape is enough.
 - Step-level run resume → replay the whole turn, made idempotent.
 - Embeddings and the seven-layer context budget → last N messages + memory.
-- Per-agent skills, shared overrides, `events.yaml` → add when needed.
+- Shared skills → add when two agents need one (per-agent skills, ADR 0078, and `events.json`, ADR 0085, are built).
 - Leases with heartbeat renewal → when a second worker or parallel turns exist (ADR 0036).
 
 ## Agent contract
@@ -80,7 +80,7 @@ Every agent, native or Claude Code, follows one contract. Only the runner differ
 
 | Part | Contract | Native agent | Claude Code agent |
 | --- | --- | --- | --- |
-| Folder | `agent.md`, `rules/`, `memory/`, `knowledge/`, `skills/`, `events.yaml` | Read by the context builder | `CLAUDE.md` generated from `agent.md`, `@import`s `memory/MEMORY.md`; skills linked into `.claude/skills/` |
+| Folder | `agent.md`, `rules/`, `memory/`, `knowledge/`, `skills/`, `events.json` | Read by the context builder | `CLAUDE.md` generated from `agent.md`, `@import`s `memory/MEMORY.md`; skills linked into `.claude/skills/` |
 | Bus tools | One **agentbus** MCP server: `read_inbox`, `send_message`, `ask`, `reply`, `update_task`, `remember`, `search_memory`, `load_skill` | Called by the runtime | Added to its MCP config |
 | Rules | Every action goes through `POST /gate` | Runtime calls the gate before each tool call and send | `PreToolUse` hook calls the gate, blocks on deny |
 | Lifecycle | `turn.started`, `tool.called`, `waiting`, `turn.done` | Emitted by the runtime | Emitted by Claude Code hooks |
@@ -112,11 +112,11 @@ An agent is a folder; code only points at it. This section is the target layout;
 ```
 agents/reviewer/
   agent.md        # frontmatter = config, body = system prompt
-  rules/*.pl      # this agent's rules
+  rules/*.pl      # this agent's rules, restrict-only (ADR 0083)
   knowledge/       # reference docs for humans, not loaded
   memory/*.md     # notes the agent writes itself
-  events.yaml     # outside events it receives
-  tools.ts        # optional custom tools
+  events.json     # outside events it receives (ADR 0085)
+  agent.ts        # optional: its own tools, hooks and runner in code (ADR 0082, 0084)
   state/          # runtime-managed
 ```
 
@@ -124,7 +124,7 @@ agents/reviewer/
 ---
 id: reviewer
 name: Code reviewer
-route: provider            # provider | claude-code
+runner: native             # native | claude-cli | claude-sdk | code (ADR 0081, 0084)
 model: openrouter/free
 tools: [send_message, read_repo, create_task]
 subscribes: [pr.opened]
@@ -135,14 +135,15 @@ You review pull requests for correctness and clarity...
 
 ```ts
 const reviewer = new Agent({ dir: "agents/reviewer" });
-const dev = new Agent({ dir: "agents/dev", route: "claude-code" }); // overrides frontmatter
+const dev = new Agent({ dir: "agents/dev" });
 runtime.register(reviewer, dev);
 ```
 
 - The folder is the agent and is versioned in git; memory, inbox position and tasks survive restarts.
-- `can_message`, `subscribes` and `route` also become facts for the logic engine.
+- `can_message`, `subscribes` and `route` (the family of the `runner:` kind) also become facts for the logic engine.
+- An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); per-agent `events.json` (ADR 0085) ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
-- Later: `shared/` holds common skills, tools, knowledge, rules and prompts; an agent's own copy overrides a shared one.
+- `shared/` (at the project root) holds modules several `agent.ts` files import; shared rules are `rules/*.pl`; shared skills wait for a second agent that needs one (ADR 0085).
 
 ## Components (target)
 

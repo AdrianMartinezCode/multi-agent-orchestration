@@ -47,6 +47,7 @@ describe("Agent", () => {
       id: "writer",
       name: "Writer",
       route: "provider",
+      runner: "native",
       model: "default",
       canMessage: ["planner"],
       bash: [],
@@ -118,7 +119,7 @@ describe("Agent", () => {
       "claude-code without workspace",
       "---\nroute: claude-code\n---\n",
       "workspace",
-      /"workspace" or workspaces is required for route claude-code/,
+      /"workspace" or workspaces is required for runner claude-cli/,
     ],
     [
       "bash not a list of strings",
@@ -143,6 +144,42 @@ describe("Agent", () => {
       "---\nroute: claude-code\nworkspace: repo\neffort: extreme\n---\n",
       "effort",
       /"effort" must be one of: low, medium, high, xhigh, max/,
+    ],
+    [
+      "an unknown runner",
+      "---\nmodel: x\nrunner: shell\n---\n",
+      "runner",
+      /"runner" must be one of: native, claude-cli, claude-sdk/,
+    ],
+    [
+      "runner: sdk without route: claude-code",
+      "---\nmodel: x\nrunner: sdk\n---\n",
+      "runner",
+      /"runner" must be one of: native, claude-cli, claude-sdk/,
+    ],
+    [
+      "a route that does not match the runner",
+      "---\nrunner: claude-sdk\nroute: provider\nworkspace: repo\n---\n",
+      "route",
+      /"route" is claude-code for runner claude-sdk/,
+    ],
+    [
+      "a Claude field on a native agent",
+      "---\nmodel: x\nbash: [ls]\n---\n",
+      "bash",
+      /"bash" is read by runner claude-cli, claude-sdk, not native/,
+    ],
+    [
+      "a native field on a Claude agent",
+      "---\nrunner: claude-cli\nworkspace: repo\ntags: [fast]\n---\n",
+      "tags",
+      /"tags" is read by runner native, not claude-cli/,
+    ],
+    [
+      "a chain on a Claude agent",
+      "---\nrunner: claude-sdk\nworkspace: repo\nmodel: [opus, sonnet]\n---\n",
+      "model",
+      /must be one Claude model for runner claude-sdk/,
     ],
     [
       "can_message not a list",
@@ -178,6 +215,43 @@ describe("Agent", () => {
     expect(spec).not.toHaveProperty("subagents");
     // The agent folder is <project>/<agents>/coder, so the project root is two levels up.
     expect(spec.workspace).toBe(join(root, "..", "data", "sandbox"));
+  });
+
+  it.each([
+    ["", "native", "provider"],
+    ["runner: native\n", "native", "provider"],
+    ["route: provider\n", "native", "provider"],
+    ["runner: claude-cli\nworkspace: repo\n", "claude-cli", "claude-code"],
+    ["route: claude-code\nworkspace: repo\n", "claude-cli", "claude-code"],
+    [
+      "route: claude-code\nrunner: cli\nworkspace: repo\n",
+      "claude-cli",
+      "claude-code",
+    ],
+    ["runner: claude-sdk\nworkspace: repo\n", "claude-sdk", "claude-code"],
+    [
+      "route: claude-code\nrunner: sdk\nworkspace: repo\n",
+      "claude-sdk",
+      "claude-code",
+    ],
+    [
+      "runner: claude-sdk\nroute: claude-code\nworkspace: repo\n",
+      "claude-sdk",
+      "claude-code",
+    ],
+  ])("reads %j as runner %s on route %s (ADR 0081)", (keys, runner, route) => {
+    const dir = writeAgent("a", `---\nmodel: m\n${keys}---\nHi.`);
+    const spec = new Agent({ dir }).load();
+    expect(spec.runner).toBe(runner);
+    expect(spec.route).toBe(route);
+  });
+
+  it("ignores keys no runner kind reads, and null for another kind's key", () => {
+    const dir = writeAgent(
+      "a",
+      "---\nmodel: m\ntools: [x]\nsubscribes: [pr.opened]\nbash:\n---\nHi.",
+    );
+    expect(new Agent({ dir }).load().bash).toEqual([]);
   });
 
   it.each(["low", "medium", "high", "xhigh", "max"])(

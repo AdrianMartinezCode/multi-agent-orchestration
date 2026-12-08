@@ -7,7 +7,15 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import {
+  type AgentCode,
+  type AgentTool,
+  loadAgentCode,
+  toolDefs,
+} from "./agent-code.ts";
+import { RUNNER_KINDS } from "./agent-config/runners.ts";
+import {
   AgentConfigError,
+  checkAgentConfig,
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
@@ -53,27 +61,8 @@ export class Agent {
     }
     const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
     const config = parseAgentConfig(data, file);
-    const model = this.modelOverride ?? config.model;
-    if (!model && config.route === "provider") {
-      throw new AgentConfigError(file, "model", "is required");
-    }
-    if (config.route === "claude-code" && model?.includes(">")) {
-      throw new AgentConfigError(
-        file,
-        "model",
-        "must be one Claude model for route claude-code (chains are for provider agents)",
-      );
-    }
-    if (config.subagentNames.length > 0 && config.runner !== "sdk") {
-      throw new AgentConfigError(
-        file,
-        "subagents",
-        "named subagents need runner: sdk",
-      );
-    }
-    if (config.skillNames.length > 0 && config.runner !== "sdk") {
-      throw new AgentConfigError(file, "skills", "skills need runner: sdk");
-    }
+    if (this.modelOverride) config.model = this.modelOverride;
+    checkAgentConfig(config, file);
     const skills = loadSkills(this.dir, config.skillNames);
     const subagentDefs = loadSubagents(this.dir, config.subagentNames);
     for (const def of subagentDefs) {
@@ -88,25 +77,15 @@ export class Agent {
         );
       }
     }
-    if (
-      !config.workspace &&
-      config.workspaces.length === 0 &&
-      config.route === "claude-code"
-    ) {
-      throw new AgentConfigError(
-        file,
-        "workspace",
-        "or workspaces is required for route claude-code",
-      );
-    }
     // Relative to the project root: the folder that holds `agents/`.
     const root = dirname(dirname(this.dir));
     return {
       id: this.id,
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
-      route: config.route,
-      ...(model && { model }),
+      route: RUNNER_KINDS[config.runner].route,
+      runner: config.runner,
+      ...(config.model && { model: config.model }),
       ...(config.workspace && {
         workspace: projectPath(root, config.workspace),
       }),
@@ -117,7 +96,6 @@ export class Agent {
       ...(config.acceptsTasksFrom.length > 0 && {
         acceptsTasksFrom: config.acceptsTasksFrom,
       }),
-      ...(config.runner && { runner: config.runner }),
       ...(config.maxBudgetUsd !== undefined && {
         maxBudgetUsd: config.maxBudgetUsd,
       }),
@@ -141,6 +119,18 @@ export class Agent {
   }
 
   /**
+   * `load()` plus `agent.ts` (ADR 0082, 0084), also read fresh. Throws
+   * `AgentConfigError` on a bad `agent.md` or `agent.ts`.
+   */
+  async loadWithCode(): Promise<LoadedAgent> {
+    const spec = this.load();
+    const code = await loadAgentCode(this.dir);
+    const { tools } = code;
+    if (tools.size === 0) return { spec, tools, code };
+    return { spec: { ...spec, tools: toolDefs(tools) }, tools, code };
+  }
+
+  /**
    * Appends one note to `memory/MEMORY.md`. With a `tag` (the triggering message id),
    * a note already written for that tag is skipped, so a replayed turn adds it once.
    */
@@ -156,6 +146,13 @@ export class Agent {
     appendFileSync(file, sep + line);
   }
 }
+
+/** A spec with its code tools, and the tools to run. */
+export type LoadedAgent = {
+  spec: AgentSpec;
+  tools: Map<string, AgentTool>;
+  code: AgentCode;
+};
 
 /** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
 export function loadAgents(root: string): Agent[] {

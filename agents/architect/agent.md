@@ -1,8 +1,7 @@
 ---
 name: Architect
 description: Turns a feature or change request into a spec (goal, design, files, test list, open questions) for one repo. Use before building anything bigger than a one-file fix.
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: opus
 effort: high
 workspace: .

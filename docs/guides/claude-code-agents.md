@@ -1,13 +1,13 @@
 # Claude Code agents
 
-An agent with `route: claude-code` runs Claude Code instead of a catalog model. Each message it gets runs one headless Claude Code turn in its own git worktree, and every tool call it makes (Bash, edits, web, subagents) passes the same gate as any other agent ([ADR 0008](../decisions/0008-claude-code-headless.md), [ADR 0021](../decisions/0021-gate-hook-turn-tokens.md)). A denied call shows as `denied by bash_allowed` (and so on) in `log` and on the page.
+An agent with `runner: claude-cli` or `runner: claude-sdk` runs Claude Code instead of a catalog model. Each message it gets runs one headless Claude Code turn in its own git worktree, and every tool call it makes (Bash, edits, web, subagents) passes the same gate as any other agent ([ADR 0008](../decisions/0008-claude-code-headless.md), [ADR 0021](../decisions/0021-gate-hook-turn-tokens.md)). A denied call shows as `denied by bash_allowed` (and so on) in `log` and on the page.
 
-Two runners exist:
+Two runner kinds exist ([ADR 0081](../decisions/0081-runner-registry.md); the older `route: claude-code` plus `runner: cli | sdk` still loads):
 
 | `runner:` | How it runs | Gate |
 | --- | --- | --- |
-| `cli` (default) | `claude -p`, resumed per thread | An HTTP `PreToolUse` hook calling the server |
-| `sdk` | The Claude Agent SDK `query()` in-process ([ADR 0068](../decisions/0068-agent-sdk-runner.md)) | An in-process `PreToolUse` callback; `maxBudgetUsd` from the task |
+| `claude-cli` | `claude -p`, resumed per thread | An HTTP `PreToolUse` hook calling the server |
+| `claude-sdk` | The Claude Agent SDK `query()` in-process ([ADR 0068](../decisions/0068-agent-sdk-runner.md)) | An in-process `PreToolUse` callback; `maxBudgetUsd` from the task |
 
 Every agent in `agents/` uses the SDK runner.
 
@@ -43,7 +43,7 @@ Review or merge those branches yourself. `pnpm cli worktrees` lists them; `pnpm 
 | --- | --- |
 | `workspace` | The repo to work in. Required unless `workspaces` is set. |
 | `workspaces` | Repos a task may name with `create_task(…, workspace)`. |
-| `runner` | `cli` (default) or `sdk`. |
+| `runner` | `claude-cli` or `claude-sdk`. Keys for native agents (`tags`) are an error here. |
 | `bash` | Allowed command prefixes. Chained or piped commands are denied. |
 | `model` | Optional Claude model, such as `sonnet` or `opus`. |
 | `effort` | Optional: `low`, `medium`, `high`, `xhigh` or `max` ([ADR 0047](../decisions/0047-claude-effort.md)). |

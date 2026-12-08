@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadSources } from "../src/sources/config.ts";
+import { addAgentSources, loadSources } from "../src/sources/config.ts";
 
 let dir: string;
 let path: string;
@@ -91,5 +91,72 @@ describe("loadSources", () => {
     const sources = loadSources(path);
     expect(sources.errors).toHaveLength(1);
     expect(sources.errors[0]).toContain(path);
+  });
+});
+
+describe("addAgentSources (ADR 0085)", () => {
+  const agent = (id: string, events?: unknown, agentMd = true) => {
+    const folder = join(dir, "agents", id);
+    mkdirSync(folder, { recursive: true });
+    if (agentMd)
+      writeFileSync(join(folder, "agent.md"), "---\nmodel: m\n---\nHi.\n");
+    if (events !== undefined) {
+      writeFileSync(
+        join(folder, "events.json"),
+        typeof events === "string" ? events : JSON.stringify(events),
+      );
+    }
+  };
+
+  it("adds each agent's events, named <agent>.<name>, waking that agent", () => {
+    agent("debugger", {
+      webhooks: { ci: { secretEnv: "CI_SECRET" } },
+      schedules: { morning: { every: "1d", at: "07:00", body: "Check CI." } },
+    });
+    agent("scout");
+    const sources = addAgentSources(
+      load({ webhooks: { ci: { to: "scout", secretEnv: "CI_SECRET" } } }),
+      join(dir, "agents"),
+      { CI_SECRET: "s3" },
+    );
+    expect(sources.errors).toEqual([]);
+    expect([...sources.webhooks.values()]).toEqual([
+      { name: "ci", to: "scout", secret: "s3" },
+      { name: "debugger.ci", to: "debugger", secret: "s3" },
+    ]);
+    expect(sources.schedules).toEqual([
+      {
+        name: "debugger.morning",
+        to: "debugger",
+        body: "Check CI.",
+        every: { n: 1, unit: "d" },
+        at: { hour: 7, minute: 0 },
+      },
+    ]);
+  });
+
+  it("skips entries with a to or a bad name, bad files, and folders without agent.md", () => {
+    agent("debugger", {
+      webhooks: {
+        ci: { to: "scout", secretEnv: "CI_SECRET" },
+        "bad.name": { secretEnv: "CI_SECRET" },
+      },
+      schedules: { late: { every: "soon", body: "x" } },
+    });
+    agent("broken", "{ not json");
+    agent("draft", { schedules: { x: { every: "1h", body: "x" } } }, false);
+    const sources = addAgentSources(
+      { webhooks: new Map(), schedules: [], errors: [] },
+      join(dir, "agents"),
+      { CI_SECRET: "s3" },
+    );
+    expect(sources.webhooks.size).toBe(0);
+    expect(sources.schedules).toEqual([]);
+    expect(sources.errors).toEqual([
+      expect.stringMatching(/broken\/events.json: .*JSON/),
+      expect.stringMatching(/webhooks\.ci skipped: "to" is not allowed/),
+      expect.stringMatching(/webhooks\.bad\.name skipped: name must be/),
+      expect.stringMatching(/schedules\.late skipped: "every" must look like/),
+    ]);
   });
 });

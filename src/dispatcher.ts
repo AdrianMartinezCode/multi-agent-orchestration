@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Agent } from "./agent.ts";
+import type { Agent, LoadedAgent } from "./agent.ts";
+import { turnInfo } from "./agent-code.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
@@ -8,7 +9,7 @@ import type { Store } from "./store.ts";
 import { overBudget } from "./task-guards.ts";
 import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
-import type { AgentId, Envelope, Route } from "./types.ts";
+import type { AgentId, Envelope, RunnerName } from "./types.ts";
 
 export type DispatcherDeps = {
   store: Store;
@@ -18,7 +19,8 @@ export type DispatcherDeps = {
   instantiated?: () => AgentId[];
   /** Agent → `max_concurrent_tasks`, read on every claim (ADR 0067). Default: none. */
   taskLimits?: () => Record<AgentId, number>;
-  runners: Partial<Record<Route, AgentRunner>>;
+  /** A runner per runner kind, picked by `spec.runner` on every turn (ADR 0081). */
+  runners: Partial<Record<RunnerName, AgentRunner>>;
   /** Checks each turn before it runs (`turn_limit/1`, ADR 0035). */
   gate: Gate;
   events?: EventBus;
@@ -35,7 +37,7 @@ const errorMessage = (e: unknown) =>
 
 /**
  * Claims queued messages one at a time and hands each to the runner for its
- * agent's route (ADR 0020).
+ * agent's runner kind (ADR 0020, 0081).
  */
 export class Dispatcher {
   constructor(private readonly deps: DispatcherDeps) {}
@@ -169,19 +171,17 @@ export class Dispatcher {
       return this.finished(message, { status: "failed", error });
     }
 
-    const route: Route = spec.route;
-    const runner = runners[route];
+    const runner = runners[spec.runner];
     if (!runner) {
-      const error = `no runner for route '${route}'`;
+      const error = `no runner '${spec.runner}'`;
       store.fail(message.id, error);
       return this.finished(message, { status: "failed", error });
     }
     const signal = this.deps.cancels?.start(message.id);
     try {
-      return this.finished(
-        message,
-        await runner.deliver(message, agent, signal),
-      );
+      const result = await runner.deliver(message, agent, signal);
+      await afterTurn(agent, message, result);
+      return this.finished(message, result);
     } finally {
       this.deps.cancels?.done(message.id);
     }
@@ -207,5 +207,39 @@ export class Dispatcher {
       ...(error !== undefined && { error }),
     });
     return { message, status, ...(error !== undefined && { error }) };
+  }
+}
+
+/**
+ * The agent's `afterTurn` hook (ADR 0084): it observes the result and cannot
+ * change it. A throw is printed and ignored; without a loadable agent.ts it
+ * does not run (the turn already reported why).
+ */
+async function afterTurn(
+  agent: Agent,
+  message: Envelope,
+  result: TurnResult,
+): Promise<void> {
+  let loaded: LoadedAgent;
+  try {
+    loaded = await agent.loadWithCode();
+  } catch {
+    return;
+  }
+  const hook = loaded.code.afterTurn;
+  if (!hook) return;
+  const { status, output, error } = result;
+  try {
+    await hook(
+      {
+        status,
+        ...(output !== undefined && { output }),
+        ...(error !== undefined && { error }),
+      },
+      turnInfo(loaded.spec, message),
+    );
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    process.stderr.write(`afterTurn: agents/${agent.id}: ${why}\n`);
   }
 }

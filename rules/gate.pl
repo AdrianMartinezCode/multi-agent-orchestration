@@ -6,34 +6,66 @@
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
+:- dynamic own_tool/2, risky_tool/2.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
 % subagent(Type) | skill(Name) | none,
-% turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task, other(Kind).
+% turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task,
+% custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
 action_term(List, Term) :-
     Term =.. List.
 
-% decide/4 is what the gate queries, in three steps:
+% decide/4 is what the gate queries, in four steps:
 % 1. the first decide_rule/4 that applies;
-% 2. in a tainted thread (one holding an outside event, ADR 0039), a risky
+% 2. the acting agent's own rules may make it stricter (ADR 0083);
+% 3. in a tainted thread (one holding an outside event, ADR 0039), a risky
 %    action that step 1 allowed becomes ask by tainted_thread/1;
-% 3. an ask with a grant for this exact action (the granted fact, ADR 0037)
-%    becomes allow by approved/0. Neither step ever overrides a deny.
+% 4. an ask with a grant for this exact action (the granted fact, ADR 0037)
+%    becomes allow by approved/0. No step ever overrides a deny.
 decide(Agent, Action, D, R) :-
     decide_rule(Agent, Action, D0, R0), !,
-    taint(Agent, Action, D0, R0, D1, R1),
-    (   D1 == ask, granted
+    agent_restrict(Agent, Action, D0, R0, D1, R1),
+    taint(Agent, Action, D1, R1, D2, R2),
+    (   D2 == ask, granted
     ->  D = allow, R = 'approved/0'
-    ;   D = D1, R = R1
+    ;   D = D2, R = R2
     ).
 
+% An agent's own rules, agents/<Id>/rules/*.pl in module 'agent:<Id>'
+% (ADR 0083), define restrict(Action, Decision, Name). The strictest answer
+% replaces the decision only when it is stricter, named '<Id>:<Name>'; so
+% they can tighten but never loosen. An unknown decision or an error while
+% running them counts as deny.
+agent_restrict(Agent, Action, D0, R0, D, R) :-
+    D0 \== deny, atom(Agent),
+    atom_concat('agent:', Agent, M),
+    current_predicate(M:restrict/3), !,
+    catch(findall(D1-N1, M:restrict(Action, D1, N1), Found), _,
+          Found = [deny-rules_error]),
+    foldl(stricter, Found, D0-keep, D-Why),
+    (   Why == keep
+    ->  R = R0
+    ;   format(atom(R), '~w:~w', [Agent, Why])
+    ).
+agent_restrict(_, _, D, R, D, R).
+
+stricter(D1-N1, D0-W0, D-W) :-
+    decision_rank(D1, Dn, Rank1),
+    decision_rank(D0, _, Rank0),
+    (   Rank1 > Rank0 -> D = Dn, W = N1 ; D = D0, W = W0 ).
+
+decision_rank(D, allow, 0) :- D == allow, !.
+decision_rank(D, ask, 1) :- D == ask, !.
+decision_rank(_, deny, 2).
+
 taint(Agent, Action, allow, _, ask, 'tainted_thread/1') :-
-    tainted, Agent \== human, risky(Action), !.
+    tainted, Agent \== human,
+    ( risky(Action) ; risky_tool_call(Agent, Action) ), !.
 taint(_, _, D, R, D, R).
 
 % Running a command, editing a file, starting a subagent, or handing work
@@ -43,6 +75,8 @@ risky(tool(_, edit(_, _))).
 risky(tool(Name, _)) :- subagent_tool(Name).
 risky(send(To)) :- route(To, claude_code).
 risky(create_task(To, _)) :- route(To, claude_code).
+% An agent.ts tool its agent marked risky: true (ADR 0082).
+risky_tool_call(Agent, custom_tool(Name, _)) :- risky_tool(Agent, Name).
 
 decide_rule(human, _, allow, 'human_any/0') :- !.
 decide_rule(_, send(_), deny, 'hop_limit/1') :-
@@ -81,6 +115,9 @@ decide_rule(_, create_task(_, _), allow, 'accepts_tasks/2') :- !.
 decide_rule(_, update_task, allow, 'own_task/0') :- !.
 decide_rule(_, reply_task, allow, 'own_task/0') :- !.
 decide_rule(_, cancel_task, allow, 'own_task/0') :- !.
+% An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
+decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
+    ( own_tool(Agent, Name) -> D = allow ; D = deny ).
 % Asking the human grants nothing, so every agent may, tainted or not (ADR 0055).
 decide_rule(_, ask_human, allow, 'ask_human_any/0') :- !.
 decide_rule(_, tool(Name, _), allow, 'read_only_tool/1') :-

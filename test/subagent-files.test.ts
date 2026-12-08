@@ -64,12 +64,12 @@ describe("subagent files (ADR 0069)", () => {
     expect(spec.subagentDefs?.map((d) => d.name)).toEqual(["research-worker"]);
   });
 
-  it("needs runner: sdk and an existing file for each name", () => {
+  it("needs runner: claude-sdk and an existing file for each name", () => {
     expect(() =>
       writeAgent("subagents: [research-worker]", {
         "research-worker": WORKER,
       }).load(),
-    ).toThrow(/named subagents need runner: sdk/);
+    ).toThrow(/named subagents need runner: claude-sdk/);
     expect(() => writeAgent("runner: sdk\nsubagents: [ghost]").load()).toThrow(
       /no file subagents\/ghost.md/,
     );
@@ -106,7 +106,7 @@ describe("subagent files (ADR 0069)", () => {
       dir: join(import.meta.dirname, "..", "agents", "researcher"),
     }).load();
     expect(spec).toMatchObject({
-      runner: "sdk",
+      runner: "claude-sdk",
       web: true,
       kind: "instantiated",
       acceptsTasksFrom: ["*"],

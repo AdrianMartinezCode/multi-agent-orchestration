@@ -58,12 +58,12 @@ describe("agent skills (ADR 0078)", () => {
     ]);
   });
 
-  it("needs runner: sdk, an existing SKILL.md, a matching name and a description", () => {
+  it("needs runner: claude-sdk, an existing SKILL.md, a matching name and a description", () => {
     expect(() =>
       writeAgent("skills: [research-method]", {
         "research-method": skill("research-method"),
       }).load(),
-    ).toThrow(/skills need runner: sdk/);
+    ).toThrow(/"skills" is read by runner claude-sdk, not claude-cli/);
     expect(() => writeAgent("runner: sdk\nskills: [ghost]").load()).toThrow(
       /no file skills\/ghost\/SKILL.md/,
     );

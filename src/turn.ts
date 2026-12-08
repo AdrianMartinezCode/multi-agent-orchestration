@@ -1,9 +1,10 @@
 import { type Outgoing, runTool } from "./act.ts";
 import type { Agent } from "./agent.ts";
+import { type AgentTool, contextText } from "./agent-code.ts";
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
-import type { Gate } from "./gate.ts";
+import type { Gate, ThreadContext } from "./gate.ts";
 import { MetricsTracker } from "./metrics.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { TurnStep } from "./steps.ts";
@@ -11,8 +12,9 @@ import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import type { TaskOp } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
-import { TOOL_SPECS } from "./tools.ts";
+import { modelTools, TOOL_SPECS } from "./tools.ts";
 import type {
+  AgentSpec,
   Attempt,
   ChatMessage,
   Envelope,
@@ -34,7 +36,7 @@ export type TurnDeps = {
 };
 
 /** Everything a turn produces, committed together at the end. */
-type Effects = {
+export type Effects = {
   outgoing: Outgoing[];
   audit: AuditEntry[];
   texts: string[];
@@ -43,6 +45,72 @@ type Effects = {
   questions: NewQuestion[];
   taskOps: TaskOp[];
 };
+
+export const newEffects = (): Effects => ({
+  outgoing: [],
+  audit: [],
+  texts: [],
+  toolCalls: [],
+  steps: [],
+  questions: [],
+  taskOps: [],
+});
+
+/** What a turn's tool calls act for: the trigger, the agent, its code tools. */
+export type ToolScope = {
+  trigger: Envelope;
+  spec: AgentSpec;
+  agent: Agent;
+  tools: Map<string, AgentTool>;
+  thread: ThreadContext;
+};
+
+/**
+ * Runs one tool call through the gate (`runTool`), holds its effects in `fx`
+ * for the commit, stores it as a step and announces it. Shared by native
+ * turns and `runner: code` turns (ADR 0084). Returns the text for the caller.
+ */
+export async function callTool(
+  call: ToolCall,
+  fx: Effects,
+  scope: ToolScope,
+  deps: Pick<TurnDeps, "store" | "gate" | "events">,
+): Promise<string> {
+  const { trigger, spec, agent, tools, thread } = scope;
+  const { content, decision } = await runTool(call, {
+    trigger,
+    spec,
+    agent,
+    gate: deps.gate,
+    thread,
+    approvals: {
+      store: deps.store,
+      ...(deps.events && { events: deps.events }),
+    },
+    audit: (entry) => fx.audit.push(entry),
+    outgoing: fx.outgoing,
+    questions: fx.questions,
+    taskOps: fx.taskOps,
+    tools,
+  });
+  fx.toolCalls.push(call);
+  fx.steps.push({
+    kind: "tool_call",
+    name: call.name,
+    args: call.args,
+    result: content,
+    ...(decision && { decision }),
+  });
+  deps.events?.emit({
+    type: "tool_result",
+    agent: spec.id,
+    messageId: trigger.id,
+    call,
+    result: content,
+    ...(decision && { decision }),
+  });
+  return content;
+}
 
 type Reply = {
   text: string;
@@ -85,21 +153,19 @@ export async function runTurn(
   /** Aborted when the human cancels the thread (ADR 0058): no more rounds. */
   signal?: AbortSignal,
 ): Promise<{ output: string }> {
-  const spec = agent.load(); // fresh read: edits apply on this turn
+  // Fresh read, with agent.ts: edits apply on this turn (ADR 0082).
+  const { spec, tools, code } = await agent.loadWithCode();
   if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
   const alias = spec.model;
   const model = deps.models(alias);
   const history = deps.store.history(spec.id, trigger.thread, HISTORY_LIMIT);
-  const messages: ChatMessage[] = buildContext(spec, history, trigger);
-  const fx: Effects = {
-    outgoing: [],
-    audit: [],
-    texts: [],
-    toolCalls: [],
-    steps: [],
-    questions: [],
-    taskOps: [],
-  };
+  const messages: ChatMessage[] = buildContext(
+    spec,
+    history,
+    trigger,
+    await contextText(code, spec, trigger),
+  );
+  const fx = newEffects();
   const thread = threadContext(deps.store, trigger);
   // What a router's rules look at (ADR 0062).
   const context = {
@@ -108,6 +174,7 @@ export async function runTurn(
     from: trigger.from,
     body: trigger.body,
   };
+  const toolSpecs = [...TOOL_SPECS, ...modelTools(spec)];
   let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
   const tracker = new MetricsTracker(model.contextWindow);
@@ -129,7 +196,7 @@ export async function runTurn(
     });
     const { text, calls, usage, route, served, attempts, costUsd } =
       await collect(
-        model.complete({ model: alias, messages, tools: TOOL_SPECS, context }),
+        model.complete({ model: alias, messages, tools: toolSpecs, context }),
       );
     if (route && `${route.rule}>${route.target}` !== lastRoute) {
       lastRoute = `${route.rule}>${route.target}`;
@@ -161,40 +228,11 @@ export async function runTurn(
       fx.texts.push(`[stopped: more than ${MAX_TOOL_ROUNDS} tool rounds]`);
       break;
     }
-    fx.toolCalls.push(...calls);
     messages.push({ role: "assistant", content: text, toolCalls: calls });
+    const scope = { trigger, spec, agent, tools, thread };
     for (const call of calls) {
-      const { content, decision } = await runTool(call, {
-        trigger,
-        spec,
-        agent,
-        gate: deps.gate,
-        thread,
-        approvals: {
-          store: deps.store,
-          ...(deps.events && { events: deps.events }),
-        },
-        audit: (entry) => fx.audit.push(entry),
-        outgoing: fx.outgoing,
-        questions: fx.questions,
-        taskOps: fx.taskOps,
-      });
+      const content = await callTool(call, fx, scope, deps);
       messages.push({ role: "tool", toolCallId: call.id, content });
-      fx.steps.push({
-        kind: "tool_call",
-        name: call.name,
-        args: call.args,
-        result: content,
-        ...(decision && { decision }),
-      });
-      deps.events?.emit({
-        type: "tool_result",
-        agent: spec.id,
-        messageId: trigger.id,
-        call,
-        result: content,
-        ...(decision && { decision }),
-      });
     }
   }
 

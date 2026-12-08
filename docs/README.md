@@ -10,7 +10,7 @@ How to use it.
 | --- | --- |
 | [Getting started](guides/getting-started.md) | Install, models and the catalog, the CLI, the agents in this repo |
 | [The web page](guides/web-page.md) | The page, its HTTP API, sandboxes that need no model |
-| [Claude Code agents](guides/claude-code-agents.md) | `route: claude-code`, CLI and SDK runners, worktrees, the researcher |
+| [Claude Code agents](guides/claude-code-agents.md) | `runner: claude-cli \| claude-sdk`, worktrees, the researcher |
 | [Rules, approvals and questions](guides/rules-and-approvals.md) | The Prolog gate, limits, approvals, `ask_human` |
 | [Tasks and outside sessions](guides/tasks-and-orchestrators.md) | Task tools, `external:` callers, the agentbus plugin, watching runs |
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |

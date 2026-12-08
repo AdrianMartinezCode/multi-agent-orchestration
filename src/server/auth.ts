@@ -18,6 +18,9 @@ export function bearer(c: Context): string | undefined {
  *    webhook secret, ADR 0038).
  * 4. `GET /?token=<t>` with the right token sets an HttpOnly cookie and redirects to `/`.
  * 5. Every other request needs `Authorization: Bearer <t>` or the cookie → 401.
+ *    With `noAuth` (ADR 0083) it does not: a read passes, and a write passes
+ *    when it carries the page's own `Origin` (a browser on the page); a write
+ *    without one still needs the token.
  * No CORS headers are ever sent.
  */
 export function localAccess(opts: {
@@ -25,6 +28,8 @@ export function localAccess(opts: {
   port: number;
   turnPaths?: readonly string[];
   ownAuthPrefixes?: readonly string[];
+  /** Local requests need no token for the page and the API (ADR 0083). */
+  noAuth?: boolean;
 }): MiddlewareHandler {
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   const turnPaths = new Set(opts.turnPaths ?? []);
@@ -41,6 +46,11 @@ export function localAccess(opts: {
       opts.ownAuthPrefixes?.some((p) => url.pathname.startsWith(p))
     ) {
       return next();
+    }
+
+    if (opts.noAuth) {
+      const read = c.req.method === "GET" || c.req.method === "HEAD";
+      if (read || origin !== undefined) return next();
     }
 
     const query = url.searchParams.get("token");

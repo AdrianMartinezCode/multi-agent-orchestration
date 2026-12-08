@@ -3,11 +3,8 @@ import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
-import {
-  ClaudeRunnerSwitch,
-  ClaudeSdkRunner,
-  type QueryFn,
-} from "../claude/sdk-runner.ts";
+import { ClaudeSdkRunner, type QueryFn } from "../claude/sdk-runner.ts";
+import { CodeRunner } from "../code-runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
@@ -16,15 +13,16 @@ import { ModelCatalog } from "../models/catalog.ts";
 import { loadModelsConfig } from "../models/config.ts";
 import { prologDeps } from "../prolog/deps.ts";
 import { PrologEngine } from "../prolog/engine.ts";
-import type { TurnOutcome } from "../runner.ts";
+import type { AgentRunner, TurnOutcome } from "../runner.ts";
 import { createApp } from "../server/app.ts";
 import { freePort, listenLocal } from "../server/start.ts";
-import { loadSources } from "../sources/config.ts";
+import { addAgentSources, loadSources } from "../sources/config.ts";
 import { fireDueSchedules } from "../sources/schedule.ts";
 import type { Store } from "../store.ts";
 import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
+import type { RunnerName } from "../types.ts";
 
 export type StackOptions = {
   store: Store;
@@ -39,6 +37,8 @@ export type StackOptions = {
   warn?: (line: string) => void;
   /** 0 lets the OS pick a free port. */
   port: number;
+  /** The page and the API need no token from local requests (ADR 0083). */
+  noAuth?: boolean;
   onTurn?: (outcome: TurnOutcome) => void;
   /** Model lookup for native agents; defaults to the catalog. */
   models?: (alias: string) => ModelAdapter;
@@ -80,8 +80,13 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const root = dirname(resolve(agentsDir));
   const warn =
     opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
-  const sources = loadSources(
-    opts.eventsConfig ?? join(root, "config", "events.json"),
+  // config/events.json, then each agent's own events.json (ADR 0085).
+  const sources = addAgentSources(
+    loadSources(
+      opts.eventsConfig ?? join(root, "config", "events.json"),
+      opts.env,
+    ),
+    agentsDir,
     opts.env,
   );
   for (const error of sources.errors) warn(error);
@@ -102,6 +107,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     agentsDir,
     token,
     port,
+    ...(opts.noAuth && { noAuth: true }),
     events,
     turns,
     cancels,
@@ -128,15 +134,17 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     events,
     ...opts.claude,
   };
-  // `runner: sdk` agents run through the Agent SDK (ADR 0068).
-  const claude = new ClaudeRunnerSwitch({
-    cli: new ClaudeCodeRunner(claudeDeps),
-    sdk: new ClaudeSdkRunner({
+  // One runner per runner kind (ADR 0081).
+  const runners: Record<RunnerName, AgentRunner> = {
+    native,
+    "claude-cli": new ClaudeCodeRunner(claudeDeps),
+    code: new CodeRunner({ store, gate, events }),
+    "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,
       ...(opts.query && { query: opts.query }),
     }),
-  });
+  };
   const dispatcher = new Dispatcher({
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
@@ -147,7 +155,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
           s.maxConcurrentTasks ? [[s.id, s.maxConcurrentTasks]] : [],
         ),
       ),
-    runners: { provider: native, "claude-code": claude },
+    runners,
     gate,
     events,
     cancels,

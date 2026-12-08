@@ -1,8 +1,7 @@
 ---
 name: Builder
 description: Implements a spec or a clear change on its own branch, tests first, and returns the branch with the checks it ran. Use when the change is decided and only needs doing.
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: sonnet
 effort: high
 workspace: .

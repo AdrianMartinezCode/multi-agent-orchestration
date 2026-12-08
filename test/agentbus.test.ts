@@ -112,6 +112,35 @@ describe("agentbus MCP endpoint", () => {
     expect(tools[0]?.inputSchema).toMatchObject({ required: ["to", "body"] });
   });
 
+  it("offers and runs the agent's agent.ts tools; a broken file leaves the built-ins (ADR 0082)", async () => {
+    writeFileSync(
+      join(agentDir, "agent.ts"),
+      `export default { tools: [{ name: "lookup", description: "Look up", parameters: { type: "object" }, run: (a, c) => "found " + a.id + " for " + c.agent }] };\n`,
+    );
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).at(-1)).toBe("lookup");
+    const result = await client.callTool({
+      name: "lookup",
+      arguments: { id: "7" },
+    });
+    expect(textOf(result)).toBe("found 7 for coder");
+    expect(events.at(-1)).toMatchObject({
+      type: "tool_result",
+      decision: { decision: "allow", rule: "own_tool/2" },
+    });
+
+    writeFileSync(join(agentDir, "agent.ts"), "export default 3;\n");
+    const stderr = process.stderr.write;
+    process.stderr.write = () => true;
+    try {
+      const after = await (await connect()).listTools();
+      expect(after.tools.map((t) => t.name)).not.toContain("lookup");
+    } finally {
+      process.stderr.write = stderr;
+    }
+  });
+
   it("holds an allowed send until the turn commits", async () => {
     const client = await connect();
     const result = await client.callTool({
