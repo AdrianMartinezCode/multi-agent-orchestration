@@ -1,6 +1,6 @@
 ---
 name: bug-hunter
-description: Reads a diff through one lens (correctness, spec-and-rules or tests) and returns candidate findings with confidence. Use once per lens during a review.
+description: Reads a diff through one lens (correctness, spec-and-rules, tests or ml-leakage) and returns candidate findings with confidence. Use once per lens during a review.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 maxTurns: 25

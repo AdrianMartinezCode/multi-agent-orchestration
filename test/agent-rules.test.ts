@@ -106,6 +106,30 @@ describe("agent rules (ADR 0083)", () => {
     ).resolves.toEqual({ decision: "allow", rule: "approved/0" });
   });
 
+  it("add up across files: each rules file keeps its clauses (ADR 0087)", async () => {
+    // Its own agent id: the engine and its rules modules outlive one test.
+    write(
+      "multi",
+      "agent.md",
+      '---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\naccepts_tasks_from: ["*"]\n---\nWork.\n',
+    );
+    rules("multi", PUSH, "push.pl");
+    rules(
+      "multi",
+      "restrict(create_task(_, _), deny, no_delegation).\n",
+      "tasks.pl",
+    );
+    const { gate } = prolog(agentsDir);
+    await expect(gate(input("multi", bash("git push")))).resolves.toEqual({
+      decision: "deny",
+      rule: "multi:no_push",
+    });
+    await expect(gate(input("multi", task("scout")))).resolves.toEqual({
+      decision: "deny",
+      rule: "multi:no_delegation",
+    });
+  });
+
   it("never loosen: an allow for a denied send changes nothing", async () => {
     rules("builder", "restrict(send(_), allow, let_me).\n");
     await expect(

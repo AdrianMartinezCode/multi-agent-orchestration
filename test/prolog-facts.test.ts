@@ -197,10 +197,40 @@ describe("actionTerm", () => {
       "Bash",
       ["bash", "", ""],
     ]);
+    expect(actionTerm(tool("TodoWrite", { todos: [] }))).toEqual([
+      "tool",
+      "TodoWrite",
+      ["none"],
+    ]);
+  });
+
+  it("carries the path a read tool reads, resolved in the worktree (ADR 0087)", () => {
+    const W = "/work/coder";
     expect(actionTerm(tool("Read", { file_path: "/etc" }))).toEqual([
       "tool",
       "Read",
-      ["none"],
+      ["read", "/etc", "none"],
+    ]);
+    expect(actionTerm(tool("Read", { file_path: "src/a.ts" }, W))).toEqual([
+      "tool",
+      "Read",
+      ["read", "/work/coder/src/a.ts", W],
+    ]);
+    expect(
+      actionTerm(tool("Grep", { pattern: "x", path: "../up" }, W)),
+    ).toEqual(["tool", "Grep", ["read", "/work/up", W]]);
+    expect(actionTerm(tool("Grep", { pattern: "x" }, W))).toEqual([
+      "tool",
+      "Grep",
+      ["read", W, W],
+    ]);
+    expect(actionTerm(tool("Glob", { pattern: "/data/**/*.json" }, W))).toEqual(
+      ["tool", "Glob", ["read", "/data/**/*.json", W]],
+    );
+    expect(actionTerm(tool("Glob", { pattern: "src/**" }, W))).toEqual([
+      "tool",
+      "Glob",
+      ["read", W, W],
     ]);
   });
 

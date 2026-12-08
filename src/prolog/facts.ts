@@ -17,6 +17,27 @@ const EDIT_TOOLS: Record<string, string> = {
   NotebookEdit: "notebook_path",
 };
 
+/** Claude Code tools that read files (ADR 0087). */
+const READ_TOOLS = new Set(["Read", "Grep", "Glob", "LS", "NotebookRead"]);
+
+/**
+ * The path a read tool reads, undefined when it names none (it then reads
+ * its working directory). An absolute Glob pattern is its own path.
+ */
+function readPath(
+  tool: string,
+  args: Record<string, unknown>,
+): string | undefined {
+  for (const key of ["file_path", "notebook_path", "path"]) {
+    const value = args[key];
+    if (typeof value === "string" && value) return value;
+  }
+  if (tool === "Glob" && typeof args.pattern === "string") {
+    if (args.pattern.startsWith("/")) return args.pattern;
+  }
+  return undefined;
+}
+
 export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
 /**
@@ -104,7 +125,8 @@ function threadFacts({ thread }: GateInput): Fact[] {
 /**
  * The action as a nested list the rules turn into a term with `=..`:
  * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
- * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
+ * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`,
+ * `[read, AbsPath, Workdir | none]` (ADR 0087), `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]`, `[reply_task]`, `[cancel_task]` (ADR 0065); `[custom_tool, Name, InputJson]`
  * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
@@ -172,6 +194,14 @@ function toolInfo(
   if (tool === "Bash") {
     const cmd = typeof args.command === "string" ? args.command : "";
     return ["bash", cmd, squash(cmd)];
+  }
+  // Which file or folder a read-only tool reads (ADR 0087), so an agent's own
+  // rules can keep it out of a folder; the gate itself still allows any read.
+  if (READ_TOOLS.has(tool)) {
+    const dir = workdir ? resolve(workdir) : "none";
+    const path = readPath(tool, args);
+    if (path === undefined) return ["read", dir, dir];
+    return ["read", workdir ? resolve(workdir, path) : path, dir];
   }
   return ["none"];
 }
