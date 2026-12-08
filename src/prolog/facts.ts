@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import type { GateInput } from "../gate.ts";
+import { qualifiedSkill } from "../skill-files.ts";
 import type { AgentSpec } from "../types.ts";
 import { workspaceRoots } from "../workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
@@ -20,7 +21,8 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
 /**
  * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
- * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073).
+ * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
+ * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
@@ -43,6 +45,10 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
       name: "named_subagent",
       args: [s.id, d.name],
     })),
+    ...(s.skills ?? []).flatMap((k) => [
+      { name: "own_skill", args: [s.id, k.name] },
+      { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },
+    ]),
   ]);
 }
 
@@ -149,6 +155,11 @@ function toolInfo(
   if (tool === "Agent" || tool === "Task") {
     const type = args.subagent_type;
     return ["subagent", typeof type === "string" ? type : "none"];
+  }
+  // Which skill the Skill tool loads (ADR 0078).
+  if (tool === "Skill") {
+    const skill = args.skill;
+    return ["skill", typeof skill === "string" ? skill : "none"];
   }
   if (tool === "Bash") {
     const cmd = typeof args.command === "string" ? args.command : "";

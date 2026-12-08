@@ -4,6 +4,7 @@ description: <When the lead should use it and what it returns.>
 tools: Read, WebSearch, WebFetch
 model: haiku
 maxTurns: 20
+# skills: [<name>]   # the lead's skills to preload
 ---
 You do ONE <kind of job> for the <lead agent>. Stay inside the objective and boundaries you were given.
 

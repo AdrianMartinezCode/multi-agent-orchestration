@@ -11,6 +11,7 @@ import {
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
+import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
 import { projectPath } from "./workspace.ts";
@@ -70,6 +71,23 @@ export class Agent {
         "named subagents need runner: sdk",
       );
     }
+    if (config.skillNames.length > 0 && config.runner !== "sdk") {
+      throw new AgentConfigError(file, "skills", "skills need runner: sdk");
+    }
+    const skills = loadSkills(this.dir, config.skillNames);
+    const subagentDefs = loadSubagents(this.dir, config.subagentNames);
+    for (const def of subagentDefs) {
+      const unknown = (def.skills ?? []).find(
+        (s) => !config.skillNames.includes(s),
+      );
+      if (unknown) {
+        throw new AgentConfigError(
+          join(this.dir, "subagents", `${def.name}.md`),
+          "skills",
+          `'${unknown}' is not one of the agent's skills`,
+        );
+      }
+    }
     if (
       !config.workspace &&
       config.workspaces.length === 0 &&
@@ -110,9 +128,8 @@ export class Agent {
       web: config.web,
       ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),
-      ...(config.subagentNames.length > 0 && {
-        subagentDefs: loadSubagents(this.dir, config.subagentNames),
-      }),
+      ...(subagentDefs.length > 0 && { subagentDefs }),
+      ...(skills.length > 0 && { skills }),
       ...(config.effort && { effort: config.effort }),
       ...(config.tags.length > 0 && { tags: config.tags }),
       systemPrompt: body,

@@ -405,5 +405,5 @@ prompt caching on Anthropic models (cache-read tokens are much cheaper).
 ### Appendix B: method caveat
 The provider census comes from grepping the first `id:` / `authType:` / `baseUrl:` in each registry
 `index.ts`. A few entries report a model ID instead of the provider ID (for example `claude-fable-5`,
-`qwen3.8-max-preview`), so treat the counts as ±5%. The full raw list is
-kept in a scratch file (`providers.txt`), not in the repo.
+`qwen3.8-max-preview`), so treat the counts as ±5%. The full raw list was a
+scratch file and is not kept.

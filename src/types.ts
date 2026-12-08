@@ -63,6 +63,8 @@ export type AgentSpec = {
   subagents?: boolean;
   /** The agent's own subagents; only these types are allowed (ADR 0069). */
   subagentDefs?: SubagentDef[];
+  /** The agent's own skills in `skills/<name>/SKILL.md` (ADR 0078). */
+  skills?: SkillDef[];
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
   systemPrompt: string; // body of agent.md
@@ -79,6 +81,14 @@ export type SubagentDef = {
   model?: string;
   maxTurns?: number;
   effort?: Effort;
+  /** The agent's skills preloaded into this subagent (ADR 0078). */
+  skills?: string[];
+};
+
+/** A skill the agent owns, from `skills/<name>/SKILL.md` (ADR 0078). */
+export type SkillDef = {
+  name: string;
+  description: string;
 };
 
 /** How a claude-code agent runs (ADR 0068). */

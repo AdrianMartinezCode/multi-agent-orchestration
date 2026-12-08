@@ -39,7 +39,24 @@ export function parseSubagent(
     description: raw.description.trim(),
     prompt: body.trim(),
   };
-  const { tools, model, maxTurns, effort } = raw;
+  const { tools, model, maxTurns, effort, skills } = raw;
+  if (skills !== undefined && skills !== null) {
+    const list =
+      typeof skills === "string"
+        ? skills.split(",")
+        : Array.isArray(skills) && skills.every((t) => typeof t === "string")
+          ? (skills as string[])
+          : null;
+    if (!list) {
+      throw new AgentConfigError(
+        file,
+        "skills",
+        "must be a list or a comma-separated string",
+      );
+    }
+    const names = list.map((t) => t.trim()).filter((t) => t !== "");
+    if (names.length > 0) def.skills = names;
+  }
   if (tools !== undefined && tools !== null) {
     const list =
       typeof tools === "string"
