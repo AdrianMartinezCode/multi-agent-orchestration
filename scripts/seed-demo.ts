@@ -49,12 +49,6 @@ const claude = (ctx: number, cost: number, s: number): TurnMetrics => ({
   rssBytes: 210_000_000,
   cpuSeconds: s / 5,
 });
-const native = (tokens: number, s: number): TurnMetrics => ({
-  inputTokens: tokens,
-  cachedTokens: 0,
-  outputTokens: Math.round(tokens / 8),
-  durationMs: s * 1000,
-});
 
 function human(to: AgentId, body: string, thread: string): Envelope {
   return store.enqueue({
@@ -160,37 +154,37 @@ function turn(
   });
 }
 
-// 1. A planning thread: human → planner → researcher (with a subagent) and writer.
+// 1. A planning thread: human → lead → researcher (with a subagent) and architect.
 const t1 = "t-demo-plan";
 const ask = human(
-  "planner",
-  "Plan a short blog post about **durable message queues** for agents. Ask research for two facts, then have writer draft it.",
+  "lead",
+  "Plan **rate limiting** for the login endpoint. Ask research for the usual limits, then have architect write the spec.",
   t1,
 );
-const [toResearch, toWriter] = turn(
+const [toResearch, toArchitect] = turn(
   ask,
-  "I'll split this: researcher finds two facts, writer drafts once they're in.",
+  "I'll split this: researcher checks the usual limits, architect writes the spec once they're in.",
   {
     sends: [
       {
         to: "researcher",
-        body: "Find two facts about why durable queues help multi-agent systems. Cite sources.",
+        body: "Find the usual limits for failed logins (per account, per IP) and how they reset. Cite sources.",
       },
       {
-        to: "writer",
-        body: "Draft a 150-word post on durable queues for agents. Facts will follow from researcher.",
+        to: "architect",
+        body: "Write a spec for rate limiting `POST /login`. Facts will follow from researcher.",
       },
     ],
-    metrics: native(3200, 4),
+    metrics: claude(12_400, 0.02, 4),
   },
 );
-if (!toResearch || !toWriter) throw new Error("planner sends");
+if (!toResearch || !toArchitect) throw new Error("lead sends");
 const [researchReply] = turn(toResearch, "Two facts found.", {
   steps: [
     {
       kind: "model_call",
       round: 1,
-      text: "I'll ask an Explore subagent to scan the docs.",
+      text: "I'll ask a research-worker subagent to check the guidance.",
       calls: ["Agent"],
     },
     {
@@ -198,84 +192,90 @@ const [researchReply] = turn(toResearch, "Two facts found.", {
       id: "toolu_sub1",
       name: "Agent",
       args: {
-        subagent_type: "Explore",
-        description: "Scan docs for queue facts",
-        prompt: "Find where the docs explain why messages are durable.",
+        subagent_type: "research-worker",
+        description: "Find login rate limit guidance",
+        prompt: "Find primary guidance on limiting failed logins.",
       },
-      decision: { decision: "allow", rule: "claude_tools/1" },
+      decision: { decision: "allow", rule: "subagent_allowed/1" },
       result:
-        "Messages survive restarts (ADR 0003); a turn commits atomically (ADR 0014).",
+        "OWASP: limit failed attempts per account, not only per IP; lock out or slow down after a few failures.",
     },
     {
       kind: "model_call",
       round: 1,
       parent: "toolu_sub1",
-      text: "Searching docs/decisions for durability.",
-      calls: ["Grep"],
+      text: "Searching for the OWASP authentication cheat sheet.",
+      calls: ["WebSearch"],
     },
     {
       kind: "tool_call",
       parent: "toolu_sub1",
-      name: "Grep",
-      args: { pattern: "durable", path: "docs" },
-      decision: { decision: "allow", rule: "claude_tools/1" },
+      name: "WebSearch",
+      args: { query: "OWASP authentication cheat sheet failed login" },
+      decision: { decision: "allow", rule: "web_allowed/1" },
     },
-    { kind: "model_call", round: 2, text: "Sending both facts to planner." },
+    { kind: "model_call", round: 2, text: "Sending both facts to lead." },
   ],
   sends: [
     {
-      to: "planner",
-      body: "1. A message survives a crash: it stays `queued` or `claimed` in SQLite and is retried.\n2. A turn's sends and its record commit in **one transaction**, so no half-done turn leaks.",
+      to: "lead",
+      body: "1. Limit failed logins **per account**, not only per IP, so a botnet cannot spread attempts.\n2. A common default is **5 failures in 15 minutes**, then a growing delay rather than a hard lockout.",
     },
   ],
   metrics: claude(48_200, 0.11, 21),
 });
 if (!researchReply) throw new Error("researcher reply");
-turn(researchReply, "Forwarded the facts to writer.", {
+turn(researchReply, "Forwarded the facts to architect.", {
   sends: [
     {
-      to: "writer",
-      body: "Facts:\n- messages survive crashes\n- turns commit atomically",
+      to: "architect",
+      body: "Facts:\n- limit per account and per IP\n- 5 failures in 15 minutes, then a growing delay",
     },
   ],
-  metrics: native(2100, 2),
+  metrics: claude(14_100, 0.02, 3),
 });
-const draftAsk = store
+const specAsk = store
   .threadMessages(t1)
-  .filter((m) => m.to === "writer" && m.status === "queued");
-for (const m of draftAsk) {
-  if (m.from === "planner" && m.body.startsWith("Facts")) {
-    turn(m, "Draft sent.", {
+  .filter((m) => m.to === "architect" && m.status === "queued");
+for (const m of specAsk) {
+  if (m.from === "lead" && m.body.startsWith("Facts")) {
+    turn(m, "Spec sent.", {
       sends: [
         {
-          to: "planner",
-          body: "## Why agents need durable queues\n\nWhen agents talk through a queue that lives on disk, a crash loses nothing: every message waits, `queued`, until an agent finishes its turn. And because a turn commits all its messages at once, other agents never see half a thought.\n\n> Durable by default, atomic by design.",
+          to: "lead",
+          body: "## Spec: login rate limit\n\n**Goal**: after 5 failed logins in 15 minutes for an account or an IP, `POST /login` answers 429 with `Retry-After`.\n\n**Tests**\n- given 5 failures, when a 6th login comes, then 429\n- given a success, then the account's counter resets\n\n> Per account and per IP, delay before lockout.",
         },
       ],
-      metrics: native(4100, 6),
+      metrics: claude(31_000, 0.09, 14),
     });
   } else {
-    turn(m, "Waiting for facts before drafting.", { metrics: native(900, 1) });
+    turn(m, "Waiting for facts before writing the spec.", {
+      metrics: claude(9_000, 0.01, 2),
+    });
   }
 }
-const draft = store
+const spec = store
   .threadMessages(t1)
-  .find((m) => m.to === "planner" && m.status === "queued");
-if (draft) {
-  turn(draft, "Here is the post.", {
+  .find((m) => m.to === "lead" && m.status === "queued");
+if (spec) {
+  turn(spec, "Here is the spec.", {
     sends: [],
-    metrics: native(2600, 2),
+    metrics: claude(16_800, 0.02, 3),
     question: {
       id: "q-demo1",
-      question: "The draft is ready. Where should I publish it?",
-      options: ["Team blog", "README", "Keep as a draft"],
+      question: "The spec is ready. Build it now?",
+      options: ["Build", "Revise the spec", "Keep as a draft"],
     },
   });
 }
 
-// 2. A coding thread: coder edits files, an approval waits, a failed turn earlier.
+// 2. A coding thread: builder edits files, an approval waits, a failed turn earlier.
 const t2 = "t-demo-code";
-const fix = human("coder", "Fix the typo in `greet.js` and run the tests.", t2);
+const fix = human(
+  "builder",
+  "Fix the typo in `greet.js` and run the tests.",
+  t2,
+);
 turn(fix, "Fixed `Helo` → `Hello` in greet.js. Tests pass (3/3).", {
   steps: [
     {
@@ -306,10 +306,10 @@ turn(fix, "Fixed `Helo` → `Hello` in greet.js. Tests pass (3/3).", {
   ],
   metrics: claude(19_900, 0.04, 12),
 });
-const push = human("coder", "Now push it to a new branch.", t2);
+const push = human("builder", "Now push it to a new branch.", t2);
 // The gate asked: the push waits for the human, and the turn ends saying so.
 store.approvals.request({
-  agent: "coder",
+  agent: "builder",
   thread: t2,
   messageId: push.id,
   action: "tool:Bash",
@@ -352,9 +352,9 @@ const oops = human(
 store.cancelThread(t3, "cancelled by the human");
 void oops;
 const t4 = "t-demo-fail";
-const bad = human("writer", "Write a haiku about message queues.", t4);
-store.claimNext("writer");
-store.release(bad.id, "OpenRouter 503: no healthy upstream");
+const bad = human("architect", "Write a spec for a dark mode toggle.", t4);
+store.claimNext("architect");
+store.release(bad.id, "claude exited with code 1: API overloaded (529)");
 store.fail(bad.id, "max attempts reached");
 
 // 4. Tasks: a finished research run, one working, one asking (ADR 0070).
