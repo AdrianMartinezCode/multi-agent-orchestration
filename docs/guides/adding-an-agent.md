@@ -61,7 +61,8 @@ Parsed by `src/frontmatter.ts` over the field tables in `src/agent-config/` ([AD
 | `tags` | native | none | Labels a router's rules match on ([ADR 0062](../decisions/0062-providers-chains-routers.md)). | |
 | `kind` | all | `static` | `static`: one instance, one turn at a time. `instantiated`: one instance per thread, turns in parallel ([ADR 0049](../decisions/0049-instances-and-agent-kinds.md)). | `kind/2` |
 | `can_message` | all | none | Agents it may `send_message` to. The human can always write to any agent. | `can_message/2` → `can_message/2` rule, `reachable/2` |
-| `accepts_tasks_from` | all | none | Callers that may `create_task` for it: agent ids, `external:<name>`, `human`, or `"*"` ([ADR 0065](../decisions/0065-tasks-on-the-queue.md)). | `accepts_tasks_from/2` → `accepts_tasks/2` |
+| `accepts_tasks_from` | all | none | Callers that may `create_task` for it: agent ids, `external:<name>`, `"external:*"` (every outside session, [ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)), `human`, or `"*"` ([ADR 0065](../decisions/0065-tasks-on-the-queue.md)). | `accepts_tasks_from/2` → `accepts_tasks/2` |
+| `manages_tasks` | all | `false` | May read, list and cancel any task, not only its own and those below ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)). Only for agents that take tasks from the human and outside sessions alone. | `manages_tasks/1` → `manages_tasks/1` |
 | `workspace` | claude-* | required (or `workspaces`) | Git repo it works on; it gets its own worktree. | `workspace_root/2` |
 | `workspaces` | claude-* | none | Repos a task may name with `create_task(…, workspace)` ([ADR 0073](../decisions/0073-task-workspace.md)). | `workspace_root/2` → `workspace_allowed/2` |
 | `effort` | claude-* | CLI default | `low`, `medium`, `high`, `xhigh`, `max`. | |

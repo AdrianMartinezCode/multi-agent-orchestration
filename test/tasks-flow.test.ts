@@ -222,6 +222,42 @@ describe("tasks between agents (ADR 0065)", () => {
     ]);
   });
 
+  it("reads its tasks with list_tasks and get_task; others' are denied (ADR 0090)", async () => {
+    const { runner, fake } = setup({
+      planner: (_req, call) =>
+        [
+          () => [createTask],
+          () => [text("Asked.")],
+          () => [
+            toolCall("list_tasks", {}),
+            toolCall("get_task", { task_id: taskId() }),
+            toolCall("list_tasks", { all: true }),
+            toolCall("get_task", { task_id: "t_00000000" }),
+          ],
+          () => [text("Read.")],
+        ][call]?.() ?? [],
+      writer: [
+        [toolCall("update_task", { state: "input-required", message: "?" })],
+        [text("Waiting.")],
+      ],
+    });
+    h.fromHuman("planner", "plan");
+    await runner.runUntilIdle();
+    const results = (fake("planner").requests[3]?.messages ?? [])
+      .filter((m) => m.role === "tool")
+      .map((m) => m.content)
+      .slice(-4);
+    expect(JSON.parse(results[0] ?? "")).toMatchObject({
+      tasks: [{ task_id: taskId(), agent: "writer", state: "input-required" }],
+    });
+    expect(JSON.parse(results[1] ?? "")).toMatchObject({
+      task_id: taskId(),
+      subtasks: [],
+    });
+    expect(results[2]).toMatch(/manages_tasks/);
+    expect(results[3]).toBe("error: no task t_00000000");
+  });
+
   it("fails the task and tells the caller when the run gives up", async () => {
     const { runner } = setup({
       planner: [[createTask], [text("Asked.")], [text("Noted.")]],

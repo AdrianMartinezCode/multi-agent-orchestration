@@ -124,6 +124,7 @@ describe("outside callers (ADR 0066)", () => {
     expect(tools.map((t) => t.name)).toEqual([
       "list_agents",
       "create_task",
+      "list_tasks",
       "get_task",
       "watch_task",
       "reply_task",
@@ -243,12 +244,52 @@ describe("outside callers (ADR 0066)", () => {
       `error: no task ${id} of yours`,
     );
     expect(await call(other, "cancel_task", { task_id: id })).toBe(
-      `error: no task ${id} created by you`,
+      "error: denied by manages_tasks",
     );
+    expect(await call(other, "list_tasks")).toEqual({ tasks: [] });
     expect(await call(client, "cancel_task", { task_id: id })).toMatchObject({
       state: "canceled",
       error: "canceled by external:term",
     });
     expect(h.store.threadMessages(`task:${id}`)[0]?.status).toBe("failed");
+  });
+
+  it("sees and cancels the subtasks agents made for its task (ADR 0090)", async () => {
+    setup();
+    const client = await connect();
+    const { task_id: id } = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft it.",
+    })) as { task_id: string };
+    // The writer's turn handed part of it to the planner.
+    const sub = h.store.tasks.create({
+      agent: "planner",
+      requestedBy: "writer",
+      input: "Outline it.",
+      parentTaskId: id,
+      replyThread: `task:${id}`,
+    });
+    const listed = (await call(client, "list_tasks")) as {
+      tasks: { task_id: string }[];
+    };
+    expect(listed.tasks.map((t) => t.task_id).sort()).toEqual(
+      [id, sub.id].sort(),
+    );
+    expect(await call(client, "get_task", { task_id: id })).toMatchObject({
+      subtasks: [{ task_id: sub.id, agent: "planner", requested_by: "writer" }],
+    });
+    expect(
+      await call(client, "cancel_task", { task_id: sub.id }),
+    ).toMatchObject({ state: "canceled", error: "canceled by external:term" });
+    expect(h.store.tasks.get(id)?.state).not.toBe("canceled");
+    // Cancelling the top task would also have stopped what is below it.
+    const sub2 = h.store.tasks.create({
+      agent: "planner",
+      requestedBy: "writer",
+      input: "Again.",
+      parentTaskId: id,
+    });
+    await call(client, "cancel_task", { task_id: id });
+    expect(h.store.tasks.get(sub2.id)?.state).toBe("canceled");
   });
 });

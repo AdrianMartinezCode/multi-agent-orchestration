@@ -44,7 +44,7 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
  * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
  * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078), `own_tool/2` and
- * `risky_tool/2` for its `agent.ts` tools (ADR 0082).
+ * `risky_tool/2` for its `agent.ts` tools (ADR 0082), `manages_tasks/1` (ADR 0090).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
@@ -62,6 +62,7 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
     })),
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
+    ...(s.managesTasks ? [{ name: "manages_tasks", args: [s.id] }] : []),
     ...(s.subagents ? [{ name: "subagents", args: [s.id] }] : []),
     ...(s.subagentDefs ?? []).map((d) => ({
       name: "named_subagent",
@@ -128,7 +129,8 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`,
  * `[read, AbsPath, Workdir | none]` (ADR 0087), `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
- * `[update_task]`, `[reply_task]`, `[cancel_task]` (ADR 0065); `[custom_tool, Name, InputJson]`
+ * `[update_task]`, `[reply_task]` (ADR 0065); `[cancel_task, Rel]`, `[get_task, Rel]`,
+ * `[list_tasks, mine | all]` (ADR 0090); `[custom_tool, Name, InputJson]`
  * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
  * kind the gate does not know.
  */
@@ -147,8 +149,12 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["create_task", action.agent, action.workspace ?? "none"];
     case "update_task":
     case "reply_task":
-    case "cancel_task":
       return [action.kind];
+    case "cancel_task":
+    case "get_task":
+      return [action.kind, input.task?.relation ?? "other"];
+    case "list_tasks":
+      return ["list_tasks", action.all ? "all" : "mine"];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
     case "custom_tool":

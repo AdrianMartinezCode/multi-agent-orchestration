@@ -16,7 +16,8 @@ The agents run on the user's local server, not in this session. You hand them ta
    - call `watch_task(task_id, after_seq, wait_seconds: 30)` in a loop while the user wants to follow along, passing back the returned `cursor` as `after_seq`, and give a one-line update per milestone; or
    - call `get_task(task_id)` later, when the user asks or when you need the result.
 5. **Answer questions.** When the state is `input-required`, `get_task` returns the agent's `question` (a `watch_task` milestone carries it in its `task.state` event data too). Answer from context if you can, otherwise ask the user, then call `reply_task(task_id, message)`.
-6. **Use the result.** When `completed`, `result` holds the agent's answer (for a researcher, a report path and summary). When `failed`, say why from `error`. `cancel_task` stops a task the user no longer wants.
+6. **Use the result.** When `completed`, `result` holds the agent's answer (for a researcher, a report path and summary). When `failed`, say why from `error`. `cancel_task` stops a task the user no longer wants, and every task below it.
+7. **Unstick.** When a run seems stuck (a task stays `submitted`), `list_tasks` shows your tasks and the subtasks agents created for them; `cancel_task` works on any of those. For questions about the agents or a problem you cannot place, hand it to `ops`.
 
 ## Which agent
 

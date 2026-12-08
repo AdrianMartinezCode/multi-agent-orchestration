@@ -104,6 +104,7 @@ export class Agent {
       }),
       bash: config.bash,
       web: config.web,
+      ...(config.managesTasks && { managesTasks: true }),
       ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),
       ...(subagentDefs.length > 0 && { subagentDefs }),

@@ -118,6 +118,15 @@ const maxConcurrentTasks: Field = {
   },
 };
 
+const managesTasks: Field = {
+  key: "manages_tasks",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (typeof value !== "boolean") return fail("must be true or false");
+    config.managesTasks = value;
+  },
+};
+
 /** Fields every runner kind reads. */
 export const COMMON_FIELDS: readonly Field[] = [
   text("name", "name"),
@@ -139,6 +148,7 @@ export const COMMON_FIELDS: readonly Field[] = [
   ),
   maxBudgetUsd,
   maxConcurrentTasks,
+  managesTasks,
 ];
 
 /** Labels a router's rules can match on (ADR 0062). */

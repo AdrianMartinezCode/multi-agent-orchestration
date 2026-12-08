@@ -310,6 +310,7 @@ export const CASE_AGENTS: AgentSpec[] = [
     workspaces: ["/repos"],
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
+  { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
 ];
 
 const createTask = (agent: string, workspace?: string): Action => ({
@@ -475,6 +476,67 @@ const TASK_CASES: GateCase[] = [
     },
     expected: { decision: "allow", rule: "own_task/0" },
   },
+  {
+    name: "external:* takes tasks from any outside session (ADR 0090)",
+    input: { agent: "external:desk", action: createTask("ops") },
+    expected: { decision: "allow", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "external:* takes no task from an agent (ADR 0090)",
+    input: {
+      agent: "planner",
+      action: createTask("ops"),
+      spec: spec("planner", []),
+    },
+    expected: { decision: "deny", rule: "accepts_tasks/2" },
+  },
+  {
+    name: "a caller may cancel a task below one it created (ADR 0090)",
+    input: {
+      agent: "external:desk",
+      action: { kind: "cancel_task", taskId: "t_1" },
+      task: { relation: "below" },
+    },
+    expected: { decision: "allow", rule: "own_task/0" },
+  },
+  {
+    name: "another caller's task may not be cancelled or read (ADR 0090)",
+    input: {
+      agent: "scout",
+      action: { kind: "cancel_task", taskId: "t_1" },
+      spec: spec("scout", []),
+      task: { relation: "other" },
+    },
+    expected: { decision: "deny", rule: "manages_tasks/1" },
+  },
+  {
+    name: "an agent with manages_tasks may cancel and read any task (ADR 0090)",
+    input: {
+      agent: "ops",
+      action: { kind: "get_task", taskId: "t_1" },
+      spec: { ...spec("ops", []), managesTasks: true },
+      task: { relation: "other" },
+    },
+    expected: { decision: "allow", rule: "manages_tasks/1" },
+  },
+  {
+    name: "listing every task needs manages_tasks; one's own does not (ADR 0090)",
+    input: {
+      agent: "scout",
+      action: { kind: "list_tasks", all: true },
+      spec: spec("scout", []),
+    },
+    expected: { decision: "deny", rule: "manages_tasks/1" },
+  },
+  {
+    name: "listing one's own tasks is allowed (ADR 0090)",
+    input: {
+      agent: "scout",
+      action: { kind: "list_tasks" },
+      spec: spec("scout", []),
+    },
+    expected: { decision: "allow", rule: "own_task/0" },
+  },
 ];
 
 const ask = (rule: string): GateResult => ({ decision: "ask", rule });
@@ -482,6 +544,17 @@ const tainted = { id: "t1", hops: 0, turns: 0, tainted: true };
 
 /** Tainted threads (ADR 0039): risky actions that would be allowed ask. */
 const TAINT_CASES: GateCase[] = [
+  {
+    name: "in a tainted thread cancelling another's task asks (ADR 0090)",
+    input: {
+      agent: "ops",
+      action: { kind: "cancel_task", taskId: "t_1" },
+      spec: { ...spec("ops", []), managesTasks: true },
+      task: { relation: "other" },
+      thread: tainted,
+    },
+    expected: ask("tainted_thread/1"),
+  },
   {
     name: "in a tainted thread a question to the human is still allowed",
     input: {

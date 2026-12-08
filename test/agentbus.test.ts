@@ -108,6 +108,8 @@ describe("agentbus MCP endpoint", () => {
       "update_task",
       "reply_task",
       "cancel_task",
+      "get_task",
+      "list_tasks",
     ]);
     expect(tools[0]?.inputSchema).toMatchObject({ required: ["to", "body"] });
   });

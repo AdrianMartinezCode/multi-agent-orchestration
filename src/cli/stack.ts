@@ -76,6 +76,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   recordTaskToolCalls(store, events);
   const turns = new TurnRegistry();
   const cancels = new CancelRegistry();
+  cancels.follow(events);
   const token = newToken();
   const root = dirname(resolve(agentsDir));
   const warn =

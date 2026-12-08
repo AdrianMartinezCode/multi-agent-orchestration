@@ -25,6 +25,8 @@ export type TaskFacts = {
   budgetLeft?: number;
   /** The task this turn belongs to has spent its budget. */
   overBudget?: boolean;
+  /** How the task a cancel_task or get_task names relates to the caller (ADR 0090). */
+  relation?: "own" | "below" | "other";
 };
 
 export type ThreadContext = {
