@@ -13,7 +13,7 @@ The details are in `docs/guides/adding-an-agent.md`. Read it first; this skill i
 2. **Fill the design card** (guide §2): id, one-sentence responsibility, input, output shape, stop condition, route and model, least privilege, kind, budget, and how to check it. Ask the user only for what the request and the code leave open, one short question at a time.
 3. **Write the folder** from a template in `templates/`:
    - `native-agent.md` for `runner: native`; `claude-agent.md` for `runner: claude-sdk` (or `claude-cli`); `subagent.md` for `agents/<lead>/subagents/<name>.md`.
-   - `agent.ts` only when the agent needs a tool no built-in gives (guide "Code tools"); keep it read-only or mark the tool `risky: true`.
+   - `agent.ts` only when the agent needs a tool no built-in gives (guide "Code tools"; keep it read-only or mark it `risky: true`), per-turn context, an after-turn hook, or a turn run by its own code (`runner: code`, guide "Hooks and an agent's own runner").
    - Replace every `<…>`, delete commented-out fields that do not apply. A `rules/<name>.pl` (template `rules.pl`) only for a restriction no field expresses; it can only tighten. Long procedures go in `skills/<name>/SKILL.md` (`runner: claude-sdk`).
    - Prompt: role and input, numbered steps, hand-off, stop line, untrusted-text line.
 4. **Wire it** (guide §4): update `can_message` on both ends of each edge, set `accepts_tasks_from` narrowly, add schedules or webhooks to `config/events.json` only if asked. Do not write Prolog for a single agent. If a new kind of permission is truly needed, stop and propose an ADR (field + fact + `decide_rule/4` + `test/gate.cases.ts`).

@@ -1,6 +1,6 @@
 # 0082. `agent.ts`: an agent's own tools, in code
 
-- Status: accepted
+- Status: accepted (its fallback for Claude agents with a broken `agent.ts` is amended by [0084](0084-agent-code-hooks-runner.md))
 - Date: 2026-12-08
 
 ## Context

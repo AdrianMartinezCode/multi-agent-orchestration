@@ -55,7 +55,7 @@ Parsed by `src/frontmatter.ts` over the field tables in `src/agent-config/` ([AD
 | --- | --- | --- | --- | --- |
 | `name` | all | folder id | Display name. | |
 | `description` | all | none | One line, at most 300 characters: what it does and returns, then "Use when …" (or before, after, to). Shown by `list_agents` to orchestrators, who pick agents by it; keep trigger words distinct from other agents'. Checked by the folder test (ADR 0076). | |
-| `runner` | all | `native` | The runner kind ([ADR 0081](../decisions/0081-runner-registry.md)): `native` (our loop and a model from `config/models.json`), `claude-cli` (`claude -p`) or `claude-sdk` (the Agent SDK, [ADR 0068](../decisions/0068-agent-sdk-runner.md); needed for named subagents, skills and budgets). The older `route: provider \| claude-code` plus `runner: cli \| sdk` still loads. | `route/2` (`provider` or `claude_code`) |
+| `runner` | all | `native` | The runner kind ([ADR 0081](../decisions/0081-runner-registry.md)): `native` (our loop and a model from `config/models.json`), `claude-cli` (`claude -p`) `claude-sdk` (the Agent SDK, [ADR 0068](../decisions/0068-agent-sdk-runner.md); needed for named subagents, skills and budgets) or `code` (the agent's own `run(turn)` in `agent.ts`, no model, [ADR 0084](../decisions/0084-agent-code-hooks-runner.md)). The older `route: provider \| claude-code` plus `runner: cli \| sdk` still loads. | `route/2` (`provider`, `claude_code` or `code`) |
 | `model` | all | required for `provider` | Provider: a model, chain or router name from `config/models.json`, or an inline list (a fallback chain). Claude: one model (`opus`, `sonnet`, `haiku`). | |
 | `tags` | native | none | Labels a router's rules match on ([ADR 0062](../decisions/0062-providers-chains-routers.md)). | |
 | `kind` | all | `static` | `static`: one instance, one turn at a time. `instantiated`: one instance per thread, turns in parallel ([ADR 0049](../decisions/0049-instances-and-agent-kinds.md)). | `kind/2` |
@@ -96,7 +96,15 @@ When the agent needs a capability no built-in tool gives (read a ticket, query a
 - The gate allows an agent only its own tools (`own_tool/2`, facts `own_tool/2` and `risky_tool/2`); a `risky` tool asks in a tainted thread (`tainted_thread/1`).
 - A tool runs when called, not when the turn commits, so a retried turn may run it again. Keep tools read-only or safe to repeat, and mark the others `risky`.
 - `agent.ts` reloads on the next turn after an edit; files it imports reload only on restart. It runs in the server process, so review it like `src/`.
-- A broken `agent.ts` fails a native agent's turn; a Claude agent keeps the built-in agentbus tools and loses its code tools until it is fixed.
+- A broken `agent.ts` fails the agent's turn, whatever its runner, until it is fixed.
+
+### Hooks and an agent's own runner (`agent.ts`)
+
+The same `defineAgent({ ... })` takes three optional functions ([ADR 0084](../decisions/0084-agent-code-hooks-runner.md)):
+
+- **`context(turn)`** returns text for this turn (what a file, a service or the clock says now). Native agents get it as a `## Context` section at the end of the system message; Claude agents get it just before the message. `turn` is `{ agent, thread, messageId, dir, from, body }`. A throw releases the turn for retry.
+- **`afterTurn(report, turn)`** runs after each turn with `{ status, output?, error? }`, to notify or log. It cannot change the result; a throw is printed and ignored.
+- **`run(turn)`** runs the whole turn for an agent with `runner: code` (no model). It gets the message, the spec, the thread `history`, an abort `signal`, and `await turn.tool(name, args)`, which runs a built-in or code tool through the gate exactly as a native turn would and returns its text. It returns the turn's final text. Sends, questions and task changes commit with the turn; a throw releases the message and drops them. `run` may spawn another program (a script, another CLI or SDK); what that program does outside `turn.tool` is not gated, so review it like `src/`.
 
 ### Agent rules (`rules/*.pl`)
 

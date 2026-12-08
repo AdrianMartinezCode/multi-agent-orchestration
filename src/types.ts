@@ -24,7 +24,7 @@ export type Envelope = {
 export type MessageStatus = "queued" | "claimed" | "done" | "failed";
 
 /** The family a runner kind belongs to (ADR 0020, 0081); a gate fact. */
-export type Route = "provider" | "claude-code";
+export type Route = "provider" | "claude-code" | "code";
 
 /** An agent folder read from disk, fresh on every turn. */
 export type AgentSpec = {
@@ -100,7 +100,7 @@ export type SkillDef = {
 };
 
 /** The runner kind that runs an agent's turns (ADR 0081). */
-export type RunnerName = "native" | "claude-cli" | "claude-sdk";
+export type RunnerName = "native" | "claude-cli" | "claude-sdk" | "code";
 
 /** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
 export type AgentKind = "static" | "instantiated";

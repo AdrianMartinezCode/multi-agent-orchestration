@@ -1,4 +1,4 @@
-// agents/<id>/agent.ts: the agent's own tools, in code (ADR 0082). Optional.
+// agents/<id>/agent.ts: the agent's own tools, hooks and runner (ADR 0082, 0084). Optional.
 // Reloaded on the next turn after an edit; modules it imports are not.
 // Each call is gated as custom_tool: only this agent may call its tools, and
 // a risky one asks in a tainted thread. A tool runs at once, so a retried turn
@@ -22,4 +22,12 @@ export default defineAgent({
       },
     },
   ],
+  // Optional hooks (ADR 0084); delete the ones you do not need.
+  // context: (turn) => "<text for this turn, e.g. what a status file says>",
+  // afterTurn: (report, turn) => { /* report: { status, output?, error? } */ },
+  // With `runner: code` in agent.md, run does the whole turn instead of a model:
+  // run: async (turn) => {
+  //   const reply = await turn.tool("send_message", { to: "<agent>", body: turn.body });
+  //   return `<final text> (${reply})`;
+  // },
 });

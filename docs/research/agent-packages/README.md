@@ -1,6 +1,6 @@
 # Agent definition: from markdown files to agent packages
 
-Status: proposal, 2026-12-08. Phase 1 ([ADR 0081](../../decisions/0081-runner-registry.md)), phase 2 ([ADR 0082](../../decisions/0082-agent-code-tools.md)) and phase 3 ([ADR 0083](../../decisions/0083-agent-rules-restrict-only.md)) are built; the rest is not. Phase 3 differs from the sketch below in one point: a broken rules file denies only its agent, but that agent's turn check still pauses the queue. Each phase gets its own ADR when it is picked up. The research behind adding agents is in [agent-definition](../agent-definition/README.md).
+Status: proposal, 2026-12-08. Phase 1 ([ADR 0081](../../decisions/0081-runner-registry.md)), phase 2 ([ADR 0082](../../decisions/0082-agent-code-tools.md)) , phase 3 ([ADR 0083](../../decisions/0083-agent-rules-restrict-only.md)) and phase 4 ([ADR 0084](../../decisions/0084-agent-code-hooks-runner.md): `context`, `afterTurn`, `runner: code` with `run(turn)`; no `beforeTurn`) are built; phase 5 is not. Phase 3 differs from the sketch below in one point: a broken rules file denies only its agent, but that agent's turn check still pauses the queue. Each phase gets its own ADR when it is picked up. The research behind adding agents is in [agent-definition](../agent-definition/README.md).
 
 ## Question
 
