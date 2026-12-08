@@ -3,7 +3,7 @@ import type { AgentSpec, ChatMessage, Envelope } from "./types.ts";
 /** How many earlier thread messages go into the context. */
 export const HISTORY_LIMIT = 20;
 
-/** The system message: the agent's own prompt, who it is, whom it can reach, its knowledge, its memory. */
+/** The system message: the agent's own prompt, who it is, whom it can reach, its memory. */
 export function systemMessage(spec: AgentSpec): string {
   const reachable = spec.canMessage.length
     ? spec.canMessage.map((id) => `\`${id}\``).join(", ")
@@ -18,7 +18,6 @@ export function systemMessage(spec: AgentSpec): string {
       "The `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.",
     ].join("\n"),
   ];
-  if (spec.knowledge) parts.push(`## Knowledge\n${spec.knowledge}`);
   if (spec.memory.trim()) parts.push(`## Memory\n${spec.memory.trim()}`);
   return parts.join("\n\n");
 }

@@ -18,6 +18,7 @@ import {
   type TurnResult,
 } from "../runner.ts";
 import { decideToolUse } from "../server/gate-route.ts";
+import { qualifiedSkill } from "../skill-files.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
@@ -54,6 +55,20 @@ export type SdkRunnerDeps = {
 const MISSING_SESSION = "No conversation found with session ID";
 /** The result subtype when maxBudgetUsd stopped the run. */
 const BUDGET_SPENT = "error_max_budget_usd";
+
+/** Share of a task's budget held back so a run stopped at its soft limit can still finish (ADR 0076). */
+export const WRAP_UP_SHARE = 0.2;
+
+/** Where a task's run is first stopped: its budget less the wrap-up share. */
+export const softBudget = (budget: number) => budget * (1 - WRAP_UP_SHARE);
+
+/** Told to the agent before a task's run, so it can size its work. */
+export const budgetNote = (budget: number) =>
+  `[runtime] This task has $${budget.toFixed(2)} left to spend. When most of it is spent you will be stopped and asked to finish.`;
+
+/** Sent when a task's run hits its soft limit (ADR 0076). */
+export const WRAP_UP_PROMPT =
+  "[runtime] This task's budget is nearly spent. Start no new searches, subagents or other new work. Finish now with what you already have: write your result, and say clearly what is missing or unchecked.";
 
 const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -115,9 +130,18 @@ export function sdkOptions(opts: {
             ...(d.model && { model: d.model }),
             ...(d.maxTurns && { maxTurns: d.maxTurns }),
             ...(d.effort && { effort: d.effort }),
+            ...(d.skills && {
+              skills: d.skills.map((s) => qualifiedSkill(spec.id, s)),
+            }),
           },
         ]),
       ),
+    }),
+    // The agent's folder is a local plugin for its skills (ADR 0075); only
+    // their descriptions are in context until Claude uses one.
+    ...(spec.skills && {
+      plugins: [{ type: "local", path: spec.dir, skipMcpDiscovery: true }],
+      skills: spec.skills.map((s) => qualifiedSkill(spec.id, s.name)),
     }),
     settingSources: [],
     settings: { permissions: { deny: CLAUDE_DENY } },
@@ -212,30 +236,56 @@ export class ClaudeSdkRunner implements AgentRunner {
         })) as HookJSONOutput;
       };
       const budget = budgetLeft(this.deps.store, message.thread);
-      const run = (this.deps.query ?? query)({
-        prompt: claudePrompt(message, changed ? system : undefined),
-        options: sdkOptions({
-          spec,
-          system,
-          session: session?.id ?? null,
-          port: this.deps.port,
-          turn: open,
-          hook,
-          abortController,
-          env: claudeEnv(this.deps.env ?? process.env, open.token),
-          ...(this.deps.bin && { bin: this.deps.bin }),
-          ...(budget !== undefined && { maxBudgetUsd: budget }),
-        }),
-      });
       let thrown: unknown;
-      try {
-        for await (const msg of run) {
-          const event = parseMessage(msg);
-          if (event) stream.handle(event, stop);
-          if (stopped) break;
+      const runQuery = async (
+        prompt: string,
+        sessionId: string | null,
+        maxBudgetUsd: number | undefined,
+      ) => {
+        const run = (this.deps.query ?? query)({
+          prompt,
+          options: sdkOptions({
+            spec,
+            system,
+            session: sessionId,
+            port: this.deps.port,
+            turn: open,
+            hook,
+            abortController,
+            env: claudeEnv(this.deps.env ?? process.env, open.token),
+            ...(this.deps.bin && { bin: this.deps.bin }),
+            ...(maxBudgetUsd !== undefined && { maxBudgetUsd }),
+          }),
+        });
+        try {
+          for await (const msg of run) {
+            const event = parseMessage(msg);
+            if (event) stream.handle(event, stop);
+            if (stopped) break;
+          }
+        } catch (e) {
+          thrown = e;
         }
-      } catch (e) {
-        thrown = e;
+      };
+      const prompt = claudePrompt(message, changed ? system : undefined);
+      // A task's run stops at a soft limit, then gets the rest of its budget
+      // to finish with what it has (ADR 0076).
+      const soft = budget === undefined ? undefined : softBudget(budget);
+      await runQuery(
+        budget === undefined ? prompt : `${budgetNote(budget)}\n\n${prompt}`,
+        session?.id ?? null,
+        soft,
+      );
+      const resumed = this.deps.store.getSession(spec.id, message.thread);
+      if (
+        budget !== undefined &&
+        soft !== undefined &&
+        !stopped &&
+        thrown === undefined &&
+        stream.result?.reason === BUDGET_SPENT &&
+        resumed
+      ) {
+        await runQuery(WRAP_UP_PROMPT, resumed.id, budget - soft);
       }
       const metrics = stream.finish();
       const { result } = stream;
