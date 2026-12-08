@@ -4,8 +4,8 @@ Webhooks and schedules can wake an agent ([ADR 0038](../decisions/0038-outside-e
 
 ```json
 {
-  "webhooks": { "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" } },
-  "schedules": { "standup": { "to": "planner", "every": "1d", "at": "09:00", "body": "Plan today's work." } }
+  "webhooks": { "ci": { "to": "debugger", "secretEnv": "WEBHOOK_CI_SECRET" } },
+  "schedules": { "nightly-review": { "to": "reviewer", "every": "1d", "at": "07:00", "body": "Review main since yesterday." } }
 }
 ```
 

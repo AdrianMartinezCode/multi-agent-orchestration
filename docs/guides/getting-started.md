@@ -6,10 +6,8 @@ Install the project, connect a model, send the agents a message from the CLI and
 
 - **Node 24** or newer.
 - **pnpm**. If it is not on your PATH, `corepack enable` provides it.
-- **A model.** One of:
-  - an [OpenRouter](https://openrouter.ai) API key (the default model is a free one), or
-  - [Ollama](https://ollama.com) running locally (the `local` alias uses `qwen3:8b`).
-- Optional: **Claude Code** installed and logged in, for the Claude-backed agents (`coder`, `researcher`). See [Claude Code agents](claude-code-agents.md).
+- **Claude Code** installed and logged in (`claude` on the PATH): every agent in `agents/` is a Claude agent and runs on your Claude subscription. See [Claude Code agents](claude-code-agents.md).
+- Optional, for native agents you add yourself: an [OpenRouter](https://openrouter.ai) API key (the default model is a free one), or [Ollama](https://ollama.com) running locally (the `local` alias uses `qwen3:8b`).
 
 ## Install and check
 
@@ -19,9 +17,7 @@ cp .env.example .env        # add OPENROUTER_API_KEY, or set OLLAMA_BASE_URL
 pnpm check                  # typecheck, lint, page build and tests; no model needed
 ```
 
-To use Ollama only, set `model: local` in `agents/planner/agent.md`, `agents/writer/agent.md` and `agents/monitor/agent.md`.
-
-Check that one real model call works:
+For a native agent, check that one real model call works:
 
 ```sh
 pnpm smoke:model            # or: pnpm smoke:model local
@@ -29,24 +25,15 @@ pnpm smoke:model            # or: pnpm smoke:model local
 
 ## First run
 
-Send a message, run the agents until the queue is empty, and read the log:
+Send a message, run the agents until the queue is empty, and read the log. This is a real Claude run (a few cents):
 
 ```sh
-pnpm cli send planner "Write a haiku about message queues"
+pnpm cli send scout "Where does a task's first message get its body?"
 pnpm cli run --once
 pnpm cli log
 ```
 
-Example `log` output:
-
-```
-10:02:01  human   → planner  "Write a haiku about message queues"
-10:02:04  planner → writer   "Draft a haiku about message queues, calm tone"
-10:02:09  writer  → planner  "Messages wait in line / ..."
-10:02:11  planner = output   "Final: Messages wait in line / ..."
-```
-
-`planner` delegated to `writer` through the queue, and the gate allowed it because `planner`'s frontmatter says `can_message: [writer, ...]`. A denied action shows in the log as `denied by <rule>`.
+`scout` reads this repo in its own git worktree and ends its turn with a map of `file:line` entry points; the log shows each tool call and the gate's decision. A denied action shows as `denied by <rule>`. For real work, hand the agents tasks from a Claude session instead: see [Tasks and outside sessions](tasks-and-orchestrators.md).
 
 `run` without `--once` keeps polling until Ctrl-C. Common options:
 
@@ -70,13 +57,19 @@ Each folder under `agents/` is an agent:
 
 The files are read again on every turn, so an edit applies on the agent's next turn without a restart. The agents in this repo:
 
-| Agent | Runs on | Does |
+Agents for everyday development, all Claude agents that take tasks in any git repo under your home folder and talk to each other only through tasks ([ADR 0076](../decisions/0076-dev-agent-roster.md), [why these](../research/dev-agents/README.md)):
+
+| Agent | Give it | You get back |
 | --- | --- | --- |
-| `planner` | model catalog | Takes a human request, hands writing to `writer` and code to `coder`, returns the answer. |
-| `writer` | model catalog | Writes the text `planner` asks for. |
-| `monitor` | model catalog | Answers scheduled check-ins; passes human requests to `planner`. |
-| `coder` | Claude Code | Makes small code changes in its own git worktree. |
-| `researcher` | Claude Agent SDK | Web research with its own subagents; returns a cited report. |
+| `scout` | a question about a codebase | a map: `file:line` entry points, the flow, files to read, risks |
+| `architect` | a feature or change request | a spec: goal, design, files, tests to write, done-when checks |
+| `builder` | a spec or a clear change | a branch with tests written first, and the checks it ran |
+| `reviewer` | a branch (and base, spec) | validated correctness findings with `file:line`, or "no findings" |
+| `debugger` | a failing test, stack trace, CI log or bug report | the root cause and a fix branch with a reproduction test |
+| `lead` | a feature request | the whole flow: spec, your approval, build, review, one fix round; a reviewed branch |
+| `researcher` | a question needing outside sources | a cited report |
+
+Only `builder` and `debugger` change code, each on its own branch. Agents never push or merge; you review and merge.
 
 **Kinds.** `kind: static` (the default) runs one turn of the agent at a time, whatever the thread. `kind: instantiated` runs one instance per thread, so threads run in parallel: a reply reaches the instance already working in that thread, and a new thread starts a new one.
 

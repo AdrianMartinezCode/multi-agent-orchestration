@@ -36,33 +36,27 @@ One turn: the loop claims a message, builds the context (the agent's prompt, its
 - **Native agents** on any OpenAI-compatible provider, with fallback chains and task routers across free models ([guide](docs/guides/getting-started.md#models)).
 - **Claude Code agents** that run headless in their own git worktree, through the CLI or the Agent SDK, with their own subagents, every tool call gated ([guide](docs/guides/claude-code-agents.md)).
 - **Prolog gate** with message permissions, hop and turn limits, delegation guards, and approvals ([guide](docs/guides/rules-and-approvals.md)).
+- **Development agents** in `agents/`: `scout`, `architect`, `builder`, `reviewer`, `debugger`, `lead` and `researcher`, each returning a fixed result (a code map, a spec, a tested branch, validated findings, a root cause and fix, a cited report) ([guide](docs/guides/getting-started.md#agents)).
 - **Tasks** that agents and outside Claude sessions (terminal, Desktop) hand to each other, followed live ([guide](docs/guides/tasks-and-orchestrators.md)).
 - **Web page** (React) with threads, the subconversation tree, agent details, per-turn tokens and cost, and a read-only database view ([guide](docs/guides/web-page.md)).
 - **Webhooks and schedules** that wake agents, with their content treated as untrusted ([guide](docs/guides/outside-events.md)).
 
 ## Quick start
 
-Needs Node 24 and pnpm, and an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
+Needs Node 24, pnpm, and Claude Code logged in (`claude` on the PATH): the agents in `agents/` are Claude agents. Native agents you add use an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
 
 ```sh
 pnpm install
-cp .env.example .env        # add OPENROUTER_API_KEY
+cp .env.example .env        # optional: OPENROUTER_API_KEY for native agents
 pnpm check                  # typecheck, lint, page build and tests; no model needed
 ```
 
-Send a message, run the agents, read what happened:
+Ask an agent something, run it, read what happened (a real Claude run, a few cents):
 
 ```sh
-pnpm cli send planner "Write a haiku about message queues"
+pnpm cli send scout "Where does a task's first message get its body?"
 pnpm cli run --once
 pnpm cli log
-```
-
-```
-10:02:01  human   → planner  "Write a haiku about message queues"
-10:02:04  planner → writer   "Draft a haiku about message queues, calm tone"
-10:02:09  writer  → planner  "Messages wait in line / ..."
-10:02:11  planner = output   "Final: Messages wait in line / ..."
 ```
 
 Or use the web page:

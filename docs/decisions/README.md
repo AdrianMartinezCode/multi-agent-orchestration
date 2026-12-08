@@ -79,6 +79,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0073](0073-task-workspace.md) | `create_task` takes an optional `workspace` (schema v11), normalised to its repo top and allowed by `workspaces:` in `agent.md` through `workspace_allowed/2`; the task's run works in its own worktree of that repo; a claude-code agent needs `workspace:` or `workspaces:` |
 | [0074](0074-adding-an-agent-guide.md) | Adding an agent: `docs/guides/adding-an-agent.md` (design card, fields with their gate facts, prompt shape, checklist), a thin `add-agent` project skill with templates, and `test/agents-folder.test.ts` over the real `agents/`; `description` on every agent |
 | [0075](0075-public-repo-docs-license.md) | Public repo: MIT license; the root README is a landing page; reference moves to `docs/guides/`, indexed by `docs/README.md`; `CONTRIBUTING.md` |
+| [0076](0076-dev-agent-roster.md) | Agents for everyday development (`scout`, `architect`, `builder`, `reviewer`, `debugger`, `lead`) replace the demo agents; a task's first message shows its `Workspace:`; a task stays working while its subtasks are open; descriptions say "Use when …" |
 
 ## Template
 

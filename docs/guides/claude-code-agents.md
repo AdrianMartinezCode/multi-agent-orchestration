@@ -9,24 +9,18 @@ Two runners exist:
 | `cli` (default) | `claude -p`, resumed per thread | An HTTP `PreToolUse` hook calling the server |
 | `sdk` | The Claude Agent SDK `query()` in-process ([ADR 0068](../decisions/0068-agent-sdk-runner.md)) | An in-process `PreToolUse` callback; `maxBudgetUsd` from the task |
 
-`coder` uses the CLI runner; `researcher` uses the SDK runner.
+Every agent in `agents/` uses the SDK runner.
 
 ## Requirements
 
 - Claude Code installed and logged in (`claude` on the PATH). These agents run on your Claude subscription, not on OpenRouter.
-- A git repo to work in. `data/sandbox` is the default (`workspace:` in `agent.md`):
+- A git repo to work in. The agents in `agents/` default to this repo (`workspace: .`), and a task may name any git repo under your home folder (`workspaces: ["~"]`, [ADR 0073](../decisions/0073-task-workspace.md)).
 
-  ```sh
-  git init data/sandbox
-  echo 'console.log("hello")' > data/sandbox/hello.js
-  git -C data/sandbox add . && git -C data/sandbox commit -m initial
-  ```
-
-Then ask `planner` for a coding task:
+Then hand one a job:
 
 ```sh
 pnpm cli serve
-pnpm cli send planner "Fix the bug in hello.js and check it runs"
+pnpm cli send debugger "pnpm test fails in test/store.test.ts; find out why"
 ```
 
 `run` works too: it starts the same server on a free port so Claude can reach the gate.
