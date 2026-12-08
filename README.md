@@ -57,7 +57,7 @@ Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, 
 
 ## Claude Code as an agent
 
-`agents/coder` has `route: claude-code`: each message it gets runs one headless `claude -p` in its own git worktree, with every tool call checked by the same gate (`denied by bash_allowed` and so on show in `log` and on the page). It needs:
+`agents/coder` has `runner: claude-cli`: each message it gets runs one headless `claude -p` in its own git worktree, with every tool call checked by the same gate (`denied by bash_allowed` and so on show in `log` and on the page). It needs:
 
 - Claude Code installed and logged in (`claude` on the PATH). Coder runs on your Claude subscription, not on OpenRouter.
 - A git repo to work in, `data/sandbox` by default (`workspace:` in `agents/coder/agent.md`):

@@ -1,7 +1,7 @@
 ---
 name: Coder
 description: Makes small code changes in its own git worktree and reports what it changed.
-route: claude-code
+runner: claude-cli
 model: sonnet
 workspace: data/sandbox
 # Repos a task may name with create_task(workspace); add yours (ADR 0073).

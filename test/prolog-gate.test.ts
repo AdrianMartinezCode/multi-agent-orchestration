@@ -26,6 +26,7 @@ const spec = (
   id,
   name: id,
   route: "provider",
+  runner: "native",
   canMessage,
   bash: [],
   web: false,

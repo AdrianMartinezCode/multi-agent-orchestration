@@ -1,0 +1,208 @@
+// The `agent.md` frontmatter fields, declared once (ADR 0079). Each field
+// reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
+// fields they read beyond the common ones.
+import type { AgentConfig } from "../frontmatter.ts";
+import type { AgentKind, Effort } from "../types.ts";
+
+export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
+export const EFFORTS: readonly Effort[] = [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
+
+/** Stops parsing with a problem for the field being read. */
+export type Problem = (problem: string) => never;
+
+/** One frontmatter key. `read` gets every value but `undefined`. */
+export type Field = {
+  key: string;
+  read(value: unknown, config: AgentConfig, fail: Problem): void;
+};
+
+export const isStringList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+
+const trimmed = (items: string[]) => items.map((x) => x.trim());
+
+/** A non-empty string; `null` is an error, like an empty one. */
+const text = (
+  key: string,
+  prop: "name" | "description" | "workspace",
+): Field => ({
+  key,
+  read(value, config, fail) {
+    if (typeof value !== "string" || value.trim() === "") {
+      return fail("must be a non-empty string");
+    }
+    config[prop] = value.trim();
+  },
+});
+
+/** A list of strings; `null` leaves the default. */
+const list = (
+  key: string,
+  problem: string,
+  set: (config: AgentConfig, items: string[]) => void,
+  opts: { noBlank?: boolean; nonEmpty?: boolean } = {},
+): Field => ({
+  key,
+  read(value, config, fail) {
+    if (value === null) return;
+    if (
+      !isStringList(value) ||
+      (opts.noBlank && value.some((x) => x.trim() === "")) ||
+      (opts.nonEmpty && value.length === 0)
+    ) {
+      return fail(problem);
+    }
+    set(config, value);
+  },
+});
+
+/** One of `values`; `null` leaves the default. */
+const oneOf = <T extends string>(
+  key: string,
+  values: readonly T[],
+  set: (config: AgentConfig, value: T) => void,
+): Field => ({
+  key,
+  read(value, config, fail) {
+    if (value === null) return;
+    if (!values.includes(value as T)) {
+      return fail(`must be one of: ${values.join(", ")}`);
+    }
+    set(config, value as T);
+  },
+});
+
+// A list is an inline fallback chain, stored as `a > b` (ADR 0062).
+const model: Field = {
+  key: "model",
+  read(value, config, fail) {
+    if (Array.isArray(value)) {
+      if (!isStringList(value) || value.length === 0) {
+        return fail("must be a name or a list of names");
+      }
+      config.model = trimmed(value).join(" > ");
+      return;
+    }
+    if (typeof value !== "string" || value.trim() === "") {
+      return fail("must be a non-empty string");
+    }
+    config.model = value.trim();
+  },
+};
+
+const maxBudgetUsd: Field = {
+  key: "max_budget_usd",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (typeof value !== "number" || !(value > 0)) {
+      return fail("must be a number above 0");
+    }
+    config.maxBudgetUsd = value;
+  },
+};
+
+const maxConcurrentTasks: Field = {
+  key: "max_concurrent_tasks",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (!Number.isInteger(value) || (value as number) < 1) {
+      return fail("must be a whole number of 1 or more");
+    }
+    config.maxConcurrentTasks = value as number;
+  },
+};
+
+/** Fields every runner kind reads. */
+export const COMMON_FIELDS: readonly Field[] = [
+  text("name", "name"),
+  text("description", "description"),
+  model,
+  oneOf("kind", KINDS, (c, v) => {
+    c.kind = v;
+  }),
+  list("can_message", "must be a list of agent ids", (c, v) => {
+    c.canMessage = v;
+  }),
+  list(
+    "accepts_tasks_from",
+    "must be a list of agent ids, external:<name>, human or *",
+    (c, v) => {
+      c.acceptsTasksFrom = trimmed(v);
+    },
+    { noBlank: true },
+  ),
+  maxBudgetUsd,
+  maxConcurrentTasks,
+];
+
+/** Labels a router's rules can match on (ADR 0062). */
+export const TAGS: Field = list("tags", "must be a list of strings", (c, v) => {
+  c.tags = trimmed(v).filter((t) => t !== "");
+});
+
+/** `true`, `false`, or the agent's own subagents (ADR 0048, 0069). */
+const subagents: Field = {
+  key: "subagents",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (Array.isArray(value)) {
+      if (!isStringList(value) || value.length === 0) {
+        return fail("must be true, false or a list of subagent names");
+      }
+      config.subagentNames = trimmed(value);
+      config.subagents = true;
+      return;
+    }
+    if (typeof value !== "boolean") return fail("must be true or false");
+    config.subagents = value;
+  },
+};
+
+/** Fields both Claude runner kinds read. */
+export const CLAUDE_FIELDS: readonly Field[] = [
+  text("workspace", "workspace"),
+  list(
+    "workspaces",
+    "must be a list of folders",
+    (c, v) => {
+      c.workspaces = trimmed(v);
+    },
+    { noBlank: true },
+  ),
+  list(
+    "bash",
+    "must be a list of command prefixes",
+    (c, v) => {
+      c.bash = trimmed(v);
+    },
+    { noBlank: true },
+  ),
+  {
+    key: "web",
+    read(value, config, fail) {
+      if (value === null) return;
+      if (typeof value !== "boolean") return fail("must be true or false");
+      config.web = value;
+    },
+  },
+  subagents,
+  oneOf("effort", EFFORTS, (c, v) => {
+    c.effort = v;
+  }),
+];
+
+/** The agent's own skills in `skills/` (ADR 0076). */
+export const SKILLS: Field = list(
+  "skills",
+  "must be a list of skill names",
+  (c, v) => {
+    c.skillNames = trimmed(v);
+  },
+  { nonEmpty: true },
+);

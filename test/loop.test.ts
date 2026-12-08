@@ -240,7 +240,7 @@ describe("NativeRunner", () => {
     });
   });
 
-  it("fails a message to an agent whose route has no runner", async () => {
+  it("fails a message to an agent whose runner kind has no runner", async () => {
     const { runner, outcomes } = setup({});
     writeFileSync(
       join(h.root, "agents", "planner", "agent.md"),
@@ -250,7 +250,7 @@ describe("NativeRunner", () => {
     await runner.runOnce();
     expect(h.store.get(trigger.id)).toMatchObject({
       status: "failed",
-      lastError: "no runner for route 'claude-code'",
+      lastError: "no runner 'claude-cli'",
     });
     expect(outcomes[0]?.status).toBe("failed");
   });

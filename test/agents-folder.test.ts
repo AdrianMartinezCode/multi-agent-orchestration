@@ -59,13 +59,13 @@ describe("agents/", () => {
       }
     });
 
-    it("keeps Claude-only fields on claude-code agents", () => {
+    it("keeps Claude-only fields on Claude agents", () => {
       if (spec.route === "claude-code") return;
       expect(spec.bash).toEqual([]);
       expect(spec.web).toBe(false);
       expect(spec.subagents ?? false).toBe(false);
       expect(spec.effort).toBeUndefined();
-      expect(spec.runner).toBeUndefined();
+      expect(spec.runner).toBe("native");
     });
 
     it("lists Bash prefixes without shell syntax", () => {

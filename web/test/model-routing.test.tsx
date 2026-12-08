@@ -54,6 +54,7 @@ const details = (model: string): Details => ({
       id: "helper",
       name: "helper",
       route: "provider",
+      runner: "native",
       model,
       canMessage: [],
       bash: [],

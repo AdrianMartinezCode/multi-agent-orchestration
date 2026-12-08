@@ -82,6 +82,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0076](0076-agent-skills.md) | `skills: [names]` loads `skills/<name>/SKILL.md`; the SDK runner loads the agent folder as a local plugin and enables only those skills, subagents preload theirs with `skills:`, the gate allows only own skills (`skill_allowed/1`); replaces the `knowledge/*.md` loader |
 | [0077](0077-task-budget-wrap-up.md) | A task's run is told its budget, stops at 80% of it, then resumes once with the rest and a wrap-up message to finish with what it has |
 | [0078](0078-foreground-subagents.md) | Claude agents run with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and their own subagents with `background: false`, so subagents and commands stay in the turn |
+| [0079](0079-runner-registry.md) | One `runner:` key (`native`, `claude-cli`, `claude-sdk`; `route:` + `runner: cli \| sdk` still read); each runner kind declares the frontmatter fields it reads and its checks, a key for another kind is an error; the dispatcher picks the runner by name; `ClaudeRunnerSwitch` removed |
 
 ## Template
 

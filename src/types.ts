@@ -23,7 +23,7 @@ export type Envelope = {
 
 export type MessageStatus = "queued" | "claimed" | "done" | "failed";
 
-/** Which runner runs an agent's turns (ADR 0020). */
+/** The family a runner kind belongs to (ADR 0020, 0079); a gate fact. */
 export type Route = "provider" | "claude-code";
 
 /** An agent folder read from disk, fresh on every turn. */
@@ -47,8 +47,8 @@ export type AgentSpec = {
   canMessage: AgentId[];
   /** Callers that may hand this agent a task; `*` for anyone (ADR 0065). Unset: none. */
   acceptsTasksFrom?: string[];
-  /** `sdk` runs a claude-code agent through the Agent SDK; unset or `cli`: `claude -p` (ADR 0068). */
-  runner?: ClaudeRunnerKind;
+  /** The runner kind (ADR 0079); `route` is the one it belongs to. */
+  runner: RunnerName;
   /** Most one task for this agent may spend, in USD (ADR 0067). */
   maxBudgetUsd?: number;
   /** Most of its tasks working at once (ADR 0067). */
@@ -91,8 +91,8 @@ export type SkillDef = {
   description: string;
 };
 
-/** How a claude-code agent runs (ADR 0068). */
-export type ClaudeRunnerKind = "cli" | "sdk";
+/** The runner kind that runs an agent's turns (ADR 0079). */
+export type RunnerName = "native" | "claude-cli" | "claude-sdk";
 
 /** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
 export type AgentKind = "static" | "instantiated";

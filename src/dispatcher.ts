@@ -8,7 +8,7 @@ import type { Store } from "./store.ts";
 import { overBudget } from "./task-guards.ts";
 import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
-import type { AgentId, Envelope, Route } from "./types.ts";
+import type { AgentId, Envelope, RunnerName } from "./types.ts";
 
 export type DispatcherDeps = {
   store: Store;
@@ -18,7 +18,8 @@ export type DispatcherDeps = {
   instantiated?: () => AgentId[];
   /** Agent → `max_concurrent_tasks`, read on every claim (ADR 0067). Default: none. */
   taskLimits?: () => Record<AgentId, number>;
-  runners: Partial<Record<Route, AgentRunner>>;
+  /** A runner per runner kind, picked by `spec.runner` on every turn (ADR 0079). */
+  runners: Partial<Record<RunnerName, AgentRunner>>;
   /** Checks each turn before it runs (`turn_limit/1`, ADR 0035). */
   gate: Gate;
   events?: EventBus;
@@ -35,7 +36,7 @@ const errorMessage = (e: unknown) =>
 
 /**
  * Claims queued messages one at a time and hands each to the runner for its
- * agent's route (ADR 0020).
+ * agent's runner kind (ADR 0020, 0079).
  */
 export class Dispatcher {
   constructor(private readonly deps: DispatcherDeps) {}
@@ -169,10 +170,9 @@ export class Dispatcher {
       return this.finished(message, { status: "failed", error });
     }
 
-    const route: Route = spec.route;
-    const runner = runners[route];
+    const runner = runners[spec.runner];
     if (!runner) {
-      const error = `no runner for route '${route}'`;
+      const error = `no runner '${spec.runner}'`;
       store.fail(message.id, error);
       return this.finished(message, { status: "failed", error });
     }

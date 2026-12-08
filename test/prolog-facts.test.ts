@@ -7,6 +7,7 @@ import type { AgentSpec } from "../src/types.ts";
 const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
   name: over.id,
   route: "provider",
+  runner: "native",
   canMessage: [],
   bash: [],
   web: false,

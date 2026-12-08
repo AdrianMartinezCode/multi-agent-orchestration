@@ -6,8 +6,10 @@ import {
   readFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { RUNNER_KINDS } from "./agent-config/runners.ts";
 import {
   AgentConfigError,
+  checkAgentConfig,
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
@@ -53,27 +55,8 @@ export class Agent {
     }
     const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
     const config = parseAgentConfig(data, file);
-    const model = this.modelOverride ?? config.model;
-    if (!model && config.route === "provider") {
-      throw new AgentConfigError(file, "model", "is required");
-    }
-    if (config.route === "claude-code" && model?.includes(">")) {
-      throw new AgentConfigError(
-        file,
-        "model",
-        "must be one Claude model for route claude-code (chains are for provider agents)",
-      );
-    }
-    if (config.subagentNames.length > 0 && config.runner !== "sdk") {
-      throw new AgentConfigError(
-        file,
-        "subagents",
-        "named subagents need runner: sdk",
-      );
-    }
-    if (config.skillNames.length > 0 && config.runner !== "sdk") {
-      throw new AgentConfigError(file, "skills", "skills need runner: sdk");
-    }
+    if (this.modelOverride) config.model = this.modelOverride;
+    checkAgentConfig(config, file);
     const skills = loadSkills(this.dir, config.skillNames);
     const subagentDefs = loadSubagents(this.dir, config.subagentNames);
     for (const def of subagentDefs) {
@@ -88,25 +71,15 @@ export class Agent {
         );
       }
     }
-    if (
-      !config.workspace &&
-      config.workspaces.length === 0 &&
-      config.route === "claude-code"
-    ) {
-      throw new AgentConfigError(
-        file,
-        "workspace",
-        "or workspaces is required for route claude-code",
-      );
-    }
     // Relative to the project root: the folder that holds `agents/`.
     const root = dirname(dirname(this.dir));
     return {
       id: this.id,
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
-      route: config.route,
-      ...(model && { model }),
+      route: RUNNER_KINDS[config.runner].route,
+      runner: config.runner,
+      ...(config.model && { model: config.model }),
       ...(config.workspace && {
         workspace: projectPath(root, config.workspace),
       }),
@@ -117,7 +90,6 @@ export class Agent {
       ...(config.acceptsTasksFrom.length > 0 && {
         acceptsTasksFrom: config.acceptsTasksFrom,
       }),
-      ...(config.runner && { runner: config.runner }),
       ...(config.maxBudgetUsd !== undefined && {
         maxBudgetUsd: config.maxBudgetUsd,
       }),
