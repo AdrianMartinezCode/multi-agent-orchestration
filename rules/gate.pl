@@ -12,7 +12,8 @@
 
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
-% subagent(Type) | skill(Name) | none,
+% read(Path, Dir) for Read, Grep, Glob, LS (ADR 0087) | subagent(Type) |
+% skill(Name) | none,
 % turn, create_task(Agent, Workspace), update_task, reply_task, cancel_task,
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,

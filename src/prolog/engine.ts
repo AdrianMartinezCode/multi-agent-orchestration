@@ -68,6 +68,9 @@ export class PrologEngine {
     if (!/^[\w.-]+$/.test(id)) throw new Error(`bad agent id: ${id}`);
     const dir = `${AGENTS_DIR}/${id}`;
     if (!this.#swipl.FS.analyzePath(dir).exists) this.#swipl.FS.mkdir(dir);
+    // restrict/3 may span several files (ADR 0087): without this, each file
+    // consulted would replace the clauses of the one before.
+    this.once("multifile(M:restrict/3)", { M: agentModule(id) });
     for (const { name, text } of files) {
       this.#consultFile(dir, name, text, "M:consult(File)", {
         M: agentModule(id),
