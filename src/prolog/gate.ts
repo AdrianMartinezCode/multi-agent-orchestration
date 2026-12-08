@@ -38,6 +38,7 @@ export function createPrologGate({
     try {
       // Synchronous from here to the answer, so calls cannot interleave.
       rules.load();
+      if (input.agent !== "human") rules.checkAgent(input.agent);
       const grant = granted?.(input.agent, actionKey(input)) ?? false;
       rules.engine.assertFacts([
         ...decisionFacts(input, agents()),

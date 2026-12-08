@@ -112,7 +112,7 @@ An agent is a folder; code only points at it. This section is the target layout;
 ```
 agents/reviewer/
   agent.md        # frontmatter = config, body = system prompt
-  rules/*.pl      # this agent's rules
+  rules/*.pl      # this agent's rules, restrict-only (ADR 0083)
   knowledge/       # reference docs for humans, not loaded
   memory/*.md     # notes the agent writes itself
   events.yaml     # outside events it receives
@@ -141,7 +141,7 @@ runtime.register(reviewer, dev);
 
 - The folder is the agent and is versioned in git; memory, inbox position and tasks survive restarts.
 - `can_message`, `subscribes` and `route` (the family of the `runner:` kind) also become facts for the logic engine.
-- Next: an optional `agent.ts` and restrict-only `rules/*.pl` per agent ([docs/research/agent-packages](research/agent-packages/README.md)).
+- An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); next: hooks, context and an agent's own runner ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
 - Later: `shared/` holds common skills, tools, knowledge, rules and prompts; an agent's own copy overrides a shared one.
 

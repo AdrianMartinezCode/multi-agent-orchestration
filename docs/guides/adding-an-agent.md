@@ -38,13 +38,14 @@ Write these down (in the PR description or the ADR) before any file. Most failur
 agents/<id>/
   agent.md              # frontmatter = config, body = system prompt (required)
   agent.ts              # its own tools, in code (optional, any runner)
+  rules/*.pl            # its own rules, restrict-only (optional)
   memory/MEMORY.md      # notes the agent writes with `remember` (optional; created on first note)
   subagents/<name>.md   # its own helpers, Claude Code format (`runner: claude-sdk` only)
   skills/<name>/SKILL.md  # its own skills, loaded when used (`runner: claude-sdk` only)
   knowledge/            # reference for humans (notes, sources); never loaded
 ```
 
-Only these are read today. Per-agent `rules/` and `events.yaml` from the [target layout](../architecture.md#agent-definition) are not built; do not add them. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
+Only these are read today. A per-agent `events.yaml` from the [target layout](../architecture.md#agent-definition) is not built; do not add it. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
 
 ### Frontmatter
 
@@ -97,6 +98,14 @@ When the agent needs a capability no built-in tool gives (read a ticket, query a
 - `agent.ts` reloads on the next turn after an edit; files it imports reload only on restart. It runs in the server process, so review it like `src/`.
 - A broken `agent.ts` fails a native agent's turn; a Claude agent keeps the built-in agentbus tools and loses its code tools until it is fixed.
 
+### Agent rules (`rules/*.pl`)
+
+For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)); template in `.claude/skills/add-agent/templates/rules.pl`. Each clause is `restrict(Action, Decision, Name)` over the action terms of `rules/gate.pl`; the files are loaded into the module `agent:<id>` and reloaded on change.
+
+- **Restrict-only.** The strictest answer replaces the gate's decision only when it is stricter (allow → ask → deny), shown as `<id>:<Name>`. An agent's rules never allow what the gate denies; to widen a permission, use a frontmatter field.
+- An unknown decision or an error while running a clause is a deny (`<id>:rules_error` for an error).
+- A file that does not load denies that agent's actions with `rules_error/0` and pauses the queue when its turn comes, like a broken `rules/*.pl`, until it is fixed.
+
 ### Subagents (Claude agents only)
 
 Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)): `name` (must equal the file name), `description` (required), `tools`, `model`, `maxTurns`, `effort`, `skills` (the lead's skills to preload, [ADR 0078](../decisions/0078-agent-skills.md)); the body is the prompt. Give each one objective, a call budget, an output path or shape, and a one-line reply. Subagents cannot write report files: have them return text for the lead to write, or give them `Write` and an exact path. Their tool calls are gated as the lead's.
@@ -106,7 +115,7 @@ Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisio
 - **Messaging edges are directed.** If agent `a` should hand work to the new agent and get a reply, add the new id to `a`'s `can_message:` and `a` to the new agent's. Prefer tasks (below): the agents in `agents/` talk only through tasks. Changing an existing agent's list changes what that agent may do: say so in the commit.
 - **Tasks** are the way for work that needs a result, a budget or an outside caller. Set `accepts_tasks_from:` as narrowly as you can; `"*"` is for service agents like the researcher. Depth, cycles, open tasks and budget are limited for everyone in `rules/limits.pl`.
 - **Schedules and webhooks** that wake it go in `config/events.json` (see `config/events.example.json`). Bodies from outside are untrusted, and their threads ask the human before risky actions ([ADR 0039](../decisions/0039-tainted-threads.md)).
-- **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (`src/frontmatter.ts`), its fact (`src/prolog/facts.ts`, `:- dynamic` in `rules/gate.pl`), a `decide_rule/4` clause with a named rule placed before `default_deny/0`, and cases in `test/gate.cases.ts`. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts, not in clauses that name an agent.
+- **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (`src/frontmatter.ts`), its fact (`src/prolog/facts.ts`, `:- dynamic` in `rules/gate.pl`), a `decide_rule/4` clause with a named rule placed before `default_deny/0`, and cases in `test/gate.cases.ts`. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts or the agent's own restrict-only `rules/*.pl`, not in `gate.pl` clauses that name an agent.
 
 ## 5. Decide whether it needs an ADR
 

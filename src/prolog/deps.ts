@@ -15,7 +15,7 @@ export function prologDeps(opts: {
   agentsDir: string;
   granted?: Granted;
 }): PrologDeps {
-  const rules = new PrologRules(opts.engine, opts.rulesDir);
+  const rules = new PrologRules(opts.engine, opts.rulesDir, opts.agentsDir);
   const agents = () => loadSpecs(opts.agentsDir);
   return {
     gate: createPrologGate({
