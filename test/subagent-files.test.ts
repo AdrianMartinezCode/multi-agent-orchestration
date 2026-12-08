@@ -116,5 +116,13 @@ describe("subagent files (ADR 0069)", () => {
       ["research-worker", "sonnet"],
       ["citation-checker", "haiku"],
     ]);
+    expect(spec.skills?.map((s) => s.name)).toEqual([
+      "research-method",
+      "report-format",
+      "source-quality",
+    ]);
+    expect(
+      spec.subagentDefs?.find((d) => d.name === "research-worker")?.skills,
+    ).toEqual(["source-quality"]);
   });
 });

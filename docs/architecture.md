@@ -113,7 +113,7 @@ An agent is a folder; code only points at it.
 agents/reviewer/
   agent.md        # frontmatter = config, body = system prompt
   rules/*.pl      # this agent's rules
-  knowledge/*.md  # reference docs, in the system message (ADR 0074); subfolders are not loaded
+  knowledge/       # reference docs for humans, not loaded
   memory/*.md     # notes the agent writes itself
   events.yaml     # outside events it receives
   tools.ts        # optional custom tools

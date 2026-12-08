@@ -1,6 +1,10 @@
+---
+name: research-method
+description: The lead researcher's method for one research task, from brief to cited report. Load it at the start of every research task.
+---
 # Research method
 
-How a research task runs, step by step. Why each rule exists is in `knowledge/papers/README.md` (in the agent folder; not loaded into your prompt).
+How a research task runs, step by step. Why each rule exists is in the agent's `knowledge/papers/README.md`.
 
 ## Brief (`runs/<id>/brief.md`)
 
@@ -41,16 +45,17 @@ Start all workers of a round in one reply (several Agent calls), never in the ba
 
 ## Collect and verify
 
-- Read the findings files, never raw pages. Keep `runs/<id>/ledger.md`: every query and URL the workers report, so later rounds do not repeat them.
+- Read the findings files, never raw pages. Workers rate sources and write claims as the `source-quality` skill says; when you research yourself, do the same. Keep `runs/<id>/ledger.md`: every query and URL the workers report, so later rounds do not repeat them.
 - List the 3 to 7 **key claims** the report will rest on. Each needs two independent sources (not two pages quoting one origin); otherwise mark it single-source.
 - For every contradiction a worker reports, write one line in the ledger: which side you use and why, or that you show both.
 - **One gap round at most**, only when a checklist item or key claim is unanswered: one worker per gap, given the exact missing claim, the queries already tried ("do not repeat these"), and a budget of 5. If every checklist item is answered, skip it.
-- Stop researching when the checklist is answered, or after the gap round, or when the task budget is two-thirds spent; whatever is still missing goes into "Confidence and gaps".
+- Stop researching when the checklist is answered or after the gap round; whatever is still missing goes into "Confidence and gaps".
+- **Budget.** Your first message says how much the task may spend. Size the plan to it: about $0.15–0.30 per worker. If the runtime says the budget is nearly spent, stop at once: write the report from the findings you have (skip the gap round and the checker if needed) and list what is missing and unchecked.
 
 ## Write
 
 1. Refine the outline against where the evidence actually is: drop sections with no findings, add one for an unexpected strong finding.
-2. Write `report.md` yourself, section by section, in the format of `report-format.md`. One author keeps it coherent; do not have workers write sections.
+2. Write `report.md` yourself, section by section, in the format of the `report-format` skill. One author keeps it coherent; do not have workers write sections.
 3. Use only facts from the findings. Never fill a gap from memory; say "not found". Label your own inferences ("This suggests…") and name the findings they rest on.
 4. Do not join two sourced facts into a claim neither source makes (for example a cause between them); that is the most common unsupported sentence.
 5. List every URL used in `runs/<id>/sources.md`, one per line with a short title.

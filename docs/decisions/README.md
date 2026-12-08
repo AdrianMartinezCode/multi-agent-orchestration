@@ -77,7 +77,9 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0071](0071-first-real-research-run-fixes.md) | After the first real run: `external:` callers show in threads, task threads are titled by their input, the `citation-checker` returns the cited report as text for the lead to write (amends 0069), long subagent summaries fold |
 | [0072](0072-desktop-stdio-bridge.md) | Claude Desktop reaches agents through `pnpm cli mcp-stdio <name>`, a stdio bridge to `/mcp/external` started inside WSL by `wsl.exe`; `external add --save` keeps the token in `data/externals/`; `pnpm skill:zip` packages the `orchestrate` skill |
 | [0073](0073-task-workspace.md) | `create_task` takes an optional `workspace` (schema v11), normalised to its repo top and allowed by `workspaces:` in `agent.md` through `workspace_allowed/2`; the task's run works in its own worktree of that repo; a claude-code agent needs `workspace:` or `workspaces:` |
-| [0074](0074-agent-knowledge-researcher-method.md) | An agent's top-level `knowledge/*.md` go into its system message (subfolders are not loaded); the researcher's method (checklist brief, perspectives, six-field worker briefs, ledger, two-source key claims, one gap round, verify-then-cite checker) is drawn from eleven papers whose notes are in `agents/researcher/knowledge/papers/` |
+| [0074](0074-agent-knowledge-researcher-method.md) | The researcher's method comes from eleven papers and four write-ups (notes in `agents/researcher/knowledge/papers/`): checklist brief, perspectives, six-field worker briefs, ledger, two-source key claims, one gap round, a verify-then-cite checker; it lives in three skills |
+| [0075](0075-agent-skills.md) | `skills: [names]` loads `skills/<name>/SKILL.md`; the SDK runner loads the agent folder as a local plugin and enables only those skills, subagents preload theirs with `skills:`, the gate allows only own skills (`skill_allowed/1`); replaces the `knowledge/*.md` loader |
+| [0076](0076-task-budget-wrap-up.md) | A task's run is told its budget, stops at 80% of it, then resumes once with the rest and a wrap-up message to finish with what it has |
 
 ## Template
 

@@ -1,6 +1,6 @@
 # Reading list behind the researcher
 
-Notes on the papers and engineering write-ups that shaped `agents/researcher` (December 2026). They are reference for humans and for the next iteration of this agent; they are **not** loaded into its prompt (only `knowledge/*.md` at the top level are). The distilled rules are in [../method.md](../method.md) and [../report-format.md](../report-format.md), and the subagent prompts in [../../subagents/](../../subagents/).
+Notes on the papers and engineering write-ups that shaped `agents/researcher` (December 2026). They are reference for humans and for the next iteration of this agent, not loaded into its prompt. The distilled rules are the agent's skills, [research-method](../../skills/research-method/SKILL.md), [report-format](../../skills/report-format/SKILL.md) and [source-quality](../../skills/source-quality/SKILL.md), and the subagent prompts in [../../subagents/](../../subagents/).
 
 The PDFs are not in git (about 38 MB): run `./fetch.sh` to download them into `pdf/`.
 

@@ -1,3 +1,7 @@
+---
+name: report-format
+description: The template and writing rules for a research report (report.md). Load it before writing the report.
+---
 # Report format
 
 `runs/<id>/report.md`, in markdown, plain language for the audience named in the brief.
