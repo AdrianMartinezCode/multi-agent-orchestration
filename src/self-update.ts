@@ -23,6 +23,9 @@ export type UpdateResult =
       steps: string[];
     };
 
+/** Files agents change while the server runs: their memory notes. */
+const AGENT_NOTES = /^agents\/[^/]+\/memory\//;
+
 /** The branch the server's checkout must be on. */
 export const SERVER_BRANCH = "main";
 
@@ -30,7 +33,8 @@ export const SERVER_BRANCH = "main";
  * Pulls `origin main` into `root` (fast-forward only), then runs
  * `pnpm install --frozen-lockfile` when the lockfile or a package.json
  * changed and `pnpm build:web` when `web/` changed. Throws, before pulling,
- * when the checkout is on another branch or has changes to tracked files.
+ * when the checkout is on another branch or has changes to tracked files
+ * other than agents' memory notes, which are kept across the pull.
  */
 export function pullUpdate(root: string, exec: Exec = execReal): UpdateResult {
   const branch = exec("git", ["branch", "--show-current"], root);
@@ -39,14 +43,23 @@ export function pullUpdate(root: string, exec: Exec = execReal): UpdateResult {
       `the server's checkout ${root} is on '${branch}', not '${SERVER_BRANCH}'`,
     );
   }
-  const dirty = exec("git", ["status", "--porcelain", "-uno"], root);
+  // Agents write their own notes into the checkout (`remember`); they stay
+  // and ride along the pull (ADR 0095).
+  const dirty = exec("git", ["status", "--porcelain", "-uno"], root)
+    .split("\n")
+    .filter((l) => l !== "" && !AGENT_NOTES.test(l.replace(/^\s*\S+\s+/, "")))
+    .join("\n");
   if (dirty !== "") {
     throw new Error(
       `the server's checkout ${root} has uncommitted changes:\n${dirty}`,
     );
   }
   const from = exec("git", ["rev-parse", "HEAD"], root);
-  exec("git", ["pull", "--ff-only", "origin", SERVER_BRANCH], root);
+  exec(
+    "git",
+    ["pull", "--ff-only", "--autostash", "origin", SERVER_BRANCH],
+    root,
+  );
   const to = exec("git", ["rev-parse", "HEAD"], root);
   if (from === to) return { status: "up-to-date", head: to };
   const changed = exec(
