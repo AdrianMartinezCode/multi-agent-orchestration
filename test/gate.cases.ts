@@ -169,7 +169,7 @@ const CODE_CASES: GateCase[] = [
     expected: allow("subagent_allowed/1"),
   },
   {
-    name: "an agent may load its own skills, by bare or plugin name (ADR 0076)",
+    name: "an agent may load its own skills, by bare or plugin name (ADR 0078)",
     input: {
       ...tool("Skill", { skill: "coder:research-method" }),
       spec: {

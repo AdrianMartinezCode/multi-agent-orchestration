@@ -100,7 +100,7 @@ decide_rule(Agent, tool(Name, Info), D, 'subagent_allowed/1') :-
 % An agent that names its own subagents may start only those (ADR 0069).
 own_subagent(Agent, _) :- \+ named_subagent(Agent, _), !.
 own_subagent(Agent, subagent(Type)) :- named_subagent(Agent, Type).
-% An agent may load only its own skills (ADR 0076): its instructions, read
+% An agent may load only its own skills (ADR 0078): its instructions, read
 % from its own folder, so not risky in a tainted thread.
 decide_rule(Agent, tool('Skill', Info), D, 'skill_allowed/1') :- !,
     ( Info = skill(Name), own_skill(Agent, Name) -> D = allow ; D = deny ).

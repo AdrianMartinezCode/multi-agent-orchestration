@@ -16,7 +16,7 @@ export type AgentConfig = {
   /** One line on what the agent does, shown to orchestrators (ADR 0066). */
   description?: string;
   model?: string;
-  /** The runner kind (ADR 0079). */
+  /** The runner kind (ADR 0081). */
   runner: RunnerName;
   workspace?: string;
   /** Folders a task may name as its workspace (ADR 0073). */
@@ -29,7 +29,7 @@ export type AgentConfig = {
   subagents: boolean;
   /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
   subagentNames: string[];
-  /** The agent's own skills in `skills/` (ADR 0076). */
+  /** The agent's own skills in `skills/` (ADR 0078). */
   skillNames: string[];
   kind: AgentKind;
   effort?: Effort;
@@ -94,7 +94,7 @@ export function splitFrontmatter(
 
 /**
  * Reads the keys in use: the runner kind first, then the common fields and
- * that kind's fields. A key only another kind reads is an error (ADR 0079).
+ * that kind's fields. A key only another kind reads is an error (ADR 0081).
  */
 export function parseAgentConfig(data: unknown, file: string): AgentConfig {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {

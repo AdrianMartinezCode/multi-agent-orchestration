@@ -18,7 +18,7 @@ export type DispatcherDeps = {
   instantiated?: () => AgentId[];
   /** Agent → `max_concurrent_tasks`, read on every claim (ADR 0067). Default: none. */
   taskLimits?: () => Record<AgentId, number>;
-  /** A runner per runner kind, picked by `spec.runner` on every turn (ADR 0079). */
+  /** A runner per runner kind, picked by `spec.runner` on every turn (ADR 0081). */
   runners: Partial<Record<RunnerName, AgentRunner>>;
   /** Checks each turn before it runs (`turn_limit/1`, ADR 0035). */
   gate: Gate;
@@ -36,7 +36,7 @@ const errorMessage = (e: unknown) =>
 
 /**
  * Claims queued messages one at a time and hands each to the runner for its
- * agent's runner kind (ADR 0020, 0079).
+ * agent's runner kind (ADR 0020, 0081).
  */
 export class Dispatcher {
   constructor(private readonly deps: DispatcherDeps) {}

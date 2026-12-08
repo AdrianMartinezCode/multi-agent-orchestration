@@ -22,7 +22,7 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 /**
  * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
- * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0076).
+ * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
@@ -156,7 +156,7 @@ function toolInfo(
     const type = args.subagent_type;
     return ["subagent", typeof type === "string" ? type : "none"];
   }
-  // Which skill the Skill tool loads (ADR 0076).
+  // Which skill the Skill tool loads (ADR 0078).
   if (tool === "Skill") {
     const skill = args.skill;
     return ["skill", typeof skill === "string" ? skill : "none"];

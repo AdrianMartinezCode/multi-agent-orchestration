@@ -48,7 +48,7 @@ const options = (agent: Agent) =>
     env: {},
   });
 
-describe("agent skills (ADR 0076)", () => {
+describe("agent skills (ADR 0078)", () => {
   it("loads the listed skills' names and descriptions", () => {
     const spec = writeAgent("runner: sdk\nskills: [research-method]", {
       "research-method": skill("research-method"),

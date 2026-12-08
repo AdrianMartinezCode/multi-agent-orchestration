@@ -50,7 +50,7 @@ const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
 /**
- * Runs a `route: claude-code` agent's turn as one headless `claude -p` in the
+ * Runs a `runner: claude-cli` agent's turn as one headless `claude -p` in the
  * agent's worktree (ADR 0008, 0024–0026). Tool calls reach `/gate` through the
  * hook; sends reach `/mcp` and are held in the open turn until the run ends
  * with a successful result, then commit like a native turn.

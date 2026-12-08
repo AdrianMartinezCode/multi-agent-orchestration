@@ -56,7 +56,7 @@ const MISSING_SESSION = "No conversation found with session ID";
 /** The result subtype when maxBudgetUsd stopped the run. */
 const BUDGET_SPENT = "error_max_budget_usd";
 
-/** Share of a task's budget held back so a run stopped at its soft limit can still finish (ADR 0077). */
+/** Share of a task's budget held back so a run stopped at its soft limit can still finish (ADR 0079). */
 export const WRAP_UP_SHARE = 0.2;
 
 /** Where a task's run is first stopped: its budget less the wrap-up share. */
@@ -66,7 +66,7 @@ export const softBudget = (budget: number) => budget * (1 - WRAP_UP_SHARE);
 export const budgetNote = (budget: number) =>
   `[runtime] This task has $${budget.toFixed(2)} left to spend. When most of it is spent you will be stopped and asked to finish.`;
 
-/** Sent when a task's run hits its soft limit (ADR 0077). */
+/** Sent when a task's run hits its soft limit (ADR 0079). */
 export const WRAP_UP_PROMPT =
   "[runtime] This task's budget is nearly spent. Start no new searches, subagents or other new work. Finish now with what you already have: write your result, and say clearly what is missing or unchecked.";
 
@@ -126,7 +126,7 @@ export function sdkOptions(opts: {
           {
             description: d.description,
             prompt: d.prompt,
-            // Foreground, so the lead waits for its findings (ADR 0078).
+            // Foreground, so the lead waits for its findings (ADR 0080).
             background: false,
             ...(d.tools && { tools: d.tools }),
             ...(d.model && { model: d.model }),
@@ -139,7 +139,7 @@ export function sdkOptions(opts: {
         ]),
       ),
     }),
-    // The agent's folder is a local plugin for its skills (ADR 0076); only
+    // The agent's folder is a local plugin for its skills (ADR 0078); only
     // their descriptions are in context until Claude uses one.
     ...(spec.skills && {
       plugins: [{ type: "local", path: spec.dir, skipMcpDiscovery: true }],
@@ -186,7 +186,7 @@ function failure(
 }
 
 /**
- * Runs a `route: claude-code` agent with `runner: sdk` through query(). Tool
+ * Runs a `runner: claude-sdk` agent through query(). Tool
  * calls are decided in-process by the same code as `POST /gate`; agentbus
  * sends are held in the open turn and commit with it, as in the CLI runner.
  */
@@ -271,7 +271,7 @@ export class ClaudeSdkRunner implements AgentRunner {
       };
       const prompt = claudePrompt(message, changed ? system : undefined);
       // A task's run stops at a soft limit, then gets the rest of its budget
-      // to finish with what it has (ADR 0077).
+      // to finish with what it has (ADR 0079).
       const soft = budget === undefined ? undefined : softBudget(budget);
       await runQuery(
         budget === undefined ? prompt : `${budgetNote(budget)}\n\n${prompt}`,

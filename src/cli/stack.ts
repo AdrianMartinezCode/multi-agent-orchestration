@@ -125,7 +125,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     events,
     ...opts.claude,
   };
-  // One runner per runner kind (ADR 0079).
+  // One runner per runner kind (ADR 0081).
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),

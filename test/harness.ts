@@ -38,7 +38,10 @@ export class Harness {
     return dir;
   }
 
-  /** A runner over planner and writer, each with its own scripted FakeModel. */
+  /**
+   * A runner over planner and writer, plus any other agent a script names
+   * (written with no messaging edges), each with its own scripted FakeModel.
+   */
   setup(
     scripts: Record<AgentId, FakeScript>,
     opts: {
@@ -55,6 +58,8 @@ export class Harness {
   ) {
     this.writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
     this.writeAgent("writer", ["planner"]);
+    const ids = [...new Set(["planner", "writer", ...Object.keys(scripts)])];
+    for (const id of ids.slice(2)) this.writeAgent(id, []);
     const fakes = new Map(
       Object.entries(scripts).map(([id, s]) => [
         `${id}-model`,
@@ -62,10 +67,7 @@ export class Harness {
       ]),
     );
     const agents = new Map(
-      ["planner", "writer"].map((id) => [
-        id,
-        new Agent({ dir: join(this.root, "agents", id) }),
-      ]),
+      ids.map((id) => [id, new Agent({ dir: join(this.root, "agents", id) })]),
     );
     const outcomes: TurnOutcome[] = [];
     const store = opts.store ?? this.store;

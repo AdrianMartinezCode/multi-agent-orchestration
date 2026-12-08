@@ -1,6 +1,6 @@
 # Agent definition: from markdown files to agent packages
 
-Status: proposal, 2026-12-08. Phase 1 is built ([ADR 0079](../../decisions/0079-runner-registry.md)); the rest is not. Each phase gets its own ADR when it is picked up. The research behind adding agents is in [agent-definition](../agent-definition/README.md).
+Status: proposal, 2026-12-08. Phase 1 is built ([ADR 0081](../../decisions/0081-runner-registry.md)); the rest is not. Each phase gets its own ADR when it is picked up. The research behind adding agents is in [agent-definition](../agent-definition/README.md).
 
 ## Question
 
@@ -14,7 +14,7 @@ Today an agent is a folder of markdown: `agent.md` (frontmatter + prompt), `memo
 | System prompt | `agent.md` body | yes | markdown |
 | Memory | `memory/MEMORY.md` | yes | appended by `remember` |
 | Subagents | `subagents/*.md` | yes (sdk only) | Claude Code format, `src/subagent-files.ts` |
-| Skills | `skills/*/SKILL.md` | yes (sdk only) | loaded as a local plugin (ADR 0076) |
+| Skills | `skills/*/SKILL.md` | yes (sdk only) | loaded as a local plugin (ADR 0078) |
 | Knowledge | `knowledge/` | humans only | never loaded |
 | Model choice | frontmatter `model`, `tags`, `effort` | yes | value only |
 | Permissions | frontmatter `can_message`, `bash`, `web`, `subagents`, `workspace(s)`, `accepts_tasks_from` | yes | become Prolog **facts** (`src/prolog/facts.ts`) |

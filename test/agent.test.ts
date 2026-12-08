@@ -239,7 +239,7 @@ describe("Agent", () => {
       "claude-sdk",
       "claude-code",
     ],
-  ])("reads %j as runner %s on route %s (ADR 0079)", (keys, runner, route) => {
+  ])("reads %j as runner %s on route %s (ADR 0081)", (keys, runner, route) => {
     const dir = writeAgent("a", `---\nmodel: m\n${keys}---\nHi.`);
     const spec = new Agent({ dir }).load();
     expect(spec.runner).toBe(runner);

@@ -124,7 +124,7 @@ agents/reviewer/
 ---
 id: reviewer
 name: Code reviewer
-runner: native             # native | claude-cli | claude-sdk (ADR 0079)
+runner: native             # native | claude-cli | claude-sdk (ADR 0081)
 model: openrouter/free
 tools: [send_message, read_repo, create_task]
 subscribes: [pr.opened]
