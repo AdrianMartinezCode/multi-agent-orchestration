@@ -1,0 +1,28 @@
+---
+name: add-agent
+description: Add, create or scaffold an agent (or an agent's subagent) in this repo's agents/ folder, wired into the Prolog gate through its frontmatter. Use when the user asks for a new agent, a new subagent for an existing agent, or to change who an agent may message or take tasks from.
+---
+
+# Adding an agent
+
+The details are in `docs/guides/adding-an-agent.md`. Read it first; this skill is its steps. ADR 0074 explains why.
+
+## Steps
+
+1. **Check the shape.** Look at `agents/*/agent.md`. Decide with the user whether the request is a prompt edit, a subagent of an existing agent, a skill, or really a new agent (guide §1). Prefer the simplest.
+2. **Fill the design card** (guide §2): id, one-sentence responsibility, input, output shape, stop condition, route and model, least privilege, kind, budget, and how to check it. Ask the user only for what the request and the code leave open, one short question at a time.
+3. **Write the folder** from a template in `templates/`:
+   - `native-agent.md` for `route: provider`; `claude-agent.md` for `route: claude-code`; `subagent.md` for `agents/<lead>/subagents/<name>.md`.
+   - Replace every `<…>`, delete commented-out fields that do not apply. No `rules/`, `knowledge/`, `skills/` folders: they are not built.
+   - Prompt: role and input, numbered steps, hand-off, stop line, untrusted-text line.
+4. **Wire it** (guide §4): update `can_message` on both ends of each edge, set `accepts_tasks_from` narrowly, add schedules or webhooks to `config/events.json` only if asked. Do not write Prolog for a single agent. If a new kind of permission is truly needed, stop and propose an ADR (field + fact + `decide_rule/4` + `test/gate.cases.ts`).
+5. **Validate, fix, repeat** until clean:
+   - `corepack pnpm exec vitest run test/agents-folder.test.ts`
+   - `corepack pnpm cli models` for a native agent's model
+   - `corepack pnpm check`
+6. **Run it once** if the user agrees: `pnpm sandbox` for native agents; `pnpm sandbox:live` or `pnpm sandbox:tasks` to try Claude agents without cost. Real Claude turns cost money, so ask first and keep the message short.
+7. **ADR or not** (guide §5): an ADR only if a field or rule is added or an existing agent's permissions change. Commit as one change, naming any other agent whose frontmatter changed.
+
+## Report
+
+Tell the user: the files added or changed, the agent's permissions in one line (who it messages, who may hand it tasks, Bash/web/subagents), the check results, and what was not run.

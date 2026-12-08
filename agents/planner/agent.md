@@ -1,5 +1,6 @@
 ---
 name: Planner
+description: Takes a human request, delegates writing to writer and code to coder, and returns the final answer.
 model: default
 can_message: [writer, coder]
 ---
