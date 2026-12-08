@@ -12,7 +12,7 @@ A local-only TypeScript environment for orchestrating multiple LLM agents. The g
 - **Prolog rules later.** A single gate decides what each agent may do. It starts as a TypeScript function and moves to Prolog (swipl-wasm) in iteration 4.
 - **Claude Code joins as an agent later.** In iteration 3, Claude Code runs headless as one more agent behind the same contract.
 
-The full design is in [docs/architecture.md](docs/architecture.md). Design choices are recorded as ADRs in [docs/decisions/](docs/decisions/).
+The full design is in [docs/architecture.md](docs/architecture.md). Design choices are recorded as ADRs in [docs/decisions/](docs/decisions/). The repo is public under MIT; the root README is a short landing page, and how-to reference lives in [docs/guides/](docs/README.md) ([ADR 0075](docs/decisions/0075-public-repo-docs-license.md)). Update the matching guide when a feature changes.
 
 ## Status
 

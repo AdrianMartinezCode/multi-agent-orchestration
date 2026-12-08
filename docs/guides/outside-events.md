@@ -1,0 +1,31 @@
+# Webhooks and schedules
+
+Webhooks and schedules can wake an agent ([ADR 0038](../decisions/0038-outside-events.md)). Copy `config/events.example.json` to `config/events.json`:
+
+```json
+{
+  "webhooks": { "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" } },
+  "schedules": { "standup": { "to": "planner", "every": "1d", "at": "09:00", "body": "Plan today's work." } }
+}
+```
+
+## Webhooks
+
+A webhook is `POST /hooks/<name>` on the running server, with `Authorization: Bearer <secret>`, where the secret is in the environment variable named by `secretEnv` (for example in `.env`). The body (up to 64 KB) becomes the message:
+
+```sh
+curl -X POST http://127.0.0.1:7777/hooks/ci -H "Authorization: Bearer $WEBHOOK_CI_SECRET" -d '{"build":"failed"}'
+```
+
+The server listens on `127.0.0.1` only. Exposing it (through a tunnel, say) is up to you; do so only with a strong secret.
+
+## Schedules
+
+A schedule fires while `serve` or `run` is running. `every` is `15m`, `2h` or `1d`, and `at` (local `HH:MM`) is for day schedules. A schedule missed while stopped fires once on the next start.
+
+## How events are treated
+
+- Each event starts a new thread from `source:<name>`.
+- Agents get the body marked as untrusted data, not instructions.
+- The thread is tainted: risky actions in it (a Claude agent's Bash or edit, a send to a Claude agent) ask for your approval even when the rules allow them. See [Rules, approvals and questions](rules-and-approvals.md).
+- Bad entries are printed at start and skipped. Edit the file and restart to change sources.

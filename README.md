@@ -1,26 +1,62 @@
-# multi-agent-orquestration
+# multi-agent-orchestration
 
-A local TypeScript environment where LLM agents, each a folder of markdown files, message each other through a durable SQLite queue. Every action goes through one gate. Design: [docs/architecture.md](docs/architecture.md).
+A local TypeScript environment for running several LLM agents that work together. Each agent is a folder of markdown files. Agents message each other through a durable SQLite queue, and every action they take is checked by one gate written in Prolog. Claude Code joins as one more agent behind the same contract, and outside Claude sessions can hand the agents tasks and watch them run live.
+
+It is an experimental project, built in small iterations with every design choice written down. It runs on your machine only.
+
+## Why
+
+Most agent frameworks hide the loop. This project writes its own, to keep every part visible and editable:
+
+- **Agents are files, not code.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt) and its `memory/`. Edit the file and the change applies on the agent's next turn.
+- **Agents never call each other.** They send messages through a queue that survives crashes, so every exchange is stored, replayable and visible.
+- **One gate decides.** Who may message whom, which shell commands and edits a Claude agent may run, how deep delegation may go: all of it is Prolog rules in `rules/`, reloaded on save. If the rules break, the gate fails closed.
+- **The human stays in the loop.** Risky actions can ask for approval, agents can ask you questions, and a web page shows every thread, turn, tool call and cost as it happens.
+
+## How it works
+
+```mermaid
+flowchart LR
+  human([You: CLI or web page]) -->|message| queue[(SQLite queue)]
+  ext([Outside Claude session]) -->|create_task| bus[agentbus MCP]
+  bus --> queue
+  queue -->|claim| loop[Agent loop]
+  loop -->|context + tools| model[Model catalog<br/>OpenRouter, Ollama, Groq...]
+  loop -->|route: claude-code| claude[Claude Code / Agent SDK<br/>in its own git worktree]
+  loop -. every action .-> gate{{Prolog gate<br/>rules/*.pl}}
+  claude -. every tool call .-> gate
+  loop -->|send_message| queue
+  loop -->|events| page[Web page, SSE]
+```
+
+One turn: the loop claims a message, builds the context (the agent's prompt, its memory, the thread so far), calls the model, asks the gate about each tool call, runs the allowed ones, and commits the turn and any new messages in one transaction. See [docs/architecture.md](docs/architecture.md).
+
+## Features
+
+- **Native agents** on any OpenAI-compatible provider, with fallback chains and task routers across free models ([guide](docs/guides/getting-started.md#models)).
+- **Claude Code agents** that run headless in their own git worktree, through the CLI or the Agent SDK, with their own subagents, every tool call gated ([guide](docs/guides/claude-code-agents.md)).
+- **Prolog gate** with message permissions, hop and turn limits, delegation guards, and approvals ([guide](docs/guides/rules-and-approvals.md)).
+- **Tasks** that agents and outside Claude sessions (terminal, Desktop) hand to each other, followed live ([guide](docs/guides/tasks-and-orchestrators.md)).
+- **Web page** (React) with threads, the subconversation tree, agent details, per-turn tokens and cost, and a read-only database view ([guide](docs/guides/web-page.md)).
+- **Webhooks and schedules** that wake agents, with their content treated as untrusted ([guide](docs/guides/outside-events.md)).
 
 ## Quick start
 
-Needs Node 24 and pnpm.
+Needs Node 24 and pnpm, and an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
 
 ```sh
 pnpm install
-cp .env.example .env        # add OPENROUTER_API_KEY, or run Ollama and set `model: local` in agents/*/agent.md
-pnpm check                  # typecheck, lint, tests (no model needed)
+cp .env.example .env        # add OPENROUTER_API_KEY
+pnpm check                  # typecheck, lint, page build and tests; no model needed
 ```
 
 Send a message, run the agents, read what happened:
 
 ```sh
 pnpm cli send planner "Write a haiku about message queues"
-pnpm cli run --once         # runs turns until the queue is empty
-pnpm cli log                # messages, denied actions, final answers
+pnpm cli run --once
+pnpm cli log
 ```
-
-Example `log` output:
 
 ```
 10:02:01  human   → planner  "Write a haiku about message queues"
@@ -29,109 +65,64 @@ Example `log` output:
 10:02:11  planner = output   "Final: Messages wait in line / ..."
 ```
 
-`run` without `--once` keeps polling until Ctrl-C. Options: `--thread <id>` (on `send` and `log`), `--limit <n>` (on `log`), `--db <path>` (default `data/agents.db`), `--agents <dir>` (default `agents/`).
-
-## Web page
+Or use the web page:
 
 ```sh
-pnpm build:web              # build the page into dist/web (again after pulling changes to web/)
-pnpm cli serve              # agent loop + page on 127.0.0.1:7777
+pnpm build:web
+pnpm cli serve              # open the printed http://127.0.0.1:7777/?token=... URL
 ```
 
-The page is a React app in `web/` (Vite). Open the printed `http://127.0.0.1:7777/?token=...` URL (ADR 0060):
+To look around without a model or an API key, run `pnpm sandbox:demo` and open the URL written to `data/sandbox/url`.
 
-- **Top bar:** the views (**Threads**, **Agents**, **Database**), a **Needs you** button counting the questions and approvals waiting for you (it opens a drawer with all of them), and the connection state.
-- **Rail:** **New thread**, the threads (marked running, needs you, failed or stopped), and one line per agent with its state; click an agent for its details: definition, rule facts, sessions, pending messages and approvals, and its last turns step by step (model replies, tool calls and gate decisions, subagent steps nested), with each turn's tokens, cost and time.
-- **Thread:** a header with the thread's title, its agents, **Metrics** (per-agent totals in the thread, idle or not) and **Stop** (cancels the thread's queued and running messages, for a message sent by mistake; `pnpm cli cancel <thread>` does the same; finished turns stay done). Then your conversation, rendered as markdown (raw HTML shows as text, images are not loaded). Messages between agents show as compact rows that open their subconversation, failures show with their reason, and questions and approvals for this thread wait at the end, with one button per option, Approve, or Reject with a reason. The box at the bottom posts as the human to the agent you pick (Enter sends, Shift+Enter adds a line).
-- **Flow:** the thread's subconversations as an indented tree (agents asking other agents, and each Claude subagent an agent used). Click a row to read that subconversation and write into it, or a subagent to read each run (the prompt, what it did, what it reported). Below 1100 px wide it opens from the thread's **Flow** button.
-- **Agents view:** a card per agent with its model, who it can message and reach, and for each running turn how full its context is and, for Claude agents, the memory and CPU of its process.
-- **Database view:** the stored tables read-only, newest first, page by page.
+More in [Getting started](docs/guides/getting-started.md).
 
-The token changes on every start; open the new URL after a restart. Scripts can call the API with `Authorization: Bearer <token>` (`GET /api/agents`, `GET /api/log`, `POST /api/messages`, `GET /api/events`, `GET /api/approvals`, `POST /api/approvals/:id`, `GET /api/questions`, `POST /api/questions/:id`, `GET /api/agents/:id`, `GET /api/db`, `GET /api/db/:table`, `GET /api/threads`, `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`, `GET /api/threads/:id/metrics`, `POST /api/threads/:id/cancel`).
+## Documentation
 
-## Agents
+| Read | For |
+| --- | --- |
+| [Getting started](docs/guides/getting-started.md) | Install, models, the CLI, the agents in this repo |
+| [The web page](docs/guides/web-page.md) | The page, its HTTP API, sandboxes |
+| [Claude Code agents](docs/guides/claude-code-agents.md) | `route: claude-code`, worktrees, runners, the researcher |
+| [Rules, approvals and questions](docs/guides/rules-and-approvals.md) | The Prolog gate and the human in the loop |
+| [Tasks and outside sessions](docs/guides/tasks-and-orchestrators.md) | Handing agents tasks from Claude Code or Desktop |
+| [Webhooks and schedules](docs/guides/outside-events.md) | Waking agents from outside |
+| [Adding an agent](docs/guides/adding-an-agent.md) | Designing and wiring a new agent |
+| [Architecture](docs/architecture.md) | The design as a whole |
+| [Decisions](docs/decisions/README.md) | Every design choice, one ADR each |
 
-Each folder under `agents/` is an agent: `agent.md` holds frontmatter (`model`, `can_message`, `route` — `provider` by default — and `kind`) and the system prompt; `memory/MEMORY.md` holds notes the agent saves. Edits apply on the agent's next turn. Model aliases live in `config/models.json`; an optional `context` (tokens) per alias lets the page show how full a native turn's context is (ADR 0053).
+The full map is in [docs/README.md](docs/README.md).
 
-`kind: static` (the default) runs one turn of the agent at a time; a message waits while its turn runs, whatever the thread (`monitor` is one). `kind: instantiated` runs one turn per thread, and threads in parallel (`researcher` is one): a reply reaches the instance already working in that thread, a new thread starts a new one. `run` and `serve` run up to 4 turns at once (`--parallel <n>`; `--parallel 1` runs them one by one); agent cards show `thinking · 2` while two run.
+## Project layout
 
-## Claude Code as an agent
-
-`agents/coder` has `route: claude-code`: each message it gets runs one headless `claude -p` in its own git worktree, with every tool call checked by the same gate (`denied by bash_allowed` and so on show in `log` and on the page). It needs:
-
-- Claude Code installed and logged in (`claude` on the PATH). Coder runs on your Claude subscription, not on OpenRouter.
-- A git repo to work in, `data/sandbox` by default (`workspace:` in `agents/coder/agent.md`):
-
-  ```sh
-  git init data/sandbox
-  echo 'console.log("hello")' > data/sandbox/hello.js
-  git -C data/sandbox add . && git -C data/sandbox commit -m initial
-  ```
-
-The runner creates the worktree `data/worktrees/coder` on branch `agent/coder` on first use; review or merge that branch yourself. An instantiated Claude agent (`researcher`) gets one worktree per thread instead, `data/worktrees/researcher@<thread>` on `agent/researcher@<thread>`; `pnpm cli worktrees` lists them and `pnpm cli worktrees --prune` removes the idle ones with no changes and no commits. Frontmatter for Claude agents: `workspace` (required), `bash` (allowed command prefixes; chained or piped commands are denied), `model` (optional, e.g. `sonnet`), `effort` (optional: `low`, `medium`, `high`, `xhigh` or `max`, passed as `claude --effort`), `subagents` (`true` allows Claude's subagent tool; the subagent's own tool calls pass the same gate; default `false`, `coder` has it), `web` (`true` allows WebSearch and WebFetch; default `false`, `researcher` has it). Then ask planner for a coding task:
-
-```sh
-pnpm cli serve
-pnpm cli send planner "Fix the bug in hello.js and check it runs"
+```
+agents/      one folder per agent (agent.md, memory/, subagents/)
+rules/       the Prolog gate (gate.pl, reach.pl, limits.pl)
+config/      model catalog (models.json), webhooks and schedules
+src/         server, loop, store, gate, runners, CLI
+web/         the React page
+plugin/      the agentbus Claude Code plugin for outside sessions
+scripts/     sandboxes, fakes and seeds for running without models
+test/        Vitest unit tests and browser e2e
+docs/        architecture, guides, decisions, plans, research
 ```
 
-`run` works too: it starts the same server on a free port so Claude can reach the gate.
+## Status
 
-## Rules
+Iterations 1 to 11 are built; the page rework of iteration 9 continues. Iteration 11 added tasks, outside orchestrators, the Agent SDK runner and the researcher. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
 
-The gate's rules are Prolog, in `rules/` (run by SWI-Prolog through swipl-wasm inside the Node process):
+## Security
 
-- `rules/gate.pl`: `decide_rule(Agent, Action, Decision, Rule)` clauses, tried in order; the first that applies wins and names the rule shown in `log` (`denied by can_message`). `default_deny/0` is last. A rule may answer `ask` instead of `allow` or `deny` (see Approvals).
-- `rules/reach.pl`: `reachable(From, To)` over `can_message`; `GET /api/agents` and the page show which agents each agent can reach.
-- In a thread that holds an outside event (see Outside events), a Claude agent's Bash command or edit, or a send to a Claude agent, that the rules would allow needs your approval instead (`needs approval by tainted_thread`).
-- `rules/limits.pl`: `max_hops` (how far a message chain may go from the human's message) and `max_thread_turns` (turns per thread). A ping-pong between agents stops with `denied by hop_limit` or `denied by turn_limit`.
+This is a local tool. Read this before running it:
 
-Edit a file and the next decision uses it, no restart. If the rules do not load (a syntax error, say), every action is denied with `rules_error`, the error prints once in the `serve`/`run` output, and queued messages wait instead of running; fix the file and decisions go back to normal. Agents are not meant to edit `rules/`: native agents have no file tools, and Claude agents' edit tools work only inside their worktree. A `bash:` prefix that runs code (such as `node`) could still write elsewhere, so keep those lists short.
+- The server binds to `127.0.0.1` only, and the page and API need a token that changes on every start.
+- Claude Code agents run real commands and edits on your machine, limited by the gate and by their git worktree. A `bash:` prefix that runs code (such as `node`) can still reach outside the worktree, so keep those lists short.
+- Claude Code agents use your Claude subscription, and native agents use your provider keys. Task budgets cap Agent SDK runs, not the others.
+- Webhook and schedule content is passed to agents as untrusted data, and risky actions in those threads ask for your approval.
 
-## Checking the page in a browser
+## Contributing
 
-`pnpm sandbox` builds the page and serves it on port 7799 with a fresh database in `data/sandbox/` (`pnpm sandbox:demo` first fills it with demo threads showing every state the page has, without calling a model; `pnpm sandbox:live` also runs Claude agents with a slow scripted stand-in, `serve --claude-bin`, so running turns can be seen at no cost), writing the page URL to `data/sandbox/url` (`serve --url-file <path>` does the same for any server). `.mcp.json` declares a `browser` MCP server (Playwright, headless, allowed to reach only port 7799) that Claude Code uses to open that page, click, type and take screenshots. Run `pnpm browser:install` once to download its Chromium, then approve the server when Claude Code asks (ADR 0056).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Approvals
+## License
 
-When a rule answers `ask`, the action does not run: the agent is told it needs approval and ends its turn, and the request waits for you.
-
-```sh
-pnpm cli approvals                         # list pending requests with their ids
-pnpm cli approve 1a2b3c4d                  # the agent gets "Approved: ... Retry it now."
-pnpm cli reject 1a2b3c4d --reason "not now"
-```
-
-Approving lets that exact action through once (`allowed by approved` in `log`); the same action later asks again. `log` marks a waiting action with `?`. The API has the same: `GET /api/approvals`, `POST /api/approvals/<id>` with `{ "approve": true }`.
-
-## Questions
-
-Any agent can ask you something with the `ask_human` tool, with up to six options or none for a free answer. It ends its turn; your answer reaches it as a message in the same thread, and it goes on from there.
-
-```sh
-pnpm cli questions                         # list pending questions with their ids and options
-pnpm cli answer 5e6f7a8b "Python"          # an exact option is chosen; other text is a free answer
-```
-
-`log` shows a question as `? human`. The API: `GET /api/questions`, `POST /api/questions/<id>` with `{ "choices": ["Python"] }`, `{ "text": "..." }` or both. Answering "Approve" to a question grants nothing: only rules and approvals decide what an agent may do.
-
-## Outside events
-
-Webhooks and schedules can wake an agent. Copy `config/events.example.json` to `config/events.json`:
-
-```json
-{
-  "webhooks": { "ci": { "to": "researcher", "secretEnv": "WEBHOOK_CI_SECRET" } },
-  "schedules": { "standup": { "to": "planner", "every": "1d", "at": "09:00", "body": "Plan today's work." } }
-}
-```
-
-- A webhook is `POST /hooks/<name>` on the running server, with `Authorization: Bearer <secret>`, where the secret is in the environment variable named by `secretEnv` (for example in `.env`). The body (up to 64 KB) becomes the message:
-
-  ```sh
-  curl -X POST http://127.0.0.1:7777/hooks/ci -H "Authorization: Bearer $WEBHOOK_CI_SECRET" -d '{"build":"failed"}'
-  ```
-
-  The server listens on 127.0.0.1 only; exposing it (a tunnel) is up to you.
-- A schedule fires while `serve` or `run` is running: `every` is `15m`, `2h` or `1d`, and `at` (local `HH:MM`) is for day schedules. A schedule missed while stopped fires once on the next start.
-- Each event starts a new thread from `source:<name>`. Agents get the body marked as untrusted data, not instructions. Bad entries are printed at start and skipped; edit the file and restart to change sources.
+[MIT](LICENSE)
