@@ -142,6 +142,13 @@ decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).
 % Asking the human grants nothing, so every agent may, tainted or not (ADR 0055).
 decide_rule(_, ask_human, allow, 'ask_human_any/0') :- !.
+% Outside callers' saved tokens (data/externals/<name>.token) are never read
+% by an agent: with one it could act as that session (ADR 0094).
+decide_rule(_, tool(_, read(Path, _)), deny, 'secret_path/1') :-
+    atom(Path), Path \== none,
+    ( sub_atom(Path, _, _, _, '/data/externals/')
+    ; sub_atom(Path, _, _, 0, '.token')
+    ), !.
 decide_rule(_, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
 decide_rule(_, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,

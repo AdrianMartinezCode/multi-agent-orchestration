@@ -542,6 +542,23 @@ const TASK_CASES: GateCase[] = [
 const ask = (rule: string): GateResult => ({ decision: "ask", rule });
 const tainted = { id: "t1", hops: 0, turns: 0, tainted: true };
 
+/** Saved caller tokens are never read (ADR 0094). */
+const SECRET_CASES: GateCase[] = [
+  {
+    name: "no agent reads a saved outside caller's token (ADR 0094)",
+    input: tool("Read", {
+      file_path:
+        "/home/u/multi-agent-orquestration/data/externals/desktop.token",
+    }),
+    expected: { decision: "deny", rule: "secret_path/1" },
+  },
+  {
+    name: "a .token file anywhere is not read (ADR 0094)",
+    input: tool("Read", { file_path: "/tmp/x/desk.token" }),
+    expected: { decision: "deny", rule: "secret_path/1" },
+  },
+];
+
 /** Tainted threads (ADR 0039): risky actions that would be allowed ask. */
 const TAINT_CASES: GateCase[] = [
   {
@@ -764,6 +781,7 @@ export const GATE_CASES: GateCase[] = [
   ...CODE_CASES,
   ...LIMIT_CASES,
   ...TAINT_CASES,
+  ...SECRET_CASES,
   ...CODE_TOOL_CASES,
   ...TASK_CASES,
 ];
