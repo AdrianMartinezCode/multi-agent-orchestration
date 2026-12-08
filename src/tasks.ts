@@ -85,9 +85,14 @@ export function taskActionError(
   return null;
 }
 
-/** The first message of a task, as its agent reads it. */
-const taskBody = (task: Task) =>
-  `Task ${task.id} from ${task.requestedBy}:\n\n${task.input}`;
+/**
+ * The first message of a task, as its agent reads it. A named folder is shown
+ * so the agent can name it again in the tasks it creates (ADR 0075).
+ */
+export const taskBody = (task: Task) =>
+  `Task ${task.id} from ${task.requestedBy}:\n\n${
+    task.workspace ? `Workspace: ${task.workspace}\n\n` : ""
+  }${task.input}`;
 
 /** What the caller reads when the task asks or ends. */
 function callerBody(task: Task, question?: string): string {
@@ -233,6 +238,13 @@ const waitsOnHuman = (store: Store, thread: string) =>
   store.approvals.pending().some((a) => a.thread === thread);
 
 /**
+ * Whether the task waits on a task it created that is not final: its notice
+ * will come back into the thread (ADR 0075).
+ */
+const waitsOnSubtask = (store: Store, task: Task) =>
+  store.tasks.children(task.id).some((c) => !isFinal(c.state));
+
+/**
  * After a turn in a task's thread committed (inside its transaction, after
  * `complete`): records `run.done`, and when the thread has nothing left to do,
  * completes the task with the output of its own agent's turn (or fails it if
@@ -259,7 +271,12 @@ export function settleAfterCommit(
   });
   const current = store.tasks.get(task.id) as Task;
   if (current.state !== "working") return null;
-  if (busy(store, task.thread) || waitsOnHuman(store, task.thread)) return null;
+  if (
+    busy(store, task.thread) ||
+    waitsOnHuman(store, task.thread) ||
+    waitsOnSubtask(store, current)
+  )
+    return null;
   const done =
     agent === task.agent
       ? move(store, task.id, "completed", {

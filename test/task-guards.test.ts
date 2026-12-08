@@ -70,6 +70,29 @@ describe("delegation guards (ADR 0067)", () => {
     expect(out[3]).toBe("denied by open_tasks");
   });
 
+  it("keeps a task working while a task it created is open (ADR 0075)", async () => {
+    const { runner } = h.setup({
+      planner: [[task("writer")], [text("Asked.")], [text("Noted.")]],
+      writer: [
+        [task("helper")],
+        [text("Asked helper.")],
+        [text("Intro with the fact.")],
+      ],
+      helper: [[text("The fact.")]],
+    });
+    frontmatter("writer", "accepts_tasks_from: [planner]");
+    frontmatter("helper", "accepts_tasks_from: [writer]");
+    h.fromHuman("planner", "go");
+    await runner.runUntilIdle();
+    const [outer, inner] = h.store.tasks.list({ limit: 10 }).reverse();
+    expect(inner).toMatchObject({ agent: "helper", state: "completed" });
+    expect(outer).toMatchObject({
+      agent: "writer",
+      state: "completed",
+      result: "Intro with the fact.",
+    });
+  });
+
   it("caps a task's budget and stops its turns once spent", async () => {
     const { runner } = setup({
       planner: [[task("writer")], [text("Asked.")], [text("Noted.")]],

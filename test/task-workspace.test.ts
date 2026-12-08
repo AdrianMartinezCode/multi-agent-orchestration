@@ -117,6 +117,11 @@ describe("create_task with a workspace", () => {
     });
     expect(task.workspace).toBe(join(root, "repos", "allowed", "one"));
     expect(store.tasks.get(task.id)?.workspace).toBe(task.workspace);
+    // The agent reads the folder, to name it in tasks it creates (ADR 0075).
+    const [first] = store.threadMessages(`task:${task.id}`);
+    expect(first?.body).toBe(
+      `Task ${task.id} from external:term:\n\nWorkspace: ${task.workspace}\n\nFix it.`,
+    );
   });
 
   it("denies a repo outside the agent's workspaces (workspace_allowed/2)", async () => {
