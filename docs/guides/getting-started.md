@@ -1,0 +1,87 @@
+# Getting started
+
+Install the project, connect a model, send the agents a message from the CLI and read what they did. Then pick the next guide from [the docs index](../README.md).
+
+## Requirements
+
+- **Node 24** or newer.
+- **pnpm**. If it is not on your PATH, `corepack enable` provides it.
+- **Claude Code** installed and logged in (`claude` on the PATH): every agent in `agents/` is a Claude agent and runs on your Claude subscription. See [Claude Code agents](claude-code-agents.md).
+- Optional, for native agents you add yourself: an [OpenRouter](https://openrouter.ai) API key (the default model is a free one), or [Ollama](https://ollama.com) running locally (the `local` alias uses `qwen3:8b`).
+
+## Install and check
+
+```sh
+pnpm install
+cp .env.example .env        # add OPENROUTER_API_KEY, or set OLLAMA_BASE_URL
+pnpm check                  # typecheck, lint, page build and tests; no model needed
+```
+
+For a native agent, check that one real model call works:
+
+```sh
+pnpm smoke:model            # or: pnpm smoke:model local
+```
+
+## First run
+
+Send a message, run the agents until the queue is empty, and read the log. This is a real Claude run (a few cents):
+
+```sh
+pnpm cli send scout "Where does a task's first message get its body?"
+pnpm cli run --once
+pnpm cli log
+```
+
+`scout` reads this repo in its own git worktree and ends its turn with a map of `file:line` entry points; the log shows each tool call and the gate's decision. A denied action shows as `denied by <rule>`. For real work, hand the agents tasks from a Claude session instead: see [Tasks and outside sessions](tasks-and-orchestrators.md).
+
+`run` without `--once` keeps polling until Ctrl-C. Common options:
+
+| Option | On | Meaning |
+| --- | --- | --- |
+| `--thread <id>` | `send`, `log` | Use or show one thread. |
+| `--limit <n>` | `log` | Show the last `n` entries. |
+| `--db <path>` | all | Database file (default `data/agents.db`). |
+| `--agents <dir>` | all | Agents folder (default `agents/`). |
+| `--parallel <n>` | `run`, `serve` | Turns run at once (default 4). |
+| `--models <file>` | `run`, `serve`, `models` | Model catalog (default `config/models.json`). |
+
+For the web page instead of the CLI, run `pnpm build:web` once, then `pnpm cli serve`. See [The web page](web-page.md).
+
+## Agents
+
+Each folder under `agents/` is an agent:
+
+- `agent.md`: YAML frontmatter (model, who it may message, runner, kind, permissions) and the system prompt below it.
+- `memory/MEMORY.md`: notes the agent saves with its `remember` tool.
+
+The files are read again on every turn, so an edit applies on the agent's next turn without a restart. The agents in this repo:
+
+Agents for everyday development, all Claude agents that take tasks in any git repo under your home folder and talk to each other only through tasks ([ADR 0076](../decisions/0076-dev-agent-roster.md), [why these](../research/dev-agents/README.md)):
+
+| Agent | Give it | You get back |
+| --- | --- | --- |
+| `scout` | a question about a codebase | a map: `file:line` entry points, the flow, files to read, risks |
+| `architect` | a feature or change request | a spec: goal, design, files, tests to write, done-when checks |
+| `builder` | a spec or a clear change | a branch with tests written first, and the checks it ran |
+| `reviewer` | a branch (and base, spec) | validated correctness findings with `file:line`, or "no findings" |
+| `debugger` | a failing test, stack trace, CI log or bug report | the root cause and a fix branch with a reproduction test |
+| `lead` | a feature request | the whole flow: spec, your approval, build, review, one fix round; a reviewed branch |
+| `researcher` | a question needing outside sources | a cited report |
+
+Only `builder` and `debugger` change code, each on its own branch. Agents never push or merge; you review and merge.
+
+**Kinds.** `kind: static` (the default) runs one turn of the agent at a time, whatever the thread. `kind: instantiated` runs one instance per thread, so threads run in parallel: a reply reaches the instance already working in that thread, and a new thread starts a new one.
+
+To add your own agent, follow [Adding an agent](adding-an-agent.md).
+
+## Models
+
+`config/models.json` is the model catalog ([ADR 0062](../decisions/0062-providers-chains-routers.md)):
+
+- **providers**: OpenAI-compatible endpoints and the environment variable holding each key. OpenRouter and Ollama are built in; Groq, Cerebras and Gemini are configured.
+- **models**: aliases such as `default` and `local`, with optional `context` size (shown on the page) and rate `limits`.
+- **chains**: fallback lists such as `free`. A chain skips a model whose key is missing, that is cooling down after a rate limit, or that is over its limits, and records every attempt.
+- **routers**: pick a chain by task, for example long inputs to a long-context model and code questions to a code model.
+
+An agent's `model:` names an alias, a chain, a router, or an inline list (`[groq-oss, default]`). `pnpm cli models` prints the catalog and what each agent uses.

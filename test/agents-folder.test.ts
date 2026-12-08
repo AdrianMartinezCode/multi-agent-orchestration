@@ -37,6 +37,11 @@ describe("agents/", () => {
       expect(spec.description).not.toContain("\n");
     });
 
+    it("describes what it returns and when to use it, briefly (ADR 0076)", () => {
+      expect(spec.description?.length ?? 0).toBeLessThanOrEqual(300);
+      expect(spec.description).toMatch(/\bUse (when|before|after|to)\b/);
+    });
+
     it("has a system prompt", () => {
       expect(spec.systemPrompt.trim()).not.toBe("");
     });

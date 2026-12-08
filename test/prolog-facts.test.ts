@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import type { GateInput } from "../src/gate.ts";
@@ -18,36 +19,18 @@ const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
 
 const fmt = (facts: { name: string; args: unknown[] }[]) =>
   facts.map((f) =>
-    `${f.name}(${f.args.join(", ")})`.replaceAll(process.cwd(), "<root>"),
+    `${f.name}(${f.args.join(", ")})`
+      .replaceAll(process.cwd(), "<root>")
+      .replaceAll(homedir(), "~"),
   );
 
 describe("agentFacts", () => {
-  it("matches the demo agents", () => {
-    const specs = loadAgents("agents").map((a) => a.load());
+  it("matches two of the real agents", () => {
+    const specs = loadAgents("agents")
+      .filter((a) => a.id === "researcher" || a.id === "scout")
+      .map((a) => a.load());
     expect(fmt(agentFacts(specs))).toMatchInlineSnapshot(`
       [
-        "agent(coder)",
-        "route(coder, claude_code)",
-        "kind(coder, instantiated)",
-        "can_message(coder, planner)",
-        "accepts_tasks_from(coder, *)",
-        "workspace_root(coder, <root>/data/sandbox)",
-        "bash_prefix(coder, ls)",
-        "bash_prefix(coder, cat)",
-        "bash_prefix(coder, git status)",
-        "bash_prefix(coder, git diff)",
-        "bash_prefix(coder, node)",
-        "bash_prefix(coder, pnpm test)",
-        "subagents(coder)",
-        "agent(monitor)",
-        "route(monitor, provider)",
-        "kind(monitor, static)",
-        "can_message(monitor, planner)",
-        "agent(planner)",
-        "route(planner, provider)",
-        "kind(planner, static)",
-        "can_message(planner, writer)",
-        "can_message(planner, coder)",
         "agent(researcher)",
         "route(researcher, claude_code)",
         "kind(researcher, instantiated)",
@@ -63,10 +46,21 @@ describe("agentFacts", () => {
         "own_skill(researcher, researcher:report-format)",
         "own_skill(researcher, source-quality)",
         "own_skill(researcher, researcher:source-quality)",
-        "agent(writer)",
-        "route(writer, provider)",
-        "kind(writer, static)",
-        "can_message(writer, planner)",
+        "agent(scout)",
+        "route(scout, claude_code)",
+        "kind(scout, instantiated)",
+        "accepts_tasks_from(scout, *)",
+        "workspace_root(scout, <root>)",
+        "workspace_root(scout, ~)",
+        "bash_prefix(scout, ls)",
+        "bash_prefix(scout, git log)",
+        "bash_prefix(scout, git show)",
+        "bash_prefix(scout, git grep)",
+        "bash_prefix(scout, git blame)",
+        "bash_prefix(scout, git ls-files)",
+        "bash_prefix(scout, git status)",
+        "subagents(scout)",
+        "named_subagent(scout, code-explorer)",
       ]
     `);
   });

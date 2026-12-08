@@ -1,5 +1,5 @@
 {
-  "name": "multi-agent-orquestration",
+  "name": "multi-agent-orchestration",
   "version": "0.1.0",
   "description": "Local multi-agent orchestration: own agent loop, durable SQLite queue, gate",
   "scripts": {
@@ -47,6 +47,10 @@
     "vitest": "^5.1.2"
   },
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdrianMartinezCode/multi-agent-orchestration.git"
+  },
   "engines": {
     "node": ">=24"
   },
