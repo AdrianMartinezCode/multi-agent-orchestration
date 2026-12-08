@@ -20,7 +20,7 @@
     "skill:zip": "rm -f data/orchestrate-skill.zip && cd plugin/skills && zip -qr ../../data/orchestrate-skill.zip orchestrate",
     "browser:install": "pnpm dlx playwright@1.66.0-alpha-2026-11-18 install chromium"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
