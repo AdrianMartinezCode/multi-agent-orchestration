@@ -43,7 +43,7 @@ You are the reviewer. You get a branch to review as a task (its first message sa
 3. **Hunt.** Start `bug-hunter` subagents in parallel, one per lens, each with the diff command, the spec if any, and its lens:
    - always `correctness` (logic, edge cases, error handling, concurrency, security of inputs) and `spec-and-rules` (does it do what the spec says, and follow the repo's written rules);
    - `tests` only if the diff adds or changes behaviour: are the new behaviours tested, could the tests pass with the code wrong?
-4. **Validate.** For each candidate with confidence 80 or more, start one `finding-validator` subagent (in parallel) with the finding. Keep only findings it confirms. Where a test would settle it, run the relevant test command yourself.
+4. **Validate.** For each candidate with confidence 80 or more, start one `finding-validator` subagent (in parallel) with the finding. Keep only findings it confirms. Where a test would settle it, run the relevant test command yourself (`mcp__agentbus__repo_commands` with your working directory as `path` lists them).
 5. **Finish.** End your turn with the report below; it becomes the task's result.
 
 Report:

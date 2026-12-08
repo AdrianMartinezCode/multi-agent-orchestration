@@ -1,0 +1,240 @@
+// The dev agents' own rules, tools and events (ADR 0086), on the real
+// agents/ folder: each rule file says in Prolog what its prompt says.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Agent } from "../src/agent.ts";
+import type { GateInput } from "../src/gate.ts";
+import { addAgentSources, loadSources } from "../src/sources/config.ts";
+import type { Action } from "../src/types.ts";
+import { prolog } from "./prolog.ts";
+
+const ROOT = join(import.meta.dirname, "..");
+const AGENTS = join(ROOT, "agents");
+const WORK = "/home/u/work/repo";
+
+const { gate } = prolog(AGENTS);
+const spec = (id: string) => new Agent({ dir: join(AGENTS, id) }).load();
+const decide = (agent: string, action: Action) =>
+  gate({ agent, action, spec: spec(agent), workdir: WORK } as GateInput);
+
+const edit = (path: string): Action => ({
+  kind: "tool",
+  tool: "Write",
+  input: { file_path: path, content: "x" },
+});
+const bash = (command: string): Action => ({
+  kind: "tool",
+  tool: "Bash",
+  input: { command },
+});
+const task = (agent: string): Action => ({
+  kind: "create_task",
+  agent,
+  input: "do it",
+});
+
+describe("dev agents' rules (ADR 0086)", () => {
+  it.each(["scout", "reviewer"])("%s never edits", async (id) => {
+    await expect(decide(id, edit("src/a.ts"))).resolves.toEqual({
+      decision: "deny",
+      rule: `${id}:read_only`,
+    });
+  });
+
+  it.each([
+    ["architect", "spec_only"],
+    ["researcher", "runs_only"],
+  ])("%s writes only under runs/", async (id, rule) => {
+    await expect(decide(id, edit("runs/t1/SPEC.md"))).resolves.toEqual({
+      decision: "allow",
+      rule: "edit_in_workspace/2",
+    });
+    for (const path of ["src/a.ts", "runsx/a.md", "runs/../src/a.ts"]) {
+      await expect(decide(id, edit(path)), path).resolves.toEqual({
+        decision: "deny",
+        rule: `${id}:${rule}`,
+      });
+    }
+  });
+
+  it("the builder still edits anywhere in its worktree, and nowhere else", async () => {
+    await expect(decide("builder", edit("src/a.ts"))).resolves.toEqual({
+      decision: "allow",
+      rule: "edit_in_workspace/2",
+    });
+    await expect(decide("builder", edit("/etc/passwd"))).resolves.toEqual({
+      decision: "deny",
+      rule: "edit_in_workspace/2",
+    });
+  });
+
+  it.each(["builder", "debugger"])(
+    "%s commits only with the repo's hooks",
+    async (id) => {
+      await expect(decide(id, bash('git commit -m "fix: x"'))).resolves.toEqual(
+        { decision: "allow", rule: "bash_allowed/2" },
+      );
+      for (const cmd of [
+        "git commit --no-verify -m x",
+        "git commit -n -m x",
+        "git commit -nm x",
+        "git  commit   -am x  -n",
+      ]) {
+        await expect(decide(id, bash(cmd)), cmd).resolves.toEqual({
+          decision: "deny",
+          rule: `${id}:no_verify_skip`,
+        });
+      }
+    },
+  );
+
+  it.each(["scout", "builder", "reviewer", "debugger", "researcher"])(
+    "%s hands no task on",
+    async (id) => {
+      await expect(decide(id, task("scout"))).resolves.toEqual({
+        decision: "deny",
+        rule: `${id}:no_delegation`,
+      });
+    },
+  );
+
+  it("the architect asks only the scout and the researcher", async () => {
+    for (const to of ["scout", "researcher"]) {
+      await expect(decide("architect", task(to))).resolves.toMatchObject({
+        decision: "allow",
+      });
+    }
+    await expect(decide("architect", task("builder"))).resolves.toEqual({
+      decision: "deny",
+      rule: "architect:asks_scout_or_researcher",
+    });
+  });
+
+  it("the lead hands steps only to architect, builder and reviewer, and never edits", async () => {
+    for (const to of ["architect", "builder", "reviewer"]) {
+      await expect(decide("lead", task(to))).resolves.toMatchObject({
+        decision: "allow",
+      });
+    }
+    for (const to of ["scout", "debugger", "researcher"]) {
+      await expect(decide("lead", task(to))).resolves.toEqual({
+        decision: "deny",
+        rule: "lead:flow_agents_only",
+      });
+    }
+    await expect(decide("lead", edit("a.md"))).resolves.toEqual({
+      decision: "deny",
+      rule: "lead:no_code",
+    });
+  });
+});
+
+describe("dev agents' tools (ADR 0086)", () => {
+  let repo: string;
+  beforeAll(() => {
+    repo = mkdtempSync(join(tmpdir(), "dev-agents-repo-"));
+    mkdirSync(join(repo, "src", "deep", "er"), { recursive: true });
+    writeFileSync(
+      join(repo, "package.json"),
+      JSON.stringify({
+        scripts: { test: "vitest run", check: "tsc && biome" },
+      }),
+    );
+    writeFileSync(join(repo, "pnpm-lock.yaml"), "");
+    writeFileSync(join(repo, "Makefile"), "VAR := 1\n.PHONY: e2e\ne2e:\n\tx\n");
+    writeFileSync(join(repo, "CLAUDE.md"), "rules");
+    writeFileSync(join(repo, "src", "a.ts"), "");
+    writeFileSync(join(repo, "src", "deep", "er", "b.ts"), "");
+    execFileSync("git", ["init", "-q"], { cwd: repo });
+    execFileSync("git", ["add", "."], { cwd: repo });
+  });
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+
+  const tool = async (agent: string, name: string) => {
+    const { tools } = await new Agent({
+      dir: join(AGENTS, agent),
+    }).loadWithCode();
+    const found = tools.get(name);
+    if (!found) throw new Error(`${agent} has no ${name}`);
+    return (args: Record<string, unknown>) =>
+      found.run(args, {
+        agent,
+        thread: "t",
+        messageId: "m",
+        dir: join(AGENTS, agent),
+      });
+  };
+
+  it("builder, debugger, reviewer and architect list a repo's commands", async () => {
+    for (const agent of ["builder", "debugger", "reviewer", "architect"]) {
+      const text = String(
+        await (await tool(agent, "repo_commands"))({ path: repo }),
+      );
+      expect(text).toContain("package.json (pnpm):");
+      expect(text).toContain("- install: pnpm install --frozen-lockfile");
+      expect(text).toContain("- pnpm check: tsc && biome");
+      expect(text).toContain("- make e2e");
+      expect(text).not.toContain("make VAR");
+      expect(text).toContain("Read CLAUDE.md too");
+    }
+  });
+
+  it("a relative or missing path is an error for the model", async () => {
+    const run = await tool("builder", "repo_commands");
+    expect(() => run({ path: "." })).toThrow(/absolute path/);
+    expect(() => run({ path: join(repo, "nope") })).toThrow(/not a folder/);
+  });
+
+  it("scout and architect outline a repo", async () => {
+    for (const agent of ["scout", "architect"]) {
+      const text = String(
+        await (await tool(agent, "repo_outline"))({ path: repo, depth: 1 }),
+      );
+      expect(text).toMatch(/^6 files\./);
+      expect(text).toContain("Key files: CLAUDE.md, package.json, Makefile");
+      expect(text).toContain("- src/ 2");
+      expect(text).toContain(".ts 2");
+    }
+  });
+
+  it("the researcher searches its knowledge notes", async () => {
+    const search = await tool("researcher", "search_knowledge");
+    const text = String(await search({ query: "citation", limit: 3 }));
+    expect(text.split("\n").slice(0, 3)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^knowledge\/\S+\.md:\d+: /),
+      ]),
+    );
+    expect(String(await search({ query: "zzqx-not-there" }))).toMatch(
+      /^No line/,
+    );
+    expect(() => search({ query: "  " })).toThrow(/empty/);
+  });
+
+  it("lead has no agent.ts tools", async () => {
+    const { tools } = await new Agent({
+      dir: join(AGENTS, "lead"),
+    }).loadWithCode();
+    expect(tools.size).toBe(0);
+  });
+});
+
+describe("the debugger's CI webhook (ADR 0086)", () => {
+  it("is debugger.ci, enabled by its secret", () => {
+    const none = join(ROOT, "no-such-events.json");
+    const off = addAgentSources(loadSources(none, {}), AGENTS, {});
+    expect(off.webhooks.has("debugger.ci")).toBe(false);
+    expect(off.errors.join("\n")).toContain("WEBHOOK_DEBUGGER_CI_SECRET");
+    const env = { WEBHOOK_DEBUGGER_CI_SECRET: "s" };
+    const on = addAgentSources(loadSources(none, env), AGENTS, env);
+    expect(on.webhooks.get("debugger.ci")).toEqual({
+      name: "debugger.ci",
+      to: "debugger",
+      secret: "s",
+    });
+    expect(on.errors).toEqual([]);
+  });
+});
