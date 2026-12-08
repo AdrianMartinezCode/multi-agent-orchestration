@@ -248,7 +248,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
       hops: 0,
     });
     await dispatcher.runUntilIdle();
-    // The soft limit: the $0.75 left less the wrap-up share (ADR 0076).
+    // The soft limit: the $0.75 left less the wrap-up share (ADR 0077).
     expect(calls[0]?.options.maxBudgetUsd).toBeCloseTo(0.6);
     expect(calls[0]?.prompt).toMatch(/^\[runtime\] This task has \$0\.75 left/);
     const events = store.tasks.events(task.id).map((e) => [e.type, e.data]);
@@ -281,7 +281,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
     });
   });
 
-  it("asks a task's run stopped at its soft limit to finish, on the rest of its budget (ADR 0076)", async () => {
+  it("asks a task's run stopped at its soft limit to finish, on the rest of its budget (ADR 0077)", async () => {
     const task = store.tasks.create({
       agent: "coder",
       requestedBy: "human",

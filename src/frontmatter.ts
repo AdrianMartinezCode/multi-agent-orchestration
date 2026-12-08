@@ -36,7 +36,7 @@ export type AgentConfig = {
   subagents: boolean;
   /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
   subagentNames: string[];
-  /** The agent's own skills in `skills/` (ADR 0075). */
+  /** The agent's own skills in `skills/` (ADR 0076). */
   skillNames: string[];
   kind: AgentKind;
   effort?: Effort;

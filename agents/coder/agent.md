@@ -1,5 +1,6 @@
 ---
 name: Coder
+description: Makes small code changes in its own git worktree and reports what it changed.
 route: claude-code
 model: sonnet
 workspace: data/sandbox

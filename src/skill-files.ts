@@ -1,4 +1,4 @@
-// Skills an agent owns, in `agents/<agent>/skills/<name>/SKILL.md` (ADR 0075),
+// Skills an agent owns, in `agents/<agent>/skills/<name>/SKILL.md` (ADR 0076),
 // in the Agent Skills format. Only their name and description are read here;
 // Claude loads a skill's body when it uses the skill.
 import { readFileSync } from "node:fs";
