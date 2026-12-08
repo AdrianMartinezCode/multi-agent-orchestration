@@ -65,6 +65,8 @@ export type AgentSpec = {
   effort?: Effort;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
+  /** The `knowledge/*.md` files (top level only), joined; unset when there are none (ADR 0073). */
+  knowledge?: string;
   dir: string;
 };
 

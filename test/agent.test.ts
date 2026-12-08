@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Agent, loadAgents } from "../src/agent.ts";
+import { systemMessage } from "../src/context.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
 
 let root: string;
@@ -69,6 +70,25 @@ describe("Agent", () => {
     const spec = agent.load();
     expect(spec.systemPrompt).toBe("Answer in Spanish.");
     expect(spec.canMessage).toEqual([]);
+  });
+
+  it("loads knowledge/*.md in name order, skipping subfolders, into the system message", () => {
+    const dir = writeAgent("writer", WRITER);
+    mkdirSync(join(dir, "knowledge", "papers"), { recursive: true });
+    writeFileSync(join(dir, "knowledge", "b-style.md"), "# Style\nShort.\n");
+    writeFileSync(join(dir, "knowledge", "a-method.md"), "# Method\nPlan.\n");
+    writeFileSync(join(dir, "knowledge", "notes.txt"), "not markdown");
+    writeFileSync(join(dir, "knowledge", "papers", "p.md"), "# Paper\n");
+    const spec = new Agent({ dir }).load();
+    expect(spec.knowledge).toBe("# Method\nPlan.\n\n# Style\nShort.");
+    expect(systemMessage(spec)).toContain(
+      "## Knowledge\n# Method\nPlan.\n\n# Style\nShort.",
+    );
+
+    rmSync(join(dir, "knowledge"), { recursive: true });
+    const bare = new Agent({ dir }).load();
+    expect(bare.knowledge).toBeUndefined();
+    expect(systemMessage(bare)).not.toContain("## Knowledge");
   });
 
   it("uses the constructor model over the frontmatter, and the folder name as default name", () => {

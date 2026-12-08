@@ -110,6 +110,7 @@ export class Agent {
       memory: existsSync(this.memoryFile)
         ? readFileSync(this.memoryFile, "utf8")
         : "",
+      ...withKnowledge(this.dir),
       dir: this.dir,
     };
   }
@@ -151,4 +152,22 @@ export function loadSpecs(root: string): AgentSpec[] {
       return [];
     }
   });
+}
+
+/**
+ * The agent's `knowledge/*.md` files, top level only, in name order, read
+ * fresh on every load (ADR 0073). Subfolders hold reference material the
+ * agent does not get in its prompt.
+ */
+function withKnowledge(dir: string): { knowledge?: string } {
+  const folder = join(dir, "knowledge");
+  if (!existsSync(folder)) return {};
+  const text = readdirSync(folder, { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".md"))
+    .map((e) => e.name)
+    .sort()
+    .map((name) => readFileSync(join(folder, name), "utf8").trim())
+    .filter((t) => t !== "")
+    .join("\n\n");
+  return text ? { knowledge: text } : {};
 }
