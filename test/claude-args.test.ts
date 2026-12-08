@@ -136,7 +136,7 @@ describe("claudePrompt", () => {
 });
 
 describe("claudeEnv", () => {
-  it("drops a parent Claude Code session's variables but keeps auth and PATH", () => {
+  it("drops a parent Claude Code session's variables but keeps auth and PATH, and turns background tasks off", () => {
     const env = claudeEnv(
       {
         PATH: "/bin",
@@ -152,6 +152,7 @@ describe("claudeEnv", () => {
       CLAUDE_CODE_OAUTH_TOKEN: "oauth",
       CLAUDE_CONFIG_DIR: "/cfg",
       [TOKEN_ENV]: "t",
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
     });
   });
 });

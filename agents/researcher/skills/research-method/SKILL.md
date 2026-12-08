@@ -41,7 +41,7 @@ Every `research-worker` prompt has these fields, in this order:
 5. **Budget**: tool calls (5, 10 or 15), and the fallback: "if nothing useful after half the budget, say so and stop".
 6. **Output**: `runs/<id>/findings/<n>.md`.
 
-Start all workers of a round in one reply (several Agent calls), never in the background.
+Start all workers of a round in one reply (several Agent calls); they run in parallel and you get their replies when all are done.
 
 ## Collect and verify
 

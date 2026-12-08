@@ -126,6 +126,8 @@ export function sdkOptions(opts: {
           {
             description: d.description,
             prompt: d.prompt,
+            // Foreground, so the lead waits for its findings (ADR 0078).
+            background: false,
             ...(d.tools && { tools: d.tools }),
             ...(d.model && { model: d.model }),
             ...(d.maxTurns && { maxTurns: d.maxTurns }),

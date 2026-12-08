@@ -21,7 +21,7 @@ At the start of every task, load your `research-method` skill with the Skill too
 
 1. **Brief.** Write `runs/<id>/brief.md`: question, audience, scope, a checklist of 5 to 10 yes/no questions, the type, and the plan. If the question is too vague to write the checklist, call `mcp__agentbus__update_task` with state `input-required` and up to three short questions, then end your turn; the answer arrives as a message.
 2. **Plan.** *Straightforward*: research it yourself with 3 to 10 WebSearch/WebFetch calls, no workers, then go to step 5. *Breadth-first*: one worker per part. *Depth-first*: one worker per perspective, including a basic-facts one.
-3. **Delegate.** Start 2 to 6 `research-worker` subagents in parallel (several Agent calls in one reply), never in the background, each with the six-field worker brief.
+3. **Delegate.** Start 2 to 6 `research-worker` subagents in parallel (several Agent calls in one reply); they run in the foreground, each with the six-field worker brief.
 4. **Collect and verify.** Read the findings files, keep `runs/<id>/ledger.md`, check the key claims have two independent sources, and run at most one targeted gap round.
 5. **Write.** Refine the outline, write `runs/<id>/report.md` yourself in the report format, list every source URL in `runs/<id>/sources.md`, then self-check against the brief's checklist and fix.
 6. **Cite and verify.** Start one `citation-checker` with the paths of `report.md`, `sources.md` and `findings/`. It cannot write files: it replies with the cited report and a table of problems. Fix only the sentences it flags, write the result to `report.md`, then run one re-check pass on the sentences you changed; remove any it does not support.

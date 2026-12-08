@@ -81,6 +81,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0075](0075-agent-knowledge-researcher-method.md) | The researcher's method comes from eleven papers and four write-ups (notes in `agents/researcher/knowledge/papers/`): checklist brief, perspectives, six-field worker briefs, ledger, two-source key claims, one gap round, a verify-then-cite checker; it lives in three skills |
 | [0076](0076-agent-skills.md) | `skills: [names]` loads `skills/<name>/SKILL.md`; the SDK runner loads the agent folder as a local plugin and enables only those skills, subagents preload theirs with `skills:`, the gate allows only own skills (`skill_allowed/1`); replaces the `knowledge/*.md` loader |
 | [0077](0077-task-budget-wrap-up.md) | A task's run is told its budget, stops at 80% of it, then resumes once with the rest and a wrap-up message to finish with what it has |
+| [0078](0078-foreground-subagents.md) | Claude agents run with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and their own subagents with `background: false`, so subagents and commands stay in the turn |
 
 ## Template
 

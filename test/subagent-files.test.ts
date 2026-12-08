@@ -93,6 +93,7 @@ describe("subagent files (ADR 0069)", () => {
       "research-worker": {
         description: "Researches one sub-question.",
         prompt: "You research ONE sub-question.",
+        background: false,
         tools: ["WebSearch", "WebFetch", "Read", "Write"],
         model: "sonnet",
         maxTurns: 25,
