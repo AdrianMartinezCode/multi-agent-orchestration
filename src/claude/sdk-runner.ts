@@ -328,24 +328,3 @@ export class ClaudeSdkRunner implements AgentRunner {
     }
   }
 }
-
-/** Sends each claude-code turn to the agent's runner: `cli` unless `runner: sdk` (ADR 0068). */
-export class ClaudeRunnerSwitch implements AgentRunner {
-  constructor(
-    private readonly runners: { cli: AgentRunner; sdk: AgentRunner },
-  ) {}
-
-  deliver(
-    message: Envelope,
-    agent: Agent,
-    signal?: AbortSignal,
-  ): Promise<TurnResult> {
-    let kind: "cli" | "sdk" = "cli";
-    try {
-      kind = agent.load().runner ?? "cli";
-    } catch {
-      // The CLI runner reports the broken agent.md like before.
-    }
-    return this.runners[kind].deliver(message, agent, signal);
-  }
-}

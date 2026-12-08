@@ -1,8 +1,7 @@
 ---
 name: <Display name>
 description: <One line: what it does and what it returns. Orchestrators pick agents by this line.>
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: sonnet
 effort: medium
 workspace: data/sandbox
@@ -14,8 +13,8 @@ max_budget_usd: 1
 max_concurrent_tasks: 1
 bash: []                           # plain command prefixes only, e.g. [ls, git status, pnpm test]
 web: false
-# subagents: [<name>]              # files in subagents/<name>.md; needs runner: sdk
-# skills: [<name>]                 # folders skills/<name>/SKILL.md; needs runner: sdk
+# subagents: [<name>]              # files in subagents/<name>.md; needs runner: claude-sdk
+# skills: [<name>]                 # folders skills/<name>/SKILL.md; needs runner: claude-sdk
 ---
 You are the <role>. You get work as a task (its first message says `Task <id> from <caller>`). The current directory is your own git worktree.
 

@@ -124,7 +124,7 @@ agents/reviewer/
 ---
 id: reviewer
 name: Code reviewer
-route: provider            # provider | claude-code
+runner: native             # native | claude-cli | claude-sdk (ADR 0079)
 model: openrouter/free
 tools: [send_message, read_repo, create_task]
 subscribes: [pr.opened]
@@ -135,12 +135,13 @@ You review pull requests for correctness and clarity...
 
 ```ts
 const reviewer = new Agent({ dir: "agents/reviewer" });
-const dev = new Agent({ dir: "agents/dev", route: "claude-code" }); // overrides frontmatter
+const dev = new Agent({ dir: "agents/dev" });
 runtime.register(reviewer, dev);
 ```
 
 - The folder is the agent and is versioned in git; memory, inbox position and tasks survive restarts.
-- `can_message`, `subscribes` and `route` also become facts for the logic engine.
+- `can_message`, `subscribes` and `route` (the family of the `runner:` kind) also become facts for the logic engine.
+- Next: an optional `agent.ts` and restrict-only `rules/*.pl` per agent ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
 - Later: `shared/` holds common skills, tools, knowledge, rules and prompts; an agent's own copy overrides a shared one.
 

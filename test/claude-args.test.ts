@@ -13,6 +13,7 @@ const spec: AgentSpec = {
   id: "coder",
   name: "Coder",
   route: "claude-code",
+  runner: "claude-cli",
   workspace: "/repo",
   canMessage: ["planner"],
   bash: ["ls", "pnpm test"],

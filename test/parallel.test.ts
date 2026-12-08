@@ -65,7 +65,7 @@ function dispatcher(events?: EventBus) {
         a.load().kind === "instantiated" ? [a.id] : [],
       ),
     runners: {
-      provider: new NativeRunner({
+      native: new NativeRunner({
         store,
         gate,
         models: () => model,

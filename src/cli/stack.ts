@@ -3,11 +3,7 @@ import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
-import {
-  ClaudeRunnerSwitch,
-  ClaudeSdkRunner,
-  type QueryFn,
-} from "../claude/sdk-runner.ts";
+import { ClaudeSdkRunner, type QueryFn } from "../claude/sdk-runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
@@ -16,7 +12,7 @@ import { ModelCatalog } from "../models/catalog.ts";
 import { loadModelsConfig } from "../models/config.ts";
 import { prologDeps } from "../prolog/deps.ts";
 import { PrologEngine } from "../prolog/engine.ts";
-import type { TurnOutcome } from "../runner.ts";
+import type { AgentRunner, TurnOutcome } from "../runner.ts";
 import { createApp } from "../server/app.ts";
 import { freePort, listenLocal } from "../server/start.ts";
 import { loadSources } from "../sources/config.ts";
@@ -25,6 +21,7 @@ import type { Store } from "../store.ts";
 import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
+import type { RunnerName } from "../types.ts";
 
 export type StackOptions = {
   store: Store;
@@ -128,15 +125,16 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     events,
     ...opts.claude,
   };
-  // `runner: sdk` agents run through the Agent SDK (ADR 0068).
-  const claude = new ClaudeRunnerSwitch({
-    cli: new ClaudeCodeRunner(claudeDeps),
-    sdk: new ClaudeSdkRunner({
+  // One runner per runner kind (ADR 0079).
+  const runners: Record<RunnerName, AgentRunner> = {
+    native,
+    "claude-cli": new ClaudeCodeRunner(claudeDeps),
+    "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,
       ...(opts.query && { query: opts.query }),
     }),
-  });
+  };
   const dispatcher = new Dispatcher({
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
@@ -147,7 +145,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
           s.maxConcurrentTasks ? [[s.id, s.maxConcurrentTasks]] : [],
         ),
       ),
-    runners: { provider: native, "claude-code": claude },
+    runners,
     gate,
     events,
     cancels,

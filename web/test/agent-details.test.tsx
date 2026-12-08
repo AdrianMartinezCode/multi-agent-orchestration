@@ -18,6 +18,7 @@ const details: Details = {
       id: "coder",
       name: "Coder",
       route: "claude-code",
+      runner: "claude-cli",
       workspace: "/repo",
       canMessage: ["planner", "researcher"],
       bash: ["ls", "git status"],

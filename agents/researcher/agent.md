@@ -1,8 +1,7 @@
 ---
 name: Researcher
 description: Lead web researcher. Takes a question, returns a cited report with its path.
-route: claude-code
-runner: sdk
+runner: claude-sdk
 model: opus
 effort: high
 workspace: data/sandbox
