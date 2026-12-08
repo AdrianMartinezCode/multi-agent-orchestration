@@ -25,7 +25,7 @@ import type { Store } from "../store.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
 import type { AgentSpec, Envelope } from "../types.ts";
 import {
-  CLAUDE_DENY,
+  claudeDeny,
   claudeEnv,
   claudePrompt,
   claudeSystemPrompt,
@@ -147,7 +147,7 @@ export function sdkOptions(opts: {
       skills: spec.skills.map((s) => qualifiedSkill(spec.id, s.name)),
     }),
     settingSources: [],
-    settings: { permissions: { deny: CLAUDE_DENY } },
+    settings: { permissions: { deny: claudeDeny(spec) } },
     mcpServers: {
       agentbus: {
         type: "http",

@@ -5,17 +5,32 @@ import type { AgentSpec, Envelope } from "../types.ts";
 /** Env var that carries the per-turn token to the hook and MCP headers. */
 export const TOKEN_ENV = "AGENT_TURN_TOKEN";
 
-/** Second layer under the gate (ADR 0026): Claude Code's own deny rules. */
+/** Second layer under the gate (ADR 0027): Claude Code's own deny rules. */
 export const CLAUDE_DENY = [
   "Read(**/.env)",
   "Read(**/.env.*)",
   "Bash(git push:*)",
 ];
 
+/**
+ * The deny rules for one agent: `git push` stays denied unless its `bash:`
+ * lists it, so an agent's own rules decide where it pushes (builder's
+ * push.pl, ops's ship.pl; ADR 0089, 0093).
+ */
+export function claudeDeny(spec: Pick<AgentSpec, "bash">): string[] {
+  const pushes = spec.bash.some((p) => p.trim() === "git push");
+  return pushes
+    ? CLAUDE_DENY.filter((r) => r !== "Bash(git push:*)")
+    : CLAUDE_DENY;
+}
+
 const AUTH_HEADER = { Authorization: `Bearer \${${TOKEN_ENV}}` };
 
 /** `--settings`: the PreToolUse hook to our gate, fail closed (ADR 0021). */
-export function claudeSettings(port: number): object {
+export function claudeSettings(
+  port: number,
+  spec: Pick<AgentSpec, "bash"> = { bash: [] },
+): object {
   return {
     hooks: {
       PreToolUse: [
@@ -34,7 +49,7 @@ export function claudeSettings(port: number): object {
         },
       ],
     },
-    permissions: { deny: CLAUDE_DENY },
+    permissions: { deny: claudeDeny(spec) },
   };
 }
 
@@ -125,7 +140,7 @@ export function claudeArgs(opts: {
     // Without it the stream carries a subagent's tool calls but not its text (ADR 0048).
     ...(spec.subagents ? ["--forward-subagent-text"] : []),
     "--settings",
-    JSON.stringify(claudeSettings(port)),
+    JSON.stringify(claudeSettings(port, spec)),
     "--mcp-config",
     JSON.stringify(mcpConfig(port)),
     "--strict-mcp-config",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CLAUDE_DENY,
   claudeArgs,
+  claudeDeny,
   claudeEnv,
   claudePrompt,
   claudeSystemPrompt,
@@ -185,5 +186,13 @@ describe("prompts", () => {
   it("renders the incoming message like a native turn", () => {
     const msg = { from: "planner", body: "fix the bug" } as Envelope;
     expect(claudePrompt(msg)).toBe("[from planner] fix the bug");
+  });
+
+  it("drops the git push deny only for agents whose bash lists git push (ADR 0093)", () => {
+    expect(claudeDeny({ bash: ["ls"] })).toContain("Bash(git push:*)");
+    expect(claudeDeny({ bash: ["ls", "git push"] })).toEqual([
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+    ]);
   });
 });
