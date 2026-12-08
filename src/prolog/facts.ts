@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import type { GateInput } from "../gate.ts";
 import type { AgentSpec } from "../types.ts";
+import { workspaceRoots } from "../workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
 
 /** Claude Code tools that write a file, and the input key holding its path. */
@@ -19,7 +20,7 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
 /**
  * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
- * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065).
+ * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
@@ -30,6 +31,10 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
     ...(s.acceptsTasksFrom ?? []).map((from) => ({
       name: "accepts_tasks_from",
       args: [s.id, from],
+    })),
+    ...workspaceRoots(s).map((dir) => ({
+      name: "workspace_root",
+      args: [s.id, dir],
     })),
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
@@ -89,7 +94,7 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * The action as a nested list the rules turn into a term with `=..`:
  * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`, `[none]`;
- * `[turn]` for running a claimed message; `[create_task, Agent]`,
+ * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]`, `[reply_task]`, `[cancel_task]` (ADR 0065); `[other, Kind]` for an action
  * kind the gate does not know.
  */
@@ -105,7 +110,7 @@ export function actionTerm(input: GateInput): PlValue[] {
     case "turn":
       return ["turn"];
     case "create_task":
-      return ["create_task", action.agent];
+      return ["create_task", action.agent, action.workspace ?? "none"];
     case "update_task":
     case "reply_task":
     case "cancel_task":

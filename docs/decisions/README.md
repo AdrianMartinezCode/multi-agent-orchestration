@@ -76,6 +76,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0070](0070-watching-runs-live.md) | Runs are watched from `task_events`: page task API and per-task SSE (`id` = `seq`), `/external/stream` milestone lines for an `agentbus` plugin monitor (token from `AGENTBUS_TOKEN`), the page's Tasks view with the live run tree; task threads name worktrees `<agent>@task@<id>` |
 | [0071](0071-first-real-research-run-fixes.md) | After the first real run: `external:` callers show in threads, task threads are titled by their input, the `citation-checker` returns the cited report as text for the lead to write (amends 0069), long subagent summaries fold |
 | [0072](0072-desktop-stdio-bridge.md) | Claude Desktop reaches agents through `pnpm cli mcp-stdio <name>`, a stdio bridge to `/mcp/external` started inside WSL by `wsl.exe`; `external add --save` keeps the token in `data/externals/`; `pnpm skill:zip` packages the `orchestrate` skill |
+| [0073](0073-task-workspace.md) | `create_task` takes an optional `workspace` (schema v11), normalised to its repo top and allowed by `workspaces:` in `agent.md` through `workspace_allowed/2`; the task's run works in its own worktree of that repo; a claude-code agent needs `workspace:` or `workspaces:` |
 
 ## Template
 

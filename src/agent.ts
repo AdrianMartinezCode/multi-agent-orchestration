@@ -13,6 +13,7 @@ import {
 } from "./frontmatter.ts";
 import { loadSubagents } from "./subagent-files.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
+import { projectPath } from "./workspace.ts";
 
 export type AgentOptions = {
   dir: string;
@@ -69,13 +70,19 @@ export class Agent {
         "named subagents need runner: sdk",
       );
     }
-    if (!config.workspace && config.route === "claude-code") {
+    if (
+      !config.workspace &&
+      config.workspaces.length === 0 &&
+      config.route === "claude-code"
+    ) {
       throw new AgentConfigError(
         file,
         "workspace",
-        "is required for route claude-code",
+        "or workspaces is required for route claude-code",
       );
     }
+    // Relative to the project root: the folder that holds `agents/`.
+    const root = dirname(dirname(this.dir));
     return {
       id: this.id,
       name: config.name ?? this.id,
@@ -83,8 +90,10 @@ export class Agent {
       route: config.route,
       ...(model && { model }),
       ...(config.workspace && {
-        // Relative to the project root: the folder that holds `agents/`.
-        workspace: resolve(dirname(dirname(this.dir)), config.workspace),
+        workspace: projectPath(root, config.workspace),
+      }),
+      ...(config.workspaces.length > 0 && {
+        workspaces: config.workspaces.map((w) => projectPath(root, w)),
       }),
       canMessage: config.canMessage,
       ...(config.acceptsTasksFrom.length > 0 && {
