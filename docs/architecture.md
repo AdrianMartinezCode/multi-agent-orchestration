@@ -116,7 +116,7 @@ agents/reviewer/
   knowledge/       # reference docs for humans, not loaded
   memory/*.md     # notes the agent writes itself
   events.yaml     # outside events it receives
-  agent.ts        # optional: its own tools in code (ADR 0082)
+  agent.ts        # optional: its own tools, hooks and runner in code (ADR 0082, 0084)
   state/          # runtime-managed
 ```
 
@@ -124,7 +124,7 @@ agents/reviewer/
 ---
 id: reviewer
 name: Code reviewer
-runner: native             # native | claude-cli | claude-sdk (ADR 0081)
+runner: native             # native | claude-cli | claude-sdk | code (ADR 0081, 0084)
 model: openrouter/free
 tools: [send_message, read_repo, create_task]
 subscribes: [pr.opened]
@@ -141,7 +141,7 @@ runtime.register(reviewer, dev);
 
 - The folder is the agent and is versioned in git; memory, inbox position and tasks survive restarts.
 - `can_message`, `subscribes` and `route` (the family of the `runner:` kind) also become facts for the logic engine.
-- An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); next: hooks, context and an agent's own runner ([docs/research/agent-packages](research/agent-packages/README.md)).
+- An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); next: per-agent events and `shared/` ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
 - Later: `shared/` holds common skills, tools, knowledge, rules and prompts; an agent's own copy overrides a shared one.
 

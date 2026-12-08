@@ -6,7 +6,12 @@ import {
   readFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { type AgentTool, loadAgentTools, toolDefs } from "./agent-code.ts";
+import {
+  type AgentCode,
+  type AgentTool,
+  loadAgentCode,
+  toolDefs,
+} from "./agent-code.ts";
 import { RUNNER_KINDS } from "./agent-config/runners.ts";
 import {
   AgentConfigError,
@@ -114,14 +119,15 @@ export class Agent {
   }
 
   /**
-   * `load()` plus the tools of `agent.ts` (ADR 0082), also read fresh. Throws
+   * `load()` plus `agent.ts` (ADR 0082, 0084), also read fresh. Throws
    * `AgentConfigError` on a bad `agent.md` or `agent.ts`.
    */
-  async loadWithTools(): Promise<LoadedAgent> {
+  async loadWithCode(): Promise<LoadedAgent> {
     const spec = this.load();
-    const tools = await loadAgentTools(this.dir);
-    if (tools.size === 0) return { spec, tools };
-    return { spec: { ...spec, tools: toolDefs(tools) }, tools };
+    const code = await loadAgentCode(this.dir);
+    const { tools } = code;
+    if (tools.size === 0) return { spec, tools, code };
+    return { spec: { ...spec, tools: toolDefs(tools) }, tools, code };
   }
 
   /**
@@ -142,7 +148,11 @@ export class Agent {
 }
 
 /** A spec with its code tools, and the tools to run. */
-export type LoadedAgent = { spec: AgentSpec; tools: Map<string, AgentTool> };
+export type LoadedAgent = {
+  spec: AgentSpec;
+  tools: Map<string, AgentTool>;
+  code: AgentCode;
+};
 
 /** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
 export function loadAgents(root: string): Agent[] {

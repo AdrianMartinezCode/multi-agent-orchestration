@@ -24,13 +24,17 @@ export type AgentbusDeps = { store: Store; gate: Gate; events: EventBus };
  */
 async function loaded(turn: OpenTurn): Promise<LoadedAgent> {
   try {
-    return await turn.agent.loadWithTools();
+    return await turn.agent.loadWithCode();
   } catch (err) {
     if (!(err instanceof AgentConfigError) || !err.file.endsWith("agent.ts")) {
       throw err;
     }
     process.stderr.write(`agentbus: ${err.message}\n`);
-    return { spec: turn.agent.load(), tools: new Map() };
+    return {
+      spec: turn.agent.load(),
+      tools: new Map(),
+      code: { tools: new Map() },
+    };
   }
 }
 

@@ -1,8 +1,8 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Agent } from "../src/agent.ts";
-import { loadAgentTools } from "../src/agent-code.ts";
+import { loadAgentCode, loadAgentTools } from "../src/agent-code.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
@@ -32,7 +32,7 @@ describe("agent.ts tools (ADR 0082)", () => {
   it("loads none without agent.ts", async () => {
     const dir = h.writeAgent("planner", []);
     expect((await loadAgentTools(dir)).size).toBe(0);
-    const { spec } = await new Agent({ dir }).loadWithTools();
+    const { spec } = await new Agent({ dir }).loadWithCode();
     expect(spec).not.toHaveProperty("tools");
   });
 
@@ -42,7 +42,7 @@ describe("agent.ts tools (ADR 0082)", () => {
       LOOKUP,
       `{ name: "file_ticket", description: "File one", parameters: { type: "object" }, risky: true, run: () => ({ ok: true }) }`,
     ]);
-    const { spec, tools } = await new Agent({ dir }).loadWithTools();
+    const { spec, tools } = await new Agent({ dir }).loadWithCode();
     expect([...tools.keys()]).toEqual(["lookup", "file_ticket"]);
     expect(spec.tools).toEqual([
       {
@@ -173,5 +173,68 @@ describe("agent.ts tools (ADR 0082)", () => {
     expect(h.store.get(trigger.id)?.lastError).toMatch(
       /agent.ts.*needs a description/,
     );
+  });
+});
+
+describe("agent.ts hooks (ADR 0084)", () => {
+  const planner = () => join(h.root, "agents", "planner");
+
+  it("adds the context text to a native agent's system message, per turn", async () => {
+    const { runner, fake } = h.setup({ planner: [[text("ok")]] });
+    writeCode(
+      planner(),
+      'export default { context: (t) => "asked by " + t.from + ": " + t.body.length + " chars, thread " + t.thread };\n',
+    );
+    h.fromHuman("planner", "hello");
+    await runner.runOnce();
+    const system = fake("planner").requests[0]?.messages[0]?.content ?? "";
+    expect(system).toMatch(/## Context\nasked by human: 5 chars, thread t1$/);
+  });
+
+  it("releases the turn when context throws, and rejects a hook that is not a function", async () => {
+    const { runner } = h.setup({ planner: [[text("never")]] });
+    writeCode(
+      planner(),
+      'export default { context: () => { throw new Error("db down"); } };\n',
+    );
+    const trigger = h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(h.store.get(trigger.id)).toMatchObject({
+      status: "queued",
+      lastError: "db down",
+    });
+    writeCode(planner(), 'export default { afterTurn: "later" };\n', 1);
+    await expect(loadAgentCode(planner())).rejects.toThrow(
+      /"afterTurn" must be a function/,
+    );
+  });
+
+  it("calls afterTurn with the result; a throw there changes nothing", async () => {
+    const { runner } = h.setup({
+      planner: [[text("first")], [text("second")]],
+    });
+    writeCode(
+      planner(),
+      'import { writeFileSync } from "node:fs";\nimport { join } from "node:path";\nexport default { afterTurn: (r, t) => writeFileSync(join(t.dir, "after.json"), JSON.stringify({ ...r, messageId: t.messageId })) };\n',
+    );
+    const first = h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(
+      JSON.parse(readFileSync(join(planner(), "after.json"), "utf8")),
+    ).toEqual({ status: "done", output: "first", messageId: first.id });
+
+    writeCode(
+      planner(),
+      'export default { afterTurn: () => { throw new Error("hook broke"); } };\n',
+      2,
+    );
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const second = h.fromHuman("planner", "again");
+    await runner.runOnce();
+    expect(h.store.get(second.id)?.status).toBe("done");
+    expect(String(stderr.mock.calls.at(-1)?.[0])).toMatch(
+      /afterTurn: agents\/planner: hook broke/,
+    );
+    stderr.mockRestore();
   });
 });

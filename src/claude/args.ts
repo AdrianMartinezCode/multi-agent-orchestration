@@ -87,10 +87,17 @@ export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
  * The prompt sent on stdin: the incoming message, as native turns render it.
  * A resumed session keeps the system prompt it started with and ignores a new
  * `--append-system-prompt` (ADR 0029), so when the prompt has changed since,
- * the current one goes first in the message.
+ * the current one goes first in the message. The agent's `context` text for
+ * this turn goes before the message, not in the system prompt (ADR 0084).
  */
-export function claudePrompt(message: Envelope, updated?: string): string {
-  const text = incoming(message);
+export function claudePrompt(
+  message: Envelope,
+  updated?: string,
+  context = "",
+): string {
+  const text = context
+    ? `[runtime] Context for this turn:\n\n${context}\n\n[runtime] End of context.\n\n${incoming(message)}`
+    : incoming(message);
   if (updated === undefined) return text;
   return `[runtime] Your instructions changed since this conversation started. They replace the earlier ones:\n\n${updated}\n\n[runtime] End of instructions.\n\n${text}`;
 }

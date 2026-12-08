@@ -87,6 +87,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0081](0081-runner-registry.md) | One `runner:` key (`native`, `claude-cli`, `claude-sdk`; `route:` + `runner: cli \| sdk` still read); each runner kind declares the frontmatter fields it reads and its checks, a key for another kind is an error; the dispatcher picks the runner by name; `ClaudeRunnerSwitch` removed |
 | [0082](0082-agent-code-tools.md) | Optional `agent.ts` default-exports `defineAgent({ tools })`; reloaded each turn by mtime; tools offered to native agents and on agentbus; gated as `custom_tool(Name, InputJson)` by `own_tool/2`, `risky: true` asks in tainted threads; run at once, not at commit |
 | [0083](0083-agent-rules-restrict-only.md) | `agents/<id>/rules/*.pl` in module `agent:<id>` define `restrict(Action, Decision, Name)`; `decide/4` runs rule → restrict → taint → grant, the strictest answer replaces the decision only when stricter (`<id>:<Name>`); unknown decisions and errors deny; a broken file is `rules_error/0` for that agent only |
+| [0084](0084-agent-code-hooks-runner.md) | `agent.ts` hooks: `context(turn)` (system section for native, before the message for Claude), `afterTurn(report, turn)` (observes, errors ignored); `runner: code` runs the agent's own `run(turn)` with gated `turn.tool(name, args)` and effects committed with the turn; a broken `agent.ts` now fails Claude turns too (amends 0082) |
 
 ## Template
 

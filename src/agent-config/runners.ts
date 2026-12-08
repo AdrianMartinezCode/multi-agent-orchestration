@@ -55,9 +55,17 @@ export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
     fields: [...CLAUDE_FIELDS, SKILLS],
     check: claudeCheck,
   },
+  // The agent's own run(turn) in agent.ts (ADR 0084); no model needed.
+  code: {
+    name: "code",
+    route: "code",
+    fields: [],
+    check() {},
+  },
 };
 
 export const RUNNER_NAMES = Object.keys(RUNNER_KINDS) as RunnerName[];
+/** Routes the older `route:` key may name; `code` is reached by `runner: code` only. */
 const ROUTES: readonly Route[] = ["provider", "claude-code"];
 
 const isRunnerName = (v: unknown): v is RunnerName =>

@@ -4,6 +4,7 @@ import { CancelRegistry } from "../cancel.ts";
 import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { ClaudeSdkRunner, type QueryFn } from "../claude/sdk-runner.ts";
+import { CodeRunner } from "../code-runner.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
@@ -132,6 +133,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
+    code: new CodeRunner({ store, gate, events }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,

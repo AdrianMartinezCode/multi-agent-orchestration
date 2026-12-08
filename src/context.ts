@@ -4,7 +4,7 @@ import type { AgentSpec, ChatMessage, Envelope } from "./types.ts";
 export const HISTORY_LIMIT = 20;
 
 /** The system message: the agent's own prompt, who it is, whom it can reach, its memory. */
-export function systemMessage(spec: AgentSpec): string {
+export function systemMessage(spec: AgentSpec, context = ""): string {
   const reachable = spec.canMessage.length
     ? spec.canMessage.map((id) => `\`${id}\``).join(", ")
     : "nobody";
@@ -19,6 +19,8 @@ export function systemMessage(spec: AgentSpec): string {
     ].join("\n"),
   ];
   if (spec.memory.trim()) parts.push(`## Memory\n${spec.memory.trim()}`);
+  // This turn's text from the agent's `context` hook (ADR 0084).
+  if (context) parts.push(`## Context\n${context}`);
   return parts.join("\n\n");
 }
 
@@ -50,12 +52,13 @@ export function buildContext(
   spec: AgentSpec,
   history: Envelope[],
   trigger: Envelope,
+  context = "",
 ): ChatMessage[] {
   const earlier = history.filter(
     (m) => m.id !== trigger.id && m.createdAt <= trigger.createdAt,
   );
   return [
-    { role: "system", content: systemMessage(spec) },
+    { role: "system", content: systemMessage(spec, context) },
     ...earlier.map((m) => render(m, spec.id)),
     render(trigger, spec.id),
   ];
