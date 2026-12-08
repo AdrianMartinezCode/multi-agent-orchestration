@@ -61,3 +61,27 @@ describe("formatLogRow for questions (ADR 0055)", () => {
     ).toBe('coder   ? human    "Ship it?"');
   });
 });
+
+describe("formatLogRow for tasks", () => {
+  it("names a denied task by the agent it was for, not as memory", () => {
+    expect(
+      line({
+        action: "create_task",
+        args: { agent: "builder", input: "probe" },
+        decision: "deny",
+        rule: "scout:no_delegation",
+      }),
+    ).toBe("coder   ✗ task→builder  denied by scout:no_delegation");
+  });
+
+  it("names other task actions by their action", () => {
+    expect(
+      line({
+        action: "cancel_task",
+        args: { taskId: "t_1" },
+        decision: "deny",
+        rule: "default_deny/0",
+      }),
+    ).toBe("coder   ✗ cancel_task  denied by default_deny");
+  });
+});
