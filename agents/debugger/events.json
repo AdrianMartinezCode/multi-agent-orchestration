@@ -1,0 +1,3 @@
+{
+  "webhooks": { "ci": { "secretEnv": "WEBHOOK_DEBUGGER_CI_SECRET" } }
+}

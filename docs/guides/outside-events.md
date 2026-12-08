@@ -11,7 +11,7 @@ Webhooks and schedules can wake an agent ([ADR 0038](../decisions/0038-outside-e
 
 ## An agent's own events
 
-An agent can keep its events in its folder: `agents/<id>/events.json`, the same shape without `to` (each entry wakes that agent) ([ADR 0085](../decisions/0085-agent-events-shared-code.md)). Names are scoped by the agent: entry `ci` in `agents/debugger/events.json` is `POST /hooks/debugger.ci` and its messages come from `source:debugger.ci`. Both files are read at startup; restart to apply an edit.
+An agent can keep its events in its folder: `agents/<id>/events.json`, the same shape without `to` (each entry wakes that agent) ([ADR 0085](../decisions/0085-agent-events-shared-code.md)). Names are scoped by the agent: entry `ci` in `agents/debugger/events.json` is `POST /hooks/debugger.ci` and its messages come from `source:debugger.ci`. Both files are read at startup; restart to apply an edit. The debugger ships one: set `WEBHOOK_DEBUGGER_CI_SECRET` in `.env` to enable `POST /hooks/debugger.ci`, whose body (a CI log) it debugs in this repo ([ADR 0086](../decisions/0086-dev-agents-use-packages.md)).
 
 ```json
 {

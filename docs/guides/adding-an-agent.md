@@ -98,6 +98,7 @@ When the agent needs a capability no built-in tool gives (read a ticket, query a
 - A tool runs when called, not when the turn commits, so a retried turn may run it again. Keep tools read-only or safe to repeat, and mark the others `risky`.
 - `agent.ts` reloads on the next turn after an edit; files it imports reload only on restart. It runs in the server process, so review it like `src/`.
 - A broken `agent.ts` fails the agent's turn, whatever its runner, until it is fixed.
+- If the folder is ever copied elsewhere (as `pnpm sandbox:tasks` copies `agents/researcher`), import only types from `src/` (`export default { … } satisfies AgentDefinition`) and nothing from `shared/`.
 
 ### Hooks and an agent's own runner (`agent.ts`)
 
@@ -109,7 +110,7 @@ The same `defineAgent({ ... })` takes three optional functions ([ADR 0084](../de
 
 ### Agent rules (`rules/*.pl`)
 
-For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)); template in `.claude/skills/add-agent/templates/rules.pl`. Each clause is `restrict(Action, Decision, Name)` over the action terms of `rules/gate.pl`; the files are loaded into the module `agent:<id>` and reloaded on change.
+For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)); template in `.claude/skills/add-agent/templates/rules.pl`. Each clause is `restrict(Action, Decision, Name)` over the action terms of `rules/gate.pl`; the files are loaded into the module `agent:<id>` and reloaded on change. Every dev agent has one to copy from: `agents/scout/rules/read-only.pl` (no edits), `agents/architect/rules/spec-only.pl` (edits under `runs/` only, tasks for two agents), `agents/builder/rules/commits.pl` (a Bash command pattern).
 
 - **Restrict-only.** The strictest answer replaces the gate's decision only when it is stricter (allow → ask → deny), shown as `<id>:<Name>`. An agent's rules never allow what the gate denies; to widen a permission, use a frontmatter field.
 - An unknown decision or an error while running a clause is a deny (`<id>:rules_error` for an error).
@@ -117,7 +118,7 @@ For a policy only this agent needs and no frontmatter field expresses ("never `g
 
 ### Sharing code between agents
 
-There is no `shared/` loader ([ADR 0085](../decisions/0085-agent-events-shared-code.md)). Put modules several agents use in `shared/` at the project root and import them from each `agent.ts` (they reload on restart). Rules every agent follows are `rules/*.pl`. Do not put `shared/` under `agents/`.
+There is no `shared/` loader ([ADR 0085](../decisions/0085-agent-events-shared-code.md)). Put modules several agents use in `shared/` at the project root and import them from each `agent.ts` (they reload on restart); `shared/repo-tools.ts` is an example, used by four agents ([ADR 0086](../decisions/0086-dev-agents-use-packages.md)). Rules every agent follows are `rules/*.pl`. Do not put `shared/` under `agents/`.
 
 ### Subagents (Claude agents only)
 
