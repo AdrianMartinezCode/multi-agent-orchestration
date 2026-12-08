@@ -1,0 +1,55 @@
+# Documentation
+
+Start with the [guides](#guides) to use the project, the [architecture](architecture.md) to understand it, and the [decisions](decisions/README.md) to learn why it is the way it is.
+
+## Guides
+
+How to use it.
+
+| Guide | Covers |
+| --- | --- |
+| [Getting started](guides/getting-started.md) | Install, models and the catalog, the CLI, the agents in this repo |
+| [The web page](guides/web-page.md) | The page, its HTTP API, sandboxes that need no model |
+| [Claude Code agents](guides/claude-code-agents.md) | `route: claude-code`, CLI and SDK runners, worktrees, the researcher |
+| [Rules, approvals and questions](guides/rules-and-approvals.md) | The Prolog gate, limits, approvals, `ask_human` |
+| [Tasks and outside sessions](guides/tasks-and-orchestrators.md) | Task tools, `external:` callers, the agentbus plugin, watching runs |
+| [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |
+| [Adding an agent](guides/adding-an-agent.md) | When to add one, the design card, every frontmatter field, the checklist |
+
+The `agentbus` Claude Code plugin has its own setup notes in [plugin/README.md](../plugin/README.md).
+
+## Architecture
+
+[architecture.md](architecture.md) is the design as a whole: the agent contract, the agent definition, components, messaging, persistence and recovery, model routing, the UI, conversations and instances, and the logic programming.
+
+## Decisions
+
+[decisions/](decisions/README.md) holds one Architecture Decision Record (ADR) per design choice, numbered in order, with an index. Accepted ADRs are never rewritten; a later ADR supersedes them.
+
+## Plans
+
+Each iteration was planned as a set of epics before it was built.
+
+| Iteration | Plan |
+| --- | --- |
+| 1 | [Two agents, a durable queue, a CLI](plan/iteration-1/README.md) |
+| 2 | [HTTP server, live page, startup token](plan/iteration-2/README.md) |
+| 3 | [Claude Code as an agent](plan/iteration-3/README.md) |
+| 4 | [The gate in Prolog](plan/iteration-4/README.md) |
+| 5 | [Limits, approvals, outside events](plan/iteration-5/README.md) |
+| 6 | [The page as a React app](plan/iteration-6/README.md) |
+| 7 | [Agent kinds, instances, effort and Claude subagents](plan/iteration-7/README.md) |
+| 8 | [Instance metrics and questions to the human](plan/iteration-8/README.md) |
+| 9 | [Rework the page](plan/iteration-9/README.md) |
+| 10 | [N providers, fallback chains and task routers](plan/iteration-10/README.md) |
+| 11 | [Agent core: tasks, outside orchestrators, Agent SDK runner](plan/iteration-11/README.md) |
+
+## Research
+
+Background reading done before larger decisions.
+
+| Topic | Led to |
+| --- | --- |
+| [Free LLM routing](research/free-llm-routing/README.md): what freellmapi and OmniRoute do | [ADR 0062](decisions/0062-providers-chains-routers.md) |
+| [Agents core](research/agents-core/README.md): terminal-accessible agents and a researcher agent | [ADR 0063](decisions/0063-standalone-agents-and-external-orchestrators.md) |
+| [Agent definition](research/agent-definition/README.md): how the field defines and adds agents | [ADR 0074](decisions/0074-adding-an-agent-guide.md) |

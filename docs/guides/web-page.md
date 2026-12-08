@@ -1,0 +1,53 @@
+# The web page
+
+`pnpm cli serve` runs the agent loop and a web page on `127.0.0.1:7777`. The page is a React app in `web/` (Vite), built into `dist/web/` and served by the same process ([ADR 0041](../decisions/0041-react-page-vite.md), [ADR 0060](../decisions/0060-thread-centred-page.md)).
+
+```sh
+pnpm build:web              # build the page; again after pulling changes to web/
+pnpm cli serve              # loop + page; prints http://127.0.0.1:7777/?token=...
+```
+
+Open the printed URL. The token changes on every start, so open the new URL after a restart.
+
+## What it shows
+
+- **Top bar:** the views (**Threads**, **Tasks**, **Agents**, **Database**), a **Needs you** button counting the questions and approvals waiting for you (it opens a drawer with all of them), and the connection state.
+- **Rail:** **New thread**, the threads (marked running, needs you, failed or stopped), and one line per agent with its state. Click an agent for its details: definition, rule facts, sessions, pending messages and approvals, and its last turns step by step (model replies, tool calls and gate decisions, subagent steps nested), with each turn's tokens, cost and time.
+- **Thread:** a header with the thread's title, its agents, **Metrics** (per-agent totals in the thread) and **Stop** (cancels the thread's queued and running messages; `pnpm cli cancel <thread>` does the same; finished turns stay done). Then your conversation, rendered as markdown (raw HTML shows as text, images are not loaded). Messages between agents show as compact rows that open their subconversation, failures show with their reason, and questions and approvals for the thread wait at the end. The box at the bottom posts as the human to the agent you pick (Enter sends, Shift+Enter adds a line).
+- **Flow:** the thread's subconversations as an indented tree (agents asking other agents, and each Claude subagent an agent used). Click a row to read that subconversation and write into it, or a subagent to read each run (the prompt, what it did, what it reported). Below 1100 px wide it opens from the thread's **Flow** button.
+- **Tasks:** each task run live: its runs, subagents, subtasks, questions and result ([ADR 0070](../decisions/0070-watching-runs-live.md)). See [Tasks and outside sessions](tasks-and-orchestrators.md).
+- **Agents:** a card per agent with its model, who it can message and reach, and for each running turn how full its context is and, for Claude agents, the memory and CPU of its process.
+- **Database:** the stored tables, read-only, newest first, page by page.
+
+## HTTP API
+
+Scripts can call the same API the page uses, with `Authorization: Bearer <token>`:
+
+| Area | Endpoints |
+| --- | --- |
+| Agents | `GET /api/agents`, `GET /api/agents/:id` |
+| Messages and log | `POST /api/messages`, `GET /api/log`, `GET /api/events` (SSE) |
+| Threads | `GET /api/threads`, `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`, `GET /api/threads/:id/metrics`, `POST /api/threads/:id/cancel` |
+| Approvals | `GET /api/approvals`, `POST /api/approvals/:id` |
+| Questions | `GET /api/questions`, `POST /api/questions/:id` |
+| Database | `GET /api/db`, `GET /api/db/:table` |
+
+The server listens on `127.0.0.1` only ([ADR 0005](../decisions/0005-local-only.md)).
+
+## Trying the page without a model
+
+These scripts build the page and serve it on port 7799 with their own database under `data/`, writing the page URL (with its token) to a `url` file:
+
+| Command | What you get |
+| --- | --- |
+| `pnpm sandbox` | An empty database (`data/sandbox/`). |
+| `pnpm sandbox:demo` | Seeded threads showing every page state: tree, subagents, metrics, a question, an approval, failures. No model calls. |
+| `pnpm sandbox:live` | The demo database, with Claude agents played by a slow scripted stand-in for `claude` (`serve --claude-bin`), so you can watch running turns at no cost. |
+| `pnpm sandbox:routing [port]` | Native agents on a chain, a router and a fixed model, answered by a fake OpenAI-compatible server. URL in `data/sandbox-routing/url`. |
+| `pnpm sandbox:tasks [port]` | The researcher played by a scripted Agent SDK `query()`, with an `external:term` caller. See [Tasks and outside sessions](tasks-and-orchestrators.md). |
+
+Stop a sandbox with `pkill -f "[c]li.ts serve --port 7799"`.
+
+## Checking the page in a browser
+
+`.mcp.json` declares a `browser` MCP server (Playwright, headless, allowed to reach only port 7799) that Claude Code uses to open the sandbox page, click, type and take screenshots ([ADR 0056](../decisions/0056-browser-check.md)). Run `pnpm browser:install` once to download its Chromium, then approve the server when Claude Code asks. `pnpm test:e2e` builds the page and drives it in headless Chromium against the routing sandbox.

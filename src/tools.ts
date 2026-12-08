@@ -63,6 +63,11 @@ export const TOOL_SPECS: ToolSpec[] = [
           type: "string",
           description: "What to do, with everything it needs (markdown)",
         },
+        workspace: {
+          type: "string",
+          description:
+            "Optional: the git repo (path) a Claude agent works in, one of its allowed workspaces; its default when left out",
+        },
       },
       required: ["agent", "input"],
     },
@@ -121,6 +126,7 @@ export function toAction(
 ): { action: Action } | { error: string } {
   const { to, body, note, question, options, multiple } = call.args;
   const { agent, input, state, message, task_id: taskId } = call.args;
+  const { workspace } = call.args;
   switch (call.name) {
     case "send_message":
       if (!nonEmpty(to) || !nonEmpty(body)) {
@@ -171,7 +177,19 @@ export function toAction(
             "create_task needs non-empty string arguments 'agent' and 'input'",
         };
       }
-      return { action: { kind: "create_task", agent: agent.trim(), input } };
+      if (workspace !== undefined && !nonEmpty(workspace)) {
+        return {
+          error: "create_task's 'workspace' must be a non-empty string",
+        };
+      }
+      return {
+        action: {
+          kind: "create_task",
+          agent: agent.trim(),
+          input,
+          ...(workspace !== undefined && { workspace: workspace.trim() }),
+        },
+      };
     case "update_task":
       if (
         !UPDATE_STATES.includes(state as (typeof UPDATE_STATES)[number]) ||

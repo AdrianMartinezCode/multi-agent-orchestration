@@ -65,15 +65,23 @@ export function taskRoutes(
 
   // The human hands an agent a task from the page (ADR 0066's service).
   app.post("/api/tasks", async (c) => {
-    const { agent, input } = await body(c);
-    if (typeof agent !== "string" || typeof input !== "string") {
+    const { agent, input, workspace } = await body(c);
+    if (
+      typeof agent !== "string" ||
+      typeof input !== "string" ||
+      (workspace !== undefined && typeof workspace !== "string")
+    ) {
       return c.json(
-        { error: 'expected JSON { "agent": string, "input": string }' },
+        {
+          error:
+            'expected JSON { "agent": string, "input": string, "workspace"?: string }',
+        },
         400,
       );
     }
     try {
-      return c.json(await createTask(deps, "human", { agent, input }), 201);
+      const req = { agent, input, ...(workspace && { workspace }) };
+      return c.json(await createTask(deps, "human", req), 201);
     } catch (e) {
       return fail(c, e);
     }

@@ -118,7 +118,7 @@ describe("Agent", () => {
       "claude-code without workspace",
       "---\nroute: claude-code\n---\n",
       "workspace",
-      /"workspace" is required for route claude-code/,
+      /"workspace" or workspaces is required for route claude-code/,
     ],
     [
       "bash not a list of strings",

@@ -107,7 +107,7 @@ Claude Code CLI details (hooks, `--resume`, `stream-json`, `@imports`) must be c
 
 ## Agent definition
 
-An agent is a folder; code only points at it.
+An agent is a folder; code only points at it. This section is the target layout; what is built today, and how to add an agent, is in [docs/guides/adding-an-agent.md](guides/adding-an-agent.md).
 
 ```
 agents/reviewer/
