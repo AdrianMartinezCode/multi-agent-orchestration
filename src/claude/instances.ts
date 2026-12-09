@@ -30,19 +30,21 @@ export type InstanceInfo = {
   /** The agent's workspace repo, or null when the agent no longer loads. */
   workspace: string | null;
   /**
-   * The thread's task failed after a turn timeout: the worktree may hold the
-   * only copy of what the agent got done, so it is not pruned (ADR 0116).
+   * The thread's task failed after a turn timeout or a stall: the worktree may
+   * hold the only copy of what the agent got done, so it is not pruned
+   * (ADR 0116, 0117).
    */
   kept: boolean;
 };
 
-/** Whether the thread's task is failed and has a `run.timeout` event. */
+/** Whether the thread's task is failed and has a `run.timeout` or `run.stalled` event. */
 function keptAfterTimeout(store: Store, thread: string): boolean {
   const id = taskIdOf(thread);
   const task = id ? store.tasks.get(id) : null;
   return (
     task?.state === "failed" &&
-    store.tasks.eventsOfType(task.id, "run.timeout").length > 0
+    (store.tasks.eventsOfType(task.id, "run.timeout").length > 0 ||
+      store.tasks.eventsOfType(task.id, "run.stalled").length > 0)
   );
 }
 

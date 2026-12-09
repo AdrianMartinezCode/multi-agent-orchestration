@@ -414,6 +414,41 @@ export function taskRunStarted(store: Store, message: Envelope): void {
 }
 
 /**
+ * Fails a task and ends it as applyTaskOps ends a failed task: the thread,
+ * the subtasks, then the caller's notice last. Runs inside the caller's
+ * transaction; the notice and the cancelled threads are announced after it
+ * commits. Nothing happens when the task cannot fail (it ended meanwhile).
+ */
+export function endFailedTask(
+  store: Store,
+  task: Task,
+  error: string,
+): { notice: Envelope | null; ended: CancelledThread[] } {
+  const failed = move(store, task.id, "failed", { error });
+  if (!failed) return { notice: null, ended: [] };
+  const ended: CancelledThread[] = [];
+  const own = endThread(store, task.thread, failed.error ?? error);
+  if (changed(own)) ended.push(own);
+  ended.push(...cancelSubtasks(store, task.id));
+  return { notice: notifyCaller(store, failed), ended };
+}
+
+/**
+ * Tells an agent caller its task was resumed after a stall, in the thread it
+ * asked from (ADR 0117). Runs inside the caller's transaction; the caller emits
+ * the returned message once it commits.
+ */
+export function notifyResumed(
+  store: Store,
+  task: Task,
+  body: string,
+): Envelope | null {
+  return task.state === "working"
+    ? notifyCaller(store, task, undefined, body)
+    : null;
+}
+
+/**
  * When a turn in a task's thread did not commit. A released message that used
  * its last attempt is failed now rather than on the next claim, so the task
  * fails with its real error. When the thread has nothing left, the task fails.
@@ -464,16 +499,9 @@ export function settleAfterFailure(
       error,
     });
     if (count >= 2) {
-      // Ended as applyTaskOps ends a failed task: the thread, the subtasks,
-      // then the caller's notice last.
-      const failed = move(store, task.id, "failed", {
-        error: timedOutTwice(error),
-      });
-      if (!failed) return null;
-      const own = endThread(store, task.thread, failed.error ?? error);
-      if (changed(own)) ended.push(own);
-      ended.push(...cancelSubtasks(store, task.id));
-      return notifyCaller(store, failed);
+      const out = endFailedTask(store, task, timedOutTwice(error));
+      ended.push(...out.ended);
+      return out.notice;
     }
     if (status === "cancelled" || busy(store, task.thread)) {
       return resumed && store.tasks.get(task.id)?.state === "working"

@@ -196,7 +196,7 @@ export class Dispatcher {
       await afterTurn(agent, message, result);
       return this.finished(message, result);
     } finally {
-      this.deps.cancels?.done(message.id);
+      this.deps.cancels?.done(message.id, signal);
     }
   }
 

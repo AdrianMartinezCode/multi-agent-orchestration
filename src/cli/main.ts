@@ -54,6 +54,9 @@ options:
   --db <path>       SQLite file (default data/agents.db)
   --agents <dir>    agent folders (default agents/)
   --parallel <n>    turns running at once, never two of one instance (default 4)
+  --stall-minutes <n>
+                    for run and serve: a task whose message waits unclaimed or runs without
+                    progress this long is resumed once, then failed (default 20, 0 = off)
   --models <path>   models, chains and routers (default config/models.json)`;
 
 export type MainIO = {
@@ -122,6 +125,9 @@ export async function main(
         await run(ctx, {
           once: values.once,
           parallel: toParallel(values.parallel),
+          ...(values["stall-minutes"] !== undefined && {
+            stallMinutes: toStallMinutes(values["stall-minutes"]),
+          }),
           ...(values.models !== undefined && { modelsConfig: values.models }),
         });
         break;
@@ -129,6 +135,9 @@ export async function main(
         await serve(ctx, {
           port: toPort(values.port),
           parallel: toParallel(values.parallel),
+          ...(values["stall-minutes"] !== undefined && {
+            stallMinutes: toStallMinutes(values["stall-minutes"]),
+          }),
           ...(values["url-file"] !== undefined && {
             urlFile: values["url-file"],
           }),
@@ -235,6 +244,7 @@ function parse(argv: string[]) {
       limit: { type: "string" },
       port: { type: "string" },
       parallel: { type: "string" },
+      "stall-minutes": { type: "string" },
       "url-file": { type: "string" },
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
@@ -264,6 +274,14 @@ function toParallel(raw: string | undefined): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1 || n > 64) {
     throw new UsageError(`--parallel must be 1-64, got '${raw}'`);
+  }
+  return n;
+}
+
+function toStallMinutes(raw: string): number {
+  const n = Number(raw);
+  if (raw.trim() === "" || !Number.isInteger(n) || n < 0 || n > 1440) {
+    throw new UsageError(`--stall-minutes must be 0-1440, got '${raw}'`);
   }
   return n;
 }

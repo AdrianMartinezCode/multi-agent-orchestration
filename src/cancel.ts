@@ -7,39 +7,69 @@ import { taskThreadCancelled } from "./tasks.ts";
 
 export const CANCELLED = "cancelled by the human";
 
-/** Running turns by message id, so a cancel can stop them. */
+/**
+ * Running turns by message id, so a cancel can stop them, and when each last
+ * showed progress, so the watchdog can tell a stalled one (ADR 0117).
+ */
 export class CancelRegistry {
   private readonly running = new Map<string, AbortController>();
+  private readonly beats = new Map<string, number>();
+
+  constructor(private readonly clock: () => number = Date.now) {}
 
   /** Called by the dispatcher when a turn starts; `done` when it ends. */
   start(messageId: string): AbortSignal {
     const controller = new AbortController();
     this.running.set(messageId, controller);
+    this.beats.set(messageId, this.clock());
     return controller.signal;
   }
 
-  done(messageId: string): void {
+  /**
+   * With the `signal` `start` returned, clears only that turn: a message
+   * claimed again before its old turn wound down keeps its new entry.
+   */
+  done(messageId: string, signal?: AbortSignal): void {
+    if (signal && this.running.get(messageId)?.signal !== signal) return;
     this.running.delete(messageId);
+    this.beats.delete(messageId);
+  }
+
+  /** Turns running now. */
+  get size(): number {
+    return this.running.size;
+  }
+
+  /** When the running turn last started a model call or finished a tool call. */
+  lastBeat(messageId: string): number | undefined {
+    return this.beats.get(messageId);
   }
 
   /**
    * Aborts the turns of every `thread_cancelled` event, so a cancel from any
-   * path (a turn's commit, a failed task) stops running work (ADR 0090).
-   * Returns the unsubscribe function.
+   * path (a turn's commit, a failed task) stops running work (ADR 0090). A
+   * model call or tool result is a beat of its turn (ADR 0117). Returns the
+   * unsubscribe function.
    */
   follow(events: EventBus): () => void {
     return events.subscribe((e) => {
       if (e.type === "thread_cancelled") this.abort(e.messageIds);
+      else if (
+        (e.type === "model_call" || e.type === "tool_result") &&
+        this.beats.has(e.messageId)
+      ) {
+        this.beats.set(e.messageId, this.clock());
+      }
     });
   }
 
   /** Aborts the running turns among `messageIds`; returns how many there were. */
-  abort(messageIds: string[]): number {
+  abort(messageIds: string[], reason = CANCELLED): number {
     let n = 0;
     for (const id of messageIds) {
       const c = this.running.get(id);
       if (c) {
-        c.abort(new Error(CANCELLED));
+        c.abort(new Error(reason));
         n += 1;
       }
     }

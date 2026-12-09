@@ -24,6 +24,7 @@ import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
 import type { RunnerName } from "../types.ts";
+import { STALL_MINUTES_DEFAULT, startWatchdog } from "../watchdog.ts";
 
 export type StackOptions = {
   store: Store;
@@ -53,6 +54,10 @@ export type StackOptions = {
   >;
   /** The Agent SDK's query(); tests pass a fake (ADR 0068). */
   query?: QueryFn;
+  /** Minutes without progress before a task stalls; 0 turns the watchdog off (ADR 0117). */
+  stallMinutes?: number;
+  /** Turns the dispatcher runs at once; the watchdog waits while all are busy. */
+  parallel?: number;
 };
 
 export type Stack = {
@@ -171,6 +176,14 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     cancels,
     ...(opts.onTurn && { onTurn: opts.onTurn }),
   });
+  // Tasks whose work stopped moving are resumed once or failed (ADR 0117).
+  const stopWatchdog = startWatchdog({
+    store,
+    cancels,
+    events,
+    stallMs: (opts.stallMinutes ?? STALL_MINUTES_DEFAULT) * 60_000,
+    parallel: opts.parallel ?? Number.POSITIVE_INFINITY,
+  });
   return {
     dispatcher,
     fireSchedules: (now) =>
@@ -181,7 +194,10 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       ),
     port,
     token,
-    close: server.close,
+    close: () => {
+      stopWatchdog();
+      return server.close();
+    },
   };
 }
 
