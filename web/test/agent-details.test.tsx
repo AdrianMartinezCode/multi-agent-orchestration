@@ -23,10 +23,15 @@ const details: Details = {
       canMessage: ["planner", "researcher"],
       bash: ["ls", "git status"],
       web: false,
+      subagentDefs: [
+        { name: "research-worker", description: "reads", prompt: "p" },
+      ],
+      skills: [{ name: "plan-search", description: "plans" }],
+      capabilities: [{ name: "browser", options: null }],
     },
     systemPrompt: "You write code.",
-    memory: "- prefers **small** commits",
-    soul: "",
+    memory: "- prefers **small** commits <!-- msg:m42 -->",
+    soul: "# Soul: Coder\n\n**Stance.** Plain code over clever code.",
     user: "",
   },
   rules: {
@@ -151,6 +156,38 @@ describe("AgentDetails", () => {
     expect(loop.getByText(/git push · deny by bash_allowed/)).toBeTruthy();
     expect(loop.getByText("Pushing is not allowed.")).toBeTruthy();
     expect(loop.getByText("green").tagName).toBe("STRONG");
+  });
+
+  it("shows the role, the soul and readable frontmatter", async () => {
+    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    const dialog = await screen.findByRole("dialog", { name: "Agent coder" });
+    const def = within(
+      within(dialog).getByRole("region", { name: "Definition" }),
+    );
+    expect(def.getByRole("heading", { name: "Role" })).toBeTruthy();
+    expect(def.queryByRole("heading", { name: "Prompt" })).toBeNull();
+    const soul = within(def.getByRole("region", { name: "Soul" }));
+    expect(soul.getByText("Stance.").tagName).toBe("STRONG");
+    expect(soul.getByText(/Plain code over clever code/)).toBeTruthy();
+    expect(def.getByText("research-worker")).toBeTruthy();
+    expect(def.getByText("plan-search")).toBeTruthy();
+    expect(def.getByText("browser")).toBeTruthy();
+    expect(dialog.textContent).not.toContain("[object Object]");
+    expect(dialog.textContent).not.toContain("msg:m42");
+  });
+
+  it("says when the agent has no soul", async () => {
+    const noSoul: Details = {
+      ...details,
+      definition: {
+        ...(details.definition as object),
+        soul: "",
+      } as Details["definition"],
+    };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(noSoul)));
+    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    const soul = await screen.findByRole("region", { name: "Soul" });
+    expect(within(soul).getByText(/No SOUL.md/)).toBeTruthy();
   });
 
   it("nests a subagent's steps under the call that started it", async () => {
