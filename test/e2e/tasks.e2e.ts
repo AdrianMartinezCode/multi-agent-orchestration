@@ -37,7 +37,10 @@ it("hands the researcher a task and shows its run and two workers live", async (
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto(sandbox.url);
-  await page.getByRole("button", { name: "Tasks" }).click();
+  await page
+    .getByRole("navigation", { name: "Views" })
+    .getByRole("link", { name: "Tasks" })
+    .click();
   await page.locator(".new-task select").selectOption("researcher");
   const box = page.getByRole("textbox", { name: "task" });
   await box.fill("Which durable queue fits local agents?");

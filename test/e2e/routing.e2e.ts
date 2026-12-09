@@ -57,6 +57,14 @@ async function openLastTurn(agent: string) {
   return loop;
 }
 
+/** The model routing of the open agent drawer, inside its "Raw definition" (ADR 0111). */
+async function routingOf() {
+  const raw = page.locator("details.raw-definition");
+  if ((await raw.getAttribute("open")) === null)
+    await raw.locator("summary").click();
+  return page.getByRole("region", { name: "Model routing" });
+}
+
 describe("model routing on the page", () => {
   it("a chain falls back on 429 and shows the attempts and the cooling model", async () => {
     const bubble = await ask(
@@ -75,7 +83,7 @@ describe("model routing on the page", () => {
     ]);
     expect(await loop.innerText()).toContain("model reply 1 by backup");
 
-    const routing = page.getByRole("region", { name: "Model routing" });
+    const routing = await routingOf();
     const members = await routing
       .getByRole("list", { name: "Chain models" })
       .locator("li")
@@ -108,7 +116,7 @@ describe("model routing on the page", () => {
     );
     const loop = await openLastTurn("triage");
     expect(await loop.innerText()).toContain("router by-task: code → coder");
-    const routing = page.getByRole("region", { name: "Model routing" });
+    const routing = await routingOf();
     expect(await routing.innerText()).toContain(
       "code: match \\bbug\\b → coder",
     );
@@ -127,7 +135,7 @@ describe("model routing on the page", () => {
   it("a fixed model answers with no fallback", async () => {
     await ask("steady", "Hello", "Answer from backup: Hello");
     await page.getByRole("button", { name: "details of steady" }).click();
-    const routing = page.getByRole("region", { name: "Model routing" });
+    const routing = await routingOf();
     expect(await routing.innerText()).toContain("Fixed model: no fallback.");
   });
 });
