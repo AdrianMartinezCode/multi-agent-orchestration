@@ -143,7 +143,10 @@ export function AgentDetails({
                   </li>
                 ))}
               </ul>
-              <p>Can reach: {details.rules.reaches.join(", ") || "nobody"}</p>
+              <p>
+                Reaches by message:{" "}
+                {details.rules.reaches.join(", ") || "nobody"}
+              </p>
               <p>
                 Rule files:{" "}
                 {details.rules.files.map((f) => `rules/${f}`).join(", ") ||

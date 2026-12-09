@@ -8,11 +8,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { loadSpecs } from "../src/agent.ts";
 import type { GateInput } from "../src/gate.ts";
 import { PrologEngine } from "../src/prolog/engine.ts";
 import { agentFacts } from "../src/prolog/facts.ts";
 import { createPrologGate } from "../src/prolog/gate.ts";
-import { createReaches } from "../src/prolog/reach.ts";
+import { createHandsTasks, createReaches } from "../src/prolog/reach.ts";
 import { PrologRules, readRules } from "../src/prolog/rules.ts";
 import type { AgentSpec } from "../src/types.ts";
 import { GATE_CASES } from "./gate.cases.ts";
@@ -119,6 +120,58 @@ describe("createReaches", () => {
       planner: ["coder", "writer"],
       writer: ["coder", "planner"],
     });
+  });
+});
+
+describe("createHandsTasks (ADR 0104)", () => {
+  it("follows accepts_tasks_from, and a lead's team route still needs the member to accept", () => {
+    const hands = createHandsTasks({
+      rules: new PrologRules(engine, RULES_DIR),
+      agents: () => [
+        spec("lead", [], { team: "dev", teamRole: "lead" }),
+        spec("coder", [], {
+          team: "dev",
+          teamRole: "member",
+          acceptsTasksFrom: ["*"],
+        }),
+        spec("tester", [], {
+          team: "dev",
+          teamRole: "member",
+          acceptsTasksFrom: ["human"],
+        }),
+        spec("ops", [], { acceptsTasksFrom: ["lead", "external:*"] }),
+      ],
+    });
+    expect(hands()).toEqual({
+      lead: ["coder", "ops"],
+      coder: [],
+      tester: ["coder"],
+      ops: ["coder"],
+    });
+  });
+
+  it("applies each agent's own rules: the real roster", async () => {
+    const hands = createHandsTasks({
+      rules: new PrologRules(await PrologEngine.start(), RULES_DIR, "agents"),
+      agents: () => loadSpecs("agents"),
+    })();
+    expect(hands.lead).toEqual(["architect", "builder", "reviewer"]);
+    expect(hands["ml-planner"]).toEqual([
+      "data-curator",
+      "data-generator",
+      "ml-engineer",
+      "model-evaluator",
+      "researcher",
+      "reviewer",
+    ]);
+    expect(hands["ui-lead"]).toEqual([
+      "builder",
+      "ui-designer",
+      "ux-evaluator",
+    ]);
+    expect(hands.ops).toEqual(["builder", "debugger", "lead"]);
+    expect(hands.architect).toEqual(["researcher", "scout"]);
+    expect(hands.builder).toEqual([]);
   });
 });
 
