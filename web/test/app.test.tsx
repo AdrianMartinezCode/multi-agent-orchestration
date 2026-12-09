@@ -712,6 +712,51 @@ describe("App", () => {
     ).toBeTruthy();
   });
 
+  it("opens the rail as a drawer on phones; picking closes it (ADR 0107)", async () => {
+    await ready();
+    const toggle = screen.getByRole("button", { name: "Threads and agents" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => fireEvent.click(toggle));
+    const drawer = screen.getByRole("dialog", { name: "Threads and agents" });
+    // The rail's content moves into the drawer, so it is never on the page twice.
+    expect(screen.getAllByRole("region", { name: "Agents" })).toHaveLength(1);
+    expect(within(drawer).getByRole("region", { name: "Agents" })).toBeTruthy();
+    // Tab from the last control wraps to the first: the drawer is modal.
+    const buttons = within(drawer).getAllByRole("button");
+    buttons.at(-1)?.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement?.textContent).toBe("Close");
+    // Picking a thread shows it and closes the drawer.
+    await act(async () =>
+      fireEvent.click(within(drawer).getByText("t9", { exact: false })),
+    );
+    expect(screen.queryByRole("dialog", { name: "Threads and agents" })).toBe(
+      null,
+    );
+    expect(
+      screen.getByText("t9", { selector: ".thread-title .mono" }),
+    ).toBeTruthy();
+    // Picking an agent swaps the rail drawer for the agent's details.
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Threads and agents" }),
+      ),
+    );
+    await act(async () =>
+      fireEvent.click(
+        within(
+          screen.getByRole("dialog", { name: "Threads and agents" }),
+        ).getByRole("button", { name: /Planner/ }),
+      ),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Agent planner" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Threads and agents" })).toBe(
+      null,
+    );
+  });
+
   it("switches to the database tab and back", async () => {
     await ready();
     await act(async () =>

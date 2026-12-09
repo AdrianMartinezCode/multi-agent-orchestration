@@ -48,6 +48,16 @@ export function App() {
   const [needsOpen, setNeedsOpen] = useState(false);
   // Below 1100 px the flow panel is a drawer (ADR 0060).
   const [flowOpen, setFlowOpen] = useState(false);
+  // Below 700 px the rail is a drawer from the left (ADR 0107).
+  const [railOpen, setRailOpen] = useState(false);
+  const closeRail = useCallback(() => setRailOpen(false), []);
+  useEffect(() => {
+    const wide = window.matchMedia?.("(min-width: 700px)");
+    if (!wide) return;
+    const onChange = () => wide.matches && setRailOpen(false);
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, []);
   const closeDetails = useCallback(() => setDetails(null), []);
   const closeNeeds = useCallback(() => setNeedsOpen(false), []);
   // Bumped when messages arrive: the thread list, graph and open conversation refetch.
@@ -171,6 +181,26 @@ export function App() {
     setSide(next);
     if (next !== null) setFlowOpen(true);
   };
+  const rail = (
+    <>
+      <ThreadList
+        state={state}
+        threads={threads}
+        selected={state.selected}
+        onSelect={(t) => {
+          select(t);
+          setRailOpen(false);
+        }}
+      />
+      <AgentRoster
+        state={state}
+        onDetails={(id) => {
+          setRailOpen(false);
+          setDetails(id);
+        }}
+      />
+    </>
+  );
   const summary = threads.find((t) => t.id === state.selected);
   const waiting = state.questions.length + state.approvals.length;
 
@@ -201,20 +231,16 @@ export function App() {
         />
       ) : (
         <>
-          <aside className="rail">
-            <ThreadList
-              state={state}
-              threads={threads}
-              selected={state.selected}
-              onSelect={select}
-            />
-            <AgentRoster state={state} onDetails={setDetails} />
+          <aside className="rail" aria-label="Threads and agents">
+            {!railOpen && rail}
           </aside>
           <main className="thread" aria-label="Thread">
             <ThreadHeader
               thread={state.selected}
               {...(summary && { title: summary.title })}
               agents={state.selected ? participants(state, state.selected) : []}
+              railOpen={railOpen}
+              onRail={() => setRailOpen(true)}
               flowOpen={flowOpen}
               onFlow={() => setFlowOpen((o) => !o)}
               onMetrics={() =>
@@ -249,6 +275,11 @@ export function App() {
             live={state.selected ? liveInThread(state, state.selected) : []}
           />
         </>
+      )}
+      {railOpen && view === "threads" && (
+        <Drawer title="Threads and agents" side="left" onClose={closeRail}>
+          <div className="rail-drawer">{rail}</div>
+        </Drawer>
       )}
       {needsOpen && (
         <Drawer
