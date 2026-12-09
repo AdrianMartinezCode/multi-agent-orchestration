@@ -134,6 +134,10 @@ Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisio
 - **Schedules and webhooks** that wake it go in its own `events.json`, the shape of `config/events.json` without `to` ([ADR 0085](../decisions/0085-agent-events-shared-code.md)); entry `ci` of agent `debugger` is `POST /hooks/debugger.ci` and messages from `source:debugger.ci`. Read at startup, like `config/events.json`. Bodies from outside are untrusted, and their threads ask the human before risky actions ([ADR 0039](../decisions/0039-tainted-threads.md)).
 - **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (`src/frontmatter.ts`), its fact (`src/prolog/facts.ts`, `:- dynamic` in `rules/gate.pl`), a `decide_rule/4` clause with a named rule placed before `default_deny/0`, and cases in `test/gate.cases.ts`. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts or the agent's own restrict-only `rules/*.pl`, not in `gate.pl` clauses that name an agent.
 
+### Joining a team
+
+To put the agent in a team, add its id to `members` in `teams/<id>/team.md` ([Teams](teams.md), [ADR 0096](../decisions/0096-teams.md)); an agent is in one team at most, and `agent.md` has no team field. Do not list a roster in a lead's prompt: the team block in the lead's instructions lists every member with its `description`, re-read each turn, so a good one-line `description` is what the lead routes by. A member still needs `accepts_tasks_from` to include its lead (or `"*"`), because `team_routes/2` allows nothing the member did not already accept.
+
 ## 5. Decide whether it needs an ADR
 
 A new agent built only from existing fields and rules needs no ADR; describe it in the commit. Write an ADR ([template](../decisions/README.md#template)) when it adds a field or rule, changes what an existing agent may do, or replaces one (the researcher's rewrite got [ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)).

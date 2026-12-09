@@ -83,6 +83,8 @@ export type AgentSpec = {
   team?: TeamId;
   /** Its role in that team (ADR 0096). */
   teamRole?: TeamRole;
+  /** The team block for the system message, built by Agent.load (ADR 0096). */
+  teamContext?: string;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;

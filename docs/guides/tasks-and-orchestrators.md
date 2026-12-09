@@ -6,7 +6,7 @@ A **task** is a piece of work handed to one agent, with a state, a stored event 
 
 | Tool | Does |
 | --- | --- |
-| `list_agents` | Agents this caller may hand tasks to. |
+| `list_agents` | Agents and teams, and which accept tasks from this caller. |
 | `create_task(agent, input, workspace?)` | Start a task. It runs as messages in its own thread `task:<id>`. |
 | `list_tasks(open_only?)` | Your tasks and every task below them (subtasks agents created for your tasks), open ones by default. |
 | `get_task` | Current state and result, its subtasks, its last events. |
@@ -23,6 +23,8 @@ An agent accepts tasks only from the callers in its `accepts_tasks_from:` (`"*"`
 ## Addressing a team
 
 Wherever a task or message names an agent, `team:<id>` names a team from `teams/` instead ([ADR 0096](../decisions/0096-teams.md)): `create_task("team:dev", ...)` from an outside session, `create_task` and `send_message` from an agent, `pnpm cli send team:dev "..."` and `POST /api/messages` from you. The address becomes the team's lead before the gate looks at anything, so the lead's `accepts_tasks_from`, `can_message`, budget and the delegation guards apply exactly as for a direct call; a team has no exceptions of its own. The task or message keeps the team it came in on (`team` in `get_task`), and the result comes back from the lead. An unknown or broken team is an error: `unknown team '<id>'`. Webhooks and schedules still take plain agent ids.
+
+`list_agents` returns `{ agents, teams }`. Each agent entry carries `team` and `teamRole` when it is in a team, and each team entry has `id`, `name`, `description`, `lead`, `members` and `acceptsTasks` (whether its lead takes tasks from you). Pick a **team** for a whole piece of work that fits its description: the lead plans it and hands each step to a member. Pick an **agent** for one narrow job. When a lead tasks a member of its own team, the gate names the rule `team_routes/2`; every guard before it still applies. More in [Teams](teams.md).
 
 ## From a Claude Code terminal
 

@@ -9,7 +9,7 @@ The agents run on the user's local server, not in this session. You hand them ta
 
 ## Steps
 
-1. **Pick the agent.** Call `list_agents`. Use an agent whose `acceptsTasks` is true. If none fits, tell the user instead of guessing.
+1. **Pick a team or an agent.** Call `list_agents`: it returns `agents` and `teams`. For a whole piece of work that fits a team's description (a code change end to end, an ML training effort), use `create_task("team:<id>", …)` on a team whose `acceptsTasks` is true: its lead plans the work and hands it on. For one narrow job (a code-map question, a single review, a research question), pick the agent directly, one whose `acceptsTasks` is true. If neither fits, tell the user instead of guessing.
 2. **Create the task.** Call `create_task(agent, input)`. Put everything the agent needs in `input`: the question, the scope, constraints, the form of the answer you want. The agent cannot see this conversation. Use `wait_seconds` (up to 30) only for jobs you expect to finish that fast. For a Claude agent that edits code, pass `workspace`: the path of the git repo to work in, one of the folders `list_agents` shows for it (or inside one); without it, the agent works in its default.
 3. **Keep working.** Tell the user the task id and that it runs on the server (they can watch it on the page). Do not block on it unless they ask you to wait.
 4. **Follow it.** With the agentbus plugin's monitor running, milestone lines (`[researcher · t_…] completed: …`) arrive as notifications by themselves: act on them, do not poll. Otherwise, either:

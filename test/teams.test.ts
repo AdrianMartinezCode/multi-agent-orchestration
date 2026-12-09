@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
 import { agentFacts } from "../src/prolog/facts.ts";
-import { loadTeams, teamOf, teamRoles, teamsDirFor } from "../src/teams.ts";
+import { teamFields } from "../src/team-context.ts";
+import { loadTeams, teamRoles, teamsDirFor } from "../src/teams.ts";
 import type { AgentSpec } from "../src/types.ts";
 import { prolog } from "./prolog.ts";
 
@@ -217,7 +218,7 @@ describe("loadTeams", () => {
   });
 });
 
-describe("teamRoles and teamOf", () => {
+describe("teamRoles and teamFields", () => {
   it("maps each member to its team and role", () => {
     const { root, agents } = project();
     team(root, "t1", "a", ["b"]);
@@ -230,8 +231,11 @@ describe("teamRoles and teamOf", () => {
   it("finds the team and role of one agent, or nothing", () => {
     const { root, agents } = project();
     team(root, "t1", "a", ["b"]);
-    expect(teamOf(agents, "b")).toEqual({ team: "t1", role: "member" });
-    expect(teamOf(agents, "d")).toBeUndefined();
+    expect(teamFields(agents, "b")).toMatchObject({
+      team: "t1",
+      teamRole: "member",
+    });
+    expect(teamFields(agents, "d")).toBeUndefined();
   });
 });
 
