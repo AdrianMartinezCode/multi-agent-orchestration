@@ -29,6 +29,7 @@ import { hookRoutes } from "./hooks-route.ts";
 import { questionRoutes } from "./questions-route.ts";
 import { liveEvents } from "./sse.ts";
 import { taskRoutes } from "./tasks-route.ts";
+import { teamsRoutes } from "./teams-route.ts";
 import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
 
@@ -116,7 +117,8 @@ export function createApp(deps: AppDeps): Hono {
     return c.json(
       loadAgents(agentsDir).map((agent) => {
         try {
-          const { id, name, route, model, canMessage } = agent.load();
+          const { id, name, route, model, canMessage, team, teamRole } =
+            agent.load();
           const modelKind =
             route === "provider" && model
               ? deps.models?.kind(model)
@@ -127,6 +129,7 @@ export function createApp(deps: AppDeps): Hono {
             route,
             ...(model && { model }),
             ...(modelKind && { modelKind }),
+            ...(team && { team, teamRole }),
             canMessage,
             reaches: reaches[id] ?? [],
             ...shown(id),
@@ -144,6 +147,8 @@ export function createApp(deps: AppDeps): Hono {
       }),
     );
   });
+
+  teamsRoutes(app, { agentsDir });
 
   agentRoutes(app, {
     store,
