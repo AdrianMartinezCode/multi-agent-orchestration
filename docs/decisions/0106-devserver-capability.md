@@ -1,4 +1,4 @@
-# 0102. A devserver capability: agents start the page they browse
+# 0106. A devserver capability: agents start the page they browse
 
 - Status: accepted
 - Date: 2026-12-09

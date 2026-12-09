@@ -790,7 +790,7 @@ const browserTool = (
   ...over,
 });
 
-/** A devserver capability tool call (ADR 0102) for the command `ui`. */
+/** A devserver capability tool call (ADR 0106) for the command `ui`. */
 const devserverTool = (
   name: string,
   over: Partial<GateInput> = {},

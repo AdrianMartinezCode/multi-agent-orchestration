@@ -1,4 +1,4 @@
-// The `devserver` capability (ADR 0102): start a command the agent's
+// The `devserver` capability (ADR 0106): start a command the agent's
 // `agent.md` declares, such as `pnpm sandbox:ui {port}`, in the agent's
 // working directory on a free local port, wait until it answers, and hand
 // back its URL for the browser. Every server stops when the turn ends, since

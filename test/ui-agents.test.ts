@@ -118,7 +118,7 @@ describe("the ui team (ADR 0101)", () => {
   );
 
   it.each(["ux-evaluator", "ui-designer"])(
-    "%s starts the live demo page itself (ADR 0102)",
+    "%s starts the live demo page itself (ADR 0106)",
     async (id) => {
       const use = spec(id).capabilities?.find((c) => c.name === "devserver");
       expect(use?.options).toMatchObject({

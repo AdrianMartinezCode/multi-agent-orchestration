@@ -1,6 +1,6 @@
 # 0101. A UI quality team that uses the browser capability
 
-- Status: accepted; the caller starting the page is superseded by [0102](0102-devserver-capability.md)
+- Status: accepted; the caller starting the page is superseded by [0106](0106-devserver-capability.md)
 - Date: 2026-12-09
 
 ## Context
@@ -41,6 +41,10 @@ A second run gave the same feedback straight to `ux-evaluator`, this time with t
 - A relative `filename` saves a screenshot in the agent's working directory, so the skill now points screenshots at `runs/ui/`.
 - `git grep` with a quoted `|` was still tried, so the prompt now says that a `|` anywhere in a command is denied.
 
+The build round then ran on the first task. The human approved the design and `builder` built it, tests first ($1.12). The human started `pnpm sandbox:ui` from the builder's branch, and `ux-evaluator` checked it in the browser at 1440 px, 390 px and in dark mode ($1.19). The verdict was pass: 10 of the 12 acceptance checks were seen on the page, and the other 2 need states the demo data lacks. The lead's whole tree cost $5.14. The change is [0102](0102-agents-tab-by-team.md).
+
+A coverage task on agent souls ([0098](0098-every-agent-has-a-soul.md)) ran `ux-inspector` subagents for two lenses ($0.89). The verdict was fail: no screen shows a soul (S4). It also found a real bug: the agent drawer prints "[object Object]" for skills, capabilities and subagents. The run made no denied calls, and the evaluator dropped two inspector findings during validation.
+
 ## Alternatives considered
 
 - **An `agent.ts` code tool (`capture_page`)** that walks a whole flow in one call and blocks every request that leaves the machine. It was built first. It was dropped once [0100](0100-capabilities.md) landed, so that agents have one browser path and one gate rule.
@@ -54,4 +58,4 @@ A second run gave the same feedback straight to `ux-evaluator`, this time with t
 - A UI change can go from feedback to a checked branch with one approval. The human still starts the page twice: once to evaluate it and once to check the branch.
 - LLM evaluation misses problems that span several screens and produces false positives. The skills ask for a cross-screen pass and for validation, and the human still reviews.
 - `file_urls` lets a browser read any local file it is pointed at. Only agents with a rule that narrows the paths should set it.
-- A real build round (approve, then `builder`, then check) has not run yet.
+- The builder cannot look at its own UI change: it lacks a page URL, so the evaluator's check does it. It also cannot add the `Co-Authored-By` trailer, because the gate denies the `<>` it needs.

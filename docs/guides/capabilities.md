@@ -47,7 +47,7 @@ What a browser can reach: pages on the internet and servers running on this mach
 
 ### Devserver options
 
-`devserver` has no defaults: it needs the commands the agent may start, by name ([ADR 0102](../decisions/0102-devserver-capability.md)).
+`devserver` has no defaults: it needs the commands the agent may start, by name ([ADR 0106](../decisions/0106-devserver-capability.md)).
 
 ```yaml
 capabilities:

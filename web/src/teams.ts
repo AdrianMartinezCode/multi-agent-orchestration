@@ -7,18 +7,21 @@ export type RosterGroup = { team?: TeamView; agents: AgentCard[] };
 
 /**
  * One group per team (the lead first, as the team lists its members), then a
- * group with no team for everyone else, broken agents included.
+ * group with no team for everyone else, broken agents included. With
+ * `keepBroken` a broken agent stays in its team (the Agents tab shows it as an
+ * error card there); the rail and the "To" select leave it out.
  */
 export function rosterGroups(
   agents: AgentCard[],
   teams: TeamView[],
+  { keepBroken = false }: { keepBroken?: boolean } = {},
 ): RosterGroup[] {
   const byId = new Map(agents.map((a) => [a.id, a]));
   const used = new Set<string>();
   const groups: RosterGroup[] = teams.map((team) => {
     const own = team.members.flatMap((id) => {
       const a = byId.get(id);
-      return a && !a.error ? [a] : [];
+      return a && (keepBroken || !a.error) ? [a] : [];
     });
     for (const a of own) used.add(a.id);
     return { team, agents: own };
