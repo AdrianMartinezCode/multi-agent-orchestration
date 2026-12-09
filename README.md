@@ -1,54 +1,95 @@
 # multi-agent-orchestration
 
-A local TypeScript environment for running several LLM agents that work together. Each agent is a folder of markdown files. Agents message each other through a durable SQLite queue, and every action they take is checked by one gate written in Prolog. Claude Code joins as one more agent behind the same contract, and outside Claude sessions can hand the agents tasks and watch them run live.
+A local TypeScript environment for running a team of LLM agents that work together. Each agent is a folder of markdown files. Agents talk to each other through a durable SQLite queue, and every action they take is checked by one gate written in Prolog. Claude Code runs as one more agent behind the same contract, and your own Claude sessions (terminal or Desktop) can hand the agents tasks and watch them run live.
 
-It is an experimental project, built in small iterations with every design choice written down. It runs on your machine only.
+It is an experimental project, built in small iterations with every design choice written down as an ADR. It runs on your machine only.
+
+![A thread on the web page: the UI team's redesign round, with its cost against the budget and the agents that took part](docs/images/thread.png)
 
 ## Why
 
-Most agent frameworks hide the loop. This project writes its own, to keep every part visible and editable:
+Most agent frameworks hide the loop. This project writes its own, so every part stays visible and editable:
 
-- **Agents are files, not code.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt) and its `memory/`. Edit the file and the change applies on the agent's next turn.
-- **Agents never call each other.** They send messages through a queue that survives crashes, so every exchange is stored, replayable and visible.
-- **One gate decides.** Who may message whom, which shell commands and edits a Claude agent may run, how deep delegation may go: all of it is Prolog rules in `rules/`, reloaded on save. If the rules break, the gate fails closed.
-- **The human stays in the loop.** Risky actions can ask for approval, agents can ask you questions, and a web page shows every thread, turn, tool call and cost as it happens.
+- **Agents are files.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt), a `SOUL.md` for its voice, and its `memory/`. It can also bring skills, knowledge, subagents, Prolog rules and its own tools (`agent.ts`). Edit a file and the change applies on the agent's next turn.
+- **Agents never call each other.** They send messages and tasks through a queue that survives crashes, so every exchange is stored, replayable and visible.
+- **One gate decides.** Who may message whom, which commands and edits an agent may run, how deep delegation may go and how much it may spend: all of it is Prolog in `rules/`, reloaded on save. Frontmatter becomes Prolog facts, so a new agent needs no Prolog. If the rules break, the gate fails closed.
+- **You stay in the loop.** Risky actions ask for approval, agents can ask you questions with options, and a web page shows every thread, task, tool call and cost as it happens.
 
 ## How it works
 
 ```mermaid
 flowchart LR
   human([You: CLI or web page]) -->|message| queue[(SQLite queue)]
-  ext([Outside Claude session]) -->|create_task| bus[agentbus MCP]
+  ext([Your Claude session]) -->|create_task| bus[agentbus MCP]
   bus --> queue
   queue -->|claim| loop[Agent loop]
-  loop -->|context + tools| model[Model catalog<br/>OpenRouter, Ollama, Groq...]
+  loop -->|runner: native| model[Model catalog<br/>OpenRouter, Ollama, Groq...]
   loop -->|runner: claude-sdk| claude[Claude Code / Agent SDK<br/>in its own git worktree]
   loop -. every action .-> gate{{Prolog gate<br/>rules/*.pl}}
   claude -. every tool call .-> gate
-  loop -->|send_message| queue
+  loop -->|send_message, create_task| queue
   loop -->|events| page[Web page, SSE]
 ```
 
-One turn: the loop claims a message, builds the context (the agent's prompt, its memory, the thread so far), calls the model, asks the gate about each tool call, runs the allowed ones, and commits the turn and any new messages in one transaction. See [docs/architecture.md](docs/architecture.md).
+One turn: the loop claims a message, builds the context (the agent's prompt, soul, memory, team and the thread so far), calls the model, asks the gate about each tool call, runs the allowed ones, and commits the turn and any new messages in one transaction. See [docs/architecture.md](docs/architecture.md).
+
+## The agents in this repo
+
+Sixteen agents, all Claude-backed, grouped in teams. A message to `team:<id>` goes to that team's lead.
+
+| Team | Lead | Members | Does |
+| --- | --- | --- | --- |
+| `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger` | Takes a code change from request to a reviewed branch: code map, spec, your approval, tests-first build, validated review, one fix round. Follows the `dev-change` workflow. |
+| `ml` | `ml-planner` | `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator` | Trains a model toward a stated goal, one change per experiment, with your approval at three gates. The held-out test set is read once, by the evaluator. |
+| `ui` | `ui-lead` | `ux-evaluator`, `ui-designer` | Audits and redesigns a web page from real screenshots (headless browser, local dev server), then hands the design to `builder` and checks the branch. |
+| none | | `researcher`, `ops` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. |
+
+![The Agents tab: agents grouped by team, with their model, who they take tasks from and who they hand tasks to](docs/images/agents.png)
 
 ## Features
 
-- **Native agents** on any OpenAI-compatible provider, with fallback chains and task routers across free models ([guide](docs/guides/getting-started.md#models)).
-- **Claude Code agents** that run headless in their own git worktree, through the CLI or the Agent SDK, with their own subagents, every tool call gated ([guide](docs/guides/claude-code-agents.md)).
-- **Prolog gate** with message permissions, hop and turn limits, delegation guards, and approvals ([guide](docs/guides/rules-and-approvals.md)).
-- **Development agents** in `agents/`: `scout`, `architect`, `builder`, `reviewer`, `debugger`, `lead`, `researcher` and `ops` (operates this system), each returning a fixed result (a code map, a spec, a tested branch, validated findings, a root cause and fix, a cited report) ([guide](docs/guides/getting-started.md#agents)).
-- **Tasks** that agents and outside Claude sessions (terminal, Desktop) hand to each other, followed live ([guide](docs/guides/tasks-and-orchestrators.md)).
-- **Web page** (React) with threads, the subconversation tree, agent details, per-turn tokens and cost, and a read-only database view ([guide](docs/guides/web-page.md)).
-- **Webhooks and schedules** that wake agents, with their content treated as untrusted ([guide](docs/guides/outside-events.md)).
+- **Native agents** on any OpenAI-compatible provider, with fallback chains and task routers across models ([guide](docs/guides/getting-started.md#models)).
+- **Claude Code agents** that run headless in their own git worktree through the Agent SDK or the CLI, with their own subagents and skills, every tool call gated ([guide](docs/guides/claude-code-agents.md)).
+- **Tasks** that agents and your own Claude sessions hand to each other, with budgets split down the chain, a task tree you can answer or cancel anywhere in, and a live event log ([guide](docs/guides/tasks-and-orchestrators.md)).
+- **Teams** with a lead that routes work to its members ([guide](docs/guides/teams.md)), and **workflows**: folders of markdown a lead follows step by step ([guide](docs/guides/workflows.md)).
+- **Capabilities** an agent declares in its frontmatter: a headless browser, or a dev server started in its worktree ([guide](docs/guides/capabilities.md)).
+- **Prolog gate** with message permissions, hop and turn limits, delegation guards, approvals and per-agent restrict-only rules ([guide](docs/guides/rules-and-approvals.md)).
+- **Webhooks and schedules** that wake agents, their content treated as untrusted ([guide](docs/guides/outside-events.md)).
+- **Web page** (React) with threads, tasks, workflows, agents, metrics and a read-only database view, all live over SSE ([guide](docs/guides/web-page.md)).
+
+## The web page
+
+`pnpm cli serve` serves the page on `127.0.0.1:7777`. Every view has its own address (`/threads/<id>`, `/tasks/<id>`, `/workflows/<name>`, `/agents/<id>`, `/metrics`), so reload, Back and shared links work. The screenshots here are from a real local run.
+
+**Tasks** is a tree: a task, the subtasks its agent handed out, their state and spend against each budget. Pick one to read what was asked, every run and the result.
+
+![The Tasks view: a team:ui task with its evaluator and builder subtasks, and the task's full brief](docs/images/tasks.png)
+
+**Workflows** shows each workflow's steps in order, which agent does each one, where you approve, and every run with its cost.
+
+![The Workflows view: the dev-change workflow's five steps and its runs](docs/images/workflows.png)
+
+**Metrics** adds up cost, turns, failures, tokens and turn time over a window, with failures and the budgets closest to their limit.
+
+![The Metrics view: cost per 30 minutes over a day, failures and budgets](docs/images/metrics.png)
+
+Pending approvals and questions collect under **Needs you** at the bottom left; answer them there, from the CLI or through the API.
 
 ## Quick start
 
-Needs Node 24, pnpm, and Claude Code logged in (`claude` on the PATH): the agents in `agents/` are Claude agents. Native agents you add use an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
+Needs Node 24, pnpm (`corepack enable pnpm` if you don't have it), and Claude Code logged in (`claude` on the PATH): the agents in `agents/` are Claude agents. Native agents you add use an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
 
 ```sh
 pnpm install
 cp .env.example .env        # optional: OPENROUTER_API_KEY for native agents
+cp user/README.md user/USER.md   # optional: your preferences, read by every agent
 pnpm check                  # typecheck, lint, page build and tests; no model needed
+```
+
+Look around first without a model or an API key (seeded threads, a question, an approval and failures; Claude agents played by a script, so nothing costs money):
+
+```sh
+pnpm sandbox:live           # open the URL written to data/sandbox/url
 ```
 
 Ask an agent something, run it, read what happened (a real Claude run, a few cents):
@@ -59,14 +100,14 @@ pnpm cli run --once
 pnpm cli log
 ```
 
-Or use the web page:
+Or run the server and use the page:
 
 ```sh
 pnpm build:web
 pnpm cli serve              # open the printed http://127.0.0.1:7777/?token=... URL
 ```
 
-To look around without a model or an API key, run `pnpm sandbox:demo` and open the URL written to `data/sandbox/url`.
+To hand tasks to the agents from your own Claude Code session, run `pnpm cli external add <name>` and follow the `claude mcp add` command it prints ([guide](docs/guides/tasks-and-orchestrators.md)).
 
 More in [Getting started](docs/guides/getting-started.md).
 
@@ -76,9 +117,11 @@ More in [Getting started](docs/guides/getting-started.md).
 | --- | --- |
 | [Getting started](docs/guides/getting-started.md) | Install, models, the CLI, the agents in this repo |
 | [The web page](docs/guides/web-page.md) | The page, its HTTP API, sandboxes |
-| [Claude Code agents](docs/guides/claude-code-agents.md) | `runner: claude-sdk`, worktrees, runners, the researcher |
-| [Rules, approvals and questions](docs/guides/rules-and-approvals.md) | The Prolog gate and the human in the loop |
+| [Claude Code agents](docs/guides/claude-code-agents.md) | Runners, worktrees, subagents, the researcher |
 | [Tasks and outside sessions](docs/guides/tasks-and-orchestrators.md) | Handing agents tasks from Claude Code or Desktop |
+| [Teams](docs/guides/teams.md) and [Workflows](docs/guides/workflows.md) | Leads, members, and the procedures they follow |
+| [Capabilities](docs/guides/capabilities.md) | The browser and dev server an agent can declare |
+| [Rules, approvals and questions](docs/guides/rules-and-approvals.md) | The Prolog gate and the human in the loop |
 | [Webhooks and schedules](docs/guides/outside-events.md) | Waking agents from outside |
 | [Adding an agent](docs/guides/adding-an-agent.md) | Designing and wiring a new agent |
 | [Architecture](docs/architecture.md) | The design as a whole |
@@ -89,10 +132,14 @@ The full map is in [docs/README.md](docs/README.md).
 ## Project layout
 
 ```
-agents/      one folder per agent (agent.md, memory/, subagents/)
-rules/       the Prolog gate (gate.pl, reach.pl, limits.pl)
+agents/      one folder per agent (agent.md, SOUL.md, memory/, skills/, subagents/, rules/, agent.ts)
+teams/       one folder per team (team.md: lead, members, workflows)
+workflows/   shared workflows, folders of markdown
+rules/       the Prolog gate (gate.pl, reach.pl, limits.pl, ...)
 config/      model catalog (models.json), webhooks and schedules
-src/         server, loop, store, gate, runners, CLI
+shared/      code agents import from their agent.ts
+user/        your preferences (USER.md, git-ignored; template in README.md)
+src/         server, loop, store, gate, runners, capabilities, CLI
 web/         the React page
 plugin/      the agentbus Claude Code plugin for outside sessions
 scripts/     sandboxes, fakes and seeds for running without models
@@ -102,7 +149,7 @@ docs/        architecture, guides, decisions, plans, research
 
 ## Status
 
-Iterations 1 to 11 are built; the page rework of iteration 9 continues. Iteration 11 added tasks, outside orchestrators, the Agent SDK runner and the researcher. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
+Iterations 1 to 12 are built: the durable queue and gate, the page, Claude Code agents, the Prolog gate, approvals and outside events, the React page, instances and metrics, model chains and routers, tasks and outside orchestrators, and teams. On top of them came agent packages (code, rules and events per agent), capabilities, workflows and the UI team. The page rework of iteration 9 continues. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
 
 ## Security
 
@@ -115,7 +162,7 @@ This is a local tool. Read this before running it:
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Read [docs/architecture.md](docs/architecture.md) and the relevant ADRs before changing anything; every design choice gets a new ADR.
 
 ## License
 
