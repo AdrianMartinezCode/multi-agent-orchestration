@@ -34,6 +34,8 @@ export type AgentConfig = {
   subagentNames: string[];
   /** The agent's own skills in `skills/` (ADR 0078). */
   skillNames: string[];
+  /** Workflows it may read (ADR 0108). */
+  workflowNames: string[];
   kind: AgentKind;
   effort?: Effort;
   /** Labels a router's rules can match on (ADR 0062). */
@@ -123,6 +125,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     subagents: false,
     subagentNames: [],
     skillNames: [],
+    workflowNames: [],
     kind: "static",
     tags: [],
     capabilities: [],

@@ -1,0 +1,445 @@
+// Workflows (ADR 0108): folders of markdown of any shape, a router built from
+// frontmatter on every read, attached to agents and teams by name.
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Agent } from "../src/agent.ts";
+import { main } from "../src/cli/main.ts";
+import { systemMessage } from "../src/context.ts";
+import { AgentConfigError } from "../src/frontmatter.ts";
+import { loadTeams } from "../src/teams.ts";
+import { loadWorkflow } from "../src/workflow-load.ts";
+import { resolveWorkflow } from "../src/workflow-resolve.ts";
+import { readWorkflowFile, renderRouter } from "../src/workflow-router.ts";
+import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
+import { prolog } from "./prolog.ts";
+
+const FIXTURES = join(import.meta.dirname, "fixtures", "workflows");
+let root: string;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "workflows-"));
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+function put(path: string, content: string): string {
+  const file = join(root, path);
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, content);
+  return file;
+}
+
+/** `workflows/<name>/WORKFLOW.md` under `base` (a path below root). */
+function wf(base: string, name: string, extra = ""): string {
+  put(
+    `${base}/${name}/WORKFLOW.md`,
+    `---\nname: ${name}\ndescription: ${name} workflow\n---\nBody of ${name}.\n`,
+  );
+  return join(root, base, name);
+}
+
+function md(path: string, front: string): void {
+  put(path, `---\n${front}\n---\nBody.\n`);
+}
+
+function agent(id: string, front = ""): void {
+  put(
+    `agents/${id}/agent.md`,
+    `---\nrunner: native\nmodel: fake\n${front}---\nYou are ${id}.\n`,
+  );
+}
+
+function team(id: string, lead: string, members: string[], front = ""): void {
+  put(
+    `teams/${id}/team.md`,
+    `---\nname: Team ${id}\ndescription: Does things\nlead: ${lead}\nmembers: [${members.join(", ")}]\n${front}---\nCharter.\n`,
+  );
+}
+
+const load = (dir: string, agents?: string) => loadWorkflow(dir, 1, agents);
+
+function error(fn: () => unknown): AgentConfigError {
+  try {
+    fn();
+  } catch (e) {
+    expect(e).toBeInstanceOf(AgentConfigError);
+    return e as AgentConfigError;
+  }
+  throw new Error("expected an AgentConfigError");
+}
+
+describe("router", () => {
+  it("lists a protocol-only workflow's files under their folder", () => {
+    const router = renderRouter(load(join(FIXTURES, "oncall")), "oncall");
+    const lines = router.split("\n");
+    expect(lines).toContain("## checks");
+    expect(lines.indexOf("- checks/cpu.md — CPU is pegged.")).toBe(
+      lines.indexOf("## checks") + 1,
+    );
+    expect(lines[lines.indexOf("## checks") + 2]).toBe(
+      "- checks/disk.md — Disk is full.",
+    );
+    expect(router).not.toContain("## Files");
+    expect(router).not.toContain("## Sub-workflows");
+  });
+
+  it("renders the sequence: root files by order, a group, one line per sub-workflow", () => {
+    expect(renderRouter(load(join(FIXTURES, "seq")), "seq")).toBe(
+      [
+        "# Workflow seq",
+        "",
+        "Run these in order.",
+        "",
+        "## Files",
+        "- spec.md — Write the spec. Agent: architect. Gate: human. Next: build.",
+        "- build.md — Build it. Agent: builder. Next: review.",
+        "- review.md — Review the branch. Agent: reviewer. Next: fix, finish.",
+        "- fix.md — Fix the findings. Agent: builder. Next: finish.",
+        "- finish.md — Report.",
+        "- notes.md — Loose notes.",
+        "",
+        "## protocols",
+        "- protocols/retry.md — Retry once.",
+        "",
+        "## Sub-workflows",
+        '- hotfix — Fast path for urgent fixes. Read with read_workflow("seq/hotfix").',
+        "",
+        'Read a file with read_workflow("seq", "<path>").',
+      ].join("\n"),
+    );
+  });
+
+  it("shows a new file and a new sub-workflow with no other edit", () => {
+    const copy = join(root, "seq");
+    cpSync(join(FIXTURES, "seq"), copy, { recursive: true });
+    const before = renderRouter(load(copy), "seq");
+    md("seq/extra.md", "name: extra\ndescription: Added later");
+    wf("seq", "emergency");
+    const after = renderRouter(load(copy), "seq");
+    expect(before).not.toContain("extra");
+    expect(after).toContain("- extra.md — Added later.");
+    expect(after).toContain(
+      '- emergency — emergency workflow. Read with read_workflow("seq/emergency").',
+    );
+  });
+
+  it("reads the router of a sub-workflow with its own address", () => {
+    const sub = load(join(FIXTURES, "seq", "hotfix"));
+    const router = renderRouter(sub, "seq/hotfix");
+    expect(router).toContain("- patch.md — Patch directly.");
+    expect(router).toContain('read_workflow("seq/hotfix", "<path>")');
+  });
+});
+
+describe("load errors", () => {
+  const broken = (front: string, name = "x") => {
+    wf("workflows", "x");
+    md(`workflows/x/${name}.md`, front);
+    return error(() => load(join(root, "workflows", "x")));
+  };
+
+  it.each([
+    ["missing description", "name: a", "description"],
+    ["name that is not the file name", "name: b\ndescription: d", "name"],
+    ["unknown key", "name: a\ndescription: d\nsteps: []", "steps"],
+    [
+      "multi-line description",
+      'name: a\ndescription: "one\\ntwo"',
+      "description",
+    ],
+    ["gate: robot", "name: a\ndescription: d\ngate: robot", "gate"],
+    ["non-integer order", "name: a\ndescription: d\norder: first", "order"],
+    ["next naming nothing", "name: a\ndescription: d\nnext: [missing]", "next"],
+  ])("%s names the file and the field", (_label, front, field) => {
+    const e = broken(front, "a");
+    expect(e.file).toBe(join(root, "workflows", "x", "a.md"));
+    expect(e.message).toContain(`"${field}"`);
+  });
+
+  it("rejects a name used twice in a level, in a group too", () => {
+    wf("workflows", "x");
+    md("workflows/x/a.md", "name: a\ndescription: d");
+    md("workflows/x/g/a.md", "name: a\ndescription: d");
+    const e = error(() => load(join(root, "workflows", "x")));
+    expect(e.field).toBe("name");
+  });
+
+  it("rejects a WORKFLOW.md whose name is not its folder", () => {
+    put("workflows/x/WORKFLOW.md", "---\nname: y\ndescription: d\n---\n");
+    expect(error(() => load(join(root, "workflows", "x"))).field).toBe("name");
+  });
+
+  it("rejects an agent that is not in agents/, but not a team non-member", () => {
+    agent("real");
+    wf("workflows", "x");
+    md("workflows/x/a.md", "name: a\ndescription: d\nagent: nobody");
+    const e = error(() =>
+      load(join(root, "workflows", "x"), join(root, "agents")),
+    );
+    expect(e.field).toBe("agent");
+    md("workflows/x/a.md", "name: a\ndescription: d\nagent: real");
+    expect(() =>
+      load(join(root, "workflows", "x"), join(root, "agents")),
+    ).not.toThrow();
+  });
+
+  it("rejects sub-workflows nested four deep, naming the depth", () => {
+    wf("workflows", "x");
+    wf("workflows/x", "b");
+    wf("workflows/x/b", "c");
+    wf("workflows/x/b/c", "d");
+    const e = error(() => load(join(root, "workflows", "x")));
+    expect(e.field).toBe("depth");
+    // Three deep is fine.
+    rmSync(join(root, "workflows", "x", "b", "c", "d"), { recursive: true });
+    expect(() => load(join(root, "workflows", "x"))).not.toThrow();
+  });
+});
+
+describe("lookup", () => {
+  it("prefers the owner's folder, falls back to shared, else fails naming the workflow", () => {
+    agent("t1");
+    team("t", "t1", []);
+    wf("workflows", "same");
+    wf("teams/t/workflows", "same");
+    const owner = { kind: "team", id: "t" } as const;
+    expect(resolveWorkflow(root, owner, "same")).toEqual({
+      dir: join(root, "teams", "t", "workflows", "same"),
+      owner: "team",
+    });
+    wf("workflows", "only-shared");
+    expect(resolveWorkflow(root, owner, "only-shared").owner).toBe("shared");
+    const e = error(() => resolveWorkflow(root, owner, "nope"));
+    expect(e.message).toContain("workflow");
+    expect(e.message).toContain("nope");
+  });
+});
+
+describe("attaching", () => {
+  beforeEach(() => {
+    wf("workflows", "x");
+    wf("workflows", "y");
+    agent("a", "workflows: [x]\n");
+    agent("b");
+  });
+
+  const spec = (id: string) =>
+    new Agent({ dir: join(root, "agents", id) }).load();
+
+  it("lists the agent's and the team's workflows for the lead, only its own for a member", () => {
+    team("t", "a", ["b"], "workflows: [y]\n");
+    const lead = spec("a");
+    const block = systemMessage(lead);
+    expect(block.match(/## Workflows/g)).toHaveLength(1);
+    expect(block).toContain("- `x`: x workflow");
+    expect(block).toContain("- `y`: y workflow");
+    expect(block).toContain("read_workflow(name)");
+    expect(lead.workflows?.map((w) => w.name)).toEqual(["x", "y"]);
+
+    team("t", "b", ["a"], "workflows: [y]\n");
+    const member = spec("a");
+    const memberBlock = systemMessage(member);
+    expect(memberBlock).toContain("- `x`: x workflow");
+    expect(memberBlock).not.toContain("- `y`");
+    expect(member.workflows?.map((w) => w.name)).toEqual(["x", "y"]);
+    // b leads and reads y, a does not list it.
+    expect(systemMessage(spec("b"))).toContain("- `y`: y workflow");
+  });
+
+  it("has no Workflows block without workflows", () => {
+    expect(systemMessage(spec("b"))).not.toContain("## Workflows");
+  });
+
+  it("fails only the agent whose workflow is broken", () => {
+    agent("c", "workflows: [missing]\n");
+    expect(() => spec("c")).toThrow(AgentConfigError);
+    expect(() => spec("a")).not.toThrow();
+  });
+
+  it("rejects a bad name in agent.md and team.md", () => {
+    agent("d", "workflows: [Bad_Name]\n");
+    expect(error(() => spec("d")).field).toBe("workflows");
+    team("t", "a", ["b"], "workflows: [Bad_Name]\n");
+    const [bad] = loadTeams(join(root, "agents")).errors;
+    expect(bad?.field).toBe("workflows");
+  });
+});
+
+describe("readWorkflowFile", () => {
+  it("returns the body without frontmatter and refuses anything else, reading nothing", () => {
+    const seq = load(join(FIXTURES, "seq"));
+    expect(readWorkflowFile(seq, "spec.md")).toBe("Spec body line.");
+    expect(readWorkflowFile(seq, "protocols/retry.md")).toBe("Retry body.");
+    for (const bad of [
+      "../agents/ops/agent.md",
+      "/etc/passwd.md",
+      "spec.txt",
+      "hotfix/patch.md",
+      "WORKFLOW.md",
+      "protocols/../spec.md",
+    ]) {
+      expect(() => readWorkflowFile(seq, bad), bad).toThrow();
+    }
+  });
+
+  it("cuts a body over 64 KB with a note", () => {
+    wf("workflows", "big");
+    put(
+      "workflows/big/long.md",
+      `---\nname: long\ndescription: d\n---\n${"a".repeat(70_000)}\n`,
+    );
+    const body = readWorkflowFile(
+      load(join(root, "workflows", "big")),
+      "long.md",
+    );
+    expect(body.length).toBeLessThan(66_000);
+    expect(body).toContain("[cut:");
+  });
+});
+
+describe("gate", () => {
+  it("lets the team's lead and members read, not an agent outside it", async () => {
+    for (const id of ["lead", "builder", "ops"]) agent(id);
+    const dir = wf("workflows", "dev-change");
+    wf("workflows/dev-change", "hotfix");
+    md("workflows/dev-change/spec.md", "name: spec\ndescription: d");
+    team("dev", "lead", ["builder"], "workflows: [dev-change]\n");
+    const agents = join(root, "agents");
+    const { gate } = prolog(agents);
+    const read = async (id: string, workflow: string) =>
+      (
+        await gate({
+          agent: id,
+          action: { kind: "read_workflow", workflow },
+          spec: new Agent({ dir: join(agents, id) }).load(),
+        })
+      ).decision;
+    expect(dir).toContain("dev-change");
+    for (const who of ["lead", "builder"]) {
+      expect(await read(who, "dev-change")).toBe("allow");
+      expect(await read(who, "dev-change/hotfix")).toBe("allow");
+      expect(await read(who, "other")).toBe("deny");
+    }
+    expect(await read("ops", "dev-change")).toBe("deny");
+    expect(await read("ops", "dev-change/hotfix")).toBe("deny");
+  });
+});
+
+describe("read_workflow in a native turn", () => {
+  it("returns the router text", async () => {
+    const h = new Harness();
+    try {
+      cpSync(join(FIXTURES, "oncall"), join(h.root, "workflows", "oncall"), {
+        recursive: true,
+      });
+      let seen: string | undefined;
+      const { runner, outcomes } = h.setup({
+        planner: (req) => {
+          seen = lastToolResult(req.messages);
+          return seen
+            ? [text("ok")]
+            : [toolCall("read_workflow", { workflow: "oncall" })];
+        },
+      });
+      writeFileSync(
+        join(h.root, "agents", "planner", "agent.md"),
+        "---\nmodel: planner-model\ncan_message: []\nworkflows: [oncall]\n---\nYou are planner.\n",
+      );
+      h.fromHuman("planner", "go");
+      await runner.runUntilIdle();
+      expect(outcomes.map((o) => o.status)).toEqual(["done"]);
+      expect(seen).toContain("# Workflow oncall");
+      expect(seen).toContain("- checks/cpu.md — CPU is pegged.");
+    } finally {
+      h.cleanup();
+    }
+  });
+});
+
+describe("cli workflows", () => {
+  const cli = async (...args: string[]) => {
+    const out: string[] = [];
+    const code = await main(
+      [
+        ...args,
+        "--db",
+        join(root, "data", "agents.db"),
+        "--agents",
+        join(root, "agents"),
+      ],
+      { out: (l) => out.push(l), err: () => {} },
+    );
+    return { code, out };
+  };
+
+  it("--json lists owner, attached-by and errors", async () => {
+    agent("a", "workflows: [mine, ghost]\n");
+    agent("b");
+    team("t", "b", [], "workflows: [shared-one]\n");
+    wf("workflows", "shared-one");
+    wf("agents/a/workflows", "mine");
+    wf("workflows", "broken");
+    md("workflows/broken/bad.md", "name: wrong\ndescription: d");
+    const { code, out } = await cli("workflows", "--json");
+    expect(code).toBe(0);
+    const parsed = JSON.parse(out.join("\n")) as {
+      workflows: {
+        name: string;
+        owner: string;
+        attachedBy: string[];
+        description?: string;
+      }[];
+      errors: { file: string; message: string }[];
+      unresolved: { by: string; name: string }[];
+    };
+    const by = (n: string) => parsed.workflows.find((w) => w.name === n);
+    expect(by("shared-one")).toMatchObject({
+      owner: "shared",
+      attachedBy: ["team:t"],
+    });
+    expect(by("mine")).toMatchObject({
+      owner: "agent",
+      attachedBy: ["agent:a"],
+    });
+    expect(by("broken")?.attachedBy).toEqual([]);
+    expect(parsed.errors).toHaveLength(1);
+    expect(parsed.errors[0]?.file.endsWith("bad.md")).toBe(true);
+    expect(parsed.unresolved).toEqual([{ by: "agent:a", name: "ghost" }]);
+  });
+
+  it("lists dev-change as shared and attached by team dev, with no errors, in this repo", async () => {
+    const out: string[] = [];
+    const code = await main(
+      [
+        "workflows",
+        "--json",
+        "--db",
+        join(root, "agents.db"),
+        "--agents",
+        join(import.meta.dirname, "..", "agents"),
+      ],
+      { out: (l) => out.push(l), err: () => {} },
+    );
+    expect(code).toBe(0);
+    const parsed = JSON.parse(out.join("\n")) as {
+      workflows: { name: string; owner: string; attachedBy: string[] }[];
+      errors: unknown[];
+      unresolved: unknown[];
+    };
+    expect(parsed.workflows).toEqual([
+      expect.objectContaining({
+        name: "dev-change",
+        owner: "shared",
+        attachedBy: ["team:dev"],
+      }),
+    ]);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.unresolved).toEqual([]);
+  });
+
+  it("prints none without workflows", async () => {
+    agent("a");
+    expect((await cli("workflows")).out).toEqual(["workflows: none"]);
+  });
+});

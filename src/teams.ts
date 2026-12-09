@@ -14,6 +14,8 @@ export type Team = {
   lead: AgentId;
   /** Every member, the lead first. */
   members: AgentId[];
+  /** Workflows readable by every member, in the lead's prompt (ADR 0108). */
+  workflowNames: string[];
   /** The body of `team.md`: how the lead should route. */
   charter: string;
   dir: string;
@@ -21,7 +23,7 @@ export type Team = {
 
 export type TeamLoad = { teams: Team[]; errors: AgentConfigError[] };
 
-const KEYS = ["name", "description", "lead", "members"];
+const KEYS = ["name", "description", "lead", "members", "workflows"];
 const PLAIN = /^[a-z][a-z0-9_-]*$/;
 
 /** `teams/` sits next to `agents/`, like `projectPath`'s root (src/agent.ts). */
@@ -158,5 +160,23 @@ function parseTeam(
       );
     }
   }
-  return { id, name, description, lead, members: all, charter: body, dir };
+  const wf = raw.workflows ?? [];
+  if (!Array.isArray(wf) || wf.some((w) => typeof w !== "string")) {
+    fail("workflows", "must be a list of workflow names");
+  }
+  const workflowNames = (wf as string[]).map((w) => w.trim());
+  const bad = workflowNames.find((w) => !/^[a-z0-9-]+$/.test(w));
+  if (bad !== undefined) {
+    fail("workflows", `"${bad}" must be lowercase letters, digits or -`);
+  }
+  return {
+    id,
+    name,
+    description,
+    lead,
+    members: all,
+    workflowNames,
+    charter: body,
+    dir,
+  };
 }

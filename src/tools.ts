@@ -149,6 +149,26 @@ export const TOOL_SPECS: ToolSpec[] = [
       },
     },
   },
+  {
+    name: "read_workflow",
+    description:
+      "Read a workflow you may use: without 'file' its router (files, sub-workflows, who does what); with 'file' one file of it.",
+    parameters: {
+      type: "object",
+      properties: {
+        workflow: {
+          type: "string",
+          description:
+            "The workflow name, or a path of sub-workflow names such as dev-change/hotfix",
+        },
+        file: {
+          type: "string",
+          description: "A .md path from the router, relative to the workflow",
+        },
+      },
+      required: ["workflow"],
+    },
+  },
 ];
 
 /** An agent's code tools as the model sees them, without `risky` (ADR 0082). */
@@ -283,6 +303,22 @@ export function toAction(
           ...(openOnly !== undefined && { open: openOnly }),
         },
       };
+    case "read_workflow": {
+      const { workflow, file } = call.args;
+      if (!nonEmpty(workflow) || (file !== undefined && !nonEmpty(file))) {
+        return {
+          error:
+            "read_workflow needs a non-empty string 'workflow' and, if given, a non-empty string 'file'",
+        };
+      }
+      return {
+        action: {
+          kind: "read_workflow",
+          workflow: workflow.trim().replace(/^\/+|\/+$/g, ""),
+          ...(file !== undefined && { file: file.trim() }),
+        },
+      };
+    }
     default:
       return { error: `unknown tool '${call.name}'` };
   }
