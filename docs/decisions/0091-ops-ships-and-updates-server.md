@@ -1,6 +1,6 @@
 # 0091. Ops ships changes to this repo and updates the running server
 
-- Status: accepted
+- Status: accepted; the restart no longer hangs on open connections, by [0109](0109-server-close-drops-connections.md)
 - Date: 2026-12-08
 - Changes: [0076](0076-dev-agent-roster.md) (agents never merge), [0090](0090-task-trees-and-ops-agent.md) (ops never merges or pushes)
 
