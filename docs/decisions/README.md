@@ -99,6 +99,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0093](0093-outside-approvals-and-cancel-dismissal.md) | Cancelling or failing dismisses a thread's pending approvals and questions and voids unused grants; stale ones are swept at startup and refused; an outside caller granted from the CLI lists and decides approvals in its own task trees; `decided_by` records who |
 | [0094](0094-claude-push-deny-and-token-reads.md) | Claude's own `git push` deny is dropped for agents whose `bash:` lists `git push` (their rules decide where); the gate denies read tools on `data/externals/` and `*.token` |
 | [0095](0095-updates-keep-agent-notes.md) | `apply_update` keeps agents' memory notes (`--autostash`, `agents/*/memory/` not counted as dirty); the builder may `git merge origin/main`; ops tasks the builder to update a conflicting PR branch and pushes it as a fast-forward |
+| [0096](0096-teams.md) | Teams: `teams/<id>/team.md` (name, description, lead, members, charter), one team per agent, `team:<id>` addresses resolve to the lead, gate facts `team/1`, `team_lead/2`, `team_member/2`; teams `dev` and `ml`; the page groups agents by team |
 
 ## Template
 
