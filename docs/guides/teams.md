@@ -1,0 +1,63 @@
+# Teams
+
+A **team** groups agents under a lead. What is addressed to the team comes to its lead, and the lead hands each step to a member with `create_task` ([ADR 0096](../decisions/0096-teams.md)). A team is an address plus facts: there is no new runtime, queue or shared board. The queue, tasks and the gate work as they did.
+
+The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`) and `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`). `ops` and `researcher` are in no team.
+
+## `teams/<id>/team.md`
+
+A folder under `teams/`, next to `agents/`, re-read every time it is used, so an edit applies on the next turn.
+
+```markdown
+---
+name: Software development
+description: Takes a code change from request to a reviewed branch. Use to hand off a whole change in a repo.
+lead: lead
+members: [scout, architect, builder, reviewer, debugger]
+---
+The charter: how the lead should route. Shown to the lead every turn.
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Display name. |
+| `description` | One line: what the team does, then when to use it. `list_agents` shows it to outside sessions. |
+| `lead` | An agent id. |
+| `members` | Agent ids. |
+| body | The charter. |
+
+The load rules:
+
+- The folder name is the team id: lowercase letters, digits, `-` or `_`.
+- An agent is in **one team at most**; `agent.md` has no team field. The lead counts as a member, listed once and first.
+- Ids are plain and must be folders in `agents/`. A listed agent twice, an unknown agent or an agent already in another team is an error for that team only. A broken team is left out, and the others still load.
+
+## Addressing a team
+
+`team:<id>` goes wherever an agent id does: a human post, `pnpm cli send`, `create_task` and `send_message` from an agent, `create_task` from an outside session. It becomes the team's lead before the gate looks at anything, and the message or task keeps the team it came in on. The result comes back from the lead. See [Tasks and outside sessions](tasks-and-orchestrators.md#addressing-a-team).
+
+## What the lead and the members see
+
+Every turn, whatever the runner (`native`, `claude-cli`, `claude-sdk`), the instructions get a team block after `## Runtime`, built from the files when the agent is loaded.
+
+The lead gets its team's name and address, the charter and each other member with its `description`:
+
+```
+## Your team: Software development (team:dev)
+You lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.
+
+<charter>
+
+Members:
+- `scout`: Answers a question about a codebase …
+```
+
+A member gets one line: `You are in Software development (team:dev); its lead is lead.` A member with no description is listed by id only. So a lead's prompt should not list its members: a new member joins by an edit to `team.md` ([adding an agent](adding-an-agent.md#joining-a-team)), and a Claude session in progress sees the new text through the usual "instructions changed" path.
+
+## Rules
+
+Facts from the team files: `team/1`, `team_lead/2`, `team_member/2`, and `addressed_team/1` when the action came in as `team:<id>`. One rule uses them: **`team_routes/2`**, a lead's `create_task` to a member of its own team. It comes after every delegation guard (depth, cycles, open tasks, budget) and after `accepts_tasks/2`, so it allows nothing the member did not already accept. A member that does not list the lead in `accepts_tasks_from` is still denied by `accepts_tasks/2`. The lead's own `restrict/3` rules still tighten, and a tainted thread still turns a risky allow into an ask. `agents/lead/rules/flow.pl` keeps stopping `lead` from tasking `scout` and `debugger`. See [Rules, approvals and questions](rules-and-approvals.md).
+
+## `list_agents`
+
+An outside session gets `{ agents, teams }`. Each agent entry has `team` and `teamRole` (`lead` or `member`) when it is in a team. Each team entry is `{ id, name, description, lead, members, acceptsTasks }`, where `acceptsTasks` says whether the lead takes tasks from this caller. Hand a team a whole piece of work that fits its description; hand an agent one narrow job.
