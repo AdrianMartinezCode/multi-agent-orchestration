@@ -86,6 +86,10 @@ export type AgentSpec = {
   /** The team block for the system message, built by Agent.load (ADR 0096). */
   teamContext?: string;
   systemPrompt: string; // body of agent.md
+  /** The agent's own `SOUL.md`, comments stripped (ADR 0097); absent when empty. */
+  soul?: string;
+  /** The project's `user/USER.md`, comments stripped and capped (ADR 0097); absent when empty. */
+  user?: string;
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
 };

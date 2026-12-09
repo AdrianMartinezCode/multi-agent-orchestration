@@ -19,9 +19,15 @@ export type AgentDetails = AgentActivity & {
   id: string;
   definition:
     | {
-        frontmatter: Omit<AgentSpec, "dir" | "systemPrompt" | "memory">;
+        frontmatter: Omit<
+          AgentSpec,
+          "dir" | "systemPrompt" | "memory" | "soul" | "user"
+        >;
         systemPrompt: string;
         memory: string;
+        /** `SOUL.md` and `user/USER.md` as the prompt gets them, "" when empty (ADR 0097). */
+        soul: string;
+        user: string;
       }
     | { error: string };
   rules: { facts: string[]; reaches: string[]; files: string[] };
@@ -68,8 +74,15 @@ export function agentRoutes(app: Hono, deps: Deps): void {
     let facts: string[] = [];
     try {
       const spec = agent.load();
-      const { dir: _, systemPrompt, memory, ...frontmatter } = spec;
-      definition = { frontmatter, systemPrompt, memory };
+      const {
+        dir: _,
+        systemPrompt,
+        memory,
+        soul = "",
+        user = "",
+        ...frontmatter
+      } = spec;
+      definition = { frontmatter, systemPrompt, memory, soul, user };
       facts = agentFacts([spec]).map(fact);
     } catch (e) {
       // A broken agent.md still shows its activity.

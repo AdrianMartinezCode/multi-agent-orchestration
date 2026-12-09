@@ -62,6 +62,8 @@ const details = (model: string): Details => ({
     },
     systemPrompt: "Help.",
     memory: "",
+    soul: "",
+    user: "",
   },
   rules: { facts: [], reaches: [], files: [] },
   sessions: [],

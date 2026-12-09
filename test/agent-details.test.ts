@@ -157,6 +157,9 @@ describe("GET /api/agents/:id", () => {
     });
     expect(body.definition.frontmatter).not.toHaveProperty("dir");
     expect(body.definition.systemPrompt).toBe("You are planner.");
+    expect(body.definition.soul).toBe("");
+    expect(body.definition.user).toBe("");
+    expect(body.definition.frontmatter).not.toHaveProperty("user");
     expect(body.rules.facts).toEqual([
       "agent(planner)",
       "route(planner, provider)",

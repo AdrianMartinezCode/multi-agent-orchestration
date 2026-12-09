@@ -19,6 +19,7 @@ import {
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
+import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
 import { teamFields } from "./team-context.ts";
@@ -54,7 +55,7 @@ export class Agent {
     return join(this.dir, "memory", "MEMORY.md");
   }
 
-  /** Reads `agent.md` and `memory/MEMORY.md` now. Throws `AgentConfigError` on a bad file. */
+  /** Reads `agent.md`, `SOUL.md`, `user/USER.md` and `memory/MEMORY.md` now. Throws `AgentConfigError` on a bad file. */
   load(): AgentSpec {
     const file = this.agentFile;
     if (!existsSync(file)) {
@@ -81,6 +82,8 @@ export class Agent {
     // Relative to the project root: the folder that holds `agents/`.
     const root = dirname(dirname(this.dir));
     const team = teamFields(dirname(this.dir), this.id);
+    const soul = readSoul(this.dir);
+    const user = readUser(root);
     return {
       id: this.id,
       name: config.name ?? this.id,
@@ -119,6 +122,8 @@ export class Agent {
         teamContext: team.teamContext,
       }),
       systemPrompt: body,
+      ...(soul && { soul }),
+      ...(user && { user }),
       memory: existsSync(this.memoryFile)
         ? readFileSync(this.memoryFile, "utf8")
         : "",

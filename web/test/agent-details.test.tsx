@@ -26,6 +26,8 @@ const details: Details = {
     },
     systemPrompt: "You write code.",
     memory: "- prefers **small** commits",
+    soul: "",
+    user: "",
   },
   rules: {
     facts: [

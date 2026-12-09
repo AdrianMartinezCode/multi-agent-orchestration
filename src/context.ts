@@ -1,15 +1,20 @@
+import { promptFileSections } from "./prompt-files.ts";
 import type { AgentSpec, ChatMessage, Envelope } from "./types.ts";
 
 /** How many earlier thread messages go into the context. */
 export const HISTORY_LIMIT = 20;
 
-/** The system message: the agent's own prompt, who it is, whom it can reach, its memory. */
+/**
+ * The system message: the agent's own prompt, its soul and the human's
+ * preferences (ADR 0097), who it is, whom it can reach, its memory.
+ */
 export function systemMessage(spec: AgentSpec, context = ""): string {
   const reachable = spec.canMessage.length
     ? spec.canMessage.map((id) => `\`${id}\``).join(", ")
     : "nobody";
   const parts = [
     spec.systemPrompt,
+    ...promptFileSections(spec.soul, spec.user),
     [
       "## Runtime",
       `You are agent \`${spec.id}\` (${spec.name}). You can send messages to: ${reachable}.`,
