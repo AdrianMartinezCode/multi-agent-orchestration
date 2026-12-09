@@ -21,5 +21,6 @@ Branch 2 of the agents page redesign (design t_cd0070fc, items 3, 4, 10 to 13; a
 
 - Models per attempt are not shown: the store keeps only a message's last error, and the page sees the released turns only while it is open, so after a reload the card shows the stored error. Storing each attempt's model would need a server change.
 - Update (polish round, schema v14): `release` also appends the error to `messages.attempt_errors`, sent as `attemptErrors` on each stored message, and the failure card lists those after a reload (the page's live rows win while it is open). The model per attempt is still not stored.
+- Update (polish round): a thread whose message waits to go again shows a "retrying" badge (`threadMarks`); the Flow rows show an agent's state in the selected thread (`agentState(state, agent, thread)`), the roster the overall state; `status.ts` says "failed" for both `failed` and `error`; the Timeline scale is 24-hour; a task's thread is titled by the task's input on the server (`listThreads`); a long thread title clamps to two lines with a "Show full title" toggle; `App.tsx` and `model.ts` are split (`live-events.ts`, `ThreadsView`, `NeedsDrawer`, `useLayout`, `useSelection`).
 - The drawer's budget meter measures the agent's running turns' cost against `max_budget_usd` (per task); it is a lower bound.
 - The Metrics tab has no meter yet.
