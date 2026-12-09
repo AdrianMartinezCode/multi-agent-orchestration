@@ -8,12 +8,14 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ChatItem } from "../src/chat.ts";
 import { AgentRoster } from "../src/components/AgentRoster.tsx";
 import { Bubble } from "../src/components/Bubble.tsx";
 import { PostForm } from "../src/components/PostForm.tsx";
 import { TeamChip } from "../src/components/TaskTree.tsx";
+import { Transcript } from "../src/components/Transcript.tsx";
 import { initialState, type UiState } from "../src/model.ts";
-import type { AgentCard, TeamView } from "../src/wire.ts";
+import type { AgentCard, StoredMessage, TeamView } from "../src/wire.ts";
 
 afterEach(cleanup);
 
@@ -95,6 +97,60 @@ describe("Bubble addressed to a team", () => {
   it("is unchanged without a team", () => {
     render(<Bubble {...props} />);
     expect(screen.getByText("to lead")).toBeTruthy();
+  });
+});
+
+describe("Transcript link rows to a team", () => {
+  const link = (team?: string): ChatItem => {
+    const message: StoredMessage = {
+      id: "m1",
+      thread: "t1",
+      from: "planner",
+      to: "lead",
+      kind: "tell",
+      body: "please build it",
+      hops: 0,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      status: "done",
+      attempts: 1,
+      ...(team && { team }),
+    };
+    return {
+      key: 0,
+      kind: "link",
+      row: { type: "message", at: message.createdAt, message },
+      pair: { a: "planner", b: "lead" },
+    };
+  };
+  const show = (item: ChatItem) =>
+    render(
+      <Transcript
+        state={{ ...withTeams, selected: "t1" }}
+        items={[item]}
+        onOpen={() => {}}
+      />,
+    );
+
+  it("names the team and the lead it went through, also on the Open button", () => {
+    const { container } = show(link("dev"));
+    expect(container.querySelector(".hop-who")?.textContent).toBe(
+      "planner → Software development via lead",
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Open planner ↔ Software development via lead",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("is unchanged without a team", () => {
+    const { container } = show(link());
+    expect(container.querySelector(".hop-who")?.textContent).toBe(
+      "planner → lead",
+    );
+    expect(
+      screen.getByRole("button", { name: "Open planner ↔ lead" }),
+    ).toBeTruthy();
   });
 });
 
