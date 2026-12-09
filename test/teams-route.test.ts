@@ -63,6 +63,7 @@ describe("GET /api/teams", () => {
         description: "Builds things",
         lead: "lead",
         members: ["lead", "scout"],
+        workflows: [],
       },
     ]);
   });

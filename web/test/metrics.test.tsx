@@ -222,6 +222,7 @@ describe("the card", () => {
 describe("the details panel", () => {
   const details: Details = {
     id: "coder",
+    workflows: [],
     definition: { error: "x" },
     rules: { facts: [], reaches: [], files: [] },
     sessions: [],

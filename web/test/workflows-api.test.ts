@@ -28,6 +28,7 @@ const detail: WorkflowDetail = {
   dir: "/root/workflows/dev-change",
   body: "Body.",
   steps: [step],
+  runs: [],
 };
 
 const reply = (status: number, body: unknown) =>

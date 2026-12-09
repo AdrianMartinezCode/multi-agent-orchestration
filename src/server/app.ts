@@ -20,6 +20,7 @@ import type { Reaches } from "../prolog/reach.ts";
 import type { Webhook } from "../sources/config.ts";
 import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
+import { agentSteps, listWorkflows } from "../workflow-list.ts";
 import { agentRoutes } from "./agent-route.ts";
 import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
@@ -118,6 +119,7 @@ export function createApp(deps: AppDeps): Hono {
       running: runs.get(id)?.running ?? 0,
       pending: pending[id] ?? 0,
     });
+    const listing = listWorkflows(agentsDir);
     return c.json(
       loadAgents(agentsDir).map((agent) => {
         try {
@@ -135,6 +137,7 @@ export function createApp(deps: AppDeps): Hono {
             route === "provider" && model
               ? deps.models?.kind(model)
               : undefined;
+          const workflows = agentSteps(listing, agentsDir, id, team);
           return {
             id,
             name,
@@ -142,6 +145,7 @@ export function createApp(deps: AppDeps): Hono {
             ...(model && { model }),
             ...(modelKind && { modelKind }),
             ...(team && { team, teamRole }),
+            ...(workflows.length > 0 && { workflows }),
             canMessage,
             reaches: reaches[id] ?? [],
             acceptsTasksFrom: acceptsTasksFrom ?? [],
@@ -163,7 +167,7 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   teamsRoutes(app, { agentsDir });
-  workflowsRoutes(app, { agentsDir });
+  workflowsRoutes(app, { agentsDir, store });
 
   agentRoutes(app, {
     store,
@@ -250,7 +254,7 @@ export function createApp(deps: AppDeps): Hono {
       ),
     );
   });
-  threadRoutes(app, { store });
+  threadRoutes(app, { store, agentsDir });
   taskRoutes(app, {
     store,
     gate,

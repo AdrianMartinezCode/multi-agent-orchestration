@@ -11,6 +11,7 @@ import {
   TaskError,
   type TaskServiceDeps,
 } from "../task-service.ts";
+import { RunReader } from "../workflow-runs.ts";
 import { bearer } from "./auth.ts";
 import { HEARTBEAT_MS } from "./sse.ts";
 
@@ -42,24 +43,31 @@ export function taskRoutes(
 ): void {
   const { store } = deps;
   const pollMs = deps.pollMs ?? TASK_POLL_MS;
+  // `workflow` and `step` are derived on the way out, never stored (ADR 0115).
+  const reader = () => new RunReader(store, deps.agentsDir);
 
   app.get("/api/tasks", (c) => {
     const limit = Number(c.req.query("limit") ?? 100);
     if (!Number.isInteger(limit) || limit <= 0) {
       return c.json({ error: "limit must be a positive integer" }, 400);
     }
-    return c.json(store.tasks.list({ limit }));
+    const runs = reader();
+    return c.json(store.tasks.list({ limit }).map((t) => runs.annotate(t)));
   });
 
   app.get("/api/tasks/:id", (c) => {
     const id = c.req.param("id");
     const task = store.tasks.get(id);
     if (!task) return c.json({ error: `no task ${id}` }, 404);
+    const runs = reader();
     return c.json({
-      task,
+      task: runs.annotate(task),
       events: store.tasks.events(id, 0, 10_000),
-      children: store.tasks.children(id),
-      chain: store.tasks.chain(id).slice(1),
+      children: store.tasks.children(id).map((t) => runs.annotate(t)),
+      chain: store.tasks
+        .chain(id)
+        .slice(1)
+        .map((t) => runs.annotate(t)),
     });
   });
 
@@ -81,7 +89,8 @@ export function taskRoutes(
     }
     try {
       const req = { agent, input, ...(workspace && { workspace }) };
-      return c.json(await createTask(deps, "human", req), 201);
+      const task = await createTask(deps, "human", req);
+      return c.json(reader().annotate(task), 201);
     } catch (e) {
       return fail(c, e);
     }
@@ -93,7 +102,8 @@ export function taskRoutes(
       return c.json({ error: 'expected JSON { "message": string }' }, 400);
     }
     try {
-      return c.json(await replyTask(deps, "human", c.req.param("id"), message));
+      const task = await replyTask(deps, "human", c.req.param("id"), message);
+      return c.json(reader().annotate(task));
     } catch (e) {
       return fail(c, e);
     }
@@ -111,7 +121,8 @@ export function taskRoutes(
       },
       task.thread,
     );
-    return c.json(store.tasks.get(task.id));
+    const after = store.tasks.get(task.id);
+    return c.json(after ? reader().annotate(after) : after);
   });
 
   /**

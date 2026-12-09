@@ -32,6 +32,7 @@ const dev: TeamView = {
   description: "Builds things",
   lead: "lead",
   members: ["lead", "scout"],
+  workflows: [],
 };
 
 const withTeams: UiState = {

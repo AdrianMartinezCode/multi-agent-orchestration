@@ -3,12 +3,16 @@ import { conversationMessages, threadGraph } from "../graph.ts";
 import { instanceMetrics } from "../instance-metrics.ts";
 import type { Store } from "../store.ts";
 import { subagentRuns, threadSubagents } from "../subagents.ts";
+import { RunReader } from "../workflow-runs.ts";
 
 /**
  * `GET /api/threads`, `GET /api/threads/:id/graph` and
  * `GET /api/threads/:id/messages?a=&b=` (ADR 0043).
  */
-export function threadRoutes(app: Hono, deps: { store: Store }): void {
+export function threadRoutes(
+  app: Hono,
+  deps: { store: Store; agentsDir: string },
+): void {
   const { store } = deps;
 
   app.get("/api/threads", (c) => {
@@ -17,7 +21,17 @@ export function threadRoutes(app: Hono, deps: { store: Store }): void {
     if (!Number.isInteger(limit) || limit <= 0 || limit > 1000) {
       return c.json({ error: "limit must be an integer from 1 to 1000" }, 400);
     }
-    return c.json(store.threads(limit));
+    // Workflow and step come from the tasks of each thread (ADR 0115).
+    const threads = store.threads(limit);
+    const fields = new RunReader(store, deps.agentsDir).threadFields(
+      threads.map((t) => t.id),
+    );
+    return c.json(
+      threads.map((t) => {
+        const run = fields.get(t.id);
+        return run ? { ...t, ...run } : t;
+      }),
+    );
   });
 
   app.get("/api/threads/:id/graph", (c) => {

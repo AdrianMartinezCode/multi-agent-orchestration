@@ -23,6 +23,7 @@ const ui: TeamView = {
   description: "",
   lead: "ui-lead",
   members: ["ui-lead", "ui-designer"],
+  workflows: [],
 };
 
 const msg = (

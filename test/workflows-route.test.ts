@@ -121,6 +121,7 @@ type Detail = Row & {
   dir: string;
   body: string;
   steps: Record<string, unknown>[];
+  runs: Record<string, unknown>[];
 };
 
 const listing = async () =>
@@ -214,7 +215,8 @@ describe("GET /api/workflows/:name", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as Detail;
     const { workflows } = await listing();
-    const { dir, body: text, steps, ...row } = body;
+    const { dir, body: text, steps, runs, ...row } = body;
+    expect(runs).toStrictEqual([]);
     expect(row).toStrictEqual(workflows.find((w) => w.name === "dev-change"));
     expect(dir).toBe(join(root, "workflows", "dev-change"));
     expect(text).toContain("Body of dev-change.");

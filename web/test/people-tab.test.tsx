@@ -40,6 +40,7 @@ const ui: TeamView = {
   description: "",
   lead: "ui-lead",
   members: ["ui-lead", "ui-designer"],
+  workflows: [],
 };
 
 const msg = (id: string, from: string, to: string): StoredMessage => ({

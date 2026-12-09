@@ -1,11 +1,14 @@
 import type { Hono } from "hono";
+import type { Store } from "../store.ts";
 import {
   listWorkflows,
   type WorkflowEntry,
   type WorkflowListing,
+  type WorkflowStep,
+  workflowSteps,
 } from "../workflow-list.ts";
 import { loadWorkflow } from "../workflow-load.ts";
-import { byOrder } from "../workflow-router.ts";
+import { RunReader, type WorkflowRunView } from "../workflow-runs.ts";
 
 /** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
 export type WorkflowRowView = {
@@ -20,14 +23,9 @@ export type WorkflowRowView = {
 };
 
 /** One step of a workflow: a file at its root. */
-export type WorkflowStepView = {
-  id: string;
-  order?: number;
-  title: string;
-  agent?: string;
-  gate?: "human";
-  next?: string[];
-};
+export type WorkflowStepView = WorkflowStep;
+
+export type { WorkflowRunView };
 
 /** `GET /api/workflows`. */
 export type WorkflowListingView = {
@@ -41,6 +39,8 @@ export type WorkflowDetailView = WorkflowRowView & {
   /** `WORKFLOW.md` without its frontmatter; empty when the folder fails to load. */
   body: string;
   steps: WorkflowStepView[];
+  /** Tasks whose input starts `Workflow: <name>`, newest first (ADR 0115). */
+  runs: WorkflowRunView[];
 };
 
 function rowOf(w: WorkflowEntry, listing: WorkflowListing): WorkflowRowView {
@@ -61,7 +61,10 @@ function rowOf(w: WorkflowEntry, listing: WorkflowListing): WorkflowRowView {
  * the same listing as `pnpm cli workflows` (ADR 0108). A name found under more
  * than one owner answers with the first in list order: shared, agents, teams.
  */
-export function workflowsRoutes(app: Hono, deps: { agentsDir: string }): void {
+export function workflowsRoutes(
+  app: Hono,
+  deps: { agentsDir: string; store: Pick<Store, "tasks"> },
+): void {
   app.get("/api/workflows", (c) => {
     const listing = listWorkflows(deps.agentsDir);
     const view: WorkflowListingView = {
@@ -82,23 +85,14 @@ export function workflowsRoutes(app: Hono, deps: { agentsDir: string }): void {
       dir: entry.dir,
       body: "",
       steps: [],
+      runs: [],
     };
-    // A broken folder keeps its errors and has nothing else to show.
+    // A broken folder keeps its errors and has no body or steps to show.
     if (detail.errors.length === 0) {
-      const wf = loadWorkflow(entry.dir, 1, deps.agentsDir);
-      detail.body = wf.body;
-      detail.steps = wf.files
-        .filter((f) => f.group === "")
-        .sort(byOrder)
-        .map((f) => ({
-          id: f.name,
-          ...(f.order !== undefined && { order: f.order }),
-          title: f.description,
-          ...(f.agent !== undefined && { agent: f.agent }),
-          ...(f.gate !== undefined && { gate: f.gate }),
-          ...(f.next !== undefined && { next: f.next }),
-        }));
+      detail.body = loadWorkflow(entry.dir, 1, deps.agentsDir).body;
+      detail.steps = workflowSteps(entry.dir, deps.agentsDir);
     }
+    detail.runs = new RunReader(deps.store, deps.agentsDir, listing).runs(name);
     return c.json(detail);
   });
 }

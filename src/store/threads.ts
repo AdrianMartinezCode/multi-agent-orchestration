@@ -36,6 +36,9 @@ export type ThreadSummary = {
   lastAt: string;
   /** Messages still queued or running: what Stop would cancel (ADR 0058). */
   active: number;
+  /** The workflow of the thread's newest workflow task, and its step; added by the route (ADR 0115). */
+  workflow?: string;
+  step?: string;
 } & ThreadStats;
 
 const TASK_HEADER = /^Task t_\w+ from \S+:\n\n/;

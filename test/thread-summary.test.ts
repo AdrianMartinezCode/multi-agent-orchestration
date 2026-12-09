@@ -266,7 +266,7 @@ describe("thread summary shape", () => {
     expect("costUsd" in s).toBe(false);
     expect("budgetUsd" in s).toBe(false);
     expect("lastAgent" in s).toBe(false);
-    // Workflow and step are not reported yet.
+    // Workflow and step are added by GET /api/threads (test/workflow-runs.test.ts).
     expect("workflow" in s).toBe(false);
     expect("step" in s).toBe(false);
   });
