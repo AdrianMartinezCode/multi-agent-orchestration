@@ -41,7 +41,19 @@ export function MetricsChart({
     width: Math.max(width - MARGIN.left - MARGIN.right, 80),
     height: HEIGHT - MARGIN.top - MARGIN.bottom,
   };
-  const { bars, yTicks, xTicks } = chartLayout(series, plot);
+  const layout = chartLayout(series, plot);
+  const { bars, yTicks } = layout;
+  // On a narrow chart the labels would run together: keep the first, the middle and the last.
+  const { xTicks: all } = layout;
+  const xTicks =
+    plot.width < 400
+      ? all.filter(
+          (_, i) =>
+            i === 0 ||
+            i === all.length - 1 ||
+            i === Math.floor((all.length - 1) / 2),
+        )
+      : all;
   const failedWindows = bars.filter((b) => b.failed).length;
   const total = series.reduce((n, p) => n + p.costUsd, 0);
   const label = `${chartTitle(range)}: ${usd(total)} in ${series.length} windows, ${
