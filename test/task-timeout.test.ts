@@ -215,6 +215,68 @@ describe("a timed-out turn is resumed once", () => {
     ]);
   });
 
+  describe("a timeout on the last attempt is not a resume", () => {
+    const steps = [releases("model down"), releases("model down"), timesOut];
+
+    it("fails the task with the plain error, tells the caller, and says nothing about a resume", async () => {
+      const { dispatcher, delivered } = setup(steps);
+      const { task, message } = startTask("lead");
+      await dispatcher.runUntilIdle();
+
+      expect(delivered).toHaveLength(3);
+      expect(h.store.get(message.id)).toMatchObject({
+        status: "failed",
+        attempts: 3,
+      });
+      expect(h.store.tasks.get(task.id)).toMatchObject({
+        state: "failed",
+        error: TIMEOUT,
+      });
+      expect(inbox("lead")).toEqual([
+        `Task ${task.id} (writer) failed: ${TIMEOUT}`,
+      ]);
+      // The event stays, so the failed task keeps its worktree.
+      expect(timeouts(task.id)).toMatchObject([
+        { data: { messageId: message.id, error: TIMEOUT, resumed: false } },
+      ]);
+    });
+
+    it("an outside caller's feed does not read it as resumed", async () => {
+      const { dispatcher } = setup(steps);
+      const { task } = startTask("external:term");
+      await dispatcher.runUntilIdle();
+
+      const lines = feedSince(h.store, "external:term", 0).lines;
+      expect(lines.join("\n")).not.toContain("resumed");
+      expect(lines.slice(-2)).toEqual([
+        `[writer · ${task.id}] timed out, no attempts left: ${TIMEOUT}`,
+        `[writer · ${task.id}] failed: ${TIMEOUT}`,
+      ]);
+    });
+
+    it("sends no resume notice when the thread has other work and the task is working", async () => {
+      // The task's own message fails its way; the other message just finishes.
+      const mine = [releases("model down"), releases("model down"), timesOut];
+      let own = 0;
+      const { dispatcher } = setup([
+        (m) => (m.kind === "task" ? (mine[own++] as Step)(m) : finishes(m)),
+      ]);
+      const { task } = startTask("lead");
+      h.store.enqueue({
+        thread: task.thread,
+        from: "lead",
+        to: "writer",
+        kind: "tell",
+        body: "also this",
+        hops: 0,
+      });
+      await dispatcher.runUntilIdle();
+
+      expect(own).toBe(3);
+      expect(inbox("lead").join("\n")).not.toContain("resumed");
+    });
+  });
+
   it("a release that is not a timeout is unchanged: three deliveries, no note, the last error", async () => {
     const { dispatcher, delivered, notes } = setup([releases("model down")]);
     const { task } = startTask("lead");

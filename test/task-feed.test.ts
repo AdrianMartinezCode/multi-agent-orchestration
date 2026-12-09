@@ -10,7 +10,7 @@ beforeEach(() => {
 afterEach(() => h.cleanup());
 
 describe("task feed lines for a timed-out run", () => {
-  const timeout = (count: number) => {
+  const timeout = (count: number, resumed?: boolean) => {
     const task = h.store.tasks.create({
       id: "t_0000feed",
       agent: "writer",
@@ -22,6 +22,7 @@ describe("task feed lines for a timed-out run", () => {
       agent: "writer",
       error: "claude timed out after 900000 ms",
       count,
+      ...(resumed !== undefined && { resumed }),
     });
     return milestoneLine(task, event);
   };
@@ -29,6 +30,12 @@ describe("task feed lines for a timed-out run", () => {
   it("the first timeout reads as resumed once", () => {
     expect(timeout(1)).toBe(
       "[writer · t_0000feed] timed out, resumed once: claude timed out after 900000 ms",
+    );
+  });
+
+  it("a first timeout that was not resumed does not read as resumed", () => {
+    expect(timeout(1, false)).toBe(
+      "[writer · t_0000feed] timed out, no attempts left: claude timed out after 900000 ms",
     );
   });
 

@@ -435,12 +435,19 @@ export function settleAfterFailure(
     const stored = store.get(message.id);
     const timeout = timedOut && status === "released";
     const count = timeout ? timeoutCount(store, task.id) + 1 : 0;
+    // Resumed only when the message stays queued for another attempt. The
+    // event is written either way: a failed task with one keeps its worktree.
+    const resumed =
+      count === 1 &&
+      stored?.status === "queued" &&
+      stored.attempts < store.maxAttempts;
     if (timeout) {
       store.tasks.append(task.id, "run.timeout", {
         messageId: message.id,
         agent: message.to,
         error,
         count,
+        resumed,
       });
     }
     if (
@@ -469,7 +476,7 @@ export function settleAfterFailure(
       return notifyCaller(store, failed);
     }
     if (status === "cancelled" || busy(store, task.thread)) {
-      return count === 1 && store.tasks.get(task.id)?.state === "working"
+      return resumed && store.tasks.get(task.id)?.state === "working"
         ? notifyCaller(store, task, undefined, resumedBody(task, error))
         : null;
     }
