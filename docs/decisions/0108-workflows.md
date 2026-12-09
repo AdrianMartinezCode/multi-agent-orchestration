@@ -1,6 +1,6 @@
 # 0108. Workflows: folders of markdown, a generated router
 
-- Status: accepted
+- Status: accepted; Lookup and Gate superseded in part by [0110](0110-workflow-lookup-and-live-sub-paths.md)
 - Date: 2026-12-09
 
 ## Context

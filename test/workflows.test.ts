@@ -12,6 +12,7 @@ import { loadTeams } from "../src/teams.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
 import { resolveWorkflow } from "../src/workflow-resolve.ts";
 import { readWorkflowFile, renderRouter } from "../src/workflow-router.ts";
+import { readWorkflowTool } from "../src/workflow-tool.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
@@ -204,15 +205,75 @@ describe("lookup", () => {
     wf("workflows", "same");
     wf("teams/t/workflows", "same");
     const owner = { kind: "team", id: "t" } as const;
-    expect(resolveWorkflow(root, owner, "same")).toEqual({
+    expect(resolveWorkflow(root, [owner], "same")).toEqual({
       dir: join(root, "teams", "t", "workflows", "same"),
       owner: "team",
     });
     wf("workflows", "only-shared");
-    expect(resolveWorkflow(root, owner, "only-shared").owner).toBe("shared");
-    const e = error(() => resolveWorkflow(root, owner, "nope"));
+    expect(resolveWorkflow(root, [owner], "only-shared").owner).toBe("shared");
+    const e = error(() => resolveWorkflow(root, [owner], "nope"));
     expect(e.message).toContain("workflow");
     expect(e.message).toContain("nope");
+  });
+
+  it("tries the owners in order, then shared", () => {
+    const owners = [
+      { kind: "agent", id: "a" },
+      { kind: "team", id: "t" },
+    ] as const;
+    const agentDir = wf("agents/a/workflows", "x");
+    const teamDir = wf("teams/t/workflows", "x");
+    const sharedDir = wf("workflows", "x");
+    const at = () => resolveWorkflow(root, [...owners], "x");
+    expect(at()).toEqual({ dir: agentDir, owner: "agent" });
+    rmSync(agentDir, { recursive: true });
+    expect(at()).toEqual({ dir: teamDir, owner: "team" });
+    rmSync(teamDir, { recursive: true });
+    expect(at()).toEqual({ dir: sharedDir, owner: "shared" });
+    rmSync(sharedDir, { recursive: true });
+    expect(error(at).message).toContain('"x"');
+  });
+});
+
+describe("agent names look in the team's folder", () => {
+  const dirOf = (id: string) =>
+    new Agent({ dir: join(root, "agents", id) })
+      .load()
+      .workflows?.find((w) => w.name === "x");
+
+  beforeEach(() => {
+    agent("a", "workflows: [x]\n");
+    agent("b");
+    team("t", "a", ["b"], "workflows: [x]\n");
+    wf("teams/t/workflows", "x");
+  });
+
+  it("uses the team's folder for a name in both lists", () => {
+    expect(dirOf("a")).toMatchObject({
+      dir: join(root, "teams", "t", "workflows", "x"),
+      owner: "team",
+    });
+  });
+
+  it("prefers the team's folder to the shared one", () => {
+    wf("workflows", "x");
+    expect(dirOf("a")).toMatchObject({
+      dir: join(root, "teams", "t", "workflows", "x"),
+      owner: "team",
+    });
+  });
+
+  it("prefers the agent's folder to the team's, and members get the team's", () => {
+    wf("workflows", "x");
+    wf("agents/a/workflows", "x");
+    expect(dirOf("a")).toMatchObject({
+      dir: join(root, "agents", "a", "workflows", "x"),
+      owner: "agent",
+    });
+    expect(dirOf("b")).toMatchObject({
+      dir: join(root, "teams", "t", "workflows", "x"),
+      owner: "team",
+    });
   });
 });
 
@@ -324,6 +385,50 @@ describe("gate", () => {
     expect(await read("ops", "dev-change")).toBe("deny");
     expect(await read("ops", "dev-change/hotfix")).toBe("deny");
   });
+
+  describe("a sub-workflow added after the load", () => {
+    const setup = () => {
+      for (const id of ["lead", "ops"]) agent(id);
+      wf("workflows", "dev-change");
+      team("dev", "lead", [], "workflows: [dev-change]\n");
+      const agents = join(root, "agents");
+      const { gate } = prolog(agents);
+      const spec = new Agent({ dir: join(agents, "lead") }).load();
+      const read = async (workflow: string, who = "lead") =>
+        (
+          await gate({
+            agent: who,
+            action: { kind: "read_workflow", workflow },
+            spec:
+              who === "lead"
+                ? spec
+                : new Agent({ dir: join(agents, who) }).load(),
+          })
+        ).decision;
+      const tool = (workflow: string) =>
+        readWorkflowTool(spec, { kind: "read_workflow", workflow });
+      return { read, tool };
+    };
+
+    it("is readable with no reload", async () => {
+      const { read, tool } = setup();
+      wf("workflows/dev-change", "emergency");
+      expect(await read("dev-change/emergency")).toBe("allow");
+      expect(tool("dev-change/emergency")).toContain("# Workflow emergency");
+      expect(tool("dev-change")).toContain("emergency");
+    });
+
+    it("is allowed when missing, and the tool says so; other roots and agents stay denied", async () => {
+      const { read, tool } = setup();
+      wf("workflows/dev-change", "emergency");
+      expect(await read("dev-change/nope")).toBe("allow");
+      expect(tool("dev-change/nope")).toBe(
+        "error: no workflow 'dev-change/nope'",
+      );
+      expect(await read("other/x")).toBe("deny");
+      expect(await read("dev-change/emergency", "ops")).toBe("deny");
+    });
+  });
 });
 
 describe("read_workflow in a native turn", () => {
@@ -406,6 +511,25 @@ describe("cli workflows", () => {
     expect(parsed.errors).toHaveLength(1);
     expect(parsed.errors[0]?.file.endsWith("bad.md")).toBe(true);
     expect(parsed.unresolved).toEqual([{ by: "agent:a", name: "ghost" }]);
+  });
+
+  it("attaches an agent's name through its team's folder", async () => {
+    agent("a", "workflows: [x]\n");
+    team("t", "a", [], "workflows: [x]\n");
+    wf("teams/t/workflows", "x");
+    const { out } = await cli("workflows", "--json");
+    const parsed = JSON.parse(out.join("\n")) as {
+      workflows: { name: string; owner: string; attachedBy: string[] }[];
+      unresolved: unknown[];
+    };
+    expect(parsed.workflows).toEqual([
+      expect.objectContaining({
+        name: "x",
+        owner: "team",
+        attachedBy: ["agent:a", "team:t"],
+      }),
+    ]);
+    expect(parsed.unresolved).toEqual([]);
   });
 
   it("lists dev-change as shared and attached by team dev, with no errors, in this repo", async () => {

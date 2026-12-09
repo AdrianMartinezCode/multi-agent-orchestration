@@ -20,7 +20,7 @@ workflows/dev-change/
 
 ## Where they live
 
-`agents/<id>/workflows/<name>/`, `teams/<id>/workflows/<name>/` and the shared `workflows/<name>/`. A name resolves to the owner's folder if it exists, else the shared one; never merged.
+`agents/<id>/workflows/<name>/`, `teams/<id>/workflows/<name>/` and the shared `workflows/<name>/`. An agent's names resolve to its own folder, then its team's, then the shared one. A team's names resolve to the team's folder, then the shared one. Never merged.
 
 ## Attaching
 
@@ -54,7 +54,7 @@ Root files come first, then groups by folder path; inside a group by `order` (mi
 
 ## The tool and the gate
 
-`read_workflow(workflow, file?)`: `workflow` is a name or a path of sub-workflow names (`dev-change/hotfix`); `file` is a relative `.md` path of that level (no `..`, not absolute, not a sub-workflow's file). The body comes back without frontmatter, cut at 64 KB. The gate allows it by `own_workflow/2`.
+`read_workflow(workflow, file?)`: `workflow` is a name or a path of sub-workflow names (`dev-change/hotfix`); `file` is a relative `.md` path of that level (no `..`, not absolute, not a sub-workflow's file). The body comes back without frontmatter, cut at 64 KB. The gate allows any path below a workflow the agent may read (`own_workflow/2` holds the root names). A sub-workflow added while the server runs is readable at once, and a missing one returns an error from the tool.
 
 ## Running one
 

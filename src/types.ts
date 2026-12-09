@@ -135,8 +135,6 @@ export type WorkflowDef = {
   owner: "agent" | "team" | "shared";
   /** Listed in the agent's prompt (its own, or its team's for the lead). */
   inPrompt: boolean;
-  /** Every path the gate allows: the name and each sub-workflow path. */
-  paths: string[];
 };
 
 /** The runner kind that runs an agent's turns (ADR 0081). */
