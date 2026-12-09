@@ -39,9 +39,14 @@ const firstLine = (text: string) => {
 /** A stored message that failed: who stopped and why (ADR 0058, 0060). */
 function Failed({ m }: { m: StoredMessage }) {
   if (m.status !== "failed") return null;
+  const text = failureText(m.lastError);
+  // Your own cancel is not a failure: grey, not red (ADR 0108).
   return (
-    <div className="line failed" role="status">
-      <b>{m.to}</b> stopped: {failureText(m.lastError)}
+    <div
+      className={`line ${text === "cancelled by you" ? "cancelled" : "failed"}`}
+      role="status"
+    >
+      <b>{m.to}</b> stopped: {text}
     </div>
   );
 }
@@ -84,10 +89,33 @@ function groupTools(items: ChatItem[]): (ChatItem | ToolItem)[] {
 }
 
 /** One tool call as a line, or several in a group that opens; asks and denials keep it open. */
-function ToolGroup({ group }: { group: ToolItem }) {
+function ToolGroup({
+  group,
+  approvalId,
+}: {
+  group: ToolItem;
+  /** The pending approval these asks stand for: the one card is the place to act. */
+  approvalId?: string | undefined;
+}) {
   const line = (v: RowView, i: number) => (
     <div key={i} className={`line ${v.kind}`}>
       <span className="line-head">{v.head.join("").trim()}</span>
+      {v.kind === "asked" && approvalId && (
+        <>
+          {" "}
+          <a
+            href={`#approval-${approvalId}`}
+            onClick={(e) => {
+              e.preventDefault();
+              document
+                .getElementById(`approval-${approvalId}`)
+                ?.scrollIntoView({ block: "center" });
+            }}
+          >
+            Go to the approval
+          </a>
+        </>
+      )}
     </div>
   );
   const [only] = group.lines;
@@ -103,9 +131,6 @@ function ToolGroup({ group }: { group: ToolItem }) {
     <details className="tools" open={asked + denied > 0}>
       <summary>
         <b>{group.agent}</b> used {group.lines.length} tools
-        {asked > 0 && (
-          <span className="mark waiting">{asked} waiting for you</span>
-        )}
         {denied > 0 && <span className="mark error">{denied} denied</span>}
         <span className="muted latest">latest: {latest}</span>
       </summary>
@@ -143,7 +168,13 @@ export function Transcript({
 
   const views = groupTools(items).flatMap((item) => {
     if (item.kind === "tools")
-      return [<ToolGroup key={item.key} group={item} />];
+      return [
+        <ToolGroup
+          key={item.key}
+          group={item}
+          approvalId={state.approvals.find((a) => a.thread === thread)?.id}
+        />,
+      ];
     if (item.kind === "link") {
       const m = item.row.message;
       return [

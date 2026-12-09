@@ -6,6 +6,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseTab } from "../src/components/DatabaseTab.tsx";
 
@@ -54,9 +55,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The page keeps the table in the address; here a state stands in for it.
+function Routed() {
+  const [table, setTable] = useState<string | null>(null);
+  return <DatabaseTab table={table} onTable={setTable} onError={() => {}} />;
+}
+
 describe("DatabaseTab", () => {
   it("shows a table, folds long cells, pages to older rows and switches tables", async () => {
-    render(<DatabaseTab onError={() => {}} />);
+    render(<Routed />);
     expect(await screen.findByText("short")).toBeTruthy();
     expect(screen.getAllByText("null")).toHaveLength(2); // a null value and a missing column
     expect(screen.getByText(/^x{80}…$/)).toBeTruthy(); // folded

@@ -1,3 +1,4 @@
+import { threads } from "./selectors.ts";
 import type {
   AgentCard,
   Approval,
@@ -5,6 +6,7 @@ import type {
   LiveEvent,
   LogRow,
   Question,
+  Task,
   TeamView,
   TurnMetrics,
 } from "./wire.ts";
@@ -17,6 +19,9 @@ export type FailureRow = {
   messageId: string;
   status: string;
   error?: string;
+  /** Set when released turns are folded into one retry line (retries.ts). */
+  attempt?: number;
+  of?: number;
 };
 
 export type Row = LogRow | FailureRow;
@@ -37,6 +42,8 @@ export type UiState = {
   approvals: Approval[];
   /** Pending questions from agents, oldest first (ADR 0055). */
   questions: Question[];
+  /** Tasks waiting for input, from `/api/tasks` (ADR 0108). */
+  tasks: Task[];
   /** Thread shown, or null for "new thread". */
   selected: string | null;
 };
@@ -50,6 +57,7 @@ export const initialState: UiState = {
   metrics: {},
   approvals: [],
   questions: [],
+  tasks: [],
   selected: null,
 };
 
@@ -63,6 +71,7 @@ export type Action =
       questions: Question[];
     }
   | { type: "agents"; agents: AgentCard[] }
+  | { type: "tasks"; tasks: Task[] }
   | { type: "event"; event: LiveEvent }
   | { type: "select"; thread: string | null }
   | { type: "decided"; id: string }
@@ -235,6 +244,8 @@ export function reducer(state: UiState, action: Action): UiState {
     }
     case "agents":
       return { ...state, agents: action.agents };
+    case "tasks":
+      return { ...state, tasks: action.tasks };
     case "event":
       return onEvent(state, action.event);
     case "select":
@@ -252,87 +263,5 @@ export function reducer(state: UiState, action: Action): UiState {
   }
 }
 
-/** Whether an event changes what `/api/agents` reports (queued counts, pending). */
-export const refreshesAgents = (e: LiveEvent) =>
-  e.type !== "model_call" && e.type !== "turn_metrics";
-
-export function rowThread(state: UiState, row: Row): string | undefined {
-  if (row.type === "message") return row.message.thread;
-  if (row.type === "audit") {
-    return row.entry.messageId
-      ? state.threadOf[row.entry.messageId]
-      : undefined;
-  }
-  return state.threadOf[
-    row.type === "turn" ? row.turn.messageId : row.messageId
-  ];
-}
-
-export type ThreadSummary = { id: string; first: string; last: string };
-
-/** Threads that have messages, most recently active first. */
-export function threads(state: UiState): ThreadSummary[] {
-  const byId = new Map<string, ThreadSummary>();
-  for (const row of state.rows) {
-    if (row.type !== "message") continue;
-    const m = row.message;
-    const t = byId.get(m.thread) ?? {
-      id: m.thread,
-      first: m.body,
-      last: row.at,
-    };
-    t.last = row.at;
-    byId.set(m.thread, t);
-  }
-  return [...byId.values()].sort((a, b) => (a.last < b.last ? 1 : -1));
-}
-
-/** A running turn wins, then a pending approval or question (the server derives it the same way). */
-export function shownState(
-  state: UiState,
-  agent: AgentCard,
-): AgentCard["state"] {
-  if (agent.state === "thinking") return "thinking";
-  const waits = (x: { agent: string }) => x.agent === agent.id;
-  if (state.approvals.some(waits) || state.questions.some(waits)) {
-    return "waiting";
-  }
-  return agent.state === "waiting" ? "idle" : agent.state;
-}
-
-/** How many turns of `agent` run now: live from events, else what the server said. */
-export function runningTurns(state: UiState, agent: AgentCard): number {
-  const live = Object.values(state.thinking).filter((m) => m.to === agent.id);
-  return live.length || (agent.state === "thinking" ? (agent.running ?? 1) : 0);
-}
-
-/** A running turn of an agent with its latest metrics, as the page knows it. */
-export type LiveUse = {
-  messageId: string;
-  thread?: string;
-  metrics: TurnMetrics;
-};
-
-/** The running turns of `agent` that reported metrics, oldest first. */
-export function liveUse(state: UiState, agent: string): LiveUse[] {
-  return Object.entries(state.metrics)
-    .filter(([, m]) => m.agent === agent)
-    .map(([messageId, m]) => {
-      const thread =
-        state.thinking[messageId]?.thread ?? state.threadOf[messageId];
-      return { messageId, metrics: m.metrics, ...(thread && { thread }) };
-    });
-}
-
-/** Running turns in `thread` that reported metrics, with their agent (ADR 0057). */
-export function liveInThread(
-  state: UiState,
-  thread: string,
-): (LiveUse & { agent: string })[] {
-  return Object.entries(state.metrics).flatMap(([messageId, m]) => {
-    const t = state.thinking[messageId]?.thread ?? state.threadOf[messageId];
-    return t === thread
-      ? [{ agent: m.agent, messageId, thread, metrics: m.metrics }]
-      : [];
-  });
-}
+// Selectors live in selectors.ts; they are re-exported so callers import one module.
+export * from "./selectors.ts";

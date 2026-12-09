@@ -1,0 +1,32 @@
+# 0108. One status source, one place per pending item
+
+- Status: accepted
+- Date: 2026-12-09
+
+## Context
+
+The audit t_098c8305 of the agents page found that each component worked out status for itself and that one pending item showed up several times: a thread's retry was three red lines while the roster said idle; an approval appeared four times with a raw id and rule name; Needs you left out tasks waiting on the human; Flow and Metrics overlapped; two message boxes sat on screen at once. The design (t_cd0070fc) ranks the fixes. This ADR records branch 1 of it (items 1, 2, 5 to 9 and 14); the tasks list, failure card and phone layouts for Tasks and Database are branch 2.
+
+## Decision
+
+1. **`web/src/status.ts` is the only map from a state word to label, tone and icon**, for thread marks, tasks and runs. Cancelled is neutral grey ("cancelled", not "stopped" or red), retrying is warn, only a final failure is red.
+2. **Needs you counts tasks.** `needsYou(state)` (in `selectors.ts`) is questions + approvals + tasks that are `input-required` and requested by `human`. The page loads those from `GET /api/tasks` and refreshes them on the events that already refresh threads. A task question is answered through the task's reply route and links to the task.
+3. **Retries are one line.** `foldRetries` folds the released turns of a message into one row, "agent is retrying (2 of 3): reason", with absolute paths shortened to `…/last/two` (`format.ts`). `MAX_ATTEMPTS` is 3 on the page, as on the server.
+4. **An approval is one card.** Repo and branch come from a `git push` command's arguments, "Why ask" from `rule-words.ts` (a rule-name to sentence map, falling back to the rule name), and the id, rule and full command sit behind "Full command and rule". The tool-step line is a link to the card and the "N waiting for you" pill is gone.
+5. **One Details panel with tabs** Flow and Metrics (`role=tablist`, arrow keys, Hide has `aria-expanded`) replaces the Metrics button and the inline metrics under Flow.
+6. **One message box.** It says "Writing in main thread to" or "Writing in A ↔ B to" and follows the subconversation in focus; the panel's own box is gone.
+7. **Small fixes.** A favicon (`/favicon.svg`, served as a route), two-line title clamps with the full title in `title`, and a skip link.
+8. **Refactor.** Shared `format.ts`; `routing.ts` renamed `failure-reasons.ts` (it maps model failure reasons, not routes); the old `App.tsx` split into `hooks/useWorld.ts` (load, live events), `hooks/useActions.ts` and a layout-only `App.tsx`; `model.ts` split into the reducer and `selectors.ts`.
+
+No new colour tokens. This extends [0060](0060-thread-centred-page.md) and [0107](0107-threads-view-on-phones.md).
+
+## Alternatives
+
+- A timeline-first dashboard: deferred; it changes what people do most.
+- Keeping the status map per component: it is what produced the disagreement.
+
+## Consequences
+
+- A rule's plain words must be added to `rule-words.ts` when a rule starts asking the human.
+- The retry count is a constant on the page; if the server's limit changes, change `MAX_ATTEMPTS`.
+- Not done yet: the `version` counter still refreshes data; styles are not yet split by area (new rules are in `styles/status.css`); the hard-coded colours remain in `styles.css`.

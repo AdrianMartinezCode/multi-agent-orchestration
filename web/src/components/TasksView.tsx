@@ -16,6 +16,9 @@ const FINAL = new Set(["completed", "failed", "canceled"]);
 type Props = {
   agents: AgentCard[];
   teams: TeamView[];
+  /** The task in the address (`/tasks/:id`). */
+  selected: string | null;
+  onSelect: (id: string | null) => void;
   onThread: (thread: string) => void;
   onError: (e: unknown) => void;
 };
@@ -167,9 +170,15 @@ function TaskPanel({
 }
 
 /** Tasks: the list, a form to hand one to an agent, and the selected task. */
-export function TasksView({ agents, teams, onThread, onError }: Props) {
+export function TasksView({
+  agents,
+  teams,
+  selected,
+  onSelect: setSelected,
+  onThread,
+  onError,
+}: Props) {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
   const [agent, setAgent] = useState("");
 
   const load = useCallback(
@@ -223,7 +232,9 @@ export function TasksView({ agents, teams, onThread, onError }: Props) {
               <TeamChip task={t} teams={teams} />
               <TaskState state={t.state} />
             </span>
-            <span className="input">{t.input}</span>
+            <span className="input" title={t.input}>
+              {t.input}
+            </span>
             <span className="muted">
               {t.requestedBy}
               {t.parentTaskId && " · subtask"} · {money(t.costUsd)}

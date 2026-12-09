@@ -1,4 +1,5 @@
 import type { UiState } from "../model.ts";
+import { statusOf } from "../status.ts";
 import { ago, plainTitle, threadMarks } from "../thread.ts";
 import type { ThreadSummary } from "../wire.ts";
 
@@ -36,7 +37,9 @@ export function ThreadList({ state, threads, selected, onSelect }: Props) {
                 aria-current={t.id === selected ? "page" : undefined}
                 onClick={() => onSelect(t.id)}
               >
-                <span className="title">{plainTitle(t.title)}</span>
+                <span className="title" title={plainTitle(t.title)}>
+                  {plainTitle(t.title)}
+                </span>
                 <span className="meta">
                   <span className="mono">
                     {t.id}
@@ -56,8 +59,10 @@ export function ThreadList({ state, threads, selected, onSelect }: Props) {
                     </span>
                   )}
                   {marks.failed && (
-                    <span className="mark error">
-                      {marks.failed === "cancelled" ? "stopped" : "failed"}
+                    <span
+                      className={`mark ${marks.failed === "cancelled" ? "neutral" : "error"}`}
+                    >
+                      {statusOf(marks.failed).label}
                     </span>
                   )}
                 </span>

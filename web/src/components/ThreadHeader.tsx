@@ -11,7 +11,6 @@ type Props = {
   /** The flow panel's state, for the button shown on narrow screens. */
   flowOpen: boolean;
   onFlow: () => void;
-  onMetrics: () => void;
   /** Shown while the thread has queued or running work (ADR 0058). */
   onStop?: () => void;
 };
@@ -25,7 +24,6 @@ export function ThreadHeader({
   onRail,
   flowOpen,
   onFlow,
-  onMetrics,
   onStop,
 }: Props) {
   const railToggle = (
@@ -56,7 +54,9 @@ export function ThreadHeader({
     <header className="thread-head">
       {railToggle}
       <div className="thread-title">
-        <h2 title={title}>{title ? plainTitle(title) : thread}</h2>
+        <h2 title={title ? plainTitle(title) : thread}>
+          {title ? plainTitle(title) : thread}
+        </h2>
         <span className="muted">
           <span className="mono">{thread}</span>
           {agents.length > 0 && (
@@ -78,10 +78,7 @@ export function ThreadHeader({
           aria-expanded={flowOpen}
           onClick={onFlow}
         >
-          Flow
-        </button>
-        <button type="button" className="btn secondary" onClick={onMetrics}>
-          Metrics
+          Details
         </button>
         {onStop && (
           <button

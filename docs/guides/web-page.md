@@ -9,6 +9,15 @@ pnpm cli serve              # loop + page; prints http://127.0.0.1:7777/?token=.
 
 Open the printed URL. The token changes on every start, so open the new URL after a restart.
 
+**Addresses** ([ADR 0109](../decisions/0109-page-routes-in-the-url.md)): the page keeps its place in the URL, so reload, Back and shared links work: `/threads/<id>`, `/tasks/<id>`, `/agents/<id>` (the board with that agent's drawer), `/db/<table>`. The server serves the page for these paths.
+
+**What the page shows** ([ADR 0108](../decisions/0108-one-status-source-single-placement.md)):
+
+- *Needs you* counts questions, approvals and tasks waiting on you (grouped Questions / Approvals; a task question has a `task` chip and an "Open task" link).
+- A retrying turn is one line, "agent is retrying (2 of 3): reason". Cancelling is grey ("cancelled"), only a final failure is red; thread list, roster and Flow use the same words.
+- An approval shows once as a card with Repo, Branch and "Why ask" in plain words; the id, rule and full command are under "Full command and rule". The words for a rule live in `web/src/rule-words.ts`.
+- The right panel has tabs Flow and Metrics (arrow keys switch; Hide closes it on narrow screens). There is one message box; its label names the conversation it writes into ("Writing in main thread to", "Writing in lead ↔ researcher to").
+
 When the server runs in the background (for example a systemd service started by a hook), `serve --no-auth` drops the token for this machine: the page is always `http://127.0.0.1:7777/` ([ADR 0083](../decisions/0083-no-auth-local-page.md)). Reads need nothing, writes need the page's own `Origin` (a browser sends it), and the Host and Origin checks stay. Any local process can then use the API, so do not allow agents `curl` while it is on.
 
 Only one server may use a database. A second `serve` or `run` on the same `--db` exits with `another server (pid N) is using …` ([ADR 0099](../decisions/0099-one-server-per-database.md)); with a systemd unit, do not also start `serve` by hand.

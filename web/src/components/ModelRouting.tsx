@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
-import { reasonText } from "../routing.ts";
+import { reasonText } from "../failure-reasons.ts";
 import { clock } from "../rows.ts";
 import type { CatalogView } from "../wire.ts";
 

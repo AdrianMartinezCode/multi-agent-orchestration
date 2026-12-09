@@ -1,0 +1,34 @@
+// The page's address (ADR 0109): `/threads/:id`, `/tasks/:id`, `/agents/:id`, `/db/:table`.
+
+export type View = "threads" | "tasks" | "agents" | "database";
+export type Route = { view: View; id: string | null };
+
+const PREFIX: Record<View, string> = {
+  threads: "threads",
+  tasks: "tasks",
+  agents: "agents",
+  database: "db",
+};
+const VIEW_OF = new Map(
+  (Object.entries(PREFIX) as [View, string][]).map(([v, p]) => [p, v]),
+);
+
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
+export function parseRoute(pathname: string): Route {
+  const [prefix, id] = pathname.split("/").filter(Boolean);
+  const view = prefix === undefined ? undefined : VIEW_OF.get(prefix);
+  if (!view) return { view: "threads", id: null };
+  return { view, id: id === undefined ? null : decode(id) };
+}
+
+export const formatRoute = (r: Route): string =>
+  r.id === null
+    ? `/${PREFIX[r.view]}`
+    : `/${PREFIX[r.view]}/${encodeURIComponent(r.id)}`;

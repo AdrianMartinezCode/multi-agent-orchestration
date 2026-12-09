@@ -35,9 +35,19 @@ function Cell({ value }: { value: unknown }) {
 }
 
 /** The stored data, read-only, one table at a time, newest first (ADR 0046). */
-export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
+export function DatabaseTab({
+  onError,
+  table: routed = null,
+  onTable,
+}: {
+  onError: (e: unknown) => void;
+  /** The table in the address (`/db/:table`), else the first one. */
+  table?: string | null;
+  onTable: (table: DbTable) => void;
+}) {
   const [tables, setTables] = useState<{ name: DbTable; rows: number }[]>([]);
-  const [table, setTable] = useState<DbTable>("messages");
+  const table = (routed ?? "messages") as DbTable;
+  const setTable = onTable;
   const [pages, setPages] = useState<TablePage[]>([]);
 
   useEffect(() => {
