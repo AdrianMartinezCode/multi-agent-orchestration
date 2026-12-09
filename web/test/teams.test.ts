@@ -68,6 +68,57 @@ describe("rosterGroups", () => {
     expect(ids(groups[1]?.agents ?? [])).toEqual(["stray", "busted"]);
   });
 
+  describe("with keepBroken", () => {
+    const withBroken = [
+      card("ops"),
+      card("busted", { error: "bad agent.md" }),
+      card("scout"),
+      card("lead"),
+      card("ml-planner"),
+    ];
+    const devTeam: TeamView = {
+      ...(teams[0] as TeamView),
+      members: ["lead", "busted", "scout"],
+    };
+    const both = [devTeam, teams[1] as TeamView];
+
+    it("keeps a broken agent in its team's group, in members order", () => {
+      const groups = rosterGroups(withBroken, both, { keepBroken: true });
+      expect(groups.map((g) => g.team?.id)).toEqual(["dev", "ml", undefined]);
+      expect(groups.map((g) => ids(g.agents))).toEqual([
+        ["lead", "busted", "scout"],
+        ["ml-planner"],
+        ["ops"],
+      ]);
+    });
+
+    it("keeps the broken agent's error on its card", () => {
+      const groups = rosterGroups(withBroken, both, { keepBroken: true });
+      expect(groups[0]?.agents[1]?.error).toBe("bad agent.md");
+    });
+
+    it("sends a broken agent to the no-team group by default and with keepBroken false", () => {
+      for (const groups of [
+        rosterGroups(withBroken, both),
+        rosterGroups(withBroken, both, { keepBroken: false }),
+      ]) {
+        expect(groups.map((g) => ids(g.agents))).toEqual([
+          ["lead", "scout"],
+          ["ml-planner"],
+          ["ops", "busted"],
+        ]);
+      }
+    });
+
+    it("keeps a team whose only member is broken, and drops it by default", () => {
+      const only = [card("ml-planner", { error: "x" }), card("ops")];
+      const kept = rosterGroups(only, teams, { keepBroken: true });
+      expect(kept.map((g) => g.team?.id)).toEqual(["ml", undefined]);
+      const dropped = rosterGroups(only, teams);
+      expect(dropped.map((g) => g.team?.id)).toEqual([undefined]);
+    });
+  });
+
   it("makes one no-team group when there are no teams, and none when empty", () => {
     const groups = rosterGroups(agents, []);
     expect(groups).toHaveLength(1);
