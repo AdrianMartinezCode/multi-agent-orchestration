@@ -1,7 +1,7 @@
 // Tasks with A2A states and their stored event log (ADR 0064).
 import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { AgentId } from "../types.ts";
+import type { AgentId, TeamId } from "../types.ts";
 import { now } from "./rows.ts";
 
 export const TASK_STATES = [
@@ -61,6 +61,8 @@ export type Task = {
   budgetUsd?: number;
   /** The repo the task's agent works in, when the caller named one (ADR 0073). */
   workspace?: string;
+  /** The `team:<id>` it was addressed to; `agent` is that team's lead (ADR 0096). */
+  team?: TeamId;
   costUsd: number;
   createdAt: string;
   updatedAt: string;
@@ -76,6 +78,7 @@ export type NewTask = Pick<Task, "agent" | "requestedBy" | "input"> &
       | "cause"
       | "budgetUsd"
       | "workspace"
+      | "team"
     >
   >;
 
@@ -156,6 +159,7 @@ type TaskRow = {
   error: string | null;
   budget_usd: number | null;
   workspace: string | null;
+  team: string | null;
   cost_usd: number;
   created_at: string;
   updated_at: string;
@@ -183,6 +187,7 @@ const toTask = (r: TaskRow): Task => ({
   ...(r.error !== null && { error: r.error }),
   ...(r.budget_usd !== null && { budgetUsd: r.budget_usd }),
   ...(r.workspace !== null && { workspace: r.workspace }),
+  ...(r.team !== null && { team: r.team }),
   costUsd: r.cost_usd,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -218,9 +223,9 @@ export class SqliteTasks implements TaskStore {
       this.db
         .prepare(
           `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, reply_thread,
-                              cause, input, state, budget_usd, workspace, cost_usd,
+                              cause, input, state, budget_usd, workspace, team, cost_usd,
                               created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, 0, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, ?, 0, ?, ?)`,
         )
         .run(
           id,
@@ -233,6 +238,7 @@ export class SqliteTasks implements TaskStore {
           t.input,
           t.budgetUsd ?? null,
           t.workspace ?? null,
+          t.team ?? null,
           at,
           at,
         );
