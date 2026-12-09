@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { UiState } from "../model.ts";
 import { needsYou } from "../selectors.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
@@ -24,8 +25,27 @@ export function NeedsYou({
 }: Props) {
   const need = needsYou(state);
   const questions = need.questions.length + need.tasks.length;
+  const box = useRef<HTMLElement>(null);
+  const before = useRef(need.count);
+  // After an answer the card is gone and focus falls to the page: move it to
+  // the next card, or to the list itself when none is left.
+  useEffect(() => {
+    const dropped = need.count < before.current;
+    before.current = need.count;
+    const el = box.current;
+    if (!dropped || !el || el.contains(document.activeElement)) return;
+    const next = el.querySelector<HTMLElement>(
+      "textarea, input, button, [tabindex]",
+    );
+    (next ?? el).focus();
+  }, [need.count]);
   return (
-    <section className="needs-you" aria-label="Needs you">
+    <section
+      className="needs-you"
+      aria-label="Needs you"
+      ref={box}
+      tabIndex={-1}
+    >
       {need.count === 0 && (
         <p className="empty">
           Nothing needs you. Questions, approvals and tasks waiting on you show

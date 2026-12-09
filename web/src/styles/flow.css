@@ -19,7 +19,9 @@
   font-size: 14px;
 }
 .flow > .empty,
-.flow > .hint {
+.flow > .hint,
+.details-body > .empty,
+.details-body > .hint {
   padding: 12px 16px;
   text-align: left;
   font-size: 13px;
@@ -76,12 +78,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 4ch;
 }
 .flow-row .status {
   margin-left: auto;
   font-size: 12px;
+  flex: none;
 }
 .flow-row .count {
+  flex: none;
+  white-space: nowrap;
   font-size: 12px;
   min-width: 22px;
   text-align: center;

@@ -15,8 +15,13 @@
 .transcript .card.needs {
   box-shadow: inset 3px 0 0 var(--accent);
 }
-.card.approval {
+/* An approval has the same warn edge in the thread and in Needs you. */
+.card.approval,
+.transcript .card.approval {
   box-shadow: inset 3px 0 0 var(--warn);
+}
+.line a {
+  color: var(--accent);
 }
 .card-head {
   display: flex;

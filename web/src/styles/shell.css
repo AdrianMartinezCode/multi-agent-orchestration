@@ -127,9 +127,7 @@
 }
 .thread-item .title {
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .thread-item .meta {
   display: flex;
