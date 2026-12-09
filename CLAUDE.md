@@ -20,6 +20,8 @@ Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable 
 
 Iteration 12 built ([plan](docs/plan/iteration-12/README.md)): teams ([ADR 0096](docs/decisions/0096-teams.md), [guide](docs/guides/teams.md)). `teams/<id>/team.md` names a lead and members (one team per agent); `team:<id>` works wherever an agent id does and goes to the lead; the lead sees its team block every turn; `list_agents` and the page show teams. Teams `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops` and `researcher` in none. Built by the server's own `lead` agent, epic by epic; the human's review and a real team task are pending.
 
+The human's preferences are in `user/USER.md` (git-ignored; template in `user/README.md`), read by every agent after its role, and an agent may have a `SOUL.md` for its voice; agents never write either ([ADR 0097](docs/decisions/0097-user-and-soul-files.md), [research](docs/research/agent-soul-user/README.md)).
+
 ## Next: agent core (proposed)
 
 Decided on 2026-12-06, not built yet. Read [docs/research/agents-core](docs/research/agents-core/README.md) and [ADR 0063](docs/decisions/0063-standalone-agents-and-external-orchestrators.md) before working on agents, agentbus, the gate, the Claude runner or the page's run view.

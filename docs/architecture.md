@@ -235,7 +235,7 @@ interface ModelAdapter {
 
 ## Context
 
-Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. Iteration 1 uses: system prompt + `memory/MEMORY.md` + last N messages + trigger. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
+Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. Iteration 1 uses: system prompt + `memory/MEMORY.md` + last N messages + trigger. The system message is, in order: the `agent.md` body, the agent's `SOUL.md`, the human's `user/USER.md` (shared, git-ignored, capped at 4,000 characters; [ADR 0097](decisions/0097-user-and-soul-files.md)), Runtime, the team block, memory and the `context` hook's text. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
 
 ## UI (iteration 2+)
 
