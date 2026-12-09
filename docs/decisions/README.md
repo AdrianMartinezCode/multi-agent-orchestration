@@ -107,6 +107,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0102](0102-agents-tab-by-team.md) | The Agents tab groups agents by team like the rail (`rosterGroups()`, broken agents kept in their team), lead first with a badge, **No team** last, and a summary line that jumps to each team; built by the `ui` team end to end |
 | [0103](0103-agent-details-soul.md) | The agent details drawer shows **Role** (`agent.md`), **Soul** (`SOUL.md` as markdown) and **Memory** in prompt order; object-valued frontmatter (`subagentDefs`, `skills`, `capabilities` with options) prints by name; `<!-- msg:… -->` memory tags hidden; `USER.md` still not shown |
 | [0105](0105-top-bar-on-phones.md) | Below 700 px the top bar hides the title, shows **Needs you** as its count and the connection as its dot (names kept for screen readers and tooltips), tightens spacing and lets the views scroll inside the bar, so the page fits from 390 px |
+| [0107](0107-threads-view-on-phones.md) | Below 700 px the Threads view is one column: the rail opens as a drawer from the left (**Threads** in the thread header), the header and composer wrap, phone touch targets are 44 px; card footers wrap at every width (the approval card's **Approve** fits in the Needs you drawer), and every drawer keeps Tab inside |
 
 ## Template
 
