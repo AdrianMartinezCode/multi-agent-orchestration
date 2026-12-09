@@ -319,6 +319,12 @@ button {
   display: flex;
   gap: 2px;
   height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.view-tab {
+  flex: none;
 }
 .view-tab {
   border: 0;
@@ -371,6 +377,36 @@ button {
 }
 .conn.down .dot {
   background: var(--bad);
+}
+
+/* Phones: the top bar fits from 390 px; the title, the Needs you label and
+   the connection word stay for screen readers, the views scroll in the bar
+   if they still do not fit (e.g. larger text). */
+@media (max-width: 699px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .topbar h1,
+  .needs-label,
+  .conn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .view-tab {
+    padding: 0 8px;
+  }
+  .needs-btn {
+    padding: 0 8px;
+    flex: none;
+  }
+  .conn {
+    flex: none;
+  }
 }
 
 /* Rail */
