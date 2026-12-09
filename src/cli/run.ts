@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { DRAIN_MS, respawn, restart } from "../self-update.ts";
+import { closeWithin, DRAIN_MS, respawn, restart } from "../self-update.ts";
 import { lockDatabase } from "../server-lock.ts";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
@@ -102,8 +102,14 @@ function restartWhenAsked(
     if (done) return;
     done = true;
     ctx.out(`restarting: ${restart.pending}`);
-    await stack.close();
-    ctx.store.close();
+    // Never hang here (ADR 0109): the old process must exit for the new one to start.
+    const problem = await closeWithin(stack.close);
+    if (problem) ctx.out(`restart: the server ${problem}; restarting anyway`);
+    try {
+      ctx.store.close();
+    } catch (err) {
+      ctx.out(`restart: closing the database failed: ${String(err)}`);
+    }
     // Before the new process starts, or it finds the database still locked.
     release();
     respawn();
