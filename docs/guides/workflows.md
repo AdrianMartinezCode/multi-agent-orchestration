@@ -1,0 +1,65 @@
+# Workflows
+
+A workflow is a folder of markdown that tells an agent how to carry out a kind of work. It has no fixed shape: a sequence, a graph, a router, protocols, checklists, a runbook, or a mix. Why: [ADR 0108](../decisions/0108-workflows.md).
+
+## Folder contract
+
+```
+workflows/dev-change/
+  WORKFLOW.md          name, description; the body says how to use the workflow
+  spec.md build.md …   files of the workflow
+  protocols/retry.md   a group: its folder name is its label
+  hotfix/WORKFLOW.md   a sub-workflow: its files belong to it
+```
+
+- Any folder holding `WORKFLOW.md` is a workflow. Every other `.md` below it is one of its files. A subfolder with its own `WORKFLOW.md` is a sub-workflow; one without is a group. Files that are not `.md` are ignored (not listed, not readable).
+- `WORKFLOW.md` frontmatter: `name` (the folder name, `[a-z0-9-]+`), `description` (one line, at most 300 characters). Unknown keys are errors.
+- Other files: `name` (the file name, unique in its level) and `description` are required. Optional: `agent` (an agent in `agents/`; not checked against team membership), `gate: human`, `next: [names]` (files or sub-workflows of the same level; `[]` is terminal), `order` (an integer, sorts within its group only).
+- Sub-workflows nest at most 3 deep (the root is depth 1).
+- A broken workflow fails at load with an `AgentConfigError` naming the file and the field. Quote a `description` that holds a colon.
+
+## Where they live
+
+`agents/<id>/workflows/<name>/`, `teams/<id>/workflows/<name>/` and the shared `workflows/<name>/`. A name resolves to the owner's folder if it exists, else the shared one; never merged.
+
+## Attaching
+
+```yaml
+workflows: [dev-change]   # in agent.md (any runner) or team.md
+```
+
+An agent may read its own workflows and its team's. Its prompt gets a `## Workflows` block listing its own, and its team's when it leads the team.
+
+## The router
+
+`read_workflow("dev-change")` builds the router from frontmatter every time, one level deep:
+
+```
+# Workflow dev-change
+<WORKFLOW.md body>
+
+## Files
+- spec.md — … Agent: architect. Gate: human. Next: build.
+
+## protocols
+- protocols/retry.md — …
+
+## Sub-workflows
+- hotfix — … Read with read_workflow("dev-change/hotfix").
+
+Read a file with read_workflow("dev-change", "<path>").
+```
+
+Root files come first, then groups by folder path; inside a group by `order` (missing last), then name. Adding a file needs no other edit.
+
+## The tool and the gate
+
+`read_workflow(workflow, file?)`: `workflow` is a name or a path of sub-workflow names (`dev-change/hotfix`); `file` is a relative `.md` path of that level (no `..`, not absolute, not a sub-workflow's file). The body comes back without frontmatter, cut at 64 KB. The gate allows it by `own_workflow/2`.
+
+## Running one
+
+A step is a `create_task` whose input begins `Workflow: <name>, file: <path>`. `gate: human` means `update_task` with `input-required` when there is a caller, `ask_human` when not. Nothing enforces order or gates yet.
+
+## See what is there
+
+`pnpm cli workflows [--json]` lists every workflow folder with its owner, file and sub-workflow counts, who attaches it, load errors, and `workflows:` names that resolve nowhere.

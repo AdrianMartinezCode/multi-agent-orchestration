@@ -73,6 +73,7 @@ Parsed by `src/frontmatter.ts` over the field tables in `src/agent-config/` ([AD
 | `web` | claude-* | `false` | Allows WebSearch and WebFetch. | `web/1` → `web_allowed/1` |
 | `subagents` | claude-* | `false` | `true`: any Claude subagent. A list of names: only those, from `subagents/<name>.md`; needs `runner: claude-sdk`. | `subagents/1`, `named_subagent/2` → `subagent_allowed/1` |
 | `skills` | claude-sdk | none | Names of the agent's skills in `skills/<name>/SKILL.md` ([ADR 0078](../decisions/0078-agent-skills.md)); only their descriptions are in context until used; needs `runner: claude-sdk`. | `own_skill/2` → `skill_allowed/1` |
+| `workflows` | all | none | Names of workflows the agent may read with `read_workflow`: its own `workflows/<name>/` or the shared one ([guide](workflows.md), [ADR 0108](../decisions/0108-workflows.md)). | `own_workflow/2` → `own_workflow/2` |
 | `capabilities` | native, claude-* | none | Extra powers, each an MCP server for the turn: `[browser]`, or a mapping of names to options ([guide](capabilities.md), [ADR 0100](../decisions/0100-capabilities.md)). | `capability/2` → `capability_allowed/2`, `capability_denied/2` |
 | `max_budget_usd` | tasks (Claude SDK) | none | Most one task may spend; split down delegation chains ([ADR 0067](../decisions/0067-delegation-guards.md)). | `budget_left/1` → `task_budget/1` |
 | `max_concurrent_tasks` | tasks | unlimited | Most of its tasks working at once; more wait. | |

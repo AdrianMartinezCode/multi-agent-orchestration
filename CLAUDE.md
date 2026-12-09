@@ -24,6 +24,8 @@ Capabilities ([ADR 0100](docs/decisions/0100-capabilities.md), [guide](docs/guid
 
 Team `ui` ([ADR 0101](docs/decisions/0101-ui-quality-team.md), [research](docs/research/ui-agents/README.md)): `ui-lead` routes UI work (audit, feature coverage, user feedback, redesign) to `ux-evaluator` (validated usability findings from screenshots, `ux-inspector` subagents per lens) and `ui-designer` (`DESIGN.md` and a mockup), gets the caller's approval, then hands the design to `builder` and has the evaluator check the branch. Both use the `browser` capability on local pages only (the designer also its `runs/` mockups, through the browser option `file_urls`); they start the page themselves with the `devserver` capability ([ADR 0106](docs/decisions/0106-devserver-capability.md), `pnpm sandbox:ui {port}` in their worktree). First real runs are in the ADR: feedback on the Agents tab went end to end (evaluate, design, approval, build, check; $5.14 for the round) and became [ADR 0102](docs/decisions/0102-agents-tab-by-team.md); a coverage check of souls found them missing from the page.
 
+Workflows ([ADR 0108](docs/decisions/0108-workflows.md), [guide](docs/guides/workflows.md)): folders of markdown of any shape, attached with `workflows:` in `agent.md`/`team.md`; router built from frontmatter on each `read_workflow`; team `dev` runs `dev-change`. A real run is pending.
+
 The human's preferences are in `user/USER.md` (git-ignored; template in `user/README.md`), read by every agent after its role, and every agent has a `SOUL.md` for its stance and voice; agents never write either ([ADR 0097](docs/decisions/0097-user-and-soul-files.md), [0098](docs/decisions/0098-every-agent-has-a-soul.md), [research](docs/research/agent-soul-user/README.md)).
 
 ## Next: agent core (proposed)
@@ -72,6 +74,7 @@ Follow [docs/guides/adding-an-agent.md](docs/guides/adding-an-agent.md) ([ADR 00
 - `pnpm test:e2e`: build the page and drive it in headless Chromium against the routing sandbox (`test/e2e/`).
 - `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`): `send`, `run`, `log`, `serve`, `models` (the catalog and what each agent uses; `--models <file>` points `serve`/`run`/`models` at another catalog).
 - `pnpm cli teams [--json]`: each team (lead, members, description), broken team files with their error, and agents in no team ([guide](docs/guides/teams.md)).
+- `pnpm cli workflows [--json]`: each workflow folder (owner, files, who attaches it), broken ones with their error, and `workflows:` names that resolve nowhere ([guide](docs/guides/workflows.md)).
 - `pnpm smoke:capability [url]`: start the browser capability as a native turn would (no model), open the URL, take a screenshot.
 - `pnpm smoke:model [alias]`: one real model call with a tool; needs `.env` (copy `.env.example`) or a running Ollama.
 - `pnpm sandbox`: build the page and serve on port 7799 with a fresh `data/sandbox/` database; the page URL (with its token) is written to `data/sandbox/url`.

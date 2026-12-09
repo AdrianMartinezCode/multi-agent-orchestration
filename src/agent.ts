@@ -24,6 +24,7 @@ import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
 import { teamFields } from "./team-context.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
+import { workflowFields } from "./workflow-resolve.ts";
 import { projectPath } from "./workspace.ts";
 
 export type AgentOptions = {
@@ -82,6 +83,16 @@ export class Agent {
     // Relative to the project root: the folder that holds `agents/`.
     const root = dirname(dirname(this.dir));
     const team = teamFields(dirname(this.dir), this.id);
+    const wf = workflowFields(
+      root,
+      this.id,
+      config.workflowNames,
+      team && {
+        id: team.team,
+        role: team.teamRole,
+        workflowNames: team.workflowNames,
+      },
+    );
     const soul = readSoul(this.dir);
     const user = readUser(root);
     return {
@@ -124,6 +135,8 @@ export class Agent {
         teamRole: team.teamRole,
         teamContext: team.teamContext,
       }),
+      ...(wf.workflows.length > 0 && { workflows: wf.workflows }),
+      ...(wf.workflowContext && { workflowContext: wf.workflowContext }),
       systemPrompt: body,
       ...(soul && { soul }),
       ...(user && { user }),

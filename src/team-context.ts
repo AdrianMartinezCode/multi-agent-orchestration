@@ -54,7 +54,14 @@ function describeFromFile(agentsDir: string, id: AgentId): string | undefined {
 export function teamFields(
   agentsDir: string,
   id: AgentId,
-): { team: TeamId; teamRole: TeamRole; teamContext: string } | undefined {
+):
+  | {
+      team: TeamId;
+      teamRole: TeamRole;
+      teamContext: string;
+      workflowNames: string[];
+    }
+  | undefined {
   const { teams } = loadTeams(agentsDir);
   const role = teamRoles(teams).get(id);
   const team = teams.find((t) => t.id === role?.team);
@@ -63,5 +70,6 @@ export function teamFields(
     team: role.team,
     teamRole: role.role,
     teamContext: teamContext(team, id, (m) => describeFromFile(agentsDir, m)),
+    workflowNames: team.workflowNames,
   };
 }
