@@ -105,6 +105,7 @@ function specFacts(specs: AgentSpec[]): Fact[] {
 /**
  * Facts for one decision: the acting agent's spec from the input (read this
  * turn), every other agent from `specs`. No spec for the actor, no facts.
+ * `addressed_team/1` says the action came in as `team:<id>` (ADR 0096).
  */
 export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
   const others = specs.filter((s) => s.id !== input.agent);
@@ -112,6 +113,7 @@ export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
     ...agentFacts(input.spec ? [input.spec, ...others] : others),
     ...threadFacts(input),
     ...taskFacts(input),
+    ...(input.team ? [{ name: "addressed_team", args: [input.team] }] : []),
   ];
 }
 

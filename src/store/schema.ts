@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS messages (
   lease_until TEXT,
   -- The message whose turn sent this one (version 6, ADR 0043).
   cause       TEXT,
+  -- The team it was addressed to (version 13, ADR 0096).
+  team        TEXT,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
@@ -122,7 +124,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   budget_usd     REAL,
   -- The repo the task's agent works in, when the caller named one (version 11, ADR 0073).
   workspace      TEXT,
-  cost_usd       REAL NOT NULL DEFAULT 0,
+  -- The team it was addressed to (version 13, ADR 0096).
+  team           TEXT,
+  cost_usd      REAL NOT NULL DEFAULT 0,
   created_at     TEXT NOT NULL,
   updated_at     TEXT NOT NULL
 );
@@ -191,8 +195,11 @@ export function openDatabase(path: string): Database.Database {
   ) {
     db.exec("ALTER TABLE tasks ADD COLUMN workspace TEXT");
   }
-  // v12 (ADR 0093): who decided, and who may. Same column check.
+  // v12 (ADR 0093): who decided, and who may. v13 (ADR 0096): the team a message
+  // or task was addressed to. Same column check.
   for (const [table, column, type] of [
+    ["messages", "team", "TEXT"],
+    ["tasks", "team", "TEXT"],
     ["approvals", "decided_by", "TEXT"],
     ["questions", "answered_by", "TEXT"],
     ["externals", "can_approve", "INTEGER NOT NULL DEFAULT 0"],

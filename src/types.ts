@@ -22,6 +22,8 @@ export type Envelope = {
   replyTo?: string;
   /** The message whose turn sent this one; absent for the human and outside events (ADR 0043). */
   cause?: string;
+  /** The `team:<id>` it was addressed to; `to` is that team's lead (ADR 0096). */
+  team?: TeamId;
   body: string; // markdown
   hops: number;
   createdAt: string; // ISO 8601

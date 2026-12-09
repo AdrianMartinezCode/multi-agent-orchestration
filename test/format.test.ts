@@ -62,6 +62,30 @@ describe("formatLogRow for questions (ADR 0055)", () => {
   });
 });
 
+describe("formatLogRow for messages addressed to a team (ADR 0096)", () => {
+  it("shows the team and its lead as the target", () => {
+    const message = {
+      id: "m1",
+      thread: "t1",
+      from: "human",
+      to: "lead",
+      team: "dev",
+      kind: "tell" as const,
+      body: "ship it",
+      hops: 0,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      status: "done" as const,
+      attempts: 1,
+    };
+    const out = formatLogRow({
+      type: "message",
+      at: "2026-12-01T10:00:00.000Z",
+      message,
+    });
+    expect(out).toContain('human   → team:dev (lead)  "ship it"');
+  });
+});
+
 describe("formatLogRow for tasks", () => {
   it("names a denied task by the agent it was for, not as memory", () => {
     expect(

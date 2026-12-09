@@ -1,9 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cancelThread } from "../src/cancel.ts";
 import { EventBus } from "../src/events.ts";
 import type { FakeScript } from "../src/fake-model.ts";
+import type { GateInput } from "../src/gate.ts";
 import { recordTaskToolCalls } from "../src/tasks.ts";
 import { toAction } from "../src/tools.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
@@ -318,5 +319,111 @@ describe("tasks between agents (ADR 0065)", () => {
         },
       },
     ]);
+  });
+});
+
+describe("addressing a team from an agent (ADR 0096)", () => {
+  /** Team dev: writer leads, planner is a member. */
+  function devTeam() {
+    mkdirSync(join(h.root, "teams", "dev"), { recursive: true });
+    writeFileSync(
+      join(h.root, "teams", "dev", "team.md"),
+      "---\nname: Dev\ndescription: Builds things. Use to build.\nlead: writer\nmembers: [planner]\n---\nCharter.\n",
+    );
+  }
+
+  /** The planner and writer of `setup`, with a gate that records its inputs. */
+  function teamSetup(scripts: { planner: FakeScript; writer: FakeScript }) {
+    devTeam();
+    const seen: GateInput[] = [];
+    const events = new EventBus();
+    const out = h.setup(scripts, {
+      events,
+      gate: (real) => async (input) => {
+        seen.push(input);
+        return real(input);
+      },
+    });
+    writerAccepts(["planner"]);
+    recordTaskToolCalls(h.store, events);
+    return { ...out, seen };
+  }
+
+  const toTeam = (name: string, extra: Record<string, unknown> = {}) =>
+    toolCall(name, {
+      ...(name === "create_task"
+        ? { agent: "team:dev", input: "Draft the intro." }
+        : { to: "team:dev", body: "Draft the intro." }),
+      ...extra,
+    });
+
+  it("create_task to team:dev goes to the lead, which the gate and the task remember", async () => {
+    const { runner, seen } = teamSetup({
+      planner: [[toTeam("create_task")], [text("Asked.")], [text("Got it.")]],
+      writer: [[text("Here is the intro.")]],
+    });
+    h.fromHuman("planner", "plan the post");
+    await runner.runUntilIdle();
+
+    const [task] = h.store.tasks.list();
+    expect(task).toMatchObject({
+      agent: "writer",
+      team: "dev",
+      requestedBy: "planner",
+      state: "completed",
+    });
+    const [first] = h.store.threadMessages(`task:${task?.id}`);
+    expect(first).toMatchObject({ to: "writer", team: "dev", kind: "task" });
+    expect(
+      seen.find(
+        (i) => i.action.kind === "create_task" && i.agent === "planner",
+      ),
+    ).toMatchObject({ team: "dev" });
+    // The lead's result reaches the caller in the caller's own thread.
+    const notice = h.store
+      .threadMessages("t1")
+      .find((m) => m.from === "writer");
+    expect(notice).toMatchObject({ to: "planner", kind: "reply" });
+    expect(notice?.body).toContain("Here is the intro.");
+  });
+
+  it("refuses a lead that hands a task to its own team", async () => {
+    const { runner, fake } = teamSetup({
+      planner: [],
+      writer: [[toTeam("create_task")], [text("Done.")]],
+    });
+    h.fromHuman("writer", "start");
+    await runner.runUntilIdle();
+    expect(lastToolResult(fake("writer").requests[1]?.messages ?? [])).toBe(
+      "error: an agent cannot hand a task to itself",
+    );
+    expect(h.store.tasks.list()).toEqual([]);
+  });
+
+  it("send_message to team:dev queues the message for the lead with the team", async () => {
+    const { runner } = teamSetup({
+      planner: [[toTeam("send_message")], [text("Sent.")]],
+      writer: [[text("Noted.")]],
+    });
+    h.fromHuman("planner", "tell the team");
+    await runner.runUntilIdle();
+    const sent = h.store.threadMessages("t1").find((m) => m.from === "planner");
+    expect(sent).toMatchObject({ to: "writer", team: "dev" });
+  });
+
+  it("returns an error and creates no task for an unknown team", async () => {
+    const { runner, fake } = teamSetup({
+      planner: [
+        [toolCall("create_task", { agent: "team:nope", input: "x" })],
+        [text("Failed.")],
+      ],
+      writer: [],
+    });
+    h.fromHuman("planner", "plan");
+    await runner.runUntilIdle();
+    expect(lastToolResult(fake("planner").requests[1]?.messages ?? [])).toBe(
+      "error: unknown team 'nope'",
+    );
+    expect(h.store.tasks.list()).toEqual([]);
   });
 });

@@ -20,6 +20,10 @@ An agent accepts tasks only from the callers in its `accepts_tasks_from:` (`"*"`
 
 `workspace` names a repo for a Claude agent to work in. It must be listed in the agent's `workspaces:`, and the task gets its own worktree of that repo ([ADR 0073](../decisions/0073-task-workspace.md)).
 
+## Addressing a team
+
+Wherever a task or message names an agent, `team:<id>` names a team from `teams/` instead ([ADR 0096](../decisions/0096-teams.md)): `create_task("team:dev", ...)` from an outside session, `create_task` and `send_message` from an agent, `pnpm cli send team:dev "..."` and `POST /api/messages` from you. The address becomes the team's lead before the gate looks at anything, so the lead's `accepts_tasks_from`, `can_message`, budget and the delegation guards apply exactly as for a direct call; a team has no exceptions of its own. The task or message keeps the team it came in on (`team` in `get_task`), and the result comes back from the lead. An unknown or broken team is an error: `unknown team '<id>'`. Webhooks and schedules still take plain agent ids.
+
 ## From a Claude Code terminal
 
 1. Start the server: `pnpm cli serve`.

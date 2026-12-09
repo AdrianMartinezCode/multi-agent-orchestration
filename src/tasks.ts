@@ -12,7 +12,7 @@ import type { EventBus } from "./events.ts";
 import type { Caller, Task, TaskState } from "./store/tasks.ts";
 import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
 import type { Store } from "./store.ts";
-import type { Action, AgentId, Envelope } from "./types.ts";
+import type { Action, AgentId, Envelope, TeamId } from "./types.ts";
 
 /** A task change a turn asked for, applied only when the turn commits. */
 export type TaskOp =
@@ -27,6 +27,8 @@ export type TaskOp =
       budgetUsd?: number;
       /** The repo the agent works in, normalised (ADR 0073). */
       workspace?: string;
+      /** The `team:<id>` it was addressed to; `agent` is its lead (ADR 0096). */
+      team?: TeamId;
       /** Absent for the human and outside callers: they read tasks instead. */
       replyThread?: string;
       cause?: string;
@@ -194,6 +196,7 @@ export function applyTaskOps(
         ...(op.parentTaskId && { parentTaskId: op.parentTaskId }),
         ...(op.budgetUsd !== undefined && { budgetUsd: op.budgetUsd }),
         ...(op.workspace && { workspace: op.workspace }),
+        ...(op.team && { team: op.team }),
       });
       push(
         store.enqueue({
@@ -202,6 +205,7 @@ export function applyTaskOps(
           to: op.agent,
           kind: "task",
           ...(op.cause && { cause: op.cause }),
+          ...(op.team && { team: op.team }),
           body: taskBody(task),
           hops: 0,
         }),

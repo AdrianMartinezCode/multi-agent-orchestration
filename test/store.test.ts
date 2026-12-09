@@ -430,3 +430,63 @@ describe("schema upgrade", () => {
     store.close();
   });
 });
+
+describe("the team a message or task was addressed to (ADR 0096)", () => {
+  it("adds team to v12 messages and tasks tables and keeps their rows", async () => {
+    const { default: Database } = await import("better-sqlite3");
+    const { openDatabase } = await import("../src/store/schema.ts");
+    const path = join(dir, "v12.db");
+    const old = new Database(path);
+    old.exec(
+      `CREATE TABLE messages (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+        thread TEXT NOT NULL, from_agent TEXT NOT NULL, to_agent TEXT NOT NULL, kind TEXT NOT NULL,
+        reply_to TEXT, body TEXT NOT NULL, hops INTEGER NOT NULL, status TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT, lease_until TEXT, cause TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    );
+    old.exec(
+      `CREATE TABLE tasks (id TEXT PRIMARY KEY, agent TEXT NOT NULL, requested_by TEXT NOT NULL,
+        parent_task_id TEXT, thread TEXT NOT NULL, reply_thread TEXT, cause TEXT, input TEXT NOT NULL,
+        state TEXT NOT NULL, result TEXT, error TEXT, budget_usd REAL, workspace TEXT,
+        cost_usd REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    );
+    old.exec(
+      "INSERT INTO messages (id, thread, from_agent, to_agent, kind, body, hops, status, created_at, updated_at) VALUES ('m0', 't1', 'human', 'planner', 'tell', 'old', 0, 'done', 'x', 'x')",
+    );
+    old.exec(
+      "INSERT INTO tasks (id, agent, requested_by, thread, input, state, created_at, updated_at) VALUES ('t_old', 'writer', 'planner', 'task:t_old', 'old', 'submitted', 'x', 'x')",
+    );
+    old.pragma("user_version = 12");
+    old.close();
+
+    const db = openDatabase(path);
+    expect(db.pragma("user_version", { simple: true })).toBe(13);
+    for (const table of ["messages", "tasks"]) {
+      const columns = db.pragma(`table_info(${table})`) as { name: string }[];
+      expect(columns.map((c) => c.name)).toContain("team");
+    }
+    db.close();
+
+    const upgraded = new SqliteStore(path);
+    expect(upgraded.get("m0")).toMatchObject({ body: "old" });
+    expect(upgraded.get("m0")).not.toHaveProperty("team");
+    expect(upgraded.tasks.get("t_old")).toMatchObject({ input: "old" });
+    expect(upgraded.tasks.get("t_old")).not.toHaveProperty("team");
+    upgraded.close();
+  });
+
+  it("reads back the team of a message and of a task", () => {
+    const sent = store.enqueue(tell("lead", "hi", { team: "dev" }));
+    expect(store.get(sent.id)?.team).toBe("dev");
+    const plain = store.enqueue(tell("lead", "plain"));
+    expect(store.get(plain.id)).not.toHaveProperty("team");
+
+    const task = store.tasks.create({
+      agent: "lead",
+      requestedBy: "boss",
+      input: "do it",
+      team: "dev",
+    });
+    expect(store.tasks.get(task.id)?.team).toBe("dev");
+  });
+});

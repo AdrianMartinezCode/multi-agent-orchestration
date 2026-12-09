@@ -20,7 +20,8 @@ import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 export const USAGE = `usage: pnpm cli <command> [options]
 
 commands:
-  send <agent> "<body>" [--thread <id>]   enqueue a message from the human
+  send <agent|team:id> "<body>" [--thread <id>]
+                                          enqueue a message from the human (team: its lead gets it)
   run [--once] [--parallel <n>]           run agent turns (--once: until idle)
   log [--thread <id>] [--limit <n>]       show messages and gate decisions
   serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)

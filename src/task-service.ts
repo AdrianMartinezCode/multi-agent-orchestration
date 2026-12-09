@@ -2,6 +2,7 @@
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
 import { setTimeout as sleep } from "node:timers/promises";
+import { resolveTarget } from "./address.ts";
 import { loadSpecs } from "./agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { emitCancelled } from "./dismiss.ts";
@@ -30,7 +31,7 @@ import {
   taskActionError,
   taskRelation,
 } from "./tasks.ts";
-import type { Action, AgentId } from "./types.ts";
+import type { Action, AgentId, TeamId } from "./types.ts";
 
 export type TaskServiceDeps = {
   store: Store;
@@ -72,11 +73,13 @@ async function gated(
   caller: Caller,
   action: Action,
   task?: TaskFacts,
+  team?: TeamId,
 ): Promise<void> {
   const result = await deps.gate({
     agent: caller,
     action,
     ...(task && { task }),
+    ...(team && { team }),
   });
   const { kind, ...args } = action;
   deps.store.audit({
@@ -154,38 +157,36 @@ export async function createTask(
   req: { agent: string; input: string; workspace?: string },
 ): Promise<Task> {
   if (!req.input.trim()) throw new TaskError("input is empty", "bad_request");
-  if (!agentExists(deps.agentsDir, req.agent)) {
-    throw new TaskError(`unknown agent '${req.agent}'`, "not_found");
+  // `team:<id>` becomes the team's lead before anything looks at the target (ADR 0096).
+  const target = resolveTarget(deps.agentsDir, req.agent);
+  if ("error" in target) throw new TaskError(target.error, "not_found");
+  const { agent, team } = target;
+  if (!agentExists(deps.agentsDir, agent)) {
+    throw new TaskError(`unknown agent '${agent}'`, "not_found");
   }
-  checkTask(deps, caller, {
-    kind: "create_task",
-    agent: req.agent,
-    input: req.input,
-  });
+  checkTask(deps, caller, { kind: "create_task", agent, input: req.input });
   const ws = withTaskWorkspace(deps.agentsDir, {
     kind: "create_task",
-    agent: req.agent,
+    agent,
     input: req.input,
     ...(req.workspace !== undefined && { workspace: req.workspace }),
   });
   if ("error" in ws) throw new TaskError(ws.error, "bad_request");
   const { action } = ws;
   const facts = taskFacts(deps.store, caller);
-  await gated(deps, caller, action, facts);
+  await gated(deps, caller, action, facts, team);
   const id = newTaskId();
-  const budgetUsd = newTaskBudget(
-    siblingSpec(deps.agentsDir, req.agent),
-    facts,
-  );
+  const budgetUsd = newTaskBudget(siblingSpec(deps.agentsDir, agent), facts);
   apply(deps, [
     {
       op: "create",
       id,
-      agent: req.agent,
+      agent,
       input: req.input,
       requestedBy: caller,
       ...(budgetUsd !== undefined && { budgetUsd }),
       ...(action.workspace && { workspace: action.workspace }),
+      ...(team && { team }),
     },
   ]);
   return deps.store.tasks.get(id) as Task;
