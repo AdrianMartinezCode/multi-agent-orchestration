@@ -2,7 +2,7 @@
 
 A **team** groups agents under a lead. What is addressed to the team comes to its lead, and the lead hands each step to a member with `create_task` ([ADR 0096](../decisions/0096-teams.md)). A team is an address plus facts: there is no new runtime, queue or shared board. The queue, tasks and the gate work as they did.
 
-The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`) and `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`). `ops` and `researcher` are in no team.
+The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`), `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`) and `ui` (lead `ui-lead`: `ux-evaluator`, `ui-designer`; it hands approved designs to `builder` across teams, [ADR 0101](../decisions/0101-ui-quality-team.md)). `ops` and `researcher` are in no team.
 
 ## `teams/<id>/team.md`
 

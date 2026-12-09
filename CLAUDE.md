@@ -22,6 +22,8 @@ Iteration 12 built ([plan](docs/plan/iteration-12/README.md)): teams ([ADR 0096]
 
 Capabilities ([ADR 0100](docs/decisions/0100-capabilities.md), [guide](docs/guides/capabilities.md)): `capabilities: [browser]` in `agent.md` gives an agent a headless browser (Playwright MCP) for its turn, the same for native and Claude agents, tools `mcp__browser__*` gated by `capability_allowed/2`; `debugger`, `builder` and `researcher` have it. A new capability is a file in `src/capabilities/` plus a line in the registry. A real agent run with the browser is pending.
 
+Team `ui` ([ADR 0101](docs/decisions/0101-ui-quality-team.md), [research](docs/research/ui-agents/README.md)): `ui-lead` routes UI work (audit, feature coverage, user feedback, redesign) to `ux-evaluator` (validated usability findings from screenshots, `ux-inspector` subagents per lens) and `ui-designer` (`DESIGN.md` and a mockup), gets the caller's approval, then hands the design to `builder` and has the evaluator check the branch. Both use the `browser` capability on local pages only (the designer also its `runs/` mockups, through the browser option `file_urls`); the caller starts the page with `pnpm sandbox:ui [port]`. First real run (feedback on the Agents tab, $2.18, stopped at approval) is in the ADR; a build round is pending.
+
 The human's preferences are in `user/USER.md` (git-ignored; template in `user/README.md`), read by every agent after its role, and every agent has a `SOUL.md` for its stance and voice; agents never write either ([ADR 0097](docs/decisions/0097-user-and-soul-files.md), [0098](docs/decisions/0098-every-agent-has-a-soul.md), [research](docs/research/agent-soul-user/README.md)).
 
 ## Next: agent core (proposed)
@@ -77,6 +79,7 @@ Follow [docs/guides/adding-an-agent.md](docs/guides/adding-an-agent.md) ([ADR 00
 - `pnpm sandbox:live`: the demo database, with Claude agents run by a slow scripted stand-in for `claude` (`serve --claude-bin`), so messages to them show live turns at no cost.
 - `pnpm sandbox:routing [port]`: the page with native agents on a chain, a router and a fixed model, served by a fake OpenAI-compatible server (`scripts/fake-openai.ts`); the URL is written to `data/sandbox-routing/url`. No model calls.
 - `pnpm sandbox:tasks [port]`: the page with the real researcher played by a scripted `query()` (no model calls) and an `external:term` caller whose token is written to `data/sandbox-tasks/external-token`; tasks run live with two workers and a checker.
+- `pnpm sandbox:ui [port] [minutes]`: the live demo page on another port (default 7798), URL in `data/sandbox-ui-<port>/url`, stopping itself after 30 minutes; started by the caller for the `ui` agents' browsers.
 - `pnpm cli mcp-stdio <name>`: the agentbus task tools over stdio as `external:<name>`, for Claude Desktop on Windows (`pnpm cli external add <name> --save` stores the token and prints the `claude_desktop_config.json` entry; `pnpm skill:zip` packages the `orchestrate` skill) ([ADR 0072](docs/decisions/0072-desktop-stdio-bridge.md)).
 - `pnpm browser:install`: download the headless Chromium the `browser` MCP server uses (once per machine).
 
