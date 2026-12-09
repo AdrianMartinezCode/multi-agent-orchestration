@@ -60,6 +60,7 @@ export const MILESTONES: readonly TaskEventType[] = [
   "subagent.started",
   "subagent.done",
   "run.done",
+  "run.timeout",
 ];
 
 /** Longest a tool call waits, so it never outlives an MCP client's timeout. */

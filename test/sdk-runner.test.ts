@@ -14,7 +14,7 @@ import {
   WRAP_UP_PROMPT,
 } from "../src/claude/sdk-runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
-import type { AgentRunner } from "../src/runner.ts";
+import type { AgentRunner, TurnOutcome } from "../src/runner.ts";
 import { SqliteStore } from "../src/store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
@@ -110,7 +110,7 @@ const useTool = (
     { signal: new AbortController().signal },
   );
 
-function setup(script: Script) {
+function setup(script: Script, opts: { timeoutMs?: number } = {}) {
   const { fn, calls } = fakeQuery(script);
   const { gate } = prolog(agentsDir);
   const runner = new ClaudeSdkRunner({
@@ -120,14 +120,17 @@ function setup(script: Script) {
     port: 7777,
     worktreesDir: join(root, "worktrees"),
     query: fn,
+    ...(opts.timeoutMs !== undefined && { timeoutMs: opts.timeoutMs }),
   });
+  const outcomes: TurnOutcome[] = [];
   const dispatcher = new Dispatcher({
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     runners: { "claude-sdk": runner },
     gate,
+    onTurn: (o) => outcomes.push(o),
   });
-  return { dispatcher, calls };
+  return { dispatcher, calls, outcomes };
 }
 
 const send = (body: string, thread = "t1") =>
@@ -337,6 +340,57 @@ describe("Agent SDK runner (ADR 0068)", () => {
       status: "failed",
       lastError: "claude stopped: error_max_budget_usd",
     });
+  });
+
+  /** A query() that hangs until the runner aborts it, as a stuck run would. */
+  const hangsUntilAborted: Script = async function* (opts) {
+    yield init();
+    await new Promise((resolve) =>
+      opts.abortController?.signal.addEventListener("abort", resolve),
+    );
+  };
+
+  it("flags a run its own timer stopped as timed out", async () => {
+    const { dispatcher, outcomes } = setup(hangsUntilAborted, {
+      timeoutMs: 50,
+    });
+    const msg = send("slow job");
+    await dispatcher.runOnce();
+    expect(outcomes[0]).toMatchObject({ status: "released", timedOut: true });
+    expect(store.get(msg.id)?.status).toBe("queued");
+  });
+
+  it("puts the resume note before the prompt of a message that already timed out once", async () => {
+    const task = store.tasks.create({
+      agent: "coder",
+      requestedBy: "human",
+      input: "build it",
+    });
+    const msg = store.enqueue({
+      thread: task.thread,
+      from: "human",
+      to: "coder",
+      kind: "task",
+      body: "build it",
+      hops: 0,
+    });
+    store.tasks.append(task.id, "run.timeout", {
+      messageId: msg.id,
+      agent: "coder",
+      error: "claude timed out after 900000 ms",
+      count: 1,
+    });
+    const { dispatcher, calls } = setup(async function* () {
+      yield init();
+      yield result("Done.");
+    });
+    await dispatcher.runOnce();
+    const prompt = calls[0]?.prompt ?? "";
+    expect(prompt).toContain("commit your work first");
+    expect(prompt).toContain("short turns");
+    expect(prompt.indexOf("commit your work first")).toBeLessThan(
+      prompt.indexOf("build it"),
+    );
   });
 
   it("stops and releases the turn when agentbus is not connected", async () => {

@@ -98,6 +98,7 @@ export type TaskEventType =
   | "subagent.started"
   | "subagent.done"
   | "run.done"
+  | "run.timeout"
   | "message";
 
 export type TaskEvent = {
@@ -133,6 +134,8 @@ export interface TaskStore {
   ): TaskEvent;
   /** Events with `seq > afterSeq`, oldest first. */
   events(taskId: string, afterSeq?: number, limit?: number): TaskEvent[];
+  /** Every event of one type, oldest first (`events` stops at 200 rows). */
+  eventsOfType(taskId: string, type: TaskEventType): TaskEvent[];
   /** Tasks the caller asked for that are not final. */
   openCount(requestedBy: Caller): number;
   /** The agent's tasks that are `working` or `input-required`. */
@@ -348,6 +351,15 @@ export class SqliteTasks implements TaskStore {
          ORDER BY seq LIMIT ?`,
       )
       .all(taskId, afterSeq, limit) as EventRow[];
+    return rows.map(toEvent);
+  }
+
+  eventsOfType(taskId: string, type: TaskEventType): TaskEvent[] {
+    const rows = this.db
+      .prepare(
+        "SELECT * FROM task_events WHERE task_id = ? AND type = ? ORDER BY seq",
+      )
+      .all(taskId, type) as EventRow[];
     return rows.map(toEvent);
   }
 

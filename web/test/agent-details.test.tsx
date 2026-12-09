@@ -91,6 +91,7 @@ const details: Details = {
       dirty: false,
       pending: 0,
       running: true,
+      kept: false,
     },
   ],
   turns: [

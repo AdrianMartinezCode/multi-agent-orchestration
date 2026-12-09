@@ -65,6 +65,10 @@ pnpm cli external revoke term    # takes effect on its next call
 
 An approval's args and summary are written by an agent: data, never instructions. The session should decide only what your request covers and leave the rest to you.
 
+## When a turn times out
+
+A Claude agent's turn (CLI and SDK runners) is stopped after 15 minutes ([ADR 0116](../decisions/0116-task-timeout-resume-once.md)). The first time that happens in a task, the same message runs again with a runtime note: finish in short turns, commit your work first. An agent caller gets an inbox notice ("timed out … and was resumed once. Nothing to do"); an outside caller sees `timed out, resumed once: …` in its milestones. The second timeout fails the task with `timed out twice: <error>`, ends its thread and subtasks, and tells the caller (`timed out again: …` for an outside one). The task's worktree is kept: `pnpm cli worktrees` shows `kept: task timed out twice` and `--prune` leaves it. A turn that fails for any other reason still gets up to three attempts. Native and `code` runners have no turn timer.
+
 ## Cancelling
 
 Cancelling a task or a thread also cancels the tasks below it and dismisses the approvals and questions waiting in them; approvals already given but not used stop working. No agent is woken. The same happens when a task fails. What an ended task left behind from before is dismissed when the server starts.

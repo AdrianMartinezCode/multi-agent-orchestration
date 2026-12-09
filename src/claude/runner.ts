@@ -10,6 +10,7 @@ import {
   type TurnResult,
 } from "../runner.ts";
 import type { Store } from "../store.ts";
+import { resumeNote, withNote } from "../task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
 import type { Envelope } from "../types.ts";
 import {
@@ -88,7 +89,10 @@ export class ClaudeCodeRunner implements AgentRunner {
           port: this.deps.port,
           session: session?.id ?? null,
         }),
-        input: claudePrompt(message, changed ? system : undefined, context),
+        input: withNote(
+          resumeNote(this.deps.store, message),
+          claudePrompt(message, changed ? system : undefined, context),
+        ),
         promptHash,
         ...(signal && { signal }),
       });
@@ -116,7 +120,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         // The transcript is gone; the retry starts a new session.
         this.deps.store.clearSession(spec.id, message.thread);
       }
-      return this.release(message, error);
+      return this.release(message, error, exit.timedOut);
     } catch (err) {
       return this.release(message, errorMessage(err));
     } finally {
@@ -162,9 +166,15 @@ export class ClaudeCodeRunner implements AgentRunner {
     return { exit, result: stream.result, metrics: stream.finish() };
   }
 
-  private release(message: Envelope, error: string): TurnResult {
+  private release(
+    message: Envelope,
+    error: string,
+    timedOut?: boolean,
+  ): TurnResult {
     // Cancelled while running (ADR 0058), or back to the queue.
-    return releaseOrCancelled(this.deps.store, message, error);
+    return releaseOrCancelled(this.deps.store, message, error, {
+      ...(timedOut && { timedOut }),
+    });
   }
 }
 
