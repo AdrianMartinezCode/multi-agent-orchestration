@@ -3,7 +3,7 @@ import type { ChatItem, Pair } from "../chat.ts";
 import type { useActions } from "../hooks/useActions.ts";
 import type { UiState } from "../model.ts";
 import type { LiveUse } from "../selectors.ts";
-import { listEntries } from "../thread-list.ts";
+import { entryState, listEntries } from "../thread-list.ts";
 import type { Timeline } from "../timeline.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { FlowPanel, type Side } from "./FlowPanel.tsx";
@@ -46,13 +46,7 @@ type Props = {
 function threadInfo(state: UiState, summary: ThreadSummary): ThreadInfo {
   const [e] = listEntries(state, [summary]);
   return {
-    state: e?.failed
-      ? "failed"
-      : e && e.needsYou > 0
-        ? "waiting"
-        : e?.running
-          ? "running"
-          : "done",
+    state: e ? entryState(e) : "done",
     activeAgents: summary.activeAgents,
     costUsd: summary.costUsd,
     budgetUsd: summary.budgetUsd,

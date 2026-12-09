@@ -9,13 +9,9 @@ import {
   workflowSteps,
 } from "./workflow-list.ts";
 
-const HEAD = /^Workflow: (\S+)/;
+import { runWorkflowName, workflowRequest } from "./workflow-title.ts";
 
-/** The workflow a task's input names: `Workflow: dev-change, file: spec.md` gives `dev-change`. */
-export function runWorkflowName(input: string): string | undefined {
-  const name = HEAD.exec(input)?.[1]?.replace(/[,;:.]+$/, "");
-  return name ? name : undefined;
-}
+export { runWorkflowName };
 
 /** One run in `GET /api/workflows/:name`. */
 export type WorkflowRunView = {
@@ -33,18 +29,6 @@ export type WorkflowRunView = {
   thread: string;
   createdAt: string;
 };
-
-/** What a run asked for: its input without the `Workflow:` line's header and `Workspace:` lines. */
-function titleOf(input: string): string {
-  const [head = "", ...rest] = input.split("\n");
-  const first = head
-    .replace(HEAD, "")
-    .replace(/^[\s,;]*(file:\s*\S+)?[\s,;]*/, "");
-  const line = [first, ...rest]
-    .map((l) => l.trim())
-    .find((l) => l !== "" && !l.startsWith("Workspace:"));
-  return line ?? runWorkflowName(input) ?? "";
-}
 
 /**
  * Reads runs for one request. The workflow listing is read once, on the first
@@ -134,7 +118,7 @@ export class RunReader {
         const index = step ? steps.indexOf(step) + 1 : 0;
         return {
           task: t.id,
-          title: titleOf(t.input),
+          title: workflowRequest(t.input),
           state: t.state,
           costUsd: t.costUsd,
           ...(t.budgetUsd !== undefined && { budgetUsd: t.budgetUsd }),

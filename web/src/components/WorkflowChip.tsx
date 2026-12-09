@@ -25,7 +25,7 @@ function ToWorkflow({
       title={title}
     >
       <Icon.Workflows size={12} aria-hidden="true" />
-      {label}
+      <span className="wf-chip-text">{label}</span>
     </RouteLink>
   );
 }
@@ -52,7 +52,7 @@ export function WorkflowChip({
   ) : (
     <span className="wf-chip" title={title}>
       <Icon.Workflows size={12} aria-hidden="true" />
-      {text}
+      <span className="wf-chip-text">{text}</span>
     </span>
   );
 }

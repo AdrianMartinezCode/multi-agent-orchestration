@@ -59,8 +59,9 @@
 }
 .task-item .task-item-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
 }
 .task-item .input {
   overflow: hidden;

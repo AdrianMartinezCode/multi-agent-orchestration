@@ -123,15 +123,32 @@
 
 .timeline {
   display: grid;
+  /* A column that may shrink to the panel: the tracks never run past its edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 8px 16px 12px;
+  container-type: inline-size;
 }
 .tl-scale {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Labels are 8 characters wide: drop the middle ones before they run together. */
+@container (max-width: 520px) {
+  .tl-scale span:nth-child(2),
+  .tl-scale span:nth-child(5) {
+    display: none;
+  }
+}
+@container (max-width: 340px) {
+  .tl-scale span:nth-child(n + 2):nth-child(-n + 5) {
+    display: none;
+  }
 }
 .tl-lane {
   display: grid;

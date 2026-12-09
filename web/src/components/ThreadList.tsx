@@ -4,6 +4,7 @@ import type { UiState } from "../model.ts";
 import { statusOf } from "../status.ts";
 import { plainTitle, threadMarks } from "../thread.ts";
 import {
+  entryState,
   filterCounts,
   filterEntries,
   groupEntries,
@@ -43,16 +44,19 @@ const SORTS: { id: ListSort; label: string }[] = [
 /** Who works on the thread now and for how long, or who answered last and when. */
 function activity(state: UiState, e: ListEntry, now: number): string {
   const t = e.thread;
-  if (e.running) {
+  // The word is the status map's word for the thread's state, the same one the
+  // header and the People tab read.
+  const word = statusOf(entryState(e)).label;
+  if (e.running && e.needsYou === 0) {
     const mine = Object.values(state.thinking)
       .filter((m) => m.thread === t.id)
       .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     const agent = mine[0]?.to ?? t.activeAgents[0] ?? t.lastAgent;
     const since = mine[0]?.createdAt ?? t.lastAt;
-    return `${agent ? `${agent} thinking` : "working"} · ${elapsed(since, now)}`;
+    return `${agent ? `${agent} ${word}` : "working"} · ${elapsed(since, now)}`;
   }
-  if (!t.lastAgent) return "no reply yet";
-  return `${t.lastAgent} · ${e.failed ? "failed" : "done"} · ${elapsed(t.lastAt, now)}`;
+  if (!t.lastAgent) return e.needsYou > 0 ? word : "no reply yet";
+  return `${t.lastAgent} · ${word} · ${elapsed(t.lastAt, now)}`;
 }
 
 function Row({
@@ -72,15 +76,8 @@ function Row({
   const title = plainTitle(t.title);
   const retrying = threadMarks(state, t).retrying;
   // The dot's tone is the status word's tone (status.ts), the same as everywhere.
-  const tone = statusOf(
-    e.failed
-      ? "failed"
-      : e.needsYou > 0
-        ? "waiting"
-        : e.running
-          ? "running"
-          : "idle",
-  ).tone;
+  const key = entryState(e);
+  const tone = statusOf(key === "done" ? "idle" : key).tone;
   const agent = e.running
     ? (Object.values(state.thinking).find((m) => m.thread === t.id)?.to ??
       t.activeAgents[0])

@@ -118,6 +118,12 @@
   gap: var(--s-2);
   min-width: 0;
 }
+/* The sub line wraps instead of cutting a chip: the activity text drops to its
+   own line when the chip and marks fill this one. */
+.thread-item .row-sub {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
 .thread-item .title {
   flex: 1;
   min-width: 0;
@@ -155,6 +161,7 @@
   font-size: var(--t-xs);
 }
 .thread-item .who {
+  flex: 1 1 8em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

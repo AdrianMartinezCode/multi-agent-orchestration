@@ -46,7 +46,14 @@ export function threadPeople(
     const team =
       state.teams.find((t) => t.id === agent.team) ??
       state.teams.find((t) => t.members.includes(id));
-    const shown = agentState(state, agent, thread);
+    // What waits for the human wins over a turn that is still open behind it, as
+    // it does in the thread row and the header (one word for one situation).
+    const waits = (x: { agent: string; thread: string }) =>
+      x.agent === id && x.thread === thread;
+    const shown =
+      state.approvals.some(waits) || state.questions.some(waits)
+        ? "waiting"
+        : agentState(state, agent, thread);
     const used = metrics?.find((m) => m.agent === id);
     const note: PersonNote | undefined =
       shown === "waiting"

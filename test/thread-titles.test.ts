@@ -46,6 +46,37 @@ describe("thread titles", () => {
     expect(titleOf("task:t_ws1")).toBe("Fix the flaky test");
   });
 
+  it("titles a workflow run by its request, not by the Workflow header", () => {
+    applyTaskOps(store, [
+      {
+        op: "create",
+        id: "t_wf1",
+        agent: "lead",
+        input:
+          "Workflow: dev-change\nAdd rate limiting to the greeting API\nmore detail",
+        requestedBy: "human",
+        workspace: "/home/me/repo",
+      },
+      {
+        op: "create",
+        id: "t_wf2",
+        agent: "lead",
+        input: "Workflow: dev-change, file: spec.md\nFix the retry loop",
+        requestedBy: "human",
+      },
+      {
+        op: "create",
+        id: "t_wf3",
+        agent: "lead",
+        input: "Workflow: dev-change",
+        requestedBy: "human",
+      },
+    ]);
+    expect(titleOf("task:t_wf1")).toBe("Add rate limiting to the greeting API");
+    expect(titleOf("task:t_wf2")).toBe("Fix the retry loop");
+    expect(titleOf("task:t_wf3")).toBe("dev-change");
+  });
+
   it("titles an ordinary thread by its first message", () => {
     store.enqueue({
       thread: "t1",

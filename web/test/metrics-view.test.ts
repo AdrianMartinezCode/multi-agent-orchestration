@@ -224,8 +224,29 @@ describe("chartLayout", () => {
   });
 
   it("writes the time of day for a series inside one day", () => {
-    const { xTicks } = chartLayout(series(48, "30m"), size);
+    // Local 08:00 to 13:30: one calendar day in any time zone.
+    const start = new Date(2026, 11, 1, 8, 0).getTime();
+    const day = Array.from({ length: 12 }, (_, i) => ({
+      at: new Date(start + i * 30 * 60_000).toISOString(),
+      costUsd: 1,
+      turns: 1,
+      failed: 0,
+    }));
+    const { xTicks } = chartLayout(day, size);
     for (const t of xTicks) expect(t.label).toMatch(/^\d\d:\d\d$/);
+  });
+
+  it("dates the first label and the first of a new day when a day of windows crosses midnight", () => {
+    const start = new Date(2026, 11, 1, 15, 0).getTime();
+    const across = Array.from({ length: 48 }, (_, i) => ({
+      at: new Date(start + i * 30 * 60_000).toISOString(),
+      costUsd: 1,
+      turns: 1,
+      failed: 0,
+    }));
+    const { xTicks } = chartLayout(across, size);
+    expect(xTicks[0]?.label).toBe("Dec 1 15:00");
+    expect(xTicks.some((t) => /^Dec 2 \d\d:\d\d$/.test(t.label))).toBe(true);
   });
 
   it("writes month and day when the series spans more than 24 h", () => {

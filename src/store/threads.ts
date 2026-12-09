@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import type { TurnMetrics } from "../metrics.ts";
+import { runWorkflowName, workflowRequest } from "../workflow-title.ts";
 import { type ThreadStats, threadStats } from "./thread-stats.ts";
 
 /** True when the thread holds a message from an outside source (ADR 0039). */
@@ -75,10 +76,14 @@ export function listThreads(
     // A task's thread is titled by what was asked (the task's input), never by
     // its "Task <id> from" header, its Workspace line or an answer sent into
     // it (ADR 0065). Other threads take their first message.
+    // A workflow run is titled by its request, not by its `Workflow:` header
+    // (every run of a workflow would read alike).
     title:
-      (taskInput ?? body.replace(TASK_HEADER, ""))
-        .trimStart()
-        .split("\n", 1)[0] ?? "",
+      taskInput !== null && runWorkflowName(taskInput) !== undefined
+        ? workflowRequest(taskInput)
+        : ((taskInput ?? body.replace(TASK_HEADER, ""))
+            .trimStart()
+            .split("\n", 1)[0] ?? ""),
   }));
 }
 

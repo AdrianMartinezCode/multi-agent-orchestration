@@ -58,6 +58,22 @@ export function listEntries(
   });
 }
 
+/**
+ * The one state word of a thread, a key of status.ts: the row's tone and
+ * activity text and the header's status all read it, so they agree.
+ */
+export function entryState(
+  e: Pick<ListEntry, "failed" | "needsYou" | "running">,
+): "failed" | "waiting" | "running" | "done" {
+  return e.failed
+    ? "failed"
+    : e.needsYou > 0
+      ? "waiting"
+      : e.running
+        ? "running"
+        : "done";
+}
+
 /** What waits for the human in a thread row: "Question", "2 approvals", "3 need you". */
 export function needsWord(state: UiState, thread: string, count: number) {
   const q = state.questions.filter((x) => x.thread === thread).length;

@@ -428,6 +428,15 @@
   font-weight: 600;
   color: var(--muted);
 }
+/* Each value's own heading: for screen readers on a wide screen. */
+.mx-turn-k {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .mx-turn:last-child {
   border-bottom: 0;
 }
@@ -474,6 +483,14 @@
   }
   .mx-turn-head {
     display: none;
+  }
+  .mx-turn-k {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--muted);
   }
   .mx-turns {
     padding-left: var(--s-3);

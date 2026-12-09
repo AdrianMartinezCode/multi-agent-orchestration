@@ -71,6 +71,16 @@ const TURN_HEADS = [
   "Context",
 ];
 
+/**
+ * A heading for one value of a turn row. The heading line above the rows is
+ * hidden from screen readers (it would be read as a row), so each value carries
+ * its own: visually hidden on a wide screen, shown on a phone, where the
+ * heading line is gone.
+ */
+const Key = ({ name }: { name: string }) => (
+  <span className="mx-turn-k">{name} </span>
+);
+
 function TurnRow({ t }: { t: MetricsTurnRow }) {
   const open = useContext(OpenRouteContext);
   return (
@@ -81,22 +91,35 @@ function TurnRow({ t }: { t: MetricsTurnRow }) {
         className="num"
         title="Open the transcript"
       >
+        <Key name="When" />
         {when(t.at)}
       </RouteLink>
-      <span className="mx-turn-model">{t.model ?? dash}</span>
-      <span className="num">{attemptsText(t)}</span>
+      <span className="mx-turn-model">
+        <Key name="Model" />
+        {t.model ?? dash}
+      </span>
       <span className="num">
+        <Key name="Attempts" />
+        {attemptsText(t)}
+      </span>
+      <span className="num">
+        <Key name="Tokens" />
         {t.tokens
           ? `${tokens(t.tokens.in)} / ${tokens(t.tokens.cached)} / ${tokens(t.tokens.out)}`
           : dash}
       </span>
       <span className="num">
+        <Key name="Cost" />
         {t.costUsd === undefined ? dash : money(t.costUsd)}
       </span>
       <span className="num">
+        <Key name="Time" />
         {t.durationMs === undefined ? dash : seconds(t.durationMs)}
       </span>
-      <span className="num">{contextText(t.context)}</span>
+      <span className="num">
+        <Key name="Context" />
+        {contextText(t.context)}
+      </span>
       {t.error && <span className="mx-turn-error">{t.error}</span>}
     </li>
   );
@@ -178,7 +201,10 @@ export function MetricsAgents({
       <p className="hint">
         Select a row for its turns. Tokens: in / cached / out.
       </p>
-      <div className="mx-table-wrap">
+      {rows.length === 0 && (
+        <p className="empty">No agents ran in this range.</p>
+      )}
+      <div className="mx-table-wrap" hidden={rows.length === 0}>
         <table className="mx-table" aria-label="Per agent">
           <thead>
             <tr>

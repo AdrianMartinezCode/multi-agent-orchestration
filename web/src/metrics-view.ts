@@ -1,4 +1,4 @@
-import { clock, stamp } from "./format.ts";
+import { clock, sameDay, stamp } from "./format.ts";
 import { tokens } from "./metrics.ts";
 import type { MetricsBucket, SeriesPoint } from "./wire.ts";
 
@@ -122,17 +122,28 @@ export function chartLayout(
   const days =
     last - first > 2 * BUCKET_MS["1d"] ||
     Date.parse(series[1]?.at ?? "") - first >= BUCKET_MS["1d"];
-  const label = (at: string) =>
-    days ? (stamp(at).split(",")[0] ?? "") : clock(at).slice(0, 5);
+  // Times only, until the span crosses midnight: then the first tick and the
+  // first of each new day carry their date (`Dec 8 15:00`), so `15:00 … 15:00`
+  // is never two different days.
+  const crossesMidnight = !days && !sameDay(first, last);
+  const label = (at: string, before: string | undefined) =>
+    days
+      ? (stamp(at).split(",")[0] ?? "")
+      : crossesMidnight && (before === undefined || !sameDay(at, before))
+        ? stamp(at).replace(",", "")
+        : clock(at).slice(0, 5);
   const picks =
     series.length < 7
       ? series.map((_, i) => i)
       : Array.from({ length: X_TICKS }, (_, k) =>
           Math.round((k * (series.length - 1)) / (X_TICKS - 1)),
         );
-  const xTicks = picks.map((i) => ({
+  const xTicks = picks.map((i, k) => ({
     x: (bars[i]?.x ?? 0) + width / 2,
-    label: label(series[i]?.at ?? ""),
+    label: label(
+      series[i]?.at ?? "",
+      k === 0 ? undefined : series[picks[k - 1] ?? 0]?.at,
+    ),
   }));
   return { bars, yTicks, xTicks };
 }

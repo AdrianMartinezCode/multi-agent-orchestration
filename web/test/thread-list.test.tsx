@@ -276,9 +276,16 @@ describe("a thread row", () => {
   });
 
   it("says who answered last and how long ago on a finished thread", () => {
+    show([thread({ id: "t8", title: "Ship it", lastAgent: "researcher" })]);
+    expect(
+      within(row("Ship it")).getByText(/^researcher · done · /),
+    ).toBeTruthy();
+  });
+
+  it("says needs you, the header's word, on a thread that waits for the human", () => {
     show();
     expect(
-      within(row("Pick a database")).getByText("researcher · done · 3h"),
+      within(row("Pick a database")).getByText("researcher · needs you · 3h"),
     ).toBeTruthy();
   });
 
