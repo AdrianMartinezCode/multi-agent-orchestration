@@ -15,6 +15,7 @@ import type {
   Approval,
   LogRow,
   Question,
+  TeamView,
   ThreadGraph,
 } from "../src/wire.ts";
 
@@ -153,6 +154,7 @@ let approvals: Approval[];
 let questions: Question[];
 let extraLog: LogRow[];
 let active: number;
+let teamList: TeamView[];
 const question: Question = {
   id: "q1a2b3c4",
   agent: "planner",
@@ -172,12 +174,14 @@ beforeEach(() => {
   questions = [];
   extraLog = [];
   active = 0;
+  teamList = [];
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push({ path, ...(init && { init }) });
     const json = (data: unknown, status = 200) =>
       new Response(JSON.stringify(data), { status });
     if (path === "/api/agents") return json(agents);
+    if (path === "/api/teams") return json(teamList);
     if (path.startsWith("/api/log")) return json([...log, ...extraLog]);
     if (path === "/api/approvals") return json(approvals);
     if (path === "/api/questions") return json(questions);

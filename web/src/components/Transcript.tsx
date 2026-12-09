@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
 import { liveInThread, type Row, type UiState } from "../model.ts";
 import { type RowView, rowView } from "../rows.ts";
+import { targetName } from "../teams.ts";
 import { failureText, plainTitle } from "../thread.ts";
 import type { Question, StoredMessage } from "../wire.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
@@ -149,14 +150,24 @@ export function Transcript({
         <div key={item.key} className="hop">
           <Avatar id={m.from} />
           <span className="hop-who">
-            <b>{m.from}</b> → <b>{m.to}</b>
+            <b>{m.from}</b> →{" "}
+            {m.team ? (
+              <>
+                <b>{targetName(`team:${m.team}`, state.teams)}</b> via{" "}
+                <b>{m.to}</b>
+              </>
+            ) : (
+              <b>{m.to}</b>
+            )}
           </span>
           <span className="hop-text">{firstLine(m.body)}</span>
           {m.status === "failed" && <span className="mark error">failed</span>}
           <button
             type="button"
             className="btn ghost sm"
-            aria-label={`Open ${m.from} ↔ ${m.to}`}
+            aria-label={`Open ${m.from} ↔ ${
+              m.team ? `${targetName(`team:${m.team}`, state.teams)} via ` : ""
+            }${m.to}`}
             onClick={() => onOpen(item.pair)}
           >
             Open
@@ -174,6 +185,7 @@ export function Transcript({
           to={m.to}
           at={row.at}
           body={m.body}
+          {...(m.team && { team: targetName(`team:${m.team}`, state.teams) })}
         />,
         <Failed key={`${item.key}-failed`} m={m} />,
       ];

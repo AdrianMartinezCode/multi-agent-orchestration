@@ -14,6 +14,7 @@ export type { InstanceMetrics } from "../../src/instance-metrics.ts";
 export type { TurnMetrics } from "../../src/metrics.ts";
 export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
 export type { AgentDetails } from "../../src/server/agent-route.ts";
+export type { TeamView } from "../../src/server/teams-route.ts";
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
@@ -40,6 +41,9 @@ export type AgentCard = {
   model?: string;
   /** What `model` names, for provider agents (ADR 0062). */
   modelKind?: "model" | "chain" | "router" | "inline";
+  /** The team this agent is in, and its role there (ADR 0096). */
+  team?: string;
+  teamRole?: "lead" | "member";
   canMessage?: string[];
   reaches?: string[];
   state: "idle" | "thinking" | "waiting" | "error";

@@ -5,6 +5,7 @@ import type {
   LiveEvent,
   LogRow,
   Question,
+  TeamView,
   TurnMetrics,
 } from "./wire.ts";
 
@@ -22,6 +23,8 @@ export type Row = LogRow | FailureRow;
 
 export type UiState = {
   agents: AgentCard[];
+  /** Teams, read on load and on reconnect only (ADR 0096). */
+  teams: TeamView[];
   /** Store log rows plus rows built from live events, oldest first. */
   rows: Row[];
   /** Message id → thread, for rows that only carry a message id. */
@@ -40,6 +43,7 @@ export type UiState = {
 
 export const initialState: UiState = {
   agents: [],
+  teams: [],
   rows: [],
   threadOf: {},
   thinking: {},
@@ -53,6 +57,7 @@ export type Action =
   | {
       type: "loaded";
       agents: AgentCard[];
+      teams: TeamView[];
       rows: LogRow[];
       approvals: Approval[];
       questions: Question[];
@@ -216,6 +221,7 @@ export function reducer(state: UiState, action: Action): UiState {
         {
           ...state,
           agents: action.agents,
+          teams: action.teams,
           approvals: action.approvals,
           questions: action.questions,
           rows: [],

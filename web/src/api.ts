@@ -12,6 +12,7 @@ import type {
   SubagentRun,
   TablePage,
   Task,
+  TeamView,
   ThreadGraph,
   ThreadSummary,
 } from "./wire.ts";
@@ -36,6 +37,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 /** Typed client for the server's API; the cookie set by the startup URL authenticates. */
 export const api = {
   agents: () => call<AgentCard[]>("/api/agents"),
+  teams: () => call<TeamView[]>("/api/teams"),
   models: () => call<CatalogView>("/api/models"),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),

@@ -453,6 +453,28 @@ button {
 .roster-row:hover {
   background: var(--sunk);
 }
+.roster-team {
+  margin: 10px 0 2px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.roster-team .muted {
+  font-weight: 400;
+}
+.new-task label {
+  display: grid;
+  gap: 4px;
+}
+.new-task select {
+  width: 100%;
+  min-width: 0;
+}
+.team-chip {
+  margin-left: 6px;
+  font-family: var(--mono, ui-monospace, monospace);
+}
 .roster-row .name {
   flex: 1;
   overflow: hidden;

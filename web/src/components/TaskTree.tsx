@@ -1,5 +1,6 @@
 import { money, runsOf, type TaskDetail } from "../tasks.ts";
-import type { Task } from "../wire.ts";
+import { targetName } from "../teams.ts";
+import type { Task, TeamView } from "../wire.ts";
 import { Avatar } from "./ui.tsx";
 
 /** A task state as a word with a coloured dot; colour never stands alone. */
@@ -8,6 +9,25 @@ export function TaskState({ state }: { state: Task["state"] }) {
     <span className={`task-state ${state}`}>
       <span className="dot" aria-hidden="true" />
       {state}
+    </span>
+  );
+}
+
+/** `team:dev` after the agent name when the task was sent to a team (ADR 0096). */
+export function TeamChip({
+  task,
+  teams,
+}: {
+  task: Pick<Task, "team">;
+  teams: TeamView[];
+}) {
+  if (!task.team) return null;
+  return (
+    <span
+      className="badge team-chip"
+      title={`Sent to ${targetName(`team:${task.team}`, teams)}`}
+    >
+      team:{task.team}
     </span>
   );
 }
@@ -39,9 +59,11 @@ const RUN_WORDS: Record<string, string> = {
  */
 export function TaskTree({
   detail,
+  teams,
   onTask,
 }: {
   detail: TaskDetail;
+  teams: TeamView[];
   onTask: (id: string) => void;
 }) {
   const runs = runsOf(detail.events);
@@ -85,6 +107,7 @@ export function TaskTree({
           >
             Task for {child.agent}
           </button>
+          <TeamChip task={child} teams={teams} />
           <TaskState state={child.state} />
           <span className="muted">{money(child.costUsd)}</span>
         </li>
