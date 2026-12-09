@@ -65,7 +65,7 @@ Each epic was a task to the running server's `lead` (architect spec, approval by
 | E4 The page | `t_d54574cc` | [#100](https://github.com/AdrianMartinezCode/multi-agent-orchestration/pull/100) | $5.69 | `GET /api/teams`, `web/src/teams.ts`, roster grouped by team, team-first pickers, "to <team> via <lead>", task chip; one fix round in `Transcript.tsx` |
 | E5 CLI and acceptance | `t_b1f2a29d` | [#101](https://github.com/AdrianMartinezCode/multi-agent-orchestration/pull/101) | $3.20 | `pnpm cli teams [--json]`, `test/acceptance-teams.test.ts` |
 
-Total: $20.52 over five lead tasks (15 subtasks).
+Total: $20.52 over five lead tasks (19 subtasks).
 
 Found along the way:
 
