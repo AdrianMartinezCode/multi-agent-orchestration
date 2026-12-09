@@ -234,6 +234,13 @@ describe("api", () => {
     expect(store.log()).toEqual([]);
   });
 
+  it("returns 404 naming the team for a post to an unknown team (ADR 0096)", async () => {
+    const res = await post({ to: "team:nope", body: "hi" });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "unknown team 'nope'" });
+    expect(store.log()).toEqual([]);
+  });
+
   it("refuses a post without the token", async () => {
     expect((await post({ to: "planner", body: "hi" }, {})).status).toBe(401);
     expect(store.log()).toEqual([]);

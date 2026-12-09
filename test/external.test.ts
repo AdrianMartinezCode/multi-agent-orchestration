@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -291,5 +291,60 @@ describe("outside callers (ADR 0066)", () => {
     });
     await call(client, "cancel_task", { task_id: id });
     expect(h.store.tasks.get(sub2.id)?.state).toBe("canceled");
+  });
+});
+
+describe("outside callers addressing a team (ADR 0096)", () => {
+  /** Team dev: writer leads, planner is a member. */
+  function devTeam() {
+    mkdirSync(join(h.root, "teams", "dev"), { recursive: true });
+    writeFileSync(
+      join(h.root, "teams", "dev", "team.md"),
+      "---\nname: Dev\ndescription: Builds things. Use to build.\nlead: writer\nmembers: [planner]\n---\nCharter.\n",
+    );
+  }
+
+  it("hands a task to the team's lead and shows the team on get_task", async () => {
+    setup();
+    devTeam();
+    const client = await connect();
+    const created = (await call(client, "create_task", {
+      agent: "team:dev",
+      input: "Draft the intro.",
+    })) as Record<string, unknown>;
+    expect(created).toMatchObject({ agent: "writer", state: "submitted" });
+    const id = created.task_id as string;
+    expect(h.store.tasks.get(id)).toMatchObject({
+      agent: "writer",
+      team: "dev",
+    });
+    expect(await call(client, "get_task", { task_id: id })).toMatchObject({
+      agent: "writer",
+      team: "dev",
+    });
+  });
+
+  it("returns an error for an unknown team", async () => {
+    setup();
+    devTeam();
+    const client = await connect();
+    expect(
+      await call(client, "create_task", { agent: "team:nope", input: "x" }),
+    ).toContain("unknown team 'nope'");
+    expect(h.store.tasks.list()).toEqual([]);
+  });
+
+  it("applies the lead's accepts_tasks_from to a task for its team", async () => {
+    setup();
+    devTeam();
+    writeFileSync(
+      join(h.root, "agents", "writer", "agent.md"),
+      "---\nmodel: writer-model\ncan_message: [planner]\n---\nYou are writer.\n",
+    );
+    const client = await connect();
+    expect(
+      await call(client, "create_task", { agent: "team:dev", input: "x" }),
+    ).toBe("error: denied by accepts_tasks");
+    expect(h.store.tasks.list()).toEqual([]);
   });
 });

@@ -159,6 +159,7 @@ export class Dispatcher {
       ...(overBudget(store, message.thread) && {
         task: { overBudget: true },
       }),
+      ...(message.team && { team: message.team }),
     });
     if (check.rule === RULES_ERROR) {
       // Not the message's fault: keep it queued, attempts unchanged.

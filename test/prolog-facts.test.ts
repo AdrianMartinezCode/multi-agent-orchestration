@@ -137,6 +137,24 @@ describe("decisionFacts", () => {
   });
 });
 
+describe("addressed_team (ADR 0096)", () => {
+  const disk = [spec({ id: "lead" })];
+  const input: GateInput = {
+    agent: "boss",
+    action: { kind: "create_task", agent: "lead", input: "x" },
+  };
+
+  it("adds addressed_team/1 when the action came in through a team", () => {
+    const facts = fmt(decisionFacts({ ...input, team: "dev" }, disk));
+    expect(facts).toContain("addressed_team(dev)");
+  });
+
+  it("gives no addressed_team fact without a team", () => {
+    const facts = fmt(decisionFacts(input, disk));
+    expect(facts.some((f) => f.startsWith("addressed_team"))).toBe(false);
+  });
+});
+
 describe("actionTerm", () => {
   const tool = (
     name: string,

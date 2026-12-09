@@ -1,4 +1,10 @@
-import type { Action, AgentId, AgentSpec, GateResult } from "./types.ts";
+import type {
+  Action,
+  AgentId,
+  AgentSpec,
+  GateResult,
+  TeamId,
+} from "./types.ts";
 
 export type GateInput = {
   agent: AgentId | "human";
@@ -11,6 +17,8 @@ export type GateInput = {
   thread?: ThreadContext;
   /** Delegation facts for `create_task` and `turn` (ADR 0067). */
   task?: TaskFacts;
+  /** The action came in as `team:<id>`; its target is already that team's lead (ADR 0096). */
+  team?: TeamId;
 };
 
 /** What the delegation guards look at (ADR 0067). */
