@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
-import { pickTarget, recipientOptions, targetName } from "../teams.ts";
+import { pickTarget, recipientOptions } from "../teams.ts";
 import type { AgentCard, Task, TaskEvent, TeamView } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
