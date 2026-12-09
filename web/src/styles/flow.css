@@ -56,7 +56,9 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
+  /* The state and count wrap under the name before the name is cut. */
+  flex-wrap: wrap;
   min-height: 32px;
   padding: 4px 8px;
   border: 0;
@@ -78,7 +80,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 4ch;
+  /* Long enough for "ux-evaluator"; a longer name still ends in an ellipsis. */
+  min-width: min(100%, 13ch);
 }
 .flow-row .status {
   margin-left: auto;

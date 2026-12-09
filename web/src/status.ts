@@ -17,7 +17,8 @@ const DONE = (label: string): Status => ({ label, tone: "ok", icon: "✓" });
 
 const STATES: Record<string, Status> = {
   failed: BAD,
-  error: { ...BAD, label: "error" },
+  // The server's agent state says "error"; the page says "failed" everywhere.
+  error: BAD,
   broken: { ...BAD, label: "broken" },
   cancelled: CANCELLED,
   canceled: CANCELLED,

@@ -1,5 +1,9 @@
+import { useState } from "react";
 import { plainTitle } from "../thread.ts";
 import { Avatar } from "./ui.tsx";
+
+/** Longer than this, the title is clamped and can be expanded. */
+const LONG_TITLE = 70;
 
 type Props = {
   thread: string | null;
@@ -26,6 +30,11 @@ export function ThreadHeader({
   onFlow,
   onStop,
 }: Props) {
+  // Expanded for one thread only: another thread starts clamped again.
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const expanded = openFor !== null && openFor === thread;
+  const shown = title ? plainTitle(title) : (thread ?? "");
+  const long = shown.length > LONG_TITLE;
   const railToggle = (
     <button
       type="button"
@@ -54,9 +63,19 @@ export function ThreadHeader({
     <header className="thread-head">
       {railToggle}
       <div className="thread-title">
-        <h2 title={title ? plainTitle(title) : thread}>
-          {title ? plainTitle(title) : thread}
+        <h2 title={shown} className={long && !expanded ? "clamped" : undefined}>
+          {shown}
         </h2>
+        {long && (
+          <button
+            type="button"
+            className="btn ghost sm title-toggle"
+            aria-expanded={expanded}
+            onClick={() => setOpenFor(expanded ? null : thread)}
+          >
+            {expanded ? "Show less" : "Show full title"}
+          </button>
+        )}
         <span className="muted">
           <span className="mono">{thread}</span>
           {agents.length > 0 && (

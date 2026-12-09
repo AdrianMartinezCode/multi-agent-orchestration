@@ -16,6 +16,12 @@ describe("statusOf", () => {
     expect(statusOf("error").tone).toBe("bad");
   });
 
+  it("says failed for a failure, whichever word the source used", () => {
+    expect(statusOf("error").label).toBe("failed");
+    expect(statusOf("failed").label).toBe("failed");
+    expect(statusOf("broken").label).toBe("broken");
+  });
+
   it("calls released turns retrying, as a warning", () => {
     for (const state of ["released", "retrying"]) {
       expect(statusOf(state)).toMatchObject({

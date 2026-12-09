@@ -46,7 +46,7 @@ export function FailedMessage({
       agent={m.to}
       attempts={m.attempts}
       error={text}
-      chain={failureChain(state.rows, m.id)}
+      chain={failureChain(state.rows, m.id, m.attemptErrors)}
       {...(model && { model })}
       {...(onRetry &&
         m.from === "human" &&

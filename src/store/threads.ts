@@ -47,19 +47,29 @@ export function listThreads(
   const rows = db
     .prepare(
       `SELECT m.thread AS id, f.from_agent AS root, f.body AS body,
+              k.input AS taskInput,
               count(*) AS messages, max(m.created_at) AS lastAt,
               sum(m.status IN ('queued', 'claimed')) AS active
        FROM messages m
        JOIN messages f ON f.seq = (SELECT min(seq) FROM messages WHERE thread = m.thread)
+       LEFT JOIN tasks k ON k.thread = m.thread
        GROUP BY m.thread
        ORDER BY max(m.seq) DESC
        LIMIT ?`,
     )
-    .all(limit) as (Omit<ThreadSummary, "title"> & { body: string })[];
-  return rows.map(({ body, ...t }) => ({
+    .all(limit) as (Omit<ThreadSummary, "title"> & {
+    body: string;
+    taskInput: string | null;
+  })[];
+  return rows.map(({ body, taskInput, ...t }) => ({
     ...t,
-    // A task's thread is titled by what was asked, not its "Task <id> from" header (ADR 0065).
-    title: body.replace(TASK_HEADER, "").trimStart().split("\n", 1)[0] ?? "",
+    // A task's thread is titled by what was asked (the task's input), never by
+    // its "Task <id> from" header, its Workspace line or an answer sent into
+    // it (ADR 0065). Other threads take their first message.
+    title:
+      (taskInput ?? body.replace(TASK_HEADER, ""))
+        .trimStart()
+        .split("\n", 1)[0] ?? "",
   }));
 }
 
