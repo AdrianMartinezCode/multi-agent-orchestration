@@ -1,8 +1,14 @@
+import type { Server } from "node:http";
 import { createServer } from "node:net";
 import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
 
-/** Listens on 127.0.0.1 only (ADR 0005). Resolves once the port is open. */
+/**
+ * Listens on 127.0.0.1 only (ADR 0005). Resolves once the port is open.
+ * `close` stops listening and drops every open connection: live streams
+ * (`/api/events`, `/external/stream`, task streams) never end on their own,
+ * and `server.close()` alone waits for them forever (ADR 0109).
+ */
 export function listenLocal(
   app: Hono,
   port: number,
@@ -15,6 +21,7 @@ export function listenLocal(
           close: () =>
             new Promise((done) => {
               server.close(() => done());
+              (server as Server).closeAllConnections();
             }),
         }),
     );

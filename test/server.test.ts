@@ -273,4 +273,31 @@ describe("listenLocal", () => {
       await server.close();
     }
   });
+
+  it("closes while a client holds the live event stream open (restart, ADR 0091)", async () => {
+    const port = 7000 + Math.floor(Math.random() * 1000);
+    const real = createApp({
+      store,
+      agentsDir: join(root, "agents"),
+      token: TOKEN,
+      port,
+      ...prolog(join(root, "agents")),
+    });
+    const server = await listenLocal(real, port);
+    // The page's SSE stream: it never ends on its own.
+    const res = await fetch(`http://127.0.0.1:${port}/api/events`, {
+      headers: auth,
+    });
+    expect(res.status).toBe(200);
+    const reader = (res.body as ReadableStream<Uint8Array>).getReader();
+    await reader.read(); // ": connected"
+    const closed = server.close().then(() => "closed");
+    const late = new Promise((r) => setTimeout(() => r("hung"), 2000));
+    expect(await Promise.race([closed, late])).toBe("closed");
+    // The client sees the connection drop (and reconnects) rather than hang.
+    const ended = (async () => {
+      for (;;) if ((await reader.read()).done) return "ended";
+    })().catch(() => "ended");
+    expect(await ended).toBe("ended");
+  });
 });
