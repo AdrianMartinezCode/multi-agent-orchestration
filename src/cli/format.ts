@@ -37,7 +37,8 @@ export function formatLogRow(row: LogRow): string | null {
           : m.status === "done"
             ? ""
             : `  [${m.status}]`;
-      return `${at}  ${pad(m.from)}→ ${pad(m.to)} ${quote(m.body)}${state}`;
+      const to = m.team ? `team:${m.team} (${m.to})` : m.to;
+      return `${at}  ${pad(m.from)}→ ${pad(to)} ${quote(m.body)}${state}`;
     }
     case "audit": {
       const e = row.entry;
