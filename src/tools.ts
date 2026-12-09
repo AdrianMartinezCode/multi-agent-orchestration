@@ -100,7 +100,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     name: "reply_task",
     description:
-      "Answer the question of a task you created that is waiting for input.",
+      "Answer the question of a waiting task you created or that sits below one you created (any task with manages_tasks).",
     parameters: {
       type: "object",
       properties: {

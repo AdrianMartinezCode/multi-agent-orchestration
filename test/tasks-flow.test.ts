@@ -218,9 +218,78 @@ describe("tasks between agents (ADR 0065)", () => {
       .map((m) => m.content);
     expect(results).toEqual([
       "error: update_task works only on a task you are doing, from its thread",
-      "error: no task t_00000000 created by you",
+      "error: no task t_00000000",
       "error: an agent cannot hand a task to itself",
     ]);
+  });
+
+  /** An input-required task made by an outside caller, in no tree of the planner. */
+  const outsideWaiting = () => {
+    h.store.tasks.create({
+      id: "t_0000face",
+      agent: "writer",
+      requestedBy: "external:desk",
+      input: "Draft it.",
+    });
+    h.store.tasks.setState("t_0000face", "working");
+    h.store.tasks.setState("t_0000face", "input-required", {
+      question: "Tone?",
+    });
+  };
+  const replyOutside = toolCall("reply_task", {
+    task_id: "t_0000face",
+    message: "Casual.",
+  });
+  const messagesOn = (id: string) =>
+    h.store.tasks.events(id).filter((e) => e.type === "message");
+
+  it("an agent with manages_tasks replies to any task and the event says via (ADR 0090)", async () => {
+    const { runner } = setup({
+      planner: [[replyOutside], [text("Replied.")]],
+      writer: [],
+    });
+    const file = join(h.root, "agents", "planner", "agent.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace("---\n", "---\nmanages_tasks: true\n"),
+    );
+    outsideWaiting();
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(h.store.tasks.get("t_0000face")?.state).toBe("working");
+    expect(messagesOn("t_0000face").map((e) => e.data)).toEqual([
+      { from: "planner", body: "Casual.", via: "manages_tasks" },
+    ]);
+  });
+
+  it("an agent without manages_tasks may not reply to a task outside its trees (ADR 0090)", async () => {
+    const { runner, fake } = setup({
+      planner: [[replyOutside], [text("Denied.")]],
+      writer: [],
+    });
+    outsideWaiting();
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(lastToolResult(fake("planner").requests[1]?.messages ?? [])).toMatch(
+      /manages_tasks/,
+    );
+    expect(h.store.tasks.get("t_0000face")?.state).toBe("input-required");
+    expect(messagesOn("t_0000face")).toEqual([]);
+  });
+
+  it("replying to a task that is not waiting for input still errors", async () => {
+    const { runner, fake } = setup({
+      planner: [[replyOutside], [text("Failed.")]],
+      writer: [],
+    });
+    outsideWaiting();
+    h.store.tasks.setState("t_0000face", "working");
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(lastToolResult(fake("planner").requests[1]?.messages ?? [])).toBe(
+      "error: task t_0000face is working, not waiting for input",
+    );
+    expect(messagesOn("t_0000face")).toEqual([]);
   });
 
   it("reads its tasks with list_tasks and get_task; others' are denied (ADR 0090)", async () => {

@@ -107,7 +107,8 @@ export const EXTERNAL_TOOLS = [
   },
   {
     name: "reply_task",
-    description: "Answer the question of a task waiting for input.",
+    description:
+      "Answer the question of a waiting task you created or that sits below one you created.",
     inputSchema: {
       type: "object",
       properties: {
