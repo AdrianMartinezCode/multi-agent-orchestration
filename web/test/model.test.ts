@@ -61,6 +61,7 @@ describe("reducer", () => {
       type: "loaded",
       questions: [],
       agents: [agent],
+      teams: [],
       approvals: [],
       rows: [
         {

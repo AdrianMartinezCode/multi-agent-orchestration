@@ -57,14 +57,17 @@ export function App() {
   }, []);
 
   const reload = useCallback(async () => {
-    const [agents, rows, approvals, questions, list] = await Promise.all([
-      api.agents(),
-      api.log(),
-      api.approvals(),
-      api.questions(),
-      api.threads(),
-    ]);
-    dispatch({ type: "loaded", agents, rows, approvals, questions });
+    const [agents, teams, rows, approvals, questions, list] = await Promise.all(
+      [
+        api.agents(),
+        api.teams(),
+        api.log(),
+        api.approvals(),
+        api.questions(),
+        api.threads(),
+      ],
+    );
+    dispatch({ type: "loaded", agents, teams, rows, approvals, questions });
     setThreads(list);
     setVersion((v) => v + 1);
   }, []);

@@ -42,6 +42,7 @@ describe("mainChat", () => {
       type: "loaded",
       questions: [],
       agents: [],
+      teams: [],
       approvals: [],
       rows,
     });
@@ -71,6 +72,7 @@ describe("mainChat", () => {
       type: "loaded",
       questions: [],
       agents: [],
+      teams: [],
       approvals: [],
       rows: [msg("external:term", "researcher"), output("researcher", "m1")],
     });

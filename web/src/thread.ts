@@ -18,15 +18,16 @@ export function participants(state: UiState, thread: string): string[] {
   return [...seen];
 }
 
-/** The agent the human last wrote to in the thread: the composer's default. */
+/** Whom the human last wrote to in the thread, `team:<id>` for a team: the composer's default. */
 export function lastRecipient(
   state: UiState,
   thread: string | null,
 ): string | undefined {
   if (thread === null) return undefined;
-  return messagesOf(state, thread)
+  const last = messagesOf(state, thread)
     .filter((m) => m.from === "human")
-    .at(-1)?.to;
+    .at(-1);
+  return last?.team ? `team:${last.team}` : last?.to;
 }
 
 export type ThreadMarks = {
