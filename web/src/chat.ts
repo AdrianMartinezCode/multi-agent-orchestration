@@ -29,16 +29,23 @@ export function mainChat(state: UiState): ChatItem[] {
   const rows = state.rows
     .map((row, key) => ({ row, key }))
     .filter(({ row }) => rowThread(state, row) === state.selected);
+  // Who the chat is with: outside senders, or, in a thread an agent opened
+  // (a task's `task:<id>` thread from the lead), that agent.
+  const messages = rows.flatMap(({ row }) =>
+    row.type === "message" ? [row.message] : [],
+  );
+  const opener = messages.some((m) => isOutside(m.from))
+    ? undefined
+    : messages[0]?.from;
+  const opens = (from: string) => isOutside(from) || from === opener;
   const front = new Set<string>();
-  for (const { row } of rows) {
-    if (row.type === "message" && isOutside(row.message.from)) {
-      front.add(row.message.to);
-    }
+  for (const m of messages) {
+    if (opens(m.from)) front.add(m.to);
   }
   return rows.flatMap(({ row, key }): ChatItem[] => {
     if (row.type === "message") {
       const { from, to } = row.message;
-      if (isOutside(from)) return [{ key, kind: "row", row }];
+      if (opens(from)) return [{ key, kind: "row", row }];
       return front.has(from) || front.has(to)
         ? [{ key, kind: "link", row, pair: { a: from, b: to } }]
         : [];

@@ -165,6 +165,21 @@ describe("reducer", () => {
     expect(both.agents[0]?.state).toBe("idle");
   });
 
+  it("keeps a row for a done turn with no reply, so the chat does not end on nothing", () => {
+    const s = run(
+      initialState,
+      ev({ type: "turn_started", agent: "planner", message: msg() }),
+      ev({
+        type: "turn_finished",
+        agent: "planner",
+        messageId: "m1",
+        status: "done",
+      }),
+    );
+    const turn = s.rows.find((r) => r.type === "turn");
+    expect(turn?.type === "turn" && turn.turn.outputText).toBe("");
+  });
+
   it("leaves allowed native sends out, as the store does", () => {
     const s = run(
       initialState,
