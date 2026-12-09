@@ -14,9 +14,11 @@
   top: 8px;
 }
 
+/* The view tabs are links: centre them in the bar and keep the muted/active colours. */
 a.view-tab {
+  display: flex;
+  align-items: center;
   text-decoration: none;
-  color: inherit;
 }
 
 /* One tone per status (status.ts): a user's own cancel is grey, a retry warns, only a final failure is red. */
