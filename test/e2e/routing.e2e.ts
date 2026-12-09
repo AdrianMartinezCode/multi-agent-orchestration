@@ -35,7 +35,8 @@ beforeEach(async () => {
   await page?.close();
   page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(sandbox.url);
-  await page.getByRole("region", { name: "Agents" }).waitFor();
+  // The thread list is the first thing on the page (the roster is in the Agents view).
+  await page.getByRole("navigation", { name: "Threads" }).waitFor();
 });
 
 /** Starts a new thread with `agent` and waits for its reply bubble. */
@@ -50,8 +51,13 @@ async function ask(agent: string, text: string, reply: string) {
   return bubble;
 }
 
+/** An agent's details, from its card in the thread's People tab. */
+async function openDetails(agent: string) {
+  await page.getByRole("button", { name: `Open ${agent}'s details` }).click();
+}
+
 async function openLastTurn(agent: string) {
-  await page.getByRole("button", { name: `details of ${agent}` }).click();
+  await openDetails(agent);
   const loop = page.getByRole("region", { name: "Loop" });
   await loop.locator("details.turn summary").first().click();
   return loop;
@@ -134,7 +140,7 @@ describe("model routing on the page", () => {
 
   it("a fixed model answers with no fallback", async () => {
     await ask("steady", "Hello", "Answer from backup: Hello");
-    await page.getByRole("button", { name: "details of steady" }).click();
+    await openDetails("steady");
     const routing = await routingOf();
     expect(await routing.innerText()).toContain("Fixed model: no fallback.");
   });

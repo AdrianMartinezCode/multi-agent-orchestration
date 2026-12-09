@@ -3,6 +3,7 @@ import { money, runsOf, type TaskDetail } from "../tasks.ts";
 import { targetName } from "../teams.ts";
 import type { Task, TeamView } from "../wire.ts";
 import { Avatar } from "./ui.tsx";
+import { WorkflowChip } from "./WorkflowChip.tsx";
 
 /** A task state as a word with a coloured dot; colour never stands alone. */
 export function TaskState({ state }: { state: Task["state"] }) {
@@ -108,6 +109,9 @@ export function TaskTree({
             Task for {child.agent}
           </button>
           <TeamChip task={child} teams={teams} />
+          {child.workflow && (
+            <WorkflowChip workflow={child.workflow} step={child.step} />
+          )}
           <TaskState state={child.state} />
           <span className="muted">{money(child.costUsd)}</span>
         </li>

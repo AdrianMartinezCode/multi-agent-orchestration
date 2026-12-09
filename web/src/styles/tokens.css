@@ -27,6 +27,20 @@
   --hue-3: #3a6aa8;
   --hue-4: #8a6a12;
   --hue-5: #a1366f;
+  /* The second neutral layer: lists and the nav sit on it, content on --bg. */
+  --rail: #ebebe6;
+  /* Spacing scale (4 px grid) and type scale; nothing renders below --t-xs. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-md: 14px;
+  --t-lg: 16px;
+  --t-xl: 20px;
   --r-control: 6px;
   --r-card: 10px;
   --mono: 12.5px / 1.45 ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -42,6 +56,7 @@
     --bg: #141413;
     --surface: #1e1e1c;
     --sunk: #262624;
+    --rail: #1a1a18;
     --ink: #ecece6;
     --muted: #a3a39c;
     --line: #30302d;

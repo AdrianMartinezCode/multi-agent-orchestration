@@ -48,7 +48,8 @@ beforeAll(async () => {
   browser = await chromium.launch();
   page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   await page.goto(readFileSync(urlFile, "utf8").trim());
-  await page.locator(".roster-row").first().waitFor();
+  // The thread list is the first thing on the page; the roster is in the Agents view.
+  await page.locator(".thread-item").first().waitFor();
 }, 60_000);
 
 afterAll(async () => {
@@ -58,20 +59,41 @@ afterAll(async () => {
 });
 
 describe("teams on the page", () => {
-  it("groups the roster by team, lead first, No team last", async () => {
-    const roster = page.getByRole("region", { name: "Agents" });
-    const headings = await roster
-      .getByRole("heading", { level: 3 })
-      .allTextContents();
+  it("groups the Agents view by team, lead first, No team last", async () => {
+    // The roster left the thread list: the Agents view lists every agent.
+    await page
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("link", { name: "Agents" })
+      .click();
+    const board = page.getByRole("main", { name: "Agents" });
+    await board.locator(".team-head h3").first().waitFor();
+    const headings = await board.locator(".team-head h3").allTextContents();
     expect(headings).toEqual([
-      "Software development team:dev",
-      "Machine learning team:ml",
-      "UI quality team:ui",
+      "Software development",
+      "Machine learning",
+      "UI quality",
       "No team",
     ]);
-    const dev = roster.getByRole("list", { name: /Software development/ });
-    expect(await dev.locator(".name").first().textContent()).toBe("Lead");
-    await roster.screenshot({ path: `${SHOTS}/e4-roster.png` });
+    const dev = board.getByRole("region", { name: "Software development" });
+    expect(
+      await dev.getByRole("article").first().getAttribute("aria-label"),
+    ).toBe("Lead");
+    await board.screenshot({ path: `${SHOTS}/e4-roster.png` });
+    await page
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("link", { name: "Threads" })
+      .click();
+    await page.locator(".post select").waitFor();
+  });
+
+  it("lists the agents of a thread in its People tab", async () => {
+    await page.locator(".thread-item", { hasText: "team filter" }).click();
+    const tab = page.getByRole("tab", { name: "People" });
+    expect(await tab.getAttribute("aria-selected")).toBe("true");
+    const people = page.getByRole("list", { name: "Agents in this thread" });
+    await people.waitFor();
+    await people.getByRole("button", { name: "Open lead's details" }).waitFor();
+    await page.locator(".flow").screenshot({ path: `${SHOTS}/e4-people.png` });
   });
 
   it("offers teams above the agents in To", async () => {
@@ -103,7 +125,7 @@ describe("teams on the page", () => {
 
   it("shows the team chip on a task sent to a team", async () => {
     await page
-      .getByRole("navigation", { name: "Views" })
+      .getByRole("navigation", { name: "Sections" })
       .getByRole("link", { name: "Tasks" })
       .click();
     // The tree also lists the architect's subtask on it; the team task is the root.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { useLiveEvents } from "../events.ts";
 import { initialState, reducer, refreshesAgents } from "../model.ts";
-import type { LiveEvent, ThreadSummary } from "../wire.ts";
+import type { LiveEvent, Task, ThreadSummary } from "../wire.ts";
 
 /** Calls `fn` once, 150 ms after the last call. */
 function useDebounced(fn: () => void) {
@@ -15,9 +15,15 @@ function useDebounced(fn: () => void) {
   }, []);
 }
 
-/** Tasks that wait for input, as the Needs you count reads them (ADR 0111). */
-const waitingTasks = () =>
-  api.tasks().then((all) => all.filter((t) => t.state === "input-required"));
+/** Tasks that are not finished: the nav's "N open". */
+const OPEN = new Set(["submitted", "working", "input-required"]);
+
+/** Tasks that wait for input, as the Needs you count reads them (ADR 0111), and how many are open. */
+const taskCounts = () =>
+  api.tasks().then((all) => ({
+    waiting: all.filter((t) => t.state === "input-required"),
+    open: all.filter((t) => OPEN.has(t.state)).length,
+  }));
 
 /** Loads what the page shows and keeps it current from live events (ADR 0020). */
 export function useWorld() {
@@ -31,13 +37,14 @@ export function useWorld() {
     setError(e instanceof Error ? e.message : String(e));
   }, []);
 
+  const [openTasks, setOpenTasks] = useState(0);
+  const applyTasks = useCallback((c: { waiting: Task[]; open: number }) => {
+    dispatch({ type: "tasks", tasks: c.waiting });
+    setOpenTasks(c.open);
+  }, []);
   const refreshTasks = useCallback(
-    () =>
-      waitingTasks().then(
-        (tasks) => dispatch({ type: "tasks", tasks }),
-        () => {},
-      ),
-    [],
+    () => taskCounts().then(applyTasks, () => {}),
+    [applyTasks],
   );
 
   const reload = useCallback(async () => {
@@ -49,13 +56,13 @@ export function useWorld() {
         api.approvals(),
         api.questions(),
         api.threads(),
-        waitingTasks().catch(() => []),
+        taskCounts().catch(() => ({ waiting: [], open: 0 })),
       ]);
     dispatch({ type: "loaded", agents, teams, rows, approvals, questions });
-    dispatch({ type: "tasks", tasks });
+    applyTasks(tasks);
     setThreads(list);
     setRefresh((v) => v + 1);
-  }, []);
+  }, [applyTasks]);
 
   // Live events change queued counts and pending approvals: refetch the cards.
   const refreshAgentsSoon = useDebounced(() => {
@@ -105,5 +112,6 @@ export function useWorld() {
     showError,
     reload,
     refreshTasks,
+    openTasks,
   };
 }

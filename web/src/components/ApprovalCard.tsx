@@ -25,7 +25,7 @@ function pushOf(a: Approval): { repo?: string; branch?: string } | undefined {
 }
 
 /** "push", "write" or "run": what the agent wants, in a word. */
-function approvalVerb(a: Approval): string {
+export function approvalVerb(a: Approval): string {
   if (pushOf(a)) return "push";
   if (/^tool:(Write|Edit|NotebookEdit)$/.test(a.action)) return "write";
   return a.action === "send_message" ? "send a message" : "run";
@@ -39,6 +39,7 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
   return (
     <section
       id={`approval-${a.id}`}
+      tabIndex={-1}
       className="card needs approval"
       aria-label={`approval for ${a.agent}`}
     >

@@ -15,9 +15,27 @@ export type { TurnMetrics } from "../../src/metrics.ts";
 export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
 export type { AgentDetails } from "../../src/server/agent-route.ts";
 export type { TeamView } from "../../src/server/teams-route.ts";
+export type {
+  WorkflowDetailView as WorkflowDetail,
+  WorkflowListingView as WorkflowListing,
+  WorkflowRowView as WorkflowRow,
+  WorkflowRunView as WorkflowRun,
+  WorkflowStepView as WorkflowStep,
+} from "../../src/server/workflows-route.ts";
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
+export type {
+  BudgetRow,
+  FailureRow,
+  MetricsBucket,
+  MetricsBy,
+  MetricsCells,
+  MetricsResult,
+  MetricsRow,
+  MetricsTurnRow,
+  SeriesPoint,
+} from "../../src/store/metrics-rollup.ts";
 export type { Question } from "../../src/store/questions.ts";
 export type {
   Task,
@@ -44,6 +62,8 @@ export type AgentCard = {
   /** The team this agent is in, and its role there (ADR 0096). */
   team?: string;
   teamRole?: "lead" | "member";
+  /** Workflows the agent reads, with the steps that name it; absent when none does (ADR 0115). */
+  workflows?: { name: string; steps: string[] }[];
   canMessage?: string[];
   reaches?: string[];
   /** `accepts_tasks_from` as written: ids, `*`, `external:*` (ADR 0065). */

@@ -1,4 +1,4 @@
-import { clock } from "../format.ts";
+import { clock, sameDay, stamp } from "../format.ts";
 import type { Span, Timeline } from "../timeline.ts";
 
 /** A span as a share of the track, clipped so a bar never runs past its edges. */
@@ -11,8 +11,17 @@ const place = (s: Span, from: number, total: number) => {
   return { left: `${left}%`, width: `${width}%` };
 };
 
-/** 24-hour, like the message times (format.ts). */
-const at = (ms: number) => clock(new Date(ms).toISOString());
+/** How many labels the time axis carries, first and last included. */
+const TICKS = 6;
+
+/** Evenly spaced axis labels, in the page's one time format (format.ts); dated when the span crosses midnight. */
+const ticks = (from: number, to: number) => {
+  const label = sameDay(from, to) ? clock : stamp;
+  return Array.from({ length: TICKS }, (_, i) => {
+    const ms = from + ((to - from) * i) / (TICKS - 1);
+    return { id: `tick-${i}`, text: label(ms) };
+  });
+};
 
 /** One lane per agent: turn bars and a hatched gap while the human is waited for (ADR 0113). */
 export function TimelineView({ timeline }: { timeline: Timeline }) {
@@ -45,8 +54,9 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
         </div>
       ))}
       <div className="tl-scale">
-        <span>{at(from)}</span>
-        <span>{at(to)}</span>
+        {ticks(from, to).map((t) => (
+          <span key={t.id}>{t.text}</span>
+        ))}
       </div>
       <p className="hint">
         Bars are turns; the hatched gap is time waiting for you.

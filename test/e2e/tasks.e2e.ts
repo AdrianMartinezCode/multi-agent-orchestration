@@ -38,7 +38,7 @@ it("hands the researcher a task and shows its run and two workers live", async (
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto(sandbox.url);
   await page
-    .getByRole("navigation", { name: "Views" })
+    .getByRole("navigation", { name: "Sections" })
     .getByRole("link", { name: "Tasks" })
     .click();
   await page.locator(".new-task select").selectOption("researcher");

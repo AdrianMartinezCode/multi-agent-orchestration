@@ -1,5 +1,49 @@
+import {
+  ArrowDown,
+  ArrowLeft,
+  Bell,
+  Bot,
+  ChartColumn,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  GitBranch,
+  ListChecks,
+  Lock,
+  Menu,
+  MessagesSquare,
+  PanelRightClose,
+  PanelRightOpen,
+  Repeat2,
+  TriangleAlert,
+} from "lucide-react";
 import { statusOf } from "../status.ts";
 import { hue } from "../thread.ts";
+
+/**
+ * The page's icons (lucide-react, one stroke style). Each is decorative
+ * (`aria-hidden`): the button or label next to it carries the name. Add one
+ * here when a view needs it, so the bundle holds only what is used.
+ */
+export const Icon = {
+  Details: ChevronRight,
+  Expand: ChevronDown,
+  Down: ArrowDown,
+  Back: ArrowLeft,
+  HidePane: PanelRightClose,
+  ShowPane: PanelRightOpen,
+  Menu,
+  Bell,
+  Threads: MessagesSquare,
+  Tasks: ListChecks,
+  Workflows: GitBranch,
+  Agents: Bot,
+  Metrics: ChartColumn,
+  Database,
+  Gate: Lock,
+  Loop: Repeat2,
+  Alert: TriangleAlert,
+} as const;
 
 /** An agent's initial in a coloured circle; decorative, the name is always next to it. */
 export function Avatar({ id }: { id: string }) {

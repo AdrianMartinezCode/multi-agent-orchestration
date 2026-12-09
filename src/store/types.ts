@@ -10,6 +10,12 @@ import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { DbTable, TablePage } from "./browse.ts";
 import type { ExternalStore } from "./externals.ts";
+import type {
+  MetricsQuery,
+  MetricsResult,
+  MetricsTurnRow,
+  MetricsTurnsQuery,
+} from "./metrics-rollup.ts";
 import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
@@ -118,6 +124,10 @@ export interface Store {
   cancelThread(thread: string, reason: string): string[];
   /** The thread's committed turns with their metrics, oldest first (ADR 0057). */
   threadTurnMetrics(thread: string): ThreadTurnMetrics[];
+  /** Turns, attempts, failures and cost rolled up by agent, thread, task or model. */
+  metrics(query: MetricsQuery): MetricsResult;
+  /** Per-turn rows for an agent or thread, newest first. */
+  metricsTurns(query: MetricsTurnsQuery): { rows: MetricsTurnRow[] };
   /** Every message in a thread, oldest first. */
   threadMessages(thread: string): StoredMessage[];
   audit(entry: AuditEntry): void;

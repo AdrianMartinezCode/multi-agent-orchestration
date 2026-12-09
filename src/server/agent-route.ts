@@ -12,7 +12,9 @@ import type { Reaches } from "../prolog/reach.ts";
 import type { AgentActivity } from "../store/agent-details.ts";
 import type { Approval } from "../store/approvals.ts";
 import type { Store } from "../store.ts";
+import { loadTeams, teamRoles } from "../teams.ts";
 import type { AgentSpec } from "../types.ts";
+import { attachedNames, listWorkflows } from "../workflow-list.ts";
 
 /** The body of `GET /api/agents/:id`. */
 export type AgentDetails = AgentActivity & {
@@ -36,6 +38,8 @@ export type AgentDetails = AgentActivity & {
   live: LiveTurn[];
   /** Instance worktrees of an instantiated Claude agent (ADR 0051), without absolute paths. */
   instances: Omit<InstanceInfo, "path" | "workspace">[];
+  /** Workflows the agent reads: its own and its team's, by name (ADR 0115). */
+  workflows: string[];
 };
 
 type Deps = {
@@ -88,6 +92,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       // A broken agent.md still shows its activity.
       definition = { error: e instanceof Error ? e.message : String(e) };
     }
+    const team = teamRoles(loadTeams(deps.agentsDir).teams).get(id)?.team;
     const details: AgentDetails = {
       id,
       definition,
@@ -104,6 +109,10 @@ export function agentRoutes(app: Hono, deps: Deps): void {
         worktreesDir: deps.worktreesDir ?? defaultWorktreesDir(deps.agentsDir),
         agent: id,
       }).map(({ path: _, workspace: __, ...rest }) => rest),
+      workflows: attachedNames(listWorkflows(deps.agentsDir), [
+        `agent:${id}`,
+        ...(team ? [`team:${team}`] : []),
+      ]),
       ...deps.store.activity(id),
     };
     return c.json(details);

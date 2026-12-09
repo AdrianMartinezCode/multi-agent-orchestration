@@ -10,11 +10,165 @@ main.thread {
   min-height: 0;
 }
 .thread-head {
+  /* Stays in place while the chat scrolls under it. */
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
   border-bottom: 1px solid var(--line);
+}
+.thread-facts {
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.thread-facts .fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.thread-facts .num {
+  font-variant-numeric: tabular-nums;
+}
+.back-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hide-details {
+  padding: 0 8px;
+}
+
+/* Pinned under the header while an agent waits for the human. */
+.needs-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) 20px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-sm);
+}
+.needs-banner .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: var(--t-xs);
+}
+.banner-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.banner-text b {
+  margin-right: 4px;
+}
+.needs-banner .btn {
+  flex: none;
+}
+.more-chip {
+  flex: none;
+  padding: 1px var(--s-2);
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: var(--t-xs);
+}
+
+/* The chat and its jump-to-latest button. */
+.transcript-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.jump {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+
+/* Consecutive handoffs: one dashed line that opens. */
+.hop-group {
+  margin-left: 10px;
+}
+.hop-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 32px;
+  padding: 2px var(--s-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  text-align: left;
+}
+.hop-summary:hover {
+  background: var(--sunk);
+}
+.hop-avatars {
+  display: inline-flex;
+}
+.hop-avatars .avatar {
+  width: 18px;
+  height: 18px;
+  font-size: var(--t-xs);
+  margin-right: -4px;
+}
+.hop-sum-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.hop-summary time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.hop-summary .chev {
+  flex: none;
+  transition: transform 0.12s;
+}
+.hop-summary .chev.open {
+  transform: rotate(180deg);
+}
+.hop-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+/* From 1100 px the details pane is a column the header can hide. */
+@media (min-width: 1100px) {
+  .app.details-hidden.view-threads .stage {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+  .app.details-hidden .flow {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .hide-details {
+    display: none;
+  }
 }
 .thread-title {
   flex: 1;
@@ -53,48 +207,19 @@ main.thread {
 .person .avatar {
   width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .thread-actions {
   display: flex;
   gap: 8px;
 }
 .flow-toggle,
-.flow-close,
-.rail-toggle {
+.flow-close {
   display: none;
-}
-.rail-toggle {
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.burger,
-.burger::before,
-.burger::after {
-  display: block;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-}
-.burger {
-  position: relative;
-}
-.burger::before,
-.burger::after {
-  content: "";
-  position: absolute;
-  left: 0;
-}
-.burger::before {
-  top: -4px;
-}
-.burger::after {
-  top: 4px;
 }
 .transcript {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 20px;
   display: flex;
@@ -137,7 +262,7 @@ main.thread {
 .hop .avatar {
   width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .hop-who {
   color: var(--ink);
@@ -149,6 +274,9 @@ main.thread {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.hop-list .hop {
+  margin-left: 0;
 }
 .line {
   font-size: 13px;
@@ -165,7 +293,7 @@ main.thread {
 .line .avatar {
   width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .line .body {
   margin-top: 4px;
@@ -234,11 +362,21 @@ main.thread {
   align-items: flex-end;
   gap: 8px;
 }
+/* The recipient is capped at every width so the message box gets the room;
+   a long name is cut with an ellipsis. */
 .to {
   display: grid;
+  flex: 0 1 auto;
   gap: 2px;
+  min-width: 0;
+  max-width: 200px;
   font-size: 12px;
   color: var(--muted);
+}
+.to select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .to select,
 .field input {

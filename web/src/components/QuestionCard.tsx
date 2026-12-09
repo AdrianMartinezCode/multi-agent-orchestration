@@ -39,6 +39,8 @@ export function QuestionCard({
 
   return (
     <section
+      // The chat's card is where the pinned banner's Answer button goes to.
+      {...(inline && { id: `question-${q.id}`, tabIndex: -1 })}
       className={`card needs question${inline ? " inline" : ""}`}
       aria-label={`${inline ? "answer" : "question"} ${q.id} from ${q.agent}`}
     >

@@ -1,0 +1,108 @@
+import type { Hono } from "hono";
+import type { Store } from "../store.ts";
+import {
+  listWorkflows,
+  type WorkflowEntry,
+  type WorkflowListing,
+  type WorkflowStep,
+  workflowSteps,
+} from "../workflow-list.ts";
+import { loadWorkflow } from "../workflow-load.ts";
+import { RunReader, type WorkflowRunView } from "../workflow-runs.ts";
+
+/** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
+export type WorkflowRowView = {
+  name: string;
+  owner: "shared" | "agent" | "team";
+  ownerId?: string;
+  description?: string;
+  files: number;
+  subWorkflows: number;
+  attachedBy: string[];
+  errors: string[];
+  /** Runs of the workflow, and how many are not over (ADR 0115). */
+  runs: number;
+  running: number;
+};
+
+/** One step of a workflow: a file at its root. */
+export type WorkflowStepView = WorkflowStep;
+
+export type { WorkflowRunView };
+
+/** `GET /api/workflows`. */
+export type WorkflowListingView = {
+  workflows: WorkflowRowView[];
+  errors: { file: string; message: string }[];
+  unresolved: { by: string; name: string }[];
+};
+
+export type WorkflowDetailView = RowFields & {
+  dir: string;
+  /** `WORKFLOW.md` without its frontmatter; empty when the folder fails to load. */
+  body: string;
+  steps: WorkflowStepView[];
+  /** Tasks whose input starts `Workflow: <name>`, newest first (ADR 0115). */
+  runs: WorkflowRunView[];
+};
+
+/** The detail's `runs` is the list itself; the row's `runs` is its count. */
+type RowFields = Omit<WorkflowRowView, "runs" | "running">;
+
+function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
+  return {
+    name: w.name,
+    owner: w.owner,
+    ...(w.ownerId !== undefined && { ownerId: w.ownerId }),
+    ...(w.description !== undefined && { description: w.description }),
+    files: w.files ?? 0,
+    subWorkflows: w.subWorkflows ?? 0,
+    attachedBy: w.attachedBy,
+    errors: listing.errors.filter((e) => e.dir === w.dir).map((e) => e.message),
+  };
+}
+
+/**
+ * `GET /api/workflows` and `GET /api/workflows/:name`, read on each call from
+ * the same listing as `pnpm cli workflows` (ADR 0108). A name found under more
+ * than one owner answers with the first in list order: shared, agents, teams.
+ */
+export function workflowsRoutes(
+  app: Hono,
+  deps: { agentsDir: string; store: Pick<Store, "tasks"> },
+): void {
+  app.get("/api/workflows", (c) => {
+    const listing = listWorkflows(deps.agentsDir);
+    const counts = new RunReader(deps.store, deps.agentsDir, listing).counts();
+    const view: WorkflowListingView = {
+      workflows: listing.workflows.map((w) => ({
+        ...rowOf(w, listing),
+        ...(counts.get(w.name) ?? { runs: 0, running: 0 }),
+      })),
+      errors: listing.errors.map(({ file, message }) => ({ file, message })),
+      unresolved: listing.unresolved,
+    };
+    return c.json(view);
+  });
+
+  app.get("/api/workflows/:name", (c) => {
+    const name = c.req.param("name");
+    const listing = listWorkflows(deps.agentsDir);
+    const entry = listing.workflows.find((w) => w.name === name);
+    if (!entry) return c.json({ error: `no workflow '${name}'` }, 404);
+    const detail: WorkflowDetailView = {
+      ...rowOf(entry, listing),
+      dir: entry.dir,
+      body: "",
+      steps: [],
+      runs: [],
+    };
+    // A broken folder keeps its errors and has no body or steps to show.
+    if (detail.errors.length === 0) {
+      detail.body = loadWorkflow(entry.dir, 1, deps.agentsDir).body;
+      detail.steps = workflowSteps(entry.dir, deps.agentsDir);
+    }
+    detail.runs = new RunReader(deps.store, deps.agentsDir, listing).runs(name);
+    return c.json(detail);
+  });
+}

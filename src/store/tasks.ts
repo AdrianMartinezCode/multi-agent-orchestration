@@ -66,6 +66,13 @@ export type Task = {
   costUsd: number;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Set only when the page's routes serialize the task: the workflow named by
+   * an input starting `Workflow: <name>`, and its current step (ADR 0115).
+   * Never stored.
+   */
+  workflow?: string;
+  step?: string;
 };
 
 export type NewTask = Pick<Task, "agent" | "requestedBy" | "input"> &
@@ -134,6 +141,8 @@ export interface TaskStore {
   chain(id: string): Task[];
   /** Tasks whose parent is `id`, oldest first. */
   children(id: string): Task[];
+  /** Tasks whose input starts `Workflow: `, newest first (ADR 0115). */
+  workflowTasks(): Task[];
   /**
    * Events of every task after a store-wide cursor, oldest first, with the
    * cursor of each (ADR 0070). `latestCursor()` starts a feed at "now".
@@ -374,6 +383,17 @@ export class SqliteTasks implements TaskStore {
           "SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY created_at, rowid",
         )
         .all(id) as TaskRow[]
+    ).map(toTask);
+  }
+
+  workflowTasks(): Task[] {
+    return (
+      this.db
+        .prepare(
+          `SELECT * FROM tasks WHERE substr(input, 1, 10) = 'Workflow: '
+           ORDER BY created_at DESC, rowid DESC`,
+        )
+        .all() as TaskRow[]
     ).map(toTask);
   }
 

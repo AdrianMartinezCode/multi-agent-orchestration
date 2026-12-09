@@ -117,6 +117,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0112](0112-page-routes-in-the-url.md) | The page's view and selection live in the URL |
 | [0113](0113-failure-card-task-tree-timeline-meters.md) | Failure card, task tree, agent sections, timeline and budget meters |
 | [0114](0114-reply-anywhere-in-the-task-tree.md) | `reply_task` works on any waiting task a caller created or that sits below one (any task with `manages_tasks`); the reply's `message` event records `via` (`ancestor <id>` or `manages_tasks`); approvals unchanged (amends 0065 and 0090) |
+| [0115](0115-thread-summary-and-workflows-api.md) | `GET /api/threads` adds cost (turn sum or task sum, whichever is larger, never both), budget, active agents, last agent, needs-you count and failed; `GET /api/workflows` and `/api/workflows/:name` share `src/workflow-list.ts` with the CLI, and a workflow's steps are its root files in router order |
 
 ## Template
 

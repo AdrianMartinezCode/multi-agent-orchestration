@@ -17,6 +17,7 @@ const teams: TeamView[] = [
     description: "Builds things",
     lead: "lead",
     members: ["lead", "scout", "architect"],
+    workflows: [],
   },
   {
     id: "ml",
@@ -24,6 +25,7 @@ const teams: TeamView[] = [
     description: "Trains models",
     lead: "ml-planner",
     members: ["ml-planner"],
+    workflows: [],
   },
 ];
 

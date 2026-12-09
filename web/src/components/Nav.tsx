@@ -1,0 +1,151 @@
+import { clock } from "../format.ts";
+import { formatRoute, type View } from "../route.ts";
+import { Icon } from "./ui.tsx";
+
+export type { View };
+
+/** The sections, in the order the nav shows them; each shows in the step that builds its view. */
+export const SECTIONS: { id: View; label: string }[] = [
+  { id: "threads", label: "Threads" },
+  { id: "tasks", label: "Tasks" },
+  { id: "workflows", label: "Workflows" },
+  { id: "agents", label: "Agents" },
+  { id: "metrics", label: "Metrics" },
+  { id: "database", label: "Database" },
+];
+
+const ICONS = {
+  threads: Icon.Threads,
+  tasks: Icon.Tasks,
+  workflows: Icon.Workflows,
+  agents: Icon.Agents,
+  metrics: Icon.Metrics,
+  database: Icon.Database,
+} as const;
+
+const CONNECTION = {
+  connecting: "Connecting…",
+  live: "Live",
+  down: "Reconnecting…",
+};
+
+export type Counts = {
+  threads: number;
+  tasksOpen: number;
+  agentsBusy: number;
+  /** How many workflows there are; unset until the list has loaded. */
+  workflows?: number;
+};
+
+/** The words of the needs-you pill: always a sentence, never a bare number. */
+export const needsLabel = (n: number): string =>
+  n === 0 ? "Nothing waiting" : n === 1 ? "1 needs you" : `${n} need you`;
+
+type Props = {
+  view: View;
+  onView: (v: View) => void;
+  counts: Counts;
+  /** Questions, approvals and tasks that wait for the human. */
+  waiting: number;
+  onNeedsYou: () => void;
+  conn: keyof typeof CONNECTION;
+  /** When the page last heard from the server (ms), if it has. */
+  updatedAt: number | null;
+  className?: string;
+  /** Called after a section is picked (the phone drawer closes). */
+  onPick?: () => void;
+};
+
+/** The small text next to a section: what is open, busy or there. */
+function countText(id: View, c: Counts): string | null {
+  if (id === "threads") return String(c.threads);
+  if (id === "tasks") return `${c.tasksOpen} open`;
+  if (id === "workflows")
+    return c.workflows === undefined ? null : String(c.workflows);
+  if (id === "agents") return `${c.agentsBusy} busy`;
+  return null;
+}
+
+/**
+ * The sections (links, ADR 0112), what needs the human and the connection
+ * (ADR 0060). 200 px wide; below 1100 px CSS folds it to 56 px of icons, so
+ * every link keeps its name in `aria-label` and `title`.
+ */
+export function Nav({
+  view,
+  onView,
+  counts,
+  waiting,
+  onNeedsYou,
+  conn,
+  updatedAt,
+  className = "",
+  onPick,
+}: Props) {
+  const status =
+    conn === "live" && updatedAt !== null
+      ? `Live · updated ${clock(updatedAt)}`
+      : CONNECTION[conn];
+  return (
+    <nav className={`nav ${className}`.trim()} aria-label="Sections">
+      <p className="nav-name">Orchestration</p>
+      <ul className="nav-list">
+        {SECTIONS.map((s) => {
+          const Glyph = ICONS[s.id];
+          const count = countText(s.id, counts);
+          const countId = `nav-count-${s.id}`;
+          return (
+            <li key={s.id}>
+              <a
+                href={formatRoute({ view: s.id, id: null })}
+                className={`nav-link${view === s.id ? " selected" : ""}`}
+                aria-current={view === s.id ? "page" : undefined}
+                aria-label={s.label}
+                aria-describedby={count ? countId : undefined}
+                title={s.label}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+                    return;
+                  e.preventDefault();
+                  onView(s.id);
+                  onPick?.();
+                }}
+              >
+                <Glyph size={18} />
+                <span className="nav-label">{s.label}</span>
+                {count && (
+                  <span className="nav-count" id={countId}>
+                    {count}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="nav-foot">
+        <button
+          type="button"
+          className={`needs-pill${waiting > 0 ? " on" : ""}`}
+          onClick={() => {
+            onNeedsYou();
+            onPick?.();
+          }}
+          title={needsLabel(waiting)}
+        >
+          <Icon.Bell size={16} />
+          <span className="needs-text">{needsLabel(waiting)}</span>
+          {waiting > 0 && (
+            <span className="needs-badge" aria-hidden="true">
+              {waiting}
+            </span>
+          )}
+        </button>
+        <p className={`conn ${conn}`} role="status" title={status}>
+          <span className="dot" aria-hidden="true" />
+          <span className="conn-label">{status}</span>
+        </p>
+      </div>
+    </nav>
+  );
+}

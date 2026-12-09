@@ -4,12 +4,15 @@
 @import "./styles/base.css";
 @import "./styles/shell.css";
 @import "./styles/thread.css";
+@import "./styles/thread-list.css";
 @import "./styles/cards.css";
 @import "./styles/flow.css";
 @import "./styles/agents.css";
 @import "./styles/drawers.css";
 @import "./styles/database.css";
 @import "./styles/tasks.css";
+@import "./styles/workflows.css";
+@import "./styles/metrics.css";
 @import "./styles/status.css";
 @import "./styles/views.css";
 @import "./styles/responsive.css";

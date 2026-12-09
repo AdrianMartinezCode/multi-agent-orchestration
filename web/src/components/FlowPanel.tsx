@@ -1,10 +1,13 @@
 import { type KeyboardEvent, useEffect, useState } from "react";
 import type { Pair } from "../chat.ts";
 import { useGraph } from "../hooks/data.ts";
+import type { UiState } from "../model.ts";
 import type { LiveUse } from "../selectors.ts";
 import type { Timeline } from "../timeline.ts";
+import type { ThreadSummary } from "../wire.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FlowTree, type SubagentChoice } from "./FlowTree.tsx";
+import { PeopleTab } from "./PeopleTab.tsx";
 import { SubagentRuns } from "./SubagentRuns.tsx";
 import { ThreadMetrics } from "./ThreadMetrics.tsx";
 import { TimelineView } from "./TimelineView.tsx";
@@ -18,6 +21,9 @@ export type Side =
 
 type Props = {
   thread: string | null;
+  /** For the People tab: who is in the thread and how each stands. */
+  state: UiState;
+  summary?: ThreadSummary | undefined;
   states: Record<string, Shown>;
   side: Side;
   onSide: (side: Side) => void;
@@ -32,15 +38,21 @@ type Props = {
 };
 
 const TABS = [
+  { id: "people", label: "People" },
   { id: "flow", label: "Flow" },
   { id: "metrics", label: "Metrics" },
   { id: "timeline", label: "Timeline" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-/** The thread's details (ADR 0111): tabs Flow (the subconversation outline) and Metrics. */
+/**
+ * The thread's details (ADR 0111, design step 6): People (the agents in this
+ * thread and its total), Flow (the subconversation outline), Metrics and Timeline.
+ */
 export function FlowPanel({
   thread,
+  state,
+  summary,
   states,
   side,
   onSide,
@@ -50,7 +62,7 @@ export function FlowPanel({
   live = [],
   timeline = { lanes: [], from: 0, to: 0 },
 }: Props) {
-  const [tab, setTab] = useState<Tab>("flow");
+  const [tab, setTab] = useState<Tab>("people");
   // A new thread has no messages yet: the fetch fails and the tree stays empty.
   const fetched = useGraph(thread);
   const graph = fetched.error ? null : fetched.data;
@@ -111,6 +123,14 @@ export function FlowPanel({
           <p className="empty">
             Messages between agents in this thread show here.
           </p>
+        ) : tab === "people" ? (
+          <PeopleTab
+            state={state}
+            thread={thread}
+            summary={summary}
+            onDetails={onDetails}
+            onError={onError}
+          />
         ) : tab === "metrics" ? (
           <ThreadMetrics thread={thread} live={live} onError={onError} />
         ) : tab === "timeline" ? (

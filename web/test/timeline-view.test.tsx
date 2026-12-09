@@ -51,9 +51,50 @@ describe("TimelineView", () => {
       />,
     );
     const spans = container.querySelectorAll(".tl-scale span");
-    expect(spans).toHaveLength(2);
+    expect(spans.length).toBeGreaterThanOrEqual(5);
+    expect(spans.length).toBeLessThanOrEqual(7);
     for (const s of spans) expect(s.textContent).toMatch(/\d{1,2}:\d{2}/);
-    expect(spans[0]?.textContent).not.toBe(spans[1]?.textContent);
+    expect(spans[0]?.textContent).not.toBe(
+      spans[spans.length - 1]?.textContent,
+    );
+  });
+
+  it("starts the scale at the first turn and ends it at the last", () => {
+    const from = new Date(2026, 11, 8, 13, 14, 38).getTime();
+    const to = new Date(2026, 11, 8, 13, 44, 38).getTime();
+    const { container } = render(
+      <TimelineView
+        timeline={{
+          from,
+          to,
+          lanes: [
+            { agent: "lead", bars: [{ start: from, end: to }], waits: [] },
+          ],
+        }}
+      />,
+    );
+    const spans = [...container.querySelectorAll(".tl-scale span")];
+    expect(spans[0]?.textContent).toBe("13:14:38");
+    expect(spans[spans.length - 1]?.textContent).toBe("13:44:38");
+  });
+
+  it("writes the date on the scale when the turns span more than a day", () => {
+    const from = new Date(2026, 11, 6, 22, 0, 0).getTime();
+    const to = new Date(2026, 11, 8, 6, 30, 0).getTime();
+    const { container } = render(
+      <TimelineView
+        timeline={{
+          from,
+          to,
+          lanes: [
+            { agent: "lead", bars: [{ start: from, end: to }], waits: [] },
+          ],
+        }}
+      />,
+    );
+    const spans = [...container.querySelectorAll(".tl-scale span")];
+    expect(spans[0]?.textContent).toBe("Dec 6, 22:00");
+    expect(spans[spans.length - 1]?.textContent).toBe("Dec 8, 06:30");
   });
 
   it("writes the scale in 24-hour time, as messages do", () => {

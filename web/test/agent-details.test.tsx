@@ -13,6 +13,7 @@ import type { AgentDetails as Details } from "../src/wire.ts";
 
 const details: Details = {
   id: "coder",
+  workflows: [],
   definition: {
     frontmatter: {
       id: "coder",

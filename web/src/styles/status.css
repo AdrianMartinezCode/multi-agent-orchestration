@@ -55,8 +55,7 @@ a.view-tab {
   padding-left: 0;
 }
 
-/* Titles clamp to two lines; the full text is in `title`. */
-.thread-item .title,
+/* Task titles clamp to two lines; the full text is in `title`. */
 .task-item .input {
   display: -webkit-box;
   -webkit-line-clamp: 2;
