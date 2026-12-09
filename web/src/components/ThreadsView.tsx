@@ -71,6 +71,7 @@ function threadInfo(state: UiState, summary: ThreadSummary): ThreadInfo {
 export function ThreadsView(p: Props) {
   const { state, side } = p;
   const questions = state.questions.filter((q) => q.thread === state.selected);
+  const approvals = state.approvals.filter((a) => a.thread === state.selected);
   if (p.narrow && p.showList) {
     return (
       <aside className="rail" aria-label="Threads">
@@ -99,7 +100,7 @@ export function ThreadsView(p: Props) {
           onHideDetails={p.onHideDetails}
           {...(p.actions.busy && { onStop: p.actions.stop })}
         />
-        <NeedsYouBanner questions={questions} />
+        <NeedsYouBanner questions={questions} approvals={approvals} />
         <Transcript
           state={state}
           items={p.chat}

@@ -3,6 +3,7 @@ import { api } from "../api.ts";
 import { OpenRouteContext } from "../hooks/openRoute.ts";
 import { useFetched } from "../hooks/useFetched.ts";
 import { bucketOf, RANGES, type Range } from "../metrics-view.ts";
+import { plainTitle } from "../thread.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { MetricsAgents } from "./MetricsAgents.tsx";
 import { MetricsChart } from "./MetricsChart.tsx";
@@ -48,7 +49,7 @@ function Controls({
           <option value="all">All threads</option>
           {threads.map((t) => (
             <option key={t.id} value={`thread:${t.id}`}>
-              {t.title ?? t.id}
+              {t.title ? plainTitle(t.title) : t.id}
             </option>
           ))}
           {agents.map((a) => (

@@ -3,6 +3,7 @@ import { api } from "../api.ts";
 import { when } from "../format.ts";
 import { useFetched } from "../hooks/useFetched.ts";
 import type { Route } from "../route.ts";
+import { plainTitle } from "../thread.ts";
 import type { WorkflowDetail, WorkflowRun } from "../wire.ts";
 import { ownerLabel, stepChip } from "../workflows.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
@@ -133,7 +134,9 @@ function Body({
   return (
     <div className="wf-body">
       {(detail.body.trim() || detail.description) && (
-        <p className="wf-desc">{detail.body.trim() || detail.description}</p>
+        <p className="wf-desc">
+          {plainTitle(detail.body.trim() || detail.description || "")}
+        </p>
       )}
       <section aria-labelledby="wf-steps">
         <h2 id="wf-steps">Steps</h2>
@@ -201,9 +204,7 @@ export function WorkflowDetailPane({
       <header className="wf-head">
         <Title>{name}</Title>
         {data && <span className="chip">{ownerLabel(data)}</span>}
-        {data && (
-          <span className="xs muted">{`${data.dir} · ${data.files} files`}</span>
-        )}
+        {data && <span className="xs muted">{`${data.files} files`}</span>}
       </header>
       {error !== "" && (
         <div className="wf-error" role="alert">

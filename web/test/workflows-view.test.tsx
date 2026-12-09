@@ -257,9 +257,9 @@ describe("the detail pane", () => {
       await screen.findByRole("heading", { level: 1, name: "dev-change" }),
     ).toBeTruthy();
     expect(screen.getByText(/Take a change from a request/)).toBeTruthy();
-    expect(
-      screen.getByText("/root/teams/dev/workflows/dev-change · 6 files"),
-    ).toBeTruthy();
+    // The folder's absolute host path is not shown, only its file count.
+    expect(screen.getByText("6 files")).toBeTruthy();
+    expect(screen.queryByText(/\/root\/teams/)).toBeNull();
   });
 
   it("shows the 5 steps in order, with reviewer on step 3 (check 22)", async () => {

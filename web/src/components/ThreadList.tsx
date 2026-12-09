@@ -11,6 +11,7 @@ import {
   type ListFilter,
   type ListSort,
   listEntries,
+  needsWord,
   searchEntries,
   sortEntries,
 } from "../thread-list.ts";
@@ -108,7 +109,7 @@ function Row({
         <span className="row-sub">
           {e.needsYou > 0 && (
             <span className={`mark waiting tone-${statusOf("waiting").tone}`}>
-              {e.needsYou > 1 ? `${e.needsYou} questions` : "Question"}
+              {needsWord(state, t.id, e.needsYou)}
             </span>
           )}
           {e.failed && (

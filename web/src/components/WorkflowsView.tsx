@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatRoute, type Route } from "../route.ts";
+import { plainTitle } from "../thread.ts";
 import type { WorkflowListing, WorkflowRow } from "../wire.ts";
 import { ownerLabel, runsLine, searchWorkflows } from "../workflows.ts";
 import { ListDetail } from "./ListDetail.tsx";
@@ -58,8 +59,8 @@ function Row({
           </span>
         ) : (
           w.description && (
-            <span className="wf-sub" title={w.description}>
-              {w.description}
+            <span className="wf-sub desc" title={plainTitle(w.description)}>
+              {plainTitle(w.description)}
             </span>
           )
         )}

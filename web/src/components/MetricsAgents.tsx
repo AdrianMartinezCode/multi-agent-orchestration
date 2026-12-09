@@ -51,6 +51,26 @@ function Context({ row }: { row: MetricsRow }) {
   );
 }
 
+/** Attempts of a turn; a turn that went through with none counted reads "ok", not "0 attempts". */
+function attemptsText(t: MetricsTurnRow): string {
+  const tries =
+    t.attempts === 0 && !t.failed
+      ? "ok"
+      : `${t.attempts} attempt${t.attempts === 1 ? "" : "s"}`;
+  return `${t.failed ? "failed · " : ""}${tries}${t.fallbacks > 0 ? ` · ${t.fallbacks} fallback` : ""}`;
+}
+
+/** The headings of a turn row's seven values, in the grid's own columns. */
+const TURN_HEADS = [
+  "When",
+  "Model",
+  "Attempts",
+  "Tokens",
+  "Cost",
+  "Time",
+  "Context",
+];
+
 function TurnRow({ t }: { t: MetricsTurnRow }) {
   const open = useContext(OpenRouteContext);
   return (
@@ -64,11 +84,7 @@ function TurnRow({ t }: { t: MetricsTurnRow }) {
         {when(t.at)}
       </RouteLink>
       <span className="mx-turn-model">{t.model ?? dash}</span>
-      <span className="num">
-        {t.failed ? "failed · " : ""}
-        {t.attempts} attempt{t.attempts === 1 ? "" : "s"}
-        {t.fallbacks > 0 ? ` · ${t.fallbacks} fallback` : ""}
-      </span>
+      <span className="num">{attemptsText(t)}</span>
       <span className="num">
         {t.tokens
           ? `${tokens(t.tokens.in)} / ${tokens(t.tokens.cached)} / ${tokens(t.tokens.out)}`
@@ -132,6 +148,11 @@ function Turns({
   if (data.rows.length === 0) return <p className="empty">No turns.</p>;
   return (
     <ul className="mx-turns" aria-label={`Turns of ${agent}`}>
+      <li className="mx-turn mx-turn-head" aria-hidden="true">
+        {TURN_HEADS.map((h) => (
+          <span key={h}>{h}</span>
+        ))}
+      </li>
       {data.rows.map((t) => (
         <TurnRow key={`${t.message}:${t.at}`} t={t} />
       ))}

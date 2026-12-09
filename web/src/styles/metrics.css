@@ -424,6 +424,10 @@
   border-bottom: 1px solid var(--line);
   font-size: var(--t-xs);
 }
+.mx-turn-head {
+  font-weight: 600;
+  color: var(--muted);
+}
 .mx-turn:last-child {
   border-bottom: 0;
 }
@@ -467,6 +471,9 @@
   }
   .mx-turn {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .mx-turn-head {
+    display: none;
   }
   .mx-turns {
     padding-left: var(--s-3);

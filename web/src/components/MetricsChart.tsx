@@ -110,7 +110,8 @@ export function MetricsChart({
                   className="tick"
                   x={t.x}
                   y={plot.height + 16}
-                  textAnchor="middle"
+                  // The last label ends at its bar, so the picture does not cut it.
+                  textAnchor={t.x > plot.width - 28 ? "end" : "middle"}
                 >
                   {t.label}
                 </text>

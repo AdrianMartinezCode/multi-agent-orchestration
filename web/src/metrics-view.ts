@@ -117,9 +117,10 @@ export function chartLayout(
   }));
   const first = Date.parse(series[0]?.at ?? "");
   const last = Date.parse(series[series.length - 1]?.at ?? "");
-  // Daily buckets (two apart by a day) or a span of a day or more: dates.
+  // Daily buckets, or a span of more than two days: dates. A day of smaller
+  // buckets (a "24h" range spans exactly one) still reads as times.
   const days =
-    last - first >= BUCKET_MS["1d"] ||
+    last - first > 2 * BUCKET_MS["1d"] ||
     Date.parse(series[1]?.at ?? "") - first >= BUCKET_MS["1d"];
   const label = (at: string) =>
     days ? (stamp(at).split(",")[0] ?? "") : clock(at).slice(0, 5);

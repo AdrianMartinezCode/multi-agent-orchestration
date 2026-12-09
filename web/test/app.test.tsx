@@ -311,7 +311,7 @@ describe("App", () => {
     expect(screen.queryByRole("region", { name: "Agents" })).toBeNull();
     // coder has a pending approval in t1: its row says so.
     const list = screen.getByRole("navigation", { name: "Threads" });
-    expect(within(list).getByText("Question")).toBeTruthy();
+    expect(within(list).getByText("Approval")).toBeTruthy();
     expect(
       screen.getByText("t1", { selector: ".thread-title .mono" }),
     ).toBeTruthy();

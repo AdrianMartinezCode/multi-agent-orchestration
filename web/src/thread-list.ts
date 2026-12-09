@@ -58,6 +58,15 @@ export function listEntries(
   });
 }
 
+/** What waits for the human in a thread row: "Question", "2 approvals", "3 need you". */
+export function needsWord(state: UiState, thread: string, count: number) {
+  const q = state.questions.filter((x) => x.thread === thread).length;
+  const a = state.approvals.filter((x) => x.thread === thread).length;
+  if (a > 0 && q === 0) return a > 1 ? `${a} approvals` : "Approval";
+  if (a > 0) return `${q + a} need you`;
+  return count > 1 ? `${count} questions` : "Question";
+}
+
 export function filterCounts(entries: ListEntry[]): Record<ListFilter, number> {
   return {
     all: entries.length,

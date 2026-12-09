@@ -11,9 +11,7 @@ const read = (name: string) =>
   strip(readFileSync(join(process.cwd(), "web/src/styles", name), "utf8"));
 /** The declarations of the rule whose selector list is exactly `selector`. */
 const rules = (css: string, selector: string) =>
-  [
-    ...css.matchAll(/([^{}]+)\{([^{}]*)\}/g),
-  ]
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter((m) => (m[1] ?? "").trim() === selector)
     .map((m) => m[2] ?? "");
 
