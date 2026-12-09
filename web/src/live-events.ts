@@ -93,14 +93,15 @@ export function onEvent(state: UiState, e: LiveEvent): UiState {
         (m) => m.to === e.agent,
       );
       const added: Row[] = [];
-      if (e.output?.trim()) {
+      // A done turn always leaves a row, so the chat never ends on nothing.
+      if (e.output?.trim() || e.status === "done") {
         added.push({
           type: "turn",
           at: e.at,
           turn: {
             agent: e.agent,
             messageId: e.messageId,
-            outputText: e.output,
+            outputText: e.output ?? "",
             toolCalls: [],
             // The answering model, until the log is fetched again (ADR 0062).
             ...(last?.metrics && { metrics: last.metrics }),

@@ -62,6 +62,7 @@ export function ThreadsView(p: Props) {
           onAnswer={p.actions.answer}
           onDecide={p.actions.decide}
           onRetry={p.actions.retry}
+          onDetails={p.onDetails}
         />
         <PostForm
           key={`${state.selected ?? "new"}${side?.kind === "pair" ? `/${side.pair.a}/${side.pair.b}` : ""}`}

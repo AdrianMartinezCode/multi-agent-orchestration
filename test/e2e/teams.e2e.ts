@@ -102,8 +102,12 @@ describe("teams on the page", () => {
   });
 
   it("shows the team chip on a task sent to a team", async () => {
-    await page.getByRole("button", { name: "Tasks" }).click();
-    const item = page.locator(".task-item", { hasText: "team filter" });
+    await page
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("link", { name: "Tasks" })
+      .click();
+    // The tree also lists the architect's subtask on it; the team task is the root.
+    const item = page.locator(".task-item.depth-0", { hasText: "team filter" });
     await item.locator(".team-chip", { hasText: "team:dev" }).waitFor();
     await item.click();
     await page
