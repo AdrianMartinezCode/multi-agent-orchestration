@@ -49,10 +49,24 @@ export function loadTeams(agentsDir: string, teamsDir?: string): TeamLoad {
   if (!existsSync(root)) return load;
   const agents = agentIds(agentsDir);
   const claimed = new Map<AgentId, TeamId>();
-  const folders = readdirSync(root, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && existsSync(join(root, e.name, "team.md")))
-    .map((e) => e.name)
-    .sort();
+  let folders: string[];
+  try {
+    folders = readdirSync(root, { withFileTypes: true })
+      .filter(
+        (e) => e.isDirectory() && existsSync(join(root, e.name, "team.md")),
+      )
+      .map((e) => e.name)
+      .sort();
+  } catch (err) {
+    load.errors.push(
+      new AgentConfigError(
+        root,
+        null,
+        `cannot read teams folder: ${(err as Error).message}`,
+      ),
+    );
+    return load;
+  }
   for (const folder of folders) {
     try {
       const team = parseTeam(join(root, folder), agents, claimed);

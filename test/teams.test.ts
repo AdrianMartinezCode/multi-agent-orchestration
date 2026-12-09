@@ -197,6 +197,16 @@ describe("loadTeams", () => {
     expect(errors[0]?.field).toBe("lead");
   });
 
+  it("returns one error, not a throw, when teams is a plain file", () => {
+    const { root, agents } = project();
+    writeFileSync(join(root, "teams"), "not a folder\n");
+    const { teams, errors } = loadTeams(agents);
+    expect(teams).toEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(AgentConfigError);
+    expect(errors[0]?.file).toBe(join(root, "teams"));
+  });
+
   it("counts an agent with a broken agent.md as a member", () => {
     const { root, agents } = project();
     writeFileSync(join(agents, "b", "agent.md"), "no frontmatter here\n");
@@ -243,6 +253,15 @@ describe("Agent.load() with teams", () => {
     const d = new Agent({ dir: join(agents, "d") }).load();
     expect(d.team).toBeUndefined();
     expect(d.teamRole).toBeUndefined();
+  });
+
+  it("still loads an agent when teams is a plain file, without a team", () => {
+    const { root, agents } = project();
+    writeFileSync(join(root, "teams"), "not a folder\n");
+    const a = new Agent({ dir: join(agents, "a") }).load();
+    expect(a.id).toBe("a");
+    expect(a.team).toBeUndefined();
+    expect(a.teamRole).toBeUndefined();
   });
 
   it("still loads an agent when its team.md is broken, without a team", () => {

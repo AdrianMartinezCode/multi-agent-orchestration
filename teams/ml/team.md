@@ -11,4 +11,4 @@ The planner does not write code, build data or score models. It hands each stage
 - `ml-engineer` does features, models and training runs on dev.
 - `model-evaluator` owns the harness, baselines and scores, and is the only member that reads the held-out test set.
 
-The caller approves at gates 0 (problem card), 1 (before training on a new data build) and 2 (before test-set scoring). Each experiment makes one change. The `reviewer` leakage pass before test scoring is a cross-team task: `reviewer` is in the dev team, so the planner hands it the task directly.
+The caller approves at gates 0 (problem card), 1 (before training on a new data build) and 2 (before test-set scoring). Each experiment makes one change. The `reviewer` leakage pass before test scoring is a cross-team task: `reviewer` is in the dev team, so the planner hands it the task directly. Questions from outside the team go to `researcher`, which is in no team, as a direct task.
