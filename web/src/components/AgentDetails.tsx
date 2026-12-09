@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { cellText, hideMarkers, soulBody } from "../definition.ts";
 import { fullRows, summaryLine } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
 import { approvalWhat, clock } from "../rows.ts";
@@ -87,20 +88,33 @@ export function AgentDetails({
                         {Object.entries(def.frontmatter).map(([k, v]) => (
                           <tr key={k}>
                             <th>{k}</th>
-                            <td>
-                              {Array.isArray(v)
-                                ? v.join(", ") || "—"
-                                : String(v)}
-                            </td>
+                            <td>{cellText(v)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                    <h4>Prompt</h4>
+                    <h4>Role</h4>
+                    <p className="hint">
+                      agent.md: the first part of the prompt.
+                    </p>
                     <pre className="prompt">{def.systemPrompt}</pre>
+                    <section aria-label="Soul" className="soul">
+                      <h4>Soul</h4>
+                      {def.soul.trim() ? (
+                        <>
+                          <p className="hint">
+                            SOUL.md: stance and voice, read right after the
+                            role.
+                          </p>
+                          <Markdown text={soulBody(def.soul)} />
+                        </>
+                      ) : (
+                        <p className="hint">No SOUL.md.</p>
+                      )}
+                    </section>
                     <h4>Memory</h4>
-                    {def.memory.trim() ? (
-                      <Markdown text={def.memory} />
+                    {hideMarkers(def.memory).trim() ? (
+                      <Markdown text={hideMarkers(def.memory)} />
                     ) : (
                       <p className="hint">No notes yet.</p>
                     )}
