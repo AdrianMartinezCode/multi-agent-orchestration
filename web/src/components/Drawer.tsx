@@ -4,20 +4,52 @@ type Props = {
   title: string;
   /** The dialog's accessible name; the title by default. */
   label?: string;
+  /** Which edge it slides from: the right by default, the left for the rail on phones. */
+  side?: "left" | "right";
   onClose: () => void;
   children: ReactNode;
 };
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
 /**
- * A panel over the page from the right (ADR 0060): Escape or the close button
- * closes it, a click on the shade too; focus moves in and goes back after.
+ * A panel over the page from the right (ADR 0060), or from the left for the
+ * rail on phones (ADR 0107): Escape or the close button closes it, a click on
+ * the shade too; focus moves in, Tab stays inside, and focus goes back after.
  */
-export function Drawer({ title, label, onClose, children }: Props) {
+export function Drawer({
+  title,
+  label,
+  side = "right",
+  onClose,
+  children,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Tab and Shift+Tab cycle inside the drawer: it is modal (ADR 0107).
+    const keepFocusInside = (e: KeyboardEvent) => {
+      const items = [
+        ...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
+      ];
+      const first = items[0];
+      const last = items.at(-1);
+      if (!first || !last) return;
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === box.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab") keepFocusInside(e);
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
@@ -25,7 +57,7 @@ export function Drawer({ title, label, onClose, children }: Props) {
     };
   }, [onClose]);
   return (
-    <div className="overlay">
+    <div className={`overlay ${side}`}>
       <button
         type="button"
         className="shade"

@@ -319,6 +319,12 @@ button {
   display: flex;
   gap: 2px;
   height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.view-tab {
+  flex: none;
 }
 .view-tab {
   border: 0;
@@ -373,6 +379,36 @@ button {
   background: var(--bad);
 }
 
+/* Phones: the top bar fits from 390 px; the title, the Needs you label and
+   the connection word stay for screen readers, the views scroll in the bar
+   if they still do not fit (e.g. larger text). */
+@media (max-width: 699px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .topbar h1,
+  .needs-label,
+  .conn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .view-tab {
+    padding: 0 8px;
+  }
+  .needs-btn {
+    padding: 0 8px;
+    flex: none;
+  }
+  .conn {
+    flex: none;
+  }
+}
+
 /* Rail */
 .rail {
   background: var(--surface);
@@ -387,7 +423,8 @@ button {
   padding: 0 8px;
   margin: 12px 0 6px;
 }
-.rail ul {
+.rail ul,
+.rail-drawer ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -544,8 +581,38 @@ main.thread {
   gap: 8px;
 }
 .flow-toggle,
-.flow-close {
+.flow-close,
+.rail-toggle {
   display: none;
+}
+.rail-toggle {
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.burger,
+.burger::before,
+.burger::after {
+  display: block;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.burger {
+  position: relative;
+}
+.burger::before,
+.burger::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.burger::before {
+  top: -4px;
+}
+.burger::after {
+  top: 4px;
 }
 .transcript {
   flex: 1;
@@ -767,9 +834,13 @@ main.thread {
   gap: 8px;
   font-size: 13px;
 }
+.card-foot {
+  flex-wrap: wrap;
+}
 .card-foot .actions {
   display: flex;
   gap: 8px;
+  margin-left: auto;
 }
 .approval .what {
   font-weight: 600;
@@ -1165,6 +1236,17 @@ main.thread {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow);
+}
+.overlay.left {
+  justify-content: flex-start;
+}
+.overlay.left .drawer {
+  width: min(340px, 88%);
+}
+.rail-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 .drawer:focus {
   outline: none;
@@ -1692,4 +1774,62 @@ main.thread {
 .subagent-row details.what p {
   white-space: pre-wrap;
   margin: 6px 0 0;
+}
+
+/* Phones (ADR 0107): one column; the rail opens as a drawer from the
+   thread header's Threads button, and the header wraps its actions. */
+@media (max-width: 699px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .rail {
+    display: none;
+  }
+  .rail-toggle {
+    display: inline-flex;
+  }
+  .thread-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  /* Row 1: Threads on the left, the thread's actions on the right;
+     row 2: the title at full width. */
+  .thread-title {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .thread-actions {
+    margin-left: auto;
+  }
+  /* Touch targets of 44 px for what a thumb reaches for here. */
+  .rail-toggle,
+  .thread-actions .btn,
+  .card-foot .btn,
+  .drawer-head .btn,
+  .send {
+    min-height: 44px;
+  }
+  .post {
+    padding: 10px 12px;
+  }
+  .post-row {
+    flex-wrap: wrap;
+  }
+  .to {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .to select {
+    width: 100%;
+    min-width: 0;
+  }
+  .overlay.left .drawer-body {
+    padding: 12px 8px 24px;
+  }
+  .drawer-head {
+    padding: 12px 16px;
+  }
+  .drawer-body {
+    padding: 12px 12px 24px;
+  }
 }

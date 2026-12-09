@@ -5,6 +5,9 @@ type Props = {
   thread: string | null;
   title?: string;
   agents: string[];
+  /** The rail drawer's state, for the button shown on phones (ADR 0107). */
+  railOpen: boolean;
+  onRail: () => void;
   /** The flow panel's state, for the button shown on narrow screens. */
   flowOpen: boolean;
   onFlow: () => void;
@@ -18,14 +21,30 @@ export function ThreadHeader({
   thread,
   title,
   agents,
+  railOpen,
+  onRail,
   flowOpen,
   onFlow,
   onMetrics,
   onStop,
 }: Props) {
+  const railToggle = (
+    <button
+      type="button"
+      className="btn secondary rail-toggle"
+      aria-label="Threads and agents"
+      aria-haspopup="dialog"
+      aria-expanded={railOpen}
+      onClick={onRail}
+    >
+      <span className="burger" aria-hidden="true" />
+      Threads
+    </button>
+  );
   if (thread === null) {
     return (
       <header className="thread-head">
+        {railToggle}
         <div className="thread-title">
           <h2>New thread</h2>
           <span className="muted">Your next message starts it.</span>
@@ -35,6 +54,7 @@ export function ThreadHeader({
   }
   return (
     <header className="thread-head">
+      {railToggle}
       <div className="thread-title">
         <h2 title={title}>{title ? plainTitle(title) : thread}</h2>
         <span className="muted">

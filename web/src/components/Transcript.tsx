@@ -255,7 +255,7 @@ export function Transcript({
           {thread === null ? (
             <>
               <h2>No thread selected</h2>
-              <p>Pick one on the left, or write below to start a new one.</p>
+              <p>Pick one under Threads, or write below to start a new one.</p>
             </>
           ) : (
             <p>Nothing here yet.</p>
