@@ -29,4 +29,8 @@ No new colour tokens. This extends [0060](0060-thread-centred-page.md) and [0107
 
 - A rule's plain words must be added to `rule-words.ts` when a rule starts asking the human.
 - The retry count is a constant on the page; if the server's limit changes, change `MAX_ATTEMPTS`.
-- Not done yet: the `version` counter still refreshes data; styles are not yet split by area (new rules are in `styles/status.css`); the hard-coded colours remain in `styles.css`.
+- Styles: `styles.css` is now only the entry that imports twelve area files under `styles/` (each under 5 KB; `responsive.css` loads last). Every colour is a token in `styles/tokens.css`, including the avatar hues (`--hue-0` to `--hue-5`), `--on-hue` and `--scrim`; this adds the one new token family the design allowed.
+- Data: the global `version` counter is now `RefreshContext` (`hooks/useFetched.ts`), bumped by `useWorld` when messages arrive. `useFetched` and the hooks in `hooks/data.ts` (`useAgent`, `useGraph`, `useModels`, `useThreadMetrics`, `useSubagentRuns`, `useConversation`) fetch again on a key change or a bump, so components no longer take a `version` prop. A malformed live-event frame is skipped, not thrown.
+- Tasks keep their own per-task stream (`/api/tasks/:id/stream`) and a 3 s list poll: task events are not on the shared `/api/events` stream, so TasksView and TaskPanel cannot use it without a server change.
+- Flow rows read "N messages" and a subagent row "N turns · M tool calls".
+- Not done yet: `useTask`/`useTasks`/`useTable` hooks, and `App.tsx` and `model.ts` are still over 6 KB.

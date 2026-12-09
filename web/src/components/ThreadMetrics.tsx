@@ -9,7 +9,6 @@ import {
   usd,
 } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
-import type { InstanceMetrics } from "../wire.ts";
 
 type Props = {
   thread: string;
