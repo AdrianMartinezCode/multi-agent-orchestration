@@ -158,6 +158,19 @@ describe("the browser capability", () => {
     expect(args).not.toContain("--headless");
   });
 
+  it("opens file:// URLs only with file_urls (ADR 0101)", () => {
+    expect(server(null).args).not.toContain("--allow-unrestricted-file-access");
+    expect(server({ file_urls: false }).args).not.toContain(
+      "--allow-unrestricted-file-access",
+    );
+    expect(server({ file_urls: true }).args).toContain(
+      "--allow-unrestricted-file-access",
+    );
+    expect(() =>
+      parseCapabilities({ browser: { file_urls: "yes" } }, fail),
+    ).toThrow("'file_urls' must be true or false");
+  });
+
   it("names the capability and tool of an MCP tool, and the URL a navigation reaches", () => {
     expect(capabilityTool("mcp__browser__browser_click")?.tool).toBe(
       "browser_click",

@@ -18,6 +18,7 @@
     "sandbox:live": "pnpm build:web && rm -rf data/sandbox data/sandbox-worktrees && tsx scripts/seed-demo.ts data/sandbox/agents.db --workspace data/sandbox && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url --claude-bin scripts/demo-claude.mjs --worktrees data/sandbox-worktrees",
     "sandbox:routing": "pnpm build:web && tsx scripts/sandbox-routing.ts",
     "sandbox:tasks": "pnpm build:web && tsx scripts/sandbox-tasks.ts",
+    "sandbox:ui": "pnpm build:web && tsx scripts/sandbox-ui.ts",
     "skill:zip": "rm -f data/orchestrate-skill.zip && cd plugin/skills && zip -qr ../../data/orchestrate-skill.zip orchestrate",
     "browser:install": "pnpm dlx playwright@1.66.0-alpha-2026-11-18 install chromium"
   },

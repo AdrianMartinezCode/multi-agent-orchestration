@@ -1,4 +1,4 @@
-// How the agent details drawer prints an agent's definition (ADR 0102).
+// How the agent details drawer prints an agent's definition (ADR 0103).
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

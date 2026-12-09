@@ -1,4 +1,4 @@
-# 0102. The agent details drawer shows the soul beside the role
+# 0103. The agent details drawer shows the soul beside the role
 
 - Status: accepted
 - Date: 2026-12-09

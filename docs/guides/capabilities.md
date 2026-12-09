@@ -36,6 +36,7 @@ Each turn starts the server fresh and stops it at the end, so a browser starts e
 | `headless` | `true` | `false` opens a window (needs a display). |
 | `viewport` | Playwright's | `1280x720`. |
 | `device` | none | A device to emulate, such as `iPhone 15`. |
+| `file_urls` | `false` | Lets the browser open `file://` URLs (`--allow-unrestricted-file-access`). Narrow which files with the agent's own rules, as `ui-designer` does for its mockups ([ADR 0101](../decisions/0101-ui-quality-team.md)). |
 
 Screenshots and snapshots are saved in `data/capabilities/browser/<agent>/` (git-ignored) and linked by absolute path, so a Claude agent can `Read` one back. Native agents get no images in tool results; `browser_snapshot` gives them the page structure as text.
 
