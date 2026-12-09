@@ -790,6 +790,29 @@ const browserTool = (
   ...over,
 });
 
+/** A devserver capability tool call (ADR 0102) for the command `ui`. */
+const devserverTool = (
+  name: string,
+  over: Partial<GateInput> = {},
+): GateInput => ({
+  agent: "coder",
+  action: {
+    kind: "tool",
+    tool: `mcp__devserver__${name}`,
+    input: { name: "ui" },
+  },
+  spec: {
+    ...coder,
+    capabilities: [
+      {
+        name: "devserver",
+        options: { commands: { ui: { run: "pnpm sandbox:ui {port}" } } },
+      },
+    ],
+  },
+  ...over,
+});
+
 const CAPABILITY_CASES: GateCase[] = [
   {
     name: "an agent with the browser capability may navigate",
@@ -824,6 +847,38 @@ const CAPABILITY_CASES: GateCase[] = [
     name: "an MCP server that is not a capability stays denied",
     input: tool("mcp__other__do_it", {}),
     expected: deny("default_deny/0"),
+  },
+  {
+    name: "an agent with the devserver capability may start a server",
+    input: devserverTool("devserver_start"),
+    expected: allow("capability_allowed/2"),
+  },
+  {
+    name: "an agent without the devserver capability may not",
+    input: devserverTool("devserver_start", { spec: coder }),
+    expected: deny("capability_allowed/2"),
+  },
+  {
+    name: "the browser capability does not give devserver tools",
+    input: devserverTool("devserver_start", {
+      spec: { ...coder, capabilities: [{ name: "browser", options: {} }] },
+    }),
+    expected: deny("capability_allowed/2"),
+  },
+  {
+    name: "in a tainted thread starting a dev server asks",
+    input: devserverTool("devserver_start", { thread: tainted }),
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "in a tainted thread reading a dev server's logs is allowed",
+    input: devserverTool("devserver_logs", { thread: tainted }),
+    expected: allow("capability_allowed/2"),
+  },
+  {
+    name: "in a tainted thread stopping a dev server is allowed",
+    input: devserverTool("devserver_stop", { thread: tainted }),
+    expected: allow("capability_allowed/2"),
   },
 ];
 
