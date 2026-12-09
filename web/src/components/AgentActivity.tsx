@@ -1,6 +1,6 @@
 import { fullRows, summaryLine } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
-import { approvalWhat, clock } from "../rows.ts";
+import { clock } from "../rows.ts";
 import type { AgentDetails as Details } from "../wire.ts";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
@@ -8,7 +8,6 @@ import { RunningRow } from "./RunningRow.tsx";
 import { TurnSteps } from "./TurnSteps.tsx";
 
 const firstLine = (s: string) => s.split("\n", 1)[0] ?? "";
-const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
 /** Sessions, running turns, instances, pending items and the last turns of one agent. */
 export function AgentActivity({
@@ -75,21 +74,17 @@ export function AgentActivity({
 
       <Instances instances={details.instances} />
 
-      <section aria-label="Pending">
-        <h3>Pending</h3>
-        {details.pending.length === 0 && details.approvals.length === 0 && (
-          <p className="hint">Nothing waiting.</p>
+      {/* Approvals and questions are under "Waiting on you", from the same state as their cards. */}
+      <section aria-label="Queued">
+        <h3>Queued messages</h3>
+        {details.pending.length === 0 && (
+          <p className="hint">No messages queued.</p>
         )}
         <ul className="pending">
           {details.pending.map((m) => (
             <li key={m.id}>
               {m.status} · from <b>{m.from}</b> in {m.thread}:{" "}
               {firstLine(m.body)}
-            </li>
-          ))}
-          {details.approvals.map((a) => (
-            <li key={a.id}>
-              needs approval {a.id}: {approvalWhat(a)} ({shortRule(a.rule)})
             </li>
           ))}
         </ul>

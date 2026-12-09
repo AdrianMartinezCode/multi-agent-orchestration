@@ -1,7 +1,7 @@
 import type { Dispatch } from "react";
 import { api } from "../api.ts";
 import type { Action, UiState } from "../model.ts";
-import type { ThreadSummary } from "../wire.ts";
+import type { StoredMessage, ThreadSummary } from "../wire.ts";
 
 type Deps = {
   state: UiState;
@@ -76,5 +76,14 @@ export function useActions(d: Deps) {
     d.select(sent.thread);
   };
 
-  return { decide, answer, answerTask, busy, stop, post };
+  /** No retry route exists: send the failed message again, in its thread (ADR 0110). */
+  const retry = async (m: StoredMessage) => {
+    try {
+      await post(m.to, m.body, m.thread);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  return { decide, answer, answerTask, busy, stop, post, retry };
 }

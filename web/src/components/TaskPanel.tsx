@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
 import type { TaskEvent, TeamView } from "../wire.ts";
+import { BudgetMeter } from "./BudgetMeter.tsx";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { TaskState, TaskTree, TeamChip } from "./TaskTree.tsx";
@@ -79,9 +80,10 @@ export function TaskPanel({
         <TeamChip task={task} teams={teams} />
         <TaskState state={task.state} />
         <span className="muted">
-          from {task.requestedBy} · {money(task.costUsd)}
-          {task.budgetUsd !== undefined && ` of ${money(task.budgetUsd)}`}
+          from {task.requestedBy}
+          {task.budgetUsd === undefined && ` · ${money(task.costUsd)}`}
         </span>
+        <BudgetMeter spent={task.costUsd} max={task.budgetUsd} />
         <span className="spacer" />
         <button
           type="button"

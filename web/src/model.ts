@@ -190,8 +190,21 @@ function onEvent(state: UiState, e: LiveEvent): UiState {
           ...(e.error !== undefined && { error: e.error }),
         });
       }
+      // A retry that ends done with nothing to say leaves no turn row; drop
+      // the message's released rows so the agent does not stay "retrying".
+      const settled =
+        e.status === "done"
+          ? state.rows.filter(
+              (r) =>
+                !(
+                  r.type === "failure" &&
+                  r.status === "released" &&
+                  r.messageId === e.messageId
+                ),
+            )
+          : state.rows;
       return withAgentState(
-        withRows({ ...state, thinking, metrics }, added),
+        withRows({ ...state, rows: settled, thinking, metrics }, added),
         e.agent,
         stillRunning
           ? "thinking"

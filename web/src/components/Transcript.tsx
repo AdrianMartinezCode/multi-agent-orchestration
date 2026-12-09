@@ -3,10 +3,11 @@ import type { ChatItem, Pair } from "../chat.ts";
 import { liveInThread, type Row, type UiState } from "../model.ts";
 import { rowView } from "../rows.ts";
 import { targetName } from "../teams.ts";
-import { failureText, plainTitle } from "../thread.ts";
+import { plainTitle } from "../thread.ts";
 import type { Question, StoredMessage } from "../wire.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
 import { Bubble } from "./Bubble.tsx";
+import { FailedMessage } from "./FailedMessage.tsx";
 import { LiveMetrics } from "./LiveMetrics.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { type Answer, QuestionCard } from "./QuestionCard.tsx";
@@ -20,6 +21,8 @@ type Props = {
   /** Answers a pending question from the chat (ADR 0057). */
   onAnswer?: (id: string, answer: Answer) => void;
   onDecide?: (id: string, approve: boolean, reason?: string) => void;
+  /** Sends a failed message again (ADR 0110). */
+  onRetry?: (m: StoredMessage) => void;
 };
 
 /** The pending question an `ask_human` audit row stands for, if still unanswered. */
@@ -37,21 +40,6 @@ const firstLine = (text: string) => {
   return plainTitle(line.replace(/^[#>\-*\s]+/, "")).slice(0, 120);
 };
 
-/** A stored message that failed: who stopped and why (ADR 0058, 0060). */
-function Failed({ m }: { m: StoredMessage }) {
-  if (m.status !== "failed") return null;
-  const text = failureText(m.lastError);
-  // Your own cancel is not a failure: grey, not red (ADR 0108).
-  return (
-    <div
-      className={`line ${text === "cancelled by you" ? "cancelled" : "failed"}`}
-      role="status"
-    >
-      <b>{m.to}</b> stopped: {text}
-    </div>
-  );
-}
-
 /** The main chat of the selected thread, plus what runs and waits in it now. */
 export function Transcript({
   state,
@@ -59,6 +47,7 @@ export function Transcript({
   onOpen,
   onAnswer,
   onDecide,
+  onRetry,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -131,7 +120,12 @@ export function Transcript({
           body={m.body}
           {...(m.team && { team: targetName(`team:${m.team}`, state.teams) })}
         />,
-        <Failed key={`${item.key}-failed`} m={m} />,
+        <FailedMessage
+          key={`${item.key}-failed`}
+          m={m}
+          state={state}
+          {...(onRetry && { onRetry })}
+        />,
       ];
     }
     if (row.type === "turn") {

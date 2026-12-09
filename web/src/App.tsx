@@ -21,6 +21,7 @@ import { useWorld } from "./hooks/useWorld.ts";
 import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
 import { foldRetries } from "./retries.ts";
 import { participants } from "./thread.ts";
+import { timelineLanes } from "./timeline.ts";
 
 /** The page: loads the world, reads the address, lays the views out (ADR 0109). */
 export function App() {
@@ -81,6 +82,13 @@ export function App() {
     () => mainChat({ ...state, rows: foldRetries(state.rows) }),
     [state],
   );
+  const timeline = useMemo(
+    () =>
+      state.selected
+        ? timelineLanes(state, state.selected, Date.now())
+        : { lanes: [], from: 0, to: 0 },
+    [state],
+  );
   const rail = (
     <>
       <ThreadList
@@ -131,6 +139,7 @@ export function App() {
             onError={showError}
             table={route.id}
             onTable={(id) => navigate({ view: "database", id })}
+            onBack={() => navigate({ view: "database", id: null })}
           />
         ) : view === "tasks" ? (
           <TasksView
@@ -172,6 +181,7 @@ export function App() {
                 onOpen={(pair) => openSide({ kind: "pair", pair })}
                 onAnswer={actions.answer}
                 onDecide={actions.decide}
+                onRetry={actions.retry}
               />
               <PostForm
                 key={`${state.selected ?? "new"}${side?.kind === "pair" ? `/${side.pair.a}/${side.pair.b}` : ""}`}
@@ -191,6 +201,7 @@ export function App() {
               onError={showError}
               onClose={() => setFlowOpen(false)}
               live={state.selected ? liveInThread(state, state.selected) : []}
+              timeline={timeline}
             />
           </>
         )}
@@ -226,6 +237,8 @@ export function App() {
             id={details}
             live={liveUse(state, details)}
             teams={state.teams}
+            questions={state.questions.filter((q) => q.agent === details)}
+            approvals={state.approvals.filter((a) => a.agent === details)}
             onClose={closeDetails}
           />
         )}

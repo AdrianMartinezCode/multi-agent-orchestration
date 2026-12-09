@@ -2,10 +2,12 @@ import { type KeyboardEvent, useEffect, useState } from "react";
 import type { Pair } from "../chat.ts";
 import { useGraph } from "../hooks/data.ts";
 import type { LiveUse } from "../selectors.ts";
+import type { Timeline } from "../timeline.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FlowTree, type SubagentChoice } from "./FlowTree.tsx";
 import { SubagentRuns } from "./SubagentRuns.tsx";
 import { ThreadMetrics } from "./ThreadMetrics.tsx";
+import { TimelineView } from "./TimelineView.tsx";
 import type { Shown } from "./ui.tsx";
 
 /** What the Flow tab shows under the tree. */
@@ -25,11 +27,14 @@ type Props = {
   onClose: () => void;
   /** This thread's running turns with live metrics (ADR 0057). */
   live?: (LiveUse & { agent: string })[];
+  /** One lane per agent for the Timeline tab (ADR 0110). */
+  timeline?: Timeline;
 };
 
 const TABS = [
   { id: "flow", label: "Flow" },
   { id: "metrics", label: "Metrics" },
+  { id: "timeline", label: "Timeline" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -43,6 +48,7 @@ export function FlowPanel({
   onError,
   onClose,
   live = [],
+  timeline = { lanes: [], from: 0, to: 0 },
 }: Props) {
   const [tab, setTab] = useState<Tab>("flow");
   // A new thread has no messages yet: the fetch fails and the tree stays empty.
@@ -107,6 +113,8 @@ export function FlowPanel({
           </p>
         ) : tab === "metrics" ? (
           <ThreadMetrics thread={thread} live={live} onError={onError} />
+        ) : tab === "timeline" ? (
+          <TimelineView timeline={timeline} />
         ) : !graph ? (
           <p className="empty">
             Messages between agents in this thread show here as a tree.

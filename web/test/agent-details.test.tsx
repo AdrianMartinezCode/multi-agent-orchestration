@@ -143,12 +143,13 @@ describe("AgentDetails", () => {
       section("Rules").getByText("Rule files: rules/gate.pl, rules/limits.pl"),
     ).toBeTruthy();
     expect(section("Sessions").getByText("sess-1")).toBeTruthy();
-    expect(section("Pending").getByText(/in t2: Fix the bug$/)).toBeTruthy();
+    expect(section("Queued").getByText(/in t2: Fix the bug$/)).toBeTruthy();
+    // "Waiting on you" reads the page's own state (what the cards show), not
+    // the fetched copy, so it never says "Nothing waiting" next to a card.
     expect(
-      section("Pending").getByText(
-        /needs approval ab12cd34: Bash git status \(tainted_thread\)/,
-      ),
+      section("Waiting on you").getByText("Nothing waiting."),
     ).toBeTruthy();
+    expect(section("Role").getByText("No description.")).toBeTruthy();
 
     const loop = section("Loop");
     expect(loop.getByText(/in t1: Run the tests/)).toBeTruthy();

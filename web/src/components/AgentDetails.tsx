@@ -1,8 +1,9 @@
 import { useAgent } from "../hooks/data.ts";
 import type { LiveUse } from "../model.ts";
-import type { TeamView } from "../wire.ts";
+import type { Approval, Question, TeamView } from "../wire.ts";
 import { AgentActivity } from "./AgentActivity.tsx";
 import { AgentDefinition } from "./AgentDefinition.tsx";
+import { AgentSections } from "./AgentSections.tsx";
 import { Drawer } from "./Drawer.tsx";
 
 type Props = {
@@ -11,12 +12,24 @@ type Props = {
   live?: LiveUse[];
   /** To name the agent's team; the id shows when it is not loaded. */
   teams?: TeamView[];
+  /** What waits for the human from this agent: the same state the cards read. */
+  questions?: Question[];
+  approvals?: Approval[];
   onClose: () => void;
 };
 
 /** Everything about one agent, from `GET /api/agents/:id` (ADR 0045). */
-export function AgentDetails({ id, live = [], teams = [], onClose }: Props) {
+export function AgentDetails({
+  id,
+  live = [],
+  teams = [],
+  questions = [],
+  approvals = [],
+  onClose,
+}: Props) {
   const { data: details, error } = useAgent(id);
+  const def = details?.definition;
+  const fm = def && !("error" in def) ? def.frontmatter : undefined;
 
   // Live events win; after a reload, the server's last known metrics fill in.
   const running: LiveUse[] =
@@ -35,31 +48,44 @@ export function AgentDetails({ id, live = [], teams = [], onClose }: Props) {
           !error && <p className="hint">Loading…</p>
         ) : (
           <>
-            <AgentDefinition def={details.definition} teams={teams} />
+            <AgentSections
+              {...(fm?.description && { description: fm.description })}
+              reaches={details.rules.reaches}
+              {...(fm?.maxBudgetUsd !== undefined && {
+                maxBudgetUsd: fm.maxBudgetUsd,
+              })}
+              spentUsd={running.reduce(
+                (n, u) => n + (u.metrics.costUsd ?? 0),
+                0,
+              )}
+              questions={questions}
+              approvals={approvals}
+            />
 
-            <section aria-label="Rules">
-              <h3>Rules</h3>
-              <p className="hint">
-                Facts the gate gets about this agent, read from agent.md on
-                every decision:
-              </p>
-              <ul className="facts">
-                {details.rules.facts.map((f) => (
-                  <li key={f}>
-                    <code>{f}</code>
-                  </li>
-                ))}
-              </ul>
-              <p>
-                Reaches by message:{" "}
-                {details.rules.reaches.join(", ") || "nobody"}
-              </p>
-              <p>
-                Rule files:{" "}
-                {details.rules.files.map((f) => `rules/${f}`).join(", ") ||
-                  "none listed"}
-              </p>
-            </section>
+            <details className="raw-definition">
+              <summary>Raw definition</summary>
+              <AgentDefinition def={details.definition} teams={teams} />
+
+              <section aria-label="Rules">
+                <h3>Rules</h3>
+                <p className="hint">
+                  Facts the gate gets about this agent, read from agent.md on
+                  every decision:
+                </p>
+                <ul className="facts">
+                  {details.rules.facts.map((f) => (
+                    <li key={f}>
+                      <code>{f}</code>
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  Rule files:{" "}
+                  {details.rules.files.map((f) => `rules/${f}`).join(", ") ||
+                    "none listed"}
+                </p>
+              </section>
+            </details>
 
             <AgentActivity details={details} running={running} />
           </>
