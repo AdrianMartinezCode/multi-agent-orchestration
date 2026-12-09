@@ -4,6 +4,7 @@
 import { dirname, join } from "node:path";
 import type { AgentSpec } from "../types.ts";
 import { browser } from "./browser.ts";
+import { devserver } from "./devserver.ts";
 import type {
   Capability,
   CapabilityContext,
@@ -15,6 +16,7 @@ import type {
 /** Every capability, by name. Adding one is a file in this folder and a line here. */
 export const CAPABILITIES: Record<string, Capability> = {
   [browser.name]: browser as Capability,
+  [devserver.name]: devserver as Capability,
 };
 
 export const CAPABILITY_NAMES = Object.keys(CAPABILITIES);

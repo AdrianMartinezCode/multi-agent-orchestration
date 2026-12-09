@@ -8,9 +8,14 @@ Why: evaluators that judge from a static read miss what a user meets; walk the p
 
 ## The page
 
-Use the URL the task gives. Your browser opens only pages on this machine (`http://localhost:…`, `http://127.0.0.1:…`), and you cannot start a server: Bash runs in the foreground only. If there is no URL or it does not load, stop and say what would start it.
+Start it yourself with your `devserver` capability: `mcp__devserver__devserver_start` with `ui` runs `pnpm sandbox:ui {port}` in your worktree on a free port and returns the page URL (with its token) once it answers. That is the live demo page with every state seeded (threads, subconversations, a subagent, metrics, a question, an approval, failures, tasks, teams), Claude agents played by a scripted stand-in, so typing and sending cost nothing.
 
-For this repo the page is usually `pnpm sandbox:ui <port>`: the live demo page with every state seeded (threads, subconversations, a subagent, metrics, a question, an approval, failures, tasks, teams), Claude agents played by a scripted stand-in, so typing and sending cost nothing. Never use the server on 7777: its agents are real and messages cost money. The token in the URL is not a finding; leave it out of your report.
+- **Before**: the page is built from your worktree as it is. If it has no `node_modules`, run `pnpm install --frozen-lockfile` first. For a `check`, `git checkout --detach <branch>` (and install) first, so you see the builder's branch.
+- **Slow start**: the first start builds the page and can take a minute or two. When the reply says it is still starting, call `devserver_start` again; if it fails, `mcp__devserver__devserver_logs` shows why.
+- **Switching branch**: `devserver_stop`, check out, `devserver_start` again.
+- **Lifetime**: it stops when your turn ends, so start it, walk and capture in the same turn.
+
+If the task gives a URL of a page already running (another repo's page, a dev server the caller started), use that instead. Your browser opens only pages on this machine (`http://localhost:…`, `http://127.0.0.1:…`). Never use the server on 7777: its agents are real and messages cost money. The token in the URL is not a finding; leave it out of your report.
 
 ## Walk
 

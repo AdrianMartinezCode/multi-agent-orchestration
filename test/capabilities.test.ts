@@ -79,7 +79,7 @@ describe("parseCapabilities", () => {
 
   it("rejects unknown capabilities, unknown options and bad values", () => {
     expect(() => parseCapabilities(["telepathy"], fail)).toThrow(
-      "unknown capability 'telepathy' (one of browser)",
+      "unknown capability 'telepathy' (one of browser, devserver)",
     );
     expect(() =>
       parseCapabilities({ browser: { color: "red" } }, fail),

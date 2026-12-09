@@ -5,6 +5,7 @@ A capability is an extra power an agent opts into, such as a browser. Each one i
 | Capability | What it gives | Server |
 | --- | --- | --- |
 | `browser` | Headless Chromium: open pages, read the accessibility snapshot, click and type, screenshots, JavaScript in the page, console messages, network requests | Playwright MCP (`@playwright/mcp`) |
+| `devserver` | Start a dev server the agent declares in its worktree on a free local port, wait until it answers, return its URL; stopped at turn end | Our own (`src/capabilities/devserver.ts`) |
 
 ## Giving an agent a capability
 
@@ -42,17 +43,40 @@ Screenshots and snapshots are saved in `data/capabilities/browser/<agent>/` (git
 
 Download Chromium once per machine with `pnpm browser:install`. `pnpm smoke:capability [url]` starts the browser as a native turn would, with no model, opens the URL and takes a screenshot.
 
-What a browser can reach: pages on the internet and servers already running on this machine. An agent cannot start a dev server and keep it running while it browses (Bash runs in the foreground only), so to check a UI, run the server first (`pnpm sandbox`, the app's dev server) and name its URL in the task.
+What a browser can reach: pages on the internet and servers running on this machine. Bash runs in the foreground only, so an agent that must start the page it checks needs the `devserver` capability below; otherwise run the server first and name its URL in the task.
+
+### Devserver options
+
+`devserver` has no defaults: it needs the commands the agent may start, by name ([ADR 0106](../decisions/0106-devserver-capability.md)).
+
+```yaml
+capabilities:
+  browser: {}
+  devserver:
+    commands:
+      ui: { run: "pnpm sandbox:ui {port}", url_file: "data/sandbox-ui-{port}/url" }
+      web: "pnpm --dir web dev --port {port} --strictPort"
+    timeout: 180
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `commands` | required | Names (`[a-z][a-z0-9_-]*`) to a command: a string, or `{ run, url_file }`. |
+| `commands.<name>.run` | | The program and its arguments, split on spaces and run **without a shell** (no quotes, pipes, `&&`, redirects, globs or `$VAR`). `{port}` becomes the free port; `PORT` is also set. |
+| `commands.<name>.url_file` | none | A file inside the working directory the server writes its URL to (with a token, say); `{port}` is replaced. Without it the URL is `http://127.0.0.1:<port>/` (or `localhost` if it answers only on IPv6). |
+| `timeout` | `180` | Seconds a server has to answer before it is stopped (at most 900). |
+
+Tools (input `{ name }`): `devserver_start` starts it in the turn's working directory (the agent's worktree) on a port the OS picks (never 7777 or 7799) and waits until it answers HTTP, at most 45 s per call; while it is still starting the reply says so and the agent calls again. `devserver_stop` stops it, `devserver_logs` shows its last output. Every server stops when the turn ends. The command sees the worktree as it is, so install dependencies first and restart after switching branch.
 
 ## How the gate decides
 
-A call to `mcp__<cap>__<tool>` is the action `tool(Name, capability(Cap, Tool, Target))`, where `Target` is what the call reaches (a URL for `browser_navigate` and `browser_tabs`) or `none`.
+A call to `mcp__<cap>__<tool>` is the action `tool(Name, capability(Cap, Tool, Target))`, where `Target` is what the call reaches (a URL for `browser_navigate` and `browser_tabs`, the command name for `devserver_*`) or `none`.
 
 | Rule | Decides |
 | --- | --- |
 | `capability_denied/2` | Tools a capability never allows: `browser_run_code_unsafe` (runs code in the server's Node). |
 | `capability_allowed/2` | Allows the tools of the capabilities the agent lists; denies the rest. |
-| `tainted_thread/1` | In a thread holding an outside event, risky tools ask: `browser_file_upload`, `browser_fill_form`, `browser_type`. |
+| `tainted_thread/1` | In a thread holding an outside event, risky tools ask: `browser_file_upload`, `browser_fill_form`, `browser_type`, `devserver_start`. |
 
 An agent's own rules can tighten this ([rules and approvals](rules-and-approvals.md)). For example, only local pages:
 
@@ -69,7 +93,7 @@ restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_
    - `name`: lowercase, also the MCP server name.
    - `description`: one line.
    - `parseOptions(raw, fail)`: read the agent's options (`null` when it gave none); call `fail("…")` on a bad value.
-   - `server(options, ctx)`: the stdio command, `{ command, args, env? }`. `ctx` has the agent id, `outputDir` (`data/capabilities/<name>/<agent>`) and `images` (whether the model sees images). Prefer a package dependency run with `process.execPath` over `npx`.
+   - `server(options, ctx)`: the stdio command, `{ command, args, env? }`. `ctx` has the agent id, `outputDir` (`data/capabilities/<name>/<agent>`) and `images` (whether the model sees images). Prefer a package dependency run with `process.execPath` over `npx`. A server of our own can live in the same file, run as a script (`devserver.ts` does this).
    - `prompt(options)`: what the agent needs to know to use it well.
    - `denied`: tools never allowed. `risky`: tools that send data out or change things outside the machine.
    - `target(tool, input)`: optional, what a call reaches, for agents' own rules.

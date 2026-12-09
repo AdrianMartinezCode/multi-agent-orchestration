@@ -85,6 +85,7 @@ describe("the ui team (ADR 0101)", () => {
     async (id) => {
       expect((spec(id).capabilities ?? []).map((c) => c.name)).toEqual([
         "browser",
+        "devserver",
       ]);
       for (const url of [
         "http://127.0.0.1:7842/?token=x",
@@ -115,6 +116,35 @@ describe("the ui team (ADR 0101)", () => {
       ).resolves.toEqual({ decision: "allow", rule: "capability_allowed/2" });
     },
   );
+
+  it.each(["ux-evaluator", "ui-designer"])(
+    "%s starts the live demo page itself (ADR 0106)",
+    async (id) => {
+      const use = spec(id).capabilities?.find((c) => c.name === "devserver");
+      expect(use?.options).toMatchObject({
+        commands: {
+          ui: {
+            run: "pnpm sandbox:ui {port}",
+            urlFile: "data/sandbox-ui-{port}/url",
+          },
+        },
+      });
+      await expect(
+        decide(id, {
+          kind: "tool",
+          tool: "mcp__devserver__devserver_start",
+          input: { name: "ui" },
+        }),
+      ).resolves.toEqual({ decision: "allow", rule: "capability_allowed/2" });
+    },
+  );
+
+  it("the lead no longer asks the caller to start this repo's page", () => {
+    expect(spec("ui-lead").systemPrompt).not.toContain("pnpm sandbox:ui");
+    expect(spec("ui-lead").systemPrompt).toContain(
+      "start this repo's page themselves",
+    );
+  });
 
   it("only the designer opens its mockups, and only under runs/", async () => {
     const mockup = `file://${WORK}/runs/t1/mockup.html`;
