@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
@@ -6,12 +6,13 @@ import { AgentRoster } from "./components/AgentRoster.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
+import { MobileBar } from "./components/MobileBar.tsx";
+import { Nav, SECTIONS, type View } from "./components/Nav.tsx";
 import { NeedsDrawer } from "./components/NeedsDrawer.tsx";
 import { SkipLink } from "./components/SkipLink.tsx";
 import { TasksView } from "./components/TasksView.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { ThreadsView } from "./components/ThreadsView.tsx";
-import { TopBar } from "./components/TopBar.tsx";
 import type { Shown } from "./components/ui.tsx";
 import { useActions } from "./hooks/useActions.ts";
 import { RefreshContext } from "./hooks/useFetched.ts";
@@ -23,14 +24,28 @@ import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
 import { foldRetries } from "./retries.ts";
 import { timelineLanes } from "./timeline.ts";
 
+/** Agent states the nav counts as "busy". */
+const BUSY = new Set(["running", "thinking", "working", "retrying"]);
+
 /** The page: loads the world, reads the address, lays the views out (ADR 0112). */
 export function App() {
   const world = useWorld();
   const { state, dispatch, threads, refresh, conn, error, showError } = world;
+  // "Updated" is when the page last heard from the server: any change of what it shows.
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: state and threads are the triggers.
+  useEffect(() => {
+    if (conn === "live") setUpdatedAt(Date.now());
+  }, [conn, state, threads]);
+  const openTasks = world.openTasks;
   const [route, navigate] = useRoute();
   const view = route.view;
   const [side, setSide] = useState<Side>(null);
   const {
+    narrow,
+    menuOpen,
+    setMenuOpen,
+    closeMenu,
     needsOpen,
     setNeedsOpen,
     closeNeeds,
@@ -102,62 +117,89 @@ export function App() {
   const waiting = needsYou(state).count;
   const details = view === "agents" ? route.id : null;
   const card = state.agents.find((a) => a.id === details);
+  const counts = {
+    threads: threads.length,
+    tasksOpen: openTasks,
+    agentsBusy: state.agents.filter((a) =>
+      BUSY.has(agentState(state, a, undefined)),
+    ).length,
+  };
+  const nav = {
+    view,
+    onView: (v: View) => navigate({ view: v, id: null }),
+    counts,
+    waiting,
+    onNeedsYou: () => setNeedsOpen(true),
+    conn,
+    updatedAt,
+  };
 
   return (
     <RefreshContext.Provider value={refresh}>
       <div className={`app view-${view}${flowOpen ? " flow-open" : ""}`}>
         <SkipLink />
-        <TopBar
-          view={view}
-          onView={(v) => navigate({ view: v, id: null })}
-          waiting={waiting}
-          onNeedsYou={() => setNeedsOpen(true)}
-          conn={conn}
-        />
-        {view === "database" ? (
-          <DatabaseTab
-            onError={showError}
-            table={route.id}
-            onTable={(id) => navigate({ view: "database", id })}
-            onBack={() => navigate({ view: "database", id: null })}
-          />
-        ) : view === "tasks" ? (
-          <TasksView
-            agents={state.agents}
-            teams={state.teams}
-            selected={route.id}
-            onSelect={(id) => navigate({ view: "tasks", id })}
-            onThread={select}
-            onError={showError}
-          />
-        ) : view === "agents" ? (
-          <AgentBoard
-            state={state}
-            threads={threads}
-            onDetails={openAgent}
-            onThread={select}
+        {narrow ? (
+          <MobileBar
+            title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
+            waiting={waiting}
+            menuOpen={menuOpen}
+            onMenu={() => setMenuOpen(true)}
+            onNeedsYou={() => setNeedsOpen(true)}
           />
         ) : (
-          <ThreadsView
-            state={state}
-            summary={threads.find((t) => t.id === state.selected)}
-            rail={rail}
-            railOpen={railOpen}
-            onRail={() => setRailOpen(true)}
-            flowOpen={flowOpen}
-            onFlow={setFlowOpen}
-            chat={chat}
-            actions={actions}
-            error={error}
-            onError={showError}
-            side={side}
-            onSide={openSide}
-            onOpenPair={(pair) => openSide({ kind: "pair", pair })}
-            onDetails={openAgent}
-            states={states}
-            live={state.selected ? liveInThread(state, state.selected) : []}
-            timeline={timeline}
-          />
+          <Nav {...nav} />
+        )}
+        <div className="stage">
+          {view === "database" ? (
+            <DatabaseTab
+              onError={showError}
+              table={route.id}
+              onTable={(id) => navigate({ view: "database", id })}
+              onBack={() => navigate({ view: "database", id: null })}
+            />
+          ) : view === "tasks" ? (
+            <TasksView
+              agents={state.agents}
+              teams={state.teams}
+              selected={route.id}
+              onSelect={(id) => navigate({ view: "tasks", id })}
+              onThread={select}
+              onError={showError}
+            />
+          ) : view === "agents" ? (
+            <AgentBoard
+              state={state}
+              threads={threads}
+              onDetails={openAgent}
+              onThread={select}
+            />
+          ) : (
+            <ThreadsView
+              state={state}
+              summary={threads.find((t) => t.id === state.selected)}
+              rail={rail}
+              railOpen={railOpen}
+              onRail={() => setRailOpen(true)}
+              flowOpen={flowOpen}
+              onFlow={setFlowOpen}
+              chat={chat}
+              actions={actions}
+              error={error}
+              onError={showError}
+              side={side}
+              onSide={openSide}
+              onOpenPair={(pair) => openSide({ kind: "pair", pair })}
+              onDetails={openAgent}
+              states={states}
+              live={state.selected ? liveInThread(state, state.selected) : []}
+              timeline={timeline}
+            />
+          )}
+        </div>
+        {menuOpen && narrow && (
+          <Drawer title="Menu" side="left" onClose={closeMenu}>
+            <Nav {...nav} className="in-drawer" onPick={closeMenu} />
+          </Drawer>
         )}
         {railOpen && view === "threads" && (
           <Drawer title="Threads and agents" side="left" onClose={closeRail}>

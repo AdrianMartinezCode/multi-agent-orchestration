@@ -306,7 +306,7 @@ describe("App", () => {
     const chat = screen.getByRole("log", { name: "Conversation" });
     expect(within(chat).getByText("Bash git status")).toBeTruthy();
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: /Needs you/ })),
+      fireEvent.click(screen.getByRole("button", { name: /^\d+ needs? you$/ })),
     );
     const panel = screen.getByRole("region", { name: "Needs you" });
     expect(within(panel).getByText("Bash git status")).toBeTruthy();
@@ -379,7 +379,7 @@ describe("App", () => {
     await ready();
     const source = FakeSource.last as FakeSource;
     act(() => source.onopen?.());
-    expect(screen.getByText("live")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/^Live · updated /);
     act(() =>
       source.emit({
         type: "turn_started",
@@ -485,7 +485,7 @@ describe("App", () => {
     approvals = [];
     await ready();
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: /Needs you/ })),
+      fireEvent.click(screen.getByRole("button", { name: /^\d+ needs? you$/ })),
     );
     const card = screen.getByRole("region", {
       name: "question q1a2b3c4 from planner",

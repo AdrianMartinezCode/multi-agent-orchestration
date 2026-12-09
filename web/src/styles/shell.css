@@ -1,88 +1,206 @@
-/* Shell: grid, top bar, rail. */
+/* Shell: the nav column, the top bar of phones, the stage the views fill, the rail. */
 .app {
   height: 100vh;
   display: grid;
-  grid-template-rows: 52px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
+}
+/* The views: the thread view is three columns, the others one. */
+.stage {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: 264px minmax(0, 1fr) 340px;
 }
-.app.view-agents,
-.app.view-tasks,
-.app.view-database {
+.app.view-agents .stage,
+.app.view-tasks .stage,
+.app.view-database .stage {
   grid-template-columns: minmax(0, 1fr);
 }
-.topbar {
-  grid-column: 1 / -1;
+
+/* Nav: sections, what needs you, the connection. */
+.nav {
+  min-height: 0;
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-2) var(--s-3);
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
 }
-.topbar h1 {
-  font-size: 16px;
+.nav-name {
+  margin: 0;
+  padding: 0 var(--s-3);
+  font-size: var(--t-lg);
   font-weight: 700;
 }
-.views {
-  display: flex;
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
   gap: 2px;
-  height: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.view-tab {
-  flex: none;
-  border: 0;
-  background: none;
-  padding: 0 12px;
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-control);
   color: var(--muted);
   font-weight: 500;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  text-decoration: none;
+  touch-action: manipulation;
 }
-.view-tab:hover {
-  color: var(--ink);
-}
-.view-tab.selected {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
-}
-.needs-btn {
-  margin-left: auto;
-  border-color: var(--border);
-  background: var(--surface);
-}
-.needs-btn .count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
+.nav-link:hover {
   background: var(--sunk);
-  font-size: 12px;
-  display: inline-grid;
-  place-items: center;
+  color: var(--ink);
 }
-.needs-btn.on {
+.nav-link.selected {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.nav-link svg {
+  flex: none;
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-count {
+  font-size: var(--t-xs);
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nav-foot {
+  margin-top: auto;
+  display: grid;
+  gap: var(--s-2);
+}
+.needs-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  text-align: left;
+  touch-action: manipulation;
+}
+.needs-pill.on {
   border-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--accent);
 }
-.needs-btn.on .count {
+.needs-pill:hover {
+  background: var(--sunk);
+}
+.needs-pill.on:hover {
+  background: var(--accent-soft);
+  border-color: var(--ink);
+}
+.needs-pill svg {
+  flex: none;
+}
+/* The focus ring stays inside the scrolling nav, where an outer ring would be cut. */
+.nav-link:focus-visible,
+.needs-pill:focus-visible {
+  outline-offset: -2px;
+}
+/* The number is for the 56 px column, where the words are folded away. */
+.needs-badge {
+  display: none;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
+  font-size: var(--t-xs);
+  line-height: 18px;
+  text-align: center;
 }
 .conn {
-  display: inline-flex;
+  margin: 0;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--s-2);
+  padding: 0 var(--s-3);
+  font-size: var(--t-xs);
   color: var(--muted);
+}
+.conn .dot {
+  flex: none;
 }
 .conn.live .dot {
   background: var(--ok);
 }
 .conn.down .dot {
   background: var(--bad);
+}
+/* The nav inside the phone menu drawer: full width, no frame of its own. */
+.nav.in-drawer {
+  min-height: 100%;
+  padding: 0;
+  background: none;
+  border-right: 0;
+  overflow: visible;
+}
+.nav.in-drawer .nav-name {
+  display: none;
+}
+
+/* Top bar of phones (below 700 px): menu, the section's name, what needs you. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 48px;
+  padding: 0 var(--s-3);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.topbar h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  touch-action: manipulation;
+}
+.topbar .needs-pill {
+  flex: none;
+  width: auto;
+  min-height: 36px;
 }
 
 /* Rail */
