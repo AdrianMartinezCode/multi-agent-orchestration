@@ -15,6 +15,7 @@ How to use it.
 | [Tasks and outside sessions](guides/tasks-and-orchestrators.md) | Task tools, `external:` callers, the agentbus plugin, watching runs |
 | [Teams](guides/teams.md) | `teams/<id>/team.md`, `team:<id>` addresses, the lead's team block, `team_routes/2` |
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |
+| [Capabilities](guides/capabilities.md) | `capabilities:` (the browser), their options and gate rules, adding a new one |
 | [Adding an agent](guides/adding-an-agent.md) | When to add one, the design card, every frontmatter field, the checklist |
 
 The `agentbus` Claude Code plugin has its own setup notes in [plugin/README.md](../plugin/README.md).

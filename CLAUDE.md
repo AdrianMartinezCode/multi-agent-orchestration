@@ -20,6 +20,8 @@ Iteration 1 done ([plan](docs/plan/iteration-1/README.md)): two agents, durable 
 
 Iteration 12 built ([plan](docs/plan/iteration-12/README.md)): teams ([ADR 0096](docs/decisions/0096-teams.md), [guide](docs/guides/teams.md)). `teams/<id>/team.md` names a lead and members (one team per agent); `team:<id>` works wherever an agent id does and goes to the lead; the lead sees its team block every turn; `list_agents` and the page show teams. Teams `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops` and `researcher` in none. Built by the server's own `lead` agent, epic by epic; the human's review and a real team task are pending.
 
+Capabilities ([ADR 0100](docs/decisions/0100-capabilities.md), [guide](docs/guides/capabilities.md)): `capabilities: [browser]` in `agent.md` gives an agent a headless browser (Playwright MCP) for its turn, the same for native and Claude agents, tools `mcp__browser__*` gated by `capability_allowed/2`; `debugger`, `builder` and `researcher` have it. A new capability is a file in `src/capabilities/` plus a line in the registry. A real agent run with the browser is pending.
+
 The human's preferences are in `user/USER.md` (git-ignored; template in `user/README.md`), read by every agent after its role, and every agent has a `SOUL.md` for its stance and voice; agents never write either ([ADR 0097](docs/decisions/0097-user-and-soul-files.md), [0098](docs/decisions/0098-every-agent-has-a-soul.md), [research](docs/research/agent-soul-user/README.md)).
 
 ## Next: agent core (proposed)
@@ -68,6 +70,7 @@ Follow [docs/guides/adding-an-agent.md](docs/guides/adding-an-agent.md) ([ADR 00
 - `pnpm test:e2e`: build the page and drive it in headless Chromium against the routing sandbox (`test/e2e/`).
 - `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`): `send`, `run`, `log`, `serve`, `models` (the catalog and what each agent uses; `--models <file>` points `serve`/`run`/`models` at another catalog).
 - `pnpm cli teams [--json]`: each team (lead, members, description), broken team files with their error, and agents in no team ([guide](docs/guides/teams.md)).
+- `pnpm smoke:capability [url]`: start the browser capability as a native turn would (no model), open the URL, take a screenshot.
 - `pnpm smoke:model [alias]`: one real model call with a tool; needs `.env` (copy `.env.example`) or a running Ollama.
 - `pnpm sandbox`: build the page and serve on port 7799 with a fresh `data/sandbox/` database; the page URL (with its token) is written to `data/sandbox/url`.
 - `pnpm sandbox:demo`: the same, with a seeded database showing every page state (threads, tree, subagent, metrics, a question, an approval, failures); no model calls.
