@@ -15,7 +15,7 @@ type Props = {
 
 /**
  * List and detail side by side; from 700 px down one at a time, the address
- * deciding which, so the browser's Back works (ADR 0110).
+ * deciding which, so the browser's Back works (ADR 0113).
  */
 export function ListDetail({
   className,

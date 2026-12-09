@@ -42,7 +42,7 @@ export type UiState = {
   approvals: Approval[];
   /** Pending questions from agents, oldest first (ADR 0055). */
   questions: Question[];
-  /** Tasks waiting for input, from `/api/tasks` (ADR 0108). */
+  /** Tasks waiting for input, from `/api/tasks` (ADR 0111). */
   tasks: Task[];
   /** Thread shown, or null for "new thread". */
   selected: string | null;

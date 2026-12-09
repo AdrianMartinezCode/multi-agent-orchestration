@@ -2,7 +2,7 @@ import type { Pair } from "../chat.ts";
 import { useConversation } from "../hooks/data.ts";
 import { Bubble } from "./Bubble.tsx";
 
-/** One subconversation of the thread, read-only; the page's one message box writes into it (ADR 0108). */
+/** One subconversation of the thread, read-only; the page's one message box writes into it (ADR 0111). */
 export function Conversation({
   thread,
   pair,

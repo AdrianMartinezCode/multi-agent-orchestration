@@ -3,7 +3,7 @@ import { formatRoute, parseRoute, type Route } from "../route.ts";
 
 const here = (): Route => parseRoute(window.location.pathname);
 
-/** The page's address as state: `navigate` pushes history, Back and Forward come back here (ADR 0109). */
+/** The page's address as state: `navigate` pushes history, Back and Forward come back here (ADR 0112). */
 export function useRoute(): [
   Route,
   (route: Route, opts?: { replace?: boolean }) => void,

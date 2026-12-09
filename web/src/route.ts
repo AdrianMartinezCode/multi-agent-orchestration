@@ -1,4 +1,4 @@
-// The page's address (ADR 0109): `/threads/:id`, `/tasks/:id`, `/agents/:id`, `/db/:table`.
+// The page's address (ADR 0112): `/threads/:id`, `/tasks/:id`, `/agents/:id`, `/db/:table`.
 
 export type View = "threads" | "tasks" | "agents" | "database";
 export type Route = { view: View; id: string | null };

@@ -16,7 +16,7 @@ export function FailedMessage({
 }) {
   if (m.status !== "failed") return null;
   const text = failureText(m.lastError);
-  // Your own cancel is not a failure: grey, not red (ADR 0108).
+  // Your own cancel is not a failure: grey, not red (ADR 0111).
   if (text === "cancelled by you") {
     return (
       <div className="line cancelled" role="status">

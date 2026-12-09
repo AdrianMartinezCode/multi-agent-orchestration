@@ -1,4 +1,4 @@
-// Plain words for why the gate asked, kept next to the rules it names (ADR 0108).
+// Plain words for why the gate asked, kept next to the rules it names (ADR 0111).
 const WORDS: Record<string, string> = {
   risky_in_tainted_thread:
     "This thread read untrusted web content, so pushes need your OK.",

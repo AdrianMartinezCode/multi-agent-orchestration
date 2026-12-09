@@ -18,7 +18,7 @@ export function openTaskSpend(
   };
 }
 
-/** From this share of the limit a meter says "near limit" (ADR 0110). */
+/** From this share of the limit a meter says "near limit" (ADR 0113). */
 export const NEAR = 0.8;
 
 export type Meter = { pct: number; near: boolean; text: string };

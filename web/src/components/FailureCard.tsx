@@ -15,7 +15,7 @@ type Props = {
 
 const LIMIT = "max attempts reached";
 
-/** A message that failed for good: who stopped, each attempt and why, and Retry (ADR 0110). */
+/** A message that failed for good: who stopped, each attempt and why, and Retry (ADR 0113). */
 export function FailureCard({
   agent,
   attempts,

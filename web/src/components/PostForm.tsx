@@ -20,7 +20,7 @@ type Props = {
   onError: (e: unknown) => void;
 };
 
-/** The one message box: it names the conversation a message joins (ADR 0108). */
+/** The one message box: it names the conversation a message joins (ADR 0111). */
 export function PostForm({ state, error, pair, onPost, onError }: Props) {
   const [to, setTo] = useState("");
   const inPair = pair ? [pair.a, pair.b].filter((id) => !isOutside(id)) : null;

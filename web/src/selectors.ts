@@ -44,7 +44,7 @@ export function threads(state: UiState): ThreadSummary[] {
   return [...byId.values()].sort((a, b) => (a.last < b.last ? 1 : -1));
 }
 
-/** What waits for the human: questions, approvals and tasks asking them (ADR 0108). */
+/** What waits for the human: questions, approvals and tasks asking them (ADR 0111). */
 export type NeedsYou = {
   questions: Question[];
   approvals: Approval[];

@@ -17,7 +17,7 @@ const clock = (ms: number) =>
     second: "2-digit",
   });
 
-/** One lane per agent: turn bars and a hatched gap while the human is waited for (ADR 0110). */
+/** One lane per agent: turn bars and a hatched gap while the human is waited for (ADR 0113). */
 export function TimelineView({ timeline }: { timeline: Timeline }) {
   const { lanes, from, to } = timeline;
   if (lanes.length === 0) return <p className="empty">No turns yet.</p>;

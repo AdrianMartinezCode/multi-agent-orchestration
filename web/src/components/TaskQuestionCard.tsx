@@ -6,7 +6,7 @@ import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Avatar } from "./ui.tsx";
 
-/** A task that waits for the human's answer, with a `task` chip and a link to it (ADR 0108). */
+/** A task that waits for the human's answer, with a `task` chip and a link to it (ADR 0111). */
 export function TaskQuestionCard({
   task,
   onAnswer,

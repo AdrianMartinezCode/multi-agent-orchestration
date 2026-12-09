@@ -340,7 +340,7 @@ describe("App", () => {
       .getByText("used 3 tools", { exact: false })
       .closest("details");
     expect(group?.open).toBe(true);
-    // The approval itself shows once, as a card; the line only points to it (ADR 0108).
+    // The approval itself shows once, as a card; the line only points to it (ADR 0111).
     expect(
       within(group as HTMLElement).queryByText("1 waiting for you"),
     ).toBeNull();
@@ -670,7 +670,7 @@ describe("App", () => {
     const panel = await screen.findByRole("region", {
       name: "planner and coder",
     });
-    // One message box, and its label names the conversation (ADR 0108).
+    // One message box, and its label names the conversation (ADR 0111).
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
     fireEvent.change(screen.getByLabelText(/^Writing in .+ to$/), {
       target: { value: "coder" },

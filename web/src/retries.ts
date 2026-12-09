@@ -7,7 +7,7 @@ export const MAX_ATTEMPTS = 3;
 const released = (r: Row): r is FailureRow =>
   r.type === "failure" && r.status === "released";
 
-/** One row per message for its released turns, counting the attempts (ADR 0108). */
+/** One row per message for its released turns, counting the attempts (ADR 0111). */
 export function foldRetries(rows: Row[]): Row[] {
   const count = new Map<string, number>();
   const last = new Map<string, FailureRow>();

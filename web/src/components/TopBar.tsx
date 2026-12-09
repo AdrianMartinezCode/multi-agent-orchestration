@@ -24,7 +24,7 @@ type Props = {
   conn: keyof typeof CONNECTION;
 };
 
-/** The name, the views (links, ADR 0109), what needs the human, the connection (ADR 0060). */
+/** The name, the views (links, ADR 0112), what needs the human, the connection (ADR 0060). */
 export function TopBar({ view, onView, waiting, onNeedsYou, conn }: Props) {
   return (
     <header className="topbar">

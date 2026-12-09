@@ -1,4 +1,4 @@
-# 0108. One status source, one place per pending item
+# 0111. One status source, one place per pending item
 
 - Status: accepted
 - Date: 2026-12-09

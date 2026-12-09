@@ -1,4 +1,4 @@
-// The one map from a state word to what the page shows (ADR 0108): thread
+// The one map from a state word to what the page shows (ADR 0111): thread
 // badge, roster dot, Flow row and task state all read it, so panes agree.
 
 export type Tone = "ok" | "warn" | "bad" | "accent" | "neutral";

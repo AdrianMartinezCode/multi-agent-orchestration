@@ -9,16 +9,16 @@ pnpm cli serve              # loop + page; prints http://127.0.0.1:7777/?token=.
 
 Open the printed URL. The token changes on every start, so open the new URL after a restart.
 
-**Addresses** ([ADR 0109](../decisions/0109-page-routes-in-the-url.md)): the page keeps its place in the URL, so reload, Back and shared links work: `/threads/<id>`, `/tasks/<id>`, `/agents/<id>` (the board with that agent's drawer), `/db/<table>`. The server serves the page for these paths.
+**Addresses** ([ADR 0112](../decisions/0112-page-routes-in-the-url.md)): the page keeps its place in the URL, so reload, Back and shared links work: `/threads/<id>`, `/tasks/<id>`, `/agents/<id>` (the board with that agent's drawer), `/db/<table>`. The server serves the page for these paths.
 
-**What the page shows** ([ADR 0108](../decisions/0108-one-status-source-single-placement.md)):
+**What the page shows** ([ADR 0111](../decisions/0111-one-status-source-single-placement.md)):
 
 - *Needs you* counts questions, approvals and tasks waiting on you (grouped Questions / Approvals; a task question has a `task` chip and an "Open task" link).
 - A retrying turn is one line, "agent is retrying (2 of 3): reason". Cancelling is grey ("cancelled"), only a final failure is red; thread list, roster and Flow use the same words.
 - An approval shows once as a card with Repo, Branch and "Why ask" in plain words; the id, rule and full command are under "Full command and rule". The words for a rule live in `web/src/rule-words.ts`.
 - The right panel has tabs Flow and Metrics (arrow keys switch; Hide closes it on narrow screens). There is one message box; its label names the conversation it writes into ("Writing in main thread to", "Writing in lead ↔ researcher to").
 
-**Failures, tasks, agents and meters** ([ADR 0110](../decisions/0110-failure-card-task-tree-timeline-meters.md)):
+**Failures, tasks, agents and meters** ([ADR 0113](../decisions/0113-failure-card-task-tree-timeline-meters.md)):
 
 - A failed message shows a card: who stopped, after how many attempts, the reason of each attempt the page saw, and **Retry**, which sends the message again (there is no model override on the server, so no "retry with another model").
 - **Tasks** is a tree with filters Open (default), Needs you, Working, Done and All, with counts; tasks waiting on you come first and **New task** opens the form. On a phone Tasks and Database show the list, then the picked item with "‹ Back" (the address changes, so the browser's Back works); Database rows are cards.

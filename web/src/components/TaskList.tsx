@@ -14,7 +14,7 @@ type Props = {
   onNew: () => void;
 };
 
-/** The tasks as a tree with state filters (ADR 0110): Open by default, input-required first. */
+/** The tasks as a tree with state filters (ADR 0113): Open by default, input-required first. */
 export function TaskList({ tasks, teams, selected, onSelect, onNew }: Props) {
   const [filter, setFilter] = useState<Filter>("open");
   const counts = filterCounts(tasks);

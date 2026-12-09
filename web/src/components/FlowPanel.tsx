@@ -27,7 +27,7 @@ type Props = {
   onClose: () => void;
   /** This thread's running turns with live metrics (ADR 0057). */
   live?: (LiveUse & { agent: string })[];
-  /** One lane per agent for the Timeline tab (ADR 0110). */
+  /** One lane per agent for the Timeline tab (ADR 0113). */
   timeline?: Timeline;
 };
 
@@ -38,7 +38,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-/** The thread's details (ADR 0108): tabs Flow (the subconversation outline) and Metrics. */
+/** The thread's details (ADR 0111): tabs Flow (the subconversation outline) and Metrics. */
 export function FlowPanel({
   thread,
   states,

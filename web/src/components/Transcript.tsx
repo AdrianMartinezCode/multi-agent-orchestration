@@ -21,7 +21,7 @@ type Props = {
   /** Answers a pending question from the chat (ADR 0057). */
   onAnswer?: (id: string, answer: Answer) => void;
   onDecide?: (id: string, approve: boolean, reason?: string) => void;
-  /** Sends a failed message again (ADR 0110). */
+  /** Sends a failed message again (ADR 0113). */
   onRetry?: (m: StoredMessage) => void;
 };
 

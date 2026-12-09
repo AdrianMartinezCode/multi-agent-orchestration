@@ -1,4 +1,4 @@
-// Shared formatters for time, money and paths (one place, ADR 0108).
+// Shared formatters for time, money and paths (one place, ADR 0111).
 
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour12: false });

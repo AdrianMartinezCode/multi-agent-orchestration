@@ -76,7 +76,7 @@ export function useActions(d: Deps) {
     d.select(sent.thread);
   };
 
-  /** No retry route exists: send the failed message again, in its thread (ADR 0110). */
+  /** No retry route exists: send the failed message again, in its thread (ADR 0113). */
   const retry = async (m: StoredMessage) => {
     try {
       await post(m.to, m.body, m.thread);

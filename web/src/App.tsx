@@ -23,7 +23,7 @@ import { foldRetries } from "./retries.ts";
 import { participants } from "./thread.ts";
 import { timelineLanes } from "./timeline.ts";
 
-/** The page: loads the world, reads the address, lays the views out (ADR 0109). */
+/** The page: loads the world, reads the address, lays the views out (ADR 0112). */
 export function App() {
   const world = useWorld();
   const { state, dispatch, threads, refresh, conn, error, showError } = world;

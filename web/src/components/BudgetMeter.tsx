@@ -1,6 +1,6 @@
 import { meter } from "../budget.ts";
 
-/** Spent of a limit as a bar and words; nothing without a limit. `--warn` from 80 % (ADR 0110). */
+/** Spent of a limit as a bar and words; nothing without a limit. `--warn` from 80 % (ADR 0113). */
 export function BudgetMeter({
   spent,
   max,

@@ -20,7 +20,7 @@ type Props = {
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** The agent in plain sections (ADR 0110); the raw definition sits behind a disclosure. */
+/** The agent in plain sections (ADR 0113); the raw definition sits behind a disclosure. */
 export function AgentSections({
   description,
   reaches,

@@ -67,7 +67,7 @@ export function webRoutes(app: Hono, dir: string = DEFAULT_WEB_DIR): void {
     c.header("cache-control", "public, max-age=86400");
     return c.body(FAVICON);
   });
-  // The page's own addresses (ADR 0109): reload and shared links land on the app.
+  // The page's own addresses (ADR 0112): reload and shared links land on the app.
   for (const prefix of PAGE_PREFIXES) {
     app.get(`/${prefix}`, page);
     app.get(`/${prefix}/:id`, page);
