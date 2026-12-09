@@ -3,10 +3,10 @@ import { loadSpecs } from "../agent.ts";
 import type { Gate } from "../gate.ts";
 import type { PrologEngine } from "./engine.ts";
 import { createPrologGate, type Granted } from "./gate.ts";
-import { createReaches, type Reaches } from "./reach.ts";
+import { createHandsTasks, createReaches, type Reaches } from "./reach.ts";
 import { PrologRules } from "./rules.ts";
 
-export type PrologDeps = { gate: Gate; reaches: Reaches };
+export type PrologDeps = { gate: Gate; reaches: Reaches; handsTasks: Reaches };
 
 /** Agent specs are read from `agentsDir` on every call. */
 export function prologDeps(opts: {
@@ -24,5 +24,6 @@ export function prologDeps(opts: {
       ...(opts.granted && { granted: opts.granted }),
     }),
     reaches: createReaches({ rules, agents }),
+    handsTasks: createHandsTasks({ rules, agents }),
   };
 }

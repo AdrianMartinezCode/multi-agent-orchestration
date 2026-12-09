@@ -105,7 +105,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       ? undefined
       : new ModelCatalog(loadModelsConfig(opts.modelsConfig), opts.env));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
-  const { gate, reaches } = prologDeps({
+  const { gate, reaches, handsTasks } = prologDeps({
     engine: await PrologEngine.start(),
     rulesDir,
     agentsDir,
@@ -122,6 +122,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     cancels,
     gate,
     reaches,
+    handsTasks,
     rulesDir,
     webhooks: sources.webhooks,
     ...(catalog && { models: catalog }),
