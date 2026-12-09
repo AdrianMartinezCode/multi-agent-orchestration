@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Agent } from "../src/agent.ts";
 import type { CancelRegistry } from "../src/cancel.ts";
+import type { CapabilityConnector } from "../src/capabilities/session.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
@@ -54,6 +55,8 @@ export class Harness {
       rulesDir?: string;
       /** Running turns a test can cancel (ADR 0058). */
       cancels?: CancelRegistry;
+      /** Starts capability servers (ADR 0100); a fake in tests. */
+      connect?: CapabilityConnector;
     } = {},
   ) {
     this.writeAgent("planner", opts.plannerCanMessage ?? ["writer"]);
@@ -85,6 +88,7 @@ export class Harness {
         return fake;
       },
       ...(opts.events && { events: opts.events }),
+      ...(opts.connect && { connect: opts.connect }),
     });
     const runner = new Dispatcher({
       store,

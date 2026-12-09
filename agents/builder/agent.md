@@ -11,6 +11,7 @@ subagents: [test-writer]
 accepts_tasks_from: ["*"]
 max_budget_usd: 3
 max_concurrent_tasks: 2
+capabilities: [browser]
 can_message: []
 bash:
   - ls

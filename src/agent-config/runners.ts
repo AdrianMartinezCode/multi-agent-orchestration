@@ -3,7 +3,13 @@
 // reads, and its checks across fields.
 import type { AgentConfig } from "../frontmatter.ts";
 import type { Route, RunnerName } from "../types.ts";
-import { CLAUDE_FIELDS, type Field, SKILLS, TAGS } from "./fields.ts";
+import {
+  CAPABILITIES,
+  CLAUDE_FIELDS,
+  type Field,
+  SKILLS,
+  TAGS,
+} from "./fields.ts";
 
 /** Stops parsing with a problem for `field`. */
 export type Fail = (field: string | null, problem: string) => never;
@@ -33,7 +39,7 @@ export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
   native: {
     name: "native",
     route: "provider",
-    fields: [TAGS],
+    fields: [TAGS, CAPABILITIES],
     check(config, fail) {
       if (!config.model) fail("model", "is required");
     },
@@ -41,7 +47,7 @@ export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
   "claude-cli": {
     name: "claude-cli",
     route: "claude-code",
-    fields: CLAUDE_FIELDS,
+    fields: [...CLAUDE_FIELDS, CAPABILITIES],
     check(config, fail) {
       claudeCheck(config, fail);
       if (config.subagentNames.length > 0) {
@@ -52,7 +58,7 @@ export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
   "claude-sdk": {
     name: "claude-sdk",
     route: "claude-code",
-    fields: [...CLAUDE_FIELDS, SKILLS],
+    fields: [...CLAUDE_FIELDS, SKILLS, CAPABILITIES],
     check: claudeCheck,
   },
   // The agent's own run(turn) in agent.ts (ADR 0084); no model needed.

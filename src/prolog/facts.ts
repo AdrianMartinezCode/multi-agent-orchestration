@@ -3,6 +3,7 @@
 // resolved, whitespace squashed. Every decision is made by the rules.
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
+import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
 import type { GateInput } from "../gate.ts";
 import { qualifiedSkill } from "../skill-files.ts";
 import type { AgentSpec } from "../types.ts";
@@ -45,6 +46,7 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
  * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078), `own_tool/2` and
  * `risky_tool/2` for its `agent.ts` tools (ADR 0082), `manages_tasks/1` (ADR 0090),
+ * `capability/2` for each capability it uses (ADR 0100),
  * and `team/1`, `team_lead/2`, `team_member/2` (ADR 0096).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
@@ -86,6 +88,10 @@ function specFacts(specs: AgentSpec[]): Fact[] {
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
     ...(s.managesTasks ? [{ name: "manages_tasks", args: [s.id] }] : []),
+    ...(s.capabilities ?? []).map((c) => ({
+      name: "capability",
+      args: [s.id, c.name],
+    })),
     ...(s.subagents ? [{ name: "subagents", args: [s.id] }] : []),
     ...(s.subagentDefs ?? []).map((d) => ({
       name: "named_subagent",
@@ -105,7 +111,9 @@ function specFacts(specs: AgentSpec[]): Fact[] {
 /**
  * Facts for one decision: the acting agent's spec from the input (read this
  * turn), every other agent from `specs`. No spec for the actor, no facts.
- * `addressed_team/1` says the action came in as `team:<id>` (ADR 0096).
+ * `addressed_team/1` says the action came in as `team:<id>` (ADR 0096);
+ * `capability_denied/2` and `capability_risky/2` come from the capability
+ * registry (ADR 0100).
  */
 export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
   const others = specs.filter((s) => s.id !== input.agent);
@@ -114,6 +122,7 @@ export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
     ...threadFacts(input),
     ...taskFacts(input),
     ...(input.team ? [{ name: "addressed_team", args: [input.team] }] : []),
+    ...capabilityFacts(),
   ];
 }
 
@@ -152,7 +161,8 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * The action as a nested list the rules turn into a term with `=..`:
  * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`,
- * `[read, AbsPath, Workdir | none]` (ADR 0087), `[none]`;
+ * `[read, AbsPath, Workdir | none]` (ADR 0087),
+ * `[capability, Name, Tool, Target | none]` for `mcp__<capability>__<tool>` (ADR 0100), `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]`, `[reply_task]` (ADR 0065); `[cancel_task, Rel]`, `[get_task, Rel]`,
  * `[list_tasks, mine | all]` (ADR 0090); `[custom_tool, Name, InputJson]`
@@ -211,6 +221,12 @@ function toolInfo(
     const dir = workdir ? resolve(workdir) : "none";
     if (typeof path !== "string") return ["edit", "none", dir];
     return ["edit", workdir ? resolve(workdir, path) : path, dir];
+  }
+  // A capability's tool, and what it reaches (ADR 0100).
+  const cap = capabilityTool(tool);
+  if (cap) {
+    const target = cap.capability.target?.(cap.tool, args);
+    return ["capability", cap.capability.name, cap.tool, target ?? "none"];
   }
   // Which subagent the Agent tool starts (ADR 0069).
   if (tool === "Agent" || tool === "Task") {

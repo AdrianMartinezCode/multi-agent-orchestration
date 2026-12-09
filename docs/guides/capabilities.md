@@ -1,0 +1,79 @@
+# Capabilities
+
+A capability is an extra power an agent opts into, such as a browser. Each one is an MCP server the runtime starts for the agent's turn, offered the same way to native and Claude agents and gated by one rule ([ADR 0100](../decisions/0100-capabilities.md)).
+
+| Capability | What it gives | Server |
+| --- | --- | --- |
+| `browser` | Headless Chromium: open pages, read the accessibility snapshot, click and type, screenshots, JavaScript in the page, console messages, network requests | Playwright MCP (`@playwright/mcp`) |
+
+## Giving an agent a capability
+
+In `agent.md` (runners `native`, `claude-cli`, `claude-sdk`):
+
+```yaml
+capabilities: [browser]
+```
+
+or with options:
+
+```yaml
+capabilities:
+  browser:
+    origins: ["http://localhost:5173", "http://127.0.0.1:7799"]
+    viewport: 1280x720
+```
+
+The agent's system prompt gets a `## Capabilities` section on how to use it. Its tools are named `mcp__<capability>__<tool>` for every kind of agent, for example `mcp__browser__browser_navigate`.
+
+Each turn starts the server fresh and stops it at the end, so a browser starts empty every turn: no cookies, logins or tabs from an earlier turn.
+
+### Browser options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `origins` | all | Origins the browser may request (`--allowed-origins`). A convenience, not a security boundary: redirects are not checked. |
+| `blocked_origins` | none | Origins it may never request; checked first. |
+| `headless` | `true` | `false` opens a window (needs a display). |
+| `viewport` | Playwright's | `1280x720`. |
+| `device` | none | A device to emulate, such as `iPhone 15`. |
+
+Screenshots and snapshots are saved in `data/capabilities/browser/<agent>/` (git-ignored) and linked by absolute path, so a Claude agent can `Read` one back. Native agents get no images in tool results; `browser_snapshot` gives them the page structure as text.
+
+Download Chromium once per machine with `pnpm browser:install`. `pnpm smoke:capability [url]` starts the browser as a native turn would, with no model, opens the URL and takes a screenshot.
+
+What a browser can reach: pages on the internet and servers already running on this machine. An agent cannot start a dev server and keep it running while it browses (Bash runs in the foreground only), so to check a UI, run the server first (`pnpm sandbox`, the app's dev server) and name its URL in the task.
+
+## How the gate decides
+
+A call to `mcp__<cap>__<tool>` is the action `tool(Name, capability(Cap, Tool, Target))`, where `Target` is what the call reaches (a URL for `browser_navigate` and `browser_tabs`) or `none`.
+
+| Rule | Decides |
+| --- | --- |
+| `capability_denied/2` | Tools a capability never allows: `browser_run_code_unsafe` (runs code in the server's Node). |
+| `capability_allowed/2` | Allows the tools of the capabilities the agent lists; denies the rest. |
+| `tainted_thread/1` | In a thread holding an outside event, risky tools ask: `browser_file_upload`, `browser_fill_form`, `browser_type`. |
+
+An agent's own rules can tighten this ([rules and approvals](rules-and-approvals.md)). For example, only local pages:
+
+```prolog
+% agents/debugger/rules/browser.pl
+restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_only) :-
+    \+ sub_atom(URL, 0, _, _, 'http://localhost'),
+    \+ sub_atom(URL, 0, _, _, 'http://127.0.0.1').
+```
+
+## Adding a capability
+
+1. Write `src/capabilities/<name>.ts` exporting a `Capability` (`src/capabilities/types.ts`):
+   - `name`: lowercase, also the MCP server name.
+   - `description`: one line.
+   - `parseOptions(raw, fail)`: read the agent's options (`null` when it gave none); call `fail("…")` on a bad value.
+   - `server(options, ctx)`: the stdio command, `{ command, args, env? }`. `ctx` has the agent id, `outputDir` (`data/capabilities/<name>/<agent>`) and `images` (whether the model sees images). Prefer a package dependency run with `process.execPath` over `npx`.
+   - `prompt(options)`: what the agent needs to know to use it well.
+   - `denied`: tools never allowed. `risky`: tools that send data out or change things outside the machine.
+   - `target(tool, input)`: optional, what a call reaches, for agents' own rules.
+2. Add it to `CAPABILITIES` in `src/capabilities/registry.ts`.
+3. Add gate cases in `test/gate.cases.ts` (allowed, denied without the capability, its denied and risky tools) and option tests next to `test/capabilities.test.ts`.
+4. Write an ADR for what it allows and why, and add a row to the table at the top of this guide.
+
+No runner, prompt or `gate.pl` change is needed: the runners, the system prompt and the gate facts all read the registry.

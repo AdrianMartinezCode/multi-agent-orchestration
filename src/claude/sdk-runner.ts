@@ -10,6 +10,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 import type { Agent } from "../agent.ts";
 import { contextText } from "../agent-code.ts";
+import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import type { Gate } from "../gate.ts";
@@ -149,6 +150,8 @@ export function sdkOptions(opts: {
     settingSources: [],
     settings: { permissions: { deny: claudeDeny(spec) } },
     mcpServers: {
+      // The agent's capabilities, one stdio server each (ADR 0100).
+      ...claudeCapabilityServers(spec),
       agentbus: {
         type: "http",
         url: `http://127.0.0.1:${opts.port}/mcp`,

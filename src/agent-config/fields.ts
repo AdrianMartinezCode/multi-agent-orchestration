@@ -1,6 +1,7 @@
 // The `agent.md` frontmatter fields, declared once (ADR 0081). Each field
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
+import { parseCapabilities } from "../capabilities/registry.ts";
 import type { AgentConfig } from "../frontmatter.ts";
 import type { AgentKind, Effort } from "../types.ts";
 
@@ -216,3 +217,12 @@ export const SKILLS: Field = list(
   },
   { nonEmpty: true },
 );
+
+/** Capabilities from `src/capabilities/` with their options (ADR 0100). */
+export const CAPABILITIES: Field = {
+  key: "capabilities",
+  read(value, config, fail) {
+    if (value === null) return;
+    config.capabilities = parseCapabilities(value, fail);
+  },
+};

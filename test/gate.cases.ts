@@ -775,6 +775,58 @@ const CODE_TOOL_CASES: GateCase[] = [
   },
 ];
 
+/** A browser capability tool call (ADR 0100), by `coder` unless overridden. */
+const browserTool = (
+  name: string,
+  over: Partial<GateInput> = {},
+  input: Record<string, unknown> = {},
+): GateInput => ({
+  agent: "coder",
+  action: { kind: "tool", tool: `mcp__browser__${name}`, input },
+  spec: {
+    ...coder,
+    capabilities: [{ name: "browser", options: {} }],
+  },
+  ...over,
+});
+
+const CAPABILITY_CASES: GateCase[] = [
+  {
+    name: "an agent with the browser capability may navigate",
+    input: browserTool(
+      "browser_navigate",
+      {},
+      { url: "http://localhost:3000" },
+    ),
+    expected: allow("capability_allowed/2"),
+  },
+  {
+    name: "an agent without it may not",
+    input: browserTool("browser_navigate", { spec: coder }),
+    expected: deny("capability_allowed/2"),
+  },
+  {
+    name: "browser_run_code_unsafe is denied even with the capability",
+    input: browserTool("browser_run_code_unsafe"),
+    expected: deny("capability_denied/2"),
+  },
+  {
+    name: "in a tainted thread a screenshot is allowed",
+    input: browserTool("browser_take_screenshot", { thread: tainted }),
+    expected: allow("capability_allowed/2"),
+  },
+  {
+    name: "in a tainted thread typing into a page asks",
+    input: browserTool("browser_type", { thread: tainted }),
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "an MCP server that is not a capability stays denied",
+    input: tool("mcp__other__do_it", {}),
+    expected: deny("default_deny/0"),
+  },
+];
+
 export type GateCase = { name: string; input: GateInput; expected: GateResult };
 
 export const GATE_CASES: GateCase[] = [
@@ -852,6 +904,7 @@ export const GATE_CASES: GateCase[] = [
   ...TAINT_CASES,
   ...SECRET_CASES,
   ...CODE_TOOL_CASES,
+  ...CAPABILITY_CASES,
   ...TASK_CASES,
   ...TEAM_CASES,
 ];

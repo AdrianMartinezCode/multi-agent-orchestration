@@ -7,6 +7,8 @@
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1.
+% capability(Agent, Cap); capability_denied(Cap, Tool), capability_risky(Cap, Tool) (ADR 0100).
+:- dynamic capability/2, capability_denied/2, capability_risky/2.
 % team(T), team_lead(T, Agent), team_member(T, Agent) (ADR 0096); team_routes/2 uses them.
 % addressed_team(T): the action came in as team:T, already resolved to its lead.
 :- dynamic team/1, team_lead/2, team_member/2, addressed_team/1.
@@ -16,7 +18,8 @@
 % The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
 % read(Path, Dir) for Read, Grep, Glob, LS (ADR 0087) | subagent(Type) |
-% skill(Name) | none,
+% skill(Name) | capability(Cap, Tool, Target) for mcp__<Cap>__<Tool>
+% (ADR 0100) | none,
 % turn, create_task(Agent, Workspace), update_task, reply_task,
 % cancel_task(Rel), get_task(Rel) with Rel own | below | other and
 % list_tasks(mine | all) (ADR 0090),
@@ -83,6 +86,8 @@ risky(send(To)) :- route(To, claude_code).
 risky(create_task(To, _)) :- route(To, claude_code).
 % Stopping work someone else started (ADR 0090).
 risky(cancel_task(other)).
+% A capability tool that sends files or typed data out (ADR 0100).
+risky(tool(_, capability(Cap, Tool, _))) :- capability_risky(Cap, Tool).
 % An agent.ts tool its agent marked risky: true (ADR 0082).
 risky_tool_call(Agent, custom_tool(Name, _)) :- risky_tool(Agent, Name).
 
@@ -177,6 +182,12 @@ own_subagent(Agent, subagent(Type)) :- named_subagent(Agent, Type).
 % from its own folder, so not risky in a tainted thread.
 decide_rule(Agent, tool('Skill', Info), D, 'skill_allowed/1') :- !,
     ( Info = skill(Name), own_skill(Agent, Name) -> D = allow ; D = deny ).
+% Capabilities (ADR 0100): an agent may use the tools of the capabilities it
+% lists, except the ones a capability never allows.
+decide_rule(_, tool(_, capability(Cap, Tool, _)), deny, 'capability_denied/2') :-
+    capability_denied(Cap, Tool), !.
+decide_rule(Agent, tool(_, capability(Cap, _, _)), D, 'capability_allowed/2') :- !,
+    ( capability(Agent, Cap) -> D = allow ; D = deny ).
 decide_rule(_, tool(Name, _), allow, 'agentbus_tool/1') :-
     sub_atom(Name, 0, _, _, 'mcp__agentbus__'), !.
 decide_rule(_, _, deny, 'default_deny/0').

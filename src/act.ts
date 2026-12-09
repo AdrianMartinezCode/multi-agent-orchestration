@@ -4,6 +4,8 @@ import { resolveAction } from "./address.ts";
 import type { Agent } from "./agent.ts";
 import type { AgentTool } from "./agent-code.ts";
 import { type ApprovalDeps, settle } from "./approvals.ts";
+import { runCapabilityTool } from "./capabilities/run-tool.ts";
+import type { CapabilitySession } from "./capabilities/session.ts";
 import { runCodeTool } from "./code-tool.ts";
 import type { Gate, GateInput, ThreadContext } from "./gate.ts";
 import type { NewQuestion } from "./store/questions.ts";
@@ -41,6 +43,8 @@ export type ActContext = {
   taskOps: TaskOp[];
   /** Tools from the agent's `agent.ts` (ADR 0082). */
   tools?: Map<string, AgentTool>;
+  /** The native turn's capability servers (ADR 0100). */
+  capabilities?: CapabilitySession;
 };
 
 export type ToolOutcome = { content: string; decision?: GateResult };
@@ -57,6 +61,9 @@ export async function runTool(
 ): Promise<ToolOutcome> {
   const code = ctx.tools?.get(call.name);
   if (code) return runCodeTool(code, call, ctx);
+  if (ctx.capabilities?.has(call.name)) {
+    return runCapabilityTool(ctx.capabilities, call, ctx);
+  }
   const parsed = toAction(call);
   if ("error" in parsed) return { content: `error: ${parsed.error}` };
   const { spec, trigger, thread } = ctx;

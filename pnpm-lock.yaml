@@ -194,6 +194,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@playwright/mcp':
+        specifier: 0.0.86
+        version: 0.0.86
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -228,9 +231,6 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.9
         version: 2.6.9
-      '@playwright/mcp':
-        specifier: 0.0.86
-        version: 0.0.86
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

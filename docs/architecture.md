@@ -141,6 +141,7 @@ runtime.register(reviewer, dev);
 
 - The folder is the agent and is versioned in git; memory, inbox position and tasks survive restarts.
 - `can_message`, `subscribes` and `route` (the family of the `runner:` kind) also become facts for the logic engine.
+- `capabilities:` opts an agent into shared powers such as a browser, each an MCP server per turn defined in `src/capabilities/` and gated by `capability_allowed/2` (ADR 0100, [guide](guides/capabilities.md)).
 - An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); per-agent `events.json` (ADR 0085) ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
 - `shared/` (at the project root) holds modules several `agent.ts` files import; shared rules are `rules/*.pl`; shared skills wait for a second agent that needs one (ADR 0085).
