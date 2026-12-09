@@ -7,6 +7,7 @@ import { handsTo as handsToText } from "./AgentCardView.tsx";
 import { AgentDefinition } from "./AgentDefinition.tsx";
 import { AgentSections } from "./AgentSections.tsx";
 import { Drawer } from "./Drawer.tsx";
+import { AgentWorkflows } from "./WorkflowChip.tsx";
 
 type Props = {
   id: string;
@@ -53,6 +54,7 @@ export function AgentDetails({
   return (
     <Drawer title={`Agent ${id}`} onClose={onClose}>
       <div className="details">
+        <AgentWorkflows workflows={card?.workflows} />
         {error && <p className="error">{error}</p>}
         {!details ? (
           !error && <p className="hint">Loading…</p>

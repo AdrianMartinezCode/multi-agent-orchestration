@@ -2,6 +2,7 @@ import { useState } from "react";
 import { money, when } from "../format.ts";
 import { plainTitle } from "../thread.ts";
 import { Avatar, Icon, Status } from "./ui.tsx";
+import { WorkflowChip } from "./WorkflowChip.tsx";
 
 /** Longer than this, the title is clamped and can be expanded. */
 const LONG_TITLE = 70;
@@ -15,6 +16,9 @@ export type ThreadInfo = {
   budgetUsd?: number | undefined;
   messages: number;
   startedAt?: string | undefined;
+  /** The workflow the thread is in, and its step (ADR 0115). */
+  workflow?: string | undefined;
+  step?: string | undefined;
 };
 
 type Props = {
@@ -94,6 +98,9 @@ export function ThreadHeader({
         )}
         <div className="thread-facts muted">
           {info && <Status state={info.state} />}
+          {info?.workflow && (
+            <WorkflowChip workflow={info.workflow} step={info.step} link />
+          )}
           {active && (
             <span className="fact">
               <Avatar id={active} />

@@ -178,10 +178,14 @@ function Body({
 export function WorkflowDetailPane({
   name,
   onOpen,
+  narrow = false,
 }: {
   name: string;
   onOpen: (r: Route) => void;
+  /** On a phone the top bar holds the page's h1, so the title is an h2. */
+  narrow?: boolean;
 }) {
+  const Title = narrow ? "h2" : "h1";
   const [tries, setTries] = useState(0);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -195,7 +199,7 @@ export function WorkflowDetailPane({
   return (
     <main className="wf-detail" aria-label={name}>
       <header className="wf-head">
-        <h1>{name}</h1>
+        <Title>{name}</Title>
         {data && <span className="chip">{ownerLabel(data)}</span>}
         {data && (
           <span className="xs muted">{`${data.dir} · ${data.files} files`}</span>

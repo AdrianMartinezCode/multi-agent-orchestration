@@ -58,6 +58,8 @@ function threadInfo(state: UiState, summary: ThreadSummary): ThreadInfo {
     budgetUsd: summary.budgetUsd,
     messages: summary.messages,
     startedAt: e?.startedAt,
+    workflow: summary.workflow,
+    step: summary.step,
   };
 }
 

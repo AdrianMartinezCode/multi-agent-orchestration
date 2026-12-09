@@ -5,6 +5,7 @@ import type { Task, TeamView } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
 import { InlineCode } from "./InlineCode.tsx";
 import { TaskState, TeamChip } from "./TaskTree.tsx";
+import { WorkflowChip } from "./WorkflowChip.tsx";
 
 type Props = {
   tasks: Task[];
@@ -68,6 +69,7 @@ export function TaskList({ tasks, teams, selected, onSelect, onNew }: Props) {
           <span className="task-item-head">
             <strong>{t.agent}</strong>
             <TeamChip task={t} teams={teams} />
+            {t.workflow && <WorkflowChip workflow={t.workflow} step={t.step} />}
             <TaskState state={t.state} />
           </span>
           <span className="input" title={t.input}>

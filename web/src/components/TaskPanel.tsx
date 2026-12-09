@@ -6,6 +6,7 @@ import { BudgetMeter } from "./BudgetMeter.tsx";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { TaskState, TaskTree, TeamChip } from "./TaskTree.tsx";
+import { WorkflowChip } from "./WorkflowChip.tsx";
 
 const FINAL = new Set(["completed", "failed", "canceled"]);
 
@@ -78,6 +79,9 @@ export function TaskPanel({
       <header className="task-head">
         <h2>Task for {task.agent}</h2>
         <TeamChip task={task} teams={teams} />
+        {task.workflow && (
+          <WorkflowChip workflow={task.workflow} step={task.step} link />
+        )}
         <TaskState state={task.state} />
         <span className="muted">
           from {task.requestedBy}

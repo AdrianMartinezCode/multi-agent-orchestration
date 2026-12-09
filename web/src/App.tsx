@@ -15,6 +15,7 @@ import { ThreadList } from "./components/ThreadList.tsx";
 import { ThreadsView } from "./components/ThreadsView.tsx";
 import type { Shown } from "./components/ui.tsx";
 import { WorkflowsView } from "./components/WorkflowsView.tsx";
+import { OpenRouteContext } from "./hooks/openRoute.ts";
 import { useActions } from "./hooks/useActions.ts";
 import { RefreshContext, useFetched } from "./hooks/useFetched.ts";
 import { useLayout } from "./hooks/useLayout.ts";
@@ -131,110 +132,113 @@ export function App() {
 
   return (
     <RefreshContext.Provider value={refresh}>
-      <div
-        className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
-      >
-        <SkipLink />
-        {narrow ? (
-          <MobileBar
-            title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
-            waiting={waiting}
-            menuOpen={menuOpen}
-            onMenu={() => setMenuOpen(true)}
-            onNeedsYou={() => setNeedsOpen(true)}
-          />
-        ) : (
-          <Nav {...nav} />
-        )}
-        <div className="stage">
-          {view === "database" ? (
-            <DatabaseTab
-              onError={showError}
-              table={route.id}
-              onTable={(id) => navigate({ view: "database", id })}
-              onBack={() => navigate({ view: "database", id: null })}
-            />
-          ) : view === "tasks" ? (
-            <TasksView
-              agents={state.agents}
-              teams={state.teams}
-              selected={route.id}
-              onSelect={(id) => navigate({ view: "tasks", id })}
-              onThread={select}
-              onError={showError}
-            />
-          ) : view === "workflows" ? (
-            <WorkflowsView
-              listing={workflows.data}
-              error={workflows.error}
-              onRetry={() => setWorkflowTries((n) => n + 1)}
-              selected={route.id}
-              onSelect={(name) => navigate({ view: "workflows", id: name })}
-              onOpen={navigate}
-            />
-          ) : view === "agents" ? (
-            <AgentBoard
-              state={state}
-              threads={threads}
-              onDetails={openAgent}
-              onThread={select}
+      <OpenRouteContext.Provider value={navigate}>
+        <div
+          className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
+        >
+          <SkipLink />
+          {narrow ? (
+            <MobileBar
+              title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
+              waiting={waiting}
+              menuOpen={menuOpen}
+              onMenu={() => setMenuOpen(true)}
+              onNeedsYou={() => setNeedsOpen(true)}
             />
           ) : (
-            <ThreadsView
+            <Nav {...nav} />
+          )}
+          <div className="stage">
+            {view === "database" ? (
+              <DatabaseTab
+                onError={showError}
+                table={route.id}
+                onTable={(id) => navigate({ view: "database", id })}
+                onBack={() => navigate({ view: "database", id: null })}
+              />
+            ) : view === "tasks" ? (
+              <TasksView
+                agents={state.agents}
+                teams={state.teams}
+                selected={route.id}
+                onSelect={(id) => navigate({ view: "tasks", id })}
+                onThread={select}
+                onError={showError}
+              />
+            ) : view === "workflows" ? (
+              <WorkflowsView
+                listing={workflows.data}
+                error={workflows.error}
+                onRetry={() => setWorkflowTries((n) => n + 1)}
+                selected={route.id}
+                onSelect={(name) => navigate({ view: "workflows", id: name })}
+                onOpen={navigate}
+                narrow={narrow}
+              />
+            ) : view === "agents" ? (
+              <AgentBoard
+                state={state}
+                threads={threads}
+                onDetails={openAgent}
+                onThread={select}
+              />
+            ) : (
+              <ThreadsView
+                state={state}
+                summary={threads.find((t) => t.id === state.selected)}
+                rail={rail}
+                narrow={narrow}
+                showList={route.id === null}
+                onBack={() => navigate({ view: "threads", id: null })}
+                detailsHidden={detailsHidden}
+                onHideDetails={() => setDetailsHidden(!detailsHidden)}
+                flowOpen={flowOpen}
+                onFlow={setFlowOpen}
+                chat={chat}
+                actions={actions}
+                error={error}
+                onError={showError}
+                side={side}
+                onSide={openSide}
+                onOpenPair={(pair) => openSide({ kind: "pair", pair })}
+                onDetails={openAgent}
+                states={states}
+                live={state.selected ? liveInThread(state, state.selected) : []}
+                timeline={timeline}
+              />
+            )}
+          </div>
+          {menuOpen && narrow && (
+            <Drawer title="Menu" side="left" onClose={closeMenu}>
+              <Nav {...nav} className="in-drawer" onPick={closeMenu} />
+            </Drawer>
+          )}
+          {needsOpen && (
+            <NeedsDrawer
               state={state}
-              summary={threads.find((t) => t.id === state.selected)}
-              rail={rail}
-              narrow={narrow}
-              showList={route.id === null}
-              onBack={() => navigate({ view: "threads", id: null })}
-              detailsHidden={detailsHidden}
-              onHideDetails={() => setDetailsHidden(!detailsHidden)}
-              flowOpen={flowOpen}
-              onFlow={setFlowOpen}
-              chat={chat}
+              count={waiting}
               actions={actions}
-              error={error}
-              onError={showError}
-              side={side}
-              onSide={openSide}
-              onOpenPair={(pair) => openSide({ kind: "pair", pair })}
-              onDetails={openAgent}
-              states={states}
-              live={state.selected ? liveInThread(state, state.selected) : []}
-              timeline={timeline}
+              onClose={closeNeeds}
+              onThread={select}
+              onTask={(id) => navigate({ view: "tasks", id })}
+            />
+          )}
+          {details !== null && (
+            <AgentDetails
+              id={details}
+              live={liveUse(state, details)}
+              teams={state.teams}
+              {...(card && { card })}
+              others={state.agents
+                .filter((a) => !a.error && a.id !== details)
+                .map((a) => a.id)}
+              questions={state.questions.filter((q) => q.agent === details)}
+              approvals={state.approvals.filter((a) => a.agent === details)}
+              onClose={closeDetails}
             />
           )}
         </div>
-        {menuOpen && narrow && (
-          <Drawer title="Menu" side="left" onClose={closeMenu}>
-            <Nav {...nav} className="in-drawer" onPick={closeMenu} />
-          </Drawer>
-        )}
-        {needsOpen && (
-          <NeedsDrawer
-            state={state}
-            count={waiting}
-            actions={actions}
-            onClose={closeNeeds}
-            onThread={select}
-            onTask={(id) => navigate({ view: "tasks", id })}
-          />
-        )}
-        {details !== null && (
-          <AgentDetails
-            id={details}
-            live={liveUse(state, details)}
-            teams={state.teams}
-            {...(card && { card })}
-            others={state.agents
-              .filter((a) => !a.error && a.id !== details)
-              .map((a) => a.id)}
-            questions={state.questions.filter((q) => q.agent === details)}
-            approvals={state.approvals.filter((a) => a.agent === details)}
-            onClose={closeDetails}
-          />
-        )}
-      </div>
+      </OpenRouteContext.Provider>
     </RefreshContext.Provider>
   );
 }

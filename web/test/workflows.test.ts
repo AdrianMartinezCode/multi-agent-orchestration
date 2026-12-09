@@ -8,6 +8,8 @@ import {
   runsLine,
   searchWorkflows,
   stepChip,
+  workflowChipText,
+  workflowStepsLine,
 } from "../src/workflows.ts";
 
 const row = (over: Partial<WorkflowRow> = {}): WorkflowRow => ({
@@ -96,6 +98,46 @@ describe("stepChip", () => {
 
   it("is nothing when the run has no step", () => {
     expect(stepChip(run())).toBeNull();
+  });
+});
+
+describe("workflowChipText", () => {
+  const ids = ["spec", "build", "review", "fix", "finish"];
+
+  it("reads 'dev-change · build 2/5' with the workflow's steps known", () => {
+    expect(workflowChipText("dev-change", "build", ids)).toBe(
+      "dev-change · build 2/5",
+    );
+    expect(workflowChipText("dev-change", "finish", ids)).toBe(
+      "dev-change · finish 5/5",
+    );
+  });
+
+  it("drops the place while the steps are unknown or do not name the step", () => {
+    expect(workflowChipText("dev-change", "build", undefined)).toBe(
+      "dev-change · build",
+    );
+    expect(workflowChipText("dev-change", "ghost", ids)).toBe(
+      "dev-change · ghost",
+    );
+  });
+
+  it("is just the workflow when the run has no step", () => {
+    expect(workflowChipText("dev-change", undefined, ids)).toBe("dev-change");
+  });
+});
+
+describe("workflowStepsLine", () => {
+  it("lists the steps that name the agent: 'dev-change: build, fix'", () => {
+    expect(
+      workflowStepsLine({ name: "dev-change", steps: ["build", "fix"] }),
+    ).toBe("dev-change: build, fix");
+  });
+
+  it("is the bare name when no step is listed", () => {
+    expect(workflowStepsLine({ name: "dev-change", steps: [] })).toBe(
+      "dev-change",
+    );
   });
 });
 

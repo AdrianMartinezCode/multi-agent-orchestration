@@ -16,6 +16,7 @@ import {
 } from "../thread-list.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { Avatar } from "./ui.tsx";
+import { WorkflowChip } from "./WorkflowChip.tsx";
 
 type Props = {
   state: UiState;
@@ -120,6 +121,7 @@ function Row({
               {`from ${t.root.replace(/^source:/, "")}`}
             </span>
           )}
+          {t.workflow && <WorkflowChip workflow={t.workflow} step={t.step} />}
           {retrying && (
             <span className={`mark retrying tone-${statusOf("retrying").tone}`}>
               {statusOf("retrying").label}

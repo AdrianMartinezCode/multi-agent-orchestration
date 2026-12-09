@@ -17,6 +17,8 @@ type Props = {
   onSelect: (name: string | null) => void;
   /** Goes to another page: a run's task or thread, an agent. */
   onOpen: (r: Route) => void;
+  /** A phone: the detail's title is an h2, the top bar has the h1. */
+  narrow?: boolean;
 };
 
 function Row({
@@ -135,6 +137,7 @@ export function WorkflowsView({
   selected,
   onSelect,
   onOpen,
+  narrow = false,
 }: Props) {
   const [query, setQuery] = useState("");
   const list = (
@@ -164,7 +167,12 @@ export function WorkflowsView({
       onBack={() => onSelect(null)}
       detail={
         selected ? (
-          <WorkflowDetailPane key={selected} name={selected} onOpen={onOpen} />
+          <WorkflowDetailPane
+            key={selected}
+            name={selected}
+            onOpen={onOpen}
+            narrow={narrow}
+          />
         ) : (
           <p className="muted wf-none">
             Select a workflow to see its steps and runs.

@@ -5,6 +5,7 @@ import { threadPeople, threadTotal } from "../people.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
 import { Avatar, Status } from "./ui.tsx";
+import { WorkflowChip } from "./WorkflowChip.tsx";
 
 type Props = {
   state: UiState;
@@ -75,6 +76,9 @@ export function PeopleTab({
       )}
       <section className="thread-total" aria-label="Thread total">
         <h3>Thread total</h3>
+        {summary?.workflow && (
+          <WorkflowChip workflow={summary.workflow} step={summary.step} link />
+        )}
         {total.costUsd !== undefined &&
           (total.budgetUsd !== undefined ? (
             <BudgetMeter spent={total.costUsd} max={total.budgetUsd} />

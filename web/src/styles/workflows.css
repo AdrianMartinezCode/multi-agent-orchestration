@@ -35,6 +35,44 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The workflow chip (redesign step 10): "dev-change · build 2/5" on thread, task
+   and header rows, "Workflow: dev-change" on team headers. Used outside this view. */
+.wf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  max-width: 100%;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+a.wf-chip {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+a.wf-chip:hover {
+  text-decoration: underline;
+}
+.wf-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+div.wf-chips {
+  display: flex;
+  margin-top: var(--s-2);
+}
+
 /* The list: a fixed search over its own scroll. */
 .wf-list {
   display: flex;
@@ -183,7 +221,8 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
-.wf-head h1 {
+.wf-head h1,
+.wf-head h2 {
   margin: 0;
   font-size: var(--t-lg);
 }

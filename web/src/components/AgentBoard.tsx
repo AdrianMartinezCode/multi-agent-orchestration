@@ -2,6 +2,7 @@ import type { UiState } from "../model.ts";
 import { rosterGroups } from "../teams.ts";
 import type { AgentCard, ThreadSummary } from "../wire.ts";
 import { Card } from "./AgentCardView.tsx";
+import { TeamWorkflows } from "./WorkflowChip.tsx";
 
 export { handsTo, takesFrom } from "./AgentCardView.tsx";
 
@@ -100,6 +101,7 @@ export function AgentBoard({ state, threads, onDetails, onThread }: Props) {
                   ? `lead: ${nameOf(g.team.lead)} · ${count(g.agents.length)}`
                   : `${count(g.agents.length)} · reached only by their own id`}
               </span>
+              <TeamWorkflows names={g.team?.workflows} />
               {g.team?.description && (
                 <p className="team-desc">{g.team.description}</p>
               )}
