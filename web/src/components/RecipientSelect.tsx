@@ -3,6 +3,8 @@ import type { Option, RecipientOptions } from "../teams.ts";
 type Props = {
   /** The visible label: "To", "New task for". */
   label: string;
+  /** The label's class: the post form's layout is `to`. */
+  className?: string;
   options: RecipientOptions;
   value: string;
   onChange: (value: string) => void;
@@ -16,12 +18,18 @@ const items = (list: Option[]) =>
   ));
 
 /** A labelled select of teams first, then agents grouped like the roster (ADR 0096). */
-export function RecipientSelect({ label, options, value, onChange }: Props) {
+export function RecipientSelect({
+  label,
+  className,
+  options,
+  value,
+  onChange,
+}: Props) {
   // With no teams the agents stay one flat list, as before.
   const grouped = options.teams.length > 0;
   return (
-    <label className="to">
-      <span>{label}</span>
+    <label {...(className && { className })}>
+      <span>{label}</span>{" "}
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {grouped && <optgroup label="Teams">{items(options.teams)}</optgroup>}
         {options.groups.map((g) =>

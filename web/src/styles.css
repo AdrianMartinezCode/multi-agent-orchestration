@@ -463,6 +463,14 @@ button {
 .roster-team .muted {
   font-weight: 400;
 }
+.new-task label {
+  display: grid;
+  gap: 4px;
+}
+.new-task select {
+  width: 100%;
+  min-width: 0;
+}
 .team-chip {
   margin-left: 6px;
   font-family: var(--mono, ui-monospace, monospace);

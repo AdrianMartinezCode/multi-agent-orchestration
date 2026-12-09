@@ -40,6 +40,7 @@ export function PostForm({ state, error, onPost, onError }: Props) {
       <div className="post-row">
         <RecipientSelect
           label="To"
+          className="to"
           options={options}
           value={target}
           onChange={setTo}
