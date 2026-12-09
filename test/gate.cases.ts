@@ -297,6 +297,17 @@ const LIMIT_CASES: GateCase[] = [
   },
 ];
 
+const DEV_LEAD: AgentSpec = {
+  ...spec("devlead", []),
+  team: "dev",
+  teamRole: "lead",
+};
+const DEV_MEMBER = (id: string): AgentSpec => ({
+  ...spec(id, []),
+  team: "dev",
+  teamRole: "member",
+});
+
 /**
  * Agents other than the actor, as a gate reads them from disk: `builder`
  * is a Claude agent, so a send to it in a tainted thread is risky.
@@ -311,6 +322,16 @@ export const CASE_AGENTS: AgentSpec[] = [
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
   { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
+  // Team dev (ADR 0096): devlead leads; coder, tester, linter and qa are members.
+  { ...DEV_LEAD, acceptsTasksFrom: [] },
+  { ...DEV_MEMBER("coder"), acceptsTasksFrom: ["devlead"] },
+  { ...DEV_MEMBER("tester"), acceptsTasksFrom: [] },
+  { ...DEV_MEMBER("linter"), acceptsTasksFrom: ["coder"] },
+  {
+    ...DEV_MEMBER("qa"),
+    route: "claude-code",
+    acceptsTasksFrom: ["devlead"],
+  },
 ];
 
 const createTask = (agent: string, workspace?: string): Action => ({
@@ -536,6 +557,54 @@ const TASK_CASES: GateCase[] = [
       spec: spec("scout", []),
     },
     expected: { decision: "allow", rule: "own_task/0" },
+  },
+];
+
+/** A team lead tasks its own members (ADR 0096); the guards still apply. */
+const leadTask = (to: string, over: Partial<GateInput> = {}): GateInput => ({
+  agent: "devlead",
+  action: createTask(to),
+  spec: DEV_LEAD,
+  ...over,
+});
+const TEAM_CASES: GateCase[] = [
+  {
+    name: "a lead's task to a member that accepts it is allowed by team_routes",
+    input: leadTask("coder"),
+    expected: allow("team_routes/2"),
+  },
+  {
+    name: "a lead's task to a member that does not accept it is denied by accepts_tasks",
+    input: leadTask("tester"),
+    expected: deny("accepts_tasks/2"),
+  },
+  {
+    name: "a lead's task to a member still obeys the open task limit",
+    input: leadTask("coder", {
+      task: { depth: 0, chainAgents: [], openTasks: 4 },
+    }),
+    expected: deny("open_tasks/1"),
+  },
+  {
+    name: "a member's task to a teammate that accepts it is allowed by accepts_tasks, not team_routes",
+    input: {
+      agent: "coder",
+      action: createTask("linter"),
+      spec: DEV_MEMBER("coder"),
+    },
+    expected: allow("accepts_tasks/2"),
+  },
+  {
+    name: "a lead's task to an agent outside its team is allowed by accepts_tasks",
+    input: leadTask("builder"),
+    expected: allow("accepts_tasks/2"),
+  },
+  {
+    name: "a lead's task to a Claude member asks in a tainted thread",
+    input: leadTask("qa", {
+      thread: { id: "t1", hops: 0, turns: 0, tainted: true },
+    }),
+    expected: { decision: "ask", rule: "tainted_thread/1" },
   },
 ];
 
@@ -784,4 +853,5 @@ export const GATE_CASES: GateCase[] = [
   ...SECRET_CASES,
   ...CODE_TOOL_CASES,
   ...TASK_CASES,
+  ...TEAM_CASES,
 ];

@@ -187,10 +187,12 @@ describe("dev agents' rules (ADR 0086)", () => {
 
   it("the lead hands steps only to architect, builder and reviewer, and never edits", async () => {
     for (const to of ["architect", "builder", "reviewer"]) {
-      await expect(decide("lead", task(to))).resolves.toMatchObject({
+      await expect(decide("lead", task(to))).resolves.toEqual({
         decision: "allow",
+        rule: "team_routes/2",
       });
     }
+    // Members too, but the lead's own restrict/3 still stops them.
     for (const to of ["scout", "debugger", "researcher"]) {
       await expect(decide("lead", task(to))).resolves.toEqual({
         decision: "deny",
