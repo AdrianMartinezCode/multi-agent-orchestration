@@ -12,3 +12,12 @@ reach(From, To, Seen) :-
     can_message(From, Mid),
     \+ memberchk(Mid, Seen),
     reach(Mid, To, [Mid | Seen]).
+
+% hands_task(From, To): the gate lets From hand To a task (ADR 0104): the
+% same decide/4 a create_task call meets, in no thread and no task, so
+% accepts_tasks_from/2, team_routes/2 and From's own restrict/3 rules count,
+% and the per-task guards (depth, open tasks, budget) do not apply yet.
+hands_task(From, To) :-
+    agent(To), To \== From,
+    decide(From, create_task(To, none), D, _),
+    D \== deny.
