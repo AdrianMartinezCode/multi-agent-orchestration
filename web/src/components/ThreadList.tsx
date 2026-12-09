@@ -1,89 +1,245 @@
+import { useMemo, useState } from "react";
+import { elapsed, money } from "../format.ts";
 import type { UiState } from "../model.ts";
 import { statusOf } from "../status.ts";
-import { ago, plainTitle, threadMarks } from "../thread.ts";
+import { plainTitle, threadMarks } from "../thread.ts";
+import {
+  filterCounts,
+  filterEntries,
+  groupEntries,
+  type ListEntry,
+  type ListFilter,
+  type ListSort,
+  listEntries,
+  searchEntries,
+  sortEntries,
+} from "../thread-list.ts";
 import type { ThreadSummary } from "../wire.ts";
+import { Avatar } from "./ui.tsx";
 
 type Props = {
   state: UiState;
   threads: ThreadSummary[];
   selected: string | null;
   onSelect: (thread: string | null) => void;
+  /** The clock for ages, for tests. */
+  now?: number;
 };
 
-/** Threads from `GET /api/threads`, most recently active first, with what each waits for. */
-export function ThreadList({ state, threads, selected, onSelect }: Props) {
+const FILTERS: { id: ListFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "running", label: "Running" },
+  { id: "needs", label: "Needs you" },
+  { id: "failed", label: "Failed" },
+];
+const SORTS: { id: ListSort; label: string }[] = [
+  { id: "latest", label: "Latest activity" },
+  { id: "cost", label: "Cost" },
+  { id: "started", label: "Started" },
+];
+
+/** Who works on the thread now and for how long, or who answered last and when. */
+function activity(state: UiState, e: ListEntry, now: number): string {
+  const t = e.thread;
+  if (e.running) {
+    const mine = Object.values(state.thinking)
+      .filter((m) => m.thread === t.id)
+      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+    const agent = mine[0]?.to ?? t.activeAgents[0] ?? t.lastAgent;
+    const since = mine[0]?.createdAt ?? t.lastAt;
+    return `${agent ? `${agent} thinking` : "working"} · ${elapsed(since, now)}`;
+  }
+  if (!t.lastAgent) return "no reply yet";
+  return `${t.lastAgent} · ${e.failed ? "failed" : "done"} · ${elapsed(t.lastAt, now)}`;
+}
+
+function Row({
+  state,
+  entry: e,
+  selected,
+  now,
+  onSelect,
+}: {
+  state: UiState;
+  entry: ListEntry;
+  selected: boolean;
+  now: number;
+  onSelect: (thread: string) => void;
+}) {
+  const t = e.thread;
+  const title = plainTitle(t.title);
+  const retrying = threadMarks(state, t).retrying;
+  // The dot's tone is the status word's tone (status.ts), the same as everywhere.
+  const tone = statusOf(
+    e.failed
+      ? "failed"
+      : e.needsYou > 0
+        ? "waiting"
+        : e.running
+          ? "running"
+          : "idle",
+  ).tone;
+  const agent = e.running
+    ? (Object.values(state.thinking).find((m) => m.thread === t.id)?.to ??
+      t.activeAgents[0])
+    : undefined;
+  const who = agent ?? t.lastAgent;
   return (
-    <nav className="rail-section threads" aria-label="Threads">
+    <li>
       <button
         type="button"
-        className={`btn ${selected === null ? "primary" : "secondary"} new-thread`}
-        aria-current={selected === null ? "page" : undefined}
-        onClick={() => onSelect(null)}
+        className={`thread-item${selected ? " selected" : ""}`}
+        aria-current={selected ? "page" : undefined}
+        onClick={() => onSelect(t.id)}
       >
-        New thread
+        <span className="row-top">
+          <span
+            className={`dot tone-${tone}${e.running ? " run" : ""}`}
+            aria-hidden="true"
+          />
+          <span className="title" title={title}>
+            {title}
+          </span>
+          <span className="cost">
+            {t.costUsd === undefined ? "—" : money(t.costUsd)}
+          </span>
+        </span>
+        <span className="row-sub">
+          {e.needsYou > 0 && (
+            <span className={`mark waiting tone-${statusOf("waiting").tone}`}>
+              {e.needsYou > 1 ? `${e.needsYou} questions` : "Question"}
+            </span>
+          )}
+          {e.failed && (
+            <span className={`mark error tone-${statusOf("failed").tone}`}>
+              Failed
+            </span>
+          )}
+          {t.root !== "human" && (
+            <span className="mark neutral tone-neutral">
+              {`from ${t.root.replace(/^source:/, "")}`}
+            </span>
+          )}
+          {retrying && (
+            <span className={`mark retrying tone-${statusOf("retrying").tone}`}>
+              {statusOf("retrying").label}
+            </span>
+          )}
+          {who && <Avatar id={who} />}
+          <span className="who">{activity(state, e, now)}</span>
+        </span>
       </button>
-      <h2>Threads</h2>
-      {threads.length === 0 && (
-        <p className="empty">No threads yet. Write a message to start one.</p>
-      )}
-      <ul>
-        {threads.map((t) => {
-          const marks = threadMarks(state, t);
-          return (
-            <li key={t.id}>
-              <button
-                type="button"
-                className={`thread-item${t.id === selected ? " selected" : ""}`}
-                aria-current={t.id === selected ? "page" : undefined}
-                onClick={() => onSelect(t.id)}
-              >
-                <span className="title" title={plainTitle(t.title)}>
-                  {plainTitle(t.title)}
-                </span>
-                <span className="meta">
-                  <span className="mono">
-                    {t.id}
-                    {t.root !== "human" &&
-                      ` · from ${t.root.replace(/^source:/, "")}`}
-                  </span>
-                  <span>{ago(t.lastAt)}</span>
-                </span>
-                <span className="marks">
-                  {marks.running && (
-                    <span
-                      className={`mark running tone-${statusOf("running").tone}`}
-                    >
-                      {statusOf("running").label}
-                    </span>
-                  )}
-                  {marks.retrying && (
-                    <span
-                      className={`mark retrying tone-${statusOf("retrying").tone}`}
-                    >
-                      {statusOf("retrying").label}
-                    </span>
-                  )}
-                  {marks.needsYou > 0 && (
-                    <span
-                      className={`mark waiting tone-${statusOf("waiting").tone}`}
-                    >
-                      {statusOf("waiting").label}
-                      {marks.needsYou > 1 ? ` · ${marks.needsYou}` : ""}
-                    </span>
-                  )}
-                  {marks.failed && (
-                    <span
-                      className={`mark ${marks.failed === "cancelled" ? "neutral" : "error"} tone-${statusOf(marks.failed).tone}`}
-                    >
-                      {statusOf(marks.failed).label}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    </li>
+  );
+}
+
+/**
+ * Threads from `GET /api/threads` in their own scrolling pane: search, filter,
+ * sort, and rows grouped by what needs the human (ADR 0111).
+ */
+export function ThreadList({
+  state,
+  threads,
+  selected,
+  onSelect,
+  now = Date.now(),
+}: Props) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ListFilter>("all");
+  const [sort, setSort] = useState<ListSort>("latest");
+  const entries = useMemo(() => listEntries(state, threads), [state, threads]);
+  const counts = filterCounts(entries);
+  const shown = sortEntries(
+    searchEntries(filterEntries(entries, filter), query),
+    sort,
+  );
+  const word = FILTERS.find((f) => f.id === filter)?.label.toLowerCase();
+  return (
+    <nav className="thread-list" aria-label="Threads">
+      <div className="thread-list-head">
+        <button
+          type="button"
+          className={`btn ${selected === null ? "primary" : "secondary"} new-thread`}
+          aria-current={selected === null ? "page" : undefined}
+          onClick={() => onSelect(null)}
+        >
+          New thread
+        </button>
+        <input
+          type="search"
+          className="thread-search"
+          aria-label="Search threads"
+          placeholder="Search threads, agents, task ids"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <fieldset className="seg" aria-label="Filter threads">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.label} <span className="n">{counts[f.id]}</span>
+            </button>
+          ))}
+        </fieldset>
+        <select
+          className="thread-sort"
+          aria-label="Sort threads"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as ListSort)}
+        >
+          {SORTS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="thread-scroll">
+        {threads.length === 0 ? (
+          <p className="empty">
+            No threads yet. Send a message to an agent to start one.
+          </p>
+        ) : shown.length === 0 ? (
+          <div className="empty">
+            {query.trim() !== "" ? (
+              <p>No threads match “{query.trim()}”.</p>
+            ) : (
+              <>
+                <p>No {word} threads in the last 30 days.</p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => setFilter("all")}
+                >
+                  Show all threads
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          groupEntries(shown).map((g) => (
+            <div key={g.key}>
+              <h3 className="group-label">{g.label}</h3>
+              <ul>
+                {g.entries.map((e) => (
+                  <Row
+                    key={e.thread.id}
+                    state={state}
+                    entry={e}
+                    selected={e.thread.id === selected}
+                    now={now}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
     </nav>
   );
 }

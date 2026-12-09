@@ -4,6 +4,7 @@
 @import "./styles/base.css";
 @import "./styles/shell.css";
 @import "./styles/thread.css";
+@import "./styles/thread-list.css";
 @import "./styles/cards.css";
 @import "./styles/flow.css";
 @import "./styles/agents.css";

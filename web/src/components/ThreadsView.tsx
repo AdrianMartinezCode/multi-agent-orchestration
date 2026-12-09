@@ -16,7 +16,7 @@ type Props = {
   state: UiState;
   /** The selected thread's summary, when the list has it. */
   summary: ThreadSummary | undefined;
-  /** The rail's content (threads and roster), shown unless it is a drawer. */
+  /** The rail's content (the thread list), shown unless it is a drawer. */
   rail: ReactNode;
   railOpen: boolean;
   onRail: () => void;
@@ -41,7 +41,7 @@ export function ThreadsView(p: Props) {
   const { state, side } = p;
   return (
     <>
-      <aside className="rail" aria-label="Threads and agents">
+      <aside className="rail" aria-label="Threads">
         {!p.railOpen && p.rail}
       </aside>
       <main className="thread" aria-label="Thread">

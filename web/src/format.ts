@@ -48,6 +48,15 @@ export function ago(iso: string, now: number | Date = Date.now()): string {
   return new Date(iso).toLocaleDateString();
 }
 
+/** A compact age for list rows: `40s`, `5m`, `3h`, `2d`. */
+export function elapsed(iso: string, now: number = Date.now()): string {
+  const s = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+}
+
 export const money = (usd: number) => `$${usd.toFixed(2)}`;
 
 /** `/home/me/dev/repo/ws` → `…/repo/ws`; short paths stay as they are. */

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
-import { AgentRoster } from "./components/AgentRoster.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
@@ -94,25 +93,18 @@ export function App() {
         : { lanes: [], from: 0, to: 0 },
     [state],
   );
+  // The global roster is not in the rail: the Agents view lists every agent
+  // (the thread's own People tab comes in step 6).
   const rail = (
-    <>
-      <ThreadList
-        state={state}
-        threads={threads}
-        selected={state.selected}
-        onSelect={(t) => {
-          select(t);
-          setRailOpen(false);
-        }}
-      />
-      <AgentRoster
-        state={state}
-        onDetails={(id) => {
-          setRailOpen(false);
-          openAgent(id);
-        }}
-      />
-    </>
+    <ThreadList
+      state={state}
+      threads={threads}
+      selected={state.selected}
+      onSelect={(t) => {
+        select(t);
+        setRailOpen(false);
+      }}
+    />
   );
   const waiting = needsYou(state).count;
   const details = view === "agents" ? route.id : null;
@@ -202,7 +194,7 @@ export function App() {
           </Drawer>
         )}
         {railOpen && view === "threads" && (
-          <Drawer title="Threads and agents" side="left" onClose={closeRail}>
+          <Drawer title="Threads" side="left" onClose={closeRail}>
             <div className="rail-drawer">{rail}</div>
           </Drawer>
         )}

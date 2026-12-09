@@ -66,16 +66,16 @@ describe("state tones on the page", () => {
 
   it("marks a running thread as thinking, in the warn tone", () => {
     const { container } = render(list(initialState, [thread({ active: 1 })]));
-    const mark = container.querySelector(".mark.running");
-    expect(mark?.textContent).toBe("thinking");
-    expect(mark?.classList.contains("tone-warn")).toBe(true);
+    const dot = container.querySelector(".thread-item .dot");
+    expect(dot?.classList.contains("tone-warn")).toBe(true);
+    expect(container.querySelector(".who")?.textContent).toContain("working");
   });
 
   it("marks a thread that needs you in the accent tone", () => {
     const { container } = render(
       list({ ...initialState, questions: [question] }),
     );
-    expect(screen.getByText("needs you")).toBeTruthy();
+    expect(screen.getByText("Question")).toBeTruthy();
     expect(
       container
         .querySelector(".mark.waiting")

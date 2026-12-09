@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ago,
   clock,
+  elapsed,
   money,
   shortenPaths,
   shortPath,
@@ -33,6 +34,35 @@ describe("ago", () => {
     expect(ago(iso, at(2 * 86_400_000))).toBe(
       new Date(iso).toLocaleDateString(),
     );
+  });
+});
+
+describe("elapsed", () => {
+  const iso = "2026-12-01T10:00:00.000Z";
+  const at = (ms: number) => Date.parse(iso) + ms;
+
+  it("counts seconds under a minute", () => {
+    expect(elapsed(iso, at(40_000))).toBe("40s");
+    expect(elapsed(iso, at(0))).toBe("0s");
+  });
+
+  it("counts minutes under an hour, rounding down", () => {
+    expect(elapsed(iso, at(60_000))).toBe("1m");
+    expect(elapsed(iso, at(5 * 60_000 + 59_000))).toBe("5m");
+  });
+
+  it("counts hours under a day, rounding down", () => {
+    expect(elapsed(iso, at(3_600_000))).toBe("1h");
+    expect(elapsed(iso, at(3 * 3_600_000 + 1_000))).toBe("3h");
+  });
+
+  it("counts days from a day on", () => {
+    expect(elapsed(iso, at(86_400_000))).toBe("1d");
+    expect(elapsed(iso, at(2 * 86_400_000 + 3_600_000))).toBe("2d");
+  });
+
+  it("is 0s for a time in the future", () => {
+    expect(elapsed(iso, at(-5_000))).toBe("0s");
   });
 });
 

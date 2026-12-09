@@ -2,7 +2,7 @@
    phones get one column (ADR 0107). Loaded last so it wins over the area files. */
 @media (max-width: 1099px) {
   .stage {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
   }
   .flow-toggle,
   .flow-close {
@@ -99,7 +99,7 @@
 }
 @media (max-width: 899px) {
   .stage {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
   .thread-head {
     padding: 10px 12px;

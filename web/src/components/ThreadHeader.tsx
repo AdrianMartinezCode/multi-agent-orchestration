@@ -39,7 +39,7 @@ export function ThreadHeader({
     <button
       type="button"
       className="btn secondary rail-toggle"
-      aria-label="Threads and agents"
+      aria-label="Threads"
       aria-haspopup="dialog"
       aria-expanded={railOpen}
       onClick={onRail}

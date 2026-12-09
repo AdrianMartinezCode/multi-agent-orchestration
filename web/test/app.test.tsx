@@ -230,6 +230,9 @@ beforeEach(() => {
           messages: 1,
           lastAt: "2026-12-01T10:00:00.000Z",
           active,
+          activeAgents: [],
+          needsYou: 0,
+          failed: false,
         },
         {
           id: "t9",
@@ -238,6 +241,9 @@ beforeEach(() => {
           messages: 1,
           lastAt: "2026-11-30T10:00:00.000Z",
           active: 0,
+          activeAgents: [],
+          needsYou: 0,
+          failed: false,
         },
       ]);
     }
@@ -295,10 +301,11 @@ const ready = async () => {
 describe("App", () => {
   it("renders the rail, the latest thread and what needs the human (ADR 0060)", async () => {
     await ready();
-    const agents = screen.getByRole("region", { name: "Agents" });
-    expect(within(agents).getByText("Planner")).toBeTruthy();
-    // coder has a pending approval: its roster line and the thread's marker say so
-    expect(within(agents).getByText("needs you")).toBeTruthy();
+    // The rail holds the thread list only: the roster is in the Agents view.
+    expect(screen.queryByRole("region", { name: "Agents" })).toBeNull();
+    // coder has a pending approval in t1: its row says so.
+    const list = screen.getByRole("navigation", { name: "Threads" });
+    expect(within(list).getByText("Question")).toBeTruthy();
     expect(
       screen.getByText("t1", { selector: ".thread-title .mono" }),
     ).toBeTruthy();
@@ -314,7 +321,7 @@ describe("App", () => {
 
   it("says who started a thread when it was not the human (R20)", async () => {
     await ready();
-    expect(screen.getByText("t9 · from webhook")).toBeTruthy();
+    expect(screen.getByText("from webhook")).toBeTruthy();
   });
 
   it("groups a turn's tool calls into one row; an ask keeps it open (ADR 0061)", async () => {
@@ -710,11 +717,14 @@ describe("App", () => {
     log.pop();
   });
 
-  it("opens an agent's details from the roster", async () => {
+  it("opens an agent's details from the Agents view", async () => {
     await ready();
-    const agents = screen.getByRole("region", { name: "Agents" });
     await act(async () =>
-      fireEvent.click(within(agents).getByRole("button", { name: /Planner/ })),
+      fireEvent.click(screen.getByRole("link", { name: "Agents" })),
+    );
+    const card = screen.getByRole("article", { name: "Planner" });
+    await act(async () =>
+      fireEvent.click(within(card).getByRole("button", { name: /details/i })),
     );
     const dialog = await screen.findByRole("dialog", { name: "Agent planner" });
     expect(
@@ -724,13 +734,17 @@ describe("App", () => {
 
   it("opens the rail as a drawer on phones; picking closes it (ADR 0107)", async () => {
     await ready();
-    const toggle = screen.getByRole("button", { name: "Threads and agents" });
+    const toggle = screen.getByRole("button", { name: "Threads" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     await act(async () => fireEvent.click(toggle));
-    const drawer = screen.getByRole("dialog", { name: "Threads and agents" });
+    const drawer = screen.getByRole("dialog", { name: "Threads" });
     // The rail's content moves into the drawer, so it is never on the page twice.
-    expect(screen.getAllByRole("region", { name: "Agents" })).toHaveLength(1);
-    expect(within(drawer).getByRole("region", { name: "Agents" })).toBeTruthy();
+    expect(screen.getAllByRole("navigation", { name: "Threads" })).toHaveLength(
+      1,
+    );
+    expect(
+      within(drawer).getByRole("navigation", { name: "Threads" }),
+    ).toBeTruthy();
     // Tab from the last control wraps to the first: the drawer is modal.
     const buttons = within(drawer).getAllByRole("button");
     buttons.at(-1)?.focus();
@@ -738,33 +752,12 @@ describe("App", () => {
     expect(document.activeElement?.textContent).toBe("Close");
     // Picking a thread shows it and closes the drawer.
     await act(async () =>
-      fireEvent.click(within(drawer).getByText("t9", { exact: false })),
+      fireEvent.click(within(drawer).getByText("Build failed")),
     );
-    expect(screen.queryByRole("dialog", { name: "Threads and agents" })).toBe(
-      null,
-    );
+    expect(screen.queryByRole("dialog", { name: "Threads" })).toBe(null);
     expect(
       screen.getByText("t9", { selector: ".thread-title .mono" }),
     ).toBeTruthy();
-    // Picking an agent swaps the rail drawer for the agent's details.
-    await act(async () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Threads and agents" }),
-      ),
-    );
-    await act(async () =>
-      fireEvent.click(
-        within(
-          screen.getByRole("dialog", { name: "Threads and agents" }),
-        ).getByRole("button", { name: /Planner/ }),
-      ),
-    );
-    expect(
-      await screen.findByRole("dialog", { name: "Agent planner" }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Threads and agents" })).toBe(
-      null,
-    );
   });
 
   it("switches to the database tab and back", async () => {

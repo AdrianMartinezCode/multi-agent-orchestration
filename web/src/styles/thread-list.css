@@ -1,0 +1,167 @@
+/* The Threads list pane: a fixed header (new, search, filter, sort) over its
+   own scroll of grouped two-line rows (ADR 0111). Tokens only. */
+.thread-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.thread-list-head {
+  flex: none;
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-2) var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.new-thread {
+  width: 100%;
+}
+.thread-search,
+.thread-sort {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: var(--t-sm);
+}
+.seg {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+.seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 var(--s-1);
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: none;
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.seg button:last-child {
+  border-right: 0;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.seg .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.seg [aria-pressed="true"] .n {
+  color: inherit;
+}
+.seg button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The scroll: only this area moves, the page does not. */
+.thread-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s-2) var(--s-4);
+}
+.thread-scroll ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.group-label {
+  margin: var(--s-3) 0 var(--s-1);
+  padding: 0 var(--s-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.thread-scroll .empty {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: center;
+}
+
+.thread-item {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+}
+.thread-item:hover {
+  background: var(--sunk);
+}
+.thread-item.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.thread-item .row-top,
+.thread-item .row-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.thread-item .title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thread-item .cost {
+  flex: none;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.thread-item .dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--border);
+}
+.thread-item .dot[class*="tone-"] {
+  background: var(--tone);
+}
+.thread-item .dot.run {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.thread-item .row-sub {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.thread-item .row-sub .avatar {
+  width: 18px;
+  height: 18px;
+  font-size: var(--t-xs);
+}
+.thread-item .who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread-item .dot.run {
+    animation: none;
+  }
+}
