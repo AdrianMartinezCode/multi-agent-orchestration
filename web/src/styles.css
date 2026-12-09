@@ -1061,6 +1061,7 @@ main.thread {
 }
 .kv td {
   padding: 2px 0;
+  overflow-wrap: anywhere;
 }
 .meta {
   color: var(--muted);
