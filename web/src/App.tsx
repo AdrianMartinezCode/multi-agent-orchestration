@@ -188,6 +188,7 @@ export function App() {
       ) : view === "tasks" ? (
         <TasksView
           agents={state.agents}
+          teams={state.teams}
           onThread={select}
           onError={showError}
         />
@@ -271,6 +272,7 @@ export function App() {
           id={details}
           version={version}
           live={liveUse(state, details)}
+          teams={state.teams}
           onClose={closeDetails}
         />
       )}

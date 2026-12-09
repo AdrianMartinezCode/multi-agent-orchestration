@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
 import { liveInThread, type Row, type UiState } from "../model.ts";
 import { type RowView, rowView } from "../rows.ts";
+import { targetName } from "../teams.ts";
 import { failureText, plainTitle } from "../thread.ts";
 import type { Question, StoredMessage } from "../wire.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
@@ -174,6 +175,7 @@ export function Transcript({
           to={m.to}
           at={row.at}
           body={m.body}
+          {...(m.team && { team: targetName(`team:${m.team}`, state.teams) })}
         />,
         <Failed key={`${item.key}-failed`} m={m} />,
       ];

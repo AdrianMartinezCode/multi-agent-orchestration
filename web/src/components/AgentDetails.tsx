@@ -3,7 +3,8 @@ import { api } from "../api.ts";
 import { fullRows, summaryLine } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
 import { approvalWhat, clock } from "../rows.ts";
-import type { AgentDetails as Details } from "../wire.ts";
+import { targetName } from "../teams.ts";
+import type { AgentDetails as Details, TeamView } from "../wire.ts";
 import { Drawer } from "./Drawer.tsx";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
@@ -17,6 +18,8 @@ type Props = {
   version: number;
   /** Running turns' metrics from live events; newer than the fetched `live` (ADR 0053). */
   live?: LiveUse[];
+  /** To name the agent's team; the id shows when it is not loaded. */
+  teams?: TeamView[];
   onClose: () => void;
 };
 
@@ -24,7 +27,13 @@ const firstLine = (s: string) => s.split("\n", 1)[0] ?? "";
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
 /** Everything about one agent, from `GET /api/agents/:id` (ADR 0045). */
-export function AgentDetails({ id, version, live = [], onClose }: Props) {
+export function AgentDetails({
+  id,
+  version,
+  live = [],
+  teams = [],
+  onClose,
+}: Props) {
   const [details, setDetails] = useState<Details | null>(null);
   const [error, setError] = useState("");
 
@@ -65,6 +74,14 @@ export function AgentDetails({ id, version, live = [], onClose }: Props) {
               ) : (
                 def && (
                   <>
+                    {def.frontmatter.team && (
+                      <p className="team-line">
+                        Team:{" "}
+                        {targetName(`team:${def.frontmatter.team}`, teams)} (
+                        <code>team:{def.frontmatter.team}</code>) ·{" "}
+                        {def.frontmatter.teamRole ?? "member"}
+                      </p>
+                    )}
                     <table className="kv">
                       <tbody>
                         {Object.entries(def.frontmatter).map(([k, v]) => (
