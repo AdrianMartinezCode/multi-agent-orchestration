@@ -32,6 +32,8 @@ describe("agentFacts", () => {
       .map((a) => a.load());
     expect(fmt(agentFacts(specs))).toMatchInlineSnapshot(`
       [
+        "team(dev)",
+        "team_member(dev, scout)",
         "agent(researcher)",
         "route(researcher, claude_code)",
         "kind(researcher, instantiated)",

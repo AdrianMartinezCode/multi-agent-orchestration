@@ -44,9 +44,32 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
  * Facts about agents: `agent/1`, `route/2`, `can_message/2`, `bash_prefix/2`, `web/1`,
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
  * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078), `own_tool/2` and
- * `risky_tool/2` for its `agent.ts` tools (ADR 0082), `manages_tasks/1` (ADR 0090).
+ * `risky_tool/2` for its `agent.ts` tools (ADR 0082), `manages_tasks/1` (ADR 0090),
+ * and `team/1`, `team_lead/2`, `team_member/2` (ADR 0096).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
+  return [...teamFacts(specs), ...specFacts(specs)];
+}
+
+/** `team/1` once per team, `team_member/2` and `team_lead/2`, team first (ADR 0096). */
+function teamFacts(specs: AgentSpec[]): Fact[] {
+  const teams = new Set<string>();
+  const facts: Fact[] = [];
+  for (const s of specs) {
+    if (!s.team) continue;
+    if (!teams.has(s.team)) {
+      teams.add(s.team);
+      facts.push({ name: "team", args: [s.team] });
+    }
+    facts.push({ name: "team_member", args: [s.team, s.id] });
+    if (s.teamRole === "lead") {
+      facts.push({ name: "team_lead", args: [s.team, s.id] });
+    }
+  }
+  return facts;
+}
+
+function specFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
     { name: "agent", args: [s.id] },
     { name: "route", args: [s.id, s.route.replace("-", "_")] },
