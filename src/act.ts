@@ -21,6 +21,7 @@ import { listTasks, shownTask, subtasksOf } from "./task-views.ts";
 import { type TaskOp, taskActionError, taskRelation } from "./tasks.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
+import { readWorkflowTool } from "./workflow-tool.ts";
 
 /** A message a turn wants to send; enqueued only when the turn commits. */
 export type Outgoing = Omit<Envelope, "id" | "createdAt">;
@@ -246,6 +247,9 @@ export async function runTool(
       ...(action.open !== undefined && { open: action.open }),
     });
     return { content: JSON.stringify({ tasks }), decision: result };
+  }
+  if (action.kind === "read_workflow") {
+    return { content: readWorkflowTool(spec, action), decision: result };
   }
   // `toAction` never builds Claude Code tool actions; they only come from the hook.
   return { content: `error: unsupported action '${action.kind}'` };

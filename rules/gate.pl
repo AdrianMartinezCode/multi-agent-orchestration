@@ -6,7 +6,7 @@
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
-:- dynamic own_tool/2, risky_tool/2, manages_tasks/1.
+:- dynamic own_tool/2, risky_tool/2, manages_tasks/1, own_workflow/2.
 % capability(Agent, Cap); capability_denied(Cap, Tool), capability_risky(Cap, Tool) (ADR 0100).
 :- dynamic capability/2, capability_denied/2, capability_risky/2.
 % team(T), team_lead(T, Agent), team_member(T, Agent) (ADR 0096); team_routes/2 uses them.
@@ -22,7 +22,7 @@
 % (ADR 0100) | none,
 % turn, create_task(Agent, Workspace), update_task, reply_task,
 % cancel_task(Rel), get_task(Rel) with Rel own | below | other and
-% list_tasks(mine | all) (ADR 0090),
+% list_tasks(mine | all) (ADR 0090), read_workflow(Path) (ADR 0108),
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -149,6 +149,10 @@ decide_rule(_, get_task(_), allow, 'own_task/0') :- !.
 decide_rule(Agent, list_tasks(all), D, 'manages_tasks/1') :- !,
     ( manages_tasks(Agent) -> D = allow ; D = deny ).
 decide_rule(_, list_tasks(_), allow, 'own_task/0') :- !.
+% A workflow is readable by the agents it is attached to, directly or through
+% their team (ADR 0108); own_workflow/2 also holds each sub-workflow path.
+decide_rule(Agent, read_workflow(W), D, 'own_workflow/2') :- !,
+    ( own_workflow(Agent, W) -> D = allow ; D = deny ).
 % An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
 decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).

@@ -29,6 +29,8 @@ export function systemMessage(spec: AgentSpec, context = ""): string {
   if (capabilities) parts.push(capabilities);
   // The team block, built from the team files on every load (ADR 0096).
   if (spec.teamContext) parts.push(spec.teamContext);
+  // The workflows it may start, built from the folders on every load (ADR 0108).
+  if (spec.workflowContext) parts.push(spec.workflowContext);
   if (spec.memory.trim()) parts.push(`## Memory\n${spec.memory.trim()}`);
   // This turn's text from the agent's `context` hook (ADR 0084).
   if (context) parts.push(`## Context\n${context}`);

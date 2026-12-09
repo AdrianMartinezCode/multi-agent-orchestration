@@ -137,3 +137,33 @@ export function respawn(): void {
   );
   child.unref();
 }
+
+/** Most a restart waits for the server to close before it goes ahead (ADR 0109). */
+export const CLOSE_MS = 10_000;
+
+/**
+ * Runs `close`, giving up after `ms`: a restart must reach the new process
+ * even when something never finishes closing (ADR 0109). Resolves to what
+ * went wrong, or null when `close` finished in time.
+ */
+export async function closeWithin(
+  close: () => Promise<void>,
+  ms = CLOSE_MS,
+): Promise<string | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve(`did not close within ${ms} ms`), ms);
+    timer.unref();
+  });
+  try {
+    return await Promise.race([
+      close().then(
+        () => null,
+        (err: unknown) => `close failed: ${String(err)}`,
+      ),
+      late,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

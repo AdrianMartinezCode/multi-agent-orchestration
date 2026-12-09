@@ -110,6 +110,8 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0105](0105-top-bar-on-phones.md) | Below 700 px the top bar hides the title, shows **Needs you** as its count and the connection as its dot (names kept for screen readers and tooltips), tightens spacing and lets the views scroll inside the bar, so the page fits from 390 px |
 | [0106](0106-devserver-capability.md) | Capability `devserver`: commands declared by name in `agent.md` (`{port}`, optional `url_file`, no shell) start in the worktree on a free port; `devserver_start` (risky) waits until it answers and returns the URL, `devserver_stop`, `devserver_logs`; all stopped at turn end; on `ux-evaluator` and `ui-designer`, so the UI team starts its own page |
 | [0107](0107-threads-view-on-phones.md) | Below 700 px the Threads view is one column: the rail opens as a drawer from the left (**Threads** in the thread header), the header and composer wrap, phone touch targets are 44 px; card footers wrap at every width (the approval card's **Approve** fits in the Needs you drawer), and every drawer keeps Tab inside |
+| [0108](0108-workflows.md) | Workflows: folders of markdown of any shape (`WORKFLOW.md` plus files, groups and sub-workflows), attached by name with `workflows:` in `agent.md`/`team.md`; the router is built from frontmatter on every `read_workflow`; gate `own_workflow/2`; team `dev` runs `dev-change`; no engine yet |
+| [0109](0109-server-close-drops-connections.md) | Closing the server drops open connections (`closeAllConnections`), so live streams (`/api/events`, `/external/stream`) no longer hang a restart; the restart gives up on closing after 10 s and goes on to respawn |
 
 ## Template
 

@@ -65,6 +65,7 @@ describe("agentFacts", () => {
         "bash_prefix(scout, git status)",
         "subagents(scout)",
         "named_subagent(scout, code-explorer)",
+        "own_workflow(scout, dev-change)",
       ]
     `);
   });

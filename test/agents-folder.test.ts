@@ -1,10 +1,13 @@
 // The checklist in docs/guides/adding-an-agent.md, run over the real
 // `agents/` folder (ADR 0074). The server leaves a broken agent out without
 // failing, so a mistake in a new agent would otherwise go unnoticed.
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
+import { systemMessage } from "../src/context.ts";
 import type { AgentSpec } from "../src/types.ts";
+import { loadWorkflow } from "../src/workflow-load.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -44,6 +47,21 @@ describe("agents/", () => {
     }
   });
   const ids = new Set(specs.map((s) => s.id));
+
+  it("every workflow folder loads, and the lead's prompt names dev-change (ADR 0108)", () => {
+    const shared = join(ROOT, "workflows");
+    const names = readdirSync(shared, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    expect(names).toContain("dev-change");
+    for (const name of names) {
+      expect(() =>
+        loadWorkflow(join(shared, name), 1, join(ROOT, "agents")),
+      ).not.toThrow();
+    }
+    const lead = specs.find((s) => s.id === "lead");
+    expect(lead && systemMessage(lead)).toContain("- `dev-change`: ");
+  });
 
   describe.each(specs.map((s) => [s.id, s] as const))("%s", (_id, spec) => {
     it("has a lowercase folder name usable as a Prolog atom", () => {

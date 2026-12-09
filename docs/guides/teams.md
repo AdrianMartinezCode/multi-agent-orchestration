@@ -4,6 +4,8 @@ A **team** groups agents under a lead. What is addressed to the team comes to it
 
 The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`), `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`) and `ui` (lead `ui-lead`: `ux-evaluator`, `ui-designer`; it hands approved designs to `builder` across teams, [ADR 0101](../decisions/0101-ui-quality-team.md)). `ops` and `researcher` are in no team.
 
+A team may name workflows with `workflows: [names]` in `team.md`: its lead lists them in its prompt and every member may read them ([guide](workflows.md)). Team `dev` runs `dev-change`.
+
 ## `teams/<id>/team.md`
 
 A folder under `teams/`, next to `agents/`, re-read every time it is used, so an edit applies on the next turn.

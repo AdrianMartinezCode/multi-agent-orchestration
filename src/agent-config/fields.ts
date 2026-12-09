@@ -128,6 +128,22 @@ const managesTasks: Field = {
   },
 };
 
+/** Workflows the agent may read, by folder name (ADR 0108). */
+const WORKFLOW_NAME = /^[a-z0-9-]+$/;
+const workflows: Field = {
+  key: "workflows",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (!isStringList(value)) return fail("must be a list of workflow names");
+    const names = trimmed(value);
+    const bad = names.find((n) => !WORKFLOW_NAME.test(n));
+    if (bad !== undefined) {
+      return fail(`"${bad}" must be lowercase letters, digits or -`);
+    }
+    config.workflowNames = names;
+  },
+};
+
 /** Fields every runner kind reads. */
 export const COMMON_FIELDS: readonly Field[] = [
   text("name", "name"),
@@ -150,6 +166,7 @@ export const COMMON_FIELDS: readonly Field[] = [
   maxBudgetUsd,
   maxConcurrentTasks,
   managesTasks,
+  workflows,
 ];
 
 /** Labels a router's rules can match on (ADR 0062). */

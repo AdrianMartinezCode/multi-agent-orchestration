@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  closeWithin,
   type Exec,
   pullUpdate,
   RestartRequest,
@@ -125,5 +126,21 @@ describe("a restart request", () => {
     } finally {
       h.cleanup();
     }
+  });
+});
+
+describe("closeWithin (ADR 0109)", () => {
+  it("resolves null when close finishes", async () => {
+    expect(await closeWithin(async () => {}, 1000)).toBeNull();
+  });
+
+  it("gives up when close never finishes, so a restart still goes ahead", async () => {
+    const never = () => new Promise<void>(() => {});
+    expect(await closeWithin(never, 20)).toBe("did not close within 20 ms");
+  });
+
+  it("reports a close that throws", async () => {
+    const fails = () => Promise.reject(new Error("boom"));
+    expect(await closeWithin(fails, 1000)).toBe("close failed: Error: boom");
   });
 });

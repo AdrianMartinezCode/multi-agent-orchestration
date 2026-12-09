@@ -16,6 +16,7 @@ const DEV: Team = {
   description: "Builds software. Use to build.",
   lead: "lead",
   members: ["lead", "scout", "builder"],
+  workflowNames: [],
   charter: "\nRoute by size.\nAsk the scout first.\n",
   dir: "/x/teams/dev",
 };

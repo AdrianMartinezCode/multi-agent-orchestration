@@ -88,6 +88,10 @@ export type AgentSpec = {
   teamRole?: TeamRole;
   /** The team block for the system message, built by Agent.load (ADR 0096). */
   teamContext?: string;
+  /** Workflows it may read, resolved at load (ADR 0108). */
+  workflows?: WorkflowDef[];
+  /** The `## Workflows` block for the system message, built by Agent.load (ADR 0108). */
+  workflowContext?: string;
   systemPrompt: string; // body of agent.md
   /** The agent's own `SOUL.md`, comments stripped (ADR 0097); absent when empty. */
   soul?: string;
@@ -120,6 +124,19 @@ export type CodeToolDef = ToolSpec & {
 export type SkillDef = {
   name: string;
   description: string;
+};
+
+/** A workflow an agent may read: where it lives and what it is (ADR 0108). */
+export type WorkflowDef = {
+  name: string;
+  description: string;
+  /** Absolute folder of the workflow. */
+  dir: string;
+  owner: "agent" | "team" | "shared";
+  /** Listed in the agent's prompt (its own, or its team's for the lead). */
+  inPrompt: boolean;
+  /** Every path the gate allows: the name and each sub-workflow path. */
+  paths: string[];
 };
 
 /** The runner kind that runs an agent's turns (ADR 0081). */
@@ -168,6 +185,8 @@ export type Action =
   | { kind: "get_task"; taskId: string }
   /** Lists the caller's tasks and those below them; `all` every task (ADR 0090). */
   | { kind: "list_tasks"; all?: boolean; open?: boolean }
+  /** Reads a workflow's router, or one of its files (ADR 0108). */
+  | { kind: "read_workflow"; workflow: string; file?: string }
   /** A tool from the agent's own `agent.ts` (ADR 0082). */
   | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };
 
