@@ -50,7 +50,13 @@ const claude = (ctx: number, cost: number, s: number): TurnMetrics => ({
   cpuSeconds: s / 5,
 });
 
-function human(to: AgentId, body: string, thread: string): Envelope {
+/** A human post; with `team` it was sent to `team:<id>` and `to` is its lead (ADR 0096). */
+function human(
+  to: AgentId,
+  body: string,
+  thread: string,
+  team?: string,
+): Envelope {
   return store.enqueue({
     thread,
     from: "human",
@@ -58,6 +64,7 @@ function human(to: AgentId, body: string, thread: string): Envelope {
     kind: "tell",
     body,
     hops: 0,
+    ...(team && { team }),
   });
 }
 
@@ -357,7 +364,16 @@ store.claimNext("architect");
 store.release(bad.id, "claude exited with code 1: API overloaded (529)");
 store.fail(bad.id, "max attempts reached");
 
-// 4. Tasks: a finished research run, one working, one asking (ADR 0070).
+// 4. A thread sent to team:dev, answered by its lead (ADR 0096).
+const t5 = "t-demo-team";
+const toTeam = human("lead", "Add a team filter to the task list.", t5, "dev");
+turn(
+  toTeam,
+  "On it: architect specs a `team` filter on `GET /api/tasks` and the Tasks view, then builder implements it.",
+  { metrics: claude(11_200, 0.02, 4) },
+);
+
+// 5. Tasks: a finished research run, one working, one asking, one for a team (ADR 0070, 0096).
 seedTasks(store);
 
 store.close();

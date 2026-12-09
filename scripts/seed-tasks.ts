@@ -100,4 +100,31 @@ export function seedTasks(store: Store): void {
     question:
       "Routers for what: cost, latency, or task type? And open-source only?",
   });
+
+  // A task sent to team:dev lands on its lead, which hands a piece to architect.
+  const team = t.create({
+    agent: "lead",
+    team: "dev",
+    requestedBy: "external:term",
+    input: "Add a team filter to the task list.",
+    budgetUsd: 3,
+  });
+  t.setState(team.id, "working");
+  t.append(team.id, "run.started", {
+    messageId: "m-demo-r4",
+    agent: "lead",
+  });
+  t.addCost(team.id, 0.18);
+  const spec = t.create({
+    agent: "architect",
+    requestedBy: "lead",
+    parentTaskId: team.id,
+    input: "Spec a `team` filter for the Tasks view.",
+    budgetUsd: 1,
+  });
+  t.setState(spec.id, "working");
+  t.append(spec.id, "run.started", {
+    messageId: "m-demo-r5",
+    agent: "architect",
+  });
 }
