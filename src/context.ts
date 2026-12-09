@@ -18,6 +18,8 @@ export function systemMessage(spec: AgentSpec, context = ""): string {
       "The `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.",
     ].join("\n"),
   ];
+  // The team block, built from the team files on every load (ADR 0096).
+  if (spec.teamContext) parts.push(spec.teamContext);
   if (spec.memory.trim()) parts.push(`## Memory\n${spec.memory.trim()}`);
   // This turn's text from the agent's `context` hook (ADR 0084).
   if (context) parts.push(`## Context\n${context}`);

@@ -100,14 +100,6 @@ export function teamRoles(
   return roles;
 }
 
-/** The team of one agent, or undefined: in none, or its team file is broken. */
-export function teamOf(
-  agentsDir: string,
-  id: AgentId,
-): { team: TeamId; role: TeamRole } | undefined {
-  return teamRoles(loadTeams(agentsDir).teams).get(id);
-}
-
 function parseTeam(
   dir: string,
   agents: Set<AgentId>,

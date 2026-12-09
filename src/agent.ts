@@ -21,7 +21,7 @@ import {
 } from "./frontmatter.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
-import { teamOf } from "./teams.ts";
+import { teamFields } from "./team-context.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
 import { projectPath } from "./workspace.ts";
 
@@ -80,7 +80,7 @@ export class Agent {
     }
     // Relative to the project root: the folder that holds `agents/`.
     const root = dirname(dirname(this.dir));
-    const team = teamOf(dirname(this.dir), this.id);
+    const team = teamFields(dirname(this.dir), this.id);
     return {
       id: this.id,
       name: config.name ?? this.id,
@@ -113,7 +113,11 @@ export class Agent {
       ...(skills.length > 0 && { skills }),
       ...(config.effort && { effort: config.effort }),
       ...(config.tags.length > 0 && { tags: config.tags }),
-      ...(team && { team: team.team, teamRole: team.role }),
+      ...(team && {
+        team: team.team,
+        teamRole: team.teamRole,
+        teamContext: team.teamContext,
+      }),
       systemPrompt: body,
       memory: existsSync(this.memoryFile)
         ? readFileSync(this.memoryFile, "utf8")
