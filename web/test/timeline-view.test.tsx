@@ -56,6 +56,28 @@ describe("TimelineView", () => {
     expect(spans[0]?.textContent).not.toBe(spans[1]?.textContent);
   });
 
+  it("writes the scale in 24-hour time, as messages do", () => {
+    const from = Date.parse("2026-12-01T15:07:09.000Z");
+    const { container } = render(
+      <TimelineView
+        timeline={{
+          from,
+          to: from + 3_600_000,
+          lanes: [
+            {
+              agent: "lead",
+              bars: [{ start: from, end: from + 60_000 }],
+              waits: [],
+            },
+          ],
+        }}
+      />,
+    );
+    for (const s of container.querySelectorAll(".tl-scale span")) {
+      expect(s.textContent).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+    }
+  });
+
   it("has no time scale without lanes", () => {
     const { container } = render(
       <TimelineView timeline={{ lanes: [], from: 0, to: 0 }} />,
