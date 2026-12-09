@@ -231,6 +231,73 @@ describe("outside callers (ADR 0066)", () => {
       state: "completed",
       result: "A casual intro.",
     });
+    // The caller replied to its own task: no `via`.
+    expect(
+      h.store.tasks.events(id).filter((e) => e.type === "message"),
+    ).toMatchObject([{ data: { from: "external:term", body: "Casual." } }]);
+    expect(
+      h.store.tasks.events(id).find((e) => e.type === "message")?.data,
+    ).not.toHaveProperty("via");
+  });
+
+  /** t_1 is term's; an agent made t_2 under it and t_3 under t_2, which asks. */
+  function waitingBelow() {
+    const mk = (
+      id: string,
+      agent: string,
+      requestedBy: "external:term" | "writer" | "planner",
+      parentTaskId?: string,
+    ) =>
+      h.store.tasks.create({
+        id,
+        agent,
+        requestedBy,
+        input: "work",
+        ...(parentTaskId && { parentTaskId }),
+      });
+    mk("t_1", "writer", "external:term");
+    mk("t_2", "planner", "writer", "t_1");
+    mk("t_3", "writer", "planner", "t_2");
+    h.store.tasks.setState("t_3", "working");
+    h.store.tasks.setState("t_3", "input-required", { question: "Tone?" });
+  }
+  const messageEvents = (id: string) =>
+    h.store.tasks.events(id).filter((e) => e.type === "message");
+
+  it("answers a waiting task below its own and records via the ancestor (ADR 0090)", async () => {
+    setup();
+    waitingBelow();
+    const client = await connect();
+    expect(
+      await call(client, "reply_task", { task_id: "t_3", message: "Casual." }),
+    ).toMatchObject({ state: "working" });
+    expect(h.store.tasks.get("t_3")?.state).toBe("working");
+    expect(messageEvents("t_3").map((e) => e.data)).toEqual([
+      { from: "external:term", body: "Casual.", via: "ancestor t_1" },
+    ]);
+    expect(h.store.threadMessages("task:t_3").at(-1)).toMatchObject({
+      from: "external:term",
+      body: "Casual.",
+    });
+    const shown = (await call(client, "get_task", {
+      task_id: "t_3",
+    })) as { events: { type: string; data: Record<string, unknown> }[] };
+    expect(shown.events.find((e) => e.type === "message")?.data).toEqual({
+      from: "external:term",
+      body: "Casual.",
+      via: "ancestor t_1",
+    });
+  });
+
+  it("refuses a reply to a task below another caller's (ADR 0090)", async () => {
+    setup();
+    waitingBelow();
+    const other = await connect(h.store.externals.add("other").token);
+    expect(
+      await call(other, "reply_task", { task_id: "t_3", message: "Casual." }),
+    ).toBe("error: denied by manages_tasks");
+    expect(h.store.tasks.get("t_3")?.state).toBe("input-required");
+    expect(messageEvents("t_3")).toEqual([]);
   });
 
   it("cancels its own task; another caller cannot see or touch it", async () => {
