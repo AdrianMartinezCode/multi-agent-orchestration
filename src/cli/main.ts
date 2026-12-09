@@ -100,7 +100,12 @@ export async function main(
   }
 
   const store = new SqliteStore(values.db);
-  const ctx: CommandContext = { store, agentsDir: values.agents, out: io.out };
+  const ctx: CommandContext = {
+    store,
+    db: values.db,
+    agentsDir: values.agents,
+    out: io.out,
+  };
   try {
     switch (command) {
       case "send": {

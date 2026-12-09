@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { DRAIN_MS, respawn, restart } from "../self-update.ts";
+import { lockDatabase } from "../server-lock.ts";
 import type { CommandContext } from "./commands.ts";
 import { formatOutcome } from "./format.ts";
 import { type Stack, startStack } from "./stack.ts";
@@ -20,11 +21,33 @@ export type StartOptions = ClaudeOverrides & {
   noAuth?: boolean;
 };
 
-/** Recovers unfinished claims, then starts the server and the dispatcher. */
-function start(
+/**
+ * Locks the database for this process (ADR 0099), recovers unfinished claims,
+ * then starts the server and the dispatcher. `release` frees the lock; it is
+ * also freed when the process exits.
+ */
+async function start(
   ctx: CommandContext,
   port: number,
   dev: StartOptions = {},
+): Promise<{ stack: Stack; release: () => void }> {
+  // Before recover: a second server must not requeue the first one's turns.
+  const lock =
+    ctx.db !== undefined && ctx.db !== ":memory:" ? lockDatabase(ctx.db) : null;
+  const release = () => lock?.release();
+  process.once("exit", release);
+  try {
+    return { stack: await recoverAndStart(ctx, port, dev), release };
+  } catch (err) {
+    release();
+    throw err;
+  }
+}
+
+function recoverAndStart(
+  ctx: CommandContext,
+  port: number,
+  dev: StartOptions,
 ): Promise<Stack> {
   const recovered = ctx.store.recover();
   if (recovered > 0) ctx.out(`recovered ${recovered} unfinished message(s)`);
@@ -71,6 +94,7 @@ async function pollForever(
 function restartWhenAsked(
   ctx: CommandContext,
   stack: Stack,
+  release: () => void,
   drainMs = DRAIN_MS,
 ): () => Promise<void> {
   let done = false;
@@ -80,6 +104,8 @@ function restartWhenAsked(
     ctx.out(`restarting: ${restart.pending}`);
     await stack.close();
     ctx.store.close();
+    // Before the new process starts, or it finds the database still locked.
+    release();
     respawn();
     process.exit(0);
   };
@@ -107,7 +133,7 @@ export async function run(
   opts: { once?: boolean; parallel?: number; modelsConfig?: string } = {},
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
-  const stack = await start(ctx, 0, {
+  const { stack, release } = await start(ctx, 0, {
     ...(opts.modelsConfig !== undefined && { modelsConfig: opts.modelsConfig }),
   });
   try {
@@ -126,6 +152,7 @@ export async function run(
     await pollForever(stack, parallel);
   } finally {
     await stack.close();
+    release();
   }
 }
 
@@ -139,7 +166,7 @@ export async function serve(
   opts: { port: number; parallel?: number; urlFile?: string } & StartOptions,
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
-  const stack = await start(ctx, opts.port, opts);
+  const { stack, release } = await start(ctx, opts.port, opts);
   const url = opts.noAuth
     ? `http://127.0.0.1:${stack.port}/`
     : `http://127.0.0.1:${stack.port}/?token=${stack.token}`;
@@ -157,5 +184,5 @@ export async function serve(
   ctx.out(
     `open that URL in a browser; up to ${parallel} turn(s) at once; Ctrl-C to stop`,
   );
-  await pollForever(stack, parallel, restartWhenAsked(ctx, stack));
+  await pollForever(stack, parallel, restartWhenAsked(ctx, stack, release));
 }
