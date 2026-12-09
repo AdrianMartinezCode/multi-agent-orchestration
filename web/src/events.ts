@@ -45,9 +45,15 @@ export function useLiveEvents(
     };
     source.onerror = () => setConn("down");
     for (const type of EVENT_TYPES) {
-      source.addEventListener(type, (m) =>
-        handlers.current.onEvent(JSON.parse((m as MessageEvent).data)),
-      );
+      source.addEventListener(type, (m) => {
+        let event: LiveEvent;
+        try {
+          event = JSON.parse((m as MessageEvent).data);
+        } catch {
+          return; // a malformed frame must not stop the stream
+        }
+        handlers.current.onEvent(event);
+      });
     }
     return () => source.close();
   }, []);

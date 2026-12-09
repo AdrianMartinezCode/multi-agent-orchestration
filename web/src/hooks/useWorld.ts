@@ -24,8 +24,9 @@ export function useWorld() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [error, setError] = useState("");
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
-  // Bumped when messages arrive: the graph, open conversation and drawers refetch.
-  const [version, setVersion] = useState(0);
+  // The shared refresh signal (RefreshContext): bumped when messages arrive, so
+  // the graph, open conversation and drawers refetch through their data hooks.
+  const [refresh, setRefresh] = useState(0);
   const showError = useCallback((e: unknown) => {
     setError(e instanceof Error ? e.message : String(e));
   }, []);
@@ -53,7 +54,7 @@ export function useWorld() {
     dispatch({ type: "loaded", agents, teams, rows, approvals, questions });
     dispatch({ type: "tasks", tasks });
     setThreads(list);
-    setVersion((v) => v + 1);
+    setRefresh((v) => v + 1);
   }, []);
 
   // Live events change queued counts and pending approvals: refetch the cards.
@@ -64,7 +65,7 @@ export function useWorld() {
     );
   });
   const refreshThreadsSoon = useDebounced(() => {
-    setVersion((v) => v + 1);
+    setRefresh((v) => v + 1);
     api.threads().then(setThreads, () => {});
     void refreshTasks();
   });
@@ -97,7 +98,7 @@ export function useWorld() {
     dispatch,
     threads,
     setThreads,
-    version,
+    refresh,
     conn,
     error,
     setError,

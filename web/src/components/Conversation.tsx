@@ -1,35 +1,20 @@
-import { useEffect, useState } from "react";
-import { api } from "../api.ts";
 import type { Pair } from "../chat.ts";
-import type { StoredMessage } from "../wire.ts";
+import { useConversation } from "../hooks/data.ts";
 import { Bubble } from "./Bubble.tsx";
 
 /** One subconversation of the thread, read-only; the page's one message box writes into it (ADR 0108). */
 export function Conversation({
   thread,
   pair,
-  version,
   onClose,
   onError,
 }: {
   thread: string;
   pair: Pair;
-  version: number;
   onClose: () => void;
   onError: (e: unknown) => void;
 }) {
-  const [messages, setMessages] = useState<StoredMessage[]>([]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
-  useEffect(() => {
-    let live = true;
-    api.conversation(thread, pair.a, pair.b).then(
-      (m) => live && setMessages(m),
-      (e) => live && onError(e),
-    );
-    return () => {
-      live = false;
-    };
-  }, [thread, pair.a, pair.b, version]);
+  const messages = useConversation(thread, pair, onError).data ?? [];
   return (
     <section
       className="side-view conversation"

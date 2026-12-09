@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { api } from "../api.ts";
+import { useThreadMetrics } from "../hooks/data.ts";
 import {
   bytes,
   context,
@@ -14,8 +13,6 @@ import type { InstanceMetrics } from "../wire.ts";
 
 type Props = {
   thread: string;
-  /** Bumped when turns finish, so the totals are fetched again. */
-  version: number;
   /** This thread's running turns, from live events. */
   live: (LiveUse & { agent: string })[];
   /** Omitted where the metrics are the panel's default view. */
@@ -27,26 +24,8 @@ type Props = {
  * What each agent instance in the thread used over all its turns, idle or
  * not, with any running turn's live numbers (ADR 0057).
  */
-export function ThreadMetrics({
-  thread,
-  version,
-  live,
-  onClose,
-  onError,
-}: Props) {
-  const [rows, setRows] = useState<InstanceMetrics[] | null>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
-  useEffect(() => {
-    let alive = true;
-    api.threadMetrics(thread).then(
-      (r) => alive && setRows(r),
-      (e) => alive && onError(e),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [thread, version]);
+export function ThreadMetrics({ thread, live, onClose, onError }: Props) {
+  const { data: rows } = useThreadMetrics(thread, onError);
 
   const agents = [
     ...(rows ?? []).map((r) => r.agent),

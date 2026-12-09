@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.ts";
-import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
+import { money } from "../tasks.ts";
 import { pickTarget, recipientOptions } from "../teams.ts";
-import type { AgentCard, Task, TaskEvent, TeamView } from "../wire.ts";
+import type { AgentCard, Task, TeamView } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
-import { Markdown } from "./Markdown.tsx";
 import { RecipientSelect } from "./RecipientSelect.tsx";
-import { TaskState, TaskTree, TeamChip } from "./TaskTree.tsx";
+import { TaskPanel } from "./TaskPanel.tsx";
+import { TaskState, TeamChip } from "./TaskTree.tsx";
 
-/** How often the list refreshes while the view is open. */
+/** How often the list refreshes while the view is open (task events are not on the shared stream). */
 const LIST_POLL_MS = 3000;
-
-const FINAL = new Set(["completed", "failed", "canceled"]);
 
 type Props = {
   agents: AgentCard[];
@@ -22,152 +20,6 @@ type Props = {
   onThread: (thread: string) => void;
   onError: (e: unknown) => void;
 };
-
-/** One task: what was asked, its live tree, its question or result (ADR 0070). */
-function TaskPanel({
-  id,
-  teams,
-  onTask,
-  onThread,
-  onError,
-  onChanged,
-}: {
-  id: string;
-  teams: TeamView[];
-  onChanged: () => void;
-  onTask: (id: string) => void;
-  onThread: (thread: string) => void;
-  onError: (e: unknown) => void;
-}) {
-  const [detail, setDetail] = useState<TaskDetail | null>(null);
-  const refresh = useCallback(
-    () =>
-      api.task(id).then((d) => {
-        setDetail(d);
-        onChanged();
-      }, onError),
-    [id, onError, onChanged],
-  );
-
-  useEffect(() => {
-    setDetail(null);
-    void refresh();
-  }, [refresh]);
-
-  // Live: the task's own SSE stream, opened once per task from the last
-  // event loaded; the browser resumes it with Last-Event-ID.
-  const after = useRef(0);
-  after.current = detail?.events.at(-1)?.seq ?? 0;
-  const reload = useRef(refresh);
-  reload.current = refresh;
-  const loaded = detail !== null;
-  useEffect(() => {
-    if (!loaded) return;
-    const source = new EventSource(
-      `/api/tasks/${encodeURIComponent(id)}/stream?after=${after.current}`,
-    );
-    source.addEventListener("task_event", (m) => {
-      const e = JSON.parse((m as MessageEvent<string>).data) as TaskEvent;
-      setDetail((d) => (d ? withEvents(d, [e]) : d));
-      // Children and cost live on other rows: reload them on milestones.
-      if (e.type === "task.state" || e.type === "run.done") {
-        void reload.current();
-      }
-    });
-    return () => source.close();
-  }, [id, loaded]);
-
-  if (!detail) return <p className="muted">Loading…</p>;
-  const { task } = detail;
-  const question = questionOf(detail.events);
-  const final = FINAL.has(task.state);
-  return (
-    <section className="task-panel" aria-label={`Task ${task.id}`}>
-      <header className="task-head">
-        <h2>Task for {task.agent}</h2>
-        <TeamChip task={task} teams={teams} />
-        <TaskState state={task.state} />
-        <span className="muted">
-          from {task.requestedBy} · {money(task.costUsd)}
-          {task.budgetUsd !== undefined && ` of ${money(task.budgetUsd)}`}
-        </span>
-        <span className="spacer" />
-        <button
-          type="button"
-          className="btn secondary sm"
-          onClick={() => onThread(task.thread)}
-        >
-          Open thread
-        </button>
-        {!final && (
-          <button
-            type="button"
-            className="btn secondary sm"
-            onClick={() => api.cancelTask(task.id).then(refresh, onError)}
-          >
-            Cancel task
-          </button>
-        )}
-      </header>
-      {detail.chain.length > 0 && (
-        <p className="muted">
-          Part of{" "}
-          {detail.chain.map((t, i) => (
-            <span key={t.id}>
-              {i > 0 && " ← "}
-              <button
-                type="button"
-                className="linkish"
-                onClick={() => onTask(t.id)}
-              >
-                {t.agent}'s task
-              </button>
-            </span>
-          ))}
-        </p>
-      )}
-      <h3>Asked</h3>
-      <div className="task-input">
-        <Markdown text={task.input} />
-      </div>
-      {question !== undefined && (
-        <div className="task-question" role="status">
-          <h3>{task.agent} asks</h3>
-          <Markdown text={question} />
-          {task.requestedBy === "human" ? (
-            <Composer
-              label="answer"
-              placeholder="Answer, then Enter"
-              onSend={(text) =>
-                api.replyTask(task.id, text).then(refresh, (e) => {
-                  onError(e);
-                  throw e;
-                })
-              }
-            />
-          ) : (
-            <p className="muted">{task.requestedBy} answers this.</p>
-          )}
-        </div>
-      )}
-      <h3>Runs</h3>
-      <TaskTree detail={detail} teams={teams} onTask={onTask} />
-      {task.result !== undefined && (
-        <>
-          <h3>Result</h3>
-          <div className="task-result">
-            <Markdown text={task.result} />
-          </div>
-        </>
-      )}
-      {task.error !== undefined && (
-        <p className="run-error" role="alert">
-          {task.error}
-        </p>
-      )}
-    </section>
-  );
-}
 
 /** Tasks: the list, a form to hand one to an agent, and the selected task. */
 export function TasksView({

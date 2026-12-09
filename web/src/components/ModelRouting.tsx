@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
-import { api } from "../api.ts";
 import { reasonText } from "../failure-reasons.ts";
+import { useModels } from "../hooks/data.ts";
 import { clock } from "../rows.ts";
 import type { CatalogView } from "../wire.ts";
 
 type Props = {
   /** The agent's `model:`: a model, chain, router or inline chain `a > b`. */
   model: string;
-  /** Bumped when turns finish, so health is fetched again. */
-  version: number;
 };
 
 const describeWhen = (when: Record<string, unknown>): string =>
@@ -48,22 +45,8 @@ function Member({ name, view }: { name: string; view: CatalogView }) {
  * How a provider agent picks its model (ADR 0062): a fixed model, a fallback
  * chain with each member's health, or a router's rules.
  */
-export function ModelRouting({ model, version }: Props) {
-  const [view, setView] = useState<CatalogView | null>(null);
-  const [error, setError] = useState("");
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
-  useEffect(() => {
-    let alive = true;
-    api.models().then(
-      (v) => alive && setView(v),
-      (e) => alive && setError(e instanceof Error ? e.message : String(e)),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [version]);
-
+export function ModelRouting({ model }: Props) {
+  const { data: view, error } = useModels();
   if (error) return <p className="error">{error}</p>;
   if (!view) return <p className="hint">Loading…</p>;
   const chain = view.chains.find((c) => c.name === model);

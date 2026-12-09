@@ -130,7 +130,7 @@ afterEach(() => {
 
 describe("AgentDetails", () => {
   it("shows definition, rules, sessions, pending work and the loop", async () => {
-    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="coder" onClose={() => {}} />);
     const dialog = await screen.findByRole("dialog", { name: "Agent coder" });
     const section = (name: string) =>
       within(within(dialog).getByRole("region", { name }));
@@ -159,7 +159,7 @@ describe("AgentDetails", () => {
   });
 
   it("shows the role, the soul and readable frontmatter", async () => {
-    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="coder" onClose={() => {}} />);
     const dialog = await screen.findByRole("dialog", { name: "Agent coder" });
     const def = within(
       within(dialog).getByRole("region", { name: "Definition" }),
@@ -185,7 +185,7 @@ describe("AgentDetails", () => {
       } as Details["definition"],
     };
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(noSoul)));
-    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="coder" onClose={() => {}} />);
     const soul = await screen.findByRole("region", { name: "Soul" });
     expect(within(soul).getByText(/No SOUL.md/)).toBeTruthy();
   });
@@ -220,7 +220,7 @@ describe("AgentDetails", () => {
       ],
     };
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(withSub)));
-    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="coder" onClose={() => {}} />);
     const sub = await screen.findByRole("list", { name: "Subagent steps" });
     expect(within(sub).getByText("Searching.")).toBeTruthy();
     expect(within(sub).getByText(/allow by bash_allowed/)).toBeTruthy();
@@ -231,7 +231,7 @@ describe("AgentDetails", () => {
   });
 
   it("lists instance worktrees", async () => {
-    render(<AgentDetails id="coder" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="coder" onClose={() => {}} />);
     const box = await screen.findByRole("region", { name: "Instances" });
     expect(within(box).getByText("agent/coder@t5")).toBeTruthy();
     expect(within(box).getByText("running")).toBeTruthy();
@@ -240,7 +240,7 @@ describe("AgentDetails", () => {
 
   it("closes on Escape and on the close button", async () => {
     const onClose = vi.fn();
-    render(<AgentDetails id="coder" version={0} onClose={onClose} />);
+    render(<AgentDetails id="coder" onClose={onClose} />);
     await screen.findByRole("dialog");
     act(() => {
       fireEvent.keyDown(window, { key: "Escape" });
@@ -250,7 +250,7 @@ describe("AgentDetails", () => {
   });
 
   it("shows the error for an unknown agent", async () => {
-    render(<AgentDetails id="ghost" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="ghost" onClose={() => {}} />);
     expect(await screen.findByText("no agent")).toBeTruthy();
   });
 });

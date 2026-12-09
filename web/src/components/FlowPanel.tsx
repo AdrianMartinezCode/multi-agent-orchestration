@@ -1,8 +1,7 @@
 import { type KeyboardEvent, useEffect, useState } from "react";
-import { api } from "../api.ts";
 import type { Pair } from "../chat.ts";
+import { useGraph } from "../hooks/data.ts";
 import type { LiveUse } from "../selectors.ts";
-import type { ThreadGraph } from "../wire.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FlowTree, type SubagentChoice } from "./FlowTree.tsx";
 import { SubagentRuns } from "./SubagentRuns.tsx";
@@ -17,8 +16,6 @@ export type Side =
 
 type Props = {
   thread: string | null;
-  /** Bumped when messages arrive, so the graph and messages are fetched again. */
-  version: number;
   states: Record<string, Shown>;
   side: Side;
   onSide: (side: Side) => void;
@@ -39,7 +36,6 @@ type Tab = (typeof TABS)[number]["id"];
 /** The thread's details (ADR 0108): tabs Flow (the subconversation outline) and Metrics. */
 export function FlowPanel({
   thread,
-  version,
   states,
   side,
   onSide,
@@ -48,20 +44,10 @@ export function FlowPanel({
   onClose,
   live = [],
 }: Props) {
-  const [graph, setGraph] = useState<ThreadGraph | null>(null);
   const [tab, setTab] = useState<Tab>("flow");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
-  useEffect(() => {
-    if (thread === null) return setGraph(null);
-    let on = true;
-    api.graph(thread).then(
-      (g) => on && setGraph(g),
-      () => on && setGraph(null), // a new thread has no messages yet
-    );
-    return () => {
-      on = false;
-    };
-  }, [thread, version]);
+  // A new thread has no messages yet: the fetch fails and the tree stays empty.
+  const fetched = useGraph(thread);
+  const graph = fetched.error ? null : fetched.data;
   // Picking a row somewhere else (the transcript's "Open") shows it here.
   useEffect(() => {
     if (side !== null) setTab("flow");
@@ -120,12 +106,7 @@ export function FlowPanel({
             Messages between agents in this thread show here.
           </p>
         ) : tab === "metrics" ? (
-          <ThreadMetrics
-            thread={thread}
-            version={version}
-            live={live}
-            onError={onError}
-          />
+          <ThreadMetrics thread={thread} live={live} onError={onError} />
         ) : !graph ? (
           <p className="empty">
             Messages between agents in this thread show here as a tree.
@@ -156,7 +137,6 @@ export function FlowPanel({
                 thread={thread}
                 agent={side.agent}
                 type={side.type}
-                version={version}
                 onClose={() => onSide(null)}
                 onDetails={onDetails}
                 onError={onError}
@@ -165,7 +145,6 @@ export function FlowPanel({
               <Conversation
                 thread={thread}
                 pair={side.pair}
-                version={version}
                 onClose={() => onSide(null)}
                 onError={onError}
               />

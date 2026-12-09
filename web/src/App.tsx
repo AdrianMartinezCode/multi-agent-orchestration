@@ -15,6 +15,7 @@ import { TopBar } from "./components/TopBar.tsx";
 import { Transcript } from "./components/Transcript.tsx";
 import type { Shown } from "./components/ui.tsx";
 import { useActions } from "./hooks/useActions.ts";
+import { RefreshContext } from "./hooks/useFetched.ts";
 import { useRoute } from "./hooks/useRoute.ts";
 import { useWorld } from "./hooks/useWorld.ts";
 import { liveInThread, liveUse, needsYou, shownState } from "./model.ts";
@@ -24,7 +25,7 @@ import { participants } from "./thread.ts";
 /** The page: loads the world, reads the address, lays the views out (ADR 0109). */
 export function App() {
   const world = useWorld();
-  const { state, dispatch, threads, version, conn, error, showError } = world;
+  const { state, dispatch, threads, refresh, conn, error, showError } = world;
   const [route, navigate] = useRoute();
   const view = route.view;
   const [side, setSide] = useState<Side>(null);
@@ -105,128 +106,130 @@ export function App() {
   const details = view === "agents" ? route.id : null;
 
   return (
-    <div className={`app view-${view}${flowOpen ? " flow-open" : ""}`}>
-      <button
-        type="button"
-        className="skip"
-        onClick={() => {
-          const main = document.querySelector("main");
-          main?.setAttribute("tabindex", "-1");
-          main?.focus();
-        }}
-      >
-        Skip to content
-      </button>
-      <TopBar
-        view={view}
-        onView={(v) => navigate({ view: v, id: null })}
-        waiting={waiting}
-        onNeedsYou={() => setNeedsOpen(true)}
-        conn={conn}
-      />
-      {view === "database" ? (
-        <DatabaseTab
-          onError={showError}
-          table={route.id}
-          onTable={(id) => navigate({ view: "database", id })}
-        />
-      ) : view === "tasks" ? (
-        <TasksView
-          agents={state.agents}
-          teams={state.teams}
-          selected={route.id}
-          onSelect={(id) => navigate({ view: "tasks", id })}
-          onThread={select}
-          onError={showError}
-        />
-      ) : view === "agents" ? (
-        <AgentBoard
-          state={state}
-          threads={threads}
-          onDetails={openAgent}
-          onThread={select}
-        />
-      ) : (
-        <>
-          <aside className="rail" aria-label="Threads and agents">
-            {!railOpen && rail}
-          </aside>
-          <main className="thread" aria-label="Thread">
-            <ThreadHeader
-              thread={state.selected}
-              {...(summary && { title: summary.title })}
-              agents={state.selected ? participants(state, state.selected) : []}
-              railOpen={railOpen}
-              onRail={() => setRailOpen(true)}
-              flowOpen={flowOpen}
-              onFlow={() => setFlowOpen((o) => !o)}
-              {...(actions.busy && { onStop: actions.stop })}
-            />
-            <Transcript
-              state={state}
-              items={chat}
-              onOpen={(pair) => openSide({ kind: "pair", pair })}
-              onAnswer={actions.answer}
-              onDecide={actions.decide}
-            />
-            <PostForm
-              key={`${state.selected ?? "new"}${side?.kind === "pair" ? `/${side.pair.a}/${side.pair.b}` : ""}`}
-              state={state}
-              error={error}
-              pair={side?.kind === "pair" ? side.pair : null}
-              onPost={actions.post}
-              onError={showError}
-            />
-          </main>
-          <FlowPanel
-            thread={state.selected}
-            version={version}
-            states={states}
-            side={side}
-            onSide={openSide}
-            onDetails={openAgent}
-            onError={showError}
-            onClose={() => setFlowOpen(false)}
-            live={state.selected ? liveInThread(state, state.selected) : []}
-          />
-        </>
-      )}
-      {railOpen && view === "threads" && (
-        <Drawer title="Threads and agents" side="left" onClose={closeRail}>
-          <div className="rail-drawer">{rail}</div>
-        </Drawer>
-      )}
-      {needsOpen && (
-        <Drawer
-          title={`Needs you (${waiting})`}
-          label="Needs you"
-          onClose={closeNeeds}
+    <RefreshContext.Provider value={refresh}>
+      <div className={`app view-${view}${flowOpen ? " flow-open" : ""}`}>
+        <button
+          type="button"
+          className="skip"
+          onClick={() => {
+            const main = document.querySelector("main");
+            main?.setAttribute("tabindex", "-1");
+            main?.focus();
+          }}
         >
-          <NeedsYou
-            state={state}
-            onDecide={actions.decide}
-            onAnswer={actions.answer}
-            onAnswerTask={actions.answerTask}
-            onSelect={(t) => {
-              select(t);
-              setNeedsOpen(false);
-            }}
-            onOpenTask={(id) => {
-              navigate({ view: "tasks", id });
-              setNeedsOpen(false);
-            }}
-          />
-        </Drawer>
-      )}
-      {details !== null && (
-        <AgentDetails
-          id={details}
-          version={version}
-          live={liveUse(state, details)}
-          teams={state.teams}
-          onClose={closeDetails}
+          Skip to content
+        </button>
+        <TopBar
+          view={view}
+          onView={(v) => navigate({ view: v, id: null })}
+          waiting={waiting}
+          onNeedsYou={() => setNeedsOpen(true)}
+          conn={conn}
         />
-      )}
-    </div>
+        {view === "database" ? (
+          <DatabaseTab
+            onError={showError}
+            table={route.id}
+            onTable={(id) => navigate({ view: "database", id })}
+          />
+        ) : view === "tasks" ? (
+          <TasksView
+            agents={state.agents}
+            teams={state.teams}
+            selected={route.id}
+            onSelect={(id) => navigate({ view: "tasks", id })}
+            onThread={select}
+            onError={showError}
+          />
+        ) : view === "agents" ? (
+          <AgentBoard
+            state={state}
+            threads={threads}
+            onDetails={openAgent}
+            onThread={select}
+          />
+        ) : (
+          <>
+            <aside className="rail" aria-label="Threads and agents">
+              {!railOpen && rail}
+            </aside>
+            <main className="thread" aria-label="Thread">
+              <ThreadHeader
+                thread={state.selected}
+                {...(summary && { title: summary.title })}
+                agents={
+                  state.selected ? participants(state, state.selected) : []
+                }
+                railOpen={railOpen}
+                onRail={() => setRailOpen(true)}
+                flowOpen={flowOpen}
+                onFlow={() => setFlowOpen((o) => !o)}
+                {...(actions.busy && { onStop: actions.stop })}
+              />
+              <Transcript
+                state={state}
+                items={chat}
+                onOpen={(pair) => openSide({ kind: "pair", pair })}
+                onAnswer={actions.answer}
+                onDecide={actions.decide}
+              />
+              <PostForm
+                key={`${state.selected ?? "new"}${side?.kind === "pair" ? `/${side.pair.a}/${side.pair.b}` : ""}`}
+                state={state}
+                error={error}
+                pair={side?.kind === "pair" ? side.pair : null}
+                onPost={actions.post}
+                onError={showError}
+              />
+            </main>
+            <FlowPanel
+              thread={state.selected}
+              states={states}
+              side={side}
+              onSide={openSide}
+              onDetails={openAgent}
+              onError={showError}
+              onClose={() => setFlowOpen(false)}
+              live={state.selected ? liveInThread(state, state.selected) : []}
+            />
+          </>
+        )}
+        {railOpen && view === "threads" && (
+          <Drawer title="Threads and agents" side="left" onClose={closeRail}>
+            <div className="rail-drawer">{rail}</div>
+          </Drawer>
+        )}
+        {needsOpen && (
+          <Drawer
+            title={`Needs you (${waiting})`}
+            label="Needs you"
+            onClose={closeNeeds}
+          >
+            <NeedsYou
+              state={state}
+              onDecide={actions.decide}
+              onAnswer={actions.answer}
+              onAnswerTask={actions.answerTask}
+              onSelect={(t) => {
+                select(t);
+                setNeedsOpen(false);
+              }}
+              onOpenTask={(id) => {
+                navigate({ view: "tasks", id });
+                setNeedsOpen(false);
+              }}
+            />
+          </Drawer>
+        )}
+        {details !== null && (
+          <AgentDetails
+            id={details}
+            live={liveUse(state, details)}
+            teams={state.teams}
+            onClose={closeDetails}
+          />
+        )}
+      </div>
+    </RefreshContext.Provider>
   );
 }
