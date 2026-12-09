@@ -44,13 +44,18 @@ export function TopBar({ view, onView, waiting, onNeedsYou, conn }: Props) {
         type="button"
         className={`btn needs-btn${waiting > 0 ? " on" : ""}`}
         onClick={onNeedsYou}
+        title={`Needs you: ${waiting} waiting`}
       >
-        Needs you
+        <span className="needs-label">Needs you</span>
         <span className="count">{waiting}</span>
       </button>
-      <span className={`conn ${conn}`} role="status">
+      <span
+        className={`conn ${conn}`}
+        role="status"
+        title={`Connection: ${CONNECTION[conn]}`}
+      >
         <span className="dot" aria-hidden="true" />
-        {CONNECTION[conn]}
+        <span className="conn-label">{CONNECTION[conn]}</span>
       </span>
     </header>
   );
