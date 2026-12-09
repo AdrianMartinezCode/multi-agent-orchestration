@@ -160,6 +160,7 @@ describe("thread helpers (ADR 0060)", () => {
     ]);
     expect(threadMarks(failed, { id: "t1", active: 0 })).toEqual({
       running: false,
+      retrying: false,
       needsYou: 0,
       failed: "failed",
     });
