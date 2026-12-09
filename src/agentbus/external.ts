@@ -43,11 +43,15 @@ export const EXTERNAL_TOOLS = [
   {
     name: "create_task",
     description:
-      "Hand an agent a task. It runs on the server; this returns its task_id at once (or its result, if it ends within wait_seconds). Follow it with watch_task or check it later with get_task.",
+      "Hand an agent or a team a task. It runs on the server; this returns its task_id at once (or its result, if it ends within wait_seconds). Follow it with watch_task or check it later with get_task.",
     inputSchema: {
       type: "object",
       properties: {
-        agent: { type: "string", description: "Agent id from list_agents" },
+        agent: {
+          type: "string",
+          description:
+            "Agent id from list_agents, or team:<id> (the team's lead takes it)",
+        },
         input: {
           type: "string",
           description: "What to do, with everything it needs (markdown)",

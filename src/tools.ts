@@ -8,11 +8,14 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     name: "send_message",
     description:
-      "Send a message to another agent. Only agents listed as reachable will receive it.",
+      "Send a message to another agent, or to a team as `team:<id>` (its lead receives it). Only agents listed as reachable will receive it.",
     parameters: {
       type: "object",
       properties: {
-        to: { type: "string", description: "Id of the receiving agent" },
+        to: {
+          type: "string",
+          description: "Id of the receiving agent, or team:<id>",
+        },
         body: { type: "string", description: "Message text (markdown)" },
       },
       required: ["to", "body"],
@@ -54,11 +57,14 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     name: "create_task",
     description:
-      "Hand another agent a task. It runs in its own thread; end your turn, and its result (or a question it needs answered) arrives later as a message here.",
+      "Hand another agent or a team (`team:<id>`, its lead takes it) a task. It runs in its own thread; end your turn, and its result (or a question it needs answered) arrives later as a message here.",
     parameters: {
       type: "object",
       properties: {
-        agent: { type: "string", description: "Id of the agent to do it" },
+        agent: {
+          type: "string",
+          description: "Id of the agent to do it, or team:<id>",
+        },
         input: {
           type: "string",
           description: "What to do, with everything it needs (markdown)",

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
+import { resolveAction } from "./address.ts";
 import type { Agent } from "./agent.ts";
 import type { AgentTool } from "./agent-code.ts";
 import { type ApprovalDeps, settle } from "./approvals.ts";
@@ -58,8 +59,12 @@ export async function runTool(
   if (code) return runCodeTool(code, call, ctx);
   const parsed = toAction(call);
   if ("error" in parsed) return { content: `error: ${parsed.error}` };
-  let { action } = parsed;
   const { spec, trigger, thread } = ctx;
+  // `team:<id>` becomes the team's lead before any check looks at the target (ADR 0096).
+  const addressed = resolveAction(dirname(spec.dir), parsed.action);
+  if ("error" in addressed) return { content: `error: ${addressed.error}` };
+  let { action } = addressed;
+  const { team } = addressed;
   const wrong = taskActionError(
     ctx.approvals.store,
     action,
@@ -102,7 +107,9 @@ export async function runTool(
     spec,
     thread,
     ...(facts && { task: facts }),
+    ...(team && { team }),
   };
+  const via = team ? ` (team ${team})` : "";
   const { kind, ...args } = action;
   const { result, text } = settle(ctx.approvals, input, await ctx.gate(input), {
     action: kind,
@@ -130,8 +137,12 @@ export async function runTool(
       replyTo: trigger.id,
       body: action.body,
       hops: trigger.hops + 1,
+      ...(team && { team }),
     });
-    return { content: `sent to ${action.to}`, decision: result };
+    return {
+      content: `sent to ${action.to}${via}`,
+      decision: result,
+    };
   }
   if (action.kind === "ask_human") {
     const id = randomBytes(4).toString("hex");
@@ -170,11 +181,12 @@ export async function runTool(
       ...(parent && { parentTaskId: parent }),
       ...(budgetUsd !== undefined && { budgetUsd }),
       ...(action.workspace && { workspace: action.workspace }),
+      ...(team && { team }),
       replyThread: trigger.thread,
       cause: trigger.id,
     });
     return {
-      content: `created task ${id} for ${action.agent}; end your turn, the result arrives as a message`,
+      content: `created task ${id} for ${action.agent}${via}; end your turn, the result arrives as a message`,
       decision: result,
     };
   }
