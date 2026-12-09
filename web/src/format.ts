@@ -1,7 +1,7 @@
 // Shared formatters for time, money and paths (one place, ADR 0111).
 
 export const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour12: false });
+  new Date(iso).toLocaleTimeString([], { hourCycle: "h23" });
 
 /** "just now", "5 min ago", "3 h ago", or the date. */
 export function ago(iso: string, now: number | Date = Date.now()): string {
