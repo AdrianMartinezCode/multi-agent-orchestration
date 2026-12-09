@@ -20,7 +20,7 @@ Frameworks model a team the same way in most respects ([research](../research/te
 - **The lead's context lists its team**: the charter and each member with its description, built from the files, so prompts no longer name members by hand.
 - **Members stay directly addressable**, each under its own `accepts_tasks_from`. Cross-team work is a task: to a member (the ML planner asks `reviewer`) or to a team (`team:dev`).
 - **`list_agents` returns teams** (id, name, description, lead, members, whether the caller may send to it) and each agent's team, so outside sessions can pick a team.
-- **The page groups agents by team** in the rail and offers teams first in the "To" picker; a message or task addressed to a team shows the team.
+- **The page groups agents by team** in the rail and offers teams first in the "To" picker; a message or task addressed to a team shows the team. The page reads teams from `GET /api/teams`; `/api/agents` entries carry `team` and `teamRole`.
 - Starting teams: `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`) and `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`). `ops` and `researcher` are in no team.
 
 ## Alternatives considered
