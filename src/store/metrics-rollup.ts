@@ -10,8 +10,28 @@ import {
   type TaskFact,
   type TurnFact,
 } from "./metrics-facts.ts";
+import {
+  type BudgetRow,
+  type FailureRow,
+  type MetricsBucket,
+  type MetricsTurnRow,
+  metricsBudgets,
+  metricsFailures,
+  metricsSeries,
+  metricsTurnRows,
+  type SeriesPoint,
+} from "./metrics-series.ts";
 import { combinedCost } from "./thread-stats.ts";
 
+export {
+  type BudgetRow,
+  type FailureRow,
+  METRICS_BUCKETS,
+  type MetricsBucket,
+  type MetricsTurnRow,
+  type SeriesPoint,
+  TooManyBuckets,
+} from "./metrics-series.ts";
 export { type MetricsScope, parseScope };
 
 export type MetricsBy = "agent" | "thread" | "task" | "model";
@@ -29,6 +49,8 @@ export type MetricsQuery = {
   scope?: string;
   /** ISO time: turns and failures from then on. */
   since?: string;
+  /** Adds `series`, `failures` and `budgets` to the result. */
+  bucket?: MetricsBucket;
 };
 
 /** The numbers every summary and row carries. */
@@ -65,7 +87,24 @@ export type MetricsRow = MetricsCells & {
   context?: { used: number; window?: number };
 };
 
-export type MetricsResult = { summary: MetricsCells; rows: MetricsRow[] };
+export type MetricsResult = {
+  summary: MetricsCells;
+  rows: MetricsRow[];
+  /** With a `bucket`: every bucket of the range, oldest first; empty with no turns. */
+  series?: SeriesPoint[];
+  /** With a `bucket`: the 50 newest failures. */
+  failures?: FailureRow[];
+  /** With a `bucket`: tasks in range that have a budget. */
+  budgets?: BudgetRow[];
+};
+
+export type MetricsTurnsQuery = {
+  agent?: string;
+  thread?: string;
+  since?: string;
+  /** Default 50. */
+  limit?: number;
+};
 
 type Group = { turns: TurnFact[]; fails: FailFact[]; tasks: TaskFact[] };
 
@@ -210,5 +249,32 @@ export function metricsRollup(
     ),
   );
   rows.sort((a, b) => b.costUsd - a.costUsd || a.key.localeCompare(b.key));
-  return { summary: cells(all, summaryCost), rows };
+  return {
+    summary: cells(all, summaryCost),
+    rows,
+    ...(q.bucket && {
+      series: metricsSeries(facts, q.bucket, q.since, Date.now()),
+      failures: metricsFailures(facts),
+      budgets: metricsBudgets(facts),
+    }),
+  };
+}
+
+/** Per-turn rows for one agent, one thread, or both, newest first. */
+export function metricsTurns(
+  db: Database.Database,
+  q: MetricsTurnsQuery,
+): { rows: MetricsTurnRow[] } {
+  const scope: MetricsScope = q.agent
+    ? { kind: "agent", id: q.agent }
+    : q.thread
+      ? { kind: "thread", id: q.thread }
+      : { kind: "all" };
+  const facts = readFacts(db, scope, q.since);
+  const both = q.agent && q.thread ? q.thread : undefined;
+  if (both !== undefined) {
+    facts.turns = facts.turns.filter((t) => t.thread === both);
+    facts.fails = facts.fails.filter((f) => f.thread === both);
+  }
+  return { rows: metricsTurnRows(facts, q.limit ?? 50) };
 }

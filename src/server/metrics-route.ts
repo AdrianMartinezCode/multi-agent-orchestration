@@ -1,9 +1,13 @@
 import type { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
 import {
+  METRICS_BUCKETS,
   METRICS_BY,
+  type MetricsBucket,
   type MetricsBy,
+  type MetricsResult,
   parseScope,
+  TooManyBuckets,
 } from "../store/metrics-rollup.ts";
 import type { Store } from "../store.ts";
 
@@ -13,6 +17,9 @@ const RANGES: Record<string, number> = {
   "7d": 7 * 86_400_000,
   "30d": 30 * 86_400_000,
 };
+
+const DEFAULT_TURNS = 50;
+const MAX_TURNS = 500;
 
 /**
  * `1h`, `24h`, `7d` or `30d` before `now`, or an ISO time as given; undefined
@@ -60,11 +67,27 @@ export function metricsRoutes(
         400,
       );
     }
-    const result = deps.store.metrics({
-      by: by as MetricsBy,
-      ...(scope !== undefined && { scope }),
-      ...(since !== undefined && { since }),
-    });
+    const bucket = c.req.query("bucket");
+    if (bucket !== undefined && !METRICS_BUCKETS.includes(bucket as never)) {
+      return c.json(
+        { error: `bucket must be one of ${METRICS_BUCKETS.join(", ")}` },
+        400,
+      );
+    }
+    let result: MetricsResult;
+    try {
+      result = deps.store.metrics({
+        by: by as MetricsBy,
+        ...(scope !== undefined && { scope }),
+        ...(since !== undefined && { since }),
+        ...(bucket !== undefined && { bucket: bucket as MetricsBucket }),
+      });
+    } catch (err) {
+      if (err instanceof TooManyBuckets) {
+        return c.json({ error: err.message }, 400);
+      }
+      throw err;
+    }
     if (by === "agent") {
       const configured = new Map<string, string>();
       for (const agent of loadAgents(deps.agentsDir)) {
@@ -81,5 +104,33 @@ export function metricsRoutes(
       }
     }
     return c.json(result);
+  });
+
+  app.get("/api/metrics/turns", (c) => {
+    const limitRaw = c.req.query("limit");
+    const limit = limitRaw === undefined ? DEFAULT_TURNS : Number(limitRaw);
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TURNS) {
+      return c.json(
+        { error: `limit must be a whole number from 1 to ${MAX_TURNS}` },
+        400,
+      );
+    }
+    const since = resolveSince(c.req.query("since"), Date.now());
+    if (since === null) {
+      return c.json(
+        { error: "since must be 1h, 24h, 7d, 30d or an ISO time" },
+        400,
+      );
+    }
+    const agent = c.req.query("agent");
+    const thread = c.req.query("thread");
+    return c.json(
+      deps.store.metricsTurns({
+        limit,
+        ...(agent && { agent }),
+        ...(thread && { thread }),
+        ...(since !== undefined && { since }),
+      }),
+    );
   });
 }

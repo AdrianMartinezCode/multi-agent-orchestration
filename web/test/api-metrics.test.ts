@@ -50,4 +50,33 @@ describe("api.metrics", () => {
     await api.metrics({ by: "agent" });
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/metrics?by=agent");
   });
+
+  it("asks for the series, failures and budgets with a bucket", async () => {
+    const fetchMock = stub();
+    await api.metrics({ by: "agent", since: "24h", bucket: "30m" });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "/api/metrics?by=agent&since=24h&bucket=30m",
+    );
+  });
+});
+
+describe("api.metricsTurns", () => {
+  it("asks for an agent's or thread's turns", async () => {
+    const fetchMock = stub();
+    await api.metricsTurns({
+      agent: "reviewer",
+      thread: "t 1",
+      since: "7d",
+      limit: 20,
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "/api/metrics/turns?agent=reviewer&thread=t+1&since=7d&limit=20",
+    );
+  });
+
+  it("leaves everything out when nothing is given", async () => {
+    const fetchMock = stub();
+    await api.metricsTurns({});
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/metrics/turns");
+  });
 });

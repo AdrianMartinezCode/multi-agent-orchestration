@@ -23,6 +23,8 @@ export function parseScope(raw: string | undefined): MetricsScope | null {
 
 /** One committed turn, with the model calls the chain made for it. */
 export type TurnFact = {
+  /** The message the turn answered. */
+  message: string;
   agent: string;
   thread: string;
   at: string;
@@ -31,10 +33,13 @@ export type TurnFact = {
   attempts: number;
   /** Candidates after the first that answered. */
   fallbacks: number;
+  /** The error of an earlier try of the message, which then went through. */
+  error?: string;
 };
 
 /** A message that died after at least one try; it never committed a turn. */
 export type FailFact = {
+  message: string;
   agent: string;
   thread: string;
   at: string;
@@ -84,7 +89,8 @@ export function readFacts(
   const turns = (
     db
       .prepare(
-        `SELECT t.agent, m.thread, t.created_at AS at, t.metrics_json,
+        `SELECT t.message_id AS message, t.agent, m.thread, t.created_at AS at,
+                t.metrics_json, m.last_error AS error,
                 coalesce(s.attempts, 0) AS attempts, coalesce(s.fallbacks, 0) AS fallbacks
          FROM turns t
          JOIN messages m ON m.id = t.message_id
@@ -94,9 +100,13 @@ export function readFacts(
            AND (@agent IS NULL OR t.agent = @agent)
          ORDER BY t.created_at, m.seq`,
       )
-      .all(p) as (Omit<TurnFact, "metrics"> & { metrics_json: string | null })[]
-  ).map(({ metrics_json, ...t }) => ({
+      .all(p) as (Omit<TurnFact, "metrics" | "error"> & {
+      metrics_json: string | null;
+      error: string | null;
+    })[]
+  ).map(({ metrics_json, error, ...t }) => ({
     ...t,
+    ...(error && { error }),
     ...(metrics_json && { metrics: JSON.parse(metrics_json) as TurnMetrics }),
   }));
 
@@ -104,7 +114,7 @@ export function readFacts(
   const fails = (
     db
       .prepare(
-        `SELECT to_agent AS agent, thread, updated_at AS at, attempts, last_error AS error
+        `SELECT id AS message, to_agent AS agent, thread, updated_at AS at, attempts, last_error AS error
          FROM messages
          WHERE status = 'failed' AND attempts > 0
            AND to_agent <> 'human' AND to_agent NOT LIKE 'external:%'

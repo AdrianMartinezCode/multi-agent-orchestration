@@ -7,8 +7,10 @@ import type {
   DbTable,
   InstanceMetrics,
   LogRow,
+  MetricsBucket,
   MetricsBy,
   MetricsResult,
+  MetricsTurnRow,
   Question,
   StoredMessage,
   SubagentRun,
@@ -104,14 +106,38 @@ export const api = {
    * 11). `scope` is `all`, `thread:<id>`, `agent:<id>` or `task:<id>`; `since`
    * is `1h`, `24h`, `7d`, `30d` or an ISO time.
    */
-  metrics: (q: { by: MetricsBy; scope?: string; since?: string }) =>
+  metrics: (q: {
+    by: MetricsBy;
+    scope?: string;
+    since?: string;
+    /** Also asks for `series`, `failures` and `budgets` (step 12). */
+    bucket?: MetricsBucket;
+  }) =>
     call<MetricsResult>(
       `/api/metrics?${new URLSearchParams({
         by: q.by,
         ...(q.scope !== undefined && { scope: q.scope }),
         ...(q.since !== undefined && { since: q.since }),
+        ...(q.bucket !== undefined && { bucket: q.bucket }),
       })}`,
     ),
+  /** Per-turn rows of an agent or thread, newest first (default 50). */
+  metricsTurns: (q: {
+    agent?: string;
+    thread?: string;
+    since?: string;
+    limit?: number;
+  }) => {
+    const query = new URLSearchParams({
+      ...(q.agent !== undefined && { agent: q.agent }),
+      ...(q.thread !== undefined && { thread: q.thread }),
+      ...(q.since !== undefined && { since: q.since }),
+      ...(q.limit !== undefined && { limit: String(q.limit) }),
+    }).toString();
+    return call<{ rows: MetricsTurnRow[] }>(
+      `/api/metrics/turns${query && `?${query}`}`,
+    );
+  },
   subagentRuns: (thread: string, agent: string, type: string) =>
     call<SubagentRun[]>(
       `/api/threads/${encodeURIComponent(thread)}/subagents?${new URLSearchParams({ agent, type })}`,

@@ -14,7 +14,10 @@ import { readLog } from "./log.ts";
 import {
   type MetricsQuery,
   type MetricsResult,
+  type MetricsTurnRow,
+  type MetricsTurnsQuery,
   metricsRollup,
+  metricsTurns,
 } from "./metrics-rollup.ts";
 import { type QuestionStore, SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
@@ -260,6 +263,10 @@ export class SqliteStore implements Store {
 
   metrics(query: MetricsQuery): MetricsResult {
     return metricsRollup(this.db, query);
+  }
+
+  metricsTurns(query: MetricsTurnsQuery): { rows: MetricsTurnRow[] } {
+    return metricsTurns(this.db, query);
   }
 
   threadMessages(thread: string): StoredMessage[] {
