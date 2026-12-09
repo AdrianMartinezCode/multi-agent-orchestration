@@ -57,6 +57,17 @@ export function elapsed(iso: string, now: number = Date.now()): string {
   return `${Math.floor(s / 86400)}d`;
 }
 
+/** A duration: `8s`, `1m 12s`, `2m`, `1h 2m`. */
+export function lapse(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return s % 60 === 0 ? `${m}m` : `${m}m ${s % 60}s`;
+  return m % 60 === 0
+    ? `${Math.floor(m / 60)}h`
+    : `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
 export const money = (usd: number) => `$${usd.toFixed(2)}`;
 
 /** `/home/me/dev/repo/ws` → `…/repo/ws`; short paths stay as they are. */

@@ -113,9 +113,9 @@
 }
 
 /* Phones: a 48 px top bar (menu, section name, what needs you) replaces the
-   nav; the sections open from the menu button in a drawer. The rail opens as
-   a drawer from the thread header's Threads button, and the header wraps its
-   actions. */
+   nav; the sections open from the menu button in a drawer. The thread list
+   and the conversation are separate pages (`/threads`, `/threads/:id`) with a
+   Back button in the header, which wraps its actions. */
 @media (max-width: 699px) {
   .app {
     grid-template-rows: 48px minmax(0, 1fr);
@@ -127,17 +127,11 @@
   .app.flow-open .flow {
     top: 48px;
   }
-  .app .rail {
-    display: none;
-  }
-  .rail-toggle {
-    display: inline-flex;
-  }
   .thread-head {
     flex-wrap: wrap;
     row-gap: 8px;
   }
-  /* Row 1: Threads on the left, the thread's actions on the right;
+  /* Row 1: Back on the left, the thread's actions on the right;
      row 2: the title at full width. */
   .thread-title {
     order: 1;
@@ -147,7 +141,7 @@
     margin-left: auto;
   }
   /* Touch targets of 44 px for what a thumb reaches for here. */
-  .rail-toggle,
+  .back-btn,
   .thread-actions .btn,
   .card-foot .btn,
   .drawer-head .btn,

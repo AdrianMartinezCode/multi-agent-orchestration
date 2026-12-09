@@ -50,9 +50,8 @@ export function App() {
     closeNeeds,
     flowOpen,
     setFlowOpen,
-    railOpen,
-    setRailOpen,
-    closeRail,
+    detailsHidden,
+    setDetailsHidden,
   } = useLayout();
 
   const clearSide = useCallback(() => setSide(null), []);
@@ -62,6 +61,7 @@ export function App() {
     route,
     navigate,
     onChange: clearSide,
+    narrow,
   });
 
   const actions = useActions({ ...world, select });
@@ -100,10 +100,7 @@ export function App() {
       state={state}
       threads={threads}
       selected={state.selected}
-      onSelect={(t) => {
-        select(t);
-        setRailOpen(false);
-      }}
+      onSelect={select}
     />
   );
   const waiting = needsYou(state).count;
@@ -128,7 +125,9 @@ export function App() {
 
   return (
     <RefreshContext.Provider value={refresh}>
-      <div className={`app view-${view}${flowOpen ? " flow-open" : ""}`}>
+      <div
+        className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
+      >
         <SkipLink />
         {narrow ? (
           <MobileBar
@@ -170,8 +169,11 @@ export function App() {
               state={state}
               summary={threads.find((t) => t.id === state.selected)}
               rail={rail}
-              railOpen={railOpen}
-              onRail={() => setRailOpen(true)}
+              narrow={narrow}
+              showList={route.id === null}
+              onBack={() => navigate({ view: "threads", id: null })}
+              detailsHidden={detailsHidden}
+              onHideDetails={() => setDetailsHidden(!detailsHidden)}
               flowOpen={flowOpen}
               onFlow={setFlowOpen}
               chat={chat}
@@ -191,11 +193,6 @@ export function App() {
         {menuOpen && narrow && (
           <Drawer title="Menu" side="left" onClose={closeMenu}>
             <Nav {...nav} className="in-drawer" onPick={closeMenu} />
-          </Drawer>
-        )}
-        {railOpen && view === "threads" && (
-          <Drawer title="Threads" side="left" onClose={closeRail}>
-            <div className="rail-drawer">{rail}</div>
           </Drawer>
         )}
         {needsOpen && (

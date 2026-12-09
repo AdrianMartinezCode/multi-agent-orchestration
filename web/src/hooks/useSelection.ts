@@ -15,8 +15,10 @@ export function useSelection(d: {
   route: Route;
   navigate: Navigate;
   onChange: () => void;
+  /** On a phone `/threads` is the list: it is not sent on to the selected thread. */
+  narrow?: boolean;
 }) {
-  const { state, dispatch, route, navigate, onChange } = d;
+  const { state, dispatch, route, navigate, onChange, narrow = false } = d;
   const view = route.view;
   const select = useCallback(
     (thread: string | null) => {
@@ -31,9 +33,9 @@ export function useSelection(d: {
     if (route.id !== null && route.id !== state.selected) {
       onChange();
       dispatch({ type: "select", thread: route.id });
-    } else if (route.id === null && state.selected !== null) {
+    } else if (route.id === null && state.selected !== null && !narrow) {
       navigate({ view: "threads", id: state.selected }, { replace: true });
     }
-  }, [view, route.id, state.selected, dispatch, navigate, onChange]);
+  }, [view, route.id, state.selected, dispatch, navigate, onChange, narrow]);
   return select;
 }

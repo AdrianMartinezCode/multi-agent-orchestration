@@ -732,32 +732,54 @@ describe("App", () => {
     ).toBeTruthy();
   });
 
-  it("opens the rail as a drawer on phones; picking closes it (ADR 0107)", async () => {
-    await ready();
-    const toggle = screen.getByRole("button", { name: "Threads" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    await act(async () => fireEvent.click(toggle));
-    const drawer = screen.getByRole("dialog", { name: "Threads" });
-    // The rail's content moves into the drawer, so it is never on the page twice.
-    expect(screen.getAllByRole("navigation", { name: "Threads" })).toHaveLength(
-      1,
-    );
-    expect(
-      within(drawer).getByRole("navigation", { name: "Threads" }),
-    ).toBeTruthy();
-    // Tab from the last control wraps to the first: the drawer is modal.
-    const buttons = within(drawer).getAllByRole("button");
-    buttons.at(-1)?.focus();
-    fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement?.textContent).toBe("Close");
-    // Picking a thread shows it and closes the drawer.
+  it("splits the list and the conversation by route on phones (design step 5)", async () => {
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      matches: true,
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    window.history.replaceState(null, "", "/threads");
+    render(<App />);
+    const list = await screen.findByRole("navigation", { name: "Threads" });
+    // /threads is the list alone: no conversation, and the address stays.
+    expect(screen.queryByRole("log", { name: "Conversation" })).toBeNull();
+    expect(window.location.pathname).toBe("/threads");
     await act(async () =>
-      fireEvent.click(within(drawer).getByText("Build failed")),
+      fireEvent.click(within(list).getByText("Build failed")),
     );
-    expect(screen.queryByRole("dialog", { name: "Threads" })).toBe(null);
-    expect(
-      screen.getByText("t9", { selector: ".thread-title .mono" }),
-    ).toBeTruthy();
+    // /threads/:id is the conversation alone, with a way back.
+    expect(window.location.pathname).toBe("/threads/t9");
+    expect(screen.getByRole("log", { name: "Conversation" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Threads" })).toBeNull();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Back to threads" })),
+    );
+    expect(window.location.pathname).toBe("/threads");
+    expect(screen.queryByRole("log", { name: "Conversation" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Threads" })).toBeTruthy();
+  });
+
+  it("pins a banner for an open question, and Answer reaches its card", async () => {
+    approvals = [];
+    questions = [question];
+    await ready();
+    const banner = screen.getByRole("region", {
+      name: "Waiting for your answer",
+    });
+    expect(banner.textContent).toContain("planner asks you:");
+    await act(async () =>
+      fireEvent.click(within(banner).getByRole("button", { name: "Answer" })),
+    );
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "answer q1a2b3c4 from planner",
+    );
+  });
+
+  it("shows the thread's cost, messages and state under its title", async () => {
+    await ready();
+    const facts = document.querySelector(".thread-facts") as HTMLElement;
+    expect(facts.textContent).toContain("1 message");
   });
 
   it("switches to the database tab and back", async () => {

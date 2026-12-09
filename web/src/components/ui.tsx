@@ -1,11 +1,16 @@
 import {
+  ArrowDown,
+  ArrowLeft,
   Bell,
   Bot,
+  ChevronDown,
   ChevronRight,
   Database,
   ListChecks,
   Menu,
   MessagesSquare,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
 import { statusOf } from "../status.ts";
 import { hue } from "../thread.ts";
@@ -17,6 +22,11 @@ import { hue } from "../thread.ts";
  */
 export const Icon = {
   Details: ChevronRight,
+  Expand: ChevronDown,
+  Down: ArrowDown,
+  Back: ArrowLeft,
+  HidePane: PanelRightClose,
+  ShowPane: PanelRightOpen,
   Menu,
   Bell,
   Threads: MessagesSquare,

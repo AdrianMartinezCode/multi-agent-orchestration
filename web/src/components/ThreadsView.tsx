@@ -4,11 +4,13 @@ import type { useActions } from "../hooks/useActions.ts";
 import type { UiState } from "../model.ts";
 import type { LiveUse } from "../selectors.ts";
 import { participants } from "../thread.ts";
+import { listEntries } from "../thread-list.ts";
 import type { Timeline } from "../timeline.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { FlowPanel, type Side } from "./FlowPanel.tsx";
+import { NeedsYouBanner } from "./NeedsYouBanner.tsx";
 import { PostForm } from "./PostForm.tsx";
-import { ThreadHeader } from "./ThreadHeader.tsx";
+import { ThreadHeader, type ThreadInfo } from "./ThreadHeader.tsx";
 import { Transcript } from "./Transcript.tsx";
 import type { Shown } from "./ui.tsx";
 
@@ -16,10 +18,15 @@ type Props = {
   state: UiState;
   /** The selected thread's summary, when the list has it. */
   summary: ThreadSummary | undefined;
-  /** The rail's content (the thread list), shown unless it is a drawer. */
+  /** The thread list, in the rail. */
   rail: ReactNode;
-  railOpen: boolean;
-  onRail: () => void;
+  /** On a phone: the list and the conversation are separate pages. */
+  narrow: boolean;
+  /** On a phone: show the list, not the conversation (`/threads`). */
+  showList: boolean;
+  onBack: () => void;
+  detailsHidden: boolean;
+  onHideDetails: () => void;
   flowOpen: boolean;
   onFlow: (open: boolean) => void;
   chat: ChatItem[];
@@ -36,25 +43,63 @@ type Props = {
   timeline: Timeline;
 };
 
-/** The thread view: rail, transcript with its composer, and the details panel (ADR 0060, 0111). */
+/** What the header says: the summary's facts, with live questions and thinking counted. */
+function threadInfo(state: UiState, summary: ThreadSummary): ThreadInfo {
+  const [e] = listEntries(state, [summary]);
+  return {
+    state: e?.failed
+      ? "failed"
+      : e && e.needsYou > 0
+        ? "waiting"
+        : e?.running
+          ? "running"
+          : "done",
+    activeAgents: summary.activeAgents,
+    costUsd: summary.costUsd,
+    budgetUsd: summary.budgetUsd,
+    messages: summary.messages,
+    startedAt: e?.startedAt,
+  };
+}
+
+/**
+ * The thread view: list, conversation with its composer, and the details
+ * panel (ADR 0060, 0111). On a phone it is the list or the conversation,
+ * by route (design step 5).
+ */
 export function ThreadsView(p: Props) {
   const { state, side } = p;
+  const questions = state.questions.filter((q) => q.thread === state.selected);
+  if (p.narrow && p.showList) {
+    return (
+      <aside className="rail" aria-label="Threads">
+        {p.rail}
+      </aside>
+    );
+  }
   return (
     <>
-      <aside className="rail" aria-label="Threads">
-        {!p.railOpen && p.rail}
-      </aside>
+      {!p.narrow && (
+        <aside className="rail" aria-label="Threads">
+          {p.rail}
+        </aside>
+      )}
       <main className="thread" aria-label="Thread">
         <ThreadHeader
           thread={state.selected}
-          {...(p.summary && { title: p.summary.title })}
+          {...(p.summary && {
+            title: p.summary.title,
+            info: threadInfo(state, p.summary),
+          })}
           agents={state.selected ? participants(state, state.selected) : []}
-          railOpen={p.railOpen}
-          onRail={p.onRail}
+          {...(p.narrow && { onBack: p.onBack })}
           flowOpen={p.flowOpen}
           onFlow={() => p.onFlow(!p.flowOpen)}
+          detailsHidden={p.detailsHidden}
+          onHideDetails={p.onHideDetails}
           {...(p.actions.busy && { onStop: p.actions.stop })}
         />
+        <NeedsYouBanner questions={questions} />
         <Transcript
           state={state}
           items={p.chat}

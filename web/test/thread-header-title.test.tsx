@@ -10,8 +10,6 @@ const header = (title: string) => (
     thread="t1"
     title={title}
     agents={[]}
-    railOpen={false}
-    onRail={() => {}}
     flowOpen={false}
     onFlow={() => {}}
   />

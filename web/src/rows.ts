@@ -1,3 +1,4 @@
+import type { ChatItem } from "./chat.ts";
 import type { Row } from "./model.ts";
 import { retryText } from "./retries.ts";
 import { failureText } from "./thread.ts";
@@ -7,9 +8,61 @@ import type { Approval } from "./wire.ts";
 const SUBAGENT_TOOLS = ["Agent", "Task"];
 
 /** How one transcript row looks: a CSS class, a head of alternating plain/bold parts, a body. */
-export type RowView = { kind: string; head: string[]; body?: string };
+export type RowView = {
+  kind: string;
+  head: string[];
+  body?: string;
+  /** The tool a tool row stands for (`Read`, `Bash`), for the group's summary. */
+  tool?: string;
+};
 
 export { clock } from "./format.ts";
+
+/** A message between agents, shown as a link to its subconversation. */
+export type HopItem = ChatItem & { kind: "link" };
+/** Consecutive handoffs, shown as one line that opens (design step 5). */
+export type HopGroup = { key: number; kind: "hops"; items: HopItem[] };
+
+/**
+ * Two or more consecutive handoffs become one group, keyed by the first. Rows
+ * that show nothing (an allowed `send_message`) do not break a run.
+ */
+export function groupHops<T extends { kind: string }>(
+  items: T[],
+): (T | HopGroup)[] {
+  const out: (T | HopGroup)[] = [];
+  let run: HopItem[] = [];
+  const flush = () => {
+    const [first] = run;
+    if (first && run.length > 1) {
+      out.push({ key: first.key, kind: "hops", items: run });
+    } else out.push(...(run as unknown as T[]));
+    run = [];
+  };
+  for (const item of items) {
+    if (item.kind === "link") {
+      run.push(item as unknown as HopItem);
+      continue;
+    }
+    const row = (item as { row?: Row }).row;
+    if (row?.type === "audit" && rowView(row) === null) continue;
+    flush();
+    out.push(item);
+  }
+  flush();
+  return out;
+}
+
+/** "ui-lead handed off to a, b · 3 handoffs": who handed off, to whom (each once). */
+export function handoffText(
+  items: HopItem[],
+  target: (m: HopItem["row"]["message"]) => string,
+): string {
+  const once = (names: string[]) => [...new Set(names)].join(", ");
+  const from = once(items.map((i) => i.row.message.from));
+  const to = once(items.map((i) => target(i.row.message)));
+  return `${from} handed off to ${to} · ${items.length} handoffs`;
+}
 
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
@@ -61,6 +114,7 @@ export function rowView(row: Row): RowView | null {
           const about = e.args.description;
           return {
             kind: "tool",
+            tool,
             head: [
               "",
               e.agent,
@@ -71,12 +125,13 @@ export function rowView(row: Row): RowView | null {
           };
         }
         if (e.decision === "allow") {
-          return { kind: "tool", head: ["", e.agent, ` ✓ ${what}`] };
+          return { kind: "tool", tool, head: ["", e.agent, ` ✓ ${what}`] };
         }
         // An ask is not a failure: the action waits for the human (ADR 0037).
         return e.decision === "ask"
           ? {
               kind: "asked",
+              tool,
               head: [
                 "",
                 e.agent,
@@ -85,6 +140,7 @@ export function rowView(row: Row): RowView | null {
             }
           : {
               kind: "denied",
+              tool,
               head: ["", e.agent, ` ✗ ${what}, denied by ${rule}`],
             };
       }

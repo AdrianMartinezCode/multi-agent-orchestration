@@ -2,14 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 
 const PHONE = "(max-width: 699px)";
 
-/** Which panels are open: Needs you, the details panel, the rail and menu drawers. */
+/** Which panels are open: Needs you, the details panel, the menu drawer. */
 export function useLayout() {
   const [needsOpen, setNeedsOpen] = useState(false);
   // Below 1100 px the details panel is a drawer (ADR 0060).
   const [flowOpen, setFlowOpen] = useState(false);
-  // Below 700 px the rail is a drawer from the left (ADR 0107).
-  const [railOpen, setRailOpen] = useState(false);
-  const closeRail = useCallback(() => setRailOpen(false), []);
+  // From 1100 px it is a column, which the header's button can hide.
+  const [detailsHidden, setDetailsHidden] = useState(false);
   const closeNeeds = useCallback(() => setNeedsOpen(false), []);
   // Below 700 px the nav is a menu in a drawer, opened from the top bar.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -22,10 +21,7 @@ export function useLayout() {
     if (!phone) return;
     const onChange = () => {
       setNarrow(phone.matches);
-      if (!phone.matches) {
-        setRailOpen(false);
-        setMenuOpen(false);
-      }
+      if (!phone.matches) setMenuOpen(false);
     };
     onChange();
     phone.addEventListener("change", onChange);
@@ -41,8 +37,7 @@ export function useLayout() {
     closeNeeds,
     flowOpen,
     setFlowOpen,
-    railOpen,
-    setRailOpen,
-    closeRail,
+    detailsHidden,
+    setDetailsHidden,
   };
 }
