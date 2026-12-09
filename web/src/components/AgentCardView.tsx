@@ -1,4 +1,4 @@
-import { liveUse, runningTurns, shownState, type UiState } from "../model.ts";
+import { agentState, liveUse, runningTurns, type UiState } from "../model.ts";
 import { agentActivity, ago, plainTitle } from "../thread.ts";
 import type { AgentCard } from "../wire.ts";
 import { LiveMetrics } from "./LiveMetrics.tsx";
@@ -58,10 +58,7 @@ export function Card({
         {agent.route === "claude-code" && (
           <span className="badge">claude-code</span>
         )}
-        <Status
-          state={agent.error ? "broken" : shownState(state, agent)}
-          count={running}
-        />
+        <Status state={agentState(state, agent)} count={running} />
       </div>
       {agent.error ? (
         <p className="error">{agent.error}</p>

@@ -1,4 +1,5 @@
 import type { Row, UiState } from "./model.ts";
+import { failureText } from "./thread.ts";
 import type {
   AgentCard,
   Approval,
@@ -74,6 +75,39 @@ export function shownState(
     return "waiting";
   }
   return agent.state === "waiting" ? "idle" : agent.state;
+}
+
+/**
+ * The state word every pane shows for an agent (a key of status.ts): the
+ * roster dot, the Flow row and the card agree. A turn released to run again
+ * reads "retrying", a turn the human stopped "cancelled", never red "error".
+ */
+export function agentState(state: UiState, agent: AgentCard): string {
+  if (agent.error) return "broken";
+  const shown = shownState(state, agent);
+  if (shown === "thinking" || shown === "waiting") return shown;
+  // The latest thing that happened to this agent's turns decides.
+  for (let i = state.rows.length - 1; i >= 0; i--) {
+    const row = state.rows[i];
+    if (row?.type === "failure" && row.agent === agent.id) {
+      if (row.status === "released") return "retrying";
+      return row.status === "cancelled" ||
+        failureText(row.error, row.status) === "cancelled by you"
+        ? "cancelled"
+        : shown;
+    }
+    if (row?.type === "turn" && row.turn.agent === agent.id) return shown;
+    if (
+      row?.type === "message" &&
+      row.message.to === agent.id &&
+      row.message.status === "failed"
+    ) {
+      return failureText(row.message.lastError) === "cancelled by you"
+        ? "cancelled"
+        : shown;
+    }
+  }
+  return shown;
 }
 
 /** How many turns of `agent` run now: live from events, else what the server said. */

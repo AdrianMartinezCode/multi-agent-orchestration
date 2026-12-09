@@ -169,6 +169,15 @@ button {
 .status.broken .dot {
   background: var(--bad);
 }
+.status.retrying {
+  color: var(--warn);
+}
+.status.retrying .dot {
+  background: var(--warn);
+}
+.status.cancelled .dot {
+  background: var(--muted);
+}
 @keyframes pulse {
   50% {
     opacity: 0.35;

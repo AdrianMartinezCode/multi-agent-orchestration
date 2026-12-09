@@ -18,7 +18,7 @@ import { useActions } from "./hooks/useActions.ts";
 import { RefreshContext } from "./hooks/useFetched.ts";
 import { useRoute } from "./hooks/useRoute.ts";
 import { useWorld } from "./hooks/useWorld.ts";
-import { liveInThread, liveUse, needsYou, shownState } from "./model.ts";
+import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
 import { foldRetries } from "./retries.ts";
 import { participants } from "./thread.ts";
 
@@ -71,7 +71,7 @@ export function App() {
   const closeDetails = useCallback(() => openAgent(null), [openAgent]);
 
   const states: Record<string, Shown> = Object.fromEntries(
-    state.agents.map((a) => [a.id, a.error ? "broken" : shownState(state, a)]),
+    state.agents.map((a) => [a.id, agentState(state, a)]),
   );
   const openSide = (next: Side) => {
     setSide(next);

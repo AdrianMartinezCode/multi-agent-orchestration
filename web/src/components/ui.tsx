@@ -1,5 +1,5 @@
+import { statusOf } from "../status.ts";
 import { hue } from "../thread.ts";
-import type { AgentCard } from "../wire.ts";
 
 /** An agent's initial in a coloured circle; decorative, the name is always next to it. */
 export function Avatar({ id }: { id: string }) {
@@ -17,22 +17,15 @@ export function Avatar({ id }: { id: string }) {
 /** A display name: "You" for the human. */
 export const who = (id: string) => (id === "human" ? "You" : id);
 
-export type Shown = AgentCard["state"] | "broken";
+/** An agent's shown state: a key of status.ts, from `agentState`. */
+export type Shown = string;
 
-const WORDS: Record<Shown, string> = {
-  idle: "idle",
-  thinking: "thinking",
-  waiting: "needs you",
-  error: "error",
-  broken: "broken",
-};
-
-/** A status dot plus its word: colour never stands alone. */
+/** A status dot plus its word (from status.ts): colour never stands alone. */
 export function Status({ state, count }: { state: Shown; count?: number }) {
   return (
     <span className={`status ${state}`}>
       <span className="dot" aria-hidden="true" />
-      {WORDS[state]}
+      {statusOf(state).label}
       {count !== undefined && count > 1 && ` · ${count}`}
     </span>
   );
