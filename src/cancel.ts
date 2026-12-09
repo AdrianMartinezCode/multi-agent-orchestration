@@ -25,7 +25,12 @@ export class CancelRegistry {
     return controller.signal;
   }
 
-  done(messageId: string): void {
+  /**
+   * With the `signal` `start` returned, clears only that turn: a message
+   * claimed again before its old turn wound down keeps its new entry.
+   */
+  done(messageId: string, signal?: AbortSignal): void {
+    if (signal && this.running.get(messageId)?.signal !== signal) return;
     this.running.delete(messageId);
     this.beats.delete(messageId);
   }

@@ -281,10 +281,10 @@ describe("the heartbeat of a running turn", () => {
     const found = checkStalled(deps({ cancels: r.registry }), later(PAST));
 
     expect(found).toMatchObject([{ kind: "silent" }]);
-    expect(h.store.get(r.message.id)?.status).toBe("queued");
+    expect(stalls(r.task.id)).toMatchObject([{ data: { resumed: true } }]);
   });
 
-  it("resuming a silent running turn aborts it with the stall reason, and its cancelled settle adds no second notice", () => {
+  it("resuming a silent running turn aborts it with the stall reason and leaves the release to the turn, with no second notice", () => {
     const r = running();
     const signal = r.registry.start(r.message.id);
 
@@ -293,16 +293,65 @@ describe("the heartbeat of a running turn", () => {
     expect(signal.aborted).toBe(true);
     expect(signal.reason).toBeInstanceOf(Error);
     expect((signal.reason as Error).message).toContain("no progress");
+    expect(stalls(r.task.id)).toMatchObject([{ data: { resumed: true } }]);
     const before = inbox("lead").length;
     expect(before).toBe(1);
+    // Still the old turn's claim: it winds down and releases it itself.
+    expect(h.store.get(r.message.id)?.status).toBe("claimed");
 
-    // What the runner does next: the message is no longer claimed.
-    const result = releaseOrCancelled(h.store, r.message, "x");
-    expect(result.status).toBe("cancelled");
-    settleAfterFailure(h.store, r.message, "cancelled", result.error ?? "x");
+    const result = releaseOrCancelled(
+      h.store,
+      r.message,
+      (signal.reason as Error).message,
+    );
+    expect(result.status).toBe("released");
+    settleAfterFailure(h.store, r.message, "released", result.error ?? "x");
 
+    expect(h.store.get(r.message.id)?.status).toBe("queued");
     expect(inbox("lead")).toHaveLength(before);
     expect(h.store.tasks.get(r.task.id)?.state).toBe("working");
+  });
+
+  it("an aborted turn still winding down cannot be overtaken: the message is not claimable until the turn releases it, and the new claim is left alone", () => {
+    const r = running();
+    const oldSignal = r.registry.start(r.message.id);
+    const cancels = deps({ cancels: r.registry });
+
+    checkStalled(cancels, later(PAST));
+
+    // The old process is still exiting; nothing can claim the message yet.
+    expect(h.store.claimNext("writer")).toBeNull();
+
+    // The old turn releases it, and the dispatcher claims it again.
+    const old = releaseOrCancelled(h.store, r.message, "stalled");
+    expect(old.status).toBe("released");
+    const reclaimed = claim();
+    expect(reclaimed.id).toBe(r.message.id);
+    const newSignal = r.registry.start(r.message.id);
+
+    // The old turn's cleanup runs after the new turn began.
+    settleAfterFailure(h.store, r.message, "released", "stalled");
+    r.registry.done(r.message.id, oldSignal);
+
+    expect(h.store.get(r.message.id)).toMatchObject({
+      status: "claimed",
+      attempts: 2,
+    });
+    expect(h.store.tasks.get(r.task.id)?.state).toBe("working");
+    expect(newSignal.aborted).toBe(false);
+    expect(r.registry.size).toBe(1);
+    expect(r.registry.lastBeat(r.message.id)).toBeDefined();
+    expect(stalls(r.task.id)).toHaveLength(1);
+  });
+
+  it("an orphaned claim, with no turn in this process, is released by the watchdog", () => {
+    const { task, message } = startTask("lead");
+    claim();
+
+    checkStalled(deps(), later(PAST));
+
+    expect(h.store.get(message.id)?.status).toBe("queued");
+    expect(stalls(task.id)).toMatchObject([{ data: { resumed: true } }]);
   });
 });
 

@@ -135,7 +135,13 @@ export function actOnStalled(deps: WatchdogDeps, stalled: Stalled[]): void {
         resumed: resume,
       };
       if (resume) {
-        store.release(message.id, error);
+        // A turn in this process is aborted below and releases the message
+        // itself once it has wound down; releasing here would let the
+        // dispatcher claim it again while the old turn still runs. Only an
+        // orphaned claim has no turn to do it.
+        if (cancels.lastBeat(message.id) === undefined) {
+          store.release(message.id, error);
+        }
         store.tasks.append(task.id, "run.stalled", event);
         return {
           notice: notifyResumed(store, task, stalledResumedBody(task, error)),
@@ -147,7 +153,8 @@ export function actOnStalled(deps: WatchdogDeps, stalled: Stalled[]): void {
       return endFailedTask(store, task, `stalled: ${error}`);
     });
     if (!outcome) continue;
-    // The runner finds the message no longer claimed and reports `cancelled`.
+    // A resumed turn's runner releases its claim; a failed one finds the
+    // message no longer claimed and reports `cancelled`.
     cancels.abort([message.id], `stalled: ${error}`);
     emitCancelled({ ...(events && { events }), cancels }, outcome.ended);
     if (outcome.notice) {
