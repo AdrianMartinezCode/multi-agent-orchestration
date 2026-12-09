@@ -15,6 +15,9 @@ const summary: ThreadSummary = {
   messages: 1,
   lastAt: "2026-12-01T10:00:00.000Z",
   active: 0,
+  activeAgents: [],
+  needsYou: 0,
+  failed: false,
 };
 
 const message = (over: Partial<StoredMessage> = {}): Row => ({

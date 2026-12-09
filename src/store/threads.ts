@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import type { TurnMetrics } from "../metrics.ts";
+import { type ThreadStats, threadStats } from "./thread-stats.ts";
 
 /** True when the thread holds a message from an outside source (ADR 0039). */
 export function threadTainted(db: Database.Database, thread: string): boolean {
@@ -35,7 +36,7 @@ export type ThreadSummary = {
   lastAt: string;
   /** Messages still queued or running: what Stop would cancel (ADR 0058). */
   active: number;
-};
+} & ThreadStats;
 
 const TASK_HEADER = /^Task t_\w+ from \S+:\n\n/;
 
@@ -57,12 +58,17 @@ export function listThreads(
        ORDER BY max(m.seq) DESC
        LIMIT ?`,
     )
-    .all(limit) as (Omit<ThreadSummary, "title"> & {
+    .all(limit) as (Omit<ThreadSummary, "title" | keyof ThreadStats> & {
     body: string;
     taskInput: string | null;
   })[];
+  const stats = threadStats(
+    db,
+    rows.map((r) => r.id),
+  );
   return rows.map(({ body, taskInput, ...t }) => ({
     ...t,
+    ...(stats.get(t.id) as ThreadStats),
     // A task's thread is titled by what was asked (the task's input), never by
     // its "Task <id> from" header, its Workspace line or an answer sent into
     // it (ADR 0065). Other threads take their first message.
