@@ -19,6 +19,13 @@ export type ThreadStats = {
 
 const marks = (ids: readonly string[]) => ids.map(() => "?").join(", ");
 
+/**
+ * What a thread cost: its turns' sum or its tasks' sum, whichever is larger,
+ * never both (ADR 0115). Metrics uses it too, so the two screens agree.
+ */
+export const combinedCost = (turnCost: number, taskCost: number): number =>
+  Math.max(turnCost, taskCost);
+
 function turnRows(db: Database.Database, ids: readonly string[]) {
   return db
     .prepare(
@@ -131,7 +138,7 @@ export function threadStats(
 
   for (const [id, s] of stats) {
     const { turnCost, taskCost, ...rest } = s;
-    const cost = Math.max(turnCost, taskCost);
+    const cost = combinedCost(turnCost, taskCost);
     out.set(id, { ...rest, ...(cost > 0 && { costUsd: cost }) });
   }
   return out;

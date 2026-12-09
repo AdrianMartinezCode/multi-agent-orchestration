@@ -27,6 +27,7 @@ import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
+import { metricsRoutes } from "./metrics-route.ts";
 import { questionRoutes } from "./questions-route.ts";
 import { liveEvents } from "./sse.ts";
 import { taskRoutes } from "./tasks-route.ts";
@@ -255,6 +256,7 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
   threadRoutes(app, { store, agentsDir });
+  metricsRoutes(app, { store, agentsDir });
   taskRoutes(app, {
     store,
     gate,

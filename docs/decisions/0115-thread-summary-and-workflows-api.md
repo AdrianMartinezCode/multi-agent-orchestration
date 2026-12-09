@@ -49,6 +49,19 @@ The Workflows view lists every workflow with "2 running · 7 runs", and fetching
 
 A run only has a step while it is open (the step rule above), so a finished run's step chip is empty in the page, where the design drew `finish 5/5`; a stored step would be needed for that and is out of scope.
 
+## Addendum: the metrics roll-up (step 11)
+
+`GET /api/metrics?by=agent|thread|task|model&scope=all|thread:<id>|agent:<id>|task:<id>&since=1h|24h|7d|30d|<ISO>` answers `{ summary, rows }`; `by` defaults to `agent`, a bad `by`, `scope` or `since` answers 400, an empty range answers zeros and no rows. The SQL is in `src/store/metrics-facts.ts` and the grouping in `src/store/metrics-rollup.ts` (`Store.metrics`); the route is `src/server/metrics-route.ts`. The step-12 additions (`series`, `failures`, `budgets`, `/api/metrics/turns`) are not built yet.
+
+**Cells** (the summary, and each row, which adds `key`, `models`, `context?` and, by agent, `configured?`): `costUsd`, `budgetUsd?`, `turns`, `agents`, `failedTurns`, `attempts`, `fallbacks`, `tokens {in, cached, out}`, `durationMs {p50, p95}`, `peakRssBytes?`, `cpuSeconds?`. Optional ones are absent, not 0, when nothing reported them (budget: no task has one; memory and CPU: no Claude turn).
+
+- **Time.** A turn counts at `turns.created_at`, a dead message at `messages.updated_at`, a task by `tasks.updated_at` (a task's cost and budget are cumulative and cannot be cut by time, so a task counts whole when it changed in the range).
+- **turns** is committed turns plus dead messages, so `failedTurns` is a part of it and the page can show a rate. A dead message is `status = failed` with `attempts > 0` (a message cancelled before it ran is not a failed turn), to a real agent. Unlike the thread's `failed` flag, a later success does not clear it: the roll-up counts what happened.
+- **attempts** adds, over the committed turns' `model_call` steps (`turn_steps.data_json`), the length of each call's `attempts` (a chain's candidates, ADR 0062), or 1 for a call with none, to `messages.attempts` of the dead messages. **fallbacks** counts candidates after the first with outcome `ok`: a call answered by the second candidate is 1, a first-try answer or a call where all failed is 0. A turn with no stored steps adds none.
+- **durationMs** is the nearest-rank p50 and p95 over committed turns that stored metrics (0 with none). **tokens**, **peakRssBytes** (max) and **cpuSeconds** (sum) come from `turns.metrics_json`. `models` lists the models that answered, in order first seen; `context` is the last turn that reported one (`used`, and `window` when known); `configured` is the agent's `model:` from `agent.md`, a chain as written (`a > b`).
+- **Cost.** By thread or task, and for the summary of any scope but an agent's, a thread's cost is `combinedCost(turns, tasks)` from `thread-stats.ts`, the same function as the thread list, so the list and Metrics agree and a task's cost is never added to its turns'. By agent or model it is the sum of the turns' costs (a task holds other agents' turns), and the summary of an `agent:<id>` scope is that agent's turns. So where a task's cost is larger than its turns', the summary is larger than the sum of the agent rows by the difference (the cost of turns that are in other threads or were not recorded); otherwise the two are equal.
+- **by=task** has a row per task, from the turns in its thread (`task:<id>`) and the tasks that changed in the range; turns in threads that belong to no task are not in these rows, but are in the summary. **by=model** groups committed turns by `metrics.model`; turns with none and dead messages are in the summary only.
+
 ## Consequences
 
 - The thread list can show a cost, an active agent and a failed chip from one request, without fetching tasks or turns per thread.

@@ -25,6 +25,12 @@ export type {
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
+export type {
+  MetricsBy,
+  MetricsCells,
+  MetricsResult,
+  MetricsRow,
+} from "../../src/store/metrics-rollup.ts";
 export type { Question } from "../../src/store/questions.ts";
 export type {
   Task,

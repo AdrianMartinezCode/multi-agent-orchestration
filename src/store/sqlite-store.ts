@@ -11,6 +11,11 @@ import {
 } from "./browse.ts";
 import { type ExternalStore, SqliteExternals } from "./externals.ts";
 import { readLog } from "./log.ts";
+import {
+  type MetricsQuery,
+  type MetricsResult,
+  metricsRollup,
+} from "./metrics-rollup.ts";
 import { type QuestionStore, SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
 import { type ScheduleStore, SqliteSchedules } from "./schedules.ts";
@@ -251,6 +256,10 @@ export class SqliteStore implements Store {
 
   threadTurnMetrics(thread: string): ThreadTurnMetrics[] {
     return threadTurnMetrics(this.db, thread);
+  }
+
+  metrics(query: MetricsQuery): MetricsResult {
+    return metricsRollup(this.db, query);
   }
 
   threadMessages(thread: string): StoredMessage[] {

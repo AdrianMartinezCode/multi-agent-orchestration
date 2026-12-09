@@ -7,6 +7,8 @@ import type {
   DbTable,
   InstanceMetrics,
   LogRow,
+  MetricsBy,
+  MetricsResult,
   Question,
   StoredMessage,
   SubagentRun,
@@ -96,6 +98,19 @@ export const api = {
   threadMetrics: (thread: string) =>
     call<InstanceMetrics[]>(
       `/api/threads/${encodeURIComponent(thread)}/metrics`,
+    ),
+  /**
+   * Cost, turns, failures, attempts, tokens and time rolled up (redesign step
+   * 11). `scope` is `all`, `thread:<id>`, `agent:<id>` or `task:<id>`; `since`
+   * is `1h`, `24h`, `7d`, `30d` or an ISO time.
+   */
+  metrics: (q: { by: MetricsBy; scope?: string; since?: string }) =>
+    call<MetricsResult>(
+      `/api/metrics?${new URLSearchParams({
+        by: q.by,
+        ...(q.scope !== undefined && { scope: q.scope }),
+        ...(q.since !== undefined && { since: q.since }),
+      })}`,
     ),
   subagentRuns: (thread: string, agent: string, type: string) =>
     call<SubagentRun[]>(
