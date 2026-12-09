@@ -23,6 +23,8 @@ type Props = {
   onDecide?: (id: string, approve: boolean, reason?: string) => void;
   /** Sends a failed message again (ADR 0113). */
   onRetry?: (m: StoredMessage) => void;
+  /** Opens an agent's details, where a turn's steps are. */
+  onDetails?: (agent: string) => void;
 };
 
 /** The pending question an `ask_human` audit row stands for, if still unanswered. */
@@ -48,6 +50,7 @@ export function Transcript({
   onAnswer,
   onDecide,
   onRetry,
+  onDetails,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -141,7 +144,23 @@ export function Transcript({
               })}
             />,
           ]
-        : [];
+        : [
+            <div key={item.key} className="line note">
+              <span className="line-head">
+                <Avatar id={row.turn.agent} /> <b>{row.turn.agent}</b> finished
+                with no reply
+              </span>
+              {onDetails && (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  onClick={() => onDetails(row.turn.agent)}
+                >
+                  Details
+                </button>
+              )}
+            </div>,
+          ];
     }
     // A pending question shows once, at the end of the chat.
     if (onAnswer && pendingQuestion(state, row)) return [];

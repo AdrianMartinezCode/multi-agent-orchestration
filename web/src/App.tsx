@@ -183,6 +183,7 @@ export function App() {
                 onAnswer={actions.answer}
                 onDecide={actions.decide}
                 onRetry={actions.retry}
+                onDetails={openAgent}
               />
               <PostForm
                 key={`${state.selected ?? "new"}${side?.kind === "pair" ? `/${side.pair.a}/${side.pair.b}` : ""}`}

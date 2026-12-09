@@ -78,4 +78,32 @@ describe("mainChat", () => {
     });
     expect(mainChat(state).map((i) => i.kind)).toEqual(["row", "row"]);
   });
+  it("shows a thread an agent opened, such as a task from the lead, and the answer", () => {
+    n = 0;
+    const state = reducer(initialState, {
+      type: "loaded",
+      questions: [],
+      agents: [],
+      teams: [],
+      approvals: [],
+      rows: [
+        msg("lead", "builder"), // m1: the task, no human in this thread
+        msg("builder", "reviewer"), // m2
+        output("reviewer", "m2"),
+        output("builder", "m1"),
+      ],
+    });
+    const items = mainChat(state).map((i) =>
+      i.kind === "link"
+        ? `link ${i.pair.a}>${i.pair.b}`
+        : i.row.type === "message"
+          ? `msg ${i.row.message.body}`
+          : `${i.row.type} ${i.row.type === "turn" ? i.row.turn.agent : ""}`,
+    );
+    expect(items).toEqual([
+      "msg lead>builder",
+      "link builder>reviewer",
+      "turn builder",
+    ]);
+  });
 });
