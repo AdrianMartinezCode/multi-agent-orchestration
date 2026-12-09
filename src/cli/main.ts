@@ -16,6 +16,7 @@ import {
 } from "./commands.ts";
 import { models } from "./models-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
+import { teams } from "./teams-command.ts";
 
 export const USAGE = `usage: pnpm cli <command> [options]
 
@@ -30,6 +31,7 @@ commands:
         [--claude-bin <path>]             run Claude agents with another binary (page demos)
         [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
   models                                  providers, models, chains, routers and what each agent uses
+  teams [--json]                          teams (lead, members), broken team files, agents in no team
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
@@ -137,6 +139,9 @@ export async function main(
       case "models":
         models(ctx, values.models);
         break;
+      case "teams":
+        teams(ctx, values.json);
+        break;
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
@@ -225,6 +230,7 @@ function parse(argv: string[]) {
       worktrees: { type: "string" },
       models: { type: "string" },
       reason: { type: "string" },
+      json: { type: "boolean", default: false },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
       save: { type: "boolean", default: false },
