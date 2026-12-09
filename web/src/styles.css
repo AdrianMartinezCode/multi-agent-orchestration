@@ -1113,7 +1113,7 @@ main.thread {
 }
 .team-section {
   margin-top: 24px;
-  /* A jump from the summary leaves room above the heading (ADR 0102). */
+  /* A jump from the summary leaves room above the heading (ADR 0104). */
   scroll-margin-top: 16px;
 }
 .team-head {

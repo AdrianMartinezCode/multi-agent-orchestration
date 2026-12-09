@@ -46,6 +46,8 @@ export type AppDeps = {
   gate: Gate;
   /** Which agents each agent can reach, from `reachable/2`. */
   reaches: Reaches;
+  /** Which agents each agent may hand a task to, from `hands_task/2` (ADR 0104); none by default. */
+  handsTasks?: Reaches;
   /** Webhook sources from `config/events.json` (ADR 0038); none by default. */
   webhooks?: Map<string, Webhook>;
   /** The built page; `dist/web` by default (ADR 0041). */
@@ -101,6 +103,7 @@ export function createApp(deps: AppDeps): Hono {
   app.get("/api/agents", (c) => {
     const queued = store.queuedCounts();
     const reaches = deps.reaches();
+    const handsTasks = deps.handsTasks?.() ?? {};
     const pending: Record<string, number> = {};
     // Approvals and questions both wait for the human (ADR 0037, 0055).
     for (const a of [
@@ -117,8 +120,16 @@ export function createApp(deps: AppDeps): Hono {
     return c.json(
       loadAgents(agentsDir).map((agent) => {
         try {
-          const { id, name, route, model, canMessage, team, teamRole } =
-            agent.load();
+          const {
+            id,
+            name,
+            route,
+            model,
+            canMessage,
+            acceptsTasksFrom,
+            team,
+            teamRole,
+          } = agent.load();
           const modelKind =
             route === "provider" && model
               ? deps.models?.kind(model)
@@ -132,6 +143,8 @@ export function createApp(deps: AppDeps): Hono {
             ...(team && { team, teamRole }),
             canMessage,
             reaches: reaches[id] ?? [],
+            acceptsTasksFrom: acceptsTasksFrom ?? [],
+            handsTasksTo: handsTasks[id] ?? [],
             ...shown(id),
             queued: queued[id] ?? 0,
           };
