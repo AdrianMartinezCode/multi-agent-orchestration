@@ -64,6 +64,15 @@ describe("agents/", () => {
       expect(spec.systemPrompt.trim()).not.toBe("");
     });
 
+    it("has a short SOUL.md with voice and stance, not procedure (ADR 0098)", () => {
+      expect(spec.soul, "agents/<id>/SOUL.md").toBeTruthy();
+      expect(spec.soul?.length ?? 0).toBeLessThanOrEqual(1200);
+      expect(spec.soul).toMatch(/^# Soul: /);
+      expect(spec.soul).toContain("**Stance.**");
+      expect(spec.soul).toContain("**Voice.**");
+      expect(spec.soul).not.toMatch(/^\d+\. /m);
+    });
+
     it("messages only agents that exist, never itself", () => {
       for (const to of spec.canMessage) {
         expect(ids, `can_message: ${to}`).toContain(to);

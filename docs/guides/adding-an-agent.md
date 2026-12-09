@@ -37,7 +37,7 @@ Write these down (in the PR description or the ADR) before any file. Most failur
 ```
 agents/<id>/
   agent.md              # frontmatter = config, body = system prompt (required)
-  SOUL.md               # its voice and stance, after the body (optional, ADR 0097)
+  SOUL.md               # its voice and stance, after the body (required, ADR 0098)
   agent.ts              # its own tools, in code (optional, any runner)
   rules/*.pl            # its own rules, restrict-only (optional)
   events.json           # webhooks and schedules that wake it (optional)
@@ -47,7 +47,7 @@ agents/<id>/
   knowledge/            # reference for humans (notes, sources); never loaded
 ```
 
-The human's preferences shared by every agent are in `user/USER.md` at the project root, not in the folder ([user/README.md](../../user/README.md)). Do not copy them into `agent.md`. Use `SOUL.md` only for an agent whose replies the human reads; a task worker's persona is its role. Agents never write either file.
+The human's preferences shared by every agent are in `user/USER.md` at the project root, not in the folder ([user/README.md](../../user/README.md)). Do not copy them into `agent.md`. Every agent has a `SOUL.md` ([ADR 0098](../decisions/0098-every-agent-has-a-soul.md)), under 1,200 characters: `# Soul: <name>`, then **Stance.** (what it values and refuses), **Voice.** (how its replies read) and **When unsure.** Procedure, tools and output formats stay in `agent.md`; the soul must not contradict them. Agents never write either file.
 
 Only these are read. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
 
