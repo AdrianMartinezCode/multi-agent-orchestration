@@ -67,7 +67,7 @@ it("team:dev → lead → architect under team_routes/2, and the result comes ba
     teams: TeamView[];
     agents: AgentView[];
   };
-  expect(listed.teams.map((t) => t.id)).toEqual(["dev", "ml"]);
+  expect(listed.teams.map((t) => t.id)).toEqual(["dev", "ml", "ui"]);
   const dev = listed.teams.find((t) => t.id === "dev");
   expect(dev?.lead).toBe("lead");
   expect(dev?.acceptsTasks).toBe(true);

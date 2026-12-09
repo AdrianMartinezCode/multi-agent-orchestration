@@ -103,6 +103,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0097](0097-user-and-soul-files.md) | `user/USER.md` (the human's directives, shared, 4,000-character cap) and optional `agents/<id>/SOUL.md` (voice) join every prompt after the role; agents propose preferences with `ask_human` and never write either file; no new gate rule, since edits stay in worktrees |
 | [0098](0098-every-agent-has-a-soul.md) | Every agent has a `SOUL.md` (stance, voice, when unsure; under 1,200 characters, no steps), checked by the folder test; procedure stays in `agent.md` |
 | [0100](0100-capabilities.md) | Capabilities: `capabilities:` in `agent.md` opts into an MCP server per turn from `src/capabilities/` (Claude runners: `--mcp-config` / `mcpServers`; native: our MCP client, tools named `mcp__<cap>__<tool>`); gate `capability_denied/2`, `capability_allowed/2`, risky tools ask when tainted; first one `browser` (Playwright MCP, isolated, headless), on `debugger`, `builder`, `researcher` |
+| [0101](0101-ui-quality-team.md) | Team `ui` (lead `ui-lead`, `ux-evaluator`, `ui-designer`; `builder` builds across teams after the caller approves a design); the evaluator and designer use the `browser` capability on local pages only, the designer also its `runs/` mockups through the new `file_urls` option; `pnpm sandbox:ui [port] [minutes]` serves the live demo page and stops itself |
 
 ## Template
 

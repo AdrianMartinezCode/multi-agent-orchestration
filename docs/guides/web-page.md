@@ -55,3 +55,5 @@ Stop a sandbox with `pkill -f "[c]li.ts serve --port 7799"`.
 ## Checking the page in a browser
 
 `.mcp.json` declares a `browser` MCP server (Playwright, headless, allowed to reach only port 7799) that Claude Code uses to open the sandbox page, click, type and take screenshots ([ADR 0056](../decisions/0056-browser-check.md)). Run `pnpm browser:install` once to download its Chromium, then approve the server when Claude Code asks. `pnpm test:e2e` builds the page and drives it in headless Chromium against the routing sandbox.
+
+The `ui` team's agents check the page with the `browser` capability ([ADR 0101](../decisions/0101-ui-quality-team.md), [capabilities](capabilities.md)). Their browsers open only pages already running on this machine, so start one for them: `pnpm sandbox:ui [port] [minutes]` serves the live demo page (`sandbox:live`'s seeded database and scripted Claude, no cost) on another port (default 7798), writes its URL to `data/sandbox-ui-<port>/url` and stops itself after 30 minutes. Send work to `team:ui` with that URL: an audit, a feature to check against its spec, a piece of feedback, or a view to redesign.
