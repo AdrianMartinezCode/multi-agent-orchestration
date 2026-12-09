@@ -1,6 +1,6 @@
 # 0097. A shared `user/USER.md` and an optional `SOUL.md` per agent
 
-- Status: accepted
+- Status: accepted; SOUL.md made required by [0098](0098-every-agent-has-a-soul.md)
 - Date: 2026-12-09
 
 ## Context

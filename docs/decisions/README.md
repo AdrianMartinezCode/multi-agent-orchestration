@@ -101,6 +101,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0095](0095-updates-keep-agent-notes.md) | `apply_update` keeps agents' memory notes (`--autostash`, `agents/*/memory/` not counted as dirty); the builder may `git merge origin/main`; ops tasks the builder to update a conflicting PR branch and pushes it as a fast-forward |
 | [0096](0096-teams.md) | Teams: `teams/<id>/team.md` (name, description, lead, members, charter), one team per agent, `team:<id>` addresses resolve to the lead, gate facts `team/1`, `team_lead/2`, `team_member/2`; teams `dev` and `ml`; the page groups agents by team |
 | [0097](0097-user-and-soul-files.md) | `user/USER.md` (the human's directives, shared, 4,000-character cap) and optional `agents/<id>/SOUL.md` (voice) join every prompt after the role; agents propose preferences with `ask_human` and never write either file; no new gate rule, since edits stay in worktrees |
+| [0098](0098-every-agent-has-a-soul.md) | Every agent has a `SOUL.md` (stance, voice, when unsure; under 1,200 characters, no steps), checked by the folder test; procedure stays in `agent.md` |
 
 ## Template
 
