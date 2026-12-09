@@ -133,12 +133,13 @@ export class SqliteStore implements Store {
                                    OR m.to_agent NOT IN (SELECT value FROM json_each(@instantiated))))
                           -- A task's first message waits while its agent is at
                           -- max_concurrent_tasks (ADR 0067): tasks working, or
-                          -- with a claimed message, count.
+                          -- with a claimed message, count. Its own task does not:
+                          -- a released retry would wait on its own slot forever.
                           AND NOT (m.kind = 'task' AND EXISTS (
                             SELECT 1 FROM json_each(@limits) l
                             WHERE l.key = m.to_agent
                               AND (SELECT count(*) FROM tasks t
-                                   WHERE t.agent = m.to_agent
+                                   WHERE t.agent = m.to_agent AND t.thread <> m.thread
                                      AND (t.state = 'working' OR EXISTS (
                                        SELECT 1 FROM messages w
                                        WHERE w.thread = t.thread AND w.status = 'claimed')))

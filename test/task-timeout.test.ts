@@ -64,7 +64,7 @@ const finishes: Step = (m) => {
  * A dispatcher whose runner plays `steps` for the writer's deliveries, the
  * last one for every delivery after; other agents' messages just complete.
  */
-function setup(steps: Step[]) {
+function setup(steps: Step[], taskLimits: Record<string, number> = {}) {
   const ids = ["writer", "lead"];
   const agents = new Map(
     ids.map((id) => [id, new Agent({ dir: h.writeAgent(id, []) })]),
@@ -88,6 +88,7 @@ function setup(steps: Step[]) {
     agents: (id) => agents.get(id),
     runners: { native },
     gate: prolog(join(h.root, "agents")).gate,
+    taskLimits: () => taskLimits,
   });
   return { dispatcher, delivered, notes };
 }
@@ -140,6 +141,19 @@ describe("a timed-out turn is resumed once", () => {
         },
       },
     ]);
+  });
+
+  it("the resumed message is claimed again when its agent is at max_concurrent_tasks 1", async () => {
+    // Its own working task must not hold the slot it waits for (t_8880f11d).
+    const { dispatcher, delivered } = setup([timesOut, finishes], {
+      writer: 1,
+    });
+    const { task, message } = startTask();
+    await dispatcher.runUntilIdle();
+
+    expect(delivered.map((m) => m.id)).toEqual([message.id, message.id]);
+    expect(h.store.get(message.id)?.status).toBe("done");
+    expect(h.store.tasks.get(task.id)?.state).toBe("completed");
   });
 
   it("the first timeout tells an agent caller it was resumed, and the task keeps working", async () => {
