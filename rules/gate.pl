@@ -150,9 +150,12 @@ decide_rule(Agent, list_tasks(all), D, 'manages_tasks/1') :- !,
     ( manages_tasks(Agent) -> D = allow ; D = deny ).
 decide_rule(_, list_tasks(_), allow, 'own_task/0') :- !.
 % A workflow is readable by the agents it is attached to, directly or through
-% their team (ADR 0108); own_workflow/2 also holds each sub-workflow path.
+% their team (ADR 0108). own_workflow/2 holds root names; any path below one is
+% allowed, and the tool says whether it exists (ADR 0110).
 decide_rule(Agent, read_workflow(W), D, 'own_workflow/2') :- !,
-    ( own_workflow(Agent, W) -> D = allow ; D = deny ).
+    ( workflow_root(W, Root), own_workflow(Agent, Root) -> D = allow ; D = deny ).
+
+workflow_root(W, Root) :- atomic_list_concat([Root|_], '/', W).
 % An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
 decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).

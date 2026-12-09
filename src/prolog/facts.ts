@@ -101,9 +101,10 @@ function specFacts(specs: AgentSpec[]): Fact[] {
       { name: "own_tool", args: [s.id, t.name] },
       ...(t.risky ? [{ name: "risky_tool", args: [s.id, t.name] }] : []),
     ]),
-    ...(s.workflows ?? []).flatMap((w) =>
-      w.paths.map((p) => ({ name: "own_workflow", args: [s.id, p] })),
-    ),
+    ...(s.workflows ?? []).map((w) => ({
+      name: "own_workflow",
+      args: [s.id, w.name],
+    })),
     ...(s.skills ?? []).flatMap((k) => [
       { name: "own_skill", args: [s.id, k.name] },
       { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },

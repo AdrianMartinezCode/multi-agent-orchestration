@@ -1,5 +1,6 @@
 // Which folder a workflow name means, and the workflows one agent may read
-// (ADR 0108). A name is the owner's folder if it exists, else the shared one.
+// (ADR 0108, 0110). An agent's name is its folder, else its team's, else the
+// shared one; a team's name is the team's folder, else the shared one.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { AgentConfigError } from "./frontmatter.ts";
@@ -22,32 +23,26 @@ export function workflowsDirOf(root: string, owner?: WorkflowOwner): string {
   );
 }
 
-/** The folder `name` means for `owner`: its own, else the shared one. */
+/** The folder `name` means: the first of `owners` that has it, else the shared one. */
 export function resolveWorkflow(
   root: string,
-  owner: WorkflowOwner,
+  owners: WorkflowOwner[],
   name: string,
 ): { dir: string; owner: "agent" | "team" | "shared" } {
-  const own = join(workflowsDirOf(root, owner), name);
-  if (existsSync(join(own, "WORKFLOW.md")))
-    return { dir: own, owner: owner.kind };
+  for (const owner of owners) {
+    const dir = join(workflowsDirOf(root, owner), name);
+    if (existsSync(join(dir, "WORKFLOW.md"))) return { dir, owner: owner.kind };
+  }
   const shared = join(workflowsDirOf(root), name);
   if (existsSync(join(shared, "WORKFLOW.md"))) {
     return { dir: shared, owner: "shared" };
   }
+  const first = owners[0];
   throw new AgentConfigError(
-    join(workflowsDirOf(root, owner), name, "WORKFLOW.md"),
+    join(workflowsDirOf(root, first), name, "WORKFLOW.md"),
     "workflows",
-    `workflow "${name}" is in neither ${owner.kind}'s workflows/ nor the shared workflows/`,
+    `workflow "${name}" is in none of ${owners.map((o) => `${o.kind}'s`).join(", ")} workflows/ nor the shared workflows/`,
   );
-}
-
-/** Every path the gate allows for `wf`: its name and each sub-workflow path. */
-export function subPaths(wf: Workflow, prefix = wf.name): string[] {
-  return [
-    prefix,
-    ...wf.subs.flatMap((s) => subPaths(s, `${prefix}/${s.name}`)),
-  ];
 }
 
 /** The workflow `path` (`dev-change/hotfix`) in the folder of its root, or undefined. */
@@ -71,24 +66,33 @@ export function workflowFields(
   team?: { id: TeamId; role: TeamRole; workflowNames: string[] },
 ): { workflows: WorkflowDef[]; workflowContext?: string } {
   const agentsDir = join(root, "agents");
-  const wanted: { owner: WorkflowOwner; name: string; inPrompt: boolean }[] = [
+  const agentOwner: WorkflowOwner = { kind: "agent", id: agentId };
+  const teamOwner: WorkflowOwner | undefined = team && {
+    kind: "team",
+    id: team.id,
+  };
+  const wanted: {
+    owners: WorkflowOwner[];
+    name: string;
+    inPrompt: boolean;
+  }[] = [
     ...own.map((name) => ({
-      owner: { kind: "agent", id: agentId } as WorkflowOwner,
+      owners: teamOwner ? [agentOwner, teamOwner] : [agentOwner],
       name,
       inPrompt: true,
     })),
     ...(team?.workflowNames ?? []).map((name) => ({
-      owner: { kind: "team", id: team?.id } as WorkflowOwner,
+      owners: teamOwner ? [teamOwner] : [],
       name,
       inPrompt: team?.role === "lead",
     })),
   ];
   const seen = new Set<string>();
   const workflows: WorkflowDef[] = [];
-  for (const { owner, name, inPrompt } of wanted) {
+  for (const { owners, name, inPrompt } of wanted) {
     if (seen.has(name)) continue;
     seen.add(name);
-    const found = resolveWorkflow(root, owner, name);
+    const found = resolveWorkflow(root, owners, name);
     const wf = loadWorkflow(found.dir, 1, agentsDir);
     workflows.push({
       name,
@@ -96,7 +100,6 @@ export function workflowFields(
       dir: found.dir,
       owner: found.owner,
       inPrompt,
-      paths: subPaths(wf),
     });
   }
   const block = workflowBlock(workflows);

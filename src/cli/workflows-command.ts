@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { loadAgents } from "../agent.ts";
 import { type AgentConfigError, splitFrontmatter } from "../frontmatter.ts";
-import { loadTeams } from "../teams.ts";
+import { loadTeams, teamRoles } from "../teams.ts";
 import { loadWorkflow } from "../workflow-load.ts";
 import {
   resolveWorkflow,
@@ -97,21 +97,36 @@ export function workflows(ctx: CommandContext, json: boolean): void {
     }
   }
 
-  const attach = (owner: WorkflowOwner, names: string[]): void => {
-    const by = `${owner.kind}:${owner.id}`;
+  // An agent's names look in its folder, then its team's (ADR 0110).
+  const attach = (
+    by: string,
+    owners: WorkflowOwner[],
+    names: string[],
+  ): void => {
     for (const name of names) {
       try {
-        const found = resolveWorkflow(root, owner, name);
+        const found = resolveWorkflow(root, owners, name);
         rows.get(found.dir)?.attachedBy.push(by);
       } catch {
         unresolved.push({ by, name });
       }
     }
   };
+  const teamOf = teamRoles(teams);
   for (const id of agentIds) {
-    attach({ kind: "agent", id }, agentNames(ctx.agentsDir, id));
+    const team = teamOf.get(id)?.team;
+    attach(
+      `agent:${id}`,
+      [
+        { kind: "agent", id },
+        ...(team ? [{ kind: "team", id: team } as const] : []),
+      ],
+      agentNames(ctx.agentsDir, id),
+    );
   }
-  for (const t of teams) attach({ kind: "team", id: t.id }, t.workflowNames);
+  for (const t of teams) {
+    attach(`team:${t.id}`, [{ kind: "team", id: t.id }], t.workflowNames);
+  }
 
   const list = [...rows.values()];
   if (json) {
