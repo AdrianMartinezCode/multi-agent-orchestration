@@ -6,11 +6,15 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  GitBranch,
   ListChecks,
+  Lock,
   Menu,
   MessagesSquare,
   PanelRightClose,
   PanelRightOpen,
+  Repeat2,
+  TriangleAlert,
 } from "lucide-react";
 import { statusOf } from "../status.ts";
 import { hue } from "../thread.ts";
@@ -31,8 +35,12 @@ export const Icon = {
   Bell,
   Threads: MessagesSquare,
   Tasks: ListChecks,
+  Workflows: GitBranch,
   Agents: Bot,
   Database,
+  Gate: Lock,
+  Loop: Repeat2,
+  Alert: TriangleAlert,
 } as const;
 
 /** An agent's initial in a coloured circle; decorative, the name is always next to it. */

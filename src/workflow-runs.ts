@@ -146,6 +146,23 @@ export class RunReader {
       });
   }
 
+  /**
+   * Run counts of every workflow that has one, for the list: the same runs as
+   * `runs(name)` without the step of each, so the list needs no detail.
+   */
+  counts(): Map<string, { runs: number; running: number }> {
+    const out = new Map<string, { runs: number; running: number }>();
+    for (const t of this.store.tasks.workflowTasks()) {
+      const name = runWorkflowName(t.input);
+      if (name === undefined || this.isStep(t)) continue;
+      const c = out.get(name) ?? { runs: 0, running: 0 };
+      c.runs += 1;
+      if (!isFinal(t.state)) c.running += 1;
+      out.set(name, c);
+    }
+    return out;
+  }
+
   /** A subtask whose parent names the same workflow. */
   private isStep(task: Task): boolean {
     if (task.parentTaskId === undefined) return false;

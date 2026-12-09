@@ -67,7 +67,7 @@ const renderNav = (over: Partial<NavProps> = {}) => {
   const props: NavProps = {
     view: "threads",
     onView: vi.fn(),
-    counts: { threads: 5, tasksOpen: 3, agentsBusy: 2 },
+    counts: { threads: 5, tasksOpen: 3, agentsBusy: 2, workflows: 3 },
     waiting: 0,
     onNeedsYou: vi.fn(),
     conn: "live",
@@ -80,28 +80,49 @@ const renderNav = (over: Partial<NavProps> = {}) => {
 };
 
 describe("Nav", () => {
-  it("lists Threads, Tasks, Agents and Database in order, each linking to its address", () => {
+  it("lists Threads, Tasks, Workflows, Agents and Database in order, each linking to its address", () => {
     renderNav();
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual([
       "Threads",
       "Tasks",
+      "Workflows",
       "Agents",
       "Database",
     ]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
       "/threads",
       "/tasks",
+      "/workflows",
       "/agents",
       "/db",
     ]);
     expect(links.map((a) => a.getAttribute("title"))).toEqual([
       "Threads",
       "Tasks",
+      "Workflows",
       "Agents",
       "Database",
     ]);
+  });
+
+  it("counts the workflows, and shows no count until they have loaded", () => {
+    renderNav();
+    const text = (name: string) => {
+      const id = screen
+        .getByRole("link", { name })
+        .getAttribute("aria-describedby");
+      return id ? document.getElementById(id)?.textContent?.trim() : null;
+    };
+    expect(text("Workflows")).toBe("3");
+    cleanup();
+    renderNav({ counts: { threads: 5, tasksOpen: 3, agentsBusy: 2 } });
+    expect(
+      screen
+        .getByRole("link", { name: "Workflows" })
+        .getAttribute("aria-describedby"),
+    ).toBeNull();
   });
 
   it("marks only the current section with aria-current=page", () => {

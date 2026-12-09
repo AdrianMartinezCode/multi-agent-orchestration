@@ -16,6 +16,8 @@ const row: WorkflowRow = {
   subWorkflows: 1,
   attachedBy: ["agent:builder", "team:dev"],
   errors: [],
+  runs: 7,
+  running: 2,
 };
 const step: WorkflowStep = { id: "spec", order: 1, title: "Write the spec" };
 const listing: WorkflowListing = {
@@ -23,8 +25,9 @@ const listing: WorkflowListing = {
   errors: [],
   unresolved: [{ by: "agent:builder", name: "ghost" }],
 };
+const { runs: _runs, running: _running, ...listed } = row;
 const detail: WorkflowDetail = {
-  ...row,
+  ...listed,
   dir: "/root/workflows/dev-change",
   body: "Body.",
   steps: [step],

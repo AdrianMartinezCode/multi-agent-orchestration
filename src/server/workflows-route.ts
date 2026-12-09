@@ -20,6 +20,9 @@ export type WorkflowRowView = {
   subWorkflows: number;
   attachedBy: string[];
   errors: string[];
+  /** Runs of the workflow, and how many are not over (ADR 0115). */
+  runs: number;
+  running: number;
 };
 
 /** One step of a workflow: a file at its root. */
@@ -34,7 +37,7 @@ export type WorkflowListingView = {
   unresolved: { by: string; name: string }[];
 };
 
-export type WorkflowDetailView = WorkflowRowView & {
+export type WorkflowDetailView = RowFields & {
   dir: string;
   /** `WORKFLOW.md` without its frontmatter; empty when the folder fails to load. */
   body: string;
@@ -43,7 +46,10 @@ export type WorkflowDetailView = WorkflowRowView & {
   runs: WorkflowRunView[];
 };
 
-function rowOf(w: WorkflowEntry, listing: WorkflowListing): WorkflowRowView {
+/** The detail's `runs` is the list itself; the row's `runs` is its count. */
+type RowFields = Omit<WorkflowRowView, "runs" | "running">;
+
+function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
   return {
     name: w.name,
     owner: w.owner,
@@ -67,8 +73,12 @@ export function workflowsRoutes(
 ): void {
   app.get("/api/workflows", (c) => {
     const listing = listWorkflows(deps.agentsDir);
+    const counts = new RunReader(deps.store, deps.agentsDir, listing).counts();
     const view: WorkflowListingView = {
-      workflows: listing.workflows.map((w) => rowOf(w, listing)),
+      workflows: listing.workflows.map((w) => ({
+        ...rowOf(w, listing),
+        ...(counts.get(w.name) ?? { runs: 0, running: 0 }),
+      })),
       errors: listing.errors.map(({ file, message }) => ({ file, message })),
       unresolved: listing.unresolved,
     };

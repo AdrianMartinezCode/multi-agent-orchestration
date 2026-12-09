@@ -16,6 +16,14 @@ describe("parseRoute", () => {
     expect(parseRoute("/agents/lead")).toEqual({ view: "agents", id: "lead" });
   });
 
+  it("reads /workflows and /workflows/:name", () => {
+    expect(parseRoute("/workflows")).toEqual({ view: "workflows", id: null });
+    expect(parseRoute("/workflows/dev-change")).toEqual({
+      view: "workflows",
+      id: "dev-change",
+    });
+  });
+
   it("maps /db to the database view", () => {
     expect(parseRoute("/db/tasks")).toEqual({ view: "database", id: "tasks" });
     expect(parseRoute("/db")).toEqual({ view: "database", id: null });
@@ -53,6 +61,8 @@ describe("formatRoute", () => {
       { view: "threads", id: "a/b" },
       { view: "tasks", id: "t_1" },
       { view: "agents", id: null },
+      { view: "workflows", id: "dev-change" },
+      { view: "workflows", id: null },
       { view: "database", id: "tasks" },
     ];
     for (const r of routes) expect(parseRoute(formatRoute(r))).toEqual(r);

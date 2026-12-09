@@ -43,6 +43,12 @@ Nothing is stored; a task is about a workflow when its input starts `Workflow: <
 
 Rejected: an `explicit step` parameter or reading the `file:` hint of the open subtask's input (it would tell `build` from `fix`, but the design derives from agents and agents may omit it; a later step can add it); a run table (the design's out of scope).
 
+## Addendum: run counts on the list rows (step 9)
+
+The Workflows view lists every workflow with "2 running · 7 runs", and fetching each detail for that would be one request per row. Each row of `GET /api/workflows` gains `runs` (the runs the detail would list: first tasks of the workflow, not a step's subtask) and `running` (those not completed, failed or canceled), both 0 when nothing names the workflow. `RunReader.counts()` reads the workflow tasks once and does not derive steps, so the list costs one query. The detail keeps `runs` as the list itself and has no `running`; its length is the row's `runs`.
+
+A run only has a step while it is open (the step rule above), so a finished run's step chip is empty in the page, where the design drew `finish 5/5`; a stored step would be needed for that and is out of scope.
+
 ## Consequences
 
 - The thread list can show a cost, an active agent and a failed chip from one request, without fetching tasks or turns per thread.

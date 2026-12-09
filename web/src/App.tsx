@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { api } from "./api.ts";
 import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
@@ -13,8 +14,9 @@ import { TasksView } from "./components/TasksView.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { ThreadsView } from "./components/ThreadsView.tsx";
 import type { Shown } from "./components/ui.tsx";
+import { WorkflowsView } from "./components/WorkflowsView.tsx";
 import { useActions } from "./hooks/useActions.ts";
-import { RefreshContext } from "./hooks/useFetched.ts";
+import { RefreshContext, useFetched } from "./hooks/useFetched.ts";
 import { useLayout } from "./hooks/useLayout.ts";
 import { useRoute } from "./hooks/useRoute.ts";
 import { useSelection } from "./hooks/useSelection.ts";
@@ -40,6 +42,9 @@ export function App() {
   const [route, navigate] = useRoute();
   const view = route.view;
   const [side, setSide] = useState<Side>(null);
+  // The workflow list feeds the nav's count and the Workflows view; Try again bumps the key.
+  const [workflowTries, setWorkflowTries] = useState(0);
+  const workflows = useFetched(api.workflows, `workflows:${workflowTries}`);
   const {
     narrow,
     menuOpen,
@@ -109,6 +114,7 @@ export function App() {
   const counts = {
     threads: threads.length,
     tasksOpen: openTasks,
+    ...(workflows.data && { workflows: workflows.data.workflows.length }),
     agentsBusy: state.agents.filter((a) =>
       BUSY.has(agentState(state, a, undefined)),
     ).length,
@@ -156,6 +162,15 @@ export function App() {
               onSelect={(id) => navigate({ view: "tasks", id })}
               onThread={select}
               onError={showError}
+            />
+          ) : view === "workflows" ? (
+            <WorkflowsView
+              listing={workflows.data}
+              error={workflows.error}
+              onRetry={() => setWorkflowTries((n) => n + 1)}
+              selected={route.id}
+              onSelect={(name) => navigate({ view: "workflows", id: name })}
+              onOpen={navigate}
             />
           ) : view === "agents" ? (
             <AgentBoard

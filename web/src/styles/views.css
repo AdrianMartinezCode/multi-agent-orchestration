@@ -177,6 +177,7 @@
 }
 @media (max-width: 699px) {
   .tasks-view,
+  .workflows-view,
   .database {
     grid-template-columns: minmax(0, 1fr);
   }

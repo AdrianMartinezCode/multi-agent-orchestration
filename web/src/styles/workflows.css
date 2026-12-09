@@ -1,0 +1,400 @@
+/* Workflows view (redesign step 9): a list pane on --rail and a detail with the
+   step sequence, the runs table and the attachments. Tokens only. */
+.workflows-view {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 0;
+}
+.workflows-view .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--t-xs);
+  line-height: 18px;
+  white-space: nowrap;
+}
+.workflows-view .chip.at {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.workflows-view .chip.bad {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.workflows-view .xs {
+  font-size: var(--t-xs);
+}
+.workflows-view .num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The list: a fixed search over its own scroll. */
+.wf-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+}
+.wf-list-head {
+  flex: none;
+  padding: var(--s-3) var(--s-2) var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.wf-search {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: var(--t-sm);
+}
+.wf-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wf-scroll ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wf-row {
+  display: grid;
+  gap: 3px;
+  padding: 10px var(--s-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.wf-row:hover {
+  background: var(--sunk);
+}
+.wf-row.selected {
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.wf-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.wf-name {
+  min-width: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-sub.bad {
+  color: var(--bad);
+}
+.wf-sub.live {
+  color: var(--ink);
+}
+.wf-sub .dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.wf-list .empty {
+  margin: 0;
+  padding: var(--s-5) var(--s-3);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.wf-skeletons {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3);
+}
+.workflows-view .skeleton {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.workflows-view .skeleton.short {
+  width: 55%;
+}
+
+/* A load that failed: said inline, with the way out. */
+.wf-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--bad);
+  border-radius: var(--r-card);
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.wf-error p {
+  flex: 1 1 12em;
+  margin: 0;
+}
+
+/* The detail. */
+.wf-detail {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface);
+}
+.wf-none {
+  padding: var(--s-4);
+}
+.wf-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.wf-head h1 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.wf-head .xs {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wf-body {
+  display: grid;
+  gap: var(--s-5);
+  align-content: start;
+  padding: var(--s-4) var(--s-5);
+}
+.wf-body h2 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-md);
+}
+.wf-desc {
+  margin: 0;
+  max-width: 70ch;
+  font-size: var(--t-sm);
+  white-space: pre-line;
+}
+
+/* Steps: cards in a row joined by arrows; a column on a phone. */
+.wf-steps {
+  display: flex;
+  align-items: stretch;
+  margin: 0;
+  padding: 0 0 var(--s-2);
+  overflow-x: auto;
+  list-style: none;
+}
+.wf-step {
+  position: relative;
+  flex: 1 0 128px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin-right: 28px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.wf-step:last-child {
+  margin-right: 0;
+}
+.wf-step:not(:last-child)::after {
+  content: "›";
+  position: absolute;
+  top: 50%;
+  right: -22px;
+  width: 16px;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: var(--t-lg);
+  color: var(--muted);
+}
+.wf-step.now {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.step-k {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.step-title {
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.step-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+}
+.step-who .avatar {
+  width: 18px;
+  height: 18px;
+  font-size: var(--t-xs);
+}
+.wf-step .chip {
+  justify-self: start;
+}
+.wf-loop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+/* Runs: a table that scrolls on its own when narrow. */
+.wf-table-wrap {
+  overflow-x: auto;
+}
+.wf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.wf-table th {
+  padding: 6px var(--s-2);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.wf-table td {
+  padding: 7px var(--s-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.wf-table .wf-request {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-table a {
+  color: var(--accent);
+}
+
+.wf-errors {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--bad);
+  border-radius: var(--r-card);
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.wf-errors p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--s-1);
+  font-weight: 600;
+}
+.wf-errors ul {
+  margin: 0;
+  padding-left: var(--s-4);
+  overflow-wrap: anywhere;
+}
+
+.wf-attached {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wf-attached li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  font-size: var(--t-sm);
+}
+.wf-attached .avatar {
+  width: 20px;
+  height: 20px;
+  font-size: var(--t-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-sub .dot {
+    animation: none;
+  }
+}
+
+/* Phones: one pane at a time (ListDetail), the list rows full width, the steps stacked. */
+@media (max-width: 699px) {
+  .workflows-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-list {
+    border-right: 0;
+  }
+  .wf-row {
+    min-height: 44px;
+  }
+  .wf-body {
+    padding: var(--s-3);
+  }
+  .wf-head {
+    padding: var(--s-3);
+  }
+  .wf-steps {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+  .wf-step {
+    flex: none;
+    margin-right: 0;
+    margin-bottom: 28px;
+  }
+  .wf-step:last-child {
+    margin-bottom: 0;
+  }
+  .wf-step:not(:last-child)::after {
+    top: auto;
+    right: auto;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%) rotate(90deg);
+  }
+}

@@ -294,6 +294,46 @@ describe("GET /api/workflows/:name runs", () => {
   });
 });
 
+describe("GET /api/workflows run counts", () => {
+  type Row = { name: string; runs: number; running: number };
+  const rows = async () =>
+    (await get<{ workflows: Row[] }>("/api/workflows")).workflows;
+
+  it("gives every row zero runs when no task names a workflow", async () => {
+    expect(await rows()).toStrictEqual([
+      { ...(await rows())[0], name: "dev-change", runs: 0, running: 0 },
+    ]);
+  });
+
+  it("counts runs and the ones still open, not a step's own subtask", async () => {
+    run([{ agent: "reviewer" }, { agent: "builder" }]);
+    const done = run();
+    store.tasks.setState(done.id, "completed", { result: "ok" });
+    const waiting = store.tasks.create({
+      agent: "lead",
+      requestedBy: "human",
+      input: `${INPUT}Queued`,
+    });
+    expect(store.tasks.get(waiting.id)?.state).toBe("submitted");
+    store.tasks.create({
+      agent: "lead",
+      requestedBy: "human",
+      input: "Workflow: server-health\n\nx",
+    });
+    const row = (await rows()).find((r) => r.name === "dev-change");
+    expect(row).toMatchObject({ runs: 3, running: 2 });
+  });
+
+  it("agrees with the runs of the detail", async () => {
+    run([{ agent: "reviewer" }]);
+    const detail = await get<{ runs: { state: string }[] }>(
+      "/api/workflows/dev-change",
+    );
+    const row = (await rows()).find((r) => r.name === "dev-change");
+    expect(row?.runs).toBe(detail.runs.length);
+  });
+});
+
 describe("GET /api/threads workflow and step", () => {
   it("come from the newest run of the thread, and are absent otherwise", async () => {
     const t = run([{ agent: "reviewer" }]);

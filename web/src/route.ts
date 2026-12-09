@@ -1,11 +1,13 @@
-// The page's address (ADR 0112): `/threads/:id`, `/tasks/:id`, `/agents/:id`, `/db/:table`.
+// The page's address (ADR 0112): `/threads/:id`, `/tasks/:id`, `/workflows/:name`,
+// `/agents/:id`, `/db/:table`.
 
-export type View = "threads" | "tasks" | "agents" | "database";
+export type View = "threads" | "tasks" | "workflows" | "agents" | "database";
 export type Route = { view: View; id: string | null };
 
 const PREFIX: Record<View, string> = {
   threads: "threads",
   tasks: "tasks",
+  workflows: "workflows",
   agents: "agents",
   database: "db",
 };

@@ -8,6 +8,7 @@ export type { View };
 export const SECTIONS: { id: View; label: string }[] = [
   { id: "threads", label: "Threads" },
   { id: "tasks", label: "Tasks" },
+  { id: "workflows", label: "Workflows" },
   { id: "agents", label: "Agents" },
   { id: "database", label: "Database" },
 ];
@@ -15,6 +16,7 @@ export const SECTIONS: { id: View; label: string }[] = [
 const ICONS = {
   threads: Icon.Threads,
   tasks: Icon.Tasks,
+  workflows: Icon.Workflows,
   agents: Icon.Agents,
   database: Icon.Database,
 } as const;
@@ -25,7 +27,13 @@ const CONNECTION = {
   down: "Reconnecting…",
 };
 
-export type Counts = { threads: number; tasksOpen: number; agentsBusy: number };
+export type Counts = {
+  threads: number;
+  tasksOpen: number;
+  agentsBusy: number;
+  /** How many workflows there are; unset until the list has loaded. */
+  workflows?: number;
+};
 
 /** The words of the needs-you pill: always a sentence, never a bare number. */
 export const needsLabel = (n: number): string =>
@@ -50,6 +58,8 @@ type Props = {
 function countText(id: View, c: Counts): string | null {
   if (id === "threads") return String(c.threads);
   if (id === "tasks") return `${c.tasksOpen} open`;
+  if (id === "workflows")
+    return c.workflows === undefined ? null : String(c.workflows);
   if (id === "agents") return `${c.agentsBusy} busy`;
   return null;
 }

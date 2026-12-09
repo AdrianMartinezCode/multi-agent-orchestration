@@ -9,7 +9,7 @@ pnpm cli serve              # loop + page; prints http://127.0.0.1:7777/?token=.
 
 Open the printed URL. The token changes on every start, so open the new URL after a restart.
 
-**Addresses** ([ADR 0112](../decisions/0112-page-routes-in-the-url.md)): the page keeps its place in the URL, so reload, Back and shared links work: `/threads/<id>`, `/tasks/<id>`, `/agents/<id>` (the board with that agent's drawer), `/db/<table>`. The server serves the page for these paths.
+**Addresses** ([ADR 0112](../decisions/0112-page-routes-in-the-url.md)): the page keeps its place in the URL, so reload, Back and shared links work: `/threads/<id>`, `/tasks/<id>`, `/workflows/<name>`, `/agents/<id>` (the board with that agent's drawer), `/db/<table>`. The server serves the page for these paths.
 
 **What the page shows** ([ADR 0111](../decisions/0111-one-status-source-single-placement.md)):
 
@@ -28,6 +28,8 @@ Open the printed URL. The token changes on every start, so open the new URL afte
 - Budgets show as a bar and "$x of $y"; from 80 % it turns amber and says "near limit".
 
 **Foundations** (first step of the operator-console redesign): `web/src/styles/tokens.css` holds a spacing scale (`--s-1`..`--s-6`, 4 to 32 px), a type scale (`--t-xs` 12 px to `--t-xl` 20 px; no text is smaller than 12 px) and `--rail`, the second neutral layer for lists. One time format, in `web/src/format.ts`: `clock` gives `13:14:38` (24 hours, whatever the browser's locale), `stamp` gives `Dec 8, 18:40`, and `when` picks one by day; messages, the Timeline axis (six labels), turns and cooldowns all use them. Icons come from `lucide-react` through `Icon` in `components/ui.tsx` (the Flow details button is a chevron, not an "i"). The empty Tasks pane reads "Select a task to see its steps, cost and messages."
+
+**Workflows** (step 9 of the redesign; `/workflows` and `/workflows/<name>`, the **Workflows** link in the nav with the number of workflows): a list pane with search (name, description, owner, who attaches it) and a pane for the selected one. A list row shows the name, an owner chip (shared, team dev, agent builder), the description and "2 running · 7 runs" or "not attached · 0 runs"; a workflow that fails to load shows a "2 errors" chip and its first error instead of the description. The detail shows the folder and file count, the description, **Steps** as a row of cards (a column below 700 px) with each step's id and place, title, agent or "you approve (gate: human)", "N run here" where open runs are, and a line such as "fix goes back to review (next: review)" for each loop; **Runs · N** as a table (Task opens the task, Request opens its thread; Step chip `review 3/5`, State, Cost with the budget meter, Started); and **Attached to** (the team and the agents). A broken workflow shows its error text in place of the steps. Failed loads say "Could not load workflows: <reason>" or "Could not load workflow: <reason>" with **Try again**; the open workflow's runs refresh every 5 s.
 
 When the server runs in the background (for example a systemd service started by a hook), `serve --no-auth` drops the token for this machine: the page is always `http://127.0.0.1:7777/` ([ADR 0083](../decisions/0083-no-auth-local-page.md)). Reads need nothing, writes need the page's own `Origin` (a browser sends it), and the Host and Origin checks stay. Any local process can then use the API, so do not allow agents `curl` while it is on.
 
@@ -50,7 +52,7 @@ Scripts can call the same API the page uses, with `Authorization: Bearer <token>
 | Area | Endpoints |
 | --- | --- |
 | Agents and teams | `GET /api/agents` (each entry has `team` and `teamRole` when in a team), `GET /api/agents/:id`, `GET /api/teams` (`id`, `name`, `description`, `lead`, `members`; read when the page loads) |
-| Workflows | `GET /api/workflows` (`workflows`, `errors`, `unresolved`; a row has `name`, `owner`, `ownerId?`, `description?`, `files`, `subWorkflows`, `attachedBy`, `errors`), `GET /api/workflows/:name` (the row plus `dir`, `body` and `steps`: the root files in router order with `id`, `title`, `order?`, `agent?`, `gate?`, `next?`; 404 for an unknown name); the same listing as `pnpm cli workflows --json` ([ADR 0115](../decisions/0115-thread-summary-and-workflows-api.md)) |
+| Workflows | `GET /api/workflows` (`workflows`, `errors`, `unresolved`; a row has `name`, `owner`, `ownerId?`, `description?`, `files`, `subWorkflows`, `attachedBy`, `errors`, `runs`, `running`), `GET /api/workflows/:name` (the row without the counts, plus `dir`, `body`, `runs` and `steps`: the root files in router order with `id`, `title`, `order?`, `agent?`, `gate?`, `next?`; 404 for an unknown name); the same listing as `pnpm cli workflows --json` ([ADR 0115](../decisions/0115-thread-summary-and-workflows-api.md)) |
 | Messages and log | `POST /api/messages`, `GET /api/log`, `GET /api/events` (SSE) |
 | Threads | `GET /api/threads` (each thread has `costUsd?`, `budgetUsd?`, `activeAgents`, `lastAgent?`, `needsYou` and `failed`; the cost is the larger of the turn sum and the task sum, never both), `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`, `GET /api/threads/:id/metrics`, `POST /api/threads/:id/cancel` |
 | Approvals | `GET /api/approvals`, `POST /api/approvals/:id` |

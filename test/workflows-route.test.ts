@@ -151,6 +151,8 @@ describe("GET /api/workflows", () => {
       subWorkflows: 1,
       attachedBy: ["agent:builder", "team:dev"],
       errors: [],
+      runs: 0,
+      running: 0,
     });
   });
 
@@ -165,6 +167,8 @@ describe("GET /api/workflows", () => {
       subWorkflows: 0,
       attachedBy: [],
       errors: [],
+      runs: 0,
+      running: 0,
     });
   });
 
@@ -178,6 +182,8 @@ describe("GET /api/workflows", () => {
       subWorkflows: 0,
       attachedBy: [],
       errors: [errors[0]?.message],
+      runs: 0,
+      running: 0,
     });
     expect(row?.errors).toHaveLength(1);
     expect(errors).toHaveLength(1);
@@ -217,7 +223,14 @@ describe("GET /api/workflows/:name", () => {
     const { workflows } = await listing();
     const { dir, body: text, steps, runs, ...row } = body;
     expect(runs).toStrictEqual([]);
-    expect(row).toStrictEqual(workflows.find((w) => w.name === "dev-change"));
+    // The detail's `runs` is the list itself, so it has no counts.
+    const {
+      runs: count,
+      running,
+      ...listed
+    } = workflows.find((w) => w.name === "dev-change") as Row;
+    expect([count, running]).toStrictEqual([0, 0]);
+    expect(row).toStrictEqual(listed);
     expect(dir).toBe(join(root, "workflows", "dev-change"));
     expect(text).toContain("Body of dev-change.");
     expect(text).not.toContain("---");
