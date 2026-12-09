@@ -63,6 +63,7 @@ Follow [docs/guides/adding-an-agent.md](docs/guides/adding-an-agent.md) ([ADR 00
 - `pnpm test`: Vitest only.
 - `pnpm test:e2e`: build the page and drive it in headless Chromium against the routing sandbox (`test/e2e/`).
 - `pnpm cli <command>`: the CLI (`src/cli.ts` via `tsx`): `send`, `run`, `log`, `serve`, `models` (the catalog and what each agent uses; `--models <file>` points `serve`/`run`/`models` at another catalog).
+- `pnpm cli teams [--json]`: each team (lead, members, description), broken team files with their error, and agents in no team ([guide](docs/guides/teams.md)).
 - `pnpm smoke:model [alias]`: one real model call with a tool; needs `.env` (copy `.env.example`) or a running Ollama.
 - `pnpm sandbox`: build the page and serve on port 7799 with a fresh `data/sandbox/` database; the page URL (with its token) is written to `data/sandbox/url`.
 - `pnpm sandbox:demo`: the same, with a seeded database showing every page state (threads, tree, subagent, metrics, a question, an approval, failures); no model calls.
