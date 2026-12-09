@@ -1,6 +1,6 @@
 # 0101. A UI quality team that uses the browser capability
 
-- Status: accepted
+- Status: accepted; the caller starting the page is superseded by [0102](0102-devserver-capability.md)
 - Date: 2026-12-09
 
 ## Context
