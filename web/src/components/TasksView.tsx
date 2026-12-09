@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
-import type { Task, TaskEvent } from "../wire.ts";
+import { pickTarget, recipientOptions, targetName } from "../teams.ts";
+import type { AgentCard, Task, TaskEvent, TeamView } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
-import { TaskState, TaskTree } from "./TaskTree.tsx";
+import { RecipientSelect } from "./RecipientSelect.tsx";
+import { TaskState, TaskTree, TeamChip } from "./TaskTree.tsx";
 
 /** How often the list refreshes while the view is open. */
 const LIST_POLL_MS = 3000;
@@ -12,7 +14,8 @@ const LIST_POLL_MS = 3000;
 const FINAL = new Set(["completed", "failed", "canceled"]);
 
 type Props = {
-  agents: { id: string }[];
+  agents: AgentCard[];
+  teams: TeamView[];
   onThread: (thread: string) => void;
   onError: (e: unknown) => void;
 };
@@ -20,12 +23,14 @@ type Props = {
 /** One task: what was asked, its live tree, its question or result (ADR 0070). */
 function TaskPanel({
   id,
+  teams,
   onTask,
   onThread,
   onError,
   onChanged,
 }: {
   id: string;
+  teams: TeamView[];
   onChanged: () => void;
   onTask: (id: string) => void;
   onThread: (thread: string) => void;
@@ -77,6 +82,7 @@ function TaskPanel({
     <section className="task-panel" aria-label={`Task ${task.id}`}>
       <header className="task-head">
         <h2>Task for {task.agent}</h2>
+        <TeamChip task={task} teams={teams} />
         <TaskState state={task.state} />
         <span className="muted">
           from {task.requestedBy} · {money(task.costUsd)}
@@ -142,7 +148,7 @@ function TaskPanel({
         </div>
       )}
       <h3>Runs</h3>
-      <TaskTree detail={detail} onTask={onTask} />
+      <TaskTree detail={detail} teams={teams} onTask={onTask} />
       {task.result !== undefined && (
         <>
           <h3>Result</h3>
@@ -161,7 +167,7 @@ function TaskPanel({
 }
 
 /** Tasks: the list, a form to hand one to an agent, and the selected task. */
-export function TasksView({ agents, onThread, onError }: Props) {
+export function TasksView({ agents, teams, onThread, onError }: Props) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [agent, setAgent] = useState("");
@@ -176,21 +182,18 @@ export function TasksView({ agents, onThread, onError }: Props) {
     return () => clearInterval(timer);
   }, [load]);
 
-  const target = agent || agents[0]?.id || "";
+  const options = recipientOptions(agents, teams);
+  const target = pickTarget(agent, undefined, options);
   return (
     <div className="tasks-view">
       <aside className="task-list" aria-label="Tasks">
         <form className="new-task" onSubmit={(e) => e.preventDefault()}>
-          <label>
-            New task for{" "}
-            <select value={target} onChange={(e) => setAgent(e.target.value)}>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.id}
-                </option>
-              ))}
-            </select>
-          </label>
+          <RecipientSelect
+            label="New task for"
+            options={options}
+            value={target}
+            onChange={setAgent}
+          />
           <Composer
             label="task"
             placeholder="What should it do? Enter to send"
@@ -217,6 +220,7 @@ export function TasksView({ agents, onThread, onError }: Props) {
           >
             <span className="task-item-head">
               <strong>{t.agent}</strong>
+              <TeamChip task={t} teams={teams} />
               <TaskState state={t.state} />
             </span>
             <span className="input">{t.input}</span>
@@ -232,6 +236,7 @@ export function TasksView({ agents, onThread, onError }: Props) {
           <TaskPanel
             key={selected}
             id={selected}
+            teams={teams}
             onTask={setSelected}
             onChanged={load}
             onThread={onThread}
