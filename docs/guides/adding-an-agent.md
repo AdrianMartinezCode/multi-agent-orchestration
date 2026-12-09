@@ -96,6 +96,8 @@ The body of `agent.md`. Follow the shape the existing agents use (`agents/scout`
 
 Keep it plain and short: the prompt is context on every turn. Put long procedures in skills (loaded when used) and long reference material in files it reads, not in the prompt.
 
+A published skill can be vendored as is: copy its folder into `skills/` with its license and a `SOURCE.md` naming the repo, path and commit, leaving out scripts the agent may not run ([ADR 0114](../decisions/0114-vendored-design-skills.md); the UI agents and `builder` carry `impeccable`, `frontend-design` and `web-design-guidelines` this way).
+
 ### Code tools (`agent.ts`)
 
 When the agent needs a capability no built-in tool gives (read a ticket, query a local service, look up its own data), give it a tool in `agent.ts` ([ADR 0082](../decisions/0082-agent-code-tools.md)); template in `.claude/skills/add-agent/templates/agent.ts`. It default-exports `defineAgent({ tools: [...] })`; each tool has a `name` (`snake_case`, not a built-in name), a `description`, JSON Schema `parameters` with `type: "object"`, an optional `risky: true`, and `run(args, ctx)` returning text. Native agents see the tools next to the built-ins; Claude agents see them on agentbus as `mcp__agentbus__<name>`.
