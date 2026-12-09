@@ -93,7 +93,7 @@ const routing = async () =>
 describe("model routing in agent details", () => {
   it("shows a chain's models with their health", async () => {
     model = "free";
-    render(<AgentDetails id="helper" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="helper" onClose={() => {}} />);
     const r = await routing();
     await r.findByText(/tries each model in order/);
     const items = r.getAllByRole("listitem").map((li) => li.textContent);
@@ -106,7 +106,7 @@ describe("model routing in agent details", () => {
 
   it("shows a router's rules and default", async () => {
     model = "by-task";
-    render(<AgentDetails id="helper" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="helper" onClose={() => {}} />);
     const r = await routing();
     expect(await r.findByText(/first matching rule/)).toBeTruthy();
     expect(r.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
@@ -117,7 +117,7 @@ describe("model routing in agent details", () => {
 
   it("says a fixed model has no fallback", async () => {
     model = "backup";
-    render(<AgentDetails id="helper" version={0} onClose={() => {}} />);
+    render(<AgentDetails id="helper" onClose={() => {}} />);
     const r = await routing();
     expect(await r.findByText("Fixed model: no fallback.")).toBeTruthy();
   });

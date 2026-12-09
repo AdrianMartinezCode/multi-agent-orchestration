@@ -291,7 +291,7 @@ describe("AgentBoard with no agents", () => {
 
 describe("agent card name styling", () => {
   const css = readFileSync(
-    resolve(process.cwd(), "web/src/styles.css"),
+    resolve(process.cwd(), "web/src/styles/agents.css"),
     "utf8",
   ).replace(/\/\*[\s\S]*?\*\//g, "");
   const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]

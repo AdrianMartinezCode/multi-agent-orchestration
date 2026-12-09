@@ -1,3 +1,4 @@
+import { statusOf } from "../status.ts";
 import { money, runsOf, type TaskDetail } from "../tasks.ts";
 import { targetName } from "../teams.ts";
 import type { Task, TeamView } from "../wire.ts";
@@ -5,10 +6,11 @@ import { Avatar } from "./ui.tsx";
 
 /** A task state as a word with a coloured dot; colour never stands alone. */
 export function TaskState({ state }: { state: Task["state"] }) {
+  const s = statusOf(state);
   return (
-    <span className={`task-state ${state}`}>
+    <span className={`task-state ${state} tone-${s.tone}`}>
       <span className="dot" aria-hidden="true" />
-      {state}
+      {s.label}
     </span>
   );
 }
@@ -45,14 +47,6 @@ function What({ text }: { text: string }) {
   );
 }
 
-const RUN_WORDS: Record<string, string> = {
-  running: "running",
-  done: "done",
-  released: "retrying",
-  failed: "failed",
-  cancelled: "cancelled",
-};
-
 /**
  * The task's live tree (ADR 0070): each run in its thread, the subagents
  * that run started, and the tasks it handed to other agents.
@@ -78,8 +72,10 @@ export function TaskTree({
             <Avatar id={run.agent} />
             <span className="who">{run.agent}</span>
             <span className="muted">run {i + 1}</span>
-            <span className={`run-status ${run.status}`}>
-              {RUN_WORDS[run.status] ?? run.status}
+            <span
+              className={`run-status ${run.status} tone-${statusOf(run.status).tone}`}
+            >
+              {statusOf(run.status).label}
             </span>
           </div>
           {run.error && <p className="run-error">{run.error}</p>}
@@ -88,7 +84,11 @@ export function TaskTree({
               {run.subagents.map((s) => (
                 <li key={s.key} className={`subagent-row ${s.status}`}>
                   <span className="who">{s.type}</span>
-                  <span className={`run-status ${s.status}`}>{s.status}</span>
+                  <span
+                    className={`run-status ${s.status} tone-${statusOf(s.status).tone}`}
+                  >
+                    {statusOf(s.status).label}
+                  </span>
                   {(s.summary ?? s.description) && (
                     <What text={(s.summary ?? s.description) as string} />
                   )}

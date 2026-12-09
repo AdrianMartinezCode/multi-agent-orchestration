@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { api } from "../api.ts";
+import { useLiveEvents } from "../events.ts";
+import { initialState, reducer, refreshesAgents } from "../model.ts";
+import type { LiveEvent, ThreadSummary } from "../wire.ts";
+
+/** Calls `fn` once, 150 ms after the last call. */
+function useDebounced(fn: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef(fn);
+  latest.current = fn;
+  return useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current(), 150);
+  }, []);
+}
+
+/** Tasks that wait for input, as the Needs you count reads them (ADR 0111). */
+const waitingTasks = () =>
+  api.tasks().then((all) => all.filter((t) => t.state === "input-required"));
+
+/** Loads what the page shows and keeps it current from live events (ADR 0020). */
+export function useWorld() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const [error, setError] = useState("");
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  // The shared refresh signal (RefreshContext): bumped when messages arrive, so
+  // the graph, open conversation and drawers refetch through their data hooks.
+  const [refresh, setRefresh] = useState(0);
+  const showError = useCallback((e: unknown) => {
+    setError(e instanceof Error ? e.message : String(e));
+  }, []);
+
+  const refreshTasks = useCallback(
+    () =>
+      waitingTasks().then(
+        (tasks) => dispatch({ type: "tasks", tasks }),
+        () => {},
+      ),
+    [],
+  );
+
+  const reload = useCallback(async () => {
+    const [agents, teams, rows, approvals, questions, list, tasks] =
+      await Promise.all([
+        api.agents(),
+        api.teams(),
+        api.log(),
+        api.approvals(),
+        api.questions(),
+        api.threads(),
+        waitingTasks().catch(() => []),
+      ]);
+    dispatch({ type: "loaded", agents, teams, rows, approvals, questions });
+    dispatch({ type: "tasks", tasks });
+    setThreads(list);
+    setRefresh((v) => v + 1);
+  }, []);
+
+  // Live events change queued counts and pending approvals: refetch the cards.
+  const refreshAgentsSoon = useDebounced(() => {
+    api.agents().then(
+      (agents) => dispatch({ type: "agents", agents }),
+      () => {},
+    );
+  });
+  const refreshThreadsSoon = useDebounced(() => {
+    setRefresh((v) => v + 1);
+    api.threads().then(setThreads, () => {});
+    void refreshTasks();
+  });
+
+  const onEvent = useCallback(
+    (event: LiveEvent) => {
+      dispatch({ type: "event", event });
+      if (refreshesAgents(event)) refreshAgentsSoon();
+      // A turn's subagents and steps are stored when it finishes, often with no message sent.
+      if (
+        event.type === "message_queued" ||
+        event.type === "turn_finished" ||
+        event.type === "thread_cancelled"
+      ) {
+        refreshThreadsSoon();
+      }
+    },
+    [refreshAgentsSoon, refreshThreadsSoon],
+  );
+  const conn = useLiveEvents(onEvent, () => {
+    reload().catch(showError);
+  });
+
+  useEffect(() => {
+    reload().catch(showError);
+  }, [reload, showError]);
+
+  return {
+    state,
+    dispatch,
+    threads,
+    setThreads,
+    refresh,
+    conn,
+    error,
+    setError,
+    showError,
+    reload,
+    refreshTasks,
+  };
+}

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import type { DbTable, TablePage } from "../wire.ts";
+import { ListDetail } from "./ListDetail.tsx";
 
 const LONG = 80;
 /** Values this short never wrap (ids, statuses, threads). */
@@ -35,9 +36,25 @@ function Cell({ value }: { value: unknown }) {
 }
 
 /** The stored data, read-only, one table at a time, newest first (ADR 0046). */
-export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
+export function DatabaseTab({
+  onError,
+  table: routed = null,
+  onTable,
+  onBack,
+}: {
+  /** "‹ Tables" on a phone: back to the list of tables. */
+  onBack?: () => void;
+  onError: (e: unknown) => void;
+  /** The table in the address (`/db/:table`), else the first one. */
+  table?: string | null;
+  onTable: (table: DbTable) => void;
+}) {
   const [tables, setTables] = useState<{ name: DbTable; rows: number }[]>([]);
-  const [table, setTable] = useState<DbTable>("messages");
+  // Back on the list the table last opened stays marked, not the default.
+  const last = useRef(routed);
+  if (routed !== null) last.current = routed;
+  const table = (routed ?? last.current ?? "messages") as DbTable;
+  const setTable = onTable;
   const [pages, setPages] = useState<TablePage[]>([]);
 
   useEffect(() => {
@@ -76,53 +93,73 @@ export function DatabaseTab({ onError }: { onError: (e: unknown) => void }) {
 
   return (
     <section className="database" aria-label="Database">
-      <nav className="tables" aria-label="Tables">
-        {tables.map((t) => (
-          <button
-            key={t.name}
-            type="button"
-            className={t.name === table ? "selected" : undefined}
-            aria-pressed={t.name === table}
-            onClick={() => setTable(t.name)}
-          >
-            {t.name} <span className="muted">{t.rows}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="table-box">
-        <p className="hint">
-          Read-only. Newest first. {rows.length} rows shown.
-        </p>
-        {rows.length === 0 ? (
-          <p className="hint">No rows.</p>
-        ) : (
-          <table className="grid">
-            <thead>
-              <tr>
-                {columns.map((c) => (
-                  <th key={c}>{c}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={String(r._rowid)}>
-                  {columns.map((c) => (
-                    <td key={c} className={wide.has(c) ? "wide" : undefined}>
-                      <Cell value={r[c]} />
-                    </td>
+      <ListDetail
+        className="ld-fill"
+        picked={routed !== null}
+        back={{ view: "database", id: null }}
+        backLabel="Tables"
+        onBack={() => onBack?.()}
+        list={
+          <nav className="tables" aria-label="Tables">
+            {tables.map((t) => (
+              <button
+                key={t.name}
+                type="button"
+                className={t.name === table ? "selected" : undefined}
+                aria-pressed={t.name === table}
+                onClick={() => setTable(t.name)}
+              >
+                {t.name} <span className="muted">{t.rows}</span>
+              </button>
+            ))}
+          </nav>
+        }
+        detail={
+          <div className="table-box">
+            <h2 className="table-name">{table}</h2>
+            <p className="hint">
+              Read-only. Newest first. {rows.length} rows shown.
+            </p>
+            {rows.length === 0 ? (
+              <p className="hint">No rows.</p>
+            ) : (
+              <table className="grid">
+                <thead>
+                  <tr>
+                    {columns.map((c) => (
+                      <th key={c}>{c}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={String(r._rowid)}>
+                      {columns.map((c) => (
+                        <td
+                          key={c}
+                          data-label={c}
+                          className={wide.has(c) ? "wide" : undefined}
+                        >
+                          <Cell value={r[c]} />
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {next !== null && (
-          <button type="button" className="btn secondary older" onClick={older}>
-            Older rows
-          </button>
-        )}
-      </div>
+                </tbody>
+              </table>
+            )}
+            {next !== null && (
+              <button
+                type="button"
+                className="btn secondary older"
+                onClick={older}
+              >
+                Older rows
+              </button>
+            )}
+          </div>
+        }
+      />
     </section>
   );
 }

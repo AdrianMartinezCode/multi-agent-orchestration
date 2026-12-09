@@ -1,0 +1,49 @@
+/* Redesign pieces (ADR 0111): skip link, status tones. Tokens only. */
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--r-control);
+}
+.skip:focus {
+  top: 8px;
+}
+
+/* The view tabs are links: centre them in the bar and keep the muted/active colours. */
+a.view-tab {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* One tone per status (status.ts): a user's own cancel is grey, a retry warns, only a final failure is red. */
+.line.retrying {
+  color: var(--warn);
+}
+.line.cancelled,
+.mark.neutral,
+.task-state.tone-neutral {
+  color: var(--muted);
+}
+.line.cancelled,
+.line.retrying {
+  background: none;
+  border-color: var(--line);
+}
+.task-state.tone-neutral .dot {
+  background: var(--muted);
+}
+
+/* Titles clamp to two lines; the full text is in `title`. */
+.thread-item .title,
+.task-item .input {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

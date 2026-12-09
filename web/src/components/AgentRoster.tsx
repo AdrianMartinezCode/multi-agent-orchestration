@@ -1,4 +1,4 @@
-import { runningTurns, shownState, type UiState } from "../model.ts";
+import { agentState, runningTurns, type UiState } from "../model.ts";
 import { rosterGroups } from "../teams.ts";
 import type { AgentCard } from "../wire.ts";
 import { Avatar, Status } from "./ui.tsx";
@@ -27,10 +27,7 @@ function Row({
         <Avatar id={a.id} />
         <span className="name">{a.name ?? a.id}</span>
         {lead && <span className="badge">lead</span>}
-        <Status
-          state={a.error ? "broken" : shownState(state, a)}
-          count={runningTurns(state, a)}
-        />
+        <Status state={agentState(state, a)} count={runningTurns(state, a)} />
       </button>
     </li>
   );

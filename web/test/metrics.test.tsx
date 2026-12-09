@@ -256,12 +256,7 @@ describe("the details panel", () => {
   const open = async (live?: Parameters<typeof AgentDetails>[0]["live"]) => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(details)));
     render(
-      <AgentDetails
-        id="coder"
-        version={0}
-        onClose={() => {}}
-        {...(live && { live })}
-      />,
+      <AgentDetails id="coder" onClose={() => {}} {...(live && { live })} />,
     );
     const dialog = await screen.findByRole("dialog", { name: "Agent coder" });
     return (name: string) =>

@@ -1,4 +1,5 @@
 import type { Row } from "./model.ts";
+import { retryText } from "./retries.ts";
 import { failureText } from "./thread.ts";
 import type { Approval } from "./wire.ts";
 
@@ -8,8 +9,7 @@ const SUBAGENT_TOOLS = ["Agent", "Task"];
 /** How one transcript row looks: a CSS class, a head of alternating plain/bold parts, a body. */
 export type RowView = { kind: string; head: string[]; body?: string };
 
-export const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour12: false });
+export { clock } from "./format.ts";
 
 const shortRule = (rule: string) => rule.replace(/\/\d+$/, "");
 
@@ -80,7 +80,7 @@ export function rowView(row: Row): RowView | null {
               head: [
                 "",
                 e.agent,
-                ` asks to run ${what}, waiting for your approval (${rule})`,
+                ` asks to run ${what}, waiting for your approval`,
               ],
             }
           : {
@@ -138,14 +138,18 @@ export function rowView(row: Row): RowView | null {
         : null;
     case "failure":
       // A released turn goes back to the queue and is tried again.
+      if (row.status === "released") {
+        return {
+          kind: "retrying",
+          head: ["", row.agent, retryText(row).slice(row.agent.length)],
+        };
+      }
       return {
-        kind: "failed",
+        kind: row.status === "cancelled" ? "cancelled" : "failed",
         head: [
           "",
           row.agent,
-          row.status === "released"
-            ? ` will retry: ${row.error ?? "released"}`
-            : ` stopped: ${failureText(row.error, row.status)}`,
+          ` stopped: ${failureText(row.error, row.status)}`,
         ],
       };
   }
