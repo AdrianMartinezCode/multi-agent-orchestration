@@ -40,6 +40,7 @@ describe("agentFacts", () => {
         "accepts_tasks_from(researcher, *)",
         "workspace_root(researcher, <root>/data/sandbox)",
         "web(researcher)",
+        "capability(researcher, browser)",
         "subagents(researcher)",
         "named_subagent(researcher, research-worker)",
         "named_subagent(researcher, citation-checker)",
