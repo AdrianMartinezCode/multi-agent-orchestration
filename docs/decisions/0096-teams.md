@@ -1,6 +1,6 @@
 # 0096. Teams of agents with a lead
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-09
 
 ## Context

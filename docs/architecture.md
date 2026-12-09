@@ -181,7 +181,7 @@ type Envelope = {
 };
 ```
 
-- **Direct** (`to: "reviewer"`) and, later, **topics** (`to: "topic:pr.opened"`) fanning out to subscribers.
+- **Direct** (`to: "reviewer"`), a **team** (`to: "team:dev"`, resolved to the team's lead, which routes the work to its members; [ADR 0096](decisions/0096-teams.md)) and, later, **topics** (`to: "topic:pr.opened"`) fanning out to subscribers.
 - **Ask/reply** parks the sender until the reply or a timeout. **Tasks** create a board row with owner and status.
 - **Human** is a participant who can post anywhere; rules can require approval.
 - **Safety rails:** hop limit, per-thread turn limit, budgets. Blocked messages show the rule that blocked them.
@@ -192,6 +192,10 @@ type Envelope = {
 - **A2A shapes** for messages (role + parts), task states (submitted, working, input-required, completed, failed, canceled) and artifacts. Not A2A over HTTP internally; an A2A gateway is deferred.
 - **MCP** for tools, and as the bridge giving Claude Code `send_message` / `read_inbox`.
 - Neither replaces the durable queue.
+
+### Teams
+
+A team is a folder `teams/<id>/team.md` naming a lead and members from `agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops` and `researcher` are in none.
 
 ## Persistence and recovery
 
