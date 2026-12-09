@@ -1,4 +1,4 @@
-/* Redesign pieces (ADR 0108): status tones, details tabs, approval facts, skip link. Tokens only. */
+/* Redesign pieces (ADR 0108): skip link, status tones. Tokens only. */
 
 .skip {
   position: absolute;
@@ -7,7 +7,7 @@
   z-index: 100;
   padding: 8px 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   border-radius: var(--r-control);
 }
 .skip:focus {
@@ -44,54 +44,4 @@ a.view-tab {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-/* Details panel tabs */
-.tabs {
-  display: flex;
-  gap: 4px;
-}
-.tab {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  padding: 6px 10px;
-  cursor: pointer;
-  font: inherit;
-}
-.tab.selected {
-  color: inherit;
-  border-bottom-color: var(--accent);
-}
-.details-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
-  overflow: auto;
-}
-
-/* Approval card: one card, the reason in words */
-.card.approval {
-  box-shadow: inset 3px 0 0 var(--warn);
-}
-.facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 2px 12px;
-  margin: 8px 0;
-}
-.facts dt {
-  color: var(--muted);
-}
-.facts dd {
-  margin: 0;
-}
-.group {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  margin: 12px 0 4px;
 }

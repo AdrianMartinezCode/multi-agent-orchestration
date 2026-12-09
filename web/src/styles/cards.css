@@ -1,0 +1,181 @@
+/* Cards (agents, questions, approvals) and markdown. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.card.needs {
+  border-color: var(--accent);
+  max-width: 720px;
+}
+.transcript .card.needs {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.card.approval {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-head h3 {
+  font-size: 15px;
+}
+.card-head > .mono,
+.card-head > .status,
+.card-head .badge + .status {
+  margin-left: auto;
+}
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.card-foot .actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.approval .what {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.args summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+.args pre,
+.drawer pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: var(--mono);
+  background: var(--sunk);
+  border-radius: var(--r-control);
+  padding: 8px 10px;
+  margin: 6px 0 0;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.question .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.question label.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+.question textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  padding: 6px 8px;
+}
+.needs-you {
+  display: grid;
+  gap: 12px;
+}
+/* Facts: a term and its value, side by side. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+}
+.group {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+
+/* Markdown */
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown pre,
+.markdown table,
+.markdown blockquote {
+  margin: 0 0 8px;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  font-size: 1em;
+  margin: 8px 0 4px;
+}
+.markdown h1 {
+  font-size: 1.25em;
+}
+.markdown h2 {
+  font-size: 1.12em;
+}
+.markdown code {
+  font: var(--mono);
+  background: var(--sunk);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.markdown pre {
+  background: var(--sunk);
+  border-radius: var(--r-control);
+  padding: 8px 10px;
+  overflow-x: auto;
+}
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+.markdown table {
+  border-collapse: collapse;
+}
+.markdown th,
+.markdown td {
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+}
+.markdown blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 8px;
+  color: var(--muted);
+}
+.markdown a {
+  color: var(--accent);
+}
+.markdown .img-ref {
+  color: var(--muted);
+}

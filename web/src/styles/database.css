@@ -1,0 +1,85 @@
+/* Database view. */
+.database {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 0;
+}
+.database .tables {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 12px 8px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.database .tables button {
+  display: flex;
+  justify-content: space-between;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  text-align: left;
+}
+.database .tables button:hover {
+  background: var(--sunk);
+}
+.database .tables button[aria-pressed="true"],
+.database .tables button.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.table-box {
+  overflow: auto;
+  padding: 16px 20px;
+}
+.table-box .hint {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.table-box table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table-box th {
+  position: sticky;
+  top: -16px;
+  background: var(--bg);
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 1;
+}
+.table-box th,
+.table-box td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 10px;
+  vertical-align: top;
+  min-width: 80px;
+  max-width: 420px;
+  overflow-wrap: break-word;
+}
+.table-box td.wide {
+  min-width: 260px;
+}
+.table-box .nw {
+  white-space: nowrap;
+}
+.table-box td .id {
+  font: var(--mono);
+  white-space: nowrap;
+}
+.table-box pre {
+  white-space: pre-wrap;
+  font: var(--mono);
+  margin: 4px 0;
+}
+.table-box .null {
+  color: var(--muted);
+}
+.older {
+  margin-top: 12px;
+}

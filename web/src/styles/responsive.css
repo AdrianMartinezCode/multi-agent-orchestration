@@ -1,0 +1,122 @@
+/* Narrow screens: the flow panel becomes a drawer, the rail narrows (ADR 0060);
+   phones get one column (ADR 0107). Loaded last so it wins over the area files. */
+@media (max-width: 1099px) {
+  .app {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .flow-toggle,
+  .flow-close {
+    display: inline-flex;
+  }
+  .app .flow {
+    display: none;
+  }
+  .app.flow-open .flow {
+    display: flex;
+    position: fixed;
+    top: 52px;
+    right: 0;
+    bottom: 0;
+    width: min(380px, 100%);
+    z-index: 5;
+    box-shadow: var(--shadow);
+  }
+}
+@media (max-width: 899px) {
+  .app {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .thread-head {
+    padding: 10px 12px;
+  }
+  .transcript {
+    padding: 12px;
+  }
+  .post {
+    padding: 10px 12px;
+  }
+}
+
+/* Phones: the top bar fits from 390 px; the title, the Needs you label and
+   the connection word stay for screen readers, the views scroll in the bar
+   if they still do not fit (e.g. larger text). The rail opens as a drawer
+   from the thread header's Threads button, and the header wraps its actions. */
+@media (max-width: 699px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .rail {
+    display: none;
+  }
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .topbar h1,
+  .needs-label,
+  .conn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .view-tab {
+    padding: 0 8px;
+  }
+  .needs-btn {
+    padding: 0 8px;
+    flex: none;
+  }
+  .conn {
+    flex: none;
+  }
+  .rail-toggle {
+    display: inline-flex;
+  }
+  .thread-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  /* Row 1: Threads on the left, the thread's actions on the right;
+     row 2: the title at full width. */
+  .thread-title {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .thread-actions {
+    margin-left: auto;
+  }
+  /* Touch targets of 44 px for what a thumb reaches for here. */
+  .rail-toggle,
+  .thread-actions .btn,
+  .card-foot .btn,
+  .drawer-head .btn,
+  .send {
+    min-height: 44px;
+  }
+  .post {
+    padding: 10px 12px;
+  }
+  .post-row {
+    flex-wrap: wrap;
+  }
+  .to {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .to select {
+    width: 100%;
+    min-width: 0;
+  }
+  .drawer-head {
+    padding: 12px 16px;
+  }
+  .drawer-body {
+    padding: 12px 12px 24px;
+  }
+  .overlay.left .drawer-body {
+    padding: 12px 8px 24px;
+  }
+}

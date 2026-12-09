@@ -1,0 +1,244 @@
+/* Base elements, buttons, status dots, badges, avatars. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.3;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mono {
+  font: var(--mono);
+}
+.muted {
+  color: var(--muted);
+}
+.meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.error {
+  color: var(--bad);
+}
+.empty,
+.hint {
+  color: var(--muted);
+  margin: 0;
+}
+.empty {
+  padding: 24px 16px;
+  text-align: center;
+}
+.empty h2 {
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+/* Section labels: small caps, never under 12 px. */
+.rail-section h2,
+.side-head h2 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  border: 1px solid transparent;
+  background: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.btn.sm {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.secondary {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.btn.ghost {
+  color: var(--accent);
+}
+.btn.secondary:hover,
+.btn.ghost:hover {
+  background: var(--sunk);
+}
+.btn.danger {
+  background: var(--surface);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.btn.danger:hover {
+  background: var(--bad-soft);
+}
+.btn.ok {
+  background: var(--ok);
+  color: var(--surface);
+}
+.btn.icon {
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  font:
+    italic 600 13px / 1 Georgia,
+    serif;
+}
+.btn.icon:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Status: a dot plus a word */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.status .dot,
+.conn .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  flex: none;
+}
+.status.thinking {
+  color: var(--warn);
+}
+.status.thinking .dot {
+  background: var(--warn);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.status.waiting {
+  color: var(--accent);
+  font-weight: 600;
+}
+.status.waiting .dot {
+  background: var(--accent);
+}
+.status.error,
+.status.broken {
+  color: var(--bad);
+}
+.status.error .dot,
+.status.broken .dot {
+  background: var(--bad);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status.thinking .dot {
+    animation: none;
+  }
+}
+
+/* Badges and marks */
+.badge,
+.mark {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mark.running {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.mark.waiting {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.mark.error {
+  border-color: var(--bad);
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+
+/* Avatars: six hues, light initials (decorative; the name is always shown) */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--on-hue);
+  flex: none;
+}
+.avatar.you {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.avatar.h0 {
+  background: var(--hue-0);
+}
+.avatar.h1 {
+  background: var(--hue-1);
+}
+.avatar.h2 {
+  background: var(--hue-2);
+}
+.avatar.h3 {
+  background: var(--hue-3);
+}
+.avatar.h4 {
+  background: var(--hue-4);
+}
+.avatar.h5 {
+  background: var(--hue-5);
+}
