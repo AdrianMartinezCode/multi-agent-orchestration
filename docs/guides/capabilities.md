@@ -66,7 +66,7 @@ capabilities:
 | `commands.<name>.url_file` | none | A file inside the working directory the server writes its URL to (with a token, say); `{port}` is replaced. Without it the URL is `http://127.0.0.1:<port>/` (or `localhost` if it answers only on IPv6). |
 | `timeout` | `180` | Seconds a server has to answer before it is stopped (at most 900). |
 
-Tools (input `{ name }`): `devserver_start` starts it in the turn's working directory (the agent's worktree) and waits until it answers HTTP, at most 45 s per call; while it is still starting the reply says so and the agent calls again. `devserver_stop` stops it, `devserver_logs` shows its last output. Every server stops when the turn ends. The command sees the worktree as it is, so install dependencies first and restart after switching branch.
+Tools (input `{ name }`): `devserver_start` starts it in the turn's working directory (the agent's worktree) on a port the OS picks (never 7777 or 7799) and waits until it answers HTTP, at most 45 s per call; while it is still starting the reply says so and the agent calls again. `devserver_stop` stops it, `devserver_logs` shows its last output. Every server stops when the turn ends. The command sees the worktree as it is, so install dependencies first and restart after switching branch.
 
 ## How the gate decides
 

@@ -6,6 +6,8 @@ import {
   type DevserverOptions,
   Devservers,
   devserver,
+  freePort,
+  RESERVED_PORTS,
 } from "../src/capabilities/devserver.ts";
 import {
   capabilityPrompt,
@@ -142,6 +144,17 @@ setTimeout(() => {
   });
 }, delay > 100000 ? 1e9 : delay);
 `;
+
+describe("freePort", () => {
+  it("never hands out the server's or the human sandbox's port", async () => {
+    const picks = [7777, 7799, 80, 41234];
+    expect(await freePort(async () => picks.shift() as number)).toBe(41234);
+    expect([...RESERVED_PORTS]).toEqual([7777, 7799]);
+    await expect(freePort(async () => 7799)).rejects.toThrow(
+      "no free port outside the reserved ones",
+    );
+  });
+});
 
 describe("Devservers", () => {
   let dir: string;

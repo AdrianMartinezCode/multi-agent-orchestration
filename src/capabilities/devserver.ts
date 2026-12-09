@@ -171,8 +171,11 @@ const LOG_LINES = 400;
 const CALL_WAIT_MS = 45_000;
 const POLL_MS = 250;
 
-/** A free TCP port on 127.0.0.1, as the OS picks it. */
-export function freePort(): Promise<number> {
+/** Ports never handed out: the server (7777) and the human's sandbox (7799). */
+export const RESERVED_PORTS: ReadonlySet<number> = new Set([7777, 7799]);
+
+/** A port the OS says is free on 127.0.0.1 right now. */
+function osPort(): Promise<number> {
   return new Promise((done, failed) => {
     const probe = createServer();
     probe.unref();
@@ -183,6 +186,17 @@ export function freePort(): Promise<number> {
       probe.close(() => done(port));
     });
   });
+}
+
+/** A free TCP port on 127.0.0.1, as the OS picks it, never a reserved one. */
+export async function freePort(
+  pick: () => Promise<number> = osPort,
+): Promise<number> {
+  for (let i = 0; i < 20; i++) {
+    const port = await pick();
+    if (port >= 1024 && !RESERVED_PORTS.has(port)) return port;
+  }
+  throw new Error("no free port outside the reserved ones");
 }
 
 /** The base URL of a server answering HTTP on `port`, or null. */
