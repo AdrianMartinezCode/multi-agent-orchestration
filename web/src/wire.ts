@@ -46,6 +46,10 @@ export type AgentCard = {
   teamRole?: "lead" | "member";
   canMessage?: string[];
   reaches?: string[];
+  /** `accepts_tasks_from` as written: ids, `*`, `external:*` (ADR 0065). */
+  acceptsTasksFrom?: string[];
+  /** Agents the gate lets this one hand a task to (ADR 0104). */
+  handsTasksTo?: string[];
   state: "idle" | "thinking" | "waiting" | "error";
   /** Turns of this agent running now (ADR 0050). */
   running?: number;

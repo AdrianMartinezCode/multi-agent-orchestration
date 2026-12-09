@@ -5,7 +5,7 @@ Every action an agent takes (sending a message, a Bash command, an edit, a web f
 ## Rules
 
 - `rules/gate.pl`: `decide_rule(Agent, Action, Decision, Rule)` clauses, tried in order. The first that applies wins and names the rule shown in `log` (`denied by can_message`). `default_deny/0` is last. A rule may answer `ask` instead of `allow` or `deny` (see Approvals).
-- `rules/reach.pl`: `reachable(From, To)` over `can_message`. `GET /api/agents` and the page show which agents each agent can reach.
+- `rules/reach.pl`: `reachable(From, To)` over `can_message`, and `hands_task(From, To)`, whether `decide/4` lets `From` hand `To` a task outside any task ([ADR 0104](../decisions/0104-task-routes-on-agent-cards.md)). `GET /api/agents` and the page show both.
 - `agents/<id>/rules/*.pl`: an agent's own `restrict(Action, Decision, Name)` clauses, in the module `agent:<id>`. After `decide_rule/4`, the strictest answer replaces the decision when it is stricter, shown as `<id>:<Name>`; they never loosen one ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)).
 - `rules/limits.pl`: `max_hops` (how far a message chain may go from the human's message) and `max_thread_turns` (turns per thread). A ping-pong between agents stops with `denied by hop_limit` or `denied by turn_limit`.
 - Delegation guards for tasks: depth 3, no cycles, 4 open tasks per caller ([ADR 0092](../decisions/0092-four-open-tasks.md)), and budgets split down the chain ([ADR 0067](../decisions/0067-delegation-guards.md)).
