@@ -22,6 +22,8 @@ export type StoredMessage = Envelope & {
   status: MessageStatus;
   attempts: number;
   lastError?: string;
+  /** The error of each released attempt, oldest first (ADR 0113). */
+  attemptErrors?: string[];
 };
 
 /** One gate decision, written by the loop for every action it checks. */

@@ -32,6 +32,8 @@ export function lastRecipient(
 
 export type ThreadMarks = {
   running: boolean;
+  /** A turn was released and the message waits to go again. */
+  retrying: boolean;
   needsYou: number;
   /** The last message failed, or was cancelled by the human (ADR 0058). */
   failed: false | "failed" | "cancelled";
@@ -47,8 +49,21 @@ export function threadMarks(
     t.active > 0 ||
     Object.values(state.thinking).some((m) => m.thread === t.id);
   const last = messagesOf(state, t.id).at(-1);
+  // The latest live word per message decides; after a reload the stored
+  // message says it: queued again after at least one attempt.
+  const live = new Map<string, string>();
+  for (const r of state.rows) {
+    if (r.type === "failure" && state.threadOf[r.messageId] === t.id) {
+      live.set(r.messageId, r.status);
+    }
+  }
+  const retrying =
+    !running &&
+    ([...live.values()].some((s) => s === "released") ||
+      (live.size === 0 && last?.status === "queued" && last.attempts > 0));
   return {
     running,
+    retrying,
     needsYou:
       state.questions.filter(mine).length + state.approvals.filter(mine).length,
     failed:

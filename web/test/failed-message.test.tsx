@@ -29,6 +29,14 @@ describe("FailedMessage", () => {
     expect(onRetry).toHaveBeenCalledWith(m);
   });
 
+  it("lists each attempt's stored reason after a reload", () => {
+    const m = msg({ attemptErrors: ["API overloaded (529)", "rate limited"] });
+    render(<FailedMessage m={m} state={initialState} />);
+    const list = screen.getByRole("list", { name: "Attempts" });
+    expect(list.textContent).toContain("1 · API overloaded (529)");
+    expect(list.textContent).toContain("2 · rate limited");
+  });
+
   it("draws Retry as a bordered secondary button", () => {
     render(<FailedMessage m={msg()} state={initialState} onRetry={() => {}} />);
     expect(screen.getByRole("button", { name: "Retry" }).className).toContain(

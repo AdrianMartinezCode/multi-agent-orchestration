@@ -45,6 +45,8 @@ export type TaskOp =
       from: Caller;
       message: string;
       cause?: string;
+      /** How the reply reached a task its sender did not create (ADR 0114). */
+      via?: string;
     }
   | { op: "cancel"; taskId: string; by: Caller };
 
@@ -61,7 +63,8 @@ const hasInbox = (caller: Caller) =>
 /**
  * Why `actor` may not take a task action, or null. Checked before the gate:
  * which task an action touches is structure, not policy. Only the task's own
- * agent updates it, from inside its thread; only its caller replies or cancels.
+ * agent updates it, from inside its thread. Whose task a reply, cancel or read
+ * names goes to the gate as a relation (ADR 0090, 0114).
  */
 export function taskActionError(
   store: Store,
@@ -80,9 +83,7 @@ export function taskActionError(
   }
   if (action.kind === "reply_task") {
     const task = store.tasks.get(action.taskId);
-    if (!task || task.requestedBy !== actor) {
-      return `no task ${action.taskId} created by you`;
-    }
+    if (!task) return `no task ${action.taskId}`;
     if (task.state !== "input-required") {
       return `task ${task.id} is ${task.state}, not waiting for input`;
     }
@@ -116,6 +117,23 @@ export function taskRelation(
   if (!chain[0]) return null;
   if (chain[0].requestedBy === caller) return "own";
   return chain.some((t) => t.requestedBy === caller) ? "below" : "other";
+}
+
+/** How a reply reached a task its caller did not create (ADR 0114); undefined for its own caller or the human. */
+export function replyVia(
+  store: Store,
+  taskId: string,
+  caller: Caller,
+): string | undefined {
+  if (caller === "human") return undefined;
+  const relation = taskRelation(store, taskId, caller);
+  if (relation === "below") {
+    const above = store.tasks
+      .chain(taskId)
+      .find((t) => t.requestedBy === caller);
+    return above ? `ancestor ${above.id}` : undefined;
+  }
+  return relation === "other" ? "manages_tasks" : undefined;
 }
 
 /**
@@ -237,6 +255,7 @@ export function applyTaskOps(
         store.tasks.append(task.id, "message", {
           from: op.from,
           body: op.message,
+          ...(op.via && { via: op.via }),
         });
         push(
           store.enqueue({

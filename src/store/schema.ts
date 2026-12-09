@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS messages (
   cause       TEXT,
   -- The team it was addressed to (version 13, ADR 0096).
   team        TEXT,
+  -- The error of every released attempt, as a JSON array (version 14, ADR 0113).
+  attempt_errors TEXT,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
@@ -199,6 +201,7 @@ export function openDatabase(path: string): Database.Database {
   // or task was addressed to. Same column check.
   for (const [table, column, type] of [
     ["messages", "team", "TEXT"],
+    ["messages", "attempt_errors", "TEXT"],
     ["tasks", "team", "TEXT"],
     ["approvals", "decided_by", "TEXT"],
     ["questions", "answered_by", "TEXT"],

@@ -8,6 +8,7 @@ import { loadAgents } from "../src/agent.ts";
 import { systemMessage } from "../src/context.ts";
 import type { AgentSpec } from "../src/types.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
+import { renderRouter } from "../src/workflow-router.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -61,6 +62,25 @@ describe("agents/", () => {
     }
     const lead = specs.find((s) => s.id === "lead");
     expect(lead && systemMessage(lead)).toContain("- `dev-change`: ");
+  });
+
+  it("ops's server-health runbook loads, routes by group, and ops's prompt names it", () => {
+    const wf = loadWorkflow(
+      join(ROOT, "agents/ops/workflows/server-health"),
+      1,
+      join(ROOT, "agents"),
+    );
+    const router = renderRouter(wf, "server-health");
+    expect(router).toContain("## checks");
+    expect(router).toContain("## protocols");
+    expect(router).not.toContain("## Files");
+    expect(router).not.toContain("## Sub-workflows");
+    expect(router.indexOf("- checks/server.md — ")).toBeGreaterThan(-1);
+    expect(router.indexOf("- checks/server.md — ")).toBeLessThan(
+      router.indexOf("- checks/worktrees.md — "),
+    );
+    const ops = specs.find((s) => s.id === "ops");
+    expect(ops && systemMessage(ops)).toContain("- `server-health`: ");
   });
 
   describe.each(specs.map((s) => [s.id, s] as const))("%s", (_id, spec) => {

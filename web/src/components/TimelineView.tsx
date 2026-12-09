@@ -1,3 +1,4 @@
+import { clock } from "../format.ts";
 import type { Span, Timeline } from "../timeline.ts";
 
 /** A span as a share of the track, clipped so a bar never runs past its edges. */
@@ -10,12 +11,8 @@ const place = (s: Span, from: number, total: number) => {
   return { left: `${left}%`, width: `${width}%` };
 };
 
-const clock = (ms: number) =>
-  new Date(ms).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+/** 24-hour, like the message times (format.ts). */
+const at = (ms: number) => clock(new Date(ms).toISOString());
 
 /** One lane per agent: turn bars and a hatched gap while the human is waited for (ADR 0113). */
 export function TimelineView({ timeline }: { timeline: Timeline }) {
@@ -48,8 +45,8 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
         </div>
       ))}
       <div className="tl-scale">
-        <span>{clock(from)}</span>
-        <span>{clock(to)}</span>
+        <span>{at(from)}</span>
+        <span>{at(to)}</span>
       </div>
       <p className="hint">
         Bars are turns; the hatched gap is time waiting for you.

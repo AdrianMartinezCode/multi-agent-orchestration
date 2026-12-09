@@ -56,6 +56,13 @@ export function ThreadList({ state, threads, selected, onSelect }: Props) {
                       {statusOf("running").label}
                     </span>
                   )}
+                  {marks.retrying && (
+                    <span
+                      className={`mark retrying tone-${statusOf("retrying").tone}`}
+                    >
+                      {statusOf("retrying").label}
+                    </span>
+                  )}
                   {marks.needsYou > 0 && (
                     <span
                       className={`mark waiting tone-${statusOf("waiting").tone}`}

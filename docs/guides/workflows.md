@@ -60,6 +60,30 @@ Root files come first, then groups by folder path; inside a group by `order` (mi
 
 A step is a `create_task` whose input begins `Workflow: <name>, file: <path>`. `gate: human` means `update_task` with `input-required` when there is a caller, `ask_human` when not. Nothing enforces order or gates yet.
 
+## Examples
+
+- `dev-change` (`workflows/dev-change/`): shared, attached by team `dev`. A sequence: files with `next:` and `gate: human`, each handed to an agent as a task.
+- `server-health` (`agents/ops/workflows/server-health/`): owned by agent `ops`. A runbook: `WORKFLOW.md` plus a `checks/` and a `protocols/` group, no root files and no `next:`. The agent picks the checks that fit the symptom; `order:` only sorts the list from cheapest to most expensive. Its router:
+
+```
+# Workflow server-health
+<WORKFLOW.md body>
+
+## checks
+- checks/server.md — Is the server up, and when did it last start or restart?
+- checks/stuck-tasks.md — Find tasks that look stuck, without touching them.
+- checks/pending-human.md — Which tasks wait on a person, and what you cannot see of it.
+- checks/worktrees.md — Count the worktree folders and find the ones left by finished tasks.
+- checks/restarts-and-rules.md — Did a recent merge or rule change explain a restart or a denial?
+
+## protocols
+- protocols/confirm-before-acting.md — …
+- protocols/hand-off.md — …
+- protocols/report.md — …
+
+Read a file with read_workflow("server-health", "<path>").
+```
+
 ## See what is there
 
 `pnpm cli workflows [--json]` lists every workflow folder with its owner, file and sub-workflow counts, who attaches it, load errors, and `workflows:` names that resolve nowhere.

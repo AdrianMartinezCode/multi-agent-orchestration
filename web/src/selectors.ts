@@ -68,12 +68,22 @@ export function needsYou(state: UiState): NeedsYou {
 export function shownState(
   state: UiState,
   agent: AgentCard,
+  thread?: string,
 ): AgentCard["state"] {
-  if (agent.state === "thinking") return "thinking";
-  const waits = (x: { agent: string }) => x.agent === agent.id;
+  if (agent.state === "thinking") {
+    if (thread === undefined) return "thinking";
+    // Which thread runs is known from live events only; without them, say thinking.
+    const live = Object.values(state.thinking).filter((m) => m.to === agent.id);
+    if (live.length === 0 || live.some((m) => m.thread === thread)) {
+      return "thinking";
+    }
+  }
+  const waits = (x: { agent: string; thread: string }) =>
+    x.agent === agent.id && (thread === undefined || x.thread === thread);
   if (state.approvals.some(waits) || state.questions.some(waits)) {
     return "waiting";
   }
+  if (thread !== undefined) return "idle";
   return agent.state === "waiting" ? "idle" : agent.state;
 }
 
@@ -81,30 +91,41 @@ export function shownState(
  * The state word every pane shows for an agent (a key of status.ts): the
  * roster dot, the Flow row and the card agree. A turn released to run again
  * reads "retrying", a turn the human stopped "cancelled", never red "error".
+ * With a `thread`, only that thread counts: the Flow row shows what the agent
+ * did there, not its state elsewhere.
  */
-export function agentState(state: UiState, agent: AgentCard): string {
+export function agentState(
+  state: UiState,
+  agent: AgentCard,
+  thread?: string,
+): string {
   if (agent.error) return "broken";
-  const shown = shownState(state, agent);
+  const shown = shownState(state, agent, thread);
   if (shown === "thinking" || shown === "waiting") return shown;
+  // In a thread, a failure there is the only way to read "error".
+  const failed = thread === undefined ? shown : "error";
   // The latest thing that happened to this agent's turns decides.
   for (let i = state.rows.length - 1; i >= 0; i--) {
     const row = state.rows[i];
-    if (row?.type === "failure" && row.agent === agent.id) {
+    if (!row || (thread !== undefined && rowThread(state, row) !== thread)) {
+      continue;
+    }
+    if (row.type === "failure" && row.agent === agent.id) {
       if (row.status === "released") return "retrying";
       return row.status === "cancelled" ||
         failureText(row.error, row.status) === "cancelled by you"
         ? "cancelled"
-        : shown;
+        : failed;
     }
-    if (row?.type === "turn" && row.turn.agent === agent.id) return shown;
+    if (row.type === "turn" && row.turn.agent === agent.id) return shown;
     if (
-      row?.type === "message" &&
+      row.type === "message" &&
       row.message.to === agent.id &&
       row.message.status === "failed"
     ) {
       return failureText(row.message.lastError) === "cancelled by you"
         ? "cancelled"
-        : shown;
+        : failed;
     }
   }
   return shown;

@@ -104,6 +104,24 @@ describe("approval tools", () => {
     expect(h.store.approvals.get(a.id)?.status).toBe("pending");
   });
 
+  it("refuses a caller that is not granted, even one above the task in its tree", () => {
+    h.store.externals.add("term");
+    const a = pendingApproval(h.store, "task:t_c");
+    for (const caller of [
+      "external:term",
+      "agent-t_a",
+      "agent-t_b",
+    ] as Caller[]) {
+      expect(() => call(caller, "list_approvals")).toThrow(
+        "may not decide approvals",
+      );
+      expect(() =>
+        call(caller, "decide_approval", { approval_id: a.id, approve: true }),
+      ).toThrow("may not decide approvals");
+    }
+    expect(h.store.approvals.get(a.id)?.status).toBe("pending");
+  });
+
   it("refuses the human, agents and unknown callers", () => {
     for (const caller of ["human", "planner", "external:ghost"] as Caller[]) {
       expect(() => call(caller, "list_approvals")).toThrow(
