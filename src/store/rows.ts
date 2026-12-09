@@ -23,6 +23,7 @@ export type MessageRow = {
   status: MessageStatus;
   attempts: number;
   last_error: string | null;
+  attempt_errors?: string | null;
   created_at: string;
 };
 
@@ -67,6 +68,8 @@ export function toStored(row: MessageRow): StoredMessage {
     attempts: row.attempts,
   };
   if (row.last_error !== null) msg.lastError = row.last_error;
+  if (row.attempt_errors)
+    msg.attemptErrors = JSON.parse(row.attempt_errors) as string[];
   return msg;
 }
 

@@ -24,7 +24,22 @@ describe("failureChain", () => {
     ]);
   });
 
-  it("is empty when the page saw no released turn (after a reload)", () => {
+  it("is empty when the page saw no released turn and the store kept none", () => {
     expect(failureChain([], "m1")).toEqual([]);
+  });
+
+  it("reads the stored reasons after a reload", () => {
+    expect(
+      failureChain([], "m1", ["API overloaded (529)", "rate limited (429)"]),
+    ).toEqual([
+      { n: 1, reason: "API overloaded (529)" },
+      { n: 2, reason: "rate limited (429)" },
+    ]);
+  });
+
+  it("prefers what the page saw live over the stored list", () => {
+    expect(failureChain([rel("m1", "live", 1)], "m1", ["stored"])).toEqual([
+      { n: 1, reason: "live" },
+    ]);
   });
 });

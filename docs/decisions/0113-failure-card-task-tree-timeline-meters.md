@@ -20,5 +20,6 @@ Branch 2 of the agents page redesign (design t_cd0070fc, items 3, 4, 10 to 13; a
 ## Consequences
 
 - Models per attempt are not shown: the store keeps only a message's last error, and the page sees the released turns only while it is open, so after a reload the card shows the stored error. Storing each attempt's model would need a server change.
+- Update (polish round, schema v14): `release` also appends the error to `messages.attempt_errors`, sent as `attemptErrors` on each stored message, and the failure card lists those after a reload (the page's live rows win while it is open). The model per attempt is still not stored.
 - The drawer's budget meter measures the agent's running turns' cost against `max_budget_usd` (per task); it is a lower bound.
 - The Metrics tab has no meter yet.

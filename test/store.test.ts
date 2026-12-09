@@ -144,6 +144,49 @@ describe("SqliteStore", () => {
     expect(store.claimNext()?.id).toBe(sent.id);
   });
 
+  it("keeps the reason of every released attempt, across a restart", () => {
+    const sent = store.enqueue(tell("planner", "retry me"));
+    expect(store.get(sent.id)).not.toHaveProperty("attemptErrors");
+    store.claimNext();
+    store.release(sent.id, "API overloaded (529)");
+    store.claimNext();
+    store.release(sent.id, "rate limited (429)");
+    store.close();
+    store = new SqliteStore(path);
+    expect(store.get(sent.id)?.attemptErrors).toEqual([
+      "API overloaded (529)",
+      "rate limited (429)",
+    ]);
+    expect(store.log({ thread: "t1" })[0]).toMatchObject({
+      message: {
+        attemptErrors: ["API overloaded (529)", "rate limited (429)"],
+      },
+    });
+  });
+
+  it("adds attempt_errors to an older messages table", async () => {
+    const { default: Database } = await import("better-sqlite3");
+    const old = join(dir, "v13.db");
+    const db = new Database(old);
+    db.exec(
+      `CREATE TABLE messages (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+        thread TEXT NOT NULL, from_agent TEXT NOT NULL, to_agent TEXT NOT NULL, kind TEXT NOT NULL,
+        reply_to TEXT, body TEXT NOT NULL, hops INTEGER NOT NULL, status TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT, lease_until TEXT, cause TEXT, team TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    );
+    db.exec(
+      "INSERT INTO messages (id, thread, from_agent, to_agent, kind, body, hops, status, last_error, created_at, updated_at) VALUES ('m0', 't1', 'human', 'planner', 'tell', 'old', 0, 'failed', 'boom', 'x', 'x')",
+    );
+    db.pragma("user_version = 13");
+    db.close();
+    const upgraded = new SqliteStore(old);
+    expect(upgraded.get("m0")).toMatchObject({ lastError: "boom" });
+    expect(upgraded.get("m0")).not.toHaveProperty("attemptErrors");
+    upgraded.claimNext();
+    upgraded.close();
+  });
+
   it("unclaim puts the message back and gives the attempt back", () => {
     const sent = store.enqueue(tell("planner", "later"));
     store.claimNext();
@@ -460,7 +503,7 @@ describe("the team a message or task was addressed to (ADR 0096)", () => {
     old.close();
 
     const db = openDatabase(path);
-    expect(db.pragma("user_version", { simple: true })).toBe(13);
+    expect(db.pragma("user_version", { simple: true })).toBe(14);
     for (const table of ["messages", "tasks"]) {
       const columns = db.pragma(`table_info(${table})`) as { name: string }[];
       expect(columns.map((c) => c.name)).toContain("team");

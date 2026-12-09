@@ -153,7 +153,15 @@ export class SqliteStore implements Store {
   }
 
   release(id: string, error: string): void {
-    this.transition(id, "claimed", "queued", error);
+    this.transaction(() => {
+      this.transition(id, "claimed", "queued", error);
+      this.db
+        .prepare(
+          `UPDATE messages SET attempt_errors =
+             json_insert(coalesce(attempt_errors, '[]'), '$[#]', ?) WHERE id = ?`,
+        )
+        .run(error, id);
+    });
   }
 
   unclaim(id: string): void {
