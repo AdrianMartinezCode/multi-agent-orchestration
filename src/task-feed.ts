@@ -40,6 +40,12 @@ export function milestoneLine(task: Task, e: TaskEvent): string | null {
     const summary = str(d.summary);
     return `${head} ${str(d.subagent)} ${str(d.status)}${summary ? `: ${clip(summary, 120)}` : ""}`;
   }
+  if (e.type === "run.timeout") {
+    const what = clip(str(d.error), 120);
+    return d.count === 1
+      ? `${head} timed out, resumed once: ${what}`
+      : `${head} timed out again: ${what}`;
+  }
   return null;
 }
 

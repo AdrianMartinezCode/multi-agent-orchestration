@@ -604,6 +604,38 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     });
   });
 
+  it("flags a run its own timer stopped as timed out, and a cancelled turn not", async () => {
+    const timed = setup({ steps: [{ sleep: 5000 }] }, { timeoutMs: 50 });
+    const slow = task("slow", "t1");
+    await timed.dispatcher.runOnce();
+    expect(timed.outcomes[0]).toMatchObject({
+      status: "released",
+      timedOut: true,
+    });
+    // The released message is queued again; drop it so the next claim is t2's.
+    store.fail(slow.id, "dropped");
+
+    const cancels = new CancelRegistry();
+    const stopped = setup(
+      {
+        steps: [
+          { mcp: { tool: "send_message", args: { to: "planner", body: "x" } } },
+          { sleep: 5000 },
+        ],
+      },
+      { cancels },
+    );
+    task("stopped", "t2");
+    const run = stopped.dispatcher.runOnce();
+    while (!records().some((r) => r.mcp === "send_message")) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    cancelThread({ store, cancels }, "t2");
+    await run;
+    expect(stopped.outcomes[0]).toMatchObject({ status: "cancelled" });
+    expect(stopped.outcomes[0]).not.toHaveProperty("timedOut");
+  });
+
   it("forgets a session whose transcript is gone, so the retry starts fresh", async () => {
     store.saveSession("coder", "t1", {
       id: "missing-session",

@@ -12,6 +12,7 @@ import type { EventBus } from "./events.ts";
 import type { Caller, Task, TaskState } from "./store/tasks.ts";
 import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
 import type { Store } from "./store.ts";
+import { resumedBody, timedOutTwice, timeoutCount } from "./task-timeout.ts";
 import type { Action, AgentId, Envelope, TeamId } from "./types.ts";
 
 /** A task change a turn asked for, applied only when the turn commits. */
@@ -158,11 +159,15 @@ function callerBody(task: Task, question?: string): string {
   return `${head} was ${task.state}.`;
 }
 
-/** Posts the task's news to an agent caller's inbox, in the thread it asked from. */
+/**
+ * Posts the task's news to an agent caller's inbox, in the thread it asked from.
+ * `body` replaces the usual text (the first-timeout notice, ADR 0116).
+ */
 function notifyCaller(
   store: Store,
   task: Task,
   question?: string,
+  body?: string,
 ): Envelope | null {
   if (!hasInbox(task.requestedBy)) return null;
   return store.enqueue({
@@ -171,7 +176,7 @@ function notifyCaller(
     to: task.requestedBy,
     kind: "reply",
     ...(task.cause && { replyTo: task.cause, cause: task.cause }),
-    body: callerBody(task, question),
+    body: body ?? callerBody(task, question),
     hops: 0,
   });
 }
@@ -412,6 +417,8 @@ export function taskRunStarted(store: Store, message: Envelope): void {
  * When a turn in a task's thread did not commit. A released message that used
  * its last attempt is failed now rather than on the next claim, so the task
  * fails with its real error. When the thread has nothing left, the task fails.
+ * A turn the runner's timer stopped (`timedOut`) is resumed once; the second
+ * one fails the task even with attempts left (ADR 0116).
  */
 export function settleAfterFailure(
   store: Store,
@@ -419,16 +426,27 @@ export function settleAfterFailure(
   status: "released" | "failed" | "cancelled",
   error: string,
   events?: EventBus,
+  timedOut = false,
 ): void {
   const task = taskOf(store, message);
   if (!task) return;
   const ended: CancelledThread[] = [];
   const notice = store.transaction(() => {
     const stored = store.get(message.id);
+    const timeout = timedOut && status === "released";
+    const count = timeout ? timeoutCount(store, task.id) + 1 : 0;
+    if (timeout) {
+      store.tasks.append(task.id, "run.timeout", {
+        messageId: message.id,
+        agent: message.to,
+        error,
+        count,
+      });
+    }
     if (
       status === "released" &&
       stored?.status === "queued" &&
-      stored.attempts >= store.maxAttempts
+      (count >= 2 || stored.attempts >= store.maxAttempts)
     ) {
       store.fail(message.id, error);
     }
@@ -438,7 +456,23 @@ export function settleAfterFailure(
       status,
       error,
     });
-    if (status === "cancelled" || busy(store, task.thread)) return null;
+    if (count >= 2) {
+      // Ended as applyTaskOps ends a failed task: the thread, the subtasks,
+      // then the caller's notice last.
+      const failed = move(store, task.id, "failed", {
+        error: timedOutTwice(error),
+      });
+      if (!failed) return null;
+      const own = endThread(store, task.thread, failed.error ?? error);
+      if (changed(own)) ended.push(own);
+      ended.push(...cancelSubtasks(store, task.id));
+      return notifyCaller(store, failed);
+    }
+    if (status === "cancelled" || busy(store, task.thread)) {
+      return count === 1 && store.tasks.get(task.id)?.state === "working"
+        ? notifyCaller(store, task, undefined, resumedBody(task, error))
+        : null;
+    }
     const failed = move(store, task.id, "failed", { error });
     if (failed) ended.push(...dismissFailed(store, failed, error));
     return failed ? notifyCaller(store, failed) : null;

@@ -202,6 +202,8 @@ export class Dispatcher {
 
   private finished(message: Envelope, result: TurnResult): TurnOutcome {
     const { status, output, error } = result;
+    // Only a released turn can have timed out (ADR 0116).
+    const timedOut = status === "released" && result.timedOut === true;
     if (status !== "done") {
       settleAfterFailure(
         this.deps.store,
@@ -209,6 +211,7 @@ export class Dispatcher {
         status,
         error ?? status,
         this.deps.events,
+        timedOut,
       );
     }
     this.deps.events?.emit({
@@ -219,7 +222,12 @@ export class Dispatcher {
       ...(output !== undefined && { output }),
       ...(error !== undefined && { error }),
     });
-    return { message, status, ...(error !== undefined && { error }) };
+    return {
+      message,
+      status,
+      ...(error !== undefined && { error }),
+      ...(timedOut && { timedOut: true as const }),
+    };
   }
 }
 

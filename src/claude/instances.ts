@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { loadAgents } from "../agent.ts";
+import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import type { AgentId, AgentSpec } from "../types.ts";
 import { workspaceOf } from "./workdir.ts";
@@ -28,7 +29,22 @@ export type InstanceInfo = {
   running: boolean;
   /** The agent's workspace repo, or null when the agent no longer loads. */
   workspace: string | null;
+  /**
+   * The thread's task failed after a turn timeout: the worktree may hold the
+   * only copy of what the agent got done, so it is not pruned (ADR 0116).
+   */
+  kept: boolean;
 };
+
+/** Whether the thread's task is failed and has a `run.timeout` event. */
+function keptAfterTimeout(store: Store, thread: string): boolean {
+  const id = taskIdOf(thread);
+  const task = id ? store.tasks.get(id) : null;
+  return (
+    task?.state === "failed" &&
+    store.tasks.eventsOfType(task.id, "run.timeout").length > 0
+  );
+}
 
 const tryGit = (cwd: string, args: string[]): string | null => {
   try {
@@ -84,13 +100,18 @@ export function listInstances(deps: {
       ).length,
       running: mine.some((m) => m.status === "claimed"),
       workspace,
+      kept: keptAfterTimeout(deps.store, w.thread),
     };
   });
 }
 
-/** Safe to remove: no work waiting, nothing uncommitted, no commits to lose. */
+/** Safe to remove: no work waiting, nothing uncommitted, no commits to lose, not kept. */
 export const prunable = (i: InstanceInfo) =>
-  i.workspace !== null && i.pending === 0 && !i.dirty && i.ahead === 0;
+  i.workspace !== null &&
+  i.pending === 0 &&
+  !i.dirty &&
+  i.ahead === 0 &&
+  !i.kept;
 
 /** Removes an instance's worktree and its branch (which holds nothing new). */
 export function removeInstance(i: InstanceInfo): void {

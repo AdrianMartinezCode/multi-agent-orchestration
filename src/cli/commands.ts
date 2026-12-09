@@ -230,6 +230,7 @@ export function worktrees(
       i.running ? "running" : i.pending > 0 ? `${i.pending} pending` : "idle",
       i.ahead === null ? "ahead ?" : `${i.ahead} ahead`,
       ...(i.dirty ? ["uncommitted changes"] : []),
+      ...(i.kept ? ["kept: task timed out twice"] : []),
     ].join(", ");
     if (opts.prune && prunable(i)) {
       removeInstance(i);

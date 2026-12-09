@@ -11,6 +11,8 @@ export type TurnResult = {
   /** The turn's final text, when it committed. */
   output?: string;
   error?: string;
+  /** The runner's turn timer stopped the turn (ADR 0116); only on `released`. */
+  timedOut?: true;
 };
 
 /** What the dispatcher reports for one claimed message. */
@@ -18,6 +20,7 @@ export type TurnOutcome = {
   message: Envelope;
   status: TurnStatus;
   error?: string;
+  timedOut?: true;
 };
 
 /**
@@ -43,6 +46,7 @@ export function releaseOrCancelled(
   store: Store,
   message: Envelope,
   error: string,
+  opts: { timedOut?: boolean } = {},
 ): TurnResult {
   const current = store.get(message.id);
   if (current?.status !== "claimed") {
@@ -50,5 +54,9 @@ export function releaseOrCancelled(
   }
   // Back to queued; claimNext marks it failed once it used every attempt.
   store.release(message.id, error);
-  return { status: "released", error };
+  return {
+    status: "released",
+    error,
+    ...(opts.timedOut && { timedOut: true }),
+  };
 }

@@ -23,6 +23,7 @@ import { decideToolUse } from "../server/gate-route.ts";
 import { qualifiedSkill } from "../skill-files.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
+import { resumeNote, withNote } from "../task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
 import type { AgentSpec, Envelope } from "../types.ts";
 import {
@@ -205,6 +206,7 @@ export class ClaudeSdkRunner implements AgentRunner {
     let turn: OpenTurn | undefined;
     const abortController = new AbortController();
     let stopped: string | undefined;
+    let timedOut = false;
     const stop = (reason: string) => {
       stopped ??= reason;
       abortController.abort(new Error(reason));
@@ -212,10 +214,11 @@ export class ClaudeSdkRunner implements AgentRunner {
     const onAbort = () => stop(errorMessage(signal?.reason ?? "cancelled"));
     signal?.addEventListener("abort", onAbort, { once: true });
     const timeoutMs = this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    const timer = setTimeout(
-      () => stop(`claude timed out after ${timeoutMs} ms`),
-      timeoutMs,
-    );
+    const timer = setTimeout(() => {
+      // Only when nothing else stopped the run first (ADR 0116).
+      timedOut = stopped === undefined;
+      stop(`claude timed out after ${timeoutMs} ms`);
+    }, timeoutMs);
     try {
       // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
       const { spec, code } = await agent.loadWithCode();
@@ -284,7 +287,10 @@ export class ClaudeSdkRunner implements AgentRunner {
       // to finish with what it has (ADR 0079).
       const soft = budget === undefined ? undefined : softBudget(budget);
       await runQuery(
-        budget === undefined ? prompt : `${budgetNote(budget)}\n\n${prompt}`,
+        withNote(
+          resumeNote(this.deps.store, message),
+          budget === undefined ? prompt : `${budgetNote(budget)}\n\n${prompt}`,
+        ),
         session?.id ?? null,
         soft,
       );
@@ -328,9 +334,11 @@ export class ClaudeSdkRunner implements AgentRunner {
       if (session && error.includes(MISSING_SESSION)) {
         this.deps.store.clearSession(spec.id, message.thread);
       }
-      return releaseOrCancelled(this.deps.store, message, error);
+      return releaseOrCancelled(this.deps.store, message, error, { timedOut });
     } catch (err) {
-      return releaseOrCancelled(this.deps.store, message, errorMessage(err));
+      return releaseOrCancelled(this.deps.store, message, errorMessage(err), {
+        timedOut,
+      });
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);

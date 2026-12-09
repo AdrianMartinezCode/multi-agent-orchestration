@@ -5,6 +5,8 @@ export type ProcessExit = {
   code: number | null;
   /** Set when we stopped the process: a timeout or a `stop(reason)` call. */
   stopped?: string;
+  /** Set when the stop was our own timer (ADR 0116). */
+  timedOut?: true;
   /** The last part of stderr, for error messages. */
   stderr: string;
   /** Set when the process could not start or a line handler threw. */
@@ -62,10 +64,12 @@ export function runProcess(opts: {
       );
     if (opts.signal?.aborted) onAbort();
     else opts.signal?.addEventListener("abort", onAbort, { once: true });
-    const timer = setTimeout(
-      () => stop(`timed out after ${Math.round(opts.timeoutMs / 1000)}s`),
-      opts.timeoutMs,
-    );
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      // Only when nothing else stopped the child first.
+      timedOut = stopped === undefined;
+      stop(`timed out after ${Math.round(opts.timeoutMs / 1000)}s`);
+    }, opts.timeoutMs);
 
     child.stderr.on("data", (d: Buffer) => {
       stderr = (stderr + d.toString()).slice(-STDERR_TAIL);
@@ -92,6 +96,7 @@ export function runProcess(opts: {
         code,
         stderr: stderr.trim(),
         ...(stopped !== undefined && { stopped }),
+        ...(timedOut && { timedOut: true as const }),
         ...(error !== undefined && { error }),
       });
     });
