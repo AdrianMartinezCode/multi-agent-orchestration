@@ -50,8 +50,9 @@ Scripts can call the same API the page uses, with `Authorization: Bearer <token>
 | Area | Endpoints |
 | --- | --- |
 | Agents and teams | `GET /api/agents` (each entry has `team` and `teamRole` when in a team), `GET /api/agents/:id`, `GET /api/teams` (`id`, `name`, `description`, `lead`, `members`; read when the page loads) |
+| Workflows | `GET /api/workflows` (`workflows`, `errors`, `unresolved`; a row has `name`, `owner`, `ownerId?`, `description?`, `files`, `subWorkflows`, `attachedBy`, `errors`), `GET /api/workflows/:name` (the row plus `dir`, `body` and `steps`: the root files in router order with `id`, `title`, `order?`, `agent?`, `gate?`, `next?`; 404 for an unknown name); the same listing as `pnpm cli workflows --json` ([ADR 0115](../decisions/0115-thread-summary-and-workflows-api.md)) |
 | Messages and log | `POST /api/messages`, `GET /api/log`, `GET /api/events` (SSE) |
-| Threads | `GET /api/threads`, `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`, `GET /api/threads/:id/metrics`, `POST /api/threads/:id/cancel` |
+| Threads | `GET /api/threads` (each thread has `costUsd?`, `budgetUsd?`, `activeAgents`, `lastAgent?`, `needsYou` and `failed`; the cost is the larger of the turn sum and the task sum, never both), `GET /api/threads/:id/graph`, `GET /api/threads/:id/messages?a=&b=`, `GET /api/threads/:id/subagents?agent=&type=`, `GET /api/threads/:id/metrics`, `POST /api/threads/:id/cancel` |
 | Approvals | `GET /api/approvals`, `POST /api/approvals/:id` |
 | Questions | `GET /api/questions`, `POST /api/questions/:id` |
 | Database | `GET /api/db`, `GET /api/db/:table` |

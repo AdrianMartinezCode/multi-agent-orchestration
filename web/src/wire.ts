@@ -15,6 +15,12 @@ export type { TurnMetrics } from "../../src/metrics.ts";
 export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
 export type { AgentDetails } from "../../src/server/agent-route.ts";
 export type { TeamView } from "../../src/server/teams-route.ts";
+export type {
+  WorkflowDetailView as WorkflowDetail,
+  WorkflowListingView as WorkflowListing,
+  WorkflowRowView as WorkflowRow,
+  WorkflowStepView as WorkflowStep,
+} from "../../src/server/workflows-route.ts";
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";

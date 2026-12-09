@@ -15,6 +15,8 @@ import type {
   TeamView,
   ThreadGraph,
   ThreadSummary,
+  WorkflowDetail,
+  WorkflowListing,
 } from "./wire.ts";
 
 export class ApiError extends Error {}
@@ -38,6 +40,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   agents: () => call<AgentCard[]>("/api/agents"),
   teams: () => call<TeamView[]>("/api/teams"),
+  workflows: () => call<WorkflowListing>("/api/workflows"),
+  workflow: (name: string) =>
+    call<WorkflowDetail>(`/api/workflows/${encodeURIComponent(name)}`),
   models: () => call<CatalogView>("/api/models"),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),

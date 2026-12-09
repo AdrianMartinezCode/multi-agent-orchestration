@@ -10,7 +10,7 @@ import type { Workflow, WorkflowFile } from "./workflow-load.ts";
 export const MAX_FILE_BYTES = 64 * 1024;
 
 /** Missing `order` last, then by file name. */
-const byOrder = (a: WorkflowFile, b: WorkflowFile) =>
+export const byOrder = (a: WorkflowFile, b: WorkflowFile) =>
   (a.order ?? Number.POSITIVE_INFINITY) -
     (b.order ?? Number.POSITIVE_INFINITY) ||
   (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
