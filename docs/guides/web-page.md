@@ -18,6 +18,14 @@ Open the printed URL. The token changes on every start, so open the new URL afte
 - An approval shows once as a card with Repo, Branch and "Why ask" in plain words; the id, rule and full command are under "Full command and rule". The words for a rule live in `web/src/rule-words.ts`.
 - The right panel has tabs Flow and Metrics (arrow keys switch; Hide closes it on narrow screens). There is one message box; its label names the conversation it writes into ("Writing in main thread to", "Writing in lead ↔ researcher to").
 
+**Failures, tasks, agents and meters** ([ADR 0110](../decisions/0110-failure-card-task-tree-timeline-meters.md)):
+
+- A failed message shows a card: who stopped, after how many attempts, the reason of each attempt the page saw, and **Retry**, which sends the message again (there is no model override on the server, so no "retry with another model").
+- **Tasks** is a tree with filters Open (default), Needs you, Working, Done and All, with counts; tasks waiting on you come first and **New task** opens the form. On a phone Tasks and Database show the list, then the picked item with "‹ Back" (the address changes, so the browser's Back works); Database rows are cards.
+- The agent drawer reads Role, Can talk to, Budget and Waiting on you; the raw definition is under "Raw definition".
+- The right panel has a **Timeline** tab: a lane per agent, a bar per turn, a hatched gap while something waits for you ("No turns yet." before the first turn).
+- Budgets show as a bar and "$x of $y"; from 80 % it turns amber and says "near limit".
+
 When the server runs in the background (for example a systemd service started by a hook), `serve --no-auth` drops the token for this machine: the page is always `http://127.0.0.1:7777/` ([ADR 0083](../decisions/0083-no-auth-local-page.md)). Reads need nothing, writes need the page's own `Origin` (a browser sends it), and the Host and Origin checks stay. Any local process can then use the API, so do not allow agents `curl` while it is on.
 
 Only one server may use a database. A second `serve` or `run` on the same `--db` exits with `another server (pid N) is using …` ([ADR 0099](../decisions/0099-one-server-per-database.md)); with a systemd unit, do not also start `serve` by hand.
