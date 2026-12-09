@@ -80,7 +80,7 @@ const renderNav = (over: Partial<NavProps> = {}) => {
 };
 
 describe("Nav", () => {
-  it("lists Threads, Tasks, Workflows, Agents and Database in order, each linking to its address", () => {
+  it("lists Threads, Tasks, Workflows, Agents, Metrics and Database in order, each linking to its address", () => {
     renderNav();
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const links = within(nav).getAllByRole("link");
@@ -89,6 +89,7 @@ describe("Nav", () => {
       "Tasks",
       "Workflows",
       "Agents",
+      "Metrics",
       "Database",
     ]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
@@ -96,6 +97,7 @@ describe("Nav", () => {
       "/tasks",
       "/workflows",
       "/agents",
+      "/metrics",
       "/db",
     ]);
     expect(links.map((a) => a.getAttribute("title"))).toEqual([
@@ -103,8 +105,16 @@ describe("Nav", () => {
       "Tasks",
       "Workflows",
       "Agents",
+      "Metrics",
       "Database",
     ]);
+  });
+
+  it("goes to Metrics on a plain click", () => {
+    const props = renderNav();
+    const link = screen.getByRole("link", { name: "Metrics" });
+    expect(fireEvent.click(link)).toBe(false);
+    expect(props.onView).toHaveBeenCalledWith("metrics");
   });
 
   it("counts the workflows, and shows no count until they have loaded", () => {

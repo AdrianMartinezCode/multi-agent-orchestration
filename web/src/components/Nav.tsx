@@ -10,6 +10,7 @@ export const SECTIONS: { id: View; label: string }[] = [
   { id: "tasks", label: "Tasks" },
   { id: "workflows", label: "Workflows" },
   { id: "agents", label: "Agents" },
+  { id: "metrics", label: "Metrics" },
   { id: "database", label: "Database" },
 ];
 
@@ -18,6 +19,7 @@ const ICONS = {
   tasks: Icon.Tasks,
   workflows: Icon.Workflows,
   agents: Icon.Agents,
+  metrics: Icon.Metrics,
   database: Icon.Database,
 } as const;
 

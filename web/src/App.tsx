@@ -6,6 +6,7 @@ import { AgentDetails } from "./components/AgentDetails.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
+import { MetricsView } from "./components/MetricsView.tsx";
 import { MobileBar } from "./components/MobileBar.tsx";
 import { Nav, SECTIONS, type View } from "./components/Nav.tsx";
 import { NeedsDrawer } from "./components/NeedsDrawer.tsx";
@@ -22,6 +23,7 @@ import { useLayout } from "./hooks/useLayout.ts";
 import { useRoute } from "./hooks/useRoute.ts";
 import { useSelection } from "./hooks/useSelection.ts";
 import { useWorld } from "./hooks/useWorld.ts";
+import { readRange } from "./metrics-view.ts";
 import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
 import { foldRetries } from "./retries.ts";
 import { timelineLanes } from "./timeline.ts";
@@ -174,6 +176,13 @@ export function App() {
                 onSelect={(name) => navigate({ view: "workflows", id: name })}
                 onOpen={navigate}
                 narrow={narrow}
+              />
+            ) : view === "metrics" ? (
+              <MetricsView
+                scope={route.query?.scope ?? "all"}
+                range={readRange(route.query?.since)}
+                threads={threads}
+                agents={state.agents.map((a) => a.id)}
               />
             ) : view === "agents" ? (
               <AgentBoard

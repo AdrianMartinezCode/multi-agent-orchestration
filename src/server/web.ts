@@ -36,7 +36,14 @@ const TYPES: Record<string, string> = {
 const ASSET_NAME = /^[\w.-]+$/;
 
 /** First path parts the page routes on (`web/src/route.ts`); none is an API path. */
-const PAGE_PREFIXES = ["threads", "tasks", "agents", "db"];
+const PAGE_PREFIXES = [
+  "threads",
+  "tasks",
+  "workflows",
+  "agents",
+  "metrics",
+  "db",
+];
 
 /** A tab icon, served as a route so the page needs no extra built file. */
 const FAVICON =

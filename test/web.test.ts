@@ -98,9 +98,12 @@ describe("the built page", () => {
       "/tasks/abc",
       "/agents/lead",
       "/db/tasks",
+      "/workflows/dev-change",
       "/threads",
       "/tasks",
+      "/workflows",
       "/agents",
+      "/metrics",
       "/db",
     ]) {
       const res = await app.request(`${BASE}${path}`, { headers: COOKIE });

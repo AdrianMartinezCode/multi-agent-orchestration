@@ -1,0 +1,479 @@
+/* Metrics view (redesign step 13): controls, the summary strip, the cost chart,
+   failures and budgets, the per-agent table. Tokens only. */
+.metrics-view {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5) var(--s-6);
+  overflow-y: auto;
+  background: var(--bg);
+}
+.metrics-view h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+}
+.metrics-view h3 {
+  margin: 0;
+  font-size: var(--t-md);
+}
+.metrics-view .num {
+  font-variant-numeric: tabular-nums;
+}
+.metrics-view .bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+.metrics-view .chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--sunk);
+  font-size: var(--t-xs);
+  line-height: 18px;
+}
+.metrics-view .chip.bad {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+.metrics-view .empty,
+.metrics-view .hint {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.metrics-view a {
+  color: var(--accent);
+}
+
+/* Controls */
+.mx-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+}
+.mx-controls h2 {
+  flex: 1 1 auto;
+}
+.mx-scope {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.mx-scope select {
+  min-height: 36px;
+  max-width: 260px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-sm);
+}
+.mx-range {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+.mx-range label {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mx-range label:last-child {
+  border-right: 0;
+}
+.mx-range label.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+/* The radio itself is hidden; the label shows the focus ring. */
+.mx-range input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mx-range label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+.mx-range label.on:has(input:focus-visible) {
+  outline-color: var(--accent-ink);
+}
+
+/* The error line and the skeletons */
+.mx-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--bad);
+  border-radius: var(--r-card);
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.mx-error p {
+  flex: 1 1 12em;
+  margin: 0;
+}
+.metrics-view .skeleton {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.metrics-view .skeleton.short {
+  width: 55%;
+}
+.mx-skeletons {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-2);
+}
+
+/* The summary strip: one bordered row, wrapping to two columns on a phone. */
+.mx-summary {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.mx-cell {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--s-3);
+  border-right: 1px solid var(--line);
+}
+.mx-cell:last-child {
+  border-right: 0;
+}
+.mx-k {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.mx-v {
+  font-size: var(--t-md);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mx-sub {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+/* The chart */
+.mx-chart,
+.mx-panel,
+.mx-agents {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  min-width: 0;
+}
+.mx-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.mx-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.mx-legend .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--bad);
+}
+.mx-chart-box {
+  width: 100%;
+}
+.mx-chart svg {
+  display: block;
+  max-width: 100%;
+}
+.mx-chart .bar {
+  fill: var(--accent);
+}
+.mx-chart .bar.failed {
+  fill: var(--bad);
+}
+.mx-chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.mx-chart .tick {
+  fill: var(--muted);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Failures and budgets, side by side */
+.mx-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s-4);
+}
+.mx-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+}
+.mx-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.mx-failures li {
+  display: flex;
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--bad);
+}
+.mx-failures li > svg {
+  flex: none;
+  margin-top: 3px;
+}
+.mx-fail-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink);
+}
+.mx-fail-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+}
+.mx-fail-top .name {
+  font-weight: 600;
+}
+.mx-fail-top .avatar {
+  width: 18px;
+  height: 18px;
+  font-size: var(--t-xs);
+}
+.mx-when {
+  margin-left: auto;
+  font-size: var(--t-xs);
+}
+.mx-fail-text {
+  font-size: var(--t-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.mx-budgets li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-sm);
+}
+
+/* Per agent: a table that scrolls sideways on its own, the first column sticky. */
+.mx-agents {
+  display: grid;
+  gap: var(--s-2);
+}
+.mx-table-wrap {
+  overflow-x: auto;
+}
+.mx-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-sm);
+}
+.mx-table th,
+.mx-table td {
+  padding: 7px var(--s-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.mx-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+.mx-table .num {
+  text-align: right;
+}
+.mx-table tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 0;
+  background: var(--surface);
+  font-weight: 600;
+}
+.mx-table thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.mx-table tr.open > * {
+  background: var(--accent-soft);
+}
+.mx-agent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+.mx-agent:focus-visible {
+  outline-offset: -2px;
+}
+.mx-chev {
+  flex: none;
+  transition: transform 0.15s;
+}
+.mx-agent[aria-expanded="true"] .mx-chev {
+  transform: rotate(90deg);
+}
+.mx-model {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-ctx {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.mx-ctx-bar {
+  width: 48px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mx-ctx-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.mx-expand > td {
+  padding: 0;
+  white-space: normal;
+}
+.mx-turns {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--s-3) var(--s-2) var(--s-5);
+  display: grid;
+}
+.mx-turn {
+  display: grid;
+  grid-template-columns: 92px minmax(8ch, 14ch) 120px 150px 64px 64px 96px;
+  gap: var(--s-1) var(--s-3);
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-xs);
+}
+.mx-turn:last-child {
+  border-bottom: 0;
+}
+.mx-turn.failed {
+  color: var(--bad);
+}
+.mx-turn-error {
+  grid-column: 1 / -1;
+  color: var(--bad);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 1100px) {
+  .mx-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mx-cell {
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (max-width: 699px) {
+  .metrics-view {
+    padding: var(--s-3);
+  }
+  .mx-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mx-cell:nth-child(2n) {
+    border-right: 0;
+  }
+  .mx-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mx-scope {
+    flex: 1 1 100%;
+  }
+  .mx-scope select {
+    flex: 1;
+    max-width: none;
+  }
+  .mx-turn {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .mx-turns {
+    padding-left: var(--s-3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-chev {
+    transition: none;
+  }
+}

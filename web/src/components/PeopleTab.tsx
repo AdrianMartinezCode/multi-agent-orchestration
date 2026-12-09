@@ -1,9 +1,14 @@
+import { useContext } from "react";
+import { api } from "../api.ts";
 import { useThreadMetrics } from "../hooks/data.ts";
+import { OpenRouteContext } from "../hooks/openRoute.ts";
+import { useFetched } from "../hooks/useFetched.ts";
 import { tokens, usd } from "../metrics.ts";
 import type { UiState } from "../model.ts";
 import { threadPeople, threadTotal } from "../people.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
+import { RouteLink } from "./RouteLink.tsx";
 import { Avatar, Status } from "./ui.tsx";
 import { WorkflowChip } from "./WorkflowChip.tsx";
 
@@ -20,8 +25,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * The details pane's first tab: the agents in this thread with their state and
- * cost, and the thread's total (design step 6). "Open in Metrics" comes with
- * the Metrics view.
+ * cost, and the thread's total with its fallbacks and the way to the Metrics
+ * view (design steps 6 and 13).
  */
 export function PeopleTab({
   state,
@@ -31,6 +36,12 @@ export function PeopleTab({
   onError,
 }: Props) {
   const { data: metrics } = useThreadMetrics(thread, onError);
+  // The fallbacks come from the roll-up; a failed load just leaves them out.
+  const { data: rollup } = useFetched(
+    () => api.metrics({ by: "thread", scope: `thread:${thread}` }),
+    `rollup:${thread}`,
+  );
+  const open = useContext(OpenRouteContext);
   const people = threadPeople(state, thread, summary, metrics);
   const total = threadTotal(state, thread, summary, metrics);
   return (
@@ -87,11 +98,24 @@ export function PeopleTab({
           ))}
         <p className="meta num">
           {plural(total.turns, "turn")} · {total.failed} failed
+          {rollup?.summary &&
+            [" · ", plural(rollup.summary.fallbacks, "fallback")].join("")}
         </p>
         <p className="meta num">
           {tokens(total.tokens.input)} in · {tokens(total.tokens.cached)} cached
           · {tokens(total.tokens.output)} out
         </p>
+        <RouteLink
+          to={{
+            view: "metrics",
+            id: null,
+            query: { scope: `thread:${thread}` },
+          }}
+          onOpen={open}
+          className="total-link"
+        >
+          Open in Metrics
+        </RouteLink>
       </section>
     </div>
   );

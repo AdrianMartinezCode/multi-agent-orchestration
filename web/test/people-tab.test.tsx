@@ -11,10 +11,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FlowPanel } from "../src/components/FlowPanel.tsx";
 import { PeopleTab } from "../src/components/PeopleTab.tsx";
 import { ThreadHeader } from "../src/components/ThreadHeader.tsx";
+import { OpenRouteContext } from "../src/hooks/openRoute.ts";
 import { initialState, type UiState } from "../src/model.ts";
 import type {
   AgentCard,
   InstanceMetrics,
+  MetricsResult,
   StoredMessage,
   TeamView,
   ThreadGraph,
@@ -103,11 +105,33 @@ const metrics: InstanceMetrics[] = [
   },
 ];
 
-const stubApi = (graph: ThreadGraph | null = null) =>
+const rollup = (fallbacks: number): MetricsResult => ({
+  summary: {
+    costUsd: 1.84,
+    turns: 4,
+    agents: 2,
+    failedTurns: 0,
+    attempts: 4 + fallbacks,
+    fallbacks,
+    tokens: { in: 1000, cached: 5000, out: 220 },
+    durationMs: { p50: 1000, p95: 9000 },
+  },
+  rows: [],
+});
+
+const stubApi = (
+  graph: ThreadGraph | null = null,
+  fallbacks: number | null = null,
+) =>
   vi.stubGlobal("fetch", async (path: string) => {
     const json = (data: unknown, status = 200) =>
       new Response(JSON.stringify(data), { status });
     if (path === "/api/threads/t1/metrics") return json(metrics);
+    if (path === "/api/metrics?by=thread&scope=thread%3At1") {
+      return fallbacks === null
+        ? json({ error: "nope" }, 404)
+        : json(rollup(fallbacks));
+    }
     if (path === "/api/threads/t1/graph") {
       return graph ? json(graph) : json({ error: "no thread" }, 404);
     }
@@ -177,11 +201,58 @@ describe("PeopleTab (design step 6)", () => {
     expect(within(total).getByText(/5k cached/)).toBeTruthy();
   });
 
-  it("hides 'Open in Metrics' until the Metrics view exists", async () => {
+  it("links 'Open in Metrics' to this thread's metrics", async () => {
     stubApi();
-    people();
-    expect(screen.queryByText("Open in Metrics")).toBeNull();
+    const open = vi.fn();
+    render(
+      <OpenRouteContext.Provider value={open}>
+        <PeopleTab
+          state={state}
+          thread="t1"
+          summary={summary}
+          onDetails={() => {}}
+          onError={() => {}}
+        />
+      </OpenRouteContext.Provider>,
+    );
+    const total = screen.getByRole("region", { name: "Thread total" });
+    const link = within(total).getByRole("link", { name: "Open in Metrics" });
+    expect(link.getAttribute("href")).toBe("/metrics?scope=thread%3At1");
+    fireEvent.click(link);
+    expect(open).toHaveBeenCalledWith({
+      view: "metrics",
+      id: null,
+      query: { scope: "thread:t1" },
+    });
     await screen.findByText("$1.50");
+  });
+
+  it("adds the fallbacks to the turns line", async () => {
+    stubApi(null, 3);
+    people();
+    const total = screen.getByRole("region", { name: "Thread total" });
+    expect(await within(total).findByText(/3 fallbacks/)).toBeTruthy();
+    expect(
+      within(total).getByText(/4 turns · 0 failed · 3 fallbacks/),
+    ).toBeTruthy();
+  });
+
+  it("says '1 fallback' in the singular", async () => {
+    stubApi(null, 1);
+    people();
+    const total = screen.getByRole("region", { name: "Thread total" });
+    expect(await within(total).findByText(/· 1 fallback$/)).toBeTruthy();
+  });
+
+  it("shows no fallbacks until they have loaded", async () => {
+    stubApi(null, null);
+    people();
+    const total = screen.getByRole("region", { name: "Thread total" });
+    await within(total).findByText(/4 turns/);
+    expect(total.textContent).not.toContain("fallback");
+    expect(
+      within(total).getByRole("link", { name: "Open in Metrics" }),
+    ).toBeTruthy();
   });
 
   it("says so when the thread has no agents yet", () => {

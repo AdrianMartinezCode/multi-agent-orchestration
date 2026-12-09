@@ -33,6 +33,23 @@ describe("parseRoute", () => {
     expect(parseRoute("/nope/x")).toEqual({ view: "threads", id: null });
   });
 
+  it("reads /metrics", () => {
+    expect(parseRoute("/metrics")).toEqual({ view: "metrics", id: null });
+  });
+
+  it("reads the query string into query", () => {
+    expect(parseRoute("/metrics", "?scope=agent%3Abuilder&since=7d")).toEqual({
+      view: "metrics",
+      id: null,
+      query: { scope: "agent:builder", since: "7d" },
+    });
+  });
+
+  it("leaves query out when there is no query string", () => {
+    expect(parseRoute("/metrics", "")).toEqual({ view: "metrics", id: null });
+    expect("query" in parseRoute("/metrics", "")).toBe(false);
+  });
+
   it("decodes the id", () => {
     expect(parseRoute("/threads/a%2Fb")).toEqual({
       view: "threads",
@@ -56,6 +73,30 @@ describe("formatRoute", () => {
     expect(formatRoute({ view: "database", id: "tasks" })).toBe("/db/tasks");
   });
 
+  it("writes /metrics, with the query string when there is one", () => {
+    expect(formatRoute({ view: "metrics", id: null })).toBe("/metrics");
+    expect(
+      formatRoute({
+        view: "metrics",
+        id: null,
+        query: { scope: "thread:t1", since: "7d" },
+      }),
+    ).toBe("/metrics?scope=thread%3At1&since=7d");
+    expect(formatRoute({ view: "metrics", id: null, query: {} })).toBe(
+      "/metrics",
+    );
+  });
+
+  it("round-trips a route with a query", () => {
+    const r: Route = {
+      view: "metrics",
+      id: null,
+      query: { scope: "agent:builder", since: "30d" },
+    };
+    const [path = "", search = ""] = formatRoute(r).split("?");
+    expect(parseRoute(path, search ? `?${search}` : "")).toEqual(r);
+  });
+
   it("round-trips every view", () => {
     const routes: Route[] = [
       { view: "threads", id: "a/b" },
@@ -64,6 +105,7 @@ describe("formatRoute", () => {
       { view: "workflows", id: "dev-change" },
       { view: "workflows", id: null },
       { view: "database", id: "tasks" },
+      { view: "metrics", id: null },
     ];
     for (const r of routes) expect(parseRoute(formatRoute(r))).toEqual(r);
   });
