@@ -1,15 +1,17 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
 import { liveInThread, type Row, type UiState } from "../model.ts";
-import { type RowView, rowView } from "../rows.ts";
+import { rowView } from "../rows.ts";
 import { targetName } from "../teams.ts";
-import { failureText, plainTitle } from "../thread.ts";
+import { plainTitle } from "../thread.ts";
 import type { Question, StoredMessage } from "../wire.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
 import { Bubble } from "./Bubble.tsx";
+import { FailedMessage } from "./FailedMessage.tsx";
 import { LiveMetrics } from "./LiveMetrics.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { type Answer, QuestionCard } from "./QuestionCard.tsx";
+import { groupTools, ToolGroup } from "./ToolGroup.tsx";
 import { Avatar } from "./ui.tsx";
 
 type Props = {
@@ -19,6 +21,8 @@ type Props = {
   /** Answers a pending question from the chat (ADR 0057). */
   onAnswer?: (id: string, answer: Answer) => void;
   onDecide?: (id: string, approve: boolean, reason?: string) => void;
+  /** Sends a failed message again (ADR 0113). */
+  onRetry?: (m: StoredMessage) => void;
 };
 
 /** The pending question an `ask_human` audit row stands for, if still unanswered. */
@@ -36,84 +40,6 @@ const firstLine = (text: string) => {
   return plainTitle(line.replace(/^[#>\-*\s]+/, "")).slice(0, 120);
 };
 
-/** A stored message that failed: who stopped and why (ADR 0058, 0060). */
-function Failed({ m }: { m: StoredMessage }) {
-  if (m.status !== "failed") return null;
-  return (
-    <div className="line failed" role="status">
-      <b>{m.to}</b> stopped: {failureText(m.lastError)}
-    </div>
-  );
-}
-
-/** Rows a turn's tool calls make: allowed, asked or denied. */
-const TOOL_KINDS = new Set(["tool", "asked", "denied"]);
-
-type ToolItem = { key: number; kind: "tools"; agent: string; lines: RowView[] };
-
-/**
- * Consecutive tool rows of one turn become one group (ADR 0061): a real
- * Claude turn makes dozens of tool calls, which drowned the conversation.
- */
-function groupTools(items: ChatItem[]): (ChatItem | ToolItem)[] {
-  const out: (ChatItem | ToolItem)[] = [];
-  let open: (ToolItem & { turn: string | undefined }) | null = null;
-  for (const item of items) {
-    const row = item.kind === "row" ? item.row : null;
-    const v = row?.type === "audit" ? rowView(row) : null;
-    if (row?.type === "audit" && v && TOOL_KINDS.has(v.kind)) {
-      const turn = row.entry.messageId;
-      if (open && open.agent === row.entry.agent && open.turn === turn) {
-        open.lines.push(v);
-        continue;
-      }
-      open = {
-        key: item.key,
-        kind: "tools",
-        agent: row.entry.agent,
-        turn,
-        lines: [v],
-      };
-      out.push(open);
-      continue;
-    }
-    open = null;
-    out.push(item);
-  }
-  return out;
-}
-
-/** One tool call as a line, or several in a group that opens; asks and denials keep it open. */
-function ToolGroup({ group }: { group: ToolItem }) {
-  const line = (v: RowView, i: number) => (
-    <div key={i} className={`line ${v.kind}`}>
-      <span className="line-head">{v.head.join("").trim()}</span>
-    </div>
-  );
-  const [only] = group.lines;
-  if (group.lines.length === 1 && only) return line(only, 0);
-  const count = (k: string) => group.lines.filter((v) => v.kind === k).length;
-  const asked = count("asked");
-  const denied = count("denied");
-  const last = group.lines.at(-1);
-  const latest = last
-    ? last.head.join("").trim().replace(`${group.agent} `, "")
-    : "";
-  return (
-    <details className="tools" open={asked + denied > 0}>
-      <summary>
-        <b>{group.agent}</b> used {group.lines.length} tools
-        {asked > 0 && (
-          <span className="mark waiting">{asked} waiting for you</span>
-        )}
-        {denied > 0 && <span className="mark error">{denied} denied</span>}
-        <span className="muted latest">latest: {latest}</span>
-      </summary>
-      {group.lines.map(line)}
-    </details>
-  );
-}
-
 /** The main chat of the selected thread, plus what runs and waits in it now. */
 export function Transcript({
   state,
@@ -121,6 +47,7 @@ export function Transcript({
   onOpen,
   onAnswer,
   onDecide,
+  onRetry,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -143,7 +70,13 @@ export function Transcript({
 
   const views = groupTools(items).flatMap((item) => {
     if (item.kind === "tools")
-      return [<ToolGroup key={item.key} group={item} />];
+      return [
+        <ToolGroup
+          key={item.key}
+          group={item}
+          approvalId={state.approvals.find((a) => a.thread === thread)?.id}
+        />,
+      ];
     if (item.kind === "link") {
       const m = item.row.message;
       return [
@@ -187,7 +120,12 @@ export function Transcript({
           body={m.body}
           {...(m.team && { team: targetName(`team:${m.team}`, state.teams) })}
         />,
-        <Failed key={`${item.key}-failed`} m={m} />,
+        <FailedMessage
+          key={`${item.key}-failed`}
+          m={m}
+          state={state}
+          {...(onRetry && { onRetry })}
+        />,
       ];
     }
     if (row.type === "turn") {

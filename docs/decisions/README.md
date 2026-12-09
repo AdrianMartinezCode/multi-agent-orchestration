@@ -113,6 +113,9 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0108](0108-workflows.md) | Workflows: folders of markdown of any shape (`WORKFLOW.md` plus files, groups and sub-workflows), attached by name with `workflows:` in `agent.md`/`team.md`; the router is built from frontmatter on every `read_workflow`; gate `own_workflow/2`; team `dev` runs `dev-change`; no engine yet |
 | [0109](0109-server-close-drops-connections.md) | Closing the server drops open connections (`closeAllConnections`), so live streams (`/api/events`, `/external/stream`) no longer hang a restart; the restart gives up on closing after 10 s and goes on to respawn |
 | [0110](0110-workflow-lookup-and-live-sub-paths.md) | An agent's workflow names resolve to its folder, then its team's, then the shared one (`resolveWorkflow` takes an ordered owner list); `own_workflow/2` holds root names and the gate allows any path below one, the tool answering for a missing sub-workflow (supersedes the Lookup and Gate bullets of 0108) |
+| [0111](0111-one-status-source-single-placement.md) | One status source, one place per pending item |
+| [0112](0112-page-routes-in-the-url.md) | The page's view and selection live in the URL |
+| [0113](0113-failure-card-task-tree-timeline-meters.md) | Failure card, task tree, agent sections, timeline and budget meters |
 
 ## Template
 

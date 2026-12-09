@@ -60,13 +60,15 @@ export function FlowTree({
                   <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
                 </svg>
                 <span className="name">{r.type}</span>
-                <span className="muted">subagent · {calls}</span>
+                <span className="muted">
+                  subagent · {r.turns} turn{r.turns === 1 ? "" : "s"} · {calls}
+                </span>
               </button>
             </li>
           );
         }
         const chosen = samePair(selected, r.pair);
-        const label = `${r.from} → ${r.agent}${r.count ? `, ${r.count} messages` : ""}`;
+        const label = `${r.from} → ${r.agent}${r.count ? `, ${r.count} ${r.count === 1 ? "message" : "messages"}` : ""}`;
         return (
           <li key={r.key} className="flow-item" style={pad}>
             <button
@@ -83,8 +85,8 @@ export function FlowTree({
                   <Status state={states[r.agent] ?? "idle"} />
                 )}
               {r.count !== undefined && (
-                <span className="count" title={`${r.count} messages`}>
-                  {r.count}
+                <span className="count">
+                  {r.count} {r.count === 1 ? "message" : "messages"}
                 </span>
               )}
             </button>

@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-import { api } from "../api.ts";
-import type { SubagentRun } from "../wire.ts";
+import { useSubagentRuns } from "../hooks/data.ts";
 import { Markdown } from "./Markdown.tsx";
 import { TurnSteps } from "./TurnSteps.tsx";
 
@@ -8,8 +6,6 @@ type Props = {
   thread: string;
   agent: string;
   type: string;
-  /** Bumped when turns finish, so the runs are fetched again. */
-  version: number;
   onClose: () => void;
   onDetails: (agent: string) => void;
   onError: (e: unknown) => void;
@@ -17,20 +13,8 @@ type Props = {
 
 /** What a subagent node in the tree stands for: each run, its prompt, steps and report (ADR 0052). */
 export function SubagentRuns(props: Props) {
-  const { thread, agent, type, version, onClose, onDetails, onError } = props;
-  const [runs, setRuns] = useState<SubagentRun[] | null>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
-  useEffect(() => {
-    let live = true;
-    api.subagentRuns(thread, agent, type).then(
-      (r) => live && setRuns(r),
-      (e) => live && onError(e),
-    );
-    return () => {
-      live = false;
-    };
-  }, [thread, agent, type, version, onError]);
+  const { thread, agent, type, onClose, onDetails, onError } = props;
+  const { data: runs } = useSubagentRuns(thread, agent, type, onError);
 
   return (
     <section className="side-view" aria-label={`${agent}'s subagent ${type}`}>

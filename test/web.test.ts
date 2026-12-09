@@ -92,6 +92,39 @@ describe("the built page", () => {
     expect(evil.status).toBe(403);
   });
 
+  it("serves index.html under the same CSP for the page's own routes", async () => {
+    for (const path of [
+      "/threads/t-demo-plan",
+      "/tasks/abc",
+      "/agents/lead",
+      "/db/tasks",
+      "/threads",
+      "/tasks",
+      "/agents",
+      "/db",
+    ]) {
+      const res = await app.request(`${BASE}${path}`, { headers: COOKIE });
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get("content-type"), path).toContain("text/html");
+      expect(await res.text(), path).toBe(INDEX);
+      const csp = res.headers.get("content-security-policy") ?? "";
+      expect(csp, path).toContain("default-src 'none'");
+      expect(csp, path).toContain("script-src 'self'");
+      expect(csp, path).not.toMatch(/unsafe-(inline|eval)/);
+    }
+  });
+
+  it("does not serve index.html for API or missing asset paths", async () => {
+    for (const path of ["/api/nope", "/assets/missing.js"]) {
+      const res = await app.request(`${BASE}${path}`, { headers: COOKIE });
+      expect(await res.text(), path).not.toBe(INDEX);
+    }
+  });
+
+  it("still needs the token for the page's own routes", async () => {
+    expect((await app.request(`${BASE}/threads/x`)).status).toBe(401);
+  });
+
   it("says how to build when the page is missing", async () => {
     const res = await appWith(join(root, "none")).request(`${BASE}/`, {
       headers: COOKIE,

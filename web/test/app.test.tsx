@@ -168,6 +168,7 @@ const question: Question = {
 };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
   calls = [];
   graph = baseGraph;
   approvals = [approval];
@@ -182,6 +183,7 @@ beforeEach(() => {
       new Response(JSON.stringify(data), { status });
     if (path === "/api/agents") return json(agents);
     if (path === "/api/teams") return json(teamList);
+    if (path === "/api/tasks") return json([]);
     if (path.startsWith("/api/log")) return json([...log, ...extraLog]);
     if (path === "/api/approvals") return json(approvals);
     if (path === "/api/questions") return json(questions);
@@ -338,21 +340,24 @@ describe("App", () => {
       .getByText("used 3 tools", { exact: false })
       .closest("details");
     expect(group?.open).toBe(true);
+    // The approval itself shows once, as a card; the line only points to it (ADR 0111).
     expect(
-      within(group as HTMLElement).getByText("1 waiting for you"),
-    ).toBeTruthy();
+      within(group as HTMLElement).queryByText("1 waiting for you"),
+    ).toBeNull();
     expect(
       within(group as HTMLElement).getByText(
-        "planner asks to run Bash bash x, waiting for your approval (risky)",
+        "planner asks to run Bash bash x, waiting for your approval",
       ),
     ).toBeTruthy();
+    expect(document.querySelectorAll("#approval-a1b2c3d4")).toHaveLength(1);
   });
 
   it("shows every agent as a card in the Agents view", async () => {
     await ready();
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Agents" })),
+      fireEvent.click(screen.getByRole("link", { name: "Agents" })),
     );
+    expect(window.location.pathname).toBe("/agents");
     const card = screen.getByRole("article", { name: "Planner" });
     expect(within(card).getAllByText("coder", { selector: "dd" })).toHaveLength(
       2,
@@ -584,11 +589,13 @@ describe("App", () => {
     expect(screen.getByText("Python")).toBeTruthy();
   });
 
-  it("shows the thread's metrics per agent from the metrics button (ADR 0057)", async () => {
+  it("shows the thread's metrics per agent in the Metrics tab (ADR 0057, 0108)", async () => {
     await ready();
-    await act(async () =>
-      fireEvent.click(await screen.findByRole("button", { name: "Metrics" })),
-    );
+    expect(screen.queryByRole("button", { name: "Metrics" })).toBeNull();
+    const tab = await screen.findByRole("tab", { name: "Metrics" });
+    expect(tab.getAttribute("aria-selected")).toBe("false");
+    await act(async () => fireEvent.click(tab));
+    expect(tab.getAttribute("aria-selected")).toBe("true");
     const panel = await screen.findByRole("region", { name: "metrics of t1" });
     const coder = await within(panel).findByRole("region", {
       name: "coder in t1",
@@ -663,10 +670,13 @@ describe("App", () => {
     const panel = await screen.findByRole("region", {
       name: "planner and coder",
     });
-    fireEvent.change(within(panel).getByRole("combobox"), {
+    // One message box, and its label names the conversation (ADR 0111).
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText(/^Writing in .+ to$/), {
       target: { value: "coder" },
     });
-    const box = within(panel).getByLabelText("message to coder");
+    expect(panel.querySelector("textarea")).toBeNull();
+    const box = screen.getByLabelText(/^message to coder in .+ ↔ .+/);
     fireEvent.change(box, { target: { value: "Also add a test." } });
     await act(async () => {
       fireEvent.keyDown(box, { key: "Enter" });
@@ -760,14 +770,15 @@ describe("App", () => {
   it("switches to the database tab and back", async () => {
     await ready();
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Database" })),
+      fireEvent.click(screen.getByRole("link", { name: "Database" })),
     );
+    expect(window.location.pathname).toBe("/db");
     const db = await screen.findByRole("region", { name: "Database" });
     expect(
       await within(db).findByText("Plan the work", { selector: "td span" }),
     ).toBeTruthy();
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Agents" })),
+      fireEvent.click(screen.getByRole("link", { name: "Agents" })),
     );
     expect(screen.queryByRole("region", { name: "Database" })).toBeNull();
     expect(screen.getByText("Planner")).toBeTruthy();

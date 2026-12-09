@@ -107,4 +107,4 @@ export function withEvents(detail: TaskDetail, more: TaskEvent[]): TaskDetail {
   return { ...detail, task, events: [...detail.events, ...fresh] };
 }
 
-export const money = (usd: number) => `$${usd.toFixed(2)}`;
+export { money } from "./format.ts";

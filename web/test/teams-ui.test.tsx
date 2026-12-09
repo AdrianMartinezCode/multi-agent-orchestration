@@ -173,6 +173,7 @@ describe("PostForm with teams", () => {
       <PostForm
         state={withTeams}
         error=""
+        pair={null}
         onPost={onPost}
         onError={() => {}}
       />,
@@ -197,13 +198,15 @@ describe("PostForm with teams", () => {
 
   it("defaults to the first agent, not a team", () => {
     setup();
-    const select = screen.getByLabelText("To") as HTMLSelectElement;
+    const select = screen.getByLabelText(
+      "Writing in main thread to",
+    ) as HTMLSelectElement;
     expect(select.value).toBe("lead");
   });
 
   it("names the team in the composer and posts to team:dev", async () => {
     const onPost = setup();
-    fireEvent.change(screen.getByLabelText("To"), {
+    fireEvent.change(screen.getByLabelText("Writing in main thread to"), {
       target: { value: "team:dev" },
     });
     const box = screen.getByPlaceholderText("Message Software development…");

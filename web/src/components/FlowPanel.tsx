@@ -1,127 +1,46 @@
-import { useEffect, useState } from "react";
-import { api } from "../api.ts";
-import { isOutside, type Pair } from "../chat.ts";
-import type { LiveUse } from "../model.ts";
-import type { StoredMessage, ThreadGraph } from "../wire.ts";
-import { Bubble } from "./Bubble.tsx";
-import { Composer } from "./Composer.tsx";
+import { type KeyboardEvent, useEffect, useState } from "react";
+import type { Pair } from "../chat.ts";
+import { useGraph } from "../hooks/data.ts";
+import type { LiveUse } from "../selectors.ts";
+import type { Timeline } from "../timeline.ts";
+import { Conversation } from "./Conversation.tsx";
 import { FlowTree, type SubagentChoice } from "./FlowTree.tsx";
 import { SubagentRuns } from "./SubagentRuns.tsx";
 import { ThreadMetrics } from "./ThreadMetrics.tsx";
+import { TimelineView } from "./TimelineView.tsx";
 import type { Shown } from "./ui.tsx";
 
-/** What the panel shows under the tree. */
+/** What the Flow tab shows under the tree. */
 export type Side =
   | { kind: "pair"; pair: Pair }
   | ({ kind: "subagent" } & SubagentChoice)
-  | { kind: "metrics" }
   | null;
 
 type Props = {
   thread: string | null;
-  /** Bumped when messages arrive, so the graph and messages are fetched again. */
-  version: number;
   states: Record<string, Shown>;
   side: Side;
   onSide: (side: Side) => void;
   onDetails: (agent: string) => void;
   onError: (e: unknown) => void;
-  /** Closes the panel where it is a drawer (narrow screens). */
+  /** Hides the panel where it is a drawer (narrow screens). */
   onClose: () => void;
   /** This thread's running turns with live metrics (ADR 0057). */
   live?: (LiveUse & { agent: string })[];
+  /** One lane per agent for the Timeline tab (ADR 0113). */
+  timeline?: Timeline;
 };
 
-function Conversation({
-  thread,
-  pair,
-  version,
-  onClose,
-  onError,
-}: {
-  thread: string;
-  pair: Pair;
-  version: number;
-  onClose: () => void;
-  onError: (e: unknown) => void;
-}) {
-  const [messages, setMessages] = useState<StoredMessage[]>([]);
-  const [to, setTo] = useState("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
-  useEffect(() => {
-    let live = true;
-    api.conversation(thread, pair.a, pair.b).then(
-      (m) => live && setMessages(m),
-      (e) => live && onError(e),
-    );
-    return () => {
-      live = false;
-    };
-  }, [thread, pair.a, pair.b, version]);
-  const recipients = [pair.a, pair.b].filter((id) => !isOutside(id));
-  const target = recipients.includes(to) ? to : (recipients[0] ?? "");
-  const send = async (body: string) => {
-    if (!target) return;
-    try {
-      await api.post({ to: target, thread, body });
-    } catch (e) {
-      onError(e);
-      throw e;
-    }
-  };
-  return (
-    <section
-      className="side-view conversation"
-      aria-label={`${pair.a} and ${pair.b}`}
-    >
-      <div className="side-head">
-        <h3>
-          {pair.a} ↔ {pair.b}
-        </h3>
-        <button type="button" className="btn ghost sm" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <div className="side-scroll">
-        {messages.map((m) => (
-          <Bubble
-            key={m.id}
-            from={m.from}
-            to={m.to}
-            at={m.createdAt}
-            body={m.body}
-          />
-        ))}
-      </div>
-      {recipients.length > 0 && (
-        <div className="post side-post">
-          <div className="post-row">
-            <label className="to">
-              <span>To</span>
-              <select value={target} onChange={(e) => setTo(e.target.value)}>
-                {recipients.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Composer
-              onSend={send}
-              label={`message to ${target}`}
-              placeholder={`Write to ${target} in this thread`}
-            />
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
+const TABS = [
+  { id: "flow", label: "Flow" },
+  { id: "metrics", label: "Metrics" },
+  { id: "timeline", label: "Timeline" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
-/** The thread's flow (ADR 0060): the subconversation outline and, below it, what is selected. */
+/** The thread's details (ADR 0111): tabs Flow (the subconversation outline) and Metrics. */
 export function FlowPanel({
   thread,
-  version,
   states,
   side,
   onSide,
@@ -129,96 +48,118 @@ export function FlowPanel({
   onError,
   onClose,
   live = [],
+  timeline = { lanes: [], from: 0, to: 0 },
 }: Props) {
-  const [graph, setGraph] = useState<ThreadGraph | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the refetch trigger
+  const [tab, setTab] = useState<Tab>("flow");
+  // A new thread has no messages yet: the fetch fails and the tree stays empty.
+  const fetched = useGraph(thread);
+  const graph = fetched.error ? null : fetched.data;
+  // Picking a row somewhere else (the transcript's "Open") shows it here.
   useEffect(() => {
-    if (thread === null) return setGraph(null);
-    let on = true;
-    api.graph(thread).then(
-      (g) => on && setGraph(g),
-      () => on && setGraph(null), // a new thread has no messages yet
-    );
-    return () => {
-      on = false;
-    };
-  }, [thread, version]);
+    if (side !== null) setTab("flow");
+  }, [side]);
+
+  const move = (e: KeyboardEvent, i: number) => {
+    const next =
+      e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    const target = TABS[(next + TABS.length) % TABS.length];
+    if (target) {
+      setTab(target.id);
+      document.getElementById(`details-tab-${target.id}`)?.focus();
+    }
+  };
 
   return (
-    <aside className="flow" aria-label="Flow">
+    <aside className="flow" aria-label="Details">
       <div className="side-head">
-        <h2>Flow</h2>
+        <div className="tabs" role="tablist" aria-label="Details">
+          {TABS.map((t, i) => (
+            <button
+              key={t.id}
+              id={`details-tab-${t.id}`}
+              type="button"
+              role="tab"
+              className={`tab${tab === t.id ? " selected" : ""}`}
+              aria-selected={tab === t.id}
+              aria-controls="details-panel"
+              tabIndex={tab === t.id ? 0 : -1}
+              onClick={() => setTab(t.id)}
+              onKeyDown={(e) => move(e, i)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className="btn ghost sm flow-close"
+          aria-expanded="true"
           onClick={onClose}
         >
-          Close
+          Hide
         </button>
       </div>
-      {thread === null || !graph ? (
-        <p className="empty">
-          Messages between agents in this thread show here as a tree.
-        </p>
-      ) : (
-        <>
-          <div className="tree-box">
-            <FlowTree
-              graph={graph}
-              states={states}
-              selected={side?.kind === "pair" ? side.pair : null}
-              selectedSubagent={
-                side?.kind === "subagent"
-                  ? { agent: side.agent, type: side.type }
-                  : null
-              }
-              onSelect={(pair) => onSide({ kind: "pair", pair })}
-              onSubagent={(s) => onSide({ kind: "subagent", ...s })}
-              onDetails={onDetails}
-            />
-          </div>
-          {side === null ? (
-            // Nothing chosen: the thread's metrics fill the space (ADR 0061).
-            <>
+      <div
+        id="details-panel"
+        role="tabpanel"
+        aria-labelledby={`details-tab-${tab}`}
+        className="details-body"
+      >
+        {thread === null ? (
+          <p className="empty">
+            Messages between agents in this thread show here.
+          </p>
+        ) : tab === "metrics" ? (
+          <ThreadMetrics thread={thread} live={live} onError={onError} />
+        ) : tab === "timeline" ? (
+          <TimelineView timeline={timeline} />
+        ) : !graph ? (
+          <p className="empty">
+            Messages between agents in this thread show here as a tree.
+          </p>
+        ) : (
+          <>
+            <div className="tree-box">
+              <FlowTree
+                graph={graph}
+                states={states}
+                selected={side?.kind === "pair" ? side.pair : null}
+                selectedSubagent={
+                  side?.kind === "subagent"
+                    ? { agent: side.agent, type: side.type }
+                    : null
+                }
+                onSelect={(pair) => onSide({ kind: "pair", pair })}
+                onSubagent={(s) => onSide({ kind: "subagent", ...s })}
+                onDetails={onDetails}
+              />
+            </div>
+            {side === null ? (
               <p className="hint">
                 Select a row to read that subconversation and write into it.
               </p>
-              <ThreadMetrics
+            ) : side.kind === "subagent" ? (
+              <SubagentRuns
                 thread={thread}
-                version={version}
-                live={live}
+                agent={side.agent}
+                type={side.type}
+                onClose={() => onSide(null)}
+                onDetails={onDetails}
                 onError={onError}
               />
-            </>
-          ) : side.kind === "metrics" ? (
-            <ThreadMetrics
-              thread={thread}
-              version={version}
-              live={live}
-              onClose={() => onSide(null)}
-              onError={onError}
-            />
-          ) : side.kind === "subagent" ? (
-            <SubagentRuns
-              thread={thread}
-              agent={side.agent}
-              type={side.type}
-              version={version}
-              onClose={() => onSide(null)}
-              onDetails={onDetails}
-              onError={onError}
-            />
-          ) : (
-            <Conversation
-              thread={thread}
-              pair={side.pair}
-              version={version}
-              onClose={() => onSide(null)}
-              onError={onError}
-            />
-          )}
-        </>
-      )}
+            ) : (
+              <Conversation
+                thread={thread}
+                pair={side.pair}
+                onClose={() => onSide(null)}
+                onError={onError}
+              />
+            )}
+          </>
+        )}
+      </div>
     </aside>
   );
 }

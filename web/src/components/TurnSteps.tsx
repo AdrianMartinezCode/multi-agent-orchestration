@@ -1,4 +1,4 @@
-import { reasonText } from "../routing.ts";
+import { reasonText } from "../failure-reasons.ts";
 import { toolSubject } from "../rows.ts";
 import { nestSteps, type StepNode } from "../steps.ts";
 import type { Attempt, TurnStep } from "../wire.ts";

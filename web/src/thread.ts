@@ -86,14 +86,7 @@ export function agentActivity(
   return { ...(last && { last }), threads: threads.map(([t]) => t) };
 }
 
-/** "just now", "5 min ago", "3 h ago", or the date. */
-export function ago(iso: string, now = Date.now()): string {
-  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
-}
+export { ago } from "./format.ts";
 
 /** One of six avatar hues, the same for an agent everywhere. */
 export function hue(id: string): number {

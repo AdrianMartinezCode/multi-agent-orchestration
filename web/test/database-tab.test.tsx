@@ -6,6 +6,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseTab } from "../src/components/DatabaseTab.tsx";
 
@@ -20,6 +21,7 @@ beforeEach(() => {
       return json([
         { name: "messages", rows: 3 },
         { name: "audit", rows: 1 },
+        { name: "tasks", rows: 1 },
       ]);
     }
     if (path === "/api/db/messages?limit=50") {
@@ -46,6 +48,13 @@ beforeEach(() => {
         next: null,
       });
     }
+    if (path === "/api/db/tasks?limit=50") {
+      return json({
+        table: "tasks",
+        rows: [{ _rowid: 1, id: "t_1" }],
+        next: null,
+      });
+    }
     return new Response(JSON.stringify({ error: "nope" }), { status: 404 });
   });
 });
@@ -54,9 +63,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The page keeps the table in the address; here a state stands in for it.
+function Routed() {
+  const [table, setTable] = useState<string | null>(null);
+  return <DatabaseTab table={table} onTable={setTable} onError={() => {}} />;
+}
+
 describe("DatabaseTab", () => {
   it("shows a table, folds long cells, pages to older rows and switches tables", async () => {
-    render(<DatabaseTab onError={() => {}} />);
+    render(<Routed />);
     expect(await screen.findByText("short")).toBeTruthy();
     expect(screen.getAllByText("null")).toHaveLength(2); // a null value and a missing column
     expect(screen.getByText(/^x{80}…$/)).toBeTruthy(); // folded
@@ -73,5 +88,30 @@ describe("DatabaseTab", () => {
     expect(calls).toContain("GET /api/db/audit?limit=50");
     expect(calls.every((c) => c.startsWith("GET "))).toBe(true);
     expect(screen.queryByRole("textbox")).toBeNull(); // nothing to edit
+  });
+
+  it("titles the detail with the table name as a level 2 heading", async () => {
+    render(<Routed />);
+    await screen.findByText("short");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "messages" }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the last opened table pressed when the address drops it", async () => {
+    const noop = () => {};
+    const view = (table: string | null) => (
+      <DatabaseTab table={table} onTable={noop} onError={noop} />
+    );
+    const { rerender } = render(view("tasks"));
+    const tasks = () => screen.findByRole("button", { name: /^tasks/ });
+    expect((await tasks()).getAttribute("aria-pressed")).toBe("true");
+    rerender(view(null));
+    expect((await tasks()).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: /^messages/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 });
