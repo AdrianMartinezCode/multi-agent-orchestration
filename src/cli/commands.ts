@@ -15,6 +15,8 @@ import { formatLogRow } from "./format.ts";
 
 export type CommandContext = {
   store: Store;
+  /** The database file, locked by `run` and `serve` (ADR 0099). */
+  db?: string;
   agentsDir: string;
   out: (line: string) => void;
 };
