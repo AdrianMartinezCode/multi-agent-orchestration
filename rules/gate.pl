@@ -7,6 +7,8 @@
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1.
+% team(T), team_lead(T, Agent), team_member(T, Agent) (ADR 0096); no rule uses them yet.
+:- dynamic team/1, team_lead/2, team_member/2.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 

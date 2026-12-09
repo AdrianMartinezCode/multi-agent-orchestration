@@ -3,6 +3,12 @@
 
 export type AgentId = string;
 
+/** A team's folder name under `teams/` (ADR 0096). */
+export type TeamId = string;
+
+/** A team's lead routes work to its members (ADR 0096). */
+export type TeamRole = "lead" | "member";
+
 /**
  * A message on the bus. Kept close to A2A shapes (ADR 0003).
  * Only "tell" is used in iteration 1; the full union is kept for later kinds.
@@ -71,6 +77,10 @@ export type AgentSpec = {
   effort?: Effort;
   /** Tools from the agent's `agent.ts`, when loaded with its code (ADR 0082). */
   tools?: CodeToolDef[];
+  /** The team it belongs to, from `teams/<id>/team.md` (ADR 0096). */
+  team?: TeamId;
+  /** Its role in that team (ADR 0096). */
+  teamRole?: TeamRole;
   systemPrompt: string; // body of agent.md
   memory: string; // contents of memory/MEMORY.md ("" if missing)
   dir: string;
