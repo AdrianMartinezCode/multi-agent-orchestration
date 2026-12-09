@@ -7,9 +7,22 @@ type Cell = { label: string; value: string; sub?: string };
 
 const cpu = (s: number) => `${Number(s.toFixed(1))} s CPU`;
 
-/** The seven cells of the strip, from a roll-up's summary. */
-export function summaryCells(s: MetricsCells): Cell[] {
+/**
+ * The summary's cost includes task-budget spend that no turn carries (ADR 0115);
+ * say how much, from the rows, so the strip and the table below agree.
+ */
+function costNote(s: MetricsCells, rowCosts?: number[]): string | undefined {
+  if (rowCosts === undefined) return undefined;
+  const extra = s.costUsd - rowCosts.reduce((a, b) => a + b, 0);
+  return extra >= 0.005
+    ? `includes ${money(extra)} task spend not in the turns below`
+    : undefined;
+}
+
+/** The seven cells of the strip, from a roll-up's summary and its rows' costs. */
+export function summaryCells(s: MetricsCells, rowCosts?: number[]): Cell[] {
   const input = s.tokens.in + s.tokens.cached;
+  const note = costNote(s, rowCosts);
   return [
     {
       label: "Cost",
@@ -17,6 +30,7 @@ export function summaryCells(s: MetricsCells): Cell[] {
         s.budgetUsd === undefined
           ? money(s.costUsd)
           : `${money(s.costUsd)} of ${money(s.budgetUsd)}`,
+      ...(note && { sub: note }),
     },
     {
       label: "Turns",
@@ -54,7 +68,14 @@ export function summaryCells(s: MetricsCells): Cell[] {
 }
 
 /** One bordered row of seven cells; two columns on a phone. A skeleton while loading. */
-export function MetricsSummary({ summary }: { summary: MetricsCells | null }) {
+export function MetricsSummary({
+  summary,
+  rowCosts,
+}: {
+  summary: MetricsCells | null;
+  /** The cost of each per-agent row, to explain a summary that is larger. */
+  rowCosts?: number[];
+}) {
   if (summary === null) {
     return (
       <div className="mx-summary skeleton-row" aria-busy="true">
@@ -69,7 +90,7 @@ export function MetricsSummary({ summary }: { summary: MetricsCells | null }) {
   }
   return (
     <section className="mx-summary" aria-label="Summary">
-      {summaryCells(summary).map((c) => (
+      {summaryCells(summary, rowCosts).map((c) => (
         <div key={c.label} className="mx-cell">
           <span className="mx-k">{c.label}</span>
           <span className="mx-v num">{c.value}</span>

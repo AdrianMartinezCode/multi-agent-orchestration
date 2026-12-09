@@ -113,7 +113,10 @@ export function MetricsView(props: Props) {
         </div>
       )}
       {(data || error === "") && (
-        <MetricsSummary summary={data?.summary ?? null} />
+        <MetricsSummary
+          summary={data?.summary ?? null}
+          {...(data && { rowCosts: data.rows.map((r) => r.costUsd) })}
+        />
       )}
       {data && (
         <>

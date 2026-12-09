@@ -362,11 +362,21 @@ main.thread {
   align-items: flex-end;
   gap: 8px;
 }
+/* The recipient is capped at every width so the message box gets the room;
+   a long name is cut with an ellipsis. */
 .to {
   display: grid;
+  flex: 0 1 auto;
   gap: 2px;
+  min-width: 0;
+  max-width: 200px;
   font-size: 12px;
   color: var(--muted);
+}
+.to select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .to select,
 .field input {

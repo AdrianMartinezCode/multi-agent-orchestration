@@ -15,6 +15,7 @@
 }
 .app.view-agents .stage,
 .app.view-tasks .stage,
+.app.view-workflows .stage,
 .app.view-metrics .stage,
 .app.view-database .stage {
   grid-template-columns: minmax(0, 1fr);
