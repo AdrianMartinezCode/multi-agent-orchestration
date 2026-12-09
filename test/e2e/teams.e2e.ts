@@ -66,6 +66,7 @@ describe("teams on the page", () => {
     expect(headings).toEqual([
       "Software development team:dev",
       "Machine learning team:ml",
+      "UI quality team:ui",
       "No team",
     ]);
     const dev = roster.getByRole("list", { name: /Software development/ });
@@ -82,6 +83,7 @@ describe("teams on the page", () => {
       "Teams",
       "Software development",
       "Machine learning",
+      "UI quality",
       "No team",
     ]);
     await select.selectOption("team:dev");
