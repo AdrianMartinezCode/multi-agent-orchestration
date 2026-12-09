@@ -25,6 +25,7 @@ export type MessageRow = {
   last_error: string | null;
   attempt_errors?: string | null;
   created_at: string;
+  updated_at?: string;
 };
 
 export type AuditRow = {

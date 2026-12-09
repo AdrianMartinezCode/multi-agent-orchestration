@@ -32,6 +32,9 @@ export type StoredMessage = Envelope & {
   attemptErrors?: string[];
 };
 
+/** A queued or claimed message with when its state last changed (ADR 0117). */
+export type ActiveMessage = StoredMessage & { updatedAt: string };
+
 /** One gate decision, written by the loop for every action it checks. */
 export type AuditEntry = {
   agent: AgentId | "human";
@@ -130,6 +133,8 @@ export interface Store {
   metricsTurns(query: MetricsTurnsQuery): { rows: MetricsTurnRow[] };
   /** Every message in a thread, oldest first. */
   threadMessages(thread: string): StoredMessage[];
+  /** Queued or claimed messages last changed before `iso`, oldest first (ADR 0117). */
+  activeBefore(iso: string): ActiveMessage[];
   audit(entry: AuditEntry): void;
   saveTurn(turn: TurnRecord): void;
   /** The Claude Code session id for an agent's thread, if one was saved. */

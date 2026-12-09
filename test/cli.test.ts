@@ -163,4 +163,16 @@ describe("cli", () => {
     }
     expect((await cli("approve")).code).toBe(2);
   });
+
+  it("rejects a --stall-minutes outside 0-1440 or not a whole number, for run and serve", async () => {
+    for (const command of ["run", "serve"]) {
+      for (const value of ["-1", "x", "1441"]) {
+        const bad = `--stall-minutes=${value}`;
+        const res = await cli(command, "--once", bad);
+        expect(res.code).toBe(2);
+        // A usage error from our own check, not parseArgs's unknown option.
+        expect(res.err.join("\n")).toMatch(/^error: .*--stall-minutes/);
+      }
+    }
+  });
 });

@@ -19,6 +19,8 @@ export type StartOptions = ClaudeOverrides & {
   modelsConfig?: string;
   /** The page needs no token from this machine (ADR 0083). */
   noAuth?: boolean;
+  /** Minutes without progress before a task stalls; 0 = off (ADR 0117). */
+  stallMinutes?: number;
 };
 
 /**
@@ -30,6 +32,7 @@ async function start(
   ctx: CommandContext,
   port: number,
   dev: StartOptions = {},
+  parallel: number = DEFAULT_PARALLEL,
 ): Promise<{ stack: Stack; release: () => void }> {
   // Before recover: a second server must not requeue the first one's turns.
   const lock =
@@ -37,7 +40,7 @@ async function start(
   const release = () => lock?.release();
   process.once("exit", release);
   try {
-    return { stack: await recoverAndStart(ctx, port, dev), release };
+    return { stack: await recoverAndStart(ctx, port, dev, parallel), release };
   } catch (err) {
     release();
     throw err;
@@ -48,6 +51,7 @@ function recoverAndStart(
   ctx: CommandContext,
   port: number,
   dev: StartOptions,
+  parallel: number,
 ): Promise<Stack> {
   const recovered = ctx.store.recover();
   if (recovered > 0) ctx.out(`recovered ${recovered} unfinished message(s)`);
@@ -55,6 +59,8 @@ function recoverAndStart(
     store: ctx.store,
     agentsDir: ctx.agentsDir,
     port,
+    parallel,
+    ...(dev.stallMinutes !== undefined && { stallMinutes: dev.stallMinutes }),
     ...(dev.noAuth && { noAuth: true }),
     onTurn: (o) => ctx.out(formatOutcome(o)),
     ...(dev.modelsConfig !== undefined && { modelsConfig: dev.modelsConfig }),
@@ -136,12 +142,27 @@ function restartWhenAsked(
  */
 export async function run(
   ctx: CommandContext,
-  opts: { once?: boolean; parallel?: number; modelsConfig?: string } = {},
+  opts: {
+    once?: boolean;
+    parallel?: number;
+    modelsConfig?: string;
+    stallMinutes?: number;
+  } = {},
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
-  const { stack, release } = await start(ctx, 0, {
-    ...(opts.modelsConfig !== undefined && { modelsConfig: opts.modelsConfig }),
-  });
+  const { stack, release } = await start(
+    ctx,
+    0,
+    {
+      ...(opts.modelsConfig !== undefined && {
+        modelsConfig: opts.modelsConfig,
+      }),
+      ...(opts.stallMinutes !== undefined && {
+        stallMinutes: opts.stallMinutes,
+      }),
+    },
+    parallel,
+  );
   try {
     if (opts.once) {
       const { turns, stopped } = await stack.dispatcher.runUntilIdle({
@@ -172,7 +193,7 @@ export async function serve(
   opts: { port: number; parallel?: number; urlFile?: string } & StartOptions,
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
-  const { stack, release } = await start(ctx, opts.port, opts);
+  const { stack, release } = await start(ctx, opts.port, opts, parallel);
   const url = opts.noAuth
     ? `http://127.0.0.1:${stack.port}/`
     : `http://127.0.0.1:${stack.port}/?token=${stack.token}`;

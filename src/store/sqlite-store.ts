@@ -40,6 +40,7 @@ import {
   threadTurns,
 } from "./threads.ts";
 import type {
+  ActiveMessage,
   AuditEntry,
   LogRow,
   Store,
@@ -275,6 +276,18 @@ export class SqliteStore implements Store {
         .prepare("SELECT * FROM messages WHERE thread = ? ORDER BY seq")
         .all(thread) as MessageRow[]
     ).map(toStored);
+  }
+
+  activeBefore(iso: string): ActiveMessage[] {
+    return (
+      this.db
+        .prepare(
+          `SELECT * FROM messages
+           WHERE status IN ('queued', 'claimed') AND updated_at < ?
+           ORDER BY updated_at, seq`,
+        )
+        .all(iso) as MessageRow[]
+    ).map((row) => ({ ...toStored(row), updatedAt: row.updated_at ?? "" }));
   }
 
   audit(entry: AuditEntry): void {

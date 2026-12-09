@@ -49,3 +49,33 @@ describe("task feed lines for a timed-out run", () => {
     expect(MILESTONES).toContain("run.timeout");
   });
 });
+
+describe("task feed lines for a stalled run", () => {
+  const stalled = (resumed: boolean) => {
+    const task = h.store.tasks.create({
+      id: "t_0000feed",
+      agent: "writer",
+      requestedBy: "external:term",
+      input: "x",
+    });
+    const event = h.store.tasks.append(task.id, "run.stalled", {
+      messageId: "m1",
+      agent: "writer",
+      kind: "silent",
+      error: "no progress for 21 min",
+      minutes: 21,
+      resumed,
+    });
+    return milestoneLine(task, event);
+  };
+
+  it("a stall that was resumed reads as resumed once", () => {
+    expect(stalled(true)).toMatch(
+      /^\[writer · t_0000feed\] stalled, resumed once: /,
+    );
+  });
+
+  it("a stall that was not resumed reads as stalled", () => {
+    expect(stalled(false)).toMatch(/^\[writer · t_0000feed\] stalled: /);
+  });
+});

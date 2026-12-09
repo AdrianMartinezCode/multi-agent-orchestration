@@ -48,6 +48,12 @@ export function milestoneLine(task: Task, e: TaskEvent): string | null {
       ? `${head} timed out, no attempts left: ${what}`
       : `${head} timed out, resumed once: ${what}`;
   }
+  if (e.type === "run.stalled") {
+    const what = clip(str(d.error), 120);
+    return d.resumed === true
+      ? `${head} stalled, resumed once: ${what}`
+      : `${head} stalled: ${what}`;
+  }
   return null;
 }
 

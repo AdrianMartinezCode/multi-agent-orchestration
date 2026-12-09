@@ -99,6 +99,7 @@ export type TaskEventType =
   | "subagent.done"
   | "run.done"
   | "run.timeout"
+  | "run.stalled"
   | "message";
 
 export type TaskEvent = {
