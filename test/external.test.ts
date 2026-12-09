@@ -140,6 +140,7 @@ describe("outside callers (ADR 0066)", () => {
           acceptsTasks: true,
         },
       ],
+      teams: [],
     });
   });
 
@@ -303,6 +304,58 @@ describe("outside callers addressing a team (ADR 0096)", () => {
       "---\nname: Dev\ndescription: Builds things. Use to build.\nlead: writer\nmembers: [planner]\n---\nCharter.\n",
     );
   }
+
+  it("lists the teams, and each agent's team and role, with list_agents", async () => {
+    setup();
+    devTeam();
+    const client = await connect();
+    const listed = (await call(client, "list_agents")) as {
+      agents: Record<string, unknown>[];
+      teams: unknown[];
+    };
+    expect(listed.teams).toEqual([
+      {
+        id: "dev",
+        name: "Dev",
+        description: "Builds things. Use to build.",
+        lead: "writer",
+        members: ["writer", "planner"],
+        acceptsTasks: true,
+      },
+    ]);
+    expect(listed.agents.find((a) => a.id === "writer")).toMatchObject({
+      team: "dev",
+      teamRole: "lead",
+      acceptsTasks: true,
+    });
+    expect(listed.agents.find((a) => a.id === "planner")).toMatchObject({
+      team: "dev",
+      teamRole: "member",
+    });
+  });
+
+  it("shows a team whose lead does not accept this caller as acceptsTasks: false", async () => {
+    setup();
+    devTeam();
+    writeFileSync(
+      join(h.root, "agents", "writer", "agent.md"),
+      "---\nmodel: writer-model\ncan_message: [planner]\n---\nYou are writer.\n",
+    );
+    const client = await connect();
+    const listed = (await call(client, "list_agents")) as {
+      teams: { id: string; acceptsTasks: boolean }[];
+    };
+    expect(listed.teams).toMatchObject([{ id: "dev", acceptsTasks: false }]);
+  });
+
+  it("describes list_agents as the way to find teams to address as team:<id>", async () => {
+    setup();
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === "list_agents")?.description).toContain(
+      "team:<id>",
+    );
+  });
 
   it("hands a task to the team's lead and shows the team on get_task", async () => {
     setup();

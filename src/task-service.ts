@@ -31,7 +31,7 @@ import {
   taskActionError,
   taskRelation,
 } from "./tasks.ts";
-import type { Action, AgentId, TeamId } from "./types.ts";
+import type { Action, AgentId, AgentSpec, TeamId, TeamRole } from "./types.ts";
 
 export type TaskServiceDeps = {
   store: Store;
@@ -130,7 +130,20 @@ export type AgentEntry = {
   workspace?: string;
   /** Folders a task may name, or lie inside. */
   workspaces?: string[];
+  /** The team it belongs to and its role there (ADR 0096). */
+  team?: TeamId;
+  teamRole?: TeamRole;
 };
+
+/** Whether the agent lists `caller` (or `*`, or `external:*` for an outside one). */
+function acceptsFrom(spec: AgentSpec, caller: Caller): boolean {
+  return (spec.acceptsTasksFrom ?? []).some(
+    (c) =>
+      c === "*" ||
+      c === caller ||
+      (c === "external:*" && caller.startsWith("external:")),
+  );
+}
 
 export function listAgents(
   deps: TaskServiceDeps,
@@ -142,12 +155,8 @@ export function listAgents(
     ...(s.description && { description: s.description }),
     ...(s.workspace && { workspace: s.workspace }),
     ...(s.workspaces && { workspaces: s.workspaces }),
-    acceptsTasks: (s.acceptsTasksFrom ?? []).some(
-      (c) =>
-        c === "*" ||
-        c === caller ||
-        (c === "external:*" && caller.startsWith("external:")),
-    ),
+    ...(s.team && { team: s.team, teamRole: s.teamRole }),
+    acceptsTasks: acceptsFrom(s, caller),
   }));
 }
 

@@ -20,6 +20,7 @@ import {
   watchTask,
 } from "../task-service.ts";
 import { shownTask as shown, subtasksOf } from "../task-views.ts";
+import { listTeams } from "../team-list.ts";
 import {
   APPROVAL_TOOLS,
   callApprovalTool,
@@ -37,7 +38,7 @@ export const EXTERNAL_TOOLS = [
   {
     name: "list_agents",
     description:
-      "The agents on this server, what each does, and whether it accepts tasks from you.",
+      "The agents and teams on this server, what each does, and whether it accepts tasks from you. Address a team as `team:<id>` in create_task: its lead takes the task and routes it to members.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -153,8 +154,10 @@ export async function callExternalTool(
 ): Promise<unknown> {
   if (isApprovalTool(name)) return callApprovalTool(deps, caller, name, args);
   switch (name) {
-    case "list_agents":
-      return { agents: listAgents(deps, caller) };
+    case "list_agents": {
+      const agents = listAgents(deps, caller);
+      return { agents, teams: listTeams(deps.agentsDir, agents) };
+    }
     case "list_tasks": {
       const open = args.open_only;
       if (open !== undefined && typeof open !== "boolean") {
