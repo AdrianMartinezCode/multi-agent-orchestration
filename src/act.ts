@@ -18,7 +18,12 @@ import {
   withTaskWorkspace,
 } from "./task-guards.ts";
 import { listTasks, shownTask, subtasksOf } from "./task-views.ts";
-import { type TaskOp, taskActionError, taskRelation } from "./tasks.ts";
+import {
+  replyVia,
+  type TaskOp,
+  taskActionError,
+  taskRelation,
+} from "./tasks.ts";
 import { toAction } from "./tools.ts";
 import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
 import { readWorkflowTool } from "./workflow-tool.ts";
@@ -97,7 +102,9 @@ export async function runTool(
   const facts =
     action.kind === "create_task"
       ? taskFacts(ctx.approvals.store, spec.id, trigger.thread)
-      : action.kind === "cancel_task" || action.kind === "get_task"
+      : action.kind === "cancel_task" ||
+          action.kind === "get_task" ||
+          action.kind === "reply_task"
         ? {
             relation:
               taskRelation(ctx.approvals.store, action.taskId, spec.id) ??
@@ -212,12 +219,14 @@ export async function runTool(
     };
   }
   if (action.kind === "reply_task") {
+    const via = replyVia(ctx.approvals.store, action.taskId, spec.id);
     ctx.taskOps.push({
       op: "reply",
       taskId: action.taskId,
       from: spec.id,
       message: action.message,
       cause: trigger.id,
+      ...(via && { via }),
     });
     return { content: `replied to task ${action.taskId}`, decision: result };
   }

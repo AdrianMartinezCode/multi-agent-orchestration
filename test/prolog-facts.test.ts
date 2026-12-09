@@ -256,6 +256,18 @@ describe("actionTerm", () => {
     ]);
   });
 
+  it("carries how the task relates to the caller for reply_task (ADR 0090)", () => {
+    const reply = (relation?: "own" | "below" | "other"): GateInput => ({
+      agent: "a",
+      action: { kind: "reply_task", taskId: "t_1", message: "x" },
+      ...(relation && { task: { relation } }),
+    });
+    expect(actionTerm(reply("own"))).toEqual(["reply_task", "own"]);
+    expect(actionTerm(reply("below"))).toEqual(["reply_task", "below"]);
+    expect(actionTerm(reply("other"))).toEqual(["reply_task", "other"]);
+    expect(actionTerm(reply())).toEqual(["reply_task", "other"]);
+  });
+
   it("passes quotes and newlines through unchanged", () => {
     const cmd = "ls'), halt, ('\nrm -rf /";
     expect(actionTerm(tool("Bash", { command: cmd }))).toEqual([

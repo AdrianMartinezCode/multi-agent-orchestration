@@ -27,6 +27,7 @@ import {
 import { listTasks as listTaskLines } from "./task-views.ts";
 import {
   applyTaskOps,
+  replyVia,
   type TaskOp,
   taskActionError,
   taskRelation,
@@ -209,8 +210,13 @@ export async function replyTask(
 ): Promise<Task> {
   const action: Action = { kind: "reply_task", taskId, message };
   checkTask(deps, caller, action);
-  await gated(deps, caller, action);
-  apply(deps, [{ op: "reply", taskId, from: caller, message }]);
+  // Its own task or one below it; the gate decides on another's (ADR 0114).
+  const relation = taskRelation(deps.store, taskId, caller) ?? "other";
+  await gated(deps, caller, action, { relation });
+  const via = replyVia(deps.store, taskId, caller);
+  apply(deps, [
+    { op: "reply", taskId, from: caller, message, ...(via && { via }) },
+  ]);
   return deps.store.tasks.get(taskId) as Task;
 }
 

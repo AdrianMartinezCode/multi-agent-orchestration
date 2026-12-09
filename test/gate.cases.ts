@@ -558,6 +558,46 @@ const TASK_CASES: GateCase[] = [
     },
     expected: { decision: "allow", rule: "own_task/0" },
   },
+  {
+    name: "a caller may reply to a task it created (ADR 0090)",
+    input: {
+      agent: "a",
+      action: { kind: "reply_task", taskId: "t_1", message: "Casual." },
+      spec: spec("a", []),
+      task: { relation: "own" },
+    },
+    expected: { decision: "allow", rule: "own_task/0" },
+  },
+  {
+    name: "a caller may reply to a task below one it created (ADR 0090)",
+    input: {
+      agent: "a",
+      action: { kind: "reply_task", taskId: "t_1", message: "Casual." },
+      spec: spec("a", []),
+      task: { relation: "below" },
+    },
+    expected: { decision: "allow", rule: "own_task/0" },
+  },
+  {
+    name: "another caller's task may not be replied to without manages_tasks (ADR 0090)",
+    input: {
+      agent: "scout",
+      action: { kind: "reply_task", taskId: "t_1", message: "Casual." },
+      spec: spec("scout", []),
+      task: { relation: "other" },
+    },
+    expected: { decision: "deny", rule: "manages_tasks/1" },
+  },
+  {
+    name: "an agent with manages_tasks may reply to any task (ADR 0090)",
+    input: {
+      agent: "ops",
+      action: { kind: "reply_task", taskId: "t_1", message: "Casual." },
+      spec: { ...spec("ops", []), managesTasks: true },
+      task: { relation: "other" },
+    },
+    expected: { decision: "allow", rule: "manages_tasks/1" },
+  },
 ];
 
 /** A team lead tasks its own members (ADR 0096); the guards still apply. */
@@ -635,6 +675,17 @@ const TAINT_CASES: GateCase[] = [
     input: {
       agent: "ops",
       action: { kind: "cancel_task", taskId: "t_1" },
+      spec: { ...spec("ops", []), managesTasks: true },
+      task: { relation: "other" },
+      thread: tainted,
+    },
+    expected: ask("tainted_thread/1"),
+  },
+  {
+    name: "in a tainted thread replying to another's task asks (ADR 0090)",
+    input: {
+      agent: "ops",
+      action: { kind: "reply_task", taskId: "t_1", message: "Casual." },
       spec: { ...spec("ops", []), managesTasks: true },
       task: { relation: "other" },
       thread: tainted,
