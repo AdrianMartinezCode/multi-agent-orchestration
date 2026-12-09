@@ -88,6 +88,35 @@ describe("agent rules (ADR 0083)", () => {
     });
   });
 
+  it("can keep a capability to some targets: the browser on local pages only (ADR 0100)", async () => {
+    write(
+      "builder",
+      "agent.md",
+      "---\nrunner: claude-cli\nworkspace: repo\ncapabilities: [browser]\n---\nBuild.\n",
+    );
+    rules(
+      "builder",
+      [
+        "restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_only) :-",
+        "    \\+ sub_atom(URL, 0, _, _, 'http://localhost'),",
+        "    \\+ sub_atom(URL, 0, _, _, 'http://127.0.0.1').",
+        "",
+      ].join("\n"),
+    );
+    const go = (url: string): Action => ({
+      kind: "tool",
+      tool: "mcp__browser__browser_navigate",
+      input: { url },
+    });
+    const { gate } = prolog(agentsDir);
+    await expect(
+      gate(input("builder", go("http://localhost:5173/"))),
+    ).resolves.toEqual({ decision: "allow", rule: "capability_allowed/2" });
+    await expect(
+      gate(input("builder", go("https://example.com"))),
+    ).resolves.toEqual({ decision: "deny", rule: "builder:local_pages_only" });
+  });
+
   it("can ask, and a grant approves that ask", async () => {
     rules(
       "builder",

@@ -1,3 +1,4 @@
+import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { incoming, systemMessage } from "../context.ts";
 import { qualifiedSkill } from "../skill-files.ts";
 import type { AgentSpec, Envelope } from "../types.ts";
@@ -53,10 +54,17 @@ export function claudeSettings(
   };
 }
 
-/** `--mcp-config`: agentbus only (ADR 0023). */
-export function mcpConfig(port: number): object {
+/** `--mcp-config`: agentbus (ADR 0023) and the agent's capabilities (ADR 0100). */
+export function mcpConfig(
+  port: number,
+  spec: Pick<AgentSpec, "id" | "dir" | "capabilities"> = {
+    id: "",
+    dir: "",
+  },
+): object {
   return {
     mcpServers: {
+      ...claudeCapabilityServers(spec),
       agentbus: {
         type: "http",
         url: `http://127.0.0.1:${port}/mcp`,
@@ -142,7 +150,7 @@ export function claudeArgs(opts: {
     "--settings",
     JSON.stringify(claudeSettings(port, spec)),
     "--mcp-config",
-    JSON.stringify(mcpConfig(port)),
+    JSON.stringify(mcpConfig(port, spec)),
     "--strict-mcp-config",
     "--permission-mode",
     "dontAsk",

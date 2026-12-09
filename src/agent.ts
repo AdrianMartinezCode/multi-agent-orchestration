@@ -116,6 +116,9 @@ export class Agent {
       ...(skills.length > 0 && { skills }),
       ...(config.effort && { effort: config.effort }),
       ...(config.tags.length > 0 && { tags: config.tags }),
+      ...(config.capabilities.length > 0 && {
+        capabilities: config.capabilities,
+      }),
       ...(team && {
         team: team.team,
         teamRole: team.teamRole,

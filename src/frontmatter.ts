@@ -6,6 +6,7 @@ import {
   RUNNER_KINDS,
   resolveRunner,
 } from "./agent-config/runners.ts";
+import type { CapabilityUse } from "./capabilities/types.ts";
 import type { AgentId, AgentKind, Effort, RunnerName } from "./types.ts";
 
 export { EFFORTS, KINDS } from "./agent-config/fields.ts";
@@ -41,6 +42,8 @@ export type AgentConfig = {
   maxBudgetUsd?: number;
   /** Most of its tasks working at once; more wait as submitted (ADR 0067). */
   maxConcurrentTasks?: number;
+  /** Capabilities with their options (ADR 0100). */
+  capabilities: CapabilityUse[];
 };
 
 export class AgentConfigError extends Error {
@@ -122,6 +125,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     skillNames: [],
     kind: "static",
     tags: [],
+    capabilities: [],
   };
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined || value === null) continue;

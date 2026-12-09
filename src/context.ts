@@ -1,3 +1,4 @@
+import { capabilityPrompt } from "./capabilities/registry.ts";
 import { promptFileSections } from "./prompt-files.ts";
 import type { AgentSpec, ChatMessage, Envelope } from "./types.ts";
 
@@ -23,6 +24,9 @@ export function systemMessage(spec: AgentSpec, context = ""): string {
       "The `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.",
     ].join("\n"),
   ];
+  // What each capability adds and how to use it (ADR 0100).
+  const capabilities = capabilityPrompt(spec);
+  if (capabilities) parts.push(capabilities);
   // The team block, built from the team files on every load (ADR 0096).
   if (spec.teamContext) parts.push(spec.teamContext);
   if (spec.memory.trim()) parts.push(`## Memory\n${spec.memory.trim()}`);

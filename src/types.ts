@@ -1,3 +1,4 @@
+import type { CapabilityUse } from "./capabilities/types.ts";
 // Shared types for iteration 1. Types only, no logic.
 // Shapes follow docs/architecture.md; later iterations extend them rather than rename.
 
@@ -79,6 +80,8 @@ export type AgentSpec = {
   effort?: Effort;
   /** Tools from the agent's `agent.ts`, when loaded with its code (ADR 0082). */
   tools?: CodeToolDef[];
+  /** Capabilities it opted into, with their options (ADR 0100). */
+  capabilities?: CapabilityUse[];
   /** The team it belongs to, from `teams/<id>/team.md` (ADR 0096). */
   team?: TeamId;
   /** Its role in that team (ADR 0096). */

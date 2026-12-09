@@ -1,6 +1,10 @@
 import { type Outgoing, runTool } from "./act.ts";
 import type { Agent } from "./agent.ts";
 import { type AgentTool, contextText } from "./agent-code.ts";
+import {
+  type CapabilityConnector,
+  CapabilitySession,
+} from "./capabilities/session.ts";
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
@@ -26,6 +30,8 @@ import type {
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;
+/** The same with a capability such as a browser, where each step is a call (ADR 0100). */
+export const MAX_CAPABILITY_TOOL_ROUNDS = 25;
 
 export type TurnDeps = {
   store: Store;
@@ -33,6 +39,8 @@ export type TurnDeps = {
   models: (alias: string) => ModelAdapter;
   /** Optional live events for a UI; the turn works the same without them. */
   events?: EventBus;
+  /** Starts capability servers (ADR 0100); stdio child processes by default. */
+  connect?: CapabilityConnector;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -63,6 +71,8 @@ export type ToolScope = {
   agent: Agent;
   tools: Map<string, AgentTool>;
   thread: ThreadContext;
+  /** The turn's capability servers, for native turns (ADR 0100). */
+  capabilities?: CapabilitySession;
 };
 
 /**
@@ -76,7 +86,7 @@ export async function callTool(
   scope: ToolScope,
   deps: Pick<TurnDeps, "store" | "gate" | "events">,
 ): Promise<string> {
-  const { trigger, spec, agent, tools, thread } = scope;
+  const { trigger, spec, agent, tools, thread, capabilities } = scope;
   const { content, decision } = await runTool(call, {
     trigger,
     spec,
@@ -92,6 +102,7 @@ export async function callTool(
     questions: fx.questions,
     taskOps: fx.taskOps,
     tools,
+    ...(capabilities && { capabilities }),
   });
   fx.toolCalls.push(call);
   fx.steps.push({
@@ -174,7 +185,16 @@ export async function runTurn(
     from: trigger.from,
     body: trigger.body,
   };
-  const toolSpecs = [...TOOL_SPECS, ...modelTools(spec)];
+  // The agent's capability servers, open for this turn only (ADR 0100).
+  const capabilities = spec.capabilities
+    ? await CapabilitySession.open(spec, deps.connect)
+    : undefined;
+  const toolSpecs = [
+    ...TOOL_SPECS,
+    ...modelTools(spec),
+    ...(capabilities?.specs ?? []),
+  ];
+  const maxRounds = capabilities ? MAX_CAPABILITY_TOOL_ROUNDS : MAX_TOOL_ROUNDS;
   let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
   const tracker = new MetricsTracker(model.contextWindow);
@@ -186,54 +206,65 @@ export async function runTurn(
       metrics: tracker.snapshot(),
     });
 
-  for (let round = 1; ; round++) {
-    signal?.throwIfAborted();
-    deps.events?.emit({
-      type: "model_call",
-      agent: spec.id,
-      messageId: trigger.id,
-      round,
-    });
-    const { text, calls, usage, route, served, attempts, costUsd } =
-      await collect(
-        model.complete({ model: alias, messages, tools: toolSpecs, context }),
-      );
-    if (route && `${route.rule}>${route.target}` !== lastRoute) {
-      lastRoute = `${route.rule}>${route.target}`;
-      const { router, rule, target } = route;
-      fx.steps.push({ kind: "route", router, rule, target });
+  try {
+    for (let round = 1; ; round++) {
+      signal?.throwIfAborted();
+      deps.events?.emit({
+        type: "model_call",
+        agent: spec.id,
+        messageId: trigger.id,
+        round,
+      });
+      const { text, calls, usage, route, served, attempts, costUsd } =
+        await collect(
+          model.complete({ model: alias, messages, tools: toolSpecs, context }),
+        );
+      if (route && `${route.rule}>${route.target}` !== lastRoute) {
+        lastRoute = `${route.rule}>${route.target}`;
+        const { router, rule, target } = route;
+        fx.steps.push({ kind: "route", router, rule, target });
+      }
+      if (served) tracker.served(served.name, served.contextWindow, costUsd);
+      if (usage) {
+        const { inputTokens: input, outputTokens: output } = usage;
+        tracker.reply(
+          `round ${round}`,
+          { input, cacheRead: 0, cacheWrite: 0, output },
+          true,
+        );
+        emitMetrics();
+      }
+      if (text) fx.texts.push(text);
+      fx.steps.push({
+        kind: "model_call",
+        round,
+        ...(text && { text }),
+        ...(calls.length > 0 && { calls: calls.map((c) => c.name) }),
+        ...(served && { model: served.name }),
+        // Only a chain that had to fall back is worth showing.
+        ...(attempts?.some((a) => a.outcome !== "ok") && { attempts }),
+      });
+      if (calls.length === 0) break;
+      if (round > maxRounds) {
+        fx.texts.push(`[stopped: more than ${maxRounds} tool rounds]`);
+        break;
+      }
+      messages.push({ role: "assistant", content: text, toolCalls: calls });
+      const scope = {
+        trigger,
+        spec,
+        agent,
+        tools,
+        thread,
+        ...(capabilities && { capabilities }),
+      };
+      for (const call of calls) {
+        const content = await callTool(call, fx, scope, deps);
+        messages.push({ role: "tool", toolCallId: call.id, content });
+      }
     }
-    if (served) tracker.served(served.name, served.contextWindow, costUsd);
-    if (usage) {
-      const { inputTokens: input, outputTokens: output } = usage;
-      tracker.reply(
-        `round ${round}`,
-        { input, cacheRead: 0, cacheWrite: 0, output },
-        true,
-      );
-      emitMetrics();
-    }
-    if (text) fx.texts.push(text);
-    fx.steps.push({
-      kind: "model_call",
-      round,
-      ...(text && { text }),
-      ...(calls.length > 0 && { calls: calls.map((c) => c.name) }),
-      ...(served && { model: served.name }),
-      // Only a chain that had to fall back is worth showing.
-      ...(attempts?.some((a) => a.outcome !== "ok") && { attempts }),
-    });
-    if (calls.length === 0) break;
-    if (round > MAX_TOOL_ROUNDS) {
-      fx.texts.push(`[stopped: more than ${MAX_TOOL_ROUNDS} tool rounds]`);
-      break;
-    }
-    messages.push({ role: "assistant", content: text, toolCalls: calls });
-    const scope = { trigger, spec, agent, tools, thread };
-    for (const call of calls) {
-      const content = await callTool(call, fx, scope, deps);
-      messages.push({ role: "tool", toolCallId: call.id, content });
-    }
+  } finally {
+    await capabilities?.close();
   }
 
   const output = fx.texts.join("\n");

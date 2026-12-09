@@ -12,6 +12,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm build:web && pnpm test",
     "cli": "tsx src/cli.ts",
     "smoke:model": "tsx scripts/model-smoke.ts",
+    "smoke:capability": "tsx scripts/capability-smoke.ts",
     "sandbox": "pnpm build:web && rm -rf data/sandbox && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url",
     "sandbox:demo": "pnpm build:web && rm -rf data/sandbox && mkdir -p data/sandbox && tsx scripts/seed-demo.ts data/sandbox/agents.db && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url",
     "sandbox:live": "pnpm build:web && rm -rf data/sandbox data/sandbox-worktrees && tsx scripts/seed-demo.ts data/sandbox/agents.db --workspace data/sandbox && tsx src/cli.ts serve --port 7799 --db data/sandbox/agents.db --url-file data/sandbox/url --claude-bin scripts/demo-claude.mjs --worktrees data/sandbox-worktrees",
@@ -32,7 +33,6 @@
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@playwright/mcp": "0.0.86",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
@@ -58,6 +58,7 @@
     "@anthropic-ai/claude-agent-sdk": "0.3.337",
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/mcp": "0.0.86",
     "better-sqlite3": "^13.2.0",
     "hono": "^4.13.23",
     "openai": "^7.65.0",
