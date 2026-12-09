@@ -51,6 +51,16 @@
   gap: 2px;
   position: relative;
 }
+/* A drawn icon in a button: centred, and it takes the text colour. */
+.btn.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn.icon svg {
+  display: block;
+  flex: none;
+}
 .flow-row {
   flex: 1;
   min-width: 0;

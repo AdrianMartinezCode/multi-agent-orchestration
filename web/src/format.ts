@@ -1,7 +1,42 @@
 // Shared formatters for time, money and paths (one place, ADR 0111).
 
-export const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hourCycle: "h23" });
+/** A time as an ISO string, milliseconds or a Date. */
+export type Moment = string | number | Date;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** The one time format of the page: local 24-hour `13:14:38`, whatever the browser's locale. */
+export function clock(at: Moment): string {
+  const d = new Date(at);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** A time on another day: `Dec 8, 18:40`. */
+export function stamp(at: Moment): string {
+  const d = new Date(at);
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export const sameDay = (a: Moment, b: Moment): boolean =>
+  new Date(a).toDateString() === new Date(b).toDateString();
+
+/** `clock` for a time today, `stamp` for any other day. */
+export const when = (at: Moment, now: Moment = Date.now()): string =>
+  sameDay(at, now) ? clock(at) : stamp(at);
 
 /** "just now", "5 min ago", "3 h ago", or the date. */
 export function ago(iso: string, now: number | Date = Date.now()): string {

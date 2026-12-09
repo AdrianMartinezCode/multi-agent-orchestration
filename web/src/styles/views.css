@@ -46,7 +46,7 @@
 }
 .pill {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-xs);
   padding: 2px 8px;
   color: var(--ink);
   background: var(--surface);
@@ -109,7 +109,7 @@
 .agent-sections h3,
 .raw-definition summary {
   margin: 0 0 4px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -232,7 +232,7 @@
   .database .grid td::before {
     content: attr(data-label);
     display: block;
-    font-size: 11px;
+    font-size: var(--t-xs);
     color: var(--muted);
   }
 }

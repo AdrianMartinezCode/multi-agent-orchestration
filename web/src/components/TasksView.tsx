@@ -104,7 +104,7 @@ export function TasksView({
             />
           ) : (
             <p className="muted">
-              Pick a task to watch it live, or hand an agent a new one.
+              Select a task to see its steps, cost and messages.
             </p>
           )}
         </main>

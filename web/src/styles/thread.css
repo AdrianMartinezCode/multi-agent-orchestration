@@ -53,7 +53,7 @@ main.thread {
 .person .avatar {
   width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .thread-actions {
   display: flex;
@@ -137,7 +137,7 @@ main.thread {
 .hop .avatar {
   width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .hop-who {
   color: var(--ink);
@@ -165,7 +165,7 @@ main.thread {
 .line .avatar {
   width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .line .body {
   margin-top: 4px;

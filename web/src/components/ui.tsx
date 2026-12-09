@@ -1,5 +1,13 @@
+import { ChevronRight } from "lucide-react";
 import { statusOf } from "../status.ts";
 import { hue } from "../thread.ts";
+
+/**
+ * The page's icons (lucide-react, one stroke style). Each is decorative
+ * (`aria-hidden`): the button or label next to it carries the name. Add one
+ * here when a view needs it, so the bundle holds only what is used.
+ */
+export const Icon = { Details: ChevronRight } as const;
 
 /** An agent's initial in a coloured circle; decorative, the name is always next to it. */
 export function Avatar({ id }: { id: string }) {

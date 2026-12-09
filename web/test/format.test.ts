@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ago, clock, money, shortenPaths, shortPath } from "../src/format.ts";
+import {
+  ago,
+  clock,
+  money,
+  shortenPaths,
+  shortPath,
+  stamp,
+  when,
+} from "../src/format.ts";
 
 describe("money", () => {
   it("shows dollars with two decimals", () => {
@@ -29,11 +37,48 @@ describe("ago", () => {
 });
 
 describe("clock", () => {
-  it("shows the local time in 24 hours", () => {
-    const iso = "2026-12-01T15:04:05.000Z";
-    expect(clock(iso)).toBe(
-      new Date(iso).toLocaleTimeString([], { hour12: false }),
+  it("shows the local time as HH:MM:SS in 24 hours", () => {
+    expect(clock(new Date(2026, 11, 8, 13, 14, 38).toISOString())).toBe(
+      "13:14:38",
     );
+  });
+
+  it("pads single digits and shows midnight as 00", () => {
+    expect(clock(new Date(2026, 11, 8, 0, 0, 5).toISOString())).toBe(
+      "00:00:05",
+    );
+  });
+
+  it("takes a timestamp in milliseconds too", () => {
+    expect(clock(new Date(2026, 11, 8, 9, 3, 7).getTime())).toBe("09:03:07");
+  });
+});
+
+describe("stamp", () => {
+  it("shows month, day and 24-hour minutes", () => {
+    expect(stamp(new Date(2026, 11, 8, 18, 40, 59).toISOString())).toBe(
+      "Dec 8, 18:40",
+    );
+  });
+
+  it("keeps midnight at 00:00 and does not pad the day", () => {
+    expect(stamp(new Date(2026, 0, 3, 0, 0, 0).toISOString())).toBe(
+      "Jan 3, 00:00",
+    );
+  });
+});
+
+describe("when", () => {
+  const now = new Date(2026, 11, 8, 20, 0, 0);
+
+  it("is the clock for a time today", () => {
+    const at = new Date(2026, 11, 8, 0, 0, 1).toISOString();
+    expect(when(at, now)).toBe("00:00:01");
+  });
+
+  it("is the stamp for another day, even a minute before midnight", () => {
+    const at = new Date(2026, 11, 7, 23, 59, 59).toISOString();
+    expect(when(at, now)).toBe("Dec 7, 23:59");
   });
 });
 

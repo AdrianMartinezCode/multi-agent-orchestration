@@ -1,6 +1,6 @@
 import { reasonText } from "../failure-reasons.ts";
+import { when } from "../format.ts";
 import { useModels } from "../hooks/data.ts";
-import { clock } from "../rows.ts";
 import type { CatalogView } from "../wire.ts";
 
 type Props = {
@@ -25,7 +25,7 @@ function Member({ name, view }: { name: string; view: CatalogView }) {
     status = "key not set";
     cls = "cooling";
   } else if (h?.coolUntil) {
-    status = `cooling until ${clock(new Date(h.coolUntil).toISOString())}${h.lastReason ? ` (${reasonText(h.lastReason)})` : ""}`;
+    status = `cooling until ${when(h.coolUntil)}${h.lastReason ? ` (${reasonText(h.lastReason)})` : ""}`;
     cls = "cooling";
   } else if (h?.lastReason) {
     status = `last failed (${reasonText(h.lastReason)})`;

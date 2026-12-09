@@ -1,6 +1,6 @@
+import { when } from "../format.ts";
 import { fullRows, summaryLine } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
-import { clock } from "../rows.ts";
 import type { AgentDetails as Details } from "../wire.ts";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
@@ -39,7 +39,7 @@ export function AgentActivity({
                   <td>
                     <code>{s.sessionId}</code>
                   </td>
-                  <td>{clock(s.updatedAt)}</td>
+                  <td>{when(s.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -96,7 +96,7 @@ export function AgentActivity({
         {details.turns.map((t) => (
           <details key={t.messageId} className="turn">
             <summary>
-              {clock(t.at)} · from <b>{t.from}</b> in {t.thread}:{" "}
+              {when(t.at)} · from <b>{t.from}</b> in {t.thread}:{" "}
               {firstLine(t.trigger)}
               {t.metrics && (
                 <span className="meta"> · {summaryLine(t.metrics)}</span>

@@ -27,6 +27,8 @@ Open the printed URL. The token changes on every start, so open the new URL afte
 - A long thread title is clamped in the header with a "Show full title" toggle. A task's thread is titled with the task's input, not with an answer given to it.
 - Budgets show as a bar and "$x of $y"; from 80 % it turns amber and says "near limit".
 
+**Foundations** (first step of the operator-console redesign): `web/src/styles/tokens.css` holds a spacing scale (`--s-1`..`--s-6`, 4 to 32 px), a type scale (`--t-xs` 12 px to `--t-xl` 20 px; no text is smaller than 12 px) and `--rail`, the second neutral layer for lists. One time format, in `web/src/format.ts`: `clock` gives `13:14:38` (24 hours, whatever the browser's locale), `stamp` gives `Dec 8, 18:40`, and `when` picks one by day; messages, the Timeline axis (six labels), turns and cooldowns all use them. Icons come from `lucide-react` through `Icon` in `components/ui.tsx` (the Flow details button is a chevron, not an "i"). The empty Tasks pane reads "Select a task to see its steps, cost and messages."
+
 When the server runs in the background (for example a systemd service started by a hook), `serve --no-auth` drops the token for this machine: the page is always `http://127.0.0.1:7777/` ([ADR 0083](../decisions/0083-no-auth-local-page.md)). Reads need nothing, writes need the page's own `Origin` (a browser sends it), and the Host and Origin checks stay. Any local process can then use the API, so do not allow agents `curl` while it is on.
 
 Only one server may use a database. A second `serve` or `run` on the same `--db` exits with `another server (pid N) is using …` ([ADR 0099](../decisions/0099-one-server-per-database.md)); with a systemd unit, do not also start `serve` by hand.

@@ -1,7 +1,7 @@
 import { isOutside, type Pair, samePair } from "../chat.ts";
 import { flowOutline } from "../outline.ts";
 import type { ThreadGraph } from "../wire.ts";
-import { Avatar, type Shown, Status, who } from "./ui.tsx";
+import { Avatar, Icon, type Shown, Status, who } from "./ui.tsx";
 
 export type SubagentChoice = { agent: string; type: string };
 
@@ -97,7 +97,7 @@ export function FlowTree({
               title={`Open ${r.agent}'s details`}
               onClick={() => onDetails(r.agent)}
             >
-              i
+              <Icon.Details size={16} />
             </button>
           </li>
         );

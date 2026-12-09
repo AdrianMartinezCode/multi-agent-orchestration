@@ -1,4 +1,4 @@
-import { clock } from "../rows.ts";
+import { when } from "../format.ts";
 import { Markdown } from "./Markdown.tsx";
 import { Avatar, who } from "./ui.tsx";
 
@@ -32,7 +32,7 @@ export function Bubble({ from, to, at, body, model, team }: Props) {
           </span>
         )}
         <time className="muted" dateTime={at}>
-          {clock(at)}
+          {when(at)}
         </time>
       </header>
       <div className="body">
