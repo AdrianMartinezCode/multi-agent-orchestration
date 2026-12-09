@@ -71,8 +71,12 @@ export function App() {
   );
   const closeDetails = useCallback(() => openAgent(null), [openAgent]);
 
+  // The Flow rows show each agent's state in this thread, not overall.
   const states: Record<string, Shown> = Object.fromEntries(
-    state.agents.map((a) => [a.id, agentState(state, a)]),
+    state.agents.map((a) => [
+      a.id,
+      agentState(state, a, state.selected ?? undefined),
+    ]),
   );
   const openSide = (next: Side) => {
     setSide(next);
