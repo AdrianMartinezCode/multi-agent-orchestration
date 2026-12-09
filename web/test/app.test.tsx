@@ -298,6 +298,12 @@ const ready = async () => {
   await screen.findByText("Plan the work", { selector: ".body p" });
 };
 
+/** The details pane opens on People; the subconversation tree is on Flow. */
+const openFlow = async () => {
+  const tab = await screen.findByRole("tab", { name: "Flow" });
+  await act(async () => fireEvent.click(tab));
+};
+
 describe("App", () => {
   it("renders the rail, the latest thread and what needs the human (ADR 0060)", async () => {
     await ready();
@@ -425,6 +431,7 @@ describe("App", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/api/threads/t1/graph")).toBe(true),
     );
+    await openFlow();
     const before = calls.filter(
       (c) => c.path === "/api/threads/t1/graph",
     ).length;
@@ -646,6 +653,7 @@ describe("App", () => {
 
   it("draws the thread's tree; an arrow opens that conversation", async () => {
     await ready();
+    await openFlow();
     const edge = await screen.findByRole("button", {
       name: "planner → coder, 2 messages",
     });
@@ -667,6 +675,7 @@ describe("App", () => {
 
   it("writes into a subconversation to the agent the human picks", async () => {
     await ready();
+    await openFlow();
     await act(async () =>
       fireEvent.click(
         await screen.findByRole("button", {
@@ -774,6 +783,35 @@ describe("App", () => {
     expect(document.activeElement?.getAttribute("aria-label")).toBe(
       "answer q1a2b3c4 from planner",
     );
+  });
+
+  it("opens the details pane on People: only this thread's agents, and no roster in the list", async () => {
+    await ready();
+    const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(tabs).toEqual(["People", "Flow", "Metrics", "Timeline"]);
+    const people = screen.getByRole("list", { name: "Agents in this thread" });
+    // coder exists but took no part in t1; planner did.
+    expect(
+      within(people)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Open planner's details"]);
+    expect(screen.queryByRole("region", { name: "Agents" })).toBeNull();
+    // The header no longer lists them: the People tab does.
+    expect(document.querySelector(".thread-head ul.people")).toBeNull();
+  });
+
+  it("opens an agent's details from its People card", async () => {
+    await ready();
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open planner's details" }),
+      ),
+    );
+    expect(window.location.pathname).toBe("/agents/planner");
+    expect(
+      await screen.findByRole("dialog", { name: "Agent planner" }),
+    ).toBeTruthy();
   });
 
   it("shows the thread's cost, messages and state under its title", async () => {

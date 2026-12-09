@@ -6,13 +6,7 @@ import { ThreadHeader } from "../src/components/ThreadHeader.tsx";
 afterEach(cleanup);
 
 const header = (title: string) => (
-  <ThreadHeader
-    thread="t1"
-    title={title}
-    agents={[]}
-    flowOpen={false}
-    onFlow={() => {}}
-  />
+  <ThreadHeader thread="t1" title={title} flowOpen={false} onFlow={() => {}} />
 );
 
 const LONG =

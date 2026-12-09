@@ -3,7 +3,6 @@ import type { ChatItem, Pair } from "../chat.ts";
 import type { useActions } from "../hooks/useActions.ts";
 import type { UiState } from "../model.ts";
 import type { LiveUse } from "../selectors.ts";
-import { participants } from "../thread.ts";
 import { listEntries } from "../thread-list.ts";
 import type { Timeline } from "../timeline.ts";
 import type { ThreadSummary } from "../wire.ts";
@@ -91,7 +90,6 @@ export function ThreadsView(p: Props) {
             title: p.summary.title,
             info: threadInfo(state, p.summary),
           })}
-          agents={state.selected ? participants(state, state.selected) : []}
           {...(p.narrow && { onBack: p.onBack })}
           flowOpen={p.flowOpen}
           onFlow={() => p.onFlow(!p.flowOpen)}
@@ -120,6 +118,8 @@ export function ThreadsView(p: Props) {
       </main>
       <FlowPanel
         thread={state.selected}
+        state={state}
+        summary={p.summary}
         states={p.states}
         side={side}
         onSide={p.onSide}

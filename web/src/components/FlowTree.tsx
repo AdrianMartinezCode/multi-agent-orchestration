@@ -80,10 +80,10 @@ export function FlowTree({
             >
               <Avatar id={r.agent} />
               <span className="name">{r.agent}</span>
-              {!isOutside(r.agent) &&
-                (states[r.agent] ?? "idle") !== "idle" && (
-                  <Status state={states[r.agent] ?? "idle"} />
-                )}
+              {/* A state word on every row: idle says so, not by being blank. */}
+              {!isOutside(r.agent) && (
+                <Status state={states[r.agent] ?? "idle"} />
+              )}
               {r.count !== undefined && (
                 <span className="count">
                   {r.count} {r.count === 1 ? "message" : "messages"}
@@ -92,12 +92,13 @@ export function FlowTree({
             </button>
             <button
               type="button"
-              className="btn icon"
-              aria-label={`details of ${r.agent}`}
+              className="btn ghost sm details-btn"
+              aria-label={`Details of ${r.agent}`}
               title={`Open ${r.agent}'s details`}
               onClick={() => onDetails(r.agent)}
             >
-              <Icon.Details size={16} />
+              Details
+              <Icon.Details aria-hidden="true" size={16} />
             </button>
           </li>
         );

@@ -71,7 +71,7 @@ describe("Tasks with nothing selected", () => {
 });
 
 describe("Flow details button", () => {
-  it("draws an icon instead of a bare letter", () => {
+  it("is a labelled Details button with a chevron, not a bare letter (design step 6)", () => {
     const g = threadGraph("t1", [
       {
         id: "m1",
@@ -96,8 +96,8 @@ describe("Flow details button", () => {
         onDetails={() => {}}
       />,
     );
-    const button = screen.getByRole("button", { name: "details of lead" });
-    expect(button.textContent?.trim()).toBe("");
+    const button = screen.getByRole("button", { name: "Details of lead" });
+    expect(button.textContent?.trim()).toBe("Details");
     expect(button.querySelector("svg")).toBeTruthy();
     expect(container.querySelector("svg[aria-hidden='true']")).toBeTruthy();
   });

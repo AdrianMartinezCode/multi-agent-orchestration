@@ -219,7 +219,6 @@ describe("ThreadHeader", () => {
       <ThreadHeader
         thread="t1"
         title="Redesign the page"
-        agents={[]}
         flowOpen={false}
         onFlow={() => {}}
         info={info}

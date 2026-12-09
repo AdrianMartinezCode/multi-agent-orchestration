@@ -20,7 +20,6 @@ export type ThreadInfo = {
 type Props = {
   thread: string | null;
   title?: string;
-  agents: string[];
   info?: ThreadInfo | undefined;
   /** On a phone: back to the list of threads, which is its own page. */
   onBack?: () => void;
@@ -40,7 +39,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export function ThreadHeader({
   thread,
   title,
-  agents,
   info,
   onBack,
   flowOpen,
@@ -117,16 +115,6 @@ export function ThreadHeader({
             <span className="fact num">started {when(info.startedAt)}</span>
           )}
           <span className="mono">{thread}</span>
-          {agents.length > 0 && (
-            <ul className="people" aria-label="Agents in this thread">
-              {agents.map((a) => (
-                <li key={a} className="person">
-                  <Avatar id={a} />
-                  {a}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </div>
       <div className="thread-actions">

@@ -9,7 +9,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatItem } from "../src/chat.ts";
-import { AgentRoster } from "../src/components/AgentRoster.tsx";
 import { Bubble } from "../src/components/Bubble.tsx";
 import { PostForm } from "../src/components/PostForm.tsx";
 import { TeamChip } from "../src/components/TaskTree.tsx";
@@ -45,41 +44,6 @@ const withTeams: UiState = {
     card("busted", { error: "x" }),
   ],
 };
-
-describe("AgentRoster with teams", () => {
-  it("groups by team with the lead first and badged, and No team last", () => {
-    render(<AgentRoster state={withTeams} onDetails={() => {}} />);
-    const headings = screen.getAllByRole("heading", { level: 3 });
-    expect(headings.map((h) => h.textContent)).toEqual([
-      "Software development team:dev",
-      "No team",
-    ]);
-    const teamList = screen.getByRole("list", { name: /Software development/ });
-    const rows = within(teamList).getAllByRole("button");
-    expect(rows.map((r) => r.querySelector(".name")?.textContent)).toEqual([
-      "lead",
-      "scout",
-    ]);
-    expect(
-      within(rows[0] as HTMLElement).getByText("lead", { selector: ".badge" }),
-    ).toBeTruthy();
-    expect(
-      within(rows[1] as HTMLElement).queryByText("lead", {
-        selector: ".badge",
-      }),
-    ).toBeNull();
-    const rest = within(screen.getByRole("list", { name: "No team" }));
-    expect(rest.getAllByRole("button")).toHaveLength(2);
-  });
-
-  it("shows no group headings when there are no teams", () => {
-    render(
-      <AgentRoster state={{ ...withTeams, teams: [] }} onDetails={() => {}} />,
-    );
-    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
-    expect(screen.getAllByRole("button")).toHaveLength(4);
-  });
-});
 
 describe("Bubble addressed to a team", () => {
   const props = {
