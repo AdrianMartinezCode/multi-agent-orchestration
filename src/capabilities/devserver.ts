@@ -241,6 +241,7 @@ export class Devservers {
     private readonly options: DevserverOptions,
     private readonly cwd: string,
     private readonly callWaitMs = CALL_WAIT_MS,
+    private readonly pickPort: () => Promise<number> = freePort,
   ) {}
 
   private command(name: string): DevCommand {
@@ -278,7 +279,7 @@ export class Devservers {
   }
 
   private async spawn(name: string, command: DevCommand): Promise<Running> {
-    const port = await freePort();
+    const port = await this.pickPort();
     const urlFile = this.urlFile(command, port);
     // A file left from an earlier run must not pass for this one's URL.
     if (urlFile) rmSync(urlFile, { force: true });
@@ -324,8 +325,14 @@ export class Devservers {
     const urlFile = this.urlFile(command, server.port);
     while (true) {
       if (server.exit) {
+        this.running.delete(name);
+        // The port is free when picked but not held: another process may
+        // take it before the command binds it.
+        const taken = server.logs.some((l) => l.includes("EADDRINUSE"))
+          ? ` Port ${server.port} was taken by another process before it started; call devserver_start("${name}") again for a new port.`
+          : "";
         throw new Error(
-          `'${name}' ${server.exit} before it answered. Last output:\n${this.tail(server, 30)}`,
+          `'${name}' ${server.exit} before it answered.${taken} Last output:\n${this.tail(server, 30)}`,
         );
       }
       const base = await answering(server.port);

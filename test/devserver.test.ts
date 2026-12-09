@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -172,8 +173,12 @@ describe("Devservers", () => {
     servers = undefined;
   });
 
-  const make = (raw: unknown, callWaitMs?: number) => {
-    servers = new Devservers(options(raw), dir, callWaitMs);
+  const make = (
+    raw: unknown,
+    callWaitMs?: number,
+    pickPort?: () => Promise<number>,
+  ) => {
+    servers = new Devservers(options(raw), dir, callWaitMs, pickPort);
     return servers;
   };
 
@@ -212,6 +217,27 @@ describe("Devservers", () => {
     await expect(s.start("app")).rejects.toThrow(
       /'app' exited with 3 before it answered\. Last output:\n.*booting[\s\S]*broken config/,
     );
+  });
+
+  it("says so when another process took the port first, and a new start gets a new port", async () => {
+    const squatter: Server = createServer();
+    await new Promise<void>((r) => squatter.listen(0, "127.0.0.1", r));
+    const address = squatter.address();
+    const taken = typeof address === "object" && address ? address.port : 0;
+    try {
+      const picks = [taken];
+      const s = make({ commands: { app: run("0") } }, undefined, async () =>
+        picks.length > 0 ? (picks.shift() as number) : freePort(),
+      );
+      await expect(s.start("app")).rejects.toThrow(
+        `Port ${taken} was taken by another process before it started; call devserver_start("app") again for a new port.`,
+      );
+      const again = await s.start("app");
+      expect(again).toMatchObject({ state: "ready", already: false });
+      expect(again.port).not.toBe(taken);
+    } finally {
+      squatter.close();
+    }
   });
 
   it("says it is still starting when one call's wait runs out, then finishes on the next", async () => {
