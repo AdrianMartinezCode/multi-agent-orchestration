@@ -35,6 +35,8 @@ pnpm cli log
 
 `scout` reads this repo in its own git worktree and ends its turn with a map of `file:line` entry points; the log shows each tool call and the gate's decision. A denied action shows as `denied by <rule>`. For real work, hand the agents tasks from a Claude session instead: see [Tasks and outside sessions](tasks-and-orchestrators.md).
 
+**Addressing a team.** Where an agent id fits, `team:<id>` names a team from `teams/` instead: `pnpm cli send team:dev "..."` goes to the team's lead, and the log shows `team:dev (lead)`. The lead's own rules apply, as for a direct send. An unknown team is an error: `unknown team 'x'`.
+
 `run` without `--once` keeps polling until Ctrl-C. Common options:
 
 | Option | On | Meaning |
