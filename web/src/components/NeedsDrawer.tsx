@@ -1,0 +1,42 @@
+import type { useActions } from "../hooks/useActions.ts";
+import type { UiState } from "../model.ts";
+import { Drawer } from "./Drawer.tsx";
+import { NeedsYou } from "./NeedsYou.tsx";
+
+type Props = {
+  state: UiState;
+  count: number;
+  actions: ReturnType<typeof useActions>;
+  onClose: () => void;
+  onThread: (thread: string) => void;
+  onTask: (id: string) => void;
+};
+
+/** "Needs you" as a drawer: questions, approvals and tasks that wait for the human (ADR 0111). */
+export function NeedsDrawer({
+  state,
+  count,
+  actions,
+  onClose,
+  onThread,
+  onTask,
+}: Props) {
+  return (
+    <Drawer title={`Needs you (${count})`} label="Needs you" onClose={onClose}>
+      <NeedsYou
+        state={state}
+        onDecide={actions.decide}
+        onAnswer={actions.answer}
+        onAnswerTask={actions.answerTask}
+        onSelect={(t) => {
+          onThread(t);
+          onClose();
+        }}
+        onOpenTask={(id) => {
+          onTask(id);
+          onClose();
+        }}
+      />
+    </Drawer>
+  );
+}
