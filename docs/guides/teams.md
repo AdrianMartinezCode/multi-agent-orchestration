@@ -54,6 +54,10 @@ Members:
 
 A member gets one line: `You are in Software development (team:dev); its lead is lead.` A member with no description is listed by id only. So a lead's prompt should not list its members: a new member joins by an edit to `team.md` ([adding an agent](adding-an-agent.md#joining-a-team)), and a Claude session in progress sees the new text through the usual "instructions changed" path.
 
+## On the CLI
+
+`pnpm cli teams` lists each team with its lead, members and description, each broken team file with its error, and the agents in no team. A broken team file does not change the exit code: the command only reports. `--json` prints the same as `{ teams, errors, noTeam }` for scripts.
+
 ## Rules
 
 Facts from the team files: `team/1`, `team_lead/2`, `team_member/2`, and `addressed_team/1` when the action came in as `team:<id>`. One rule uses them: **`team_routes/2`**, a lead's `create_task` to a member of its own team. It comes after every delegation guard (depth, cycles, open tasks, budget) and after `accepts_tasks/2`, so it allows nothing the member did not already accept. A member that does not list the lead in `accepts_tasks_from` is still denied by `accepts_tasks/2`. The lead's own `restrict/3` rules still tighten, and a tainted thread still turns a risky allow into an ask. `agents/lead/rules/flow.pl` keeps stopping `lead` from tasking `scout` and `debugger`. See [Rules, approvals and questions](rules-and-approvals.md).
