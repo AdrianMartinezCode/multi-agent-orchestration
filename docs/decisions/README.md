@@ -104,6 +104,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0098](0098-every-agent-has-a-soul.md) | Every agent has a `SOUL.md` (stance, voice, when unsure; under 1,200 characters, no steps), checked by the folder test; procedure stays in `agent.md` |
 | [0100](0100-capabilities.md) | Capabilities: `capabilities:` in `agent.md` opts into an MCP server per turn from `src/capabilities/` (Claude runners: `--mcp-config` / `mcpServers`; native: our MCP client, tools named `mcp__<cap>__<tool>`); gate `capability_denied/2`, `capability_allowed/2`, risky tools ask when tainted; first one `browser` (Playwright MCP, isolated, headless), on `debugger`, `builder`, `researcher` |
 | [0101](0101-ui-quality-team.md) | Team `ui` (lead `ui-lead`, `ux-evaluator`, `ui-designer`; `builder` builds across teams after the caller approves a design); the evaluator and designer use the `browser` capability on local pages only, the designer also its `runs/` mockups through the new `file_urls` option; `pnpm sandbox:ui [port] [minutes]` serves the live demo page and stops itself |
+| [0102](0102-agents-tab-by-team.md) | The Agents tab groups agents by team like the rail (`rosterGroups()`, broken agents kept in their team), lead first with a badge, **No team** last, and a summary line that jumps to each team; built by the `ui` team end to end |
 
 ## Template
 
