@@ -25,6 +25,22 @@ export function FailedMessage({
     );
   }
   const model = state.agents.find((a) => a.id === m.to)?.model;
+  // Once the message went again (a Retry), this card is history: no second Retry.
+  const own = state.rows.findIndex(
+    (r) => r.type === "message" && r.message.id === m.id,
+  );
+  const sentAgain =
+    own >= 0 &&
+    state.rows
+      .slice(own + 1)
+      .some(
+        (r) =>
+          r.type === "message" &&
+          r.message.id !== m.id &&
+          r.message.thread === m.thread &&
+          r.message.to === m.to &&
+          r.message.from === m.from,
+      );
   return (
     <FailureCard
       agent={m.to}
@@ -32,7 +48,9 @@ export function FailedMessage({
       error={text}
       chain={failureChain(state.rows, m.id)}
       {...(model && { model })}
-      {...(onRetry && m.from === "human" && { onRetry: () => onRetry(m) })}
+      {...(onRetry &&
+        m.from === "human" &&
+        !sentAgain && { onRetry: () => onRetry(m) })}
     />
   );
 }

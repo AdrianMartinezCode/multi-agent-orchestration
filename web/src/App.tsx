@@ -112,6 +112,7 @@ export function App() {
   const summary = threads.find((t) => t.id === state.selected);
   const waiting = needsYou(state).count;
   const details = view === "agents" ? route.id : null;
+  const card = state.agents.find((a) => a.id === details);
 
   return (
     <RefreshContext.Provider value={refresh}>
@@ -237,6 +238,10 @@ export function App() {
             id={details}
             live={liveUse(state, details)}
             teams={state.teams}
+            {...(card && { card })}
+            others={state.agents
+              .filter((a) => !a.error && a.id !== details)
+              .map((a) => a.id)}
             questions={state.questions.filter((q) => q.agent === details)}
             approvals={state.approvals.filter((a) => a.agent === details)}
             onClose={closeDetails}

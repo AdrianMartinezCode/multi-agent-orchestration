@@ -1,7 +1,9 @@
-import { useAgent } from "../hooks/data.ts";
+import { openTaskSpend } from "../budget.ts";
+import { useAgent, useTasks } from "../hooks/data.ts";
 import type { LiveUse } from "../model.ts";
-import type { Approval, Question, TeamView } from "../wire.ts";
+import type { AgentCard, Approval, Question, TeamView } from "../wire.ts";
 import { AgentActivity } from "./AgentActivity.tsx";
+import { handsTo as handsToText } from "./AgentCardView.tsx";
 import { AgentDefinition } from "./AgentDefinition.tsx";
 import { AgentSections } from "./AgentSections.tsx";
 import { Drawer } from "./Drawer.tsx";
@@ -12,6 +14,9 @@ type Props = {
   live?: LiveUse[];
   /** To name the agent's team; the id shows when it is not loaded. */
   teams?: TeamView[];
+  /** The agent's card, for who it hands tasks to; `others` are the other loaded agents. */
+  card?: AgentCard;
+  others?: string[];
   /** What waits for the human from this agent: the same state the cards read. */
   questions?: Question[];
   approvals?: Approval[];
@@ -23,11 +28,16 @@ export function AgentDetails({
   id,
   live = [],
   teams = [],
+  card,
+  others = [],
   questions = [],
   approvals = [],
   onClose,
 }: Props) {
   const { data: details, error } = useAgent(id);
+  const { data: tasks } = useTasks();
+  const openTask = openTaskSpend(Array.isArray(tasks) ? tasks : [], id);
+  const handsTo = card ? handsToText(card.handsTasksTo, others) : undefined;
   const def = details?.definition;
   const fm = def && !("error" in def) ? def.frontmatter : undefined;
 
@@ -51,13 +61,11 @@ export function AgentDetails({
             <AgentSections
               {...(fm?.description && { description: fm.description })}
               reaches={details.rules.reaches}
+              {...(handsTo && { handsTo })}
               {...(fm?.maxBudgetUsd !== undefined && {
                 maxBudgetUsd: fm.maxBudgetUsd,
               })}
-              spentUsd={running.reduce(
-                (n, u) => n + (u.metrics.costUsd ?? 0),
-                0,
-              )}
+              {...(openTask && { openTask })}
               questions={questions}
               approvals={approvals}
             />

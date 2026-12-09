@@ -25,12 +25,18 @@ describe("statusOf", () => {
     }
   });
 
-  it("marks finished work ok and live work accent", () => {
+  it("marks finished work ok and live work warn (amber)", () => {
     expect(statusOf("done").tone).toBe("ok");
     expect(statusOf("completed").tone).toBe("ok");
     for (const state of ["running", "thinking", "working"]) {
-      expect(statusOf(state).tone).toBe("accent");
+      expect(statusOf(state).tone).toBe("warn");
     }
+  });
+
+  it("says thinking for a running turn and working for a working task", () => {
+    expect(statusOf("running").label).toBe("thinking");
+    expect(statusOf("thinking").label).toBe("thinking");
+    expect(statusOf("working").label).toBe("working");
   });
 
   it("says needs you when the agent waits for the human", () => {

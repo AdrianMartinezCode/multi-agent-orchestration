@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FailedMessage } from "../src/components/FailedMessage.tsx";
-import { initialState } from "../src/model.ts";
+import { initialState, type Row, type UiState } from "../src/model.ts";
 import type { StoredMessage } from "../src/wire.ts";
 
 afterEach(cleanup);
@@ -27,6 +27,69 @@ describe("FailedMessage", () => {
     render(<FailedMessage m={m} state={initialState} onRetry={onRetry} />);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledWith(m);
+  });
+
+  it("draws Retry as a bordered secondary button", () => {
+    render(<FailedMessage m={msg()} state={initialState} onRetry={() => {}} />);
+    expect(screen.getByRole("button", { name: "Retry" }).className).toContain(
+      "secondary",
+    );
+  });
+
+  describe("with a later message", () => {
+    const row = (m: StoredMessage, at: string): Row => ({
+      type: "message",
+      at,
+      message: m,
+    });
+    const failed = msg();
+    const stateWith = (...later: StoredMessage[]): UiState => ({
+      ...initialState,
+      rows: [
+        row(failed, "2026-12-01T10:00:00.000Z"),
+        ...later.map((m, i) => row(m, `2026-12-01T10:01:0${i}.000Z`)),
+      ],
+    });
+    const show = (state: UiState) =>
+      render(<FailedMessage m={failed} state={state} onRetry={() => {}} />);
+
+    it("hides Retry on the old failure but keeps the card", () => {
+      const { container } = show(stateWith(msg({ id: "m2", status: "done" })));
+      expect(container.querySelector(".failure-card")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
+
+    it("still offers Retry when the failure is the latest message", () => {
+      show(stateWith());
+      expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    });
+
+    it("still offers Retry when only an earlier message was resent", () => {
+      const state: UiState = {
+        ...initialState,
+        rows: [
+          row(msg({ id: "m0", status: "done" }), "2026-12-01T09:59:00.000Z"),
+          row(failed, "2026-12-01T10:00:00.000Z"),
+        ],
+      };
+      show(state);
+      expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    });
+
+    it("keeps Retry when the later message goes to another agent", () => {
+      show(stateWith(msg({ id: "m2", to: "reviewer", status: "done" })));
+      expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    });
+
+    it("keeps Retry when the later message is in another thread", () => {
+      show(stateWith(msg({ id: "m2", thread: "t2", status: "done" })));
+      expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    });
+
+    it("keeps Retry when the later message is from someone else", () => {
+      show(stateWith(msg({ id: "m2", from: "lead", status: "done" })));
+      expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    });
   });
 
   it("offers no Retry for a message an agent sent", () => {

@@ -72,7 +72,9 @@ export function TaskTree({
             <Avatar id={run.agent} />
             <span className="who">{run.agent}</span>
             <span className="muted">run {i + 1}</span>
-            <span className={`run-status ${run.status}`}>
+            <span
+              className={`run-status ${run.status} tone-${statusOf(run.status).tone}`}
+            >
               {statusOf(run.status).label}
             </span>
           </div>
@@ -82,7 +84,11 @@ export function TaskTree({
               {run.subagents.map((s) => (
                 <li key={s.key} className={`subagent-row ${s.status}`}>
                   <span className="who">{s.type}</span>
-                  <span className={`run-status ${s.status}`}>{s.status}</span>
+                  <span
+                    className={`run-status ${s.status} tone-${statusOf(s.status).tone}`}
+                  >
+                    {statusOf(s.status).label}
+                  </span>
                   {(s.summary ?? s.description) && (
                     <What text={(s.summary ?? s.description) as string} />
                   )}

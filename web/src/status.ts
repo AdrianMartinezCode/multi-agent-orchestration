@@ -10,7 +10,7 @@ const RETRYING: Status = { label: "retrying", tone: "warn", icon: "↻" };
 const NEEDS_YOU: Status = { label: "needs you", tone: "accent", icon: "?" };
 const WORKING = (label: string): Status => ({
   label,
-  tone: "accent",
+  tone: "warn",
   icon: "●",
 });
 const DONE = (label: string): Status => ({ label, tone: "ok", icon: "✓" });
@@ -27,7 +27,7 @@ const STATES: Record<string, Status> = {
   "input-required": NEEDS_YOU,
   done: DONE("done"),
   completed: DONE("completed"),
-  running: WORKING("running"),
+  running: WORKING("thinking"),
   thinking: WORKING("thinking"),
   working: WORKING("working"),
   submitted: { label: "submitted", tone: "neutral", icon: "○" },

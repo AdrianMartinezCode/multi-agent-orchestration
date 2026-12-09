@@ -1,3 +1,4 @@
+import { money } from "../format.ts";
 import type { Approval, Question } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
 
@@ -5,10 +6,12 @@ type Props = {
   description?: string;
   /** Agents this one can message. */
   reaches: string[];
+  /** Agents it hands tasks to, in words. */
+  handsTo?: string;
   /** `max_budget_usd`, per task. */
   maxBudgetUsd?: number;
-  /** Spent by the agent's costliest open task, or 0. */
-  spentUsd: number;
+  /** The agent's costliest open task: its spend and its own limit. */
+  openTask?: { spent: number; max?: number };
   /** What waits for the human, read from the same state as the cards. */
   questions: Question[];
   approvals: Approval[];
@@ -21,8 +24,9 @@ const count = (n: number, one: string, many: string) =>
 export function AgentSections({
   description,
   reaches,
+  handsTo = "nobody",
   maxBudgetUsd,
-  spentUsd,
+  openTask,
   questions,
   approvals,
 }: Props) {
@@ -38,16 +42,25 @@ export function AgentSections({
       </section>
       <section className="card" aria-label="Can talk to">
         <h3>Can talk to</h3>
-        <p>{reaches.join(", ") || "nobody"}</p>
+        <p>Messages: {reaches.join(", ") || "nobody"}</p>
+        <p>Hands tasks to: {handsTo}</p>
       </section>
       <section className="card" aria-label="Budget">
         <h3>Budget</h3>
-        {maxBudgetUsd === undefined ? (
-          <p className="hint">No limit set.</p>
+        {openTask ? (
+          <>
+            <BudgetMeter
+              spent={openTask.spent}
+              max={openTask.max ?? maxBudgetUsd}
+            />
+            <p className="hint">open task</p>
+          </>
         ) : (
           <>
-            <BudgetMeter spent={spentUsd} max={maxBudgetUsd} />
-            <p className="hint">per task</p>
+            <p className="hint">No open task.</p>
+            {maxBudgetUsd !== undefined && (
+              <p className="hint">Limit {money(maxBudgetUsd)} per task.</p>
+            )}
           </>
         )}
       </section>

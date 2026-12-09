@@ -13,6 +13,8 @@ type Props = {
   onRetry?: () => void;
 };
 
+const LIMIT = "max attempts reached";
+
 /** A message that failed for good: who stopped, each attempt and why, and Retry (ADR 0110). */
 export function FailureCard({
   agent,
@@ -42,10 +44,11 @@ export function FailureCard({
           ))}
         </ol>
       ) : (
-        <p className="attempt-error">Last error: {error}</p>
+        // The heading already says the attempts ran out.
+        error !== LIMIT && <p className="attempt-error">Last error: {error}</p>
       )}
       {onRetry && (
-        <button type="button" className="btn" onClick={onRetry}>
+        <button type="button" className="btn secondary" onClick={onRetry}>
           Retry
         </button>
       )}

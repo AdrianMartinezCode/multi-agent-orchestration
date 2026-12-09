@@ -119,19 +119,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--border);
-}
-.task-state.working .dot {
-  background: var(--accent);
-}
-.task-state.input-required .dot {
-  background: var(--warn);
-}
-.task-state.completed .dot {
-  background: var(--ok);
-}
-.task-state.failed .dot {
-  background: var(--bad);
+  background: var(--tone, var(--border));
 }
 .task-tree,
 .task-tree ul {
@@ -173,18 +161,9 @@
   background: var(--sunk);
   color: var(--muted);
 }
-.run-status.running {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.run-status.done,
-.run-status.completed {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-.run-status.failed {
-  background: var(--bad-soft);
-  color: var(--bad);
+.run-status[class*="tone-"]:not(.tone-neutral) {
+  background: var(--tone-soft);
+  color: var(--tone);
 }
 .run-error {
   color: var(--bad);

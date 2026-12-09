@@ -124,7 +124,14 @@
 .timeline {
   display: grid;
   gap: 8px;
-  padding: 8px 0;
+  padding: 8px 16px 12px;
+}
+.tl-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .tl-lane {
   display: grid;
@@ -139,6 +146,7 @@
   height: 14px;
   background: var(--sunk);
   border-radius: 3px;
+  overflow: hidden;
 }
 .tl-bar,
 .tl-wait {
@@ -175,6 +183,20 @@
   .ld.picked .ld-list,
   .ld:not(.picked) .ld-detail {
     display: none;
+  }
+  /* The back link takes its own height; the detail takes the rest. Stretched
+     rows left a gap of empty space above the content. */
+  .ld.picked,
+  .database:has(.ld.picked) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .ld:not(.picked),
+  .database:has(.ld:not(.picked)) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .table-name {
+    font-size: 16px;
+    margin-bottom: 4px;
   }
   .ld-back {
     display: inline-block;

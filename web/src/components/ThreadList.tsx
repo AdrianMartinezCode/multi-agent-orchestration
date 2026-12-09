@@ -50,17 +50,23 @@ export function ThreadList({ state, threads, selected, onSelect }: Props) {
                 </span>
                 <span className="marks">
                   {marks.running && (
-                    <span className="mark running">running</span>
+                    <span
+                      className={`mark running tone-${statusOf("running").tone}`}
+                    >
+                      {statusOf("running").label}
+                    </span>
                   )}
                   {marks.needsYou > 0 && (
-                    <span className="mark waiting">
-                      needs you
+                    <span
+                      className={`mark waiting tone-${statusOf("waiting").tone}`}
+                    >
+                      {statusOf("waiting").label}
                       {marks.needsYou > 1 ? ` · ${marks.needsYou}` : ""}
                     </span>
                   )}
                   {marks.failed && (
                     <span
-                      className={`mark ${marks.failed === "cancelled" ? "neutral" : "error"}`}
+                      className={`mark ${marks.failed === "cancelled" ? "neutral" : "error"} tone-${statusOf(marks.failed).tone}`}
                     >
                       {statusOf(marks.failed).label}
                     </span>

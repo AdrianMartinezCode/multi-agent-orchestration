@@ -82,6 +82,13 @@ describe("TaskList", () => {
     expect(screen.getByText(/near limit/)).toBeTruthy();
   });
 
+  it("draws New task as a bordered secondary button", () => {
+    show();
+    expect(
+      screen.getByRole("button", { name: "New task" }).className,
+    ).toContain("secondary");
+  });
+
   it("selects a task and starts a new one", () => {
     const onSelect = vi.fn();
     const onNew = vi.fn();

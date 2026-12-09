@@ -1,9 +1,21 @@
 import type { Span, Timeline } from "../timeline.ts";
 
-const place = (s: Span, from: number, total: number) => ({
-  left: `${((s.start - from) / total) * 100}%`,
-  width: `${Math.max(((s.end - s.start) / total) * 100, 1)}%`,
-});
+/** A span as a share of the track, clipped so a bar never runs past its edges. */
+const place = (s: Span, from: number, total: number) => {
+  const left = Math.min(Math.max(((s.start - from) / total) * 100, 0), 99);
+  const width = Math.min(
+    Math.max(((s.end - s.start) / total) * 100, 1),
+    100 - left,
+  );
+  return { left: `${left}%`, width: `${width}%` };
+};
+
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 
 /** One lane per agent: turn bars and a hatched gap while the human is waited for (ADR 0110). */
 export function TimelineView({ timeline }: { timeline: Timeline }) {
@@ -35,6 +47,10 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
           </div>
         </div>
       ))}
+      <div className="tl-scale">
+        <span>{clock(from)}</span>
+        <span>{clock(to)}</span>
+      </div>
       <p className="hint">
         Bars are turns; the hatched gap is time waiting for you.
       </p>

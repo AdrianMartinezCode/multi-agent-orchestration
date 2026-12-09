@@ -22,6 +22,33 @@
     box-shadow: var(--shadow);
   }
 }
+@media (max-width: 1099px) {
+  /* The message box gets the room: a long recipient name is cut, not the box. */
+  .post-row {
+    flex-wrap: wrap;
+  }
+  .to {
+    flex: 0 1 auto;
+    max-width: 200px;
+    min-width: 0;
+  }
+  .to select {
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .composer {
+    flex: 1 1 240px;
+  }
+  /* The name wins over the chip and the status, which wrap under it. */
+  .roster-row {
+    flex-wrap: wrap;
+  }
+  .roster-row .name {
+    flex: 1 1 auto;
+    min-width: 6ch;
+  }
+}
 @media (max-width: 899px) {
   .app {
     grid-template-columns: 220px minmax(0, 1fr);
@@ -105,6 +132,7 @@
   .to {
     flex: 1 1 100%;
     min-width: 0;
+    max-width: none;
   }
   .to select {
     width: 100%;

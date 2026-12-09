@@ -22,10 +22,11 @@ export type Shown = string;
 
 /** A status dot plus its word (from status.ts): colour never stands alone. */
 export function Status({ state, count }: { state: Shown; count?: number }) {
+  const s = statusOf(state);
   return (
-    <span className={`status ${state}`}>
+    <span className={`status ${state} tone-${s.tone}`}>
       <span className="dot" aria-hidden="true" />
-      {statusOf(state).label}
+      {s.label}
       {count !== undefined && count > 1 && ` · ${count}`}
     </span>
   );

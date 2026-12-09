@@ -27,8 +27,22 @@ describe("FailureCard", () => {
   });
 
   it("falls back to the stored error when no attempt was seen", () => {
+    render(
+      <FailureCard
+        {...base}
+        error="API overloaded (529)"
+        chain={[]}
+        onRetry={() => {}}
+      />,
+    );
+    expect(screen.getByText("Last error: API overloaded (529)")).toBeTruthy();
+  });
+
+  it("leaves out the 'max attempts reached' error when no attempt was seen", () => {
     render(<FailureCard {...base} chain={[]} onRetry={() => {}} />);
-    expect(screen.getByText(/max attempts reached/)).toBeTruthy();
+    expect(screen.queryByText(/Last error/)).toBeNull();
+    expect(screen.queryByText(/max attempts reached/)).toBeNull();
+    expect(screen.getByText("architect stopped after 3 attempts")).toBeTruthy();
   });
 
   it("retries with one click, and offers no model override", () => {

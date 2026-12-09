@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import type { DbTable, TablePage } from "../wire.ts";
 import { ListDetail } from "./ListDetail.tsx";
@@ -50,7 +50,10 @@ export function DatabaseTab({
   onTable: (table: DbTable) => void;
 }) {
   const [tables, setTables] = useState<{ name: DbTable; rows: number }[]>([]);
-  const table = (routed ?? "messages") as DbTable;
+  // Back on the list the table last opened stays marked, not the default.
+  const last = useRef(routed);
+  if (routed !== null) last.current = routed;
+  const table = (routed ?? last.current ?? "messages") as DbTable;
   const setTable = onTable;
   const [pages, setPages] = useState<TablePage[]>([]);
 
@@ -113,6 +116,7 @@ export function DatabaseTab({
         }
         detail={
           <div className="table-box">
+            <h2 className="table-name">{table}</h2>
             <p className="hint">
               Read-only. Newest first. {rows.length} rows shown.
             </p>

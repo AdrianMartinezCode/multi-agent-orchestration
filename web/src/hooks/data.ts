@@ -8,6 +8,9 @@ type OnError = (e: unknown) => void;
 export const useAgent = (id: string) =>
   useFetched(() => api.agent(id), `agent:${id}`);
 
+/** All tasks (`GET /api/tasks`), for what an agent has open. */
+export const useTasks = () => useFetched(() => api.tasks(), "tasks");
+
 /** The model catalogue and its health. */
 export const useModels = () => useFetched(() => api.models(), "models");
 

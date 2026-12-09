@@ -21,6 +21,7 @@ beforeEach(() => {
       return json([
         { name: "messages", rows: 3 },
         { name: "audit", rows: 1 },
+        { name: "tasks", rows: 1 },
       ]);
     }
     if (path === "/api/db/messages?limit=50") {
@@ -44,6 +45,13 @@ beforeEach(() => {
       return json({
         table: "audit",
         rows: [{ _rowid: 1, args_json: { to: "writer" } }],
+        next: null,
+      });
+    }
+    if (path === "/api/db/tasks?limit=50") {
+      return json({
+        table: "tasks",
+        rows: [{ _rowid: 1, id: "t_1" }],
         next: null,
       });
     }
@@ -80,5 +88,30 @@ describe("DatabaseTab", () => {
     expect(calls).toContain("GET /api/db/audit?limit=50");
     expect(calls.every((c) => c.startsWith("GET "))).toBe(true);
     expect(screen.queryByRole("textbox")).toBeNull(); // nothing to edit
+  });
+
+  it("titles the detail with the table name as a level 2 heading", async () => {
+    render(<Routed />);
+    await screen.findByText("short");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "messages" }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the last opened table pressed when the address drops it", async () => {
+    const noop = () => {};
+    const view = (table: string | null) => (
+      <DatabaseTab table={table} onTable={noop} onError={noop} />
+    );
+    const { rerender } = render(view("tasks"));
+    const tasks = () => screen.findByRole("button", { name: /^tasks/ });
+    expect((await tasks()).getAttribute("aria-pressed")).toBe("true");
+    rerender(view(null));
+    expect((await tasks()).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: /^messages/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 });

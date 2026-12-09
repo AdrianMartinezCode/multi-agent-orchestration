@@ -35,7 +35,7 @@ export function TaskList({ tasks, teams, selected, onSelect, onNew }: Props) {
             </button>
           ))}
         </fieldset>
-        <button type="button" className="btn sm" onClick={onNew}>
+        <button type="button" className="btn secondary sm" onClick={onNew}>
           New task
         </button>
       </div>

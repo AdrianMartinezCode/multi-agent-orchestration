@@ -147,36 +147,39 @@ button {
   background: var(--border);
   flex: none;
 }
-.status.thinking {
-  color: var(--warn);
+/* One colour per tone (status.ts), the same in every view: a status word
+   carries tone-ok, tone-warn, tone-bad, tone-accent or tone-neutral. */
+.tone-warn {
+  --tone: var(--warn);
+  --tone-soft: var(--warn-soft);
+}
+.tone-accent {
+  --tone: var(--accent);
+  --tone-soft: var(--accent-soft);
+}
+.tone-bad {
+  --tone: var(--bad);
+  --tone-soft: var(--bad-soft);
+}
+.tone-ok {
+  --tone: var(--ok);
+  --tone-soft: var(--ok-soft);
+}
+.tone-neutral {
+  --tone: var(--muted);
+  --tone-soft: var(--sunk);
+}
+.status[class*="tone-"] {
+  color: var(--tone);
+}
+.status[class*="tone-"] .dot {
+  background: var(--tone);
 }
 .status.thinking .dot {
-  background: var(--warn);
   animation: pulse 1.4s ease-in-out infinite;
 }
 .status.waiting {
-  color: var(--accent);
   font-weight: 600;
-}
-.status.waiting .dot {
-  background: var(--accent);
-}
-.status.error,
-.status.broken {
-  color: var(--bad);
-}
-.status.error .dot,
-.status.broken .dot {
-  background: var(--bad);
-}
-.status.retrying {
-  color: var(--warn);
-}
-.status.retrying .dot {
-  background: var(--warn);
-}
-.status.cancelled .dot {
-  background: var(--muted);
 }
 @keyframes pulse {
   50% {
@@ -201,20 +204,14 @@ button {
   color: var(--muted);
   white-space: nowrap;
 }
-.mark.running {
-  border-color: var(--warn);
-  color: var(--warn);
-  background: var(--warn-soft);
+.mark[class*="tone-"] {
+  border-color: var(--tone);
+  color: var(--tone);
+  background: var(--tone-soft);
 }
-.mark.waiting {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.mark.error {
-  border-color: var(--bad);
-  color: var(--bad);
-  background: var(--bad-soft);
+.mark.tone-neutral {
+  border-color: var(--border);
+  background: none;
 }
 
 /* Avatars: six hues, light initials (decorative; the name is always shown) */
