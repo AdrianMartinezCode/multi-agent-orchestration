@@ -1,1 +1,0 @@
-- ml-test-repo: each ml/<area>/tests/ needs an __init__.py or pytest can't import `ml`. Commit with one line per `-m` and no `<`, `>` or co-author trailer (ADR 0088); never write commit-message files into the worktree.
