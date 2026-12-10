@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isSessionId } from "../notices.ts";
 import { tokenFile } from "./bridge-command.ts";
+import { claimsFrom, linesSince } from "./transcript-claims.ts";
 
 /** The hook's timeout; Claude Code enforces it on `asyncRewake` hooks. */
 export const HOOK_TIMEOUT_SECONDS = 86_400;
@@ -17,6 +18,58 @@ const RETRY_MS = 10_000;
 
 export const pidFile = (session: string) =>
   join("data", "notices", `${session}.pid`);
+
+/** How far the session's transcript was read for claims (ADR 0124). */
+export const offsetFile = (session: string) =>
+  join("data", "notices", `${session}.offset`);
+
+/** The transcript path from the hook's stdin JSON, if any. */
+export function transcriptFrom(stdin: string): string | null {
+  try {
+    const p = (JSON.parse(stdin) as { transcript_path?: unknown })
+      .transcript_path;
+    return typeof p === "string" && p ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hands the server what the transcript shows this session created or
+ * followed since the last read, so its notices reach this session even when
+ * the calls went through a bridge without its id (ADR 0124). Best effort:
+ * on any failure the offset stays, and the next Stop tries again.
+ */
+async function claimFromTranscript(
+  root: string,
+  session: string,
+  transcript: string,
+  post: (body: unknown) => Promise<Response>,
+): Promise<void> {
+  const path = join(root, offsetFile(session));
+  let offset = 0;
+  try {
+    offset = Number(readFileSync(path, "utf8").trim()) || 0;
+  } catch {
+    // First read of this session.
+  }
+  let read: { lines: string[]; next: number };
+  try {
+    read = linesSince(transcript, offset);
+  } catch {
+    return; // No transcript to read.
+  }
+  const claim = claimsFrom(read.lines);
+  if (claim.subscribe.length > 0 || claim.unsubscribe.length > 0) {
+    try {
+      const res = await post({ session, ...claim });
+      if (!res.ok) return;
+    } catch {
+      return;
+    }
+  }
+  writeFileSync(path, `${read.next}\n`);
+}
 
 /** What the woken session reads, framed as data. */
 export function wakeText(notices: string[]): string {
@@ -102,7 +155,8 @@ export async function waitNoticesCommand(
   io: WaitIO,
 ): Promise<number> {
   const root = io.root ?? ".";
-  const session = sessionFrom(io.stdin ?? (await readStdin()));
+  const stdin = io.stdin ?? (await readStdin());
+  const session = sessionFrom(stdin);
   if (!session) return 0;
   let token: string;
   try {
@@ -111,10 +165,23 @@ export async function waitNoticesCommand(
     return 0; // No saved token: nothing to wait for.
   }
   const release = takeOver(root, session);
+  const doFetch = io.fetch ?? fetch;
+  const transcript = transcriptFrom(stdin);
+  if (transcript) {
+    await claimFromTranscript(root, session, transcript, (body) =>
+      doFetch(`http://127.0.0.1:${port}/external/subscriptions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  }
   const stop = new AbortController();
   const onTerm = () => stop.abort();
   process.once("SIGTERM", onTerm);
-  const doFetch = io.fetch ?? fetch;
   const until = Date.now() + (io.deadlineMs ?? DEADLINE_MS);
   const url = `http://127.0.0.1:${port}/external/notices?session=${session}&wait=${POLL_SECONDS}`;
   try {

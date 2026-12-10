@@ -3,7 +3,12 @@
 import type { Context, Hono } from "hono";
 import { streamSSE, stream as textStream } from "hono/streaming";
 import { cancelThread } from "../cancel.ts";
-import { isSessionId, waitNotices } from "../notices.ts";
+import {
+  type Claim,
+  claimSubscriptions,
+  isSessionId,
+  waitNotices,
+} from "../notices.ts";
 import { isFinal } from "../store/tasks.ts";
 import { feedSince } from "../task-feed.ts";
 import {
@@ -224,5 +229,39 @@ export function taskRoutes(
       },
     );
     return c.json(result);
+  });
+
+  /**
+   * `POST /external/subscriptions` `{ session, subscribe: [{ target, level? }],
+   * unsubscribe: [target] }`: the Stop hook hands over what the session's
+   * transcript shows it created or followed through a bridge that sent no
+   * session id (ADR 0124).
+   */
+  app.post("/external/subscriptions", async (c) => {
+    const external = store.externals.byToken(bearer(c));
+    if (!external) return c.json({ error: "missing or bad token" }, 401);
+    const b = await body(c);
+    const session = typeof b.session === "string" ? b.session : "";
+    if (!isSessionId(session)) return c.json({ error: "bad session" }, 400);
+    const subs = Array.isArray(b.subscribe) ? b.subscribe : [];
+    const unsubs = Array.isArray(b.unsubscribe) ? b.unsubscribe : [];
+    const claim: Claim = {
+      subscribe: subs.flatMap((s) => {
+        const o = s as { target?: unknown; level?: unknown };
+        if (typeof o?.target !== "string") return [];
+        const level =
+          o.level === "all" ? ("all" as const) : ("actionable" as const);
+        return [{ target: o.target, level }];
+      }),
+      unsubscribe: unsubs.filter((t): t is string => typeof t === "string"),
+    };
+    return c.json(
+      claimSubscriptions(
+        store,
+        deps.agentsDir,
+        { caller: `external:${external.name}`, session },
+        claim,
+      ),
+    );
   });
 }
