@@ -14,6 +14,7 @@ export const DB_TABLES = [
   "plans",
   "plan_revisions",
   "plan_steps",
+  "feedback",
 ] as const;
 
 export type DbTable = (typeof DB_TABLES)[number];

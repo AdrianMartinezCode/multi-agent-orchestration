@@ -1,0 +1,23 @@
+// How feedback reads in tool results, the API and the CLI (ADR 0126).
+import type { Feedback } from "../store/feedback.ts";
+import type { TaskState } from "../store/tasks.ts";
+import type { Store } from "../store.ts";
+
+export type FeedbackView = Feedback & {
+  /** The triage task's state, so a failed or stopped triage shows. */
+  triageState?: TaskState;
+};
+
+export function feedbackView(store: Store, f: Feedback): FeedbackView {
+  const triage = f.triageTaskId ? store.tasks.get(f.triageTaskId) : null;
+  return { ...f, ...(triage && { triageState: triage.state }) };
+}
+
+/** One line per feedback, for the CLI and notices. */
+export function feedbackLine(v: FeedbackView): string {
+  const cats = v.categories.length ? ` [${v.categories.join(", ")}]` : "";
+  const triage = v.triageTaskId
+    ? ` triage ${v.triageTaskId}${v.triageState ? ` (${v.triageState})` : ""}`
+    : "";
+  return `${v.id}  ${v.taskId}  ${v.agent}  ${v.rating}${cats}  ${v.status}${triage}  by ${v.givenBy}`;
+}

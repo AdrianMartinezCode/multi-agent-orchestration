@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -215,6 +215,29 @@ CREATE TABLE IF NOT EXISTS plan_steps (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (task_id, step_id)
 );
+
+-- Feedback on a finished task's result, one per giver and task (version 17, ADR 0126).
+CREATE TABLE IF NOT EXISTS feedback (
+  id             TEXT PRIMARY KEY,
+  task_id        TEXT NOT NULL,
+  agent          TEXT NOT NULL,
+  given_by       TEXT NOT NULL,
+  source         TEXT NOT NULL CHECK (source IN ('user', 'model')),
+  rating         TEXT NOT NULL CHECK (rating IN ('good', 'mixed', 'bad')),
+  categories_json TEXT NOT NULL,
+  comment        TEXT,
+  expected       TEXT,
+  status         TEXT NOT NULL CHECK (status IN
+                   ('noted', 'new', 'triaging', 'applied', 'handed-off', 'dismissed')),
+  triage_task_id TEXT,
+  resolution     TEXT,
+  actions_json   TEXT NOT NULL,
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL,
+  UNIQUE (task_id, given_by)
+);
+CREATE INDEX IF NOT EXISTS feedback_agent ON feedback (agent, created_at);
+CREATE INDEX IF NOT EXISTS feedback_triage ON feedback (triage_task_id);
 
 -- When each schedule last fired (version 5, ADR 0038).
 CREATE TABLE IF NOT EXISTS schedules (

@@ -26,6 +26,7 @@ import { agentRoutes } from "./agent-route.ts";
 import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
+import { feedbackRoutes } from "./feedback-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
@@ -278,6 +279,13 @@ export function createApp(deps: AppDeps): Hono {
     events,
     ...(deps.cancels && { cancels: deps.cancels }),
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
+  });
+  feedbackRoutes(app, {
+    store,
+    gate,
+    agentsDir,
+    events,
+    ...(deps.cancels && { cancels: deps.cancels }),
   });
   dbRoutes(app, { store });
   hookRoutes(app, {
