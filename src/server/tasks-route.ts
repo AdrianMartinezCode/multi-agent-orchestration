@@ -3,6 +3,7 @@
 import type { Context, Hono } from "hono";
 import { streamSSE, stream as textStream } from "hono/streaming";
 import { cancelThread } from "../cancel.ts";
+import { isSessionId, waitNotices } from "../notices.ts";
 import { isFinal } from "../store/tasks.ts";
 import { feedSince } from "../task-feed.ts";
 import {
@@ -195,5 +196,33 @@ export function taskRoutes(
         await pause(pollMs, closed);
       }
     });
+  });
+
+  /**
+   * `GET /external/notices?session=<id>&wait=<s>`: waits for a notice that
+   * wakes the session, then hands over and marks told every pending one
+   * (ADR 0118). `pnpm cli wait-notices` calls it from a Stop hook.
+   */
+  app.get("/external/notices", async (c) => {
+    const external = store.externals.byToken(bearer(c));
+    if (!external) return c.json({ error: "missing or bad token" }, 401);
+    const session = c.req.query("session") ?? "";
+    if (session && !isSessionId(session)) {
+      return c.json({ error: "bad session" }, 400);
+    }
+    const wait = Number(c.req.query("wait") ?? 0);
+    if (!Number.isFinite(wait) || wait < 0) {
+      return c.json({ error: "wait must be a number >= 0" }, 400);
+    }
+    const result = await waitNotices(
+      store,
+      { caller: `external:${external.name}`, session },
+      {
+        waitSeconds: wait,
+        pollMs: Math.max(pollMs, 250),
+        signal: c.req.raw.signal,
+      },
+    );
+    return c.json(result);
   });
 }
