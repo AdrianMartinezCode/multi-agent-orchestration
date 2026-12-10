@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type ActContext, runTool, type ToolOutcome } from "../../src/act.ts";
 import { Agent } from "../../src/agent.ts";
+import { newEffectSink } from "../../src/chain/run.ts";
 import type { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/gate.ts";
 import { decideToolUse } from "../../src/server/gate-route.ts";
@@ -213,7 +214,12 @@ export class World {
   }
 
   /** One Claude Code tool call for lead's open turn, as the hook decides it. */
-  async hook(result: GateResult, tool: string, input: Record<string, unknown>) {
+  async hook(
+    result: GateResult,
+    tool: string,
+    input: Record<string, unknown>,
+    path: "hook" | "sdk" = "hook",
+  ) {
     const { gate, gateInputs } = this.scriptedGate(result);
     const audit: AuditEntry[] = [];
     const events: unknown[] = [];
@@ -230,8 +236,15 @@ export class World {
       gate,
       events: { emit: (e: unknown) => events.push(e) } as unknown as EventBus,
     };
-    const reply = await decideToolUse(deps, turn, { tool, input, id: "tu1" });
-    return { reply, gateInputs, audit, turn, events };
+    const effects = newEffectSink();
+    const reply = await decideToolUse(
+      deps,
+      turn,
+      { tool, input, id: "tu1" },
+      path,
+      effects,
+    );
+    return { reply, gateInputs, audit, turn, events, effects };
   }
 
   /** Task-service deps with a scripted gate (the external and HTTP APIs). */

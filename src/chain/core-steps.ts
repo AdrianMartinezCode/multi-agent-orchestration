@@ -1,12 +1,14 @@
 import { dirname } from "node:path";
 import { resolveAction } from "../address.ts";
-import { settle } from "../approvals.ts";
+import { type ApprovalDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capabilities/run-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
 import { prepareFeedbackAction } from "../feedback/curate.ts";
+import type { GateInput } from "../gate.ts";
 import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
 import { taskActionError, taskRelation } from "../tasks.ts";
 import { toAction } from "../tools.ts";
+import type { Envelope } from "../types.ts";
 import { legacyExecute } from "./legacy-execute.ts";
 import type { BaseContext, ChainState, Interceptor } from "./types.ts";
 
@@ -66,7 +68,10 @@ const guards: Interceptor = {
     const store = ctx.approvals.store;
     let action = state.action as NonNullable<ChainState["action"]>;
     // Code and capability tools get no task guards and no facts.
-    if (action.kind === "custom_tool" || action.kind === "tool") return next();
+    if (action.kind === "custom_tool" || action.kind === "tool") {
+      state.input = busInput(state);
+      return next();
+    }
     const wrong = taskActionError(store, action, spec.id, trigger.thread);
     if (wrong) return stop(state, wrong);
     if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
@@ -102,33 +107,45 @@ const guards: Interceptor = {
         ctx.taskOps.filter((o) => o.op === "create").length;
     }
     if (facts) state.facts = facts;
+    state.input = busInput(state);
     await next();
   },
 };
 
-/** Ask the policy decision point (ADR 0128). */
-const gate: Interceptor = {
+/** What the gate sees of a bus tool call. */
+function busInput(state: ChainState): GateInput {
+  const { spec, thread } = state.ctx;
+  const { action, facts, team } = state;
+  return {
+    agent: spec.id,
+    action: action as NonNullable<ChainState["action"]>,
+    spec,
+    thread,
+    ...(facts && { task: facts }),
+    ...(team && { team }),
+  };
+}
+
+/** Ask the policy decision point (ADR 0128) with the input the path built; any path. */
+export const gate: Interceptor<BaseContext> = {
   stage: "gate",
   id: "core:gate",
   core: true,
   async run(state, next) {
-    const { spec, thread } = state.ctx;
-    const { action, facts, team } = state;
-    state.input = {
-      agent: spec.id,
-      action: action as NonNullable<ChainState["action"]>,
-      spec,
-      thread,
-      ...(facts && { task: facts }),
-      ...(team && { team }),
-    };
-    state.gateResult = await state.ctx.gate(state.input);
+    const input = state.input as NonNullable<ChainState["input"]>;
+    state.gateResult = await state.ctx.gate(input);
     await next();
   },
 };
 
+/** A path whose calls an approval can settle: it has the store and a trigger. */
+export type ApprovalContext = BaseContext & {
+  approvals: ApprovalDeps;
+  trigger: Envelope;
+};
+
 /** Record an `ask` or use a grant (ADR 0037). */
-const approvals: Interceptor = {
+export const approvals: Interceptor<ApprovalContext> = {
   stage: "approvals",
   id: "core:approvals",
   core: true,

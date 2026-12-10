@@ -105,9 +105,9 @@ async function external(
 }
 
 /** A Claude Code tool call through `decideToolUse`, as the HTTP hook and the SDK runner make it. */
-async function hook(path: string, tool: string, gate: GateResult) {
+async function hook(path: "hook" | "sdk", tool: string, gate: GateResult) {
   const input = { command: "ls" };
-  const r = await world.hook(gate, tool, input);
+  const r = await world.hook(gate, tool, input, path);
   return {
     call: { path, tool, input, gate: gate.rule },
     reply: r.reply,
@@ -153,7 +153,7 @@ async function record(): Promise<unknown[]> {
       ),
     );
   }
-  for (const path of ["hook", "sdk"]) {
+  for (const path of ["hook", "sdk"] as const) {
     for (const gate of [ALLOW, DENY, ASK, PASS]) {
       got.push(await hook(path, "Bash", gate));
     }
