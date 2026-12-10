@@ -4,7 +4,7 @@ A local TypeScript environment for running a team of LLM agents that work togeth
 
 It is an experimental project, built in small iterations with every design choice written down as an ADR. It runs on your machine only.
 
-![A thread on the web page: the UI team's redesign round, with its cost against the budget and the agents that took part](docs/images/thread.png)
+![A thread on the web page: team dev's first adaptive-change run, with its cost against the budget, the agents that took part and the lead's report](docs/images/thread.png)
 
 ## Why
 
@@ -35,23 +35,23 @@ One turn: the loop claims a message, builds the context (the agent's prompt, sou
 
 ## The agents in this repo
 
-Seventeen agents, all Claude-backed, grouped in teams. A message to `team:<id>` goes to that team's lead.
+Eighteen agents, all Claude-backed, grouped in teams. A message to `team:<id>` goes to that team's lead.
 
 | Team | Lead | Members | Does |
 | --- | --- | --- | --- |
-| `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger` | Takes a code change from request to a reviewed branch: code map, spec, your approval, tests-first build, validated review, one fix round. Follows the `dev-change` workflow, or `verify-change` (build, then check until it passes, at most 3 rounds). |
+| `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger`, `planner`, `verifier` | Takes a code change from request to a reviewed branch. Three workflows: `dev-change` (spec, your approval, tests-first build, validated review, one fix round), `verify-change` (a verification loop: build, then fresh-context checks until they pass, at most 3 rounds) and `adaptive-change` (the `planner` sizes the change and builds a plan to fit it, from one step to many). |
 | `ml` | `ml-planner` | `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator` | Trains a model toward a stated goal, one change per experiment, with your approval at three gates. The held-out test set is read once, by the evaluator. |
 | `ui` | `ui-lead` | `ux-evaluator`, `ui-designer` | Audits and redesigns a web page from real screenshots (headless browser, local dev server), then hands the design to `builder` and checks the branch. |
-| none | | `researcher`, `ops`, `verifier` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. `verifier` checks an artifact against criteria, read-only, and returns a verdict. |
+| none | | `researcher`, `ops` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. |
 
-![The Agents tab: agents grouped by team, with their model, who they take tasks from and who they hand tasks to](docs/images/agents.png)
+![The Agents tab: agents grouped by team, with the workflow steps each one does, its model, who it takes tasks from and who it hands tasks to](docs/images/agents.png)
 
 ## Features
 
 - **Native agents** on any OpenAI-compatible provider, with fallback chains and task routers across models ([guide](docs/guides/getting-started.md#models)).
 - **Claude Code agents** that run headless in their own git worktree through the Agent SDK or the CLI, with their own subagents and skills, every tool call gated ([guide](docs/guides/claude-code-agents.md)).
 - **Tasks** that agents and your own Claude sessions hand to each other, with budgets split down the chain, a task tree you can answer or cancel anywhere in, and a live event log ([guide](docs/guides/tasks-and-orchestrators.md)).
-- **Teams** with a lead that routes work to its members ([guide](docs/guides/teams.md)), and **workflows**: folders of markdown a lead follows step by step ([guide](docs/guides/workflows.md)).
+- **Teams** with a lead that routes work to its members ([guide](docs/guides/teams.md)), and **workflows**: folders of markdown a lead follows. A workflow is a fixed sequence, a **verification loop** (a maker and fresh-context verifiers, repeated until they pass or a round limit is hit) or **adaptive** (a planner sizes a stored, versioned plan to the task from a library of steps) ([guide](docs/guides/workflows.md)).
 - **Capabilities** an agent declares in its frontmatter: a headless browser, or a dev server started in its worktree ([guide](docs/guides/capabilities.md)).
 - **Prolog gate** with message permissions, hop and turn limits, delegation guards, approvals and per-agent restrict-only rules ([guide](docs/guides/rules-and-approvals.md)).
 - **Webhooks and schedules** that wake agents, their content treated as untrusted ([guide](docs/guides/outside-events.md)).
@@ -63,11 +63,15 @@ Seventeen agents, all Claude-backed, grouped in teams. A message to `team:<id>` 
 
 **Tasks** is a tree: a task, the subtasks its agent handed out, their state and spend against each budget. Pick one to read what was asked, every run and the result.
 
-![The Tasks view: a team:ui task with its evaluator and builder subtasks, and the task's full brief](docs/images/tasks.png)
+![The Tasks view: a team:dev task with its planner, builder and reviewer subtasks, and the task's full brief](docs/images/tasks.png)
 
-**Workflows** shows each workflow's steps in order, which agent does each one, where you approve, and every run with its cost.
+**Workflows** draws each workflow by its kind, with every run, where it is now and its cost. A verification loop shows the maker, the verifiers side by side and the way back, then each run's rounds with a verdict per verifier and the findings sent back.
 
-![The Workflows view: the dev-change workflow's five steps and its runs](docs/images/workflows.png)
+![The Workflows view: the verify-change loop, builder then two verifiers, and its first real run passing in round 1 of 3](docs/images/workflow-loop.png)
+
+An adaptive workflow shows each run's plan: the size the planner chose and why, its approval, progress, the steps grouped by stage (parallel steps side by side) and every revision with its reason, then the step library it picks from.
+
+![The Workflows view: the adaptive-change workflow and its first real run, sized small by the planner: build, then review](docs/images/workflow-adaptive.png)
 
 **Metrics** adds up cost, turns, failures, tokens and turn time over a window, with failures and the budgets closest to their limit.
 
@@ -149,7 +153,7 @@ docs/        architecture, guides, decisions, plans, research
 
 ## Status
 
-Iterations 1 to 12 are built: the durable queue and gate, the page, Claude Code agents, the Prolog gate, approvals and outside events, the React page, instances and metrics, model chains and routers, tasks and outside orchestrators, and teams. On top of them came agent packages (code, rules and events per agent), capabilities, workflows and the UI team. The page rework of iteration 9 continues. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
+Iterations 1 to 12 are built: the durable queue and gate, the page, Claude Code agents, the Prolog gate, approvals and outside events, the React page, instances and metrics, model chains and routers, tasks and outside orchestrators, and teams. On top of them came agent packages (code, rules and events per agent), capabilities, workflows (sequences, verification loops and adaptive plans) and the UI team. The page rework of iteration 9 continues. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
 
 ## Security
 
