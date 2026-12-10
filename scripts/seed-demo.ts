@@ -13,6 +13,7 @@ import type { TurnMetrics } from "../src/metrics.ts";
 import type { TurnStep } from "../src/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
+import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
 import { seedTasks } from "./seed-tasks.ts";
 import { seedVerificationLoop } from "./seed-verification-loop.ts";
@@ -381,6 +382,8 @@ seedTasks(store);
 seedVerificationLoop(store);
 // 7. Adaptive workflow runs with their plans (ADR 0120).
 seedPlans(store);
+// 8. Agent memory next to the database, never in data/memory (ADR 0124).
+seedMemory(demoMemoryRoot(path));
 
 store.close();
 console.log(`seeded ${path}`);

@@ -74,7 +74,11 @@ export function AgentDetails({
 
             <details className="raw-definition">
               <summary>Raw definition</summary>
-              <AgentDefinition def={details.definition} teams={teams} />
+              <AgentDefinition
+                def={details.definition}
+                memory={details.memory}
+                teams={teams}
+              />
 
               <section aria-label="Rules">
                 <h3>Rules</h3>

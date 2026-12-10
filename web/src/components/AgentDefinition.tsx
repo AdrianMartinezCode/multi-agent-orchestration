@@ -1,6 +1,7 @@
-import { cellText, hideMarkers, soulBody } from "../definition.ts";
+import { cellText, soulBody } from "../definition.ts";
 import { targetName } from "../teams.ts";
 import type { AgentDetails as Details, TeamView } from "../wire.ts";
+import { AgentMemory } from "./AgentMemory.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { ModelRouting } from "./ModelRouting.tsx";
 
@@ -49,12 +50,6 @@ function DefinitionBody({
           <p className="hint">No SOUL.md.</p>
         )}
       </section>
-      <h4>Memory</h4>
-      {hideMarkers(def.memory).trim() ? (
-        <Markdown text={hideMarkers(def.memory)} />
-      ) : (
-        <p className="hint">No notes yet.</p>
-      )}
     </>
   );
 }
@@ -62,9 +57,11 @@ function DefinitionBody({
 /** The Definition section, then the model routing of a provider agent. */
 export function AgentDefinition({
   def,
+  memory,
   teams,
 }: {
   def: Definition | undefined;
+  memory?: Details["memory"] | undefined;
   teams: TeamView[];
 }) {
   const loaded = def && !("error" in def) ? def : undefined;
@@ -77,6 +74,7 @@ export function AgentDefinition({
         ) : (
           loaded && <DefinitionBody def={loaded} teams={teams} />
         )}
+        {memory && <AgentMemory memory={memory} />}
       </section>
       {loaded?.frontmatter.route === "provider" && loaded.frontmatter.model && (
         <ModelRouting model={loaded.frontmatter.model} />

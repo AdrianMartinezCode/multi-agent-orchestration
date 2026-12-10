@@ -55,7 +55,7 @@ describe("GET /api/agents/:id memory", () => {
     expect(body.memory.dir).toBe(join(mem, "coder"));
     expect(body.memory.role[0].name).toBe("testing");
     expect(Array.isArray(body.memory.projects)).toBe(true);
-    expect(typeof body.definition.memory).toBe("string");
-    expect(body.definition.memory).toContain("testing");
+    // The page reads the view; the flat render is no longer sent (step 3).
+    expect(body.definition).not.toHaveProperty("memory");
   });
 });

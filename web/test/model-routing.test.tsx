@@ -63,7 +63,6 @@ const details = (model: string): Details => ({
       web: false,
     },
     systemPrompt: "Help.",
-    memory: "",
     soul: "",
     user: "",
   },

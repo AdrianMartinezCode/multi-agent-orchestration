@@ -32,7 +32,6 @@ const details: Details = {
       capabilities: [{ name: "browser", options: null }],
     },
     systemPrompt: "You write code.",
-    memory: "- prefers **small** commits <!-- msg:m42 -->",
     soul: "# Soul: Coder\n\n**Stance.** Plain code over clever code.",
     user: "",
   },
@@ -140,7 +139,7 @@ describe("AgentDetails", () => {
 
     expect(section("Definition").getByText("planner, researcher")).toBeTruthy();
     expect(section("Definition").getByText("You write code.")).toBeTruthy();
-    expect(section("Definition").getByText("small").tagName).toBe("STRONG");
+    expect(section("Memory").getByText("data/memory/coder")).toBeTruthy();
     expect(section("Rules").getByText("bash_prefix(coder, ls)")).toBeTruthy();
     expect(
       section("Rules").getByText("Rule files: rules/gate.pl, rules/limits.pl"),

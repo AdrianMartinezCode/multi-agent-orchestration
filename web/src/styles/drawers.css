@@ -191,3 +191,44 @@
   padding-left: 8px;
   margin-top: 6px;
 }
+/* Memory (ADR 0124): a group per scope, a closed topic per line. */
+.memory-group h5 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.memory-group h5 .mono {
+  font-weight: 400;
+}
+.memory-topic {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+.memory .memory-topic summary {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.memory-topic summary .meta {
+  margin-left: auto;
+}
+.memory-name {
+  font-weight: 600;
+}
+.memory-topic p,
+.memory-topic ul {
+  margin: 4px 0;
+}
+.memory code {
+  overflow-wrap: anywhere;
+}
+.memory .memory-empty {
+  margin-top: 8px;
+}
