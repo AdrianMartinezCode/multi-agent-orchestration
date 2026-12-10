@@ -50,6 +50,7 @@ const catalog: CatalogView = {
 const details = (model: string): Details => ({
   id: "helper",
   workflows: [],
+  memory: { dir: "data/memory/helper", role: [], projects: [] },
   definition: {
     frontmatter: {
       id: "helper",

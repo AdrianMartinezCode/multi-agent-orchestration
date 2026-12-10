@@ -14,6 +14,7 @@ import type { AgentDetails as Details } from "../src/wire.ts";
 const details: Details = {
   id: "coder",
   workflows: [],
+  memory: { dir: "data/memory/coder", role: [], projects: [] },
   definition: {
     frontmatter: {
       id: "coder",

@@ -7,6 +7,8 @@ import {
   listInstances,
 } from "../claude/instances.ts";
 import type { LiveTurn } from "../events.ts";
+import { memoryDir } from "../memory/names.ts";
+import { type MemoryView, memoryView } from "../memory/view.ts";
 import { agentFacts } from "../prolog/facts.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { AgentActivity } from "../store/agent-details.ts";
@@ -32,6 +34,8 @@ export type AgentDetails = AgentActivity & {
         user: string;
       }
     | { error: string };
+  /** Role and every project's topics (ADR 0124). */
+  memory: MemoryView;
   rules: { facts: string[]; reaches: string[]; files: string[] };
   approvals: Approval[];
   /** The agent's running turns with their latest metrics (ADR 0053). */
@@ -52,6 +56,8 @@ type Deps = {
   worktreesDir?: string;
   /** The agent's running turns, kept from live events (ADR 0053). */
   live?: (agent: string) => LiveTurn[];
+  /** Where agents' notes live; default `data/memory` next to the agents folder (ADR 0124). */
+  memoryRoot?: string;
 };
 
 const fact = ({ name, args }: { name: string; args: unknown[] }) =>
@@ -72,7 +78,9 @@ function ruleFiles(dir: string | undefined): string[] {
 export function agentRoutes(app: Hono, deps: Deps): void {
   app.get("/api/agents/:id", (c) => {
     const id = c.req.param("id");
-    const agent = loadAgents(deps.agentsDir).find((a) => a.id === id);
+    const agent = loadAgents(deps.agentsDir, deps.memoryRoot).find(
+      (a) => a.id === id,
+    );
     if (!agent) return c.json({ error: `no agent '${id}'` }, 404);
     let definition: AgentDetails["definition"];
     let facts: string[] = [];
@@ -96,6 +104,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
     const details: AgentDetails = {
       id,
       definition,
+      memory: memoryView(memoryDir(agent.memoryRoot, id), agent.dir),
       rules: {
         facts,
         reaches: deps.reaches()[id] ?? [],
@@ -106,6 +115,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       instances: listInstances({
         store: deps.store,
         agentsDir: deps.agentsDir,
+        ...(deps.memoryRoot !== undefined && { memoryRoot: deps.memoryRoot }),
         worktreesDir: deps.worktreesDir ?? defaultWorktreesDir(deps.agentsDir),
         agent: id,
       }).map(({ path: _, workspace: __, ...rest }) => rest),

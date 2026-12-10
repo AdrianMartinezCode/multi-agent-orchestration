@@ -133,6 +133,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     rulesDir,
     webhooks: sources.webhooks,
     ...(catalog && { models: catalog }),
+    ...(opts.memoryDir !== undefined && { memoryRoot: opts.memoryDir }),
   });
   const server = await listenLocal(app, port);
 
@@ -166,10 +167,10 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     agents: (id) =>
       loadAgents(agentsDir, opts.memoryDir).find((a) => a.id === id),
-    instantiated: () => instantiatedAgents(agentsDir),
+    instantiated: () => instantiatedAgents(agentsDir, opts.memoryDir),
     taskLimits: () =>
       Object.fromEntries(
-        loadSpecs(agentsDir).flatMap((s) =>
+        loadSpecs(agentsDir, opts.memoryDir).flatMap((s) =>
           s.maxConcurrentTasks ? [[s.id, s.maxConcurrentTasks]] : [],
         ),
       ),
@@ -205,8 +206,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
 }
 
 /** Agents whose `agent.md` says `kind: instantiated`; a broken one counts as static. */
-function instantiatedAgents(agentsDir: string): string[] {
-  return loadAgents(agentsDir).flatMap((a) => {
+function instantiatedAgents(agentsDir: string, memoryRoot?: string): string[] {
+  return loadAgents(agentsDir, memoryRoot).flatMap((a) => {
     try {
       return a.load().kind === "instantiated" ? [a.id] : [];
     } catch {

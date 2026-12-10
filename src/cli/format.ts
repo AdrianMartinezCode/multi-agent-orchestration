@@ -50,9 +50,11 @@ export function formatLogRow(row: LogRow): string | null {
       if (e.action === "ask_human") {
         return `${at}  ${pad(e.agent)}? ${pad(target)} ${quote(String(e.args.question ?? ""))}`;
       }
-      if (e.action === "remember") {
-        return `${at}  ${pad(e.agent)}+ ${pad(target)} ${quote(String(e.args.note ?? ""))}`;
+      if (e.action === "remember" || e.action === "forget") {
+        const sign = e.action === "remember" ? "+" : "-";
+        return `${at}  ${pad(e.agent)}${sign} ${pad(target)} ${quote(String(e.args.note ?? ""))}`;
       }
+      if (e.action === "recall") return `${at}  ${pad(e.agent)}  ${target}`;
       return null;
     }
     default: {
@@ -61,6 +63,22 @@ export function formatLogRow(row: LogRow): string | null {
       return `${at}  ${pad(t.agent)}= ${pad("output")} ${quote(t.outputText)}`;
     }
   }
+}
+
+const MEMORY_VERBS = {
+  remember: "saved to",
+  recall: "read",
+  forget: "removed a note from",
+} as const;
+
+/** `saved to role memory · testing` and the like (ADR 0124). */
+export function memoryLabel(
+  action: keyof typeof MEMORY_VERBS,
+  args: Record<string, unknown>,
+): string {
+  const scope = String(args.scope ?? "role");
+  const topic = args.topic === undefined ? "" : ` · ${String(args.topic)}`;
+  return `${MEMORY_VERBS[action]} ${scope} memory${topic}`;
 }
 
 /** What a non-tool audit row acted on: an agent, the human, a task, memory. */
@@ -79,7 +97,9 @@ function auditTarget(e: AuditEntry): string {
     case "ask_human":
       return "human";
     case "remember":
-      return "memory";
+    case "recall":
+    case "forget":
+      return memoryLabel(e.action, e.args);
     default:
       return e.action;
   }

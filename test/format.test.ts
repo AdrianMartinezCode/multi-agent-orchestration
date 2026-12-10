@@ -86,6 +86,29 @@ describe("formatLogRow for messages addressed to a team (ADR 0096)", () => {
   });
 });
 
+describe("formatLogRow for memory (ADR 0124)", () => {
+  const memory = (action: string, args: Record<string, unknown>) =>
+    line({ action, args, decision: "allow", rule: "memory_own/0" });
+
+  it("shows a remember with its scope and topic", () => {
+    expect(
+      memory("remember", { scope: "role", topic: "testing", note: "n" }),
+    ).toContain("saved to role memory · testing");
+  });
+
+  it("shows a recall with its scope and topic", () => {
+    expect(
+      memory("recall", { scope: "project", topic: "audio-pipeline" }),
+    ).toContain("read project memory · audio-pipeline");
+  });
+
+  it("shows a forget with its scope and topic", () => {
+    expect(
+      memory("forget", { scope: "role", topic: "testing", note: "n" }),
+    ).toContain("removed a note from role memory · testing");
+  });
+});
+
 describe("formatLogRow for tasks", () => {
   it("names a denied task by the agent it was for, not as memory", () => {
     expect(
