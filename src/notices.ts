@@ -150,6 +150,66 @@ export function subscribe(
   );
 }
 
+export type Claim = {
+  subscribe: { target: string; level?: SubscriptionLevel }[];
+  unsubscribe: string[];
+};
+
+/**
+ * Moves what a session did through a bridge that sent no session id onto
+ * that session (ADR 0124): its Stop hook read the calls from the session's
+ * own transcript. A new subscriber starts where the shared one stands, so
+ * events since the call are not lost. Targets the caller may not follow are
+ * skipped. Returns the targets now followed and dropped.
+ */
+export function claimSubscriptions(
+  store: Store,
+  agentsDir: string,
+  who: Subscriber,
+  claim: Claim,
+): { subscribed: string[]; unsubscribed: string[]; skipped: string[] } {
+  const shared: Subscriber = { caller: who.caller, session: "" };
+  const out = {
+    subscribed: [] as string[],
+    unsubscribed: [] as string[],
+    skipped: [] as string[],
+  };
+  return store.transaction(() => {
+    const start =
+      store.subscriptions.state(shared)?.taskCursor ??
+      store.tasks.latestCursor();
+    for (const { target: raw, level } of claim.subscribe) {
+      let target: string;
+      try {
+        target = parseTarget(store, agentsDir, who.caller, raw);
+      } catch (e) {
+        if (!(e instanceof TaskError)) throw e;
+        out.skipped.push(raw);
+        continue;
+      }
+      // A task that ended was told already, or will be told on the shared subscriber.
+      const taskId = target.startsWith("task:") ? target.slice(5) : null;
+      const task = taskId ? store.tasks.get(taskId) : null;
+      if (task && isFinal(task.state)) {
+        out.skipped.push(target);
+        continue;
+      }
+      store.subscriptions.subscribe(who, target, level ?? "actionable", start);
+      store.subscriptions.unsubscribe(shared, target);
+      out.subscribed.push(target);
+    }
+    for (const raw of claim.unsubscribe) {
+      const target = raw.trim().startsWith("t_")
+        ? `task:${raw.trim()}`
+        : raw.trim();
+      const a = store.subscriptions.unsubscribe(who, target);
+      const b = store.subscriptions.unsubscribe(shared, target);
+      if (a || b) out.unsubscribed.push(target);
+    }
+    return out;
+  });
+}
+
 type Pending = {
   notices: Notice[];
   next: SubscriberState;
