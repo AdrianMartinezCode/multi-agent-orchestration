@@ -4,7 +4,7 @@ description: How the planner sizes a task and composes the smallest plan that co
 ---
 # Plan sizing
 
-Why these rules: `docs/research/adaptive-workflows/` in this repo (ADR 0120). In short, every added agent multiplies cost (Anthropic measured about 4× the tokens of chat for one agent and about 15× for multi-agent runs), splitting work across agents loses implicit decisions (Cognition), and every vendor says to start with the simplest setup. Plans with explicit dependencies let independent steps run at once (LLMCompiler). Plans that adapt keep the plan in state and revise it at fixed decision points (Magentic-One, the LangGraph replanner).
+Why these rules: `docs/research/adaptive-workflows/` in this repo (ADR 0120). In short, every added agent multiplies cost (Anthropic measured about 4× the tokens of chat for one agent and about 15× for multi-agent runs), splitting work across agents loses implicit decisions (Cognition), and Anthropic and OpenAI both advise starting with the simplest setup. Plans with explicit dependencies let independent steps run at once (LLMCompiler). Plans that adapt keep the plan in state and revise it at fixed decision points (Magentic-One, the LangGraph replanner).
 
 ## 1. Triage before you plan
 
