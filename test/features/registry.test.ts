@@ -2,28 +2,41 @@ import { describe, expect, it } from "vitest";
 import {
   buildRegistry,
   FEATURES,
+  isFeatureAction,
   RegistryError,
   registry,
 } from "../../src/features/registry.ts";
 import {
   defineFeature,
   type Feature,
+  type FeatureAction,
   type FeatureTool,
 } from "../../src/features/types.ts";
 
-const tool = (name: string): FeatureTool => ({
+const tool = (name: string, kind = name): FeatureTool => ({
   name,
+  kind,
   description: name,
   inputSchema: {},
   toAction: () => ({ error: "unused" }),
+  term: () => [kind],
   execute: () => "",
 });
+const external = (name: string) => ({
+  tools: [{ name, description: name, inputSchema: {}, call: async () => ({}) }],
+});
+const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
-  it("is empty in phase 1a", () => {
-    expect(FEATURES).toEqual([]);
-    expect(registry.tools.size).toBe(0);
+  it("holds the feedback feature in phase 2", () => {
+    expect(FEATURES.map((f) => f.id)).toEqual(["feedback"]);
+    expect([...registry.tools.keys()]).toEqual([
+      "get_feedback",
+      "list_feedback",
+      "amend_memory",
+      "resolve_feedback",
+    ]);
     expect(registry.interceptors).toEqual([]);
   });
 
@@ -47,6 +60,8 @@ describe("registry", () => {
     ],
     ["migration", { migrations: [{ version: 18, up }] }, /18/],
     ["fact", { factNames: ["handles_feedback"] }, /handles_feedback/],
+    ["external tool", { external: external("give_feedback") }, /give_f/],
+    ["cli command", { cli: [cli("feedback")] }, /feedback/],
   ] as [string, Partial<Feature>, RegExp][])(
     "throws on a duplicate %s",
     (_what, part, name) => {
@@ -59,6 +74,30 @@ describe("registry", () => {
       expect(build).toThrow(name);
     },
   );
+
+  it("throws on an action kind two features' tools make", () => {
+    const build = () =>
+      buildRegistry([
+        defineFeature({ id: "a", tools: [tool("give", "feedback")] }),
+        defineFeature({ id: "b", tools: [tool("take", "feedback")] }),
+      ]);
+    expect(build).toThrow(RegistryError);
+    expect(build).toThrow(/action kind 'feedback'/);
+  });
+
+  it("maps a tool by call name and by action kind", () => {
+    const reg = buildRegistry([
+      defineFeature({ id: "a", tools: [tool("give_feedback", "feedback")] }),
+    ]);
+    expect(reg.tools.get("give_feedback")?.feature).toBe("a");
+    expect(reg.terms.get("feedback")?.name).toBe("give_feedback");
+  });
+
+  it("knows the feedback feature's actions, and no core action", () => {
+    const action = { kind: "feedback", op: "list", args: {} };
+    expect(isFeatureAction(action as unknown as FeatureAction)).toBe(true);
+    expect(isFeatureAction({ kind: "turn" })).toBe(false);
+  });
 
   it("throws on a missing dependsOn", () => {
     const build = () =>

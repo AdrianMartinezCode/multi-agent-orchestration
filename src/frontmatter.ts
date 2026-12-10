@@ -1,5 +1,5 @@
 import { parse } from "yaml";
-import { COMMON_FIELDS } from "./agent-config/fields.ts";
+import { commonFields } from "./agent-config/fields.ts";
 import {
   type Fail,
   kindsReading,
@@ -7,6 +7,7 @@ import {
   resolveRunner,
 } from "./agent-config/runners.ts";
 import type { CapabilityUse } from "./capabilities/types.ts";
+import { registry } from "./features/registry.ts";
 import type { AgentId, AgentKind, Effort, RunnerName } from "./types.ts";
 
 export { EFFORTS, KINDS } from "./agent-config/fields.ts";
@@ -29,8 +30,8 @@ export type AgentConfig = {
   web: boolean;
   /** May read and cancel any task (ADR 0090). */
   managesTasks: boolean;
-  /** Triages feedback on task results with the feedback tools (ADR 0126). */
-  handlesFeedback: boolean;
+  /** Values of the frontmatter keys features add, by key (ADR 0128); unset until one does. */
+  fields?: Record<string, unknown>;
   subagents: boolean;
   /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
   subagentNames: string[];
@@ -124,7 +125,6 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     bash: [],
     web: false,
     managesTasks: false,
-    handlesFeedback: false,
     subagents: false,
     subagentNames: [],
     skillNames: [],
@@ -140,7 +140,8 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
       fail(key, `is read by runner ${readers.join(", ")}, not ${kind.name}`);
     }
   }
-  for (const field of [...COMMON_FIELDS, ...kind.fields]) {
+  const features = [...registry.fields.values()];
+  for (const field of [...commonFields(features), ...kind.fields]) {
     const value = raw[field.key];
     if (value === undefined) continue;
     field.read(value, config, (problem) => fail(field.key, problem));

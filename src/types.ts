@@ -68,8 +68,6 @@ export type AgentSpec = {
   web: boolean;
   /** May read and cancel any task, not only its own (ADR 0090). */
   managesTasks?: boolean;
-  /** Triages feedback on task results (ADR 0126). */
-  handlesFeedback?: boolean;
   /** Unset means static (ADR 0049). */
   kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */
@@ -213,26 +211,6 @@ export type Action =
       /** The run's task; the tool picks one when absent. */
       taskId?: string;
       args: Record<string, unknown>;
-    }
-  /** Reads or resolves feedback on task results (ADR 0126). */
-  | {
-      kind: "feedback";
-      op: "get" | "list" | "resolve";
-      args: Record<string, unknown>;
-    }
-  /**
-   * A note for the memory of the agent whose result a feedback rated (ADR 0126);
-   * `agent` is filled in from the feedback before the gate.
-   */
-  | {
-      kind: "amend_memory";
-      feedbackId: string;
-      op: "remember" | "forget";
-      scope: MemoryScope;
-      topic: string;
-      note: string;
-      description?: string;
-      agent?: AgentId;
     }
   /** A tool from the agent's own `agent.ts` (ADR 0082). */
   | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };

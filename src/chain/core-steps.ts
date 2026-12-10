@@ -3,7 +3,8 @@ import { resolveAction } from "../address.ts";
 import { type ApprovalDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capabilities/run-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
-import { prepareFeedbackAction } from "../feedback/curate.ts";
+import { isFeatureAction, registry } from "../features/registry.ts";
+import type { FeatureAction } from "../features/types.ts";
 import type { GateInput } from "../gate.ts";
 import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
 import { taskActionError, taskRelation } from "../tasks.ts";
@@ -30,6 +31,7 @@ const resolve: Interceptor = {
   core: true,
   async run(state, next) {
     const { call, ctx } = state;
+    state.gateBase = { agent: ctx.spec.id, spec: ctx.spec, thread: ctx.thread };
     // The agent's code tools come before the bus tools (ADR 0082).
     const tool = ctx.tools?.get(call.name);
     if (tool) {
@@ -46,8 +48,21 @@ const resolve: Interceptor = {
       state.handler = () => runCapabilityTool(session, call);
       return next();
     }
+    // Then a feature's tool, found by call name (ADR 0128).
+    const feature = registry.tools.get(call.name);
+    if (feature && feature.offered?.(ctx.spec) !== false) {
+      const made = feature.toAction(call);
+      if ("error" in made) return stop(state, made.error);
+      state.action = made.action;
+      return next();
+    }
     const parsed = toAction(state.call);
     if ("error" in parsed) return stop(state, parsed.error);
+    // A feature tool not offered to this agent still reaches the gate.
+    if (isFeatureAction(parsed.action)) {
+      state.action = parsed.action;
+      return next();
+    }
     const { spec } = state.ctx;
     const addressed = resolveAction(dirname(spec.dir), parsed.action);
     if ("error" in addressed) return stop(state, addressed.error);
@@ -57,7 +72,7 @@ const resolve: Interceptor = {
   },
 };
 
-/** Task, feedback and workspace checks, then the facts the gate sees (ADR 0067, 0090, 0126). */
+/** Task, feature and workspace checks, then the facts the gate sees (ADR 0067, 0090, 0128). */
 const guards: Interceptor = {
   stage: "guards",
   id: "core:guards",
@@ -68,20 +83,12 @@ const guards: Interceptor = {
     const store = ctx.approvals.store;
     let action = state.action as NonNullable<ChainState["action"]>;
     // Code and capability tools get no task guards and no facts.
-    if (action.kind === "custom_tool" || action.kind === "tool") {
-      state.input = busInput(state);
-      return next();
-    }
+    if (action.kind === "custom_tool" || action.kind === "tool") return next();
+    if (isFeatureAction(action)) return featureGuards(state, action, next);
     const wrong = taskActionError(store, action, spec.id, trigger.thread);
     if (wrong) return stop(state, wrong);
     if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
       return stop(state, `no task ${action.taskId}`);
-    }
-    // A memory note names the agent its feedback rated (ADR 0126).
-    if (action.kind === "feedback" || action.kind === "amend_memory") {
-      const ready = prepareFeedbackAction(store, action, trigger.thread);
-      if ("error" in ready) return stop(state, ready.error);
-      action = ready.action;
     }
     if (action.kind === "create_task") {
       const ws = withTaskWorkspace(dirname(spec.dir), action);
@@ -107,32 +114,50 @@ const guards: Interceptor = {
         ctx.taskOps.filter((o) => o.op === "create").length;
     }
     if (facts) state.facts = facts;
-    state.input = busInput(state);
     await next();
   },
 };
 
-/** What the gate sees of a bus tool call. */
-function busInput(state: ChainState): GateInput {
-  const { spec, thread } = state.ctx;
-  const { action, facts, team } = state;
-  return {
-    agent: spec.id,
-    action: action as NonNullable<ChainState["action"]>,
-    spec,
-    thread,
-    ...(facts && { task: facts }),
-    ...(team && { team }),
-  };
+/** A feature tool's own checks and gate facts, found by call name. */
+async function featureGuards(
+  state: ChainState,
+  action: FeatureAction,
+  next: () => Promise<void>,
+) {
+  const tool = registry.tools.get(state.call.name);
+  let ready = action;
+  if (tool?.prepare) {
+    const prepared = tool.prepare(action, state.ctx);
+    if ("error" in prepared) return stop(state, prepared.error);
+    ready = prepared.action;
+  }
+  state.action = ready;
+  const facts = tool?.facts?.(ready, state.ctx);
+  if (facts) state.facts = facts;
+  await next();
 }
 
-/** Ask the policy decision point (ADR 0128) with the input the path built; any path. */
+/**
+ * Build the gate input now, so facts any `guards` step added reach the gate,
+ * then ask the policy decision point (ADR 0128); any path.
+ */
 export const gate: Interceptor<BaseContext> = {
   stage: "gate",
   id: "core:gate",
   core: true,
   async run(state, next) {
-    const input = state.input as NonNullable<ChainState["input"]>;
+    const { agent, ...rest } = state.gateBase as NonNullable<
+      ChainState["gateBase"]
+    >;
+    const { action, facts, team } = state;
+    const input: GateInput = {
+      agent,
+      action: action as NonNullable<ChainState["action"]>,
+      ...rest,
+      ...(facts && { task: facts }),
+      ...(team && { team }),
+    };
+    state.input = input;
     state.gateResult = await state.ctx.gate(input);
     await next();
   },
@@ -180,7 +205,16 @@ const execute: Interceptor = {
       state.outcome = { content: await state.handler(), decision: result };
     } else {
       const action = state.action as NonNullable<ChainState["action"]>;
-      state.outcome = legacyExecute(action, state.ctx, result, state);
+      if (isFeatureAction(action)) {
+        // Found by call name, as resolve found it (ADR 0128).
+        const tool = registry.tools.get(state.call.name);
+        if (!tool) return stop(state, `no feature tool ${state.call.name}`);
+        state.ctx.effects.push({ kind: action.kind });
+        const content = tool.execute(action, state.ctx, result);
+        state.outcome = { content, decision: result };
+      } else {
+        state.outcome = legacyExecute(action, state.ctx, result, state);
+      }
     }
     await next();
   },

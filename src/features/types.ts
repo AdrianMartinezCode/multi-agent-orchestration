@@ -1,36 +1,107 @@
-import type { BaseContext, Interceptor } from "../chain/types.ts";
-import type { GateResult, ToolCall } from "../types.ts";
+import type Database from "better-sqlite3";
+import type { Hono } from "hono";
+import type { BaseContext, ChainContext, Interceptor } from "../chain/types.ts";
+import type { CommandContext } from "../cli/commands.ts";
+import type { GateInput } from "../gate.ts";
+import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";
+import type { Caller } from "../store/tasks.ts";
+import type { TaskServiceDeps } from "../task-service.ts";
+import type { AgentSpec, GateResult, ToolCall } from "../types.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
 export type FieldSpec = {
   key: string;
   type: "string" | "boolean" | "number" | "string[]";
+  /** The `AgentSpec` key its value goes in; absent when false or unset. */
+  specKey: string;
 };
 
-/** One Prolog fact, as text (`handles_feedback(lead)`). */
-export type Fact = string;
+/** One Prolog fact, `{ name, args }`, as the gate asserts it. */
+export type Fact = PrologFact;
 
-/** A schema step with its global `user_version` number. */
-export type Migration = { version: number; up: (db: unknown) => void };
+/** A schema step with its global `user_version` number; runs after the core schema. */
+export type Migration = {
+  version: number;
+  up: (db: Database.Database) => void;
+};
 
 /** A `pnpm cli` subcommand a feature adds. */
 export type CliCommand = {
   name: string;
-  run: (args: string[]) => Promise<void> | void;
+  /** Its line in the usage text. */
+  usage: string;
+  run: (
+    ctx: CommandContext & { json: boolean },
+    args: string[],
+  ) => Promise<void> | void;
 };
+
+declare const featureBrand: unique symbol;
+
+/**
+ * An action a feature tool makes. The type-only brand keeps it apart from
+ * core `Action`s, so `isFeatureAction` narrows core switches back to `Action`.
+ */
+export type FeatureAction = {
+  kind: string;
+  readonly [featureBrand]: true;
+} & Record<string, unknown>;
 
 /** A tool a feature offers agents; `execute` runs only after the chain allows it. */
 export type FeatureTool = {
+  /** The call name the model uses. */
+  name: string;
+  /** The action kind `toAction` makes; unique across features. */
+  kind: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  /** Whether this agent sees the tool; all agents when unset. */
+  offered?: (spec: AgentSpec) => boolean;
+  toAction: (call: ToolCall) => { action: FeatureAction } | { error: string };
+  /** The action as the Prolog list `actionTerm` gives the rules. */
+  term: (action: FeatureAction, input: GateInput) => PlValue[];
+  prepare?: (
+    action: FeatureAction,
+    ctx: ChainContext,
+  ) => { action: FeatureAction } | { error: string };
+  facts?: (
+    action: FeatureAction,
+    ctx: ChainContext,
+  ) => NonNullable<GateInput["task"]>;
+  execute: (
+    action: FeatureAction,
+    ctx: ChainContext,
+    decision: GateResult,
+  ) => string;
+};
+
+/** A tool on `/mcp/external`; it runs outside the chain and returns an object. */
+export type ExternalTool = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  toAction: (call: ToolCall) => { action: unknown } | { error: string };
-  prepare?: (
-    action: unknown,
-    ctx: unknown,
-  ) => { action: unknown } | { error: string };
-  facts?: (action: unknown, ctx: unknown) => Record<string, unknown>;
-  execute: (action: unknown, ctx: unknown, decision: GateResult) => string;
+  call: (
+    deps: TaskServiceDeps,
+    caller: Caller,
+    args: Record<string, unknown>,
+    /** The calling session ("" without one), for subscriptions (ADR 0118). */
+    session: string,
+  ) => Promise<unknown>;
+};
+
+/** What a feature adds to the external MCP server (ADR 0066). */
+export type ExternalPart = {
+  tools: ExternalTool[];
+  /** Appended to the server's instructions. */
+  instructions?: string;
+  /** Extra keys `get_task` shows for a task. */
+  taskView?: (
+    deps: TaskServiceDeps,
+    caller: Caller,
+    taskId: string,
+  ) => Record<string, unknown>;
+  /** A line added to a notice about a finished task. */
+  noticeHint?: string;
 };
 
 /** One feature module: everything it adds, listed in `registry.ts` (ADR 0128). */
@@ -39,14 +110,14 @@ export type Feature = {
   tools?: FeatureTool[];
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
-  facts?: (ctx: unknown) => Fact[];
+  /** Agent facts for one spec. */
+  facts?: (spec: AgentSpec) => Fact[];
   /** The predicate names `facts` may assert; unique across features. */
   factNames?: string[];
   migrations?: Migration[];
-  routes?: (app: unknown, deps: unknown) => void;
+  routes?: (app: Hono, deps: TaskServiceDeps) => void;
   cli?: CliCommand[];
-  /** Tools also offered on `/mcp/external`. */
-  external?: FeatureTool[];
+  external?: ExternalPart;
   dependsOn?: string[];
 };
 

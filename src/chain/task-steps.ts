@@ -24,12 +24,7 @@ const resolve: Step = {
     state.action = action;
     if (facts) state.facts = facts;
     if (team) state.team = team;
-    state.input = {
-      agent: agentId,
-      action,
-      ...(facts && { task: facts }),
-      ...(team && { team }),
-    };
+    state.gateBase = { agent: agentId };
     await next();
   },
 };
@@ -63,4 +58,5 @@ const execute: Step = {
   },
 };
 
-export const TASK_STEPS: Step[] = [resolve, gate, decide, audit, execute];
+/** Built on use: core-steps may still be loading when this module is (the registry's import cycle). */
+export const taskSteps = (): Step[] => [resolve, gate, decide, audit, execute];

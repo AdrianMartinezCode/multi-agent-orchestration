@@ -1,14 +1,19 @@
 import type { BaseContext, Interceptor } from "../chain/types.ts";
+import type { Action } from "../types.ts";
+import { feedback } from "./feedback/index.ts";
 import type {
   CliCommand,
+  ExternalPart,
+  ExternalTool,
   Feature,
+  FeatureAction,
   FeatureTool,
   FieldSpec,
   Migration,
 } from "./types.ts";
 
 /** Every feature, in load order (ADR 0128). Core code reads only this file's exports. */
-export const FEATURES: Feature[] = [];
+export const FEATURES: Feature[] = [feedback];
 
 /** A clash between features, found when the registry loads. */
 export class RegistryError extends Error {
@@ -17,7 +22,10 @@ export class RegistryError extends Error {
 
 export type Registry = {
   features: Feature[];
+  /** Feature tools by call name. */
   tools: Map<string, FeatureTool & { feature: string }>;
+  /** Feature tools by the action kind they make. */
+  terms: Map<string, FeatureTool & { feature: string }>;
   fields: Map<string, FieldSpec & { feature: string }>;
   factNames: Map<string, string>;
   migrations: (Migration & { feature: string })[];
@@ -25,7 +33,9 @@ export type Registry = {
   interceptors: Interceptor<BaseContext>[];
   routes: { feature: string; mount: NonNullable<Feature["routes"]> }[];
   cli: Map<string, CliCommand & { feature: string }>;
-  external: Map<string, FeatureTool & { feature: string }>;
+  external: Map<string, ExternalTool & { feature: string }>;
+  /** Each feature's external part, in load order. */
+  externalParts: (ExternalPart & { feature: string })[];
 };
 
 /** Adds `value` under `key`, or throws when another feature already has it. */
@@ -55,6 +65,7 @@ export function buildRegistry(features: Feature[]): Registry {
   const reg: Registry = {
     features,
     tools: new Map(),
+    terms: new Map(),
     fields: new Map(),
     factNames: new Map(),
     migrations: [],
@@ -62,6 +73,7 @@ export function buildRegistry(features: Feature[]): Registry {
     routes: [],
     cli: new Map(),
     external: new Map(),
+    externalParts: [],
   };
   const versions = new Map<string, string>();
   for (const f of features) {
@@ -76,8 +88,13 @@ export function buildRegistry(features: Feature[]): Registry {
     }
     for (const t of f.tools ?? []) {
       claim(reg.tools, t.name, { ...t, feature }, "tool", byFeature);
+      // Several tools of one feature may make one kind; another feature may not.
+      if (reg.terms.get(t.kind)?.feature !== feature) {
+        claim(reg.terms, t.kind, { ...t, feature }, "action kind", byFeature);
+      }
     }
-    for (const t of f.external ?? []) {
+    if (f.external) reg.externalParts.push({ ...f.external, feature });
+    for (const t of f.external?.tools ?? []) {
       claim(
         reg.external,
         t.name,
@@ -112,4 +129,23 @@ export function buildRegistry(features: Feature[]): Registry {
   return reg;
 }
 
-export const registry: Registry = buildRegistry(FEATURES);
+let built: Registry | undefined;
+
+/**
+ * The registry of `FEATURES`, built on first use rather than at module load:
+ * features import core modules that import this file, so at load time some of
+ * their exports are not set yet.
+ */
+export const registry: Registry = new Proxy({} as Registry, {
+  get(_target, key) {
+    built ??= buildRegistry(FEATURES);
+    return Reflect.get(built, key);
+  },
+});
+
+/** The action came from a feature tool: its kind is in `registry.terms`. */
+export function isFeatureAction(
+  action: Action | FeatureAction,
+): action is FeatureAction {
+  return registry.terms.has(action.kind);
+}

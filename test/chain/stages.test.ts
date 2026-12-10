@@ -54,6 +54,20 @@ it("an audit step sees no effect yet", async () => {
   expect(seen).toEqual([{ outcome: false, effects: 0 }]);
 });
 
+it("facts a guards step adds reach the gate as `task`", async () => {
+  const guards: Interceptor = {
+    stage: "guards",
+    id: "f-guards",
+    async run(state, next) {
+      state.facts = { depth: 3 };
+      await next();
+    },
+  };
+  const { state } = await sendWith(guards);
+  expect(state.input?.task).toEqual({ depth: 3 });
+  expect(state.input?.agent).toBe(state.ctx.spec.id);
+});
+
 it("a limits step denies by result: one deny audit row, no effect", async () => {
   const limits: Interceptor = {
     stage: "limits",

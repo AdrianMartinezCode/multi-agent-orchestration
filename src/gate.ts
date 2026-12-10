@@ -1,3 +1,4 @@
+import type { FeatureAction } from "./features/types.ts";
 import type {
   Action,
   AgentId,
@@ -8,7 +9,8 @@ import type {
 
 export type GateInput = {
   agent: AgentId | "human";
-  action: Action;
+  /** A core action, or one a feature tool made (ADR 0128). */
+  action: Action | FeatureAction;
   /** The acting agent's spec, read this turn. Absent for the human. */
   spec?: AgentSpec;
   /** Absolute path of the worktree a Claude Code turn runs in. */

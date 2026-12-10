@@ -2,6 +2,7 @@
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
 import { parseCapabilities } from "../capabilities/registry.ts";
+import type { FieldSpec } from "../features/types.ts";
 import type { AgentConfig } from "../frontmatter.ts";
 import type { AgentKind, Effort } from "../types.ts";
 
@@ -128,15 +129,29 @@ const managesTasks: Field = {
   },
 };
 
-/** Gets the feedback tools and may propose memory notes for other agents (ADR 0126). */
-const handlesFeedback: Field = {
-  key: "handles_feedback",
+const FIELD_PROBLEMS: Record<FieldSpec["type"], string> = {
+  boolean: "must be true or false",
+  string: "must be a non-empty string",
+  number: "must be a number",
+  "string[]": "must be a list of strings",
+};
+
+const FIELD_CHECKS: Record<FieldSpec["type"], (v: unknown) => boolean> = {
+  boolean: (v) => typeof v === "boolean",
+  string: (v) => typeof v === "string" && v.trim() !== "",
+  number: (v) => typeof v === "number" && Number.isFinite(v),
+  "string[]": isStringList,
+};
+
+/** A key a feature adds (ADR 0128); `null` leaves it unset. */
+const featureField = (spec: FieldSpec): Field => ({
+  key: spec.key,
   read(value, config, fail) {
     if (value === null) return;
-    if (typeof value !== "boolean") return fail("must be true or false");
-    config.handlesFeedback = value;
+    if (!FIELD_CHECKS[spec.type](value)) return fail(FIELD_PROBLEMS[spec.type]);
+    config.fields = { ...config.fields, [spec.specKey]: value };
   },
-};
+});
 
 /** Workflows the agent may read, by folder name (ADR 0108). */
 const WORKFLOW_NAME = /^[a-z0-9-]+$/;
@@ -154,8 +169,8 @@ const workflows: Field = {
   },
 };
 
-/** Fields every runner kind reads. */
-export const COMMON_FIELDS: readonly Field[] = [
+/** Fields every runner kind reads, with the features' keys (ADR 0128). */
+export const commonFields = (features: FieldSpec[]): readonly Field[] => [
   text("name", "name"),
   text("description", "description"),
   model,
@@ -176,7 +191,7 @@ export const COMMON_FIELDS: readonly Field[] = [
   maxBudgetUsd,
   maxConcurrentTasks,
   managesTasks,
-  handlesFeedback,
+  ...features.map(featureField),
   workflows,
 ];
 

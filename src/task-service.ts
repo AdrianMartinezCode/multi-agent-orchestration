@@ -6,7 +6,7 @@ import { resolveTarget } from "./address.ts";
 import { loadSpecs } from "./agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
-import { TASK_STEPS, type TaskContext } from "./chain/task-steps.ts";
+import { type TaskContext, taskSteps } from "./chain/task-steps.ts";
 import type { ChainState, EffectSink } from "./chain/types.ts";
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
@@ -104,7 +104,10 @@ async function gated(
       effect,
     },
   };
-  await runChain<TaskContext>([...TASK_STEPS, ...registry.interceptors], state);
+  await runChain<TaskContext>(
+    [...taskSteps(), ...registry.interceptors],
+    state,
+  );
   throwOnDeny(state);
 }
 

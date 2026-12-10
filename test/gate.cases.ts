@@ -1,5 +1,8 @@
 // Gate contract cases. Any gate implementation (rules/gate.pl since
 // iteration 4) must pass all of them unchanged (ADR 0006).
+import type { FeedbackSpec } from "../src/features/feedback/field.ts";
+import type { FeedbackAction } from "../src/features/feedback/tools.ts";
+import type { FeatureAction } from "../src/features/types.ts";
 import type { GateInput } from "../src/gate.ts";
 import type { Action, AgentSpec, GateResult } from "../src/types.ts";
 
@@ -933,25 +936,28 @@ const CAPABILITY_CASES: GateCase[] = [
   },
 ];
 
-const curator = (): AgentSpec => ({
+const curator = (): FeedbackSpec => ({
   ...spec("curator", []),
   handlesFeedback: true,
 });
-const amend = (agent: string): Action => ({
-  kind: "amend_memory",
-  feedbackId: "fb_1",
-  op: "remember",
-  scope: "role",
-  topic: "testing",
-  note: "Run the whole suite before reporting done.",
-  agent,
-});
+/** A feedback feature action, as its tools make them (ADR 0128). */
+const feature = (a: FeedbackAction) => a as unknown as FeatureAction;
+const amend = (agent: string) =>
+  feature({
+    kind: "amend_memory",
+    feedbackId: "fb_1",
+    op: "remember",
+    scope: "role",
+    topic: "testing",
+    note: "Run the whole suite before reporting done.",
+    agent,
+  });
 const FEEDBACK_CASES: GateCase[] = [
   {
     name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
     input: {
       agent: "curator",
-      action: { kind: "feedback", op: "resolve", args: {} },
+      action: feature({ kind: "feedback", op: "resolve", args: {} }),
       spec: curator(),
     },
     expected: allow("handles_feedback/1"),
@@ -960,7 +966,7 @@ const FEEDBACK_CASES: GateCase[] = [
     name: "other agents may not read feedback (ADR 0126)",
     input: {
       agent: "scout",
-      action: { kind: "feedback", op: "get", args: {} },
+      action: feature({ kind: "feedback", op: "get", args: {} }),
       spec: spec("scout", []),
     },
     expected: deny("handles_feedback/1"),

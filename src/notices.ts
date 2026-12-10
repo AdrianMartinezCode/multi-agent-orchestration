@@ -3,6 +3,7 @@
 // restart loses nothing. Actionable ones wake the session's Stop hook.
 import { setTimeout as sleep } from "node:timers/promises";
 import { summarize } from "./approvals.ts";
+import { registry } from "./features/registry.ts";
 import { agentExists } from "./post.ts";
 import type {
   Subscriber,
@@ -217,12 +218,15 @@ type Pending = {
   complete: boolean;
 };
 
-/** On the end of a task the caller created itself: how to rate it (ADR 0126). */
-function feedbackHint(caller: string, task: Task, e: TaskEvent): string {
+/** On the end of a task the caller created itself: the features' hints (ADR 0126, 0128). */
+function featureHint(caller: string, task: Task, e: TaskEvent): string {
   const state = e.type === "task.state" ? e.data.state : undefined;
   if (task.requestedBy !== caller) return "";
-  return state === "completed" || state === "failed"
-    ? " (ask the user how it went, then give_feedback)"
+  const hints = registry.externalParts.flatMap((p) =>
+    p.noticeHint ? [p.noticeHint] : [],
+  );
+  return (state === "completed" || state === "failed") && hints.length > 0
+    ? ` (${hints.join("; ")})`
     : "";
 }
 
@@ -259,7 +263,7 @@ export function pendingNotices(store: Store, who: Subscriber): Pending | null {
       const line = hit && milestoneLine(hit.task, e);
       if (hit && line) {
         notices.push({
-          line: `${NOTICE_PREFIX} ${line}${feedbackHint(who.caller, hit.task, e)}`,
+          line: `${NOTICE_PREFIX} ${line}${featureHint(who.caller, hit.task, e)}`,
           wakes: actionable(e) || hit.subs.some((s) => s.level === "all"),
         });
       }

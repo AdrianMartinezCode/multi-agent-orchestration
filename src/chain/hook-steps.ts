@@ -5,7 +5,7 @@ import type { ChainState, Interceptor } from "./types.ts";
 /** A Claude Code tool call from the HTTP hook or the SDK runner (ADR 0021, 0068). */
 export type HookContext = ApprovalContext & {
   /** The gate input without the action: spec, workdir and thread. */
-  gateBase: Omit<GateInput, "action">;
+  gateBase: Omit<GateInput, "action" | "task" | "team">;
 };
 
 type Step = Interceptor<HookContext>;
@@ -20,7 +20,7 @@ const resolve: Step = {
     const action = { kind: "tool" as const, tool, input };
     state.action = action;
     state.label = { action: `tool:${tool}`, args: input };
-    state.input = { ...state.ctx.gateBase, action };
+    state.gateBase = state.ctx.gateBase;
     await next();
   },
 };

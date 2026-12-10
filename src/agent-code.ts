@@ -7,7 +7,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PLAN_TOOL_NAMES } from "./adaptive/plan-tools.ts";
-import { FEEDBACK_TOOL_NAMES } from "./feedback/tools.ts";
+import { registry } from "./features/registry.ts";
 import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./runner.ts";
 import { TOOL_SPECS } from "./tools.ts";
@@ -96,11 +96,13 @@ export function defineAgent(def: AgentDefinition): AgentDefinition {
 }
 
 const TOOL_NAME = /^[a-z][a-z0-9_]*$/;
-const BUILT_IN = new Set([
-  ...TOOL_SPECS.map((t) => t.name),
-  ...PLAN_TOOL_NAMES,
-  ...FEEDBACK_TOOL_NAMES,
-]);
+/** Names an agent's code tool may not take; the registry is read lazily. */
+const builtIn = () =>
+  new Set([
+    ...TOOL_SPECS.map((t) => t.name),
+    ...PLAN_TOOL_NAMES,
+    ...registry.tools.keys(),
+  ]);
 
 /** The agent's code tools by name; empty without `agent.ts`. Throws `AgentConfigError`. */
 export async function loadAgentTools(
@@ -162,7 +164,7 @@ function toolProblem(
   if (typeof name !== "string" || !TOOL_NAME.test(name)) {
     return `each tool needs a name matching ${TOOL_NAME} (got ${JSON.stringify(name)})`;
   }
-  if (BUILT_IN.has(name)) return `'${name}' is a built-in tool`;
+  if (builtIn().has(name)) return `'${name}' is a built-in tool`;
   if (seen.has(name)) return `'${name}' is defined twice`;
   if (typeof tool.description !== "string" || tool.description.trim() === "") {
     return `'${name}' needs a description`;

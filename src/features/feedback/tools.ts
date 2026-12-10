@@ -1,8 +1,48 @@
 // The tools of an agent with `handles_feedback: true` (ADR 0126): read
 // feedback on task results, propose memory notes for the agent it rated, and
 // record the outcome. Gated as `feedback(Op)` and `amend_memory(...)`.
-import { FEEDBACK_STATUSES, RESOLUTIONS } from "../store/feedback.ts";
-import type { Action, AgentSpec, ToolSpec } from "../types.ts";
+import { dirname } from "node:path";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "../../store/feedback.ts";
+import type { AgentId, MemoryScope, ToolSpec } from "../../types.ts";
+import type { FeatureAction, FeatureTool } from "../types.ts";
+import { prepareFeedbackAction, runFeedbackTool } from "./curate.ts";
+import { handlesFeedback } from "./field.ts";
+
+/** Reads or resolves feedback on task results (ADR 0126). */
+export type FeedbackRead = {
+  kind: "feedback";
+  op: "get" | "list" | "resolve";
+  args: Record<string, unknown>;
+};
+
+/**
+ * A note for the memory of the agent whose result a feedback rated (ADR 0126);
+ * `agent` is filled in from the feedback before the gate.
+ */
+export type AmendMemory = {
+  kind: "amend_memory";
+  feedbackId: string;
+  op: "remember" | "forget";
+  scope: MemoryScope;
+  topic: string;
+  note: string;
+  description?: string;
+  agent?: AgentId;
+};
+
+export type FeedbackAction = FeedbackRead | AmendMemory;
+
+/** The action as the Prolog list the rules match on; the note is in it, so a grant covers exactly this note. */
+export function feedbackTerm(action: FeedbackAction): string[] {
+  if (action.kind === "feedback") return ["feedback", action.op];
+  return [
+    "amend_memory",
+    action.agent ?? "none",
+    action.scope,
+    action.op,
+    JSON.stringify([action.topic, action.note]),
+  ];
+}
 
 const FEEDBACK_ID = {
   type: "string",
@@ -93,11 +133,41 @@ export const FEEDBACK_TOOL_SPECS: ToolSpec[] = [
   },
 ];
 
-export const FEEDBACK_TOOL_NAMES = FEEDBACK_TOOL_SPECS.map((t) => t.name);
+const asFeature = (action: FeedbackAction) =>
+  action as unknown as FeatureAction;
+const asFeedback = (action: FeatureAction) =>
+  action as unknown as FeedbackAction;
 
-/** The feedback tools, for an agent with `handles_feedback: true`. */
-export const feedbackToolSpecs = (spec: AgentSpec): ToolSpec[] =>
-  spec.handlesFeedback ? FEEDBACK_TOOL_SPECS : [];
+/** The tools as the registry lists them: only for an agent with `handles_feedback: true`. */
+export const FEEDBACK_TOOLS: FeatureTool[] = FEEDBACK_TOOL_SPECS.map((t) => ({
+  name: t.name,
+  kind: t.name === "amend_memory" ? "amend_memory" : "feedback",
+  description: t.description,
+  inputSchema: t.parameters as Record<string, unknown>,
+  offered: handlesFeedback,
+  toAction(call) {
+    const made = toFeedbackAction(call.name, call.args);
+    return "error" in made ? made : { action: asFeature(made.action) };
+  },
+  term: (action) => feedbackTerm(asFeedback(action)),
+  prepare(action, ctx) {
+    const ready = prepareFeedbackAction(
+      ctx.approvals.store,
+      asFeedback(action),
+      ctx.trigger.thread,
+    );
+    return "error" in ready ? ready : { action: asFeature(ready.action) };
+  },
+  // Written at once, like memory; a replayed note is "already saved" (ADR 0126).
+  execute: (action, ctx) =>
+    runFeedbackTool(asFeedback(action), {
+      store: ctx.approvals.store,
+      agent: ctx.spec.id,
+      thread: ctx.trigger.thread,
+      agentsDir: dirname(ctx.spec.dir),
+      memoryRoot: ctx.agent.memoryRoot,
+    }),
+}));
 
 const nonEmpty = (v: unknown): v is string =>
   typeof v === "string" && v.trim() !== "";
@@ -106,7 +176,7 @@ const nonEmpty = (v: unknown): v is string =>
 export function toFeedbackAction(
   name: string,
   args: Record<string, unknown>,
-): { action: Action } | { error: string } {
+): { action: FeedbackAction } | { error: string } {
   if (name !== "amend_memory") {
     const op =
       name === "get_feedback"

@@ -1,9 +1,9 @@
 // Feedback over HTTP (ADR 0126): the human rates a finished task from the
 // page or a script, and reads all feedback with what was done about it.
 import type { Context, Hono } from "hono";
-import { giveFeedback, listFeedback } from "../feedback/service.ts";
-import { feedbackView } from "../feedback/view.ts";
-import { TaskError, type TaskServiceDeps } from "../task-service.ts";
+import { TaskError, type TaskServiceDeps } from "../../task-service.ts";
+import { giveFeedback, listFeedback } from "./service.ts";
+import { feedbackView } from "./view.ts";
 
 const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
 

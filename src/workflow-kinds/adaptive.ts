@@ -6,8 +6,13 @@ import { FILE_KEYS, ROOT_KEYS, readAdaptive } from "../adaptive/settings.ts";
 import type { WorkflowKindDef } from "./types.ts";
 
 export const adaptive: WorkflowKindDef = {
-  rootKeys: ROOT_KEYS,
-  fileKeys: FILE_KEYS,
+  // Read on use: a feature module can load this file before settings.ts is done.
+  get rootKeys() {
+    return ROOT_KEYS;
+  },
+  get fileKeys() {
+    return FILE_KEYS;
+  },
   check(wf) {
     readAdaptive(wf);
   },

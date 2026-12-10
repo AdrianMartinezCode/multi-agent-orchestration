@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import type { ToolOutcome } from "../act.ts";
 import { runPlanTool } from "../adaptive/plan-tools.ts";
-import { runFeedbackTool } from "../feedback/curate.ts";
 import { runMemoryTool } from "../memory/act.ts";
 import { newTaskId, taskIdOf } from "../store/tasks.ts";
 import { newTaskBudget, siblingSpec } from "../task-guards.ts";
@@ -159,17 +158,6 @@ export function legacyExecute(
       store: ctx.approvals.store,
       spec,
       thread: trigger.thread,
-    });
-    return { content, decision: result };
-  }
-  if (action.kind === "feedback" || action.kind === "amend_memory") {
-    // Written at once, like memory; a replayed note is "already saved" (ADR 0126).
-    const content = runFeedbackTool(action, {
-      store: ctx.approvals.store,
-      agent: spec.id,
-      thread: trigger.thread,
-      agentsDir: dirname(spec.dir),
-      memoryRoot: ctx.agent.memoryRoot,
     });
     return { content, decision: result };
   }

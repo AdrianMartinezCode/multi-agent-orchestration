@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { registry } from "../features/registry.ts";
 import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
@@ -13,9 +14,9 @@ import {
   log,
   questions,
   send,
+  UsageError,
   worktrees,
 } from "./commands.ts";
-import { feedback } from "./feedback-command.ts";
 import { memory, memoryImport } from "./memory.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
@@ -23,6 +24,11 @@ import { plan } from "./plan-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 import { teams } from "./teams-command.ts";
 import { workflows } from "./workflows-command.ts";
+
+/** The features' command lines, each on its own line; empty when none. */
+function featureUsage(): string {
+  return [...registry.cli.values()].map((c) => `\n  ${c.usage}`).join("");
+}
 
 export const USAGE = `usage: pnpm cli <command> [options]
 
@@ -39,8 +45,7 @@ commands:
   models                                  providers, models, chains, routers and what each agent uses
   teams [--json]                          teams (lead, members), broken team files, agents in no team
   workflows [--json]                      workflow folders (owner, files), who attaches them, errors
-  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions
-  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome
+  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions${featureUsage()}
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
@@ -203,15 +208,6 @@ export async function main(
         }
         break;
       }
-      case "feedback": {
-        if (rest.length > 1)
-          throw new UsageError("feedback takes at most <task_id>");
-        feedback(ctx, {
-          ...(rest[0] && { taskId: rest[0] }),
-          json: values.json,
-        });
-        break;
-      }
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
@@ -285,8 +281,12 @@ export async function main(
         decide(ctx, id, command === "approve", values.reason);
         break;
       }
-      default:
-        throw new UsageError(`unknown command '${command}'`);
+      default: {
+        // A feature's command (ADR 0128).
+        const feature = registry.cli.get(command);
+        if (!feature) throw new UsageError(`unknown command '${command}'`);
+        await feature.run({ ...ctx, json: values.json }, rest);
+      }
     }
     return 0;
   } catch (e) {
@@ -297,8 +297,6 @@ export async function main(
     store.close();
   }
 }
-
-class UsageError extends Error {}
 
 function parse(argv: string[]) {
   return parseArgs({
