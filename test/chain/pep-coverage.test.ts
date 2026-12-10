@@ -1,11 +1,19 @@
 // No side effect can skip a PEP (ADR 0128), runtime part for phase 1a: every
-// bus tool, on the native and agentbus paths, with a gate that denies.
+// bus tool, on the native path (`runTool`) and through the real agentbus MCP
+// handler, with a gate that denies.
 import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, expect, it } from "vitest";
 import { runTool } from "../../src/act.ts";
+import { Agent } from "../../src/agent.ts";
+import { handleAgentbus } from "../../src/agentbus/server.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
-import type { ToolPath } from "../../src/chain/types.ts";
+import { EventBus } from "../../src/events.ts";
+import type { Gate, GateInput } from "../../src/gate.ts";
 import { agentToolSpecs } from "../../src/tools.ts";
+import { TurnRegistry } from "../../src/turns.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
 
 const world = new World();
@@ -39,33 +47,37 @@ const CALLS: Record<string, [Record<string, unknown>, string]> = {
       scope: "role",
       topic: "docs",
       note: "Add.",
+      description: "Docs lessons",
     },
     triage,
   ],
   resolve_feedback: [
-    { feedback_id: world.feedback.id, status: "resolved" },
+    { feedback_id: world.feedback.id, status: "resolved", summary: "Done." },
     triage,
   ],
 };
 
 const files = (dir: string) =>
   existsSync(dir) ? readdirSync(dir, { recursive: true }).sort() : [];
+/** What a call could change outside the turn: memory, plans, the feedback. */
+const stored = () => ({
+  memory: files(world.memoryRoot),
+  plan: world.store.plans.get(T.lead),
+  feedback: world.store.feedback.get(world.feedback.id),
+});
 const lead_spec = world.context(ALLOW).ctx.spec;
 const names = agentToolSpecs({ ...lead_spec, handlesFeedback: true }).map(
   (t) => t.name,
 );
-const cases = (["native", "agentbus"] as ToolPath[]).flatMap((path) =>
-  names.map((name) => [path, name] as const),
-);
 
-it.each(cases)("%s %s: a denying gate leaves no effect", async (path, name) => {
+it.each(names)("native %s: a denying gate leaves no effect", async (name) => {
   const [args, thread] = CALLS[name] ?? [{}, "t1"];
   const { ctx, gateInputs } = world.context(DENY, { thread });
   const effects = newEffectSink();
-  const memory = files(world.memoryRoot);
+  const before = stored();
   const out = await runTool(
     { id: "c1", name, args },
-    { ...ctx, path, effects },
+    { ...ctx, path: "native", effects },
   );
   expect(out.content).toMatch(/^denied/);
   expect(out.decision?.decision).toBe("deny");
@@ -74,7 +86,61 @@ it.each(cases)("%s %s: a denying gate leaves no effect", async (path, name) => {
   expect(ctx.outgoing).toEqual([]);
   expect(ctx.questions).toEqual([]);
   expect(ctx.taskOps).toEqual([]);
-  expect(files(world.memoryRoot)).toEqual(memory);
+  expect(stored()).toEqual(before);
+});
+
+/** One call through the agentbus MCP handler, as Claude Code makes it. */
+async function viaAgentbus(
+  name: string,
+  args: Record<string, unknown>,
+  thread: string,
+) {
+  const gateInputs: GateInput[] = [];
+  const gate: Gate = async (input) => {
+    gateInputs.push(input);
+    return DENY;
+  };
+  const turn = new TurnRegistry().open({
+    agent: new Agent({
+      dir: join(world.agentsDir, "lead"),
+      memoryRoot: world.memoryRoot,
+    }),
+    message: world.trigger(thread),
+    workdir: world.root,
+  });
+  const deps = { store: world.store, gate, events: new EventBus() };
+  const transport = new StreamableHTTPClientTransport(
+    new URL("http://127.0.0.1/mcp"),
+    {
+      fetch: async (url, init) =>
+        handleAgentbus(new Request(String(url), init), turn, deps),
+    },
+  );
+  const client = new Client({ name: "test", version: "0" });
+  await client.connect(transport);
+  try {
+    const result = await client.callTool({ name, arguments: args });
+    const text = (result.content as { type: string; text: string }[])[0]?.text;
+    return { text, turn, gateInputs };
+  } finally {
+    await client.close();
+  }
+}
+
+it.each(names)("agentbus %s: a denying gate leaves no effect", async (name) => {
+  const [args, thread] = CALLS[name] ?? [{}, "t1"];
+  const before = stored();
+  const { text, turn, gateInputs } = await viaAgentbus(name, args, thread);
+  expect(text).toMatch(/^denied/);
+  expect(gateInputs).toHaveLength(1);
+  expect(turn.outgoing).toEqual([]);
+  expect(turn.questions).toEqual([]);
+  expect(turn.taskOps).toEqual([]);
+  expect(turn.steps.at(-1)).toMatchObject({
+    name,
+    decision: { decision: "deny" },
+  });
+  expect(stored()).toEqual(before);
 });
 
 it("an allowed send_message records one effect", async () => {
