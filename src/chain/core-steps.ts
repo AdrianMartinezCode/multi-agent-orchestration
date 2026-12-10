@@ -3,6 +3,8 @@ import { resolveAction } from "../address.ts";
 import { type ApprovalDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capabilities/run-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
+import { isFeatureAction, registry } from "../features/registry.ts";
+import type { FeatureAction } from "../features/types.ts";
 import { prepareFeedbackAction } from "../feedback/curate.ts";
 import type { GateInput } from "../gate.ts";
 import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
@@ -47,6 +49,14 @@ const resolve: Interceptor = {
       state.handler = () => runCapabilityTool(session, call);
       return next();
     }
+    // Then a feature's tool, found by call name (ADR 0128).
+    const feature = registry.tools.get(call.name);
+    if (feature && feature.offered?.(ctx.spec) !== false) {
+      const made = feature.toAction(call);
+      if ("error" in made) return stop(state, made.error);
+      state.action = made.action;
+      return next();
+    }
     const parsed = toAction(state.call);
     if ("error" in parsed) return stop(state, parsed.error);
     const { spec } = state.ctx;
@@ -70,6 +80,7 @@ const guards: Interceptor = {
     let action = state.action as NonNullable<ChainState["action"]>;
     // Code and capability tools get no task guards and no facts.
     if (action.kind === "custom_tool" || action.kind === "tool") return next();
+    if (isFeatureAction(action)) return featureGuards(state, action, next);
     const wrong = taskActionError(store, action, spec.id, trigger.thread);
     if (wrong) return stop(state, wrong);
     if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
@@ -108,6 +119,25 @@ const guards: Interceptor = {
     await next();
   },
 };
+
+/** A feature tool's own checks and gate facts, found by call name. */
+async function featureGuards(
+  state: ChainState,
+  action: FeatureAction,
+  next: () => Promise<void>,
+) {
+  const tool = registry.tools.get(state.call.name);
+  let ready = action;
+  if (tool?.prepare) {
+    const prepared = tool.prepare(action, state.ctx);
+    if ("error" in prepared) return stop(state, prepared.error);
+    ready = prepared.action;
+  }
+  state.action = ready;
+  const facts = tool?.facts?.(ready, state.ctx);
+  if (facts) state.facts = facts;
+  await next();
+}
 
 /**
  * Build the gate input now, so facts any `guards` step added reach the gate,
@@ -177,7 +207,16 @@ const execute: Interceptor = {
       state.outcome = { content: await state.handler(), decision: result };
     } else {
       const action = state.action as NonNullable<ChainState["action"]>;
-      state.outcome = legacyExecute(action, state.ctx, result, state);
+      if (isFeatureAction(action)) {
+        // Found by call name, as resolve found it (ADR 0128).
+        const tool = registry.tools.get(state.call.name);
+        if (!tool) return stop(state, `no feature tool ${state.call.name}`);
+        state.ctx.effects.push({ kind: action.kind });
+        const content = tool.execute(action, state.ctx, result);
+        state.outcome = { content, decision: result };
+      } else {
+        state.outcome = legacyExecute(action, state.ctx, result, state);
+      }
     }
     await next();
   },

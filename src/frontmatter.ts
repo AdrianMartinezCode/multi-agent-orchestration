@@ -31,6 +31,8 @@ export type AgentConfig = {
   managesTasks: boolean;
   /** Triages feedback on task results with the feedback tools (ADR 0126). */
   handlesFeedback: boolean;
+  /** Values of the frontmatter keys features add, by key (ADR 0128); unset until one does. */
+  fields?: Record<string, unknown>;
   subagents: boolean;
   /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
   subagentNames: string[];

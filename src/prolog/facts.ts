@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
+import { isFeatureAction, registry } from "../features/registry.ts";
 import type { GateInput } from "../gate.ts";
 import { qualifiedSkill } from "../skill-files.ts";
 import type { AgentSpec } from "../types.ts";
@@ -186,6 +187,11 @@ function threadFacts({ thread }: GateInput): Fact[] {
  */
 export function actionTerm(input: GateInput): PlValue[] {
   const { action } = input;
+  // A feature tool's action: the feature gives its term (ADR 0128).
+  if (isFeatureAction(action)) {
+    const feature = registry.terms.get(action.kind);
+    return feature ? feature.term(action, input) : ["other", action.kind];
+  }
   switch (action.kind) {
     case "send_message":
       return ["send", action.to];

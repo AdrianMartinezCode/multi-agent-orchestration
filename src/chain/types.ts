@@ -1,4 +1,5 @@
 import type { ActContext, ToolOutcome } from "../act.ts";
+import type { FeatureAction } from "../features/types.ts";
 import type { Gate, GateInput } from "../gate.ts";
 import type { AuditEntry } from "../store.ts";
 import type { Action, GateResult, ToolCall } from "../types.ts";
@@ -54,7 +55,7 @@ export type ChainContext = ActContext & BaseContext;
 export type ChainState<C extends BaseContext = ChainContext> = {
   call: ToolCall;
   ctx: C;
-  action?: Action;
+  action?: Action | FeatureAction;
   /** The team a `team:<id>` address named (ADR 0096). */
   team?: string;
   /** Task facts for the gate (ADR 0067, 0090). */

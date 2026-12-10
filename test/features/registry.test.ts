@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildRegistry,
   FEATURES,
+  isFeatureAction,
   RegistryError,
   registry,
 } from "../../src/features/registry.ts";
@@ -11,13 +12,19 @@ import {
   type FeatureTool,
 } from "../../src/features/types.ts";
 
-const tool = (name: string): FeatureTool => ({
+const tool = (name: string, kind = name): FeatureTool => ({
   name,
+  kind,
   description: name,
   inputSchema: {},
   toAction: () => ({ error: "unused" }),
+  term: () => [kind],
   execute: () => "",
 });
+const external = (name: string) => ({
+  tools: [{ name, description: name, inputSchema: {}, call: async () => ({}) }],
+});
+const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
@@ -47,6 +54,8 @@ describe("registry", () => {
     ],
     ["migration", { migrations: [{ version: 18, up }] }, /18/],
     ["fact", { factNames: ["handles_feedback"] }, /handles_feedback/],
+    ["external tool", { external: external("give_feedback") }, /give_f/],
+    ["cli command", { cli: [cli("feedback")] }, /feedback/],
   ] as [string, Partial<Feature>, RegExp][])(
     "throws on a duplicate %s",
     (_what, part, name) => {
@@ -59,6 +68,30 @@ describe("registry", () => {
       expect(build).toThrow(name);
     },
   );
+
+  it("throws on an action kind two features' tools make", () => {
+    const build = () =>
+      buildRegistry([
+        defineFeature({ id: "a", tools: [tool("give", "feedback")] }),
+        defineFeature({ id: "b", tools: [tool("take", "feedback")] }),
+      ]);
+    expect(build).toThrow(RegistryError);
+    expect(build).toThrow(/action kind 'feedback'/);
+  });
+
+  it("maps a tool by call name and by action kind", () => {
+    const reg = buildRegistry([
+      defineFeature({ id: "a", tools: [tool("give_feedback", "feedback")] }),
+    ]);
+    expect(reg.tools.get("give_feedback")?.feature).toBe("a");
+    expect(reg.terms.get("feedback")?.name).toBe("give_feedback");
+  });
+
+  it("knows no feature action while the registry is empty", () => {
+    expect(isFeatureAction({ kind: "feedback", op: "list", args: {} })).toBe(
+      false,
+    );
+  });
 
   it("throws on a missing dependsOn", () => {
     const build = () =>

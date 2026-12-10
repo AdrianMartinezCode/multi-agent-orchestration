@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { registry } from "../features/registry.ts";
 import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
@@ -23,6 +24,11 @@ import { plan } from "./plan-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 import { teams } from "./teams-command.ts";
 import { workflows } from "./workflows-command.ts";
+
+/** The features' command lines, each on its own line; empty when none. */
+function featureUsage(): string {
+  return [...registry.cli.values()].map((c) => `\n  ${c.usage}`).join("");
+}
 
 export const USAGE = `usage: pnpm cli <command> [options]
 
@@ -64,7 +70,7 @@ commands:
                                           role and project topics (--json: the API view)
   memory import [--agent <id>] [--dry-run]
                                           move the old agents/<id>/memory/MEMORY.md into scoped
-                                          imported topics, then delete it (--dry-run: only print)
+                                          imported topics, then delete it (--dry-run: only print)${featureUsage()}
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -285,8 +291,12 @@ export async function main(
         decide(ctx, id, command === "approve", values.reason);
         break;
       }
-      default:
-        throw new UsageError(`unknown command '${command}'`);
+      default: {
+        // A feature's command (ADR 0128).
+        const feature = registry.cli.get(command);
+        if (!feature) throw new UsageError(`unknown command '${command}'`);
+        await feature.run({ ...ctx, json: values.json }, rest);
+      }
     }
     return 0;
   } catch (e) {

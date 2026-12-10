@@ -1,7 +1,11 @@
 import type { BaseContext, Interceptor } from "../chain/types.ts";
+import type { Action } from "../types.ts";
 import type {
   CliCommand,
+  ExternalPart,
+  ExternalTool,
   Feature,
+  FeatureAction,
   FeatureTool,
   FieldSpec,
   Migration,
@@ -17,7 +21,10 @@ export class RegistryError extends Error {
 
 export type Registry = {
   features: Feature[];
+  /** Feature tools by call name. */
   tools: Map<string, FeatureTool & { feature: string }>;
+  /** Feature tools by the action kind they make. */
+  terms: Map<string, FeatureTool & { feature: string }>;
   fields: Map<string, FieldSpec & { feature: string }>;
   factNames: Map<string, string>;
   migrations: (Migration & { feature: string })[];
@@ -25,7 +32,9 @@ export type Registry = {
   interceptors: Interceptor<BaseContext>[];
   routes: { feature: string; mount: NonNullable<Feature["routes"]> }[];
   cli: Map<string, CliCommand & { feature: string }>;
-  external: Map<string, FeatureTool & { feature: string }>;
+  external: Map<string, ExternalTool & { feature: string }>;
+  /** Each feature's external part, in load order. */
+  externalParts: (ExternalPart & { feature: string })[];
 };
 
 /** Adds `value` under `key`, or throws when another feature already has it. */
@@ -55,6 +64,7 @@ export function buildRegistry(features: Feature[]): Registry {
   const reg: Registry = {
     features,
     tools: new Map(),
+    terms: new Map(),
     fields: new Map(),
     factNames: new Map(),
     migrations: [],
@@ -62,6 +72,7 @@ export function buildRegistry(features: Feature[]): Registry {
     routes: [],
     cli: new Map(),
     external: new Map(),
+    externalParts: [],
   };
   const versions = new Map<string, string>();
   for (const f of features) {
@@ -76,8 +87,10 @@ export function buildRegistry(features: Feature[]): Registry {
     }
     for (const t of f.tools ?? []) {
       claim(reg.tools, t.name, { ...t, feature }, "tool", byFeature);
+      claim(reg.terms, t.kind, { ...t, feature }, "action kind", byFeature);
     }
-    for (const t of f.external ?? []) {
+    if (f.external) reg.externalParts.push({ ...f.external, feature });
+    for (const t of f.external?.tools ?? []) {
       claim(
         reg.external,
         t.name,
@@ -113,3 +126,10 @@ export function buildRegistry(features: Feature[]): Registry {
 }
 
 export const registry: Registry = buildRegistry(FEATURES);
+
+/** The action came from a feature tool: its kind is in `registry.terms`. */
+export function isFeatureAction(
+  action: Action | FeatureAction,
+): action is FeatureAction {
+  return registry.terms.has(action.kind);
+}

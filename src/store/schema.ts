@@ -1,8 +1,16 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
+import { registry } from "../features/registry.ts";
 
-export const SCHEMA_VERSION = 17;
+/** The version the core schema below reaches. */
+export const CORE_SCHEMA_VERSION = 17;
+
+/** The highest of the core version and every feature migration's (ADR 0128). */
+export const SCHEMA_VERSION = Math.max(
+  CORE_SCHEMA_VERSION,
+  ...registry.migrations.map((m) => m.version),
+);
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -297,6 +305,10 @@ export function openDatabase(path: string): Database.Database {
     }
   }
   db.exec(SCHEMA);
+  // Feature migrations newer than the file, in version order (ADR 0128).
+  for (const m of registry.migrations) {
+    if (m.version > version) m.up(db);
+  }
   if (version === 2) {
     // v3 (ADR 0029): sessions remember the system prompt they started with.
     db.exec("ALTER TABLE sessions ADD COLUMN prompt_hash TEXT");
