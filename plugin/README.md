@@ -42,3 +42,7 @@ Desktop runs local MCP servers only as stdio commands, so it starts a bridge ins
 4. Let agents accept `external:desktop` (or `"*"`).
 
 There is no monitor in Desktop: Claude follows a task with `watch_task` or checks it with `get_task`; the page shows it live.
+
+## Waking a session when a task needs it
+
+Each session follows the tasks it creates (and more with `subscribe`); notices of what needs it come with every agentbus result. To have a Claude Code session (terminal or the desktop app's Code tab) woken even while idle, add the `Stop` hook `pnpm cli external hook <name>` prints to `~/.claude/settings.json`; it needs the token saved with `external add <name> --save` ([ADR 0118](../docs/decisions/0118-session-subscriptions-wake-hook.md), [guide](../docs/guides/tasks-and-orchestrators.md#getting-woken-when-a-task-needs-you)).

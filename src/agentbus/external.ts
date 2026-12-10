@@ -5,6 +5,8 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { subscribe } from "../notices.ts";
+import type { Subscriber } from "../store/subscriptions.ts";
 import type { Caller } from "../store/tasks.ts";
 import {
   cancelTask,
@@ -27,6 +29,13 @@ import {
   isApprovalTool,
   mayApprove,
 } from "./external-approvals.ts";
+import {
+  callNoticeTool,
+  isNoticeTool,
+  NOTICE_TOOLS,
+  noticeInstructions,
+  withNotices,
+} from "./external-notices.ts";
 
 const taskId = { type: "string", description: "The id create_task returned" };
 const wait = {
@@ -145,14 +154,35 @@ const num = (v: unknown, name: string): number | undefined => {
   return v;
 };
 
-/** Runs one tool for `caller`; the result is JSON text. */
+/**
+ * Runs one tool for `caller` in `session` ("" without a session id); the
+ * result carries the session's unseen notices (ADR 0121).
+ */
 export async function callExternalTool(
   deps: TaskServiceDeps,
   caller: Caller,
   name: string,
   args: Record<string, unknown>,
   signal?: AbortSignal,
+  session = "",
 ): Promise<unknown> {
+  const who: Subscriber = { caller, session };
+  if (isNoticeTool(name)) return callNoticeTool(deps, who, name, args);
+  return withNotices(
+    deps.store,
+    who,
+    await callTaskTool(deps, who, name, args, signal),
+  );
+}
+
+async function callTaskTool(
+  deps: TaskServiceDeps,
+  who: Subscriber,
+  name: string,
+  args: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const caller = who.caller;
   if (isApprovalTool(name)) return callApprovalTool(deps, caller, name, args);
   switch (name) {
     case "list_agents": {
@@ -174,6 +204,8 @@ export async function callExternalTool(
           workspace: str(args.workspace, "workspace"),
         }),
       });
+      // The session that asked hears what its task needs (ADR 0121).
+      subscribe(deps.store, who, `task:${task.id}`);
       const waitSeconds = num(args.wait_seconds, "wait_seconds");
       return shown(
         waitSeconds
@@ -231,14 +263,22 @@ export async function callExternalTool(
   }
 }
 
-function externalServer(deps: TaskServiceDeps, caller: Caller): Server {
+function externalServer(
+  deps: TaskServiceDeps,
+  caller: Caller,
+  session: string,
+): Server {
   const server = new Server(
     { name: "agentbus", version: "0.1.0" },
-    { capabilities: { tools: {} } },
+    {
+      capabilities: { tools: {} },
+      instructions: noticeInstructions(session || undefined),
+    },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
       ...EXTERNAL_TOOLS,
+      ...NOTICE_TOOLS,
       ...(mayApprove(deps.store, caller) ? APPROVAL_TOOLS : []),
     ].map((t) => ({ ...t })),
   }));
@@ -250,6 +290,7 @@ function externalServer(deps: TaskServiceDeps, caller: Caller): Server {
         req.params.name,
         req.params.arguments ?? {},
         extra.signal,
+        session,
       );
       return { content: [{ type: "text", text: JSON.stringify(out) }] };
     } catch (e) {
@@ -263,13 +304,17 @@ function externalServer(deps: TaskServiceDeps, caller: Caller): Server {
   return server;
 }
 
-/** Answers one MCP request for an outside caller whose token was already checked. */
+/**
+ * Answers one MCP request for an outside caller whose token was already
+ * checked, in `session` (from `x-agentbus-session`, "" without one).
+ */
 export async function handleExternal(
   req: Request,
   caller: Caller,
   deps: TaskServiceDeps,
+  session = "",
 ): Promise<Response> {
-  const server = externalServer(deps, caller);
+  const server = externalServer(deps, caller, session);
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });

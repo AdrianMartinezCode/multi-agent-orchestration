@@ -15,6 +15,7 @@ import {
   worktrees,
 } from "./commands.ts";
 import { models } from "./models-command.ts";
+import { waitNoticesCommand } from "./notices-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 import { teams } from "./teams-command.ts";
 import { workflows } from "./workflows-command.ts";
@@ -45,6 +46,10 @@ commands:
                                           --save writes it to data/externals/<name>.token instead)
   external grant|revoke <name>            let it approve and reject actions in its own tasks
            [add ... --can-approve]        (or grant it while adding)
+  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on
+                                          notices of what it follows (for ~/.claude/settings.json)
+  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,
+                                          print them to stderr and exit 2 (reads the hook's stdin)
   mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for
                                           Claude Desktop (reads data/externals/<name>.token)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
@@ -102,6 +107,18 @@ export async function main(
       io.err(`error: ${(e as Error).message}`);
       return 1;
     }
+  }
+
+  // The Stop hook's waiter also talks only to the server (ADR 0121).
+  if (command === "wait-notices") {
+    const [name] = rest;
+    if (!name || rest.length > 1) {
+      io.err(`error: wait-notices needs <name>\n\n${USAGE}`);
+      return 2;
+    }
+    return waitNoticesCommand(name, toPort(values.port), {
+      err: (text) => process.stderr.write(`${text}\n`),
+    });
   }
 
   const store = new SqliteStore(values.db);
@@ -196,7 +213,7 @@ export async function main(
         const [action, name] = rest;
         if (!action || rest.length > 2) {
           throw new UsageError(
-            "external needs add|list|remove|grant|revoke [<name>]",
+            "external needs add|list|remove|grant|revoke|hook [<name>]",
           );
         }
         external(

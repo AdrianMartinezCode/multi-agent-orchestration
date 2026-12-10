@@ -30,14 +30,14 @@ export type WorkflowFile = {
   gate?: "human";
   next?: string[];
   order?: number;
-  /** The keys its workflow's kind adds (ADR 0118), as written; `{}` when none. */
+  /** The keys its workflow's kind adds (ADR 0121), as written; `{}` when none. */
   extra: Record<string, unknown>;
 };
 
 export type Workflow = {
   name: string;
   description: string;
-  /** `kind:` of `WORKFLOW.md`, `sequence` when absent (ADR 0118). */
+  /** `kind:` of `WORKFLOW.md`, `sequence` when absent (ADR 0121). */
   kind: WorkflowKind;
   /** The root keys the kind adds, as written; `{}` when none. */
   settings: Record<string, unknown>;
