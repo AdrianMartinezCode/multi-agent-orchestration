@@ -12,7 +12,7 @@ import { AgentConfigError } from "../frontmatter.ts";
 import type { Gate } from "../gate.ts";
 import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
-import { modelTools, TOOL_SPECS } from "../tools.ts";
+import { agentToolSpecs } from "../tools.ts";
 import type { OpenTurn } from "../turns.ts";
 import type { ToolCall } from "../types.ts";
 
@@ -47,7 +47,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const { spec } = await loaded(turn);
     return {
-      tools: [...TOOL_SPECS, ...modelTools(spec)].map((t) => ({
+      tools: agentToolSpecs(spec).map((t) => ({
         name: t.name,
         description: t.description,
         inputSchema: t.parameters as { type: "object" },

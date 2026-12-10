@@ -105,6 +105,9 @@ function specFacts(specs: AgentSpec[]): Fact[] {
       name: "own_workflow",
       args: [s.id, w.name],
     })),
+    ...(s.workflows ?? [])
+      .filter((w) => w.kind === "adaptive")
+      .map((w) => ({ name: "adaptive_workflow", args: [s.id, w.name] })),
     ...(s.skills ?? []).flatMap((k) => [
       { name: "own_skill", args: [s.id, k.name] },
       { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },
@@ -169,7 +172,7 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * `[capability, Name, Tool, Target | none]` for `mcp__<capability>__<tool>` (ADR 0100), `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]` (ADR 0065); `[reply_task, Rel]` (ADR 0114), `[cancel_task, Rel]`, `[get_task, Rel]`,
- * `[list_tasks, mine | all]` (ADR 0090); `[custom_tool, Name, InputJson]`
+ * `[list_tasks, mine | all]` (ADR 0090); `[plan, get | set | update, Workflow]` (ADR 0120); `[custom_tool, Name, InputJson]`
  * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
  * kind the gate does not know.
  */
@@ -196,6 +199,8 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["list_tasks", action.all ? "all" : "mine"];
     case "read_workflow":
       return ["read_workflow", action.workflow];
+    case "plan":
+      return ["plan", action.op, action.workflow];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
     case "custom_tool":
