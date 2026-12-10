@@ -120,6 +120,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0115](0115-thread-summary-and-workflows-api.md) | `GET /api/threads` adds cost (turn sum or task sum, whichever is larger, never both), budget, active agents, last agent, needs-you count and failed; `GET /api/workflows` and `/api/workflows/:name` share `src/workflow-list.ts` with the CLI, and a workflow's steps are its root files in router order |
 | [0118](0118-session-subscriptions-wake-hook.md) | Each outside Claude session is a subscriber (`x-agentbus-session`); `subscribe` to `task:`, `agent:`, `thread:task:` inside its own task trees; notices from stored cursors come with every result; a `Stop` hook (`async`, `asyncRewake`, `wait-notices`) wakes an idle session on actionable ones |
 | [0121](0121-workflow-kinds.md) | Workflow kinds: `kind:` in `WORKFLOW.md`, one file per kind in `src/workflow-kinds/` and one panel per kind on the page |
+| [0119](0119-verification-loop-workflows.md) | Verification-loop workflows: `max_iterations` (3, cap 5), `on_exhausted`, `budget_usd`, `protected_paths`; files with `role: maker \| verifier`, `check`, `criteria`; the router tells the lead how to loop; iterations, verdicts and outcome derived from subtasks for the page; `verifier` agent and `verify-change` for team `dev` |
 
 ## Template
 

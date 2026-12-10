@@ -35,14 +35,14 @@ One turn: the loop claims a message, builds the context (the agent's prompt, sou
 
 ## The agents in this repo
 
-Sixteen agents, all Claude-backed, grouped in teams. A message to `team:<id>` goes to that team's lead.
+Seventeen agents, all Claude-backed, grouped in teams. A message to `team:<id>` goes to that team's lead.
 
 | Team | Lead | Members | Does |
 | --- | --- | --- | --- |
-| `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger` | Takes a code change from request to a reviewed branch: code map, spec, your approval, tests-first build, validated review, one fix round. Follows the `dev-change` workflow. |
+| `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger` | Takes a code change from request to a reviewed branch: code map, spec, your approval, tests-first build, validated review, one fix round. Follows the `dev-change` workflow, or `verify-change` (build, then check until it passes, at most 3 rounds). |
 | `ml` | `ml-planner` | `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator` | Trains a model toward a stated goal, one change per experiment, with your approval at three gates. The held-out test set is read once, by the evaluator. |
 | `ui` | `ui-lead` | `ux-evaluator`, `ui-designer` | Audits and redesigns a web page from real screenshots (headless browser, local dev server), then hands the design to `builder` and checks the branch. |
-| none | | `researcher`, `ops` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. |
+| none | | `researcher`, `ops`, `verifier` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. `verifier` checks an artifact against criteria, read-only, and returns a verdict. |
 
 ![The Agents tab: agents grouped by team, with their model, who they take tasks from and who they hand tasks to](docs/images/agents.png)
 

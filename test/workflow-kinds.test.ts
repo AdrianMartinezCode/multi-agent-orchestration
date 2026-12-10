@@ -37,9 +37,13 @@ describe("workflow kinds", () => {
     expect(renderRouter(w, "x")).not.toContain("Kind:");
   });
 
-  it.each(Object.keys(WORKFLOW_KINDS))("loads kind %s", (kind) => {
-    expect(loadWorkflow(wf(`kind: ${kind}\n`)).kind).toBe(kind);
-  });
+  // A verification loop needs a maker and a verifier: test/verification-loop.test.ts.
+  it.each(Object.keys(WORKFLOW_KINDS).filter((k) => k !== "verification-loop"))(
+    "loads kind %s",
+    (kind) => {
+      expect(loadWorkflow(wf(`kind: ${kind}\n`)).kind).toBe(kind);
+    },
+  );
 
   it("names the router's kind when it is not a sequence", () => {
     const w = loadWorkflow(wf("kind: adaptive\n"));

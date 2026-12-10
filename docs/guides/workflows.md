@@ -93,3 +93,23 @@ Read a file with read_workflow("server-health", "<path>").
 `pnpm cli workflows [--json]` lists every workflow folder with its owner, file and sub-workflow counts, who attaches it, load errors, and `workflows:` names that resolve nowhere.
 
 The server gives the page the same listing: `GET /api/workflows` (rows with `errors` of their own) and `GET /api/workflows/:name`, which adds the folder, the `WORKFLOW.md` body and `steps`: the files at the root of the workflow (not groups, not sub-workflows) in router order, each with `id` (file name), `title` (its description) and, when set, `order`, `agent`, `gate` and `next`. A workflow that fails to load answers with its errors and no steps; an unknown name is a 404 ([ADR 0115](../decisions/0115-thread-summary-and-workflows-api.md)).
+
+## Verification loops
+
+`kind: verification-loop`: a maker, one or more verifiers, repeated until every verifier passes or a limit is hit ([ADR 0119](../decisions/0119-verification-loop-workflows.md), [research](../research/verification-loops/README.md)).
+
+```
+workflows/verify-change/
+  WORKFLOW.md     kind: verification-loop, max_iterations: 3, on_exhausted: escalate, budget_usd: 8
+  make.md         agent: builder,  role: maker,                      criteria: criteria.md
+  run-checks.md   agent: verifier, role: verifier, check: executable, criteria: criteria.md
+  review.md       agent: reviewer, role: verifier, check: model,      criteria: criteria.md
+  criteria.md     no role: the criteria every task gets, unchanged
+  finish.md       no role: the report
+```
+
+- `WORKFLOW.md` keys: `max_iterations` (1–5, default 3), `on_exhausted` (`escalate`, the default: ask the caller or the human to accept, run one more iteration or stop; `fail`; `accept-with-findings`), `budget_usd` (all the loop's tasks together), `protected_paths` (paths or globs the maker must not change; a change to one is a blocking finding).
+- Root files: `role: maker | verifier`, `check: model | executable` (verifiers; `executable` runs commands and judges by exit code), `criteria: <file of the workflow>`. Exactly one maker, at least one verifier, each with an `agent`; a verifier is never the maker's agent.
+- The router adds **How to run this loop**: the maker task, then every verifier at once as fresh tasks with only the artifact and the criteria, the verdict format, pass when all pass, only blocking findings go back, stop when the same blocking findings come back twice, and what to do at the limit.
+- Every task's first line is `Workflow: <name>, file: <path>, iteration: <n>/<N>`. A verifier's result starts with `Verdict: pass`, `Verdict: fail` or `Verdict: unknown`, then one finding per line, `- [blocking] <where> — <what> (<criterion>)` or `- [minor] …`. The `verifier` agent's `verdict` skill writes exactly this.
+- The page draws the loop and, for each run, the iteration (`2/3`), a verdict chip per verifier, the blocking findings sent back (new, fixed, still there) and the outcome (passed, accepted with findings, out of iterations, no progress, asking you, failed). It is all read from the run's subtasks: `kindView` in `GET /api/workflows/:name`.

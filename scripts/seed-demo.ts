@@ -14,6 +14,7 @@ import type { TurnStep } from "../src/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
 import { seedTasks } from "./seed-tasks.ts";
+import { seedVerificationLoop } from "./seed-verification-loop.ts";
 
 const [path, flag, workspace] = process.argv.slice(2);
 if (!path || (flag !== undefined && (flag !== "--workspace" || !workspace))) {
@@ -375,6 +376,8 @@ turn(
 
 // 5. Tasks: a finished research run, one working, one asking, one for a team (ADR 0070, 0096).
 seedTasks(store);
+// 6. Verification-loop runs of verify-change (ADR 0119).
+seedVerificationLoop(store);
 
 store.close();
 console.log(`seeded ${path}`);
