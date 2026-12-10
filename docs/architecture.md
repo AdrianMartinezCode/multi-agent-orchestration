@@ -196,7 +196,7 @@ type Envelope = {
 
 ### Teams
 
-A team is a folder `teams/<id>/team.md` naming a lead and members from `agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops` and `researcher` are in none.
+A team is a folder `teams/<id>/team.md` naming a lead and members from `agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops`, `researcher` and `feedback` are in none.
 
 ## Persistence and recovery
 
