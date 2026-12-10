@@ -1,5 +1,6 @@
 // Gate contract cases. Any gate implementation (rules/gate.pl since
 // iteration 4) must pass all of them unchanged (ADR 0006).
+import type { FeedbackSpec } from "../src/features/feedback/field.ts";
 import type { FeedbackAction } from "../src/features/feedback/tools.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import type { GateInput } from "../src/gate.ts";
@@ -935,9 +936,9 @@ const CAPABILITY_CASES: GateCase[] = [
   },
 ];
 
-const curator = (): AgentSpec => ({
+const curator = (): FeedbackSpec => ({
   ...spec("curator", []),
-  fields: { handles_feedback: true },
+  handlesFeedback: true,
 });
 /** A feedback feature action, as its tools make them (ADR 0128). */
 const feature = (a: FeedbackAction) => a as unknown as FeatureAction;

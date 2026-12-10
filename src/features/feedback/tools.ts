@@ -6,6 +6,7 @@ import { FEEDBACK_STATUSES, RESOLUTIONS } from "../../store/feedback.ts";
 import type { AgentId, MemoryScope, ToolSpec } from "../../types.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
 import { prepareFeedbackAction, runFeedbackTool } from "./curate.ts";
+import { handlesFeedback } from "./field.ts";
 
 /** Reads or resolves feedback on task results (ADR 0126). */
 export type FeedbackRead = {
@@ -143,7 +144,7 @@ export const FEEDBACK_TOOLS: FeatureTool[] = FEEDBACK_TOOL_SPECS.map((t) => ({
   kind: t.name === "amend_memory" ? "amend_memory" : "feedback",
   description: t.description,
   inputSchema: t.parameters as Record<string, unknown>,
-  offered: (spec) => spec.fields?.handles_feedback === true,
+  offered: handlesFeedback,
   toAction(call) {
     const made = toFeedbackAction(call.name, call.args);
     return "error" in made ? made : { action: asFeature(made.action) };

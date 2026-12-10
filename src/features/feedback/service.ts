@@ -23,6 +23,7 @@ import {
   type TaskServiceDeps,
 } from "../../task-service.ts";
 import type { AgentId } from "../../types.ts";
+import { handlesFeedback } from "./field.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 
 /** Longest comment or expected result, in characters. */
@@ -70,10 +71,7 @@ function categoriesOf(v: unknown): FeedbackCategory[] {
 
 /** The agent that triages feedback: the first with handles_feedback, by id. */
 export function feedbackAgent(agentsDir: string): AgentId | null {
-  return (
-    loadSpecs(agentsDir).find((s) => s.fields?.handles_feedback === true)?.id ??
-    null
-  );
+  return loadSpecs(agentsDir).find(handlesFeedback)?.id ?? null;
 }
 
 /** The task, if `caller` may rate it: its own tree, or any task for the human. */

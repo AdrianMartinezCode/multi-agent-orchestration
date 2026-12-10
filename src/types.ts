@@ -68,8 +68,6 @@ export type AgentSpec = {
   web: boolean;
   /** May read and cancel any task, not only its own (ADR 0090). */
   managesTasks?: boolean;
-  /** Values of the frontmatter keys features add, by key (ADR 0128). */
-  fields?: Record<string, unknown>;
   /** Unset means static (ADR 0049). */
   kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */

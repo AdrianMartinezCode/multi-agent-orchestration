@@ -12,6 +12,8 @@ import type { AgentSpec, GateResult, ToolCall } from "../types.ts";
 export type FieldSpec = {
   key: string;
   type: "string" | "boolean" | "number" | "string[]";
+  /** The `AgentSpec` key its value goes in; absent when false or unset. */
+  specKey: string;
 };
 
 /** One Prolog fact, `{ name, args }`, as the gate asserts it. */

@@ -31,12 +31,11 @@ export type AgentOptions = {
   memoryRoot?: string;
 };
 
-/** The feature keys set to something but false; no `fields` key when none (ADR 0128). */
+/** The feature fields set to something but false, by spec key (ADR 0130). */
 function setFields(fields: Record<string, unknown> = {}) {
-  const set = Object.entries(fields).filter(
-    ([, v]) => v !== false && v !== undefined,
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, v]) => v !== false && v !== undefined),
   );
-  return set.length > 0 ? { fields: Object.fromEntries(set) } : {};
 }
 
 /**

@@ -12,6 +12,7 @@ ADR 0128 sketched the feature contract (`src/features/types.ts`) before any feat
 The contract gains these slots; a later feature uses them as they are.
 
 - **Facts.** `Fact` is the Prolog fact `{ name, args }`. A feature gives `facts(spec)` for one agent and lists the predicate names in `factNames`; asserting a name it did not list throws.
+- **Fields.** `FieldSpec.specKey` names the `AgentSpec` key a frontmatter field sets (`handles_feedback` sets `handlesFeedback`), left out when false or unset, so the spec and `GET /api/agents/:id` keep their shape.
 - **Tools.** `FeatureTool.offered(spec)` decides whether an agent sees the tool (all agents when unset). A call to a tool not offered still reaches the gate. `term(action, input)` gives the Prolog action list; the registry's `terms` map finds it by action kind. One feature may map several tools to one kind; two features may not share a kind.
 - **Actions.** A feature tool makes a `FeatureAction` (`kind` plus fields, with a type-only brand). `isFeatureAction` (a lookup in `terms`) narrows core switches back to core `Action`, so `Action` no longer lists feature members.
 - **Gate input.** `core:gate` builds the gate input when it runs, so facts any `guards` step added (a feature's `prepare` and `facts`) reach the gate.

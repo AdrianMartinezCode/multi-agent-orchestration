@@ -149,7 +149,7 @@ const featureField = (spec: FieldSpec): Field => ({
   read(value, config, fail) {
     if (value === null) return;
     if (!FIELD_CHECKS[spec.type](value)) return fail(FIELD_PROBLEMS[spec.type]);
-    config.fields = { ...config.fields, [spec.key]: value };
+    config.fields = { ...config.fields, [spec.specKey]: value };
   },
 });
 

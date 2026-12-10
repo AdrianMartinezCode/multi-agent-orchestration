@@ -14,6 +14,7 @@ import { handleAgentbus } from "../../src/agentbus/server.ts";
 import type { CapabilitySession } from "../../src/capabilities/session.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
 import { EventBus } from "../../src/events.ts";
+import type { FeedbackSpec } from "../../src/features/feedback/field.ts";
 import type { Gate, GateInput } from "../../src/gate.ts";
 import {
   cancelTask,
@@ -75,10 +76,8 @@ const stored = () => ({
   feedback: world.store.feedback.get(world.feedback.id),
 });
 const lead_spec = world.context(ALLOW).ctx.spec;
-const names = agentToolSpecs({
-  ...lead_spec,
-  fields: { handles_feedback: true },
-}).map((t) => t.name);
+const curator: FeedbackSpec = { ...lead_spec, handlesFeedback: true };
+const names = agentToolSpecs(curator).map((t) => t.name);
 
 it.each(names)("native %s: a denying gate leaves no effect", async (name) => {
   const [args, thread] = CALLS[name] ?? [{}, "t1"];
