@@ -16,6 +16,7 @@ import {
 } from "./commands.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
+import { plan } from "./plan-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 import { teams } from "./teams-command.ts";
 import { workflows } from "./workflows-command.ts";
@@ -35,7 +36,8 @@ commands:
   models                                  providers, models, chains, routers and what each agent uses
   teams [--json]                          teams (lead, members), broken team files, agents in no team
   workflows [--json]                      workflow folders (owner, files), who attaches them, errors
-  approvals                               list actions waiting for your approval
+  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions
+  approvals                              list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
   cancel <thread>                         stop a thread: its queued and running messages never commit
@@ -178,6 +180,17 @@ export async function main(
       case "workflows":
         workflows(ctx, values.json);
         break;
+      case "plan": {
+        const [taskId] = rest;
+        if (!taskId || rest.length > 1) {
+          throw new UsageError("plan needs <task_id>");
+        }
+        if (!plan(ctx, taskId, values.json)) {
+          io.err(`no plan for ${taskId}`);
+          return 1;
+        }
+        break;
+      }
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
