@@ -1,3 +1,4 @@
+import { DEFAULT_KIND } from "../workflow-kinds/index.ts";
 import { listWorkflows } from "../workflow-list.ts";
 import type { CommandContext } from "./commands.ts";
 
@@ -18,7 +19,12 @@ export function workflows(ctx: CommandContext, json: boolean): void {
   if (list.length === 0) ctx.out("workflows: none");
   for (const w of list) {
     const owner = w.ownerId ? `${w.owner} ${w.ownerId}` : w.owner;
-    ctx.out(`${w.name}  (${owner})`);
+    // A kind other than the default reads as words: `(verification loop)`.
+    const kind =
+      w.kind && w.kind !== DEFAULT_KIND
+        ? ` (${w.kind.replaceAll("-", " ")})`
+        : "";
+    ctx.out(`${w.name}${kind}  (${owner})`);
     if (w.description !== undefined) {
       ctx.out(`  ${w.description}`);
       ctx.out(`  ${w.files} files, ${w.subWorkflows} sub-workflows`);

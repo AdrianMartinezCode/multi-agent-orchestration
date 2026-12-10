@@ -578,6 +578,40 @@ describe("cli workflows", () => {
     expect(parsed.unresolved).toEqual([]);
   });
 
+  it("names a kind other than sequence next to the name in text output, in this repo", async () => {
+    const out: string[] = [];
+    const code = await main(
+      [
+        "workflows",
+        "--db",
+        join(root, "agents.db"),
+        "--agents",
+        join(import.meta.dirname, "..", "agents"),
+      ],
+      { out: (l) => out.push(l), err: () => {} },
+    );
+    expect(code).toBe(0);
+    expect(out).toContain("adaptive-change (adaptive)  (shared)");
+    expect(out).toContain("verify-change (verification loop)  (shared)");
+    expect(out).toContain("dev-change  (shared)");
+    expect(out).toContain("server-health  (agent ops)");
+  });
+
+  it("prints sequence and broken workflows with no kind label", async () => {
+    agent("a", "workflows: [plain]\n");
+    wf("workflows", "plain");
+    wf("workflows", "broken");
+    md("workflows/broken/bad.md", "name: wrong\ndescription: d");
+    const { code, out } = await cli("workflows");
+    expect(code).toBe(0);
+    expect(out[0]).toBe("broken  (shared)");
+    expect(out[1]).toMatch(/^ {2}attached by: none$/);
+    expect(out).toContain("plain  (shared)");
+    expect(out).toContain("  plain workflow");
+    expect(out).toContain("  0 files, 0 sub-workflows");
+    expect(out).toContain("  attached by: agent:a");
+  });
+
   it("prints none without workflows", async () => {
     agent("a");
     expect((await cli("workflows")).out).toEqual(["workflows: none"]);
