@@ -100,6 +100,7 @@ export function workflowFields(
       dir: found.dir,
       owner: found.owner,
       inPrompt,
+      ...(wf.kind !== "sequence" && { kind: wf.kind }),
     });
   }
   const block = workflowBlock(workflows);

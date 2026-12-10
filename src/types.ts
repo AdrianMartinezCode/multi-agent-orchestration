@@ -135,6 +135,8 @@ export type WorkflowDef = {
   owner: "agent" | "team" | "shared";
   /** Listed in the agent's prompt (its own, or its team's for the lead). */
   inPrompt: boolean;
+  /** `kind:` of its `WORKFLOW.md` (ADR 0122); `adaptive` offers the plan tools (ADR 0120). */
+  kind?: string;
 };
 
 /** The runner kind that runs an agent's turns (ADR 0081). */
@@ -185,6 +187,15 @@ export type Action =
   | { kind: "list_tasks"; all?: boolean; open?: boolean }
   /** Reads a workflow's router, or one of its files (ADR 0108). */
   | { kind: "read_workflow"; workflow: string; file?: string }
+  /** Reads, sets or updates the plan of an adaptive workflow run (ADR 0120). */
+  | {
+      kind: "plan";
+      op: "get" | "set" | "update";
+      workflow: string;
+      /** The run's task; the tool picks one when absent. */
+      taskId?: string;
+      args: Record<string, unknown>;
+    }
   /** A tool from the agent's own `agent.ts` (ADR 0082). */
   | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };
 

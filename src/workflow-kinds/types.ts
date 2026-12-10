@@ -1,4 +1,4 @@
-// What a workflow kind adds to the folder contract (ADR 0121): extra
+// What a workflow kind adds to the folder contract (ADR 0122): extra
 // frontmatter keys, a check at load, a note in the router, and extra data for
 // the page. Each kind is one file in this folder plus a line in `index.ts`.
 import type { Store } from "../store.ts";
@@ -8,7 +8,7 @@ import type { WorkflowRunView } from "../workflow-runs.ts";
 /** What a kind's `view` may read to describe the workflow and its runs. */
 export type KindViewContext = {
   agentsDir: string;
-  store: Pick<Store, "tasks">;
+  store: Pick<Store, "tasks" | "plans">;
   /** The workflow's runs as `GET /api/workflows/:name` lists them. */
   runs: WorkflowRunView[];
 };

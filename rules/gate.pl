@@ -7,6 +7,8 @@
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1, own_workflow/2.
+% adaptive_workflow(Agent, Name): an own workflow of kind adaptive (ADR 0120).
+:- dynamic adaptive_workflow/2.
 % capability(Agent, Cap); capability_denied(Cap, Tool), capability_risky(Cap, Tool) (ADR 0100).
 :- dynamic capability/2, capability_denied/2, capability_risky/2.
 % team(T), team_lead(T, Agent), team_member(T, Agent) (ADR 0096); team_routes/2 uses them.
@@ -23,6 +25,7 @@
 % turn, create_task(Agent, Workspace), update_task, reply_task(Rel),
 % cancel_task(Rel), get_task(Rel) with Rel own | below | other and
 % list_tasks(mine | all) (ADR 0090), read_workflow(Path) (ADR 0108),
+% plan(Op, Workflow) with Op get | set | update (ADR 0120),
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -159,6 +162,11 @@ decide_rule(Agent, read_workflow(W), D, 'own_workflow/2') :- !,
     ( workflow_root(W, Root), own_workflow(Agent, Root) -> D = allow ; D = deny ).
 
 workflow_root(W, Root) :- atomic_list_concat([Root|_], '/', W).
+% The plan of an adaptive workflow run is read and written by the agents that
+% read that workflow (ADR 0120); the tool checks the run is the caller's task
+% or above it.
+decide_rule(Agent, plan(_, W), D, 'adaptive_workflow/2') :- !,
+    ( adaptive_workflow(Agent, W) -> D = allow ; D = deny ).
 % An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
 decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).

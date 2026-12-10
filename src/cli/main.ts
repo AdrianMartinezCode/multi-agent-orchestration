@@ -109,7 +109,7 @@ export async function main(
     }
   }
 
-  // The Stop hook's waiter also talks only to the server (ADR 0121).
+  // The Stop hook's waiter also talks only to the server (ADR 0118).
   if (command === "wait-notices") {
     const [name] = rest;
     if (!name || rest.length > 1) {

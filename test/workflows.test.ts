@@ -532,7 +532,7 @@ describe("cli workflows", () => {
     expect(parsed.unresolved).toEqual([]);
   });
 
-  it("lists dev-change and verify-change (shared, team dev) and server-health (agent ops), with no errors, in this repo", async () => {
+  it("lists adaptive-change, dev-change and verify-change (shared, team dev) and server-health (agent ops), with no errors, in this repo", async () => {
     const out: string[] = [];
     const code = await main(
       [
@@ -552,6 +552,11 @@ describe("cli workflows", () => {
       unresolved: unknown[];
     };
     expect(parsed.workflows).toEqual([
+      expect.objectContaining({
+        name: "adaptive-change",
+        owner: "shared",
+        attachedBy: ["team:dev"],
+      }),
       expect.objectContaining({
         name: "dev-change",
         owner: "shared",

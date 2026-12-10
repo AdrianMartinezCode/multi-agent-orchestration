@@ -1,4 +1,4 @@
-// One panel per workflow kind (ADR 0121); a new kind is a component here plus
+// One panel per workflow kind (ADR 0122); a new kind is a component here plus
 // a line below. A kind the page does not know is drawn as a sequence.
 import type { ComponentType } from "react";
 import { AdaptivePanel } from "./AdaptivePanel.tsx";

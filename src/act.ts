@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
+import { runPlanTool } from "./adaptive/plan-tools.ts";
 import { resolveAction } from "./address.ts";
 import type { Agent } from "./agent.ts";
 import type { AgentTool } from "./agent-code.ts";
@@ -259,6 +260,14 @@ export async function runTool(
   }
   if (action.kind === "read_workflow") {
     return { content: readWorkflowTool(spec, action), decision: result };
+  }
+  if (action.kind === "plan") {
+    const content = runPlanTool(action, {
+      store: ctx.approvals.store,
+      spec,
+      thread: trigger.thread,
+    });
+    return { content, decision: result };
   }
   // `toAction` never builds Claude Code tool actions; they only come from the hook.
   return { content: `error: unsupported action '${action.kind}'` };

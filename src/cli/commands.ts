@@ -148,7 +148,7 @@ export function external(
   if (!name) throw new Error(`external ${action} needs <name>`);
   if (action === "hook") {
     ctx.out(
-      `Merge this into ~/.claude/settings.json. After each turn it waits for notices of what the session follows and wakes it (ADR 0121). It needs the token saved with external add ${name} --save:`,
+      `Merge this into ~/.claude/settings.json. After each turn it waits for notices of what the session follows and wakes it (ADR 0118). It needs the token saved with external add ${name} --save:`,
     );
     ctx.out(JSON.stringify(hookEntry(name, port), null, 2));
     return;

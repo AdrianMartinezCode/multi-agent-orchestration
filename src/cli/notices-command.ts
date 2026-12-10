@@ -1,4 +1,4 @@
-// `pnpm cli wait-notices <name>` (ADR 0121): a Claude Code Stop hook with
+// `pnpm cli wait-notices <name>` (ADR 0118): a Claude Code Stop hook with
 // `asyncRewake` runs it after every turn. It long-polls the server for this
 // session's notices; on some it prints them to stderr and exits 2, which
 // wakes the session even when idle. Talks to the server, never the database.

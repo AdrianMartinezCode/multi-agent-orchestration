@@ -1,4 +1,4 @@
-// Subscription tools and the contract an outside session is told (ADR 0121).
+// Subscription tools and the contract an outside session is told (ADR 0118).
 // Served by `/mcp/external` and its stdio bridge; agents never get them.
 import {
   deliverNotices,

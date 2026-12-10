@@ -156,7 +156,7 @@ const num = (v: unknown, name: string): number | undefined => {
 
 /**
  * Runs one tool for `caller` in `session` ("" without a session id); the
- * result carries the session's unseen notices (ADR 0121).
+ * result carries the session's unseen notices (ADR 0118).
  */
 export async function callExternalTool(
   deps: TaskServiceDeps,
@@ -204,7 +204,7 @@ async function callTaskTool(
           workspace: str(args.workspace, "workspace"),
         }),
       });
-      // The session that asked hears what its task needs (ADR 0121).
+      // The session that asked hears what its task needs (ADR 0118).
       subscribe(deps.store, who, `task:${task.id}`);
       const waitSeconds = num(args.wait_seconds, "wait_seconds");
       return shown(

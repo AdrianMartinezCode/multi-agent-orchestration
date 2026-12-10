@@ -185,15 +185,50 @@ describe("dev agents' rules (ADR 0086)", () => {
     });
   });
 
-  it("the lead hands steps only to architect, builder and reviewer, and never edits", async () => {
-    for (const to of ["architect", "builder", "reviewer"]) {
+  it("the planner stores plans but leaves progress and approval to the lead (ADR 0120)", async () => {
+    const plan = (
+      op: "get" | "set" | "update",
+      workflow = "adaptive-change",
+    ): Action => ({ kind: "plan", op, workflow, args: {} });
+    for (const op of ["get", "set"] as const) {
+      await expect(decide("planner", plan(op))).resolves.toEqual({
+        decision: "allow",
+        rule: "adaptive_workflow/2",
+      });
+    }
+    await expect(decide("planner", plan("update"))).resolves.toEqual({
+      decision: "deny",
+      rule: "planner:lead_records_progress",
+    });
+    await expect(decide("planner", task("builder"))).resolves.toEqual({
+      decision: "deny",
+      rule: "planner:no_delegation",
+    });
+    await expect(decide("lead", plan("update"))).resolves.toMatchObject({
+      decision: "allow",
+    });
+    await expect(
+      decide("lead", plan("set", "dev-change")),
+    ).resolves.toMatchObject({ decision: "deny" });
+  });
+
+  it("the lead hands steps only to its workflows' agents, and never edits", async () => {
+    // dev-change's three, and adaptive-change's planner and library (ADR 0120).
+    for (const to of [
+      "architect",
+      "builder",
+      "reviewer",
+      "planner",
+      "scout",
+      "debugger",
+    ]) {
       await expect(decide("lead", task(to))).resolves.toEqual({
         decision: "allow",
         rule: "team_routes/2",
       });
     }
-    // Members too, but the lead's own restrict/3 still stops them.
-    for (const to of ["scout", "debugger", "researcher"]) {
+    // Others accept its tasks, but the lead's own restrict/3 still stops them.
+    for (const to of ["ml-engineer", "ui-designer"]) {
       await expect(decide("lead", task(to))).resolves.toEqual({
         decision: "deny",
         rule: "lead:flow_agents_only",

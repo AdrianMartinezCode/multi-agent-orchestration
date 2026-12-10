@@ -16,6 +16,7 @@ import type {
   MetricsTurnRow,
   MetricsTurnsQuery,
 } from "./metrics-rollup.ts";
+import type { PlanStore } from "./plans.ts";
 import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
@@ -73,9 +74,11 @@ export interface Store {
   readonly maxAttempts: number;
   /** Tasks and their stored event log (ADR 0064). */
   readonly tasks: TaskStore;
+  /** Plans of adaptive workflow runs (ADR 0120). */
+  readonly plans: PlanStore;
   /** Outside callers and their token hashes (ADR 0066). */
   readonly externals: ExternalStore;
-  /** What outside sessions follow (ADR 0121). */
+  /** What outside sessions follow (ADR 0118). */
   readonly subscriptions: SubscriptionStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */
   tableCounts(): { name: DbTable; rows: number }[];

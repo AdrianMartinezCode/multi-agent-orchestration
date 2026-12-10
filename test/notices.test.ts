@@ -59,7 +59,7 @@ afterEach(() => h.cleanup());
 const task = (id: string, requestedBy = "external:term" as const) =>
   h.store.tasks.create({ id, agent: "writer", requestedBy, input: "Draft." });
 
-describe("session subscriptions (ADR 0121)", () => {
+describe("session subscriptions (ADR 0118)", () => {
   it("wakes only on what needs the session, and tells each notice once", () => {
     task("t_1");
     subscribe(h.store, A, "task:t_1");
@@ -164,7 +164,7 @@ describe("session subscriptions (ADR 0121)", () => {
   });
 });
 
-describe("notices over agentbus (ADR 0121)", () => {
+describe("notices over agentbus (ADR 0118)", () => {
   async function connect(session?: string): Promise<Client> {
     const headers: Record<string, string> = {
       authorization: `Bearer ${token}`,
@@ -244,7 +244,7 @@ describe("notices over agentbus (ADR 0121)", () => {
   });
 });
 
-describe("wait-notices, the Stop hook (ADR 0121)", () => {
+describe("wait-notices, the Stop hook (ADR 0118)", () => {
   const saveToken = () => {
     mkdirSync(join(h.root, "data", "externals"), { recursive: true });
     writeFileSync(

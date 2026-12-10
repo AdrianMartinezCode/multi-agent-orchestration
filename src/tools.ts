@@ -1,3 +1,8 @@
+import {
+  PLAN_TOOL_NAMES,
+  planToolSpecs,
+  toPlanAction,
+} from "./adaptive/plan-tools.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
 /** Most options an `ask_human` question may offer. */
@@ -171,6 +176,15 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
 ];
 
+/**
+ * Every tool an agent is offered besides its capabilities: the built-in ones,
+ * the plan tools when it reads an adaptive workflow (ADR 0120), and its code
+ * tools (ADR 0082).
+ */
+export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
+  return [...TOOL_SPECS, ...planToolSpecs(spec), ...modelTools(spec)];
+}
+
 /** An agent's code tools as the model sees them, without `risky` (ADR 0082). */
 export function modelTools(spec: AgentSpec): ToolSpec[] {
   return (spec.tools ?? []).map(({ name, description, parameters }) => ({
@@ -320,6 +334,9 @@ export function toAction(
       };
     }
     default:
+      if (PLAN_TOOL_NAMES.includes(call.name)) {
+        return toPlanAction(call.name, call.args);
+      }
       return { error: `unknown tool '${call.name}'` };
   }
 }

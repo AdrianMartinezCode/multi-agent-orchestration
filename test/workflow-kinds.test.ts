@@ -1,4 +1,4 @@
-// Workflow kinds (ADR 0121): `kind:` in WORKFLOW.md picks the kind, `sequence`
+// Workflow kinds (ADR 0122): `kind:` in WORKFLOW.md picks the kind, `sequence`
 // by default; a kind adds frontmatter keys, a check, a router note and a view.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,6 +21,8 @@ function put(path: string, content: string): void {
   writeFileSync(file, content);
 }
 
+const ADAPTIVE_STEP = "---\nname: a\ndescription: d\nwhen: always\n---\n";
+
 function wf(front: string): string {
   put("x/WORKFLOW.md", `---\nname: x\ndescription: d\n${front}---\nBody.\n`);
   return join(root, "x");
@@ -41,11 +43,14 @@ describe("workflow kinds", () => {
   it.each(Object.keys(WORKFLOW_KINDS).filter((k) => k !== "verification-loop"))(
     "loads kind %s",
     (kind) => {
+      // An adaptive workflow needs a step library (ADR 0120).
+      if (kind === "adaptive") put("x/a.md", ADAPTIVE_STEP);
       expect(loadWorkflow(wf(`kind: ${kind}\n`)).kind).toBe(kind);
     },
   );
 
   it("names the router's kind when it is not a sequence", () => {
+    put("x/a.md", ADAPTIVE_STEP);
     const w = loadWorkflow(wf("kind: adaptive\n"));
     expect(renderRouter(w, "x")).toContain("Kind: adaptive.");
   });
