@@ -5,8 +5,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { resolveTarget } from "./address.ts";
 import { loadSpecs } from "./agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
+import { newEffectSink, runChain } from "./chain/run.ts";
+import { TASK_STEPS, type TaskContext } from "./chain/task-steps.ts";
+import type { ChainState, EffectSink } from "./chain/types.ts";
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
+import { registry } from "./features/registry.ts";
 import { describeDecision, type Gate, type TaskFacts } from "./gate.ts";
 import { agentExists } from "./post.ts";
 import {
@@ -43,6 +47,10 @@ export type TaskServiceDeps = {
   cancels?: CancelRegistry;
   /** How often a wait looks at the store; 250 ms by default. */
   pollMs?: number;
+  /** Where the calls come in: the external MCP API (default) or the HTTP API (ADR 0128). */
+  path?: "external" | "http";
+  /** Records the effects the chain applied; tests pass one. */
+  effects?: EffectSink;
 };
 
 export class TaskError extends Error {
@@ -69,28 +77,40 @@ export const MAX_WAIT_SECONDS = 30;
 const clampWait = (s: number | undefined, fallback: number) =>
   Math.max(0, Math.min(MAX_WAIT_SECONDS, s ?? fallback));
 
-/** Checks the action with the gate as `caller`, audits it, and throws unless allowed. */
+/**
+ * Checks the action with the gate as `caller` and audits it on the tool-call
+ * chain (ADR 0128), runs `effect` only when allowed, and throws unless allowed.
+ */
 async function gated(
   deps: TaskServiceDeps,
   caller: Caller,
   action: Action,
-  task?: TaskFacts,
-  team?: TeamId,
+  task: TaskFacts | undefined,
+  team: TeamId | undefined,
+  effect: () => void,
 ): Promise<void> {
-  const result = await deps.gate({
-    agent: caller,
-    action,
-    ...(task && { task }),
-    ...(team && { team }),
-  });
   const { kind, ...args } = action;
-  deps.store.audit({
-    agent: caller,
-    action: kind,
-    args,
-    decision: result.decision,
-    rule: result.rule,
-  });
+  const state: ChainState<TaskContext> = {
+    call: { id: "", name: kind, args },
+    ctx: {
+      path: deps.path ?? "external",
+      effects: deps.effects ?? newEffectSink(),
+      gate: deps.gate,
+      audit: (entry) => deps.store.audit(entry),
+      agentId: caller,
+      action,
+      ...(task && { facts: task }),
+      ...(team && { team }),
+      effect,
+    },
+  };
+  await runChain<TaskContext>([...TASK_STEPS, ...registry.interceptors], state);
+  throwOnDeny(state);
+}
+
+/** The service's way to say no: a denied action throws, as before the chain. */
+function throwOnDeny(state: ChainState<TaskContext>): void {
+  const result = state.result as NonNullable<ChainState["result"]>;
   if (result.decision !== "allow") {
     throw new TaskError(describeDecision(result), "denied");
   }
@@ -185,21 +205,23 @@ export async function createTask(
   if ("error" in ws) throw new TaskError(ws.error, "bad_request");
   const { action } = ws;
   const facts = taskFacts(deps.store, caller);
-  await gated(deps, caller, action, facts, team);
-  const id = newTaskId();
-  const budgetUsd = newTaskBudget(siblingSpec(deps.agentsDir, agent), facts);
-  apply(deps, [
-    {
-      op: "create",
-      id,
-      agent,
-      input: req.input,
-      requestedBy: caller,
-      ...(budgetUsd !== undefined && { budgetUsd }),
-      ...(action.workspace && { workspace: action.workspace }),
-      ...(team && { team }),
-    },
-  ]);
+  let id = "";
+  await gated(deps, caller, action, facts, team, () => {
+    id = newTaskId();
+    const budgetUsd = newTaskBudget(siblingSpec(deps.agentsDir, agent), facts);
+    apply(deps, [
+      {
+        op: "create",
+        id,
+        agent,
+        input: req.input,
+        requestedBy: caller,
+        ...(budgetUsd !== undefined && { budgetUsd }),
+        ...(action.workspace && { workspace: action.workspace }),
+        ...(team && { team }),
+      },
+    ]);
+  });
   return deps.store.tasks.get(id) as Task;
 }
 
@@ -213,11 +235,12 @@ export async function replyTask(
   checkTask(deps, caller, action);
   // Its own task or one below it; the gate decides on another's (ADR 0114).
   const relation = taskRelation(deps.store, taskId, caller) ?? "other";
-  await gated(deps, caller, action, { relation });
-  const via = replyVia(deps.store, taskId, caller);
-  apply(deps, [
-    { op: "reply", taskId, from: caller, message, ...(via && { via }) },
-  ]);
+  await gated(deps, caller, action, { relation }, undefined, () => {
+    const via = replyVia(deps.store, taskId, caller);
+    apply(deps, [
+      { op: "reply", taskId, from: caller, message, ...(via && { via }) },
+    ]);
+  });
   return deps.store.tasks.get(taskId) as Task;
 }
 
@@ -230,8 +253,9 @@ export async function cancelTask(
   checkTask(deps, caller, action);
   // Its own task or one below it; the gate decides on another's (ADR 0090).
   const relation = taskRelation(deps.store, taskId, caller) ?? "other";
-  await gated(deps, caller, action, { relation });
-  apply(deps, [{ op: "cancel", taskId, by: caller }]);
+  await gated(deps, caller, action, { relation }, undefined, () => {
+    apply(deps, [{ op: "cancel", taskId, by: caller }]);
+  });
   return deps.store.tasks.get(taskId) as Task;
 }
 
