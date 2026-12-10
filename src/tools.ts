@@ -170,8 +170,8 @@ export const TOOL_SPECS: ToolSpec[] = [
 
 /**
  * Every tool an agent is offered besides its capabilities: the built-in ones,
- * the plan tools when it reads an adaptive workflow (ADR 0120), the feedback
- * tools with handles_feedback (ADR 0126), and its code tools (ADR 0082).
+ * the plan tools when it reads an adaptive workflow (ADR 0120), the feature
+ * tools offered to it (ADR 0128), and its code tools (ADR 0082).
  */
 export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
   return [

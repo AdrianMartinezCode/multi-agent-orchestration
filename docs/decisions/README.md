@@ -129,6 +129,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0127](0127-shared-skills-architecture-fit.md) | Shared skills in `shared/skills/`, listed as `shared:<name>` and loaded as a second plugin; four skills sizing architecture to the project (tiers T0 to T3 from signals, conventions, incremental restructuring, baseline guardrails) on the dev agents, and a reviewer `scope-and-abstraction` lens |
 | [0128](0128-feature-modules-tool-call-chain.md) | Feature modules in `src/features/` listed in one registry that core loops over; ports stay `Store`, `ModelAdapter`, `AgentRunner`, `Gate` plus a `Clock`; every tool call runs one staged interceptor chain (`src/chain/`); gate is the PDP, chain and hooks the PEPs, facts the PIP; landed in phases (1a, 1b, 2–9) |
 | [0129](0129-chain-audit-before-execute.md) | Chain stages: … approvals → limits → budget → audit → execute → metrics; execute applies the effect then continues, so metrics see the outcome; after the gate a step denies by result, never by stopping (supersedes 0128's stage order) |
+| [0130](0130-feature-contract-slots.md) | Feature contract slots from moving feedback: `facts(spec)` with declared names, `offered`, `term` and a `terms` map by kind, `FeatureAction` with `isFeatureAction`, gate input built at gate time, `ExternalPart`, `CliCommand`, typed routes and migrations, a registry built on first use |
 
 ## Template
 

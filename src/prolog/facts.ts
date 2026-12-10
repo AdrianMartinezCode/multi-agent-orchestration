@@ -47,7 +47,7 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
  * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078), `own_tool/2` and
  * `risky_tool/2` for its `agent.ts` tools (ADR 0082), `manages_tasks/1` (ADR 0090),
- * `capability/2` for each capability it uses (ADR 0100), `handles_feedback/1` (ADR 0126),
+ * `capability/2` for each capability it uses (ADR 0100), the facts features declare (ADR 0128),
  * and `team/1`, `team_lead/2`, `team_member/2` (ADR 0096).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
@@ -195,7 +195,7 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]` (ADR 0065); `[reply_task, Rel]` (ADR 0114), `[cancel_task, Rel]`, `[get_task, Rel]`,
  * `[list_tasks, mine | all]` (ADR 0090); `[plan, get | set | update, Workflow]` (ADR 0120);
- * `[feedback, get | list | resolve]`, `[amend_memory, Agent, Scope, remember | forget, NoteJson]` (ADR 0126); `[custom_tool, Name, InputJson]`
+ * a feature action's term as its feature gives it (ADR 0128); `[custom_tool, Name, InputJson]`
  * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
  * kind the gate does not know.
  */

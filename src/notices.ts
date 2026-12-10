@@ -219,7 +219,7 @@ type Pending = {
 };
 
 /** On the end of a task the caller created itself: the features' hints (ADR 0126, 0128). */
-function feedbackHint(caller: string, task: Task, e: TaskEvent): string {
+function featureHint(caller: string, task: Task, e: TaskEvent): string {
   const state = e.type === "task.state" ? e.data.state : undefined;
   if (task.requestedBy !== caller) return "";
   const hints = registry.externalParts.flatMap((p) =>
@@ -263,7 +263,7 @@ export function pendingNotices(store: Store, who: Subscriber): Pending | null {
       const line = hit && milestoneLine(hit.task, e);
       if (hit && line) {
         notices.push({
-          line: `${NOTICE_PREFIX} ${line}${feedbackHint(who.caller, hit.task, e)}`,
+          line: `${NOTICE_PREFIX} ${line}${featureHint(who.caller, hit.task, e)}`,
           wakes: actionable(e) || hit.subs.some((s) => s.level === "all"),
         });
       }

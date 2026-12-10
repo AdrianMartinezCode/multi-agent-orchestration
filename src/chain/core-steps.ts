@@ -72,7 +72,7 @@ const resolve: Interceptor = {
   },
 };
 
-/** Task, feedback and workspace checks, then the facts the gate sees (ADR 0067, 0090, 0126). */
+/** Task, feature and workspace checks, then the facts the gate sees (ADR 0067, 0090, 0128). */
 const guards: Interceptor = {
   stage: "guards",
   id: "core:guards",
