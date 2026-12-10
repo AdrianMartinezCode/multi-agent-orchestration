@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { resolveAction } from "../address.ts";
 import { settle } from "../approvals.ts";
+import { runCodeTool } from "../code-tool.ts";
 import { prepareFeedbackAction } from "../feedback/curate.ts";
 import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
 import { taskActionError, taskRelation } from "../tasks.ts";
@@ -25,6 +26,15 @@ const resolve: Interceptor = {
   id: "core:resolve",
   core: true,
   async run(state, next) {
+    const { call, ctx } = state;
+    // The agent's code tools come before the bus tools (ADR 0082).
+    const tool = ctx.tools?.get(call.name);
+    if (tool) {
+      state.action = { kind: "custom_tool", tool: tool.name, input: call.args };
+      state.label = { action: `tool:${tool.name}`, args: call.args };
+      state.handler = () => runCodeTool(tool, call, ctx);
+      return next();
+    }
     const parsed = toAction(state.call);
     if ("error" in parsed) return stop(state, parsed.error);
     const { spec } = state.ctx;
@@ -46,6 +56,8 @@ const guards: Interceptor = {
     const { spec, trigger } = ctx;
     const store = ctx.approvals.store;
     let action = state.action as NonNullable<ChainState["action"]>;
+    // Code and capability tools get no task guards and no facts.
+    if (action.kind === "custom_tool" || action.kind === "tool") return next();
     const wrong = taskActionError(store, action, spec.id, trigger.thread);
     if (wrong) return stop(state, wrong);
     if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
@@ -136,6 +148,10 @@ const execute: Interceptor = {
     const result = state.result as NonNullable<ChainState["result"]>;
     if (result.decision !== "allow") {
       state.outcome = { content: state.text as string, decision: result };
+    } else if (state.handler) {
+      const kind = (state.action as NonNullable<ChainState["action"]>).kind;
+      state.ctx.effects.push({ kind });
+      state.outcome = { content: await state.handler(), decision: result };
     } else {
       const action = state.action as NonNullable<ChainState["action"]>;
       state.outcome = legacyExecute(action, state.ctx, result, state);

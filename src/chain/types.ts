@@ -68,6 +68,8 @@ export type ChainState<C extends BaseContext = ChainContext> = {
   outcome?: ToolOutcome;
   /** How approvals and audit name the call; `{ action: kind, args }` when unset. */
   label?: { action: string; args: Record<string, unknown> };
+  /** Runs a code or capability tool once allowed; returns the result text. */
+  handler?: () => Promise<string>;
 };
 
 /** One chain step; it continues with `await next()`, or stops by not calling it. */

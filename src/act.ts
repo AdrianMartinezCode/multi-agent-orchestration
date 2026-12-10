@@ -6,7 +6,6 @@ import type { CapabilitySession } from "./capabilities/session.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
-import { runCodeTool } from "./code-tool.ts";
 import { registry } from "./features/registry.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
 import type { NewQuestion } from "./store/questions.ts";
@@ -46,18 +45,17 @@ export type ActContext = {
 export type ToolOutcome = { content: string; decision?: GateResult };
 
 /**
- * Checks one bus tool call (`send_message`, `remember`/`recall`/`forget`, `ask_human`, the task
- * tools, or one of the agent's code tools) with the gate and applies
- * it if allowed. Shared by native turns and the agentbus MCP endpoint, so both
- * kinds of agent get the same checks, texts and guarantees. Bus tools run on
- * the interceptor chain (ADR 0128); code and capability tools move in phase 1b.
+ * Checks one tool call (a bus tool such as `send_message`, `remember`/`recall`/`forget`,
+ * `ask_human` or the task tools, or one of the agent's code tools) with the
+ * gate and applies it if allowed. Shared by native turns and the agentbus MCP
+ * endpoint, so both kinds of agent get the same checks, texts and guarantees.
+ * Bus and code tools run on the interceptor chain (ADR 0128); capability
+ * tools move next.
  */
 export async function runTool(
   call: ToolCall,
   ctx: ActContext,
 ): Promise<ToolOutcome> {
-  const code = ctx.tools?.get(call.name);
-  if (code) return runCodeTool(code, call, ctx);
   if (ctx.capabilities?.has(call.name)) {
     return runCapabilityTool(ctx.capabilities, call, ctx);
   }
