@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
+import { decideApproval } from "../../src/approvals.ts";
 import type { GateResult } from "../../src/types.ts";
 import { ALLOW, ASK, DENY, GRANTED, T, World } from "./world.ts";
 
@@ -14,14 +15,67 @@ type Case = [
   gate: GateResult,
   thread?: string,
   agent?: string,
+  /** Runs just before the call. */
+  before?: () => void,
 ];
+
+const world = new World();
+afterAll(() => world.cleanup());
+const file = join(import.meta.dirname, "golden.json");
+
+/** The approval request the last `ask` answer named. */
+let lastRequest = "";
+const approveLast = () => {
+  decideApproval({ store: world.store }, lastRequest, true);
+};
 
 const lead = `task:${T.lead}`;
 const triage = `task:${T.triage}`;
+const fb = world.feedback.id;
+const steps = [
+  { id: "build", template: "build", title: "Build it" },
+  {
+    id: "review",
+    template: "review",
+    title: "Review it",
+    depends_on: ["build"],
+  },
+];
+const plan = {
+  workflow: "x",
+  size: "small",
+  rationale: "Small change.",
+  steps,
+};
+const done = { workflow: "x", step: "build", status: "done" };
+const lesson = {
+  feedback_id: fb,
+  op: "remember",
+  scope: "role",
+  topic: "docs",
+  note: "Add an install section.",
+};
+const applied = {
+  feedback_id: fb,
+  status: "applied",
+  summary: "Added a note.",
+};
+const testing = { scope: "role", topic: "testing", note: "Run pnpm check." };
 const CASES: Case[] = [
   ["send_message", { to: "builder", body: "hi" }, ALLOW],
   ["send_message", { to: "builder", body: "hi" }, DENY],
   ["send_message", { to: "builder", body: "hi" }, ASK],
+  // No grant yet: `settle` turns it back into `ask`.
+  ["send_message", { to: "builder", body: "hi" }, GRANTED],
+  // The human approves; the grant is used once, then it is gone.
+  [
+    "send_message",
+    { to: "builder", body: "hi" },
+    GRANTED,
+    undefined,
+    undefined,
+    approveLast,
+  ],
   ["send_message", { to: "builder", body: "hi" }, GRANTED],
   ["send_message", { to: "team:docs", body: "hi" }, ALLOW],
   ["send_message", { to: "team:nope", body: "hi" }, ALLOW],
@@ -35,6 +89,21 @@ const CASES: Case[] = [
   ["recall", { scope: "role", topic: "build" }, ALLOW],
   ["forget", { scope: "role", topic: "build", note: "Use pnpm." }, ASK],
   ["forget", { scope: "role", topic: "build", note: "Use pnpm." }, ALLOW],
+  ["remember", { ...testing, description: "How to test" }, ALLOW],
+  ["remember", testing, ALLOW],
+  [
+    "remember",
+    {
+      scope: "project",
+      topic: "testing",
+      note: "Use vitest.",
+      description: "Tests",
+    },
+    ALLOW,
+    lead,
+  ],
+  ["recall", { scope: "role", topic: "testing" }, ALLOW],
+  ["forget", { scope: "role", topic: "testing", note: "pnpm check" }, ALLOW],
   ["create_task", { agent: "writer", input: "Write it" }, ALLOW, lead],
   ["create_task", { agent: "writer", input: "Write it" }, DENY, lead],
   ["create_task", { agent: "team:docs", input: "Docs" }, ASK, lead],
@@ -64,16 +133,40 @@ const CASES: Case[] = [
   ["amend_memory", { agent: "writer", note: "Add install." }, ALLOW, triage],
   ["amend_memory", { agent: "writer", note: "Add install." }, DENY, triage],
   ["resolve_feedback", { status: "resolved" }, ALLOW, triage],
+  // Valid plan calls on the adaptive workflow `x`.
+  ["get_plan", { workflow: "x" }, ALLOW, lead],
+  ["set_plan", plan, DENY, lead],
+  ["set_plan", plan, ALLOW, lead],
+  ["set_plan", plan, ALLOW, lead],
+  ["update_plan", { workflow: "x", approval: "approved" }, ALLOW, lead],
+  ["update_plan", done, ASK, lead],
+  ["update_plan", done, ALLOW, lead],
+  ["get_plan", { workflow: "x" }, ALLOW, lead],
+  ["get_plan", { workflow: "x" }, ALLOW],
+  // Valid feedback calls on the feedback the triage task handles.
+  ["get_feedback", { feedback_id: fb }, ALLOW, triage],
+  ["get_feedback", { feedback_id: fb }, DENY, triage],
+  ["list_feedback", {}, ALLOW, triage],
+  ["get_feedback", { feedback_id: fb }, ALLOW, lead],
+  ["amend_memory", { ...lesson, description: "Docs lessons" }, DENY, triage],
+  ["amend_memory", { ...lesson, description: "Docs lessons" }, ALLOW, triage],
+  ["amend_memory", lesson, ALLOW, triage],
+  ["resolve_feedback", applied, DENY, triage],
+  ["resolve_feedback", applied, ALLOW, triage],
+  [
+    "resolve_feedback",
+    { feedback_id: fb, status: "dismissed", summary: "Again." },
+    ALLOW,
+    triage,
+  ],
   ["no_such_tool", {}, ALLOW],
 ];
 
-const world = new World();
-afterAll(() => world.cleanup());
-const file = join(import.meta.dirname, "golden.json");
-
 /** Strips what changes between runs: temp paths, generated ids, times. */
 function normalise(value: unknown): unknown {
-  let text = JSON.stringify(value).replaceAll(world.root, "<root>");
+  let text = JSON.stringify(value)
+    .replaceAll(world.root, "<root>")
+    .replaceAll(fb, "<fb>");
   world.triggers.forEach((m, i) => {
     text = text.replaceAll(m.id, `<msg${i}>`);
   });
@@ -87,11 +180,14 @@ function normalise(value: unknown): unknown {
 
 it("runTool matches the golden record for every case", async () => {
   const got: unknown[] = [];
-  for (const [name, args, gate, thread, agent] of CASES) {
+  for (const [name, args, gate, thread, agent, before] of CASES) {
+    before?.();
     const r = await world.call(name, args, gate, {
       ...(thread && { thread }),
       ...(agent && { agent }),
     });
+    const asked = /request (\w+)/.exec(r.outcome.content);
+    if (asked?.[1]) lastRequest = asked[1];
     got.push({
       call: { name, args, gate: gate.rule, thread },
       content: r.outcome.content,
