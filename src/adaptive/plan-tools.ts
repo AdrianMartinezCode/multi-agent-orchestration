@@ -176,7 +176,9 @@ function compact(v: PlanView): string {
     ),
     v.current.length > 0
       ? `Now: ${v.current.join(", ")}.`
-      : "Now: nothing is ready.",
+      : v.approval === "pending" || v.approval === "rejected"
+        ? `Now: nothing; the plan is ${v.approval === "pending" ? "waiting for approval" : "rejected"}.`
+        : "Now: nothing is ready.",
   ];
   return lines.join("\n");
 }

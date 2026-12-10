@@ -328,7 +328,8 @@ describe("plan routes", () => {
       size: "small",
       approval: "pending",
       title: "Add a health endpoint",
-      current: ["build"],
+      // Nothing is ready while the plan waits for approval.
+      current: [],
     });
     expect(
       detail.kindView.plans[0]?.steps.map((s) => [s.id, s.agent, s.level]),

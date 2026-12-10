@@ -14,6 +14,14 @@ import { workflowRequest } from "../workflow-title.ts";
 import { stepAgent } from "./plan.ts";
 import type { AdaptiveSettings } from "./settings.ts";
 
+/** `kindView` of an adaptive workflow in `GET /api/workflows/:name`. */
+export type AdaptiveKindView = {
+  settings: Omit<AdaptiveSettings, "library">;
+  library: AdaptiveSettings["library"];
+  /** Runs with a plan, newest first. */
+  plans: PlanView[];
+};
+
 export type PlanStepView = PlanStep & {
   status: StepStatus;
   note?: string;
@@ -49,7 +57,7 @@ export type PlanView = {
   approvalBy?: string;
   approvalNote?: string;
   steps: PlanStepView[];
-  /** Running steps, else the pending steps whose dependencies are all done. */
+  /** Running steps, else (once the plan may run) the pending steps whose dependencies are all done. */
   current: string[];
   done: number;
   total: number;
@@ -172,7 +180,14 @@ export function planView(
       approvalNote: plan.approvalNote,
     }),
     steps: views,
-    current: running.length > 0 ? running : ready,
+    // No step may start while the plan waits for approval or was rejected;
+    // a step already running goes on.
+    current:
+      running.length > 0 ||
+      plan.approval === "pending" ||
+      plan.approval === "rejected"
+        ? running
+        : ready,
     done: views.filter((v) => v.status === "done" || v.status === "skipped")
       .length,
     total: views.length,
