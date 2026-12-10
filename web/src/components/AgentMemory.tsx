@@ -61,10 +61,10 @@ function Group({
 }) {
   return (
     <div className="memory-group">
-      <h5 translate={path === undefined ? undefined : "no"}>
+      <h4 translate={path === undefined ? undefined : "no"}>
         {title}
         {path && <span className="muted mono"> {path}</span>}
-      </h5>
+      </h4>
       {topics.map((t) => (
         <TopicItem key={t.name} topic={t} />
       ))}

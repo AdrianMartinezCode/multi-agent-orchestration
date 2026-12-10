@@ -192,12 +192,13 @@
   margin-top: 6px;
 }
 /* Memory (ADR 0125): a group per scope, a closed topic per line. */
-.memory-group h5 {
+.memory-group h4 {
+  color: inherit;
   margin: 12px 0 4px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.memory-group h5 .mono {
+.memory-group h4 .mono {
   font-weight: 400;
 }
 .memory-topic {
