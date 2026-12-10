@@ -221,6 +221,7 @@ describe("dev agents' rules (ADR 0086)", () => {
       "planner",
       "scout",
       "debugger",
+      "verifier",
     ]) {
       await expect(decide("lead", task(to))).resolves.toEqual({
         decision: "allow",
