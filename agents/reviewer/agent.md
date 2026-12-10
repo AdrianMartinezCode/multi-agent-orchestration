@@ -19,6 +19,7 @@ bash:
   - git diff
   - git log
   - git show
+  - git grep
   - git merge-base
   - git branch --list
   - git branch --show-current

@@ -8,7 +8,7 @@ workspace: .
 workspaces: ["~"]
 kind: instantiated
 accepts_tasks_from: ["*"]
-max_budget_usd: 14
+max_budget_usd: 20
 max_concurrent_tasks: 2
 can_message: []
 bash: []
