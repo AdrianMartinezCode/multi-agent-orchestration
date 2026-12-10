@@ -7,6 +7,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PLAN_TOOL_NAMES } from "./adaptive/plan-tools.ts";
+import { FEEDBACK_TOOL_NAMES } from "./feedback/tools.ts";
 import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./runner.ts";
 import { TOOL_SPECS } from "./tools.ts";
@@ -98,6 +99,7 @@ const TOOL_NAME = /^[a-z][a-z0-9_]*$/;
 const BUILT_IN = new Set([
   ...TOOL_SPECS.map((t) => t.name),
   ...PLAN_TOOL_NAMES,
+  ...FEEDBACK_TOOL_NAMES,
 ]);
 
 /** The agent's code tools by name; empty without `agent.ts`. Throws `AgentConfigError`. */

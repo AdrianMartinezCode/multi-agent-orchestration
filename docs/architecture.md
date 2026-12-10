@@ -143,7 +143,7 @@ runtime.register(reviewer, dev);
 - `capabilities:` opts an agent into shared powers such as a browser, each an MCP server per turn defined in `src/capabilities/` and gated by `capability_allowed/2` (ADR 0100, [guide](guides/capabilities.md)).
 - An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); per-agent `events.json` (ADR 0085) ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelAdapter`). No LangChain, no Claude Agent SDK.
-- `shared/` (at the project root) holds modules several `agent.ts` files import; shared rules are `rules/*.pl`; shared skills are `shared/skills/<name>/SKILL.md`, listed as `shared:<name>` in `skills:` and loaded as a second plugin (ADR 0126); the dev agents share four on sizing architecture to the project.
+- `shared/` (at the project root) holds modules several `agent.ts` files import; shared rules are `rules/*.pl`; shared skills are `shared/skills/<name>/SKILL.md`, listed as `shared:<name>` in `skills:` and loaded as a second plugin (ADR 0127); the dev agents share four on sizing architecture to the project.
 
 ## Components (target)
 
@@ -195,7 +195,7 @@ type Envelope = {
 
 ### Teams
 
-A team is a folder `teams/<id>/team.md` naming a lead and members from `agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops` and `researcher` are in none.
+A team is a folder `teams/<id>/team.md` naming a lead and members from `agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops`, `researcher` and `feedback` are in none.
 
 ## Persistence and recovery
 

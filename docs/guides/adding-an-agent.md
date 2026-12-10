@@ -67,6 +67,7 @@ Parsed by `src/frontmatter.ts` over the field tables in `src/agent-config/` ([AD
 | `kind` | all | `static` | `static`: one instance, one turn at a time. `instantiated`: one instance per thread, turns in parallel ([ADR 0049](../decisions/0049-instances-and-agent-kinds.md)). | `kind/2` |
 | `can_message` | all | none | Agents it may `send_message` to. The human can always write to any agent. | `can_message/2` → `can_message/2` rule, `reachable/2` |
 | `accepts_tasks_from` | all | none | Callers that may `create_task` for it: agent ids, `external:<name>`, `"external:*"` (every outside session, [ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)), `human`, or `"*"` ([ADR 0065](../decisions/0065-tasks-on-the-queue.md)). | `accepts_tasks_from/2` → `accepts_tasks/2` |
+| `handles_feedback` | all | `false` | Gets the feedback tools (`get_feedback`, `list_feedback`, `amend_memory`, `resolve_feedback`) and triages feedback on task results ([ADR 0126](../decisions/0126-feedback-on-task-results.md)). One agent per server; `agents/feedback` has it. | `handles_feedback/1` → `handles_feedback/1`, `amend_memory/4` |
 | `manages_tasks` | all | `false` | May read, list, cancel and answer any task, not only its own and those below ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)). Only for agents that take tasks from the human and outside sessions alone. | `manages_tasks/1` → `manages_tasks/1` |
 | `workspace` | claude-* | required (or `workspaces`) | Git repo it works on; it gets its own worktree. | `workspace_root/2` |
 | `workspaces` | claude-* | none | Repos a task may name with `create_task(…, workspace)` ([ADR 0073](../decisions/0073-task-workspace.md)). | `workspace_root/2` → `workspace_allowed/2` |
@@ -74,7 +75,7 @@ Parsed by `src/frontmatter.ts` over the field tables in `src/agent-config/` ([AD
 | `bash` | claude-* | none | Allowed command prefixes, whole words (`ls` does not allow `lsof`). Chained, piped or redirected commands are always denied. | `bash_prefix/2` → `bash_simple/1`, `bash_allowed/2` |
 | `web` | claude-* | `false` | Allows WebSearch and WebFetch. | `web/1` → `web_allowed/1` |
 | `subagents` | claude-* | `false` | `true`: any Claude subagent. A list of names: only those, from `subagents/<name>.md`; needs `runner: claude-sdk`. | `subagents/1`, `named_subagent/2` → `subagent_allowed/1` |
-| `skills` | claude-sdk | none | Names of the agent's skills in `skills/<name>/SKILL.md` ([ADR 0078](../decisions/0078-agent-skills.md)), and `shared:<name>` for a shared one in `shared/skills/<name>/SKILL.md` ([ADR 0126](../decisions/0126-shared-skills-architecture-fit.md)); only their descriptions are in context until used; needs `runner: claude-sdk`. | `own_skill/2` → `skill_allowed/1` |
+| `skills` | claude-sdk | none | Names of the agent's skills in `skills/<name>/SKILL.md` ([ADR 0078](../decisions/0078-agent-skills.md)), and `shared:<name>` for a shared one in `shared/skills/<name>/SKILL.md` ([ADR 0127](../decisions/0127-shared-skills-architecture-fit.md)); only their descriptions are in context until used; needs `runner: claude-sdk`. | `own_skill/2` → `skill_allowed/1` |
 | `workflows` | all | none | Names of workflows the agent may read with `read_workflow`: its own `workflows/<name>/` or the shared one ([guide](workflows.md), [ADR 0108](../decisions/0108-workflows.md)). | `own_workflow/2` → `own_workflow/2` |
 | `capabilities` | native, claude-* | none | Extra powers, each an MCP server for the turn: `[browser]`, or a mapping of names to options ([guide](capabilities.md), [ADR 0100](../decisions/0100-capabilities.md)). | `capability/2` → `capability_allowed/2`, `capability_denied/2` |
 | `max_budget_usd` | tasks (Claude SDK) | none | Most one task may spend; split down delegation chains ([ADR 0067](../decisions/0067-delegation-guards.md)). | `budget_left/1` → `task_budget/1` |
@@ -98,7 +99,7 @@ The body of `agent.md`. Follow the shape the existing agents use (`agents/scout`
 
 Keep it plain and short: the prompt is context on every turn. Put long procedures in skills (loaded when used) and long reference material in files it reads, not in the prompt.
 
-A skill several agents need goes in `shared/skills/<name>/SKILL.md` and each lists it as `shared:<name>` ([ADR 0126](../decisions/0126-shared-skills-architecture-fit.md)). The dev agents share `architecture-fit`, `follow-conventions`, `incremental-restructure` and `architecture-guardrails`; a coding agent should list the ones its role uses.
+A skill several agents need goes in `shared/skills/<name>/SKILL.md` and each lists it as `shared:<name>` ([ADR 0127](../decisions/0127-shared-skills-architecture-fit.md)). The dev agents share `architecture-fit`, `follow-conventions`, `incremental-restructure` and `architecture-guardrails`; a coding agent should list the ones its role uses.
 
 A published skill can be vendored as is: copy its folder into `skills/` with its license and a `SOURCE.md` naming the repo, path and commit, leaving out scripts the agent may not run ([ADR 0114](../decisions/0114-vendored-design-skills.md); the UI agents and `builder` carry `impeccable`, `frontend-design` and `web-design-guidelines` this way).
 

@@ -144,7 +144,7 @@ export function sdkOptions(opts: {
       ),
     }),
     // The agent's folder is a local plugin for its skills (ADR 0078), and
-    // `shared/` a second one for shared skills (ADR 0126); only their
+    // `shared/` a second one for shared skills (ADR 0127); only their
     // descriptions are in context until Claude uses one.
     ...(spec.skills && {
       plugins: skillPlugins(spec.dir, spec.skills).map((path) => ({

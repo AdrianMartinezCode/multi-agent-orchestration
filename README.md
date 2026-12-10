@@ -42,7 +42,7 @@ Eighteen agents, all Claude-backed, grouped in teams. A message to `team:<id>` g
 | `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger`, `planner`, `verifier` | Takes a code change from request to a reviewed branch. Three workflows: `dev-change` (spec, your approval, tests-first build, validated review, one fix round), `verify-change` (a verification loop: build, then fresh-context checks until they pass, at most 3 rounds) and `adaptive-change` (the `planner` sizes the change and builds a plan to fit it, from one step to many). |
 | `ml` | `ml-planner` | `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator` | Trains a model toward a stated goal, one change per experiment, with your approval at three gates. The held-out test set is read once, by the evaluator. |
 | `ui` | `ui-lead` | `ux-evaluator`, `ui-designer` | Audits and redesigns a web page from real screenshots (headless browser, local dev server), then hands the design to `builder` and checks the branch. |
-| none | | `researcher`, `ops` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. |
+| none | | `researcher`, `ops`, `feedback` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. `feedback` triages feedback on task results into memory notes or system changes, each approved by the human. |
 
 ![The Agents tab: agents grouped by team, with the workflow steps each one does, its model, who it takes tasks from and who it hands tasks to](docs/images/agents.png)
 

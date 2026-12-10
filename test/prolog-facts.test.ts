@@ -326,7 +326,7 @@ describe("facts and action term in the engine", () => {
   });
 });
 
-describe("shared skill facts (ADR 0126)", () => {
+describe("shared skill facts (ADR 0127)", () => {
   it("gives the listing agent shared:<name> only, never the bare name", () => {
     const facts = fmt(
       agentFacts([

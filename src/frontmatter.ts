@@ -29,6 +29,8 @@ export type AgentConfig = {
   web: boolean;
   /** May read and cancel any task (ADR 0090). */
   managesTasks: boolean;
+  /** Triages feedback on task results with the feedback tools (ADR 0126). */
+  handlesFeedback: boolean;
   subagents: boolean;
   /** Named subagents in `subagents/` (ADR 0069); implies `subagents`. */
   subagentNames: string[];
@@ -122,6 +124,7 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
     bash: [],
     web: false,
     managesTasks: false,
+    handlesFeedback: false,
     subagents: false,
     subagentNames: [],
     skillNames: [],

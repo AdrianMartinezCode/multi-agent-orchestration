@@ -4,7 +4,7 @@ description: How to find and follow a repo's existing conventions (written rules
 ---
 # Follow conventions
 
-Why: agents follow written rules well, but repository overviews do not help them, and generated convention files slightly hurt (ETH Zurich study, 2026). What works is short, verifiable rules and copying the code that is already there. Research in `docs/research/adaptive-architecture/` of the agents' repo (ADR 0126).
+Why: agents follow written rules well, but repository overviews do not help them, and generated convention files slightly hurt (ETH Zurich study, 2026). What works is short, verifiable rules and copying the code that is already there. Research in `docs/research/adaptive-architecture/` of the agents' repo (ADR 0127).
 
 ## 1. Sources, strongest first
 

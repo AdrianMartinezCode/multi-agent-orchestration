@@ -123,7 +123,7 @@ describe("agent skills (ADR 0078)", () => {
   });
 });
 
-describe("shared skills (ADR 0126)", () => {
+describe("shared skills (ADR 0127)", () => {
   // root/agents/lead and root/shared/skills/<name>, as in the project.
   function writeProject(
     frontmatter: string,

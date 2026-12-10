@@ -7,6 +7,8 @@
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1, own_workflow/2.
+% handles_feedback(Agent): it triages feedback on task results (ADR 0126).
+:- dynamic handles_feedback/1.
 % adaptive_workflow(Agent, Name): an own workflow of kind adaptive (ADR 0120).
 :- dynamic adaptive_workflow/2.
 % capability(Agent, Cap); capability_denied(Cap, Tool), capability_risky(Cap, Tool) (ADR 0100).
@@ -27,6 +29,8 @@
 % cancel_task(Rel), get_task(Rel) with Rel own | below | other and
 % list_tasks(mine | all) (ADR 0090), read_workflow(Path) (ADR 0108),
 % plan(Op, Workflow) with Op get | set | update (ADR 0120),
+% feedback(Op) with Op get | list | resolve, amend_memory(Target, Scope,
+% Op, NoteJson) with Op remember | forget (ADR 0126),
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -171,6 +175,17 @@ workflow_root(W, Root) :- atomic_list_concat([Root|_], '/', W).
 % or above it.
 decide_rule(Agent, plan(_, W), D, 'adaptive_workflow/2') :- !,
     ( adaptive_workflow(Agent, W) -> D = allow ; D = deny ).
+% Feedback on task results (ADR 0126): only an agent with handles_feedback reads
+% and resolves it. A note it proposes for another agent's memory always asks:
+% feedback is outside text, and memory steers every later turn of that agent.
+% The note is in the action, so a grant covers that note only.
+decide_rule(Agent, feedback(_), D, 'handles_feedback/1') :- !,
+    ( handles_feedback(Agent) -> D = allow ; D = deny ).
+decide_rule(Agent, amend_memory(Target, _, _, _), D, 'amend_memory/4') :- !,
+    (   handles_feedback(Agent), agent(Target), Target \== Agent
+    ->  D = ask
+    ;   D = deny
+    ).
 % An agent may call the tools its own agent.ts defines, and no other's (ADR 0082).
 decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).

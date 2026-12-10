@@ -13,6 +13,7 @@ How to use it.
 | [Claude Code agents](guides/claude-code-agents.md) | `runner: claude-cli \| claude-sdk`, worktrees, the researcher |
 | [Rules, approvals and questions](guides/rules-and-approvals.md) | The Prolog gate, limits, approvals, `ask_human` |
 | [Tasks and outside sessions](guides/tasks-and-orchestrators.md) | Task tools, `external:` callers, the agentbus plugin, watching runs |
+| [Feedback](guides/feedback.md) | `give_feedback` on finished tasks, the `feedback` agent, memory notes the human approves |
 | [Teams](guides/teams.md) | `teams/<id>/team.md`, `team:<id>` addresses, the lead's team block, `team_routes/2` |
 | [Workflows](guides/workflows.md) | `workflows/<name>/` folders of markdown, the generated router, `workflows:` in `agent.md`/`team.md`, `read_workflow`, `pnpm cli workflows` |
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |
@@ -59,4 +60,4 @@ Background reading done before larger decisions.
 | [ML agents](research/ml-agents/README.md): best practice for training models, and a proposed roster of ML agents (module 3 first) | [ADR 0087](decisions/0087-ml-agent-roster.md) |
 | [Workflows](research/workflows/README.md): how to describe procedures agents follow, and what an engine would add | [ADR 0108](decisions/0108-workflows.md) |
 | [UI agents](research/ui-agents/README.md): existing UI evaluation skills and what the papers say about LLM usability evaluation | [ADR 0101](decisions/0101-ui-quality-team.md) |
-| [Adaptive architecture](research/adaptive-architecture/README.md): architecture sized to the project (small stays simple, structured follows conventions, messy is restructured step by step), and the components it needs | [ADR 0126](decisions/0126-shared-skills-architecture-fit.md) (phase 1) |
+| [Adaptive architecture](research/adaptive-architecture/README.md): architecture sized to the project (small stays simple, structured follows conventions, messy is restructured step by step), and the components it needs | [ADR 0127](decisions/0127-shared-skills-architecture-fit.md) (phase 1) |

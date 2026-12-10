@@ -8,6 +8,7 @@ import { type ApprovalDeps, settle } from "./approvals.ts";
 import { runCapabilityTool } from "./capabilities/run-tool.ts";
 import type { CapabilitySession } from "./capabilities/session.ts";
 import { runCodeTool } from "./code-tool.ts";
+import { prepareFeedbackAction, runFeedbackTool } from "./feedback/curate.ts";
 import type { Gate, GateInput, ThreadContext } from "./gate.ts";
 import { runMemoryTool } from "./memory/act.ts";
 import type { NewQuestion } from "./store/questions.ts";
@@ -92,6 +93,16 @@ export async function runTool(
     !ctx.approvals.store.tasks.get(action.taskId)
   ) {
     return { content: `error: no task ${action.taskId}` };
+  }
+  // A memory note names the agent its feedback rated (ADR 0126).
+  if (action.kind === "feedback" || action.kind === "amend_memory") {
+    const ready = prepareFeedbackAction(
+      ctx.approvals.store,
+      action,
+      trigger.thread,
+    );
+    if ("error" in ready) return { content: `error: ${ready.error}` };
+    action = ready.action;
   }
   if (action.kind === "create_task") {
     const ws = withTaskWorkspace(dirname(spec.dir), action);
@@ -277,6 +288,17 @@ export async function runTool(
       store: ctx.approvals.store,
       spec,
       thread: trigger.thread,
+    });
+    return { content, decision: result };
+  }
+  if (action.kind === "feedback" || action.kind === "amend_memory") {
+    // Written at once, like memory; a replayed note is "already saved" (ADR 0126).
+    const content = runFeedbackTool(action, {
+      store: ctx.approvals.store,
+      agent: spec.id,
+      thread: trigger.thread,
+      agentsDir: dirname(spec.dir),
+      memoryRoot: ctx.agent.memoryRoot,
     });
     return { content, decision: result };
   }

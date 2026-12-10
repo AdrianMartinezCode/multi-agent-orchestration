@@ -1,4 +1,4 @@
-# 0126. Shared skills, and architecture sized to the project
+# 0127. Shared skills, and architecture sized to the project
 
 - Status: accepted
 - Date: 2026-12-10

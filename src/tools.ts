@@ -3,6 +3,11 @@ import {
   planToolSpecs,
   toPlanAction,
 } from "./adaptive/plan-tools.ts";
+import {
+  FEEDBACK_TOOL_NAMES,
+  feedbackToolSpecs,
+  toFeedbackAction,
+} from "./feedback/tools.ts";
 import { MEMORY_TOOL_SPECS, toMemoryAction } from "./memory/tools.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
@@ -168,11 +173,16 @@ export const TOOL_SPECS: ToolSpec[] = [
 
 /**
  * Every tool an agent is offered besides its capabilities: the built-in ones,
- * the plan tools when it reads an adaptive workflow (ADR 0120), and its code
- * tools (ADR 0082).
+ * the plan tools when it reads an adaptive workflow (ADR 0120), the feedback
+ * tools with handles_feedback (ADR 0126), and its code tools (ADR 0082).
  */
 export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
-  return [...TOOL_SPECS, ...planToolSpecs(spec), ...modelTools(spec)];
+  return [
+    ...TOOL_SPECS,
+    ...planToolSpecs(spec),
+    ...feedbackToolSpecs(spec),
+    ...modelTools(spec),
+  ];
 }
 
 /** An agent's code tools as the model sees them, without `risky` (ADR 0082). */
@@ -325,6 +335,9 @@ export function toAction(
     default:
       if (PLAN_TOOL_NAMES.includes(call.name)) {
         return toPlanAction(call.name, call.args);
+      }
+      if (FEEDBACK_TOOL_NAMES.includes(call.name)) {
+        return toFeedbackAction(call.name, call.args);
       }
       return { error: `unknown tool '${call.name}'` };
   }

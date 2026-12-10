@@ -5,9 +5,13 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { giveFeedback, listFeedback } from "../feedback/service.ts";
+import { feedbackView } from "../feedback/view.ts";
 import { subscribe } from "../notices.ts";
+import { CATEGORIES, FEEDBACK_STATUSES, RATINGS } from "../store/feedback.ts";
 import type { Subscriber } from "../store/subscriptions.ts";
 import type { Caller } from "../store/tasks.ts";
+import { isFinal } from "../store/tasks.ts";
 import {
   cancelTask,
   createTask,
@@ -137,6 +141,55 @@ export const EXTERNAL_TOOLS = [
       required: ["task_id"],
     },
   },
+  {
+    name: "give_feedback",
+    description:
+      "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the human approves each note) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: taskId,
+        rating: {
+          type: "string",
+          enum: [...RATINGS],
+          description: "good, mixed or bad",
+        },
+        categories: {
+          type: "array",
+          items: { type: "string", enum: [...CATEGORIES] },
+          description: "Optional labels for what went well or wrong",
+        },
+        comment: {
+          type: "string",
+          description:
+            "What was good or wrong and what should change, in the user's words where you have them",
+        },
+        expected: {
+          type: "string",
+          description: "Optional: what the right result would have been",
+        },
+        source: {
+          type: "string",
+          enum: ["user", "model"],
+          description:
+            "user (default): the person using you judged it; model: you judged it yourself",
+        },
+      },
+      required: ["task_id", "rating"],
+    },
+  },
+  {
+    name: "list_feedback",
+    description:
+      "Feedback you gave, newest first, with its status (noted, new, triaging, applied, handed-off, dismissed), what was done about it and its triage task.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task_id: { type: "string", description: "Only feedback on this task" },
+        status: { type: "string", enum: [...FEEDBACK_STATUSES] },
+      },
+    },
+  },
 ] as const;
 
 const str = (v: unknown, name: string): string => {
@@ -222,10 +275,19 @@ async function callTaskTool(
       // The question a waiting task asks is in its last state event.
       const asked = events.findLast((e) => e.type === "task.state")?.data
         .question;
+      // A finished task shows the caller's feedback, or how to give it (ADR 0126).
+      const given = deps.store.feedback.of(task.id, caller);
       return {
         ...shown(task),
         ...(task.state === "input-required" &&
           typeof asked === "string" && { question: asked }),
+        ...(isFinal(task.state) &&
+          (given
+            ? { feedback: feedbackView(deps.store, given) }
+            : {
+                feedback_hint:
+                  "Tell the server how this result went with give_feedback, when the user says so.",
+              })),
         subtasks: subtasksOf(deps.store, task.id),
         events,
       };
@@ -258,6 +320,33 @@ async function callTaskTool(
       return shown(
         await cancelTask(deps, caller, str(args.task_id, "task_id")),
       );
+    case "give_feedback": {
+      const out = await giveFeedback(deps, caller, {
+        taskId: str(args.task_id, "task_id"),
+        rating: args.rating,
+        categories: args.categories,
+        comment: args.comment,
+        expected: args.expected,
+        source: args.source,
+      });
+      // The giver hears how its feedback is triaged (ADR 0118, 0126).
+      if (out.triageTask)
+        subscribe(deps.store, who, `task:${out.triageTask.id}`);
+      return {
+        feedback: out.feedback,
+        next: out.next,
+        ...(out.triageTask && { triage_task: shown(out.triageTask) }),
+      };
+    }
+    case "list_feedback":
+      return {
+        feedback: listFeedback(deps.store, caller, {
+          ...(args.task_id !== undefined && {
+            taskId: str(args.task_id, "task_id"),
+          }),
+          ...(args.status !== undefined && { status: args.status }),
+        }),
+      };
     default:
       throw new TaskError(`unknown tool '${name}'`, "bad_request");
   }

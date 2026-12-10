@@ -4,7 +4,7 @@ description: How to add or use an architecture check (import and layer rules, cy
 ---
 # Architecture guardrails
 
-Why: rules written in prose erode under agents (in SlopCodeBench, structural erosion rose in 77% of agent runs, and quality prompts did not slow it), while checks that run hold. Several tools record existing violations in a committed baseline and fail only on new ones, so a messy repo can adopt a rule without fixing everything first. Research in `docs/research/adaptive-architecture/` of the agents' repo (ADR 0126).
+Why: rules written in prose erode under agents (in SlopCodeBench, structural erosion rose in 77% of agent runs, and quality prompts did not slow it), while checks that run hold. Several tools record existing violations in a committed baseline and fail only on new ones, so a messy repo can adopt a rule without fixing everything first. Research in `docs/research/adaptive-architecture/` of the agents' repo (ADR 0127).
 
 ## 1. When
 

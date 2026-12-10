@@ -46,7 +46,7 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
  * `subagents/1`, `kind/2`, `accepts_tasks_from/2` (ADR 0065), `workspace_root/2` (ADR 0073),
  * `named_subagent/2` (ADR 0069), `own_skill/2` (ADR 0078), `own_tool/2` and
  * `risky_tool/2` for its `agent.ts` tools (ADR 0082), `manages_tasks/1` (ADR 0090),
- * `capability/2` for each capability it uses (ADR 0100),
+ * `capability/2` for each capability it uses (ADR 0100), `handles_feedback/1` (ADR 0126),
  * and `team/1`, `team_lead/2`, `team_member/2` (ADR 0096).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
@@ -88,6 +88,7 @@ function specFacts(specs: AgentSpec[]): Fact[] {
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
     ...(s.managesTasks ? [{ name: "manages_tasks", args: [s.id] }] : []),
+    ...(s.handlesFeedback ? [{ name: "handles_feedback", args: [s.id] }] : []),
     ...(s.capabilities ?? []).map((c) => ({
       name: "capability",
       args: [s.id, c.name],
@@ -109,7 +110,7 @@ function specFacts(specs: AgentSpec[]): Fact[] {
       .filter((w) => w.kind === "adaptive")
       .map((w) => ({ name: "adaptive_workflow", args: [s.id, w.name] })),
     // An own skill by bare and plugin name; a shared one only as
-    // `shared:<name>`, so its bare name never matches an own skill (ADR 0126).
+    // `shared:<name>`, so its bare name never matches an own skill (ADR 0127).
     ...(s.skills ?? []).flatMap((k) =>
       k.shared
         ? [{ name: "own_skill", args: [s.id, k.name] }]
@@ -178,7 +179,8 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * `[capability, Name, Tool, Target | none]` for `mcp__<capability>__<tool>` (ADR 0100), `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]` (ADR 0065); `[reply_task, Rel]` (ADR 0114), `[cancel_task, Rel]`, `[get_task, Rel]`,
- * `[list_tasks, mine | all]` (ADR 0090); `[plan, get | set | update, Workflow]` (ADR 0120); `[custom_tool, Name, InputJson]`
+ * `[list_tasks, mine | all]` (ADR 0090); `[plan, get | set | update, Workflow]` (ADR 0120);
+ * `[feedback, get | list | resolve]`, `[amend_memory, Agent, Scope, remember | forget, NoteJson]` (ADR 0126); `[custom_tool, Name, InputJson]`
  * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
  * kind the gate does not know.
  */
@@ -211,6 +213,17 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["plan", action.op, action.workflow];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
+    case "feedback":
+      return ["feedback", action.op];
+    // The note is in the term, so a grant covers exactly this note (ADR 0126).
+    case "amend_memory":
+      return [
+        "amend_memory",
+        action.agent ?? "none",
+        action.scope,
+        action.op,
+        JSON.stringify([action.topic, action.note]),
+      ];
     case "custom_tool":
       return ["custom_tool", action.tool, JSON.stringify(action.input)];
     default:

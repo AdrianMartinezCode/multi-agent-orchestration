@@ -1,13 +1,13 @@
 // Skills an agent owns, in `agents/<agent>/skills/<name>/SKILL.md` (ADR 0078),
 // and shared skills it lists as `shared:<name>`, in `shared/skills/<name>/SKILL.md`
-// at the project root (ADR 0126), in the Agent Skills format. Only their name and description are read here;
+// at the project root (ADR 0127), in the Agent Skills format. Only their name and description are read here;
 // Claude loads a skill's body when it uses the skill.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
 import type { SkillDef } from "./types.ts";
 
-/** The prefix of a shared skill's name in `skills:` (ADR 0126). */
+/** The prefix of a shared skill's name in `skills:` (ADR 0127). */
 const SHARED = "shared:";
 
 /** The folder shared skills live in, loaded as plugin `shared`: `<root>/shared`. */
@@ -72,7 +72,7 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
 /**
  * A skill's name as Claude Code knows it: the agent's folder is loaded as a
  * local plugin named after the folder, so its skills are `<agent>:<skill>`;
- * a shared skill is already `shared:<skill>`, the plugin `shared/` (ADR 0126).
+ * a shared skill is already `shared:<skill>`, the plugin `shared/` (ADR 0127).
  */
 export const qualifiedSkill = (agentId: string, skill: string) =>
   skill.startsWith(SHARED) ? skill : `${agentId}:${skill}`;

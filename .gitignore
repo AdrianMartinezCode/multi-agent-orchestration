@@ -9,3 +9,5 @@ dist/
 agents/*/knowledge/papers/pdf/
 # The human's own preferences, read by every agent (ADR 0097); private.
 user/USER.md
+# Legacy agent notes (ADR 0125); notes now live in data/memory.
+agents/*/memory/

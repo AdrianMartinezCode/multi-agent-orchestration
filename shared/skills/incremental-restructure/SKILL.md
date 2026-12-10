@@ -4,7 +4,7 @@ description: How to bring order to messy or legacy code in small steps that keep
 ---
 # Incremental restructuring
 
-Why: agents solve about 22% of multi-file refactoring tasks against 87% for humans (RefactorBench), and the best agent did only 39% of compound refactorings, sometimes passing tests with empty methods (SWE-Refactor). Naming the refactoring, one atomic step at a time, frozen tests and a check that the refactoring really happened are what helps. The techniques are Fowler's and Feathers'. Research in `docs/research/adaptive-architecture/` of the agents' repo (ADR 0126).
+Why: agents solve about 22% of multi-file refactoring tasks against 87% for humans (RefactorBench), and the best agent did only 39% of compound refactorings, sometimes passing tests with empty methods (SWE-Refactor). Naming the refactoring, one atomic step at a time, frozen tests and a check that the refactoring really happened are what helps. The techniques are Fowler's and Feathers'. Research in `docs/research/adaptive-architecture/` of the agents' repo (ADR 0127).
 
 ## 1. Rules for every step
 

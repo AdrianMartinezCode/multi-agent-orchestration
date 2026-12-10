@@ -102,7 +102,10 @@ export type TaskEventType =
   | "run.stalled"
   | "message"
   /** A run's plan was set, revised, approved or a step marked (ADR 0120). */
-  | "plan.updated";
+  | "plan.updated"
+  /** Someone rated the task's result, or its feedback was resolved (ADR 0126). */
+  | "feedback.given"
+  | "feedback.resolved";
 
 export type TaskEvent = {
   taskId: string;

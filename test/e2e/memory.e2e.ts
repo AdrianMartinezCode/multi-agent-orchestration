@@ -13,8 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // The Memory section of the agent drawer (ADR 0125) against the demo seed,
 // served with its own --memory folder as `pnpm sandbox:demo` does. Builder has
-// role and project notes, researcher the tracked legacy MEMORY.md, lead none.
-// Screenshots go to data/browser/ for a human to look at.
+// role and project notes, lead none (the legacy topic is covered by unit and
+// component tests). Screenshots go to data/browser/ for a human to look at.
 
 const SHOTS = "data/browser";
 const PORT = 17797;
@@ -100,15 +100,6 @@ describe("agent memory in the drawer", () => {
       await memory.locator("summary", { hasText: "testing" }).click();
       expect(await memory.textContent()).toContain("2 notes");
       await shot(page, `filled-${label}`);
-      await page.close();
-    });
-
-    it(`shows the legacy topic with the import hint (${label})`, async () => {
-      const page = await memoryOf("researcher", width);
-      const memory = page.getByRole("region", { name: "Memory" });
-      await memory.locator("details.memory-topic summary").first().click();
-      expect(await memory.textContent()).toContain("pnpm cli memory import");
-      await shot(page, `legacy-${label}`);
       await page.close();
     });
 

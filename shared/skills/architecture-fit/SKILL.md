@@ -4,7 +4,7 @@ description: How much structure a change may bring, by the project's tier (T0 sm
 ---
 # Architecture fit
 
-Why these rules: `docs/research/adaptive-architecture/` in the agents' repo (ADR 0126). In short: no source gives a size at which layers, interfaces or dependency injection start to pay, so the tier comes from what the repo shows; models tend to add files, abstractions and flexibility nobody asked for, and prompts alone only slow that down; duplication is cheaper than the wrong abstraction.
+Why these rules: `docs/research/adaptive-architecture/` in the agents' repo (ADR 0127). In short: no source gives a size at which layers, interfaces or dependency injection start to pay, so the tier comes from what the repo shows; models tend to add files, abstractions and flexibility nobody asked for, and prompts alone only slow that down; duplication is cheaper than the wrong abstraction.
 
 ## 1. Read the tier
 

@@ -1,1 +1,0 @@
-- In ml-test-repo, train small torch models with 2 CPU threads: 6 threads ran about 40x slower on the busy 6-core laptop, with identical results. <!-- msg:151ef6f9-e5cd-4331-b580-0f88ea229caa -->

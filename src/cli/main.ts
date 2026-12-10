@@ -15,6 +15,7 @@ import {
   send,
   worktrees,
 } from "./commands.ts";
+import { feedback } from "./feedback-command.ts";
 import { memory, memoryImport } from "./memory.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
@@ -39,6 +40,7 @@ commands:
   teams [--json]                          teams (lead, members), broken team files, agents in no team
   workflows [--json]                      workflow folders (owner, files), who attaches them, errors
   plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions
+  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome
   approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
@@ -199,6 +201,15 @@ export async function main(
           io.err(`no plan for ${taskId}`);
           return 1;
         }
+        break;
+      }
+      case "feedback": {
+        if (rest.length > 1)
+          throw new UsageError("feedback takes at most <task_id>");
+        feedback(ctx, {
+          ...(rest[0] && { taskId: rest[0] }),
+          json: values.json,
+        });
         break;
       }
       case "log":
