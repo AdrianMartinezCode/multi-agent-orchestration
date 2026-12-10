@@ -27,6 +27,7 @@ Size alone never moves the tier. A big repo with clean, consistent modules is T2
 - No error handling, validation or fallbacks for cases that cannot happen; validate at real boundaries (user input, network, files).
 - Do not edit tests to make them pass. Tests check the code; they do not define it.
 - Delete scratch files you made.
+- Two copies of the same logic that have already drifted apart (one was changed, the other not) are a bug at any tier, even where duplication is otherwise fine. Report it in your result. If your change must go into both copies, say so; merging them is a behaviour change when they disagree, so it is its own step, not a hidden part of yours.
 - Refactoring and tests are not speculative work (YAGNI is about features you presume you will need, not about making code easier to change). A small preparatory refactoring that makes the asked change simpler is welcome; a refactoring nobody needed now is not.
 
 **T0 small**

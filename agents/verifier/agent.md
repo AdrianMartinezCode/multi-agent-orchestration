@@ -29,6 +29,8 @@ bash:
   - pnpm check
   - npm ci
   - npm test
+  - npm run lint
+  - pnpm lint
   - pytest
   - python -m pytest
   - uv run pytest
