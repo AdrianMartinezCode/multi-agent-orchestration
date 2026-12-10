@@ -3,7 +3,10 @@
     "agentbus": {
       "type": "http",
       "url": "${AGENTBUS_URL:-http://127.0.0.1:7777}/mcp/external",
-      "headers": { "Authorization": "Bearer ${AGENTBUS_TOKEN}" }
+      "headers": {
+        "Authorization": "Bearer ${AGENTBUS_TOKEN}",
+        "x-agentbus-session": "${CLAUDE_CODE_SESSION_ID:-}"
+      }
     }
   }
 }

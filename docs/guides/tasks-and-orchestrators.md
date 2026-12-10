@@ -13,6 +13,10 @@ A **task** is a piece of work handed to one agent, with a state, a stored event 
 | `watch_task` | Wait for the next milestones (working, subagent started or done, input required, completed, failed). |
 | `reply_task` | Answer a task that asked for input: yours, or one below yours. |
 | `cancel_task` | Stop it, and every task below it. |
+| `subscribe(target, level?)` | Follow `task:<id>`, `agent:<id>` or `thread:task:<id>` in this session; tasks you create are followed already. |
+| `unsubscribe(target)` | Stop following it. |
+| `list_subscriptions` | This session's subscriber, what it follows, and what waits on it now. |
+| `read_notices` | Notices this session has not seen yet (every result also carries them under `notices`). |
 
 `get_task`, `list_tasks`, `reply_task` and `cancel_task` work on your tasks and on any task below one, so a subtask an agent created for your task can be read, answered and stopped from your session. Cancelling a task stops all its open subtasks too ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)). A reply to a task below yours is recorded with `via: "ancestor <task>"` in the task's `message` event; the caller of that task is not told ([ADR 0114](../decisions/0114-reply-anywhere-in-the-task-tree.md)). Agents have `get_task` and `list_tasks` as well; one with `manages_tasks: true` (the `ops` agent) reads, answers (`via: "manages_tasks"`) and cancels any task.
 
@@ -44,7 +48,25 @@ Every task run can be followed live from one stored event log with a per-task `s
 
 - the page's **Tasks** view (runs, subagents, subtasks, questions, result),
 - `watch_task` from any outside session,
-- the plugin monitor in a Claude Code terminal.
+- the plugin monitor in a Claude Code terminal,
+- notices to the session that follows the task, which can wake it (below).
+
+## Getting woken when a task needs you
+
+Each Claude session is its own subscriber: the stdio bridge sends `CLAUDE_CODE_SESSION_ID` as `x-agentbus-session`, so sessions sharing `external:desktop` hear only what they follow ([ADR 0118](../decisions/0118-session-subscriptions-wake-hook.md)). A session follows every task it creates, and more with `subscribe`. Notices only ever concern tasks in the caller's own task trees.
+
+A notice that needs the session (a task asks a question, ends, or stalls; an approval or a question to the human waits) can wake it, even idle, through a Claude Code `Stop` hook:
+
+1. Save the caller's token: `pnpm cli external add desktop --save` (already done if Desktop or the bridge uses it).
+2. Print the hook and merge it into `~/.claude/settings.json`:
+
+   ```bash
+   pnpm cli external hook desktop
+   ```
+
+   After every turn it runs `pnpm cli wait-notices desktop` in the background (`async`, `asyncRewake`, a day's timeout). When a notice arrives it prints it and exits 2, and Claude Code wakes the session with it as a system reminder. In a session that follows nothing it exits at once.
+
+`subscribe(target, "all")` makes every milestone wake the session; by default the rest wait for the next wake or tool result.
 
 ## Trying it without cost
 
