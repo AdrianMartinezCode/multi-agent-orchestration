@@ -23,4 +23,8 @@ export function kindDef(kind: WorkflowKind): WorkflowKindDef {
   return WORKFLOW_KINDS[kind];
 }
 
-export type { KindViewContext, WorkflowKindDef } from "./types.ts";
+export type {
+  KindRunStep,
+  KindViewContext,
+  WorkflowKindDef,
+} from "./types.ts";

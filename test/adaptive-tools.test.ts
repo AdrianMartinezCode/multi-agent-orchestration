@@ -301,7 +301,7 @@ describe("plan routes", () => {
     const res = await app.request(`${BASE}/api/workflows/x`, { headers: auth });
     const detail = (await res.json()) as {
       kind: string;
-      runs: { task: string }[];
+      runs: { task: string; step?: string }[];
       kindView: {
         settings: Record<string, unknown>;
         library: { name: string; agent?: string }[];
@@ -314,6 +314,8 @@ describe("plan routes", () => {
     };
     expect(detail.kind).toBe("adaptive");
     expect(detail.runs.map((r) => r.task)).toEqual([run.id]);
+    // No step chip while the plan waits for approval (ADR 0123).
+    expect(detail.runs[0]?.step).toBeUndefined();
     expect(detail.kindView.settings).toMatchObject({
       planner: "planner",
       maxSteps: 3,
@@ -343,6 +345,25 @@ describe("plan routes", () => {
     });
     expect(plan.status).toBe(200);
     expect(await plan.json()).toMatchObject({ task: run.id, version: 1 });
+
+    // Approved, the chip names the first ready step of the plan: build 1/2.
+    call(
+      "lead",
+      "update_plan",
+      { workflow: "x", approval: "approved" },
+      `task:${run.id}`,
+    );
+    const again = await app.request(`${BASE}/api/workflows/x`, {
+      headers: auth,
+    });
+    const after = (await again.json()) as {
+      runs: { step?: string; stepIndex?: number; steps: number }[];
+    };
+    expect(after.runs[0]).toMatchObject({
+      step: "build",
+      stepIndex: 1,
+      steps: 2,
+    });
     const none = await app.request(`${BASE}/api/tasks/t_nope/plan`, {
       headers: auth,
     });

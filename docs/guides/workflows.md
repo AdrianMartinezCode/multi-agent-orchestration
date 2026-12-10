@@ -20,7 +20,7 @@ workflows/dev-change/
 
 ## Kinds
 
-`kind:` in `WORKFLOW.md` says how the workflow is run: `sequence` (the default: files read in order, as above), `verification-loop` (a maker and verifiers, repeated until it passes or a limit is hit) or `adaptive` (a planner sizes a plan to the task). A kind may add keys to `WORKFLOW.md` and to its files, checks them at load, adds a note to the router, and has its own panel on the page. A kind is a file in `src/workflow-kinds/` and a panel in `web/src/components/workflow-kinds/` ([ADR 0122](../decisions/0122-workflow-kinds.md)).
+`kind:` in `WORKFLOW.md` says how the workflow is run: `sequence` (the default: files read in order, as above), `verification-loop` (a maker and verifiers, repeated until it passes or a limit is hit) or `adaptive` (a planner sizes a plan to the task). A kind may add keys to `WORKFLOW.md` and to its files, checks them at load, adds a note to the router, and has its own panel on the page. A kind may also say where an open run is for the step chip (`verify 2/3`, `build 3/5`, [ADR 0123](../decisions/0123-kind-run-steps.md)). A kind is a file in `src/workflow-kinds/` and a panel in `web/src/components/workflow-kinds/` ([ADR 0122](../decisions/0122-workflow-kinds.md)).
 
 ## Where they live
 
