@@ -75,6 +75,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       questions: turn.questions,
       taskOps: turn.taskOps,
       tools,
+      path: "agentbus",
     });
     turn.toolCalls.push(call);
     turn.steps.push({
