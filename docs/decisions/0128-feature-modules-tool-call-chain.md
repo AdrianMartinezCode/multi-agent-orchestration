@@ -1,6 +1,6 @@
 # 0128. Feature modules, light hexagonal, one interceptor chain for tool calls
 
-- Status: accepted
+- Status: accepted (stage order in Decision 3 superseded by 0129)
 - Date: 2026-12-10
 - Plan: [docs/plan/feature-modules](../plan/feature-modules/README.md)
 

@@ -119,23 +119,22 @@ const approvals: Interceptor = {
 };
 
 /**
- * Runs the later stages first, so the audit row is written as soon as the
- * decision is known, before any effect (as before ADR 0128); then applies the
- * effect only when allowed.
+ * Applies the effect when allowed, or sets the deny outcome, then continues,
+ * so later steps see `state.outcome` (ADR 0129). Audit ran before this.
  */
 const execute: Interceptor = {
   stage: "execute",
   id: "core:execute",
   core: true,
   async run(state, next) {
-    await next();
     const result = state.result as NonNullable<ChainState["result"]>;
     if (result.decision !== "allow") {
       state.outcome = { content: state.text as string, decision: result };
-      return;
+    } else {
+      const action = state.action as NonNullable<ChainState["action"]>;
+      state.outcome = legacyExecute(action, state.ctx, result, state);
     }
-    const action = state.action as NonNullable<ChainState["action"]>;
-    state.outcome = legacyExecute(action, state.ctx, result, state);
+    await next();
   },
 };
 
@@ -165,6 +164,6 @@ export const CORE_STEPS: Interceptor[] = [
   guards,
   gate,
   approvals,
-  execute,
   audit,
+  execute,
 ];

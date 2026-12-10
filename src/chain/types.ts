@@ -2,7 +2,7 @@ import type { ActContext, ToolOutcome } from "../act.ts";
 import type { GateInput } from "../gate.ts";
 import type { Action, GateResult, ToolCall } from "../types.ts";
 
-/** The fixed stage order of the tool-call chain (ADR 0128). */
+/** The fixed stage order of the tool-call chain (ADR 0128, 0129). */
 export const STAGES = [
   "resolve",
   "guards",
@@ -10,8 +10,8 @@ export const STAGES = [
   "approvals",
   "limits",
   "budget",
-  "execute",
   "audit",
+  "execute",
   "metrics",
 ] as const;
 export type Stage = (typeof STAGES)[number];

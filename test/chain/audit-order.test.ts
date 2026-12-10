@@ -1,5 +1,5 @@
-// The audit row is written before the effect (ADR 0010, 0128): `execute`
-// runs the later stages, `audit` among them, before it applies the effect.
+// The audit row is written before the effect (ADR 0010, 0129): the `audit`
+// stage runs before the `execute` stage applies the effect.
 import { afterAll, expect, it } from "vitest";
 import type { Outgoing } from "../../src/act.ts";
 import { runTool } from "../../src/act.ts";
