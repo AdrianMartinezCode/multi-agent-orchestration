@@ -14,6 +14,12 @@ Requirements:
 4. **No native app.** A web UI on localhost.
 5. **Logic programming** decides permissions, routing and delegation.
 
+## Tool-call chain and feature registry
+
+[ADR 0128](decisions/0128-feature-modules-tool-call-chain.md), [plan](plan/feature-modules/README.md). A bus tool call runs through one ordered interceptor chain (`src/chain/`): resolve → guards → gate → approvals → limits → budget → execute → audit → metrics. Within a stage, core steps run before feature steps; a step that does not call `next()` ends the chain (a guard error never reaches the gate). The core steps (`chain/core-steps.ts`) are the old `act.ts` code: the gate is the policy decision point, the chain is an enforcement point, and the audit row is written as soon as the decision is known, before any effect. The effects themselves are still the old branches, in `chain/legacy-execute.ts`; only that step gets the `EffectSink`. Phase 1a puts `runTool` on the chain, so the native runner and agentbus internal use it; code tools, capabilities, `task-service.ts` and the hook and SDK path follow in 1b.
+
+Features will each be one `defineFeature({...})` listed in `src/features/registry.ts`. The registry is empty for now; it builds the lookup maps (tools, frontmatter fields, fact names, migrations, routes, CLI, external tools) and throws `RegistryError` on a duplicate or a missing `dependsOn`. Core code reads the registry and never imports a feature. `test/chain/golden.json` pins `runTool`'s texts, decisions and audit rows across every phase.
+
 ## Iterative plan
 
 Build in small iterations, each working and tested before the next starts.

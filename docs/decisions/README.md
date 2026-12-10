@@ -127,6 +127,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0125](0125-scoped-agent-memory.md) | Scoped agent memory: notes in `data/memory/<agent>/` (injected root, `--memory`), role and per-project topics, an index in the prompt with `always` topics inlined, `remember`/`recall`/`forget` with a scope the gate sees, caps, legacy `MEMORY.md` and `pnpm cli memory import` |
 | [0126](0126-feedback-on-task-results.md) | Feedback on task results: `give_feedback` on agentbus, one record per giver and task (schema v17); non-trivial feedback becomes a triage task for the `handles_feedback` agent in the giver's tree; memory notes from feedback always ask (`amend_memory/4`) |
 | [0127](0127-shared-skills-architecture-fit.md) | Shared skills in `shared/skills/`, listed as `shared:<name>` and loaded as a second plugin; four skills sizing architecture to the project (tiers T0 to T3 from signals, conventions, incremental restructuring, baseline guardrails) on the dev agents, and a reviewer `scope-and-abstraction` lens |
+| [0128](0128-feature-modules-tool-call-chain.md) | Feature modules in `src/features/` listed in one registry that core loops over; ports stay `Store`, `ModelAdapter`, `AgentRunner`, `Gate` plus a `Clock`; every tool call runs one staged interceptor chain (`src/chain/`); gate is the PDP, chain and hooks the PEPs, facts the PIP; landed in phases (1a, 1b, 2–9) |
 
 ## Template
 

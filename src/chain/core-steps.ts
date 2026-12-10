@@ -1,0 +1,170 @@
+import { dirname } from "node:path";
+import { resolveAction } from "../address.ts";
+import { settle } from "../approvals.ts";
+import { prepareFeedbackAction } from "../feedback/curate.ts";
+import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
+import { taskActionError, taskRelation } from "../tasks.ts";
+import { toAction } from "../tools.ts";
+import { legacyExecute } from "./legacy-execute.ts";
+import type { ChainState, Interceptor } from "./types.ts";
+
+const stop = (state: ChainState, error: string) => {
+  state.outcome = { content: `error: ${error}` };
+};
+
+/** Parse the call; `team:<id>` becomes the team's lead before any check looks at the target (ADR 0096). */
+const resolve: Interceptor = {
+  stage: "resolve",
+  id: "core:resolve",
+  core: true,
+  async run(state, next) {
+    const parsed = toAction(state.call);
+    if ("error" in parsed) return stop(state, parsed.error);
+    const { spec } = state.ctx;
+    const addressed = resolveAction(dirname(spec.dir), parsed.action);
+    if ("error" in addressed) return stop(state, addressed.error);
+    state.action = addressed.action;
+    if (addressed.team) state.team = addressed.team;
+    await next();
+  },
+};
+
+/** Task, feedback and workspace checks, then the facts the gate sees (ADR 0067, 0090, 0126). */
+const guards: Interceptor = {
+  stage: "guards",
+  id: "core:guards",
+  core: true,
+  async run(state, next) {
+    const { ctx } = state;
+    const { spec, trigger } = ctx;
+    const store = ctx.approvals.store;
+    let action = state.action as NonNullable<ChainState["action"]>;
+    const wrong = taskActionError(store, action, spec.id, trigger.thread);
+    if (wrong) return stop(state, wrong);
+    if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
+      return stop(state, `no task ${action.taskId}`);
+    }
+    // A memory note names the agent its feedback rated (ADR 0126).
+    if (action.kind === "feedback" || action.kind === "amend_memory") {
+      const ready = prepareFeedbackAction(store, action, trigger.thread);
+      if ("error" in ready) return stop(state, ready.error);
+      action = ready.action;
+    }
+    if (action.kind === "create_task") {
+      const ws = withTaskWorkspace(dirname(spec.dir), action);
+      if ("error" in ws) return stop(state, ws.error);
+      action = ws.action;
+    }
+    state.action = action;
+    // Delegation guards (ADR 0067); tasks this turn already created count as open.
+    // Whose task a cancel or read names, for the gate (ADR 0090).
+    const facts =
+      action.kind === "create_task"
+        ? taskFacts(store, spec.id, trigger.thread)
+        : action.kind === "cancel_task" ||
+            action.kind === "get_task" ||
+            action.kind === "reply_task"
+          ? {
+              relation: taskRelation(store, action.taskId, spec.id) ?? "other",
+            }
+          : undefined;
+    if (facts && action.kind === "create_task") {
+      facts.openTasks =
+        (facts.openTasks ?? 0) +
+        ctx.taskOps.filter((o) => o.op === "create").length;
+    }
+    if (facts) state.facts = facts;
+    await next();
+  },
+};
+
+/** Ask the policy decision point (ADR 0128). */
+const gate: Interceptor = {
+  stage: "gate",
+  id: "core:gate",
+  core: true,
+  async run(state, next) {
+    const { spec, thread } = state.ctx;
+    const { action, facts, team } = state;
+    state.input = {
+      agent: spec.id,
+      action: action as NonNullable<ChainState["action"]>,
+      spec,
+      thread,
+      ...(facts && { task: facts }),
+      ...(team && { team }),
+    };
+    state.gateResult = await state.ctx.gate(state.input);
+    await next();
+  },
+};
+
+/** Record an `ask` or use a grant (ADR 0037). */
+const approvals: Interceptor = {
+  stage: "approvals",
+  id: "core:approvals",
+  core: true,
+  async run(state, next) {
+    const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
+    const settled = settle(
+      state.ctx.approvals,
+      state.input as NonNullable<ChainState["input"]>,
+      state.gateResult as NonNullable<ChainState["gateResult"]>,
+      { action: kind, args, trigger: state.ctx.trigger },
+    );
+    state.result = settled.result;
+    state.text = settled.text;
+    await next();
+  },
+};
+
+/**
+ * Runs the later stages first, so the audit row is written as soon as the
+ * decision is known, before any effect (as before ADR 0128); then applies the
+ * effect only when allowed.
+ */
+const execute: Interceptor = {
+  stage: "execute",
+  id: "core:execute",
+  core: true,
+  async run(state, next) {
+    await next();
+    const result = state.result as NonNullable<ChainState["result"]>;
+    if (result.decision !== "allow") {
+      state.outcome = { content: state.text as string, decision: result };
+      return;
+    }
+    const action = state.action as NonNullable<ChainState["action"]>;
+    state.outcome = legacyExecute(action, state.ctx, result, state);
+  },
+};
+
+/** One audit row per decided call, allow or not (ADR 0010). */
+const audit: Interceptor = {
+  stage: "audit",
+  id: "core:audit",
+  core: true,
+  async run(state, next) {
+    const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
+    const result = state.result as NonNullable<ChainState["result"]>;
+    state.ctx.audit({
+      agent: state.ctx.spec.id,
+      action: kind,
+      args,
+      decision: result.decision,
+      rule: result.rule,
+      messageId: state.ctx.trigger.id,
+    });
+    await next();
+  },
+};
+
+/** The core steps; `limits`, `budget` and `metrics` are empty slots for now. */
+export const CORE_STEPS: Interceptor[] = [
+  resolve,
+  guards,
+  gate,
+  approvals,
+  execute,
+  audit,
+];
