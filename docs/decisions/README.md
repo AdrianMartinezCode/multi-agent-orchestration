@@ -119,6 +119,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0114](0114-reply-anywhere-in-the-task-tree.md) | `reply_task` works on any waiting task a caller created or that sits below one (any task with `manages_tasks`); the reply's `message` event records `via` (`ancestor <id>` or `manages_tasks`); approvals unchanged (amends 0065 and 0090) |
 | [0115](0115-thread-summary-and-workflows-api.md) | `GET /api/threads` adds cost (turn sum or task sum, whichever is larger, never both), budget, active agents, last agent, needs-you count and failed; `GET /api/workflows` and `/api/workflows/:name` share `src/workflow-list.ts` with the CLI, and a workflow's steps are its root files in router order |
 | [0118](0118-workflow-kinds.md) | Workflow kinds: `kind:` in `WORKFLOW.md`, one file per kind in `src/workflow-kinds/` and one panel per kind on the page |
+| [0120](0120-adaptive-workflows.md) | Adaptive workflows: a planner sizes a stored, versioned plan from a step library (`when:` files); plans checked in code, approved by policy, run and revised through `get_plan`/`set_plan`/`update_plan` gated by `adaptive_workflow/2`; `adaptive-change` in team `dev` |
 
 ## Template
 
