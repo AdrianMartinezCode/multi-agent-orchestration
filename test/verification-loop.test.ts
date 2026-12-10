@@ -343,6 +343,20 @@ describe("loop iterations", () => {
     expect(its[1]?.verifiers[0]?.file).toBe("review.md");
   });
 
+  it("lets a verifier asked again in the same iteration replace its last check", () => {
+    const its = loopIterations(
+      [
+        sub("builder", H("make.md", 1)),
+        sub("verifier", H("checks.md", 1), "failed"),
+        sub("reviewer", H("review.md", 1), "completed", "Verdict: pass"),
+        sub("verifier", H("checks.md", 1), "completed", "Verdict: pass"),
+      ],
+      files,
+    );
+    expect(its[0]?.verifiers.map((v) => v.verdict)).toEqual(["pass", "pass"]);
+    expect(its[0]?.verdict).toBe("pass");
+  });
+
   const it_ = (
     n: number,
     verdict: LoopIteration["verdict"],
@@ -393,6 +407,8 @@ describe("loop iterations", () => {
       [it_(1, "fail", ["a"]), it_(2, "fail", ["a"])],
       "escalated",
     ],
+    ["completed", [it_(1, "unknown")], "accepted"],
+    ["completed", [it_(1, "pending")], "accepted"],
     ["failed", [it_(1, "fail", ["a"])], "failed"],
     ["canceled", [], "canceled"],
     ["working", [], "running"],

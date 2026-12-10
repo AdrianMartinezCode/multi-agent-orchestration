@@ -109,11 +109,14 @@ function Exits({ view }: { view: VerificationLoopView }) {
 function IterationRow({
   it,
   first,
+  sentBack,
   max,
   onOpen,
 }: {
   it: LoopIteration;
   first: boolean;
+  /** A later iteration exists, so its findings went back to the maker. */
+  sentBack: boolean;
   max: number;
   onOpen: (r: Route) => void;
 }) {
@@ -162,7 +165,7 @@ function IterationRow({
         {it.blocking.length > 0 && (
           <details className="vl-findings">
             <summary>
-              {it.n < max ? "Findings sent back" : "Open findings"}
+              {sentBack ? "Findings sent back" : "Open findings"}
             </summary>
             <ul>
               {it.blocking.map((f) => (
@@ -213,6 +216,7 @@ function RunCard({
               key={it.n}
               it={it}
               first={i === 0}
+              sentBack={i < run.iterations.length - 1}
               max={run.maxIterations}
               onOpen={onOpen}
             />

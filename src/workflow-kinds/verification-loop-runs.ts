@@ -155,14 +155,20 @@ export function loopIterations(
       const it = byN.get(n) ?? { verifiers: [] };
       const done = t.state === "completed";
       const parsed = done ? parseVerdict(t.result) : undefined;
-      it.verifiers.push({
+      const check: VerifierCheck = {
         ...base,
         ...(parsed
           ? parsed
           : isFinal(t.state)
             ? { verdict: "unknown" as const, findings: [] }
             : { findings: [] }),
-      });
+      };
+      // A verifier asked again in the same iteration replaces its last check.
+      const same = it.verifiers.findIndex(
+        (v) => (v.file ?? v.agent) === (check.file ?? check.agent),
+      );
+      if (same >= 0) it.verifiers[same] = check;
+      else it.verifiers.push(check);
       byN.set(n, it);
     }
   }
@@ -225,8 +231,13 @@ export function loopOutcome(
     last.verdict !== "pass" &&
     last.verdict !== "pending" &&
     (last.n >= max || isStuck(iterations));
-  if (state === "completed")
-    return last?.verdict === "fail" ? "accepted" : "passed";
+  // Completed without a last pass (failed, unknown or never verified) is
+  // accepted as it is, not passed.
+  if (state === "completed") {
+    return last === undefined || last.verdict === "pass"
+      ? "passed"
+      : "accepted";
+  }
   if (state === "failed") return "failed";
   if (state === "canceled") return "canceled";
   if (limit) {
