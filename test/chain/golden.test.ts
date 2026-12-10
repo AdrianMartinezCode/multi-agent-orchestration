@@ -1,6 +1,7 @@
 // Golden equivalence for `runTool` (ADR 0128): recorded from the code before the
-// chain refactor, and it must match after every later phase. Delete
-// `golden.json` only on a deliberate behaviour change.
+// chain refactor, and it must match after every later phase. Re-record it
+// (GOLDEN_RECORD=1) only on a deliberate behaviour change; without the flag a
+// missing `golden.json` fails the test.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
@@ -103,8 +104,12 @@ it("runTool matches the golden record for every case", async () => {
     });
   }
   const actual = normalise(got);
-  if (!existsSync(file)) {
+  if (process.env.GOLDEN_RECORD === "1") {
     writeFileSync(file, `${JSON.stringify(actual, null, 2)}\n`);
   }
+  expect(
+    existsSync(file),
+    "golden.json is missing; record it from the pre-chain code with GOLDEN_RECORD=1",
+  ).toBe(true);
   expect(actual).toEqual(JSON.parse(readFileSync(file, "utf8")));
 });
