@@ -37,7 +37,7 @@ commands:
   teams [--json]                          teams (lead, members), broken team files, agents in no team
   workflows [--json]                      workflow folders (owner, files), who attaches them, errors
   plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions
-  approvals                              list actions waiting for your approval
+  approvals                               list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
   cancel <thread>                         stop a thread: its queued and running messages never commit
