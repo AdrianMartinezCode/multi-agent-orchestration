@@ -162,7 +162,7 @@ describe("shared skills (ADR 0126)", () => {
       {
         name: "shared:architecture-fit",
         description: "Size it.",
-        plugin: join(dir, "shared"),
+        shared: true,
       },
     ]);
   });

@@ -76,9 +76,7 @@ describe("agentFacts", () => {
         "own_workflow(scout, verify-change)",
         "own_workflow(scout, adaptive-change)",
         "adaptive_workflow(scout, adaptive-change)",
-        "own_skill(scout, architecture-fit)",
         "own_skill(scout, shared:architecture-fit)",
-        "own_skill(scout, follow-conventions)",
         "own_skill(scout, shared:follow-conventions)",
       ]
     `);
@@ -329,7 +327,7 @@ describe("facts and action term in the engine", () => {
 });
 
 describe("shared skill facts (ADR 0126)", () => {
-  it("gives the listing agent shared:<name> and the bare name", () => {
+  it("gives the listing agent shared:<name> only, never the bare name", () => {
     const facts = fmt(
       agentFacts([
         {
@@ -344,14 +342,14 @@ describe("shared skill facts (ADR 0126)", () => {
             {
               name: "shared:architecture-fit",
               description: "d",
-              plugin: "/p/shared",
+              shared: true,
             },
           ],
         } as never,
       ]),
     );
     expect(facts).toContain("own_skill(lead, shared:architecture-fit)");
-    expect(facts).toContain("own_skill(lead, architecture-fit)");
+    expect(facts).not.toContain("own_skill(lead, architecture-fit)");
     expect(facts).not.toContain(
       "own_skill(lead, lead:shared:architecture-fit)",
     );

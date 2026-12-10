@@ -125,8 +125,8 @@ export type SkillDef = {
   /** As listed in `skills:`: `<name>`, or `shared:<name>`. */
   name: string;
   description: string;
-  /** For a shared skill: the plugin folder it is loaded from (`<root>/shared`). */
-  plugin?: string;
+  /** A shared skill, loaded from the plugin `<root>/shared` (ADR 0126). */
+  shared?: true;
 };
 
 /** A workflow an agent may read: where it lives and what it is (ADR 0108). */

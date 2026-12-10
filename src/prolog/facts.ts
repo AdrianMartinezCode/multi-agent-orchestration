@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
 import type { GateInput } from "../gate.ts";
-import { bareSkill, qualifiedSkill } from "../skill-files.ts";
+import { qualifiedSkill } from "../skill-files.ts";
 import type { AgentSpec } from "../types.ts";
 import { workspaceRoots } from "../workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
@@ -108,10 +108,16 @@ function specFacts(specs: AgentSpec[]): Fact[] {
     ...(s.workflows ?? [])
       .filter((w) => w.kind === "adaptive")
       .map((w) => ({ name: "adaptive_workflow", args: [s.id, w.name] })),
-    ...(s.skills ?? []).flatMap((k) => [
-      { name: "own_skill", args: [s.id, bareSkill(k.name)] },
-      { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },
-    ]),
+    // An own skill by bare and plugin name; a shared one only as
+    // `shared:<name>`, so its bare name never matches an own skill (ADR 0126).
+    ...(s.skills ?? []).flatMap((k) =>
+      k.shared
+        ? [{ name: "own_skill", args: [s.id, k.name] }]
+        : [
+            { name: "own_skill", args: [s.id, k.name] },
+            { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },
+          ],
+    ),
   ]);
 }
 

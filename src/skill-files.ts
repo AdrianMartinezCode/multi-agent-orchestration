@@ -64,7 +64,7 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
     return {
       name: listed,
       description: raw.description.trim(),
-      ...(shared && { plugin }),
+      ...(shared && { shared: true as const }),
     };
   });
 }
@@ -77,12 +77,10 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
 export const qualifiedSkill = (agentId: string, skill: string) =>
   skill.startsWith(SHARED) ? skill : `${agentId}:${skill}`;
 
-/** The bare name of a skill as listed (`shared:x` gives `x`). */
-export const bareSkill = (skill: string) =>
-  skill.startsWith(SHARED) ? skill.slice(SHARED.length) : skill;
-
 /** The plugin folders to load: the agent's own folder if it has an own skill, then `shared/` if it has a shared one. */
 export function skillPlugins(agentDir: string, skills: SkillDef[]): string[] {
-  const own = skills.some((s) => !s.plugin) ? [agentDir] : [];
-  return [...new Set([...own, ...skills.flatMap((s) => s.plugin ?? [])])];
+  return [
+    ...(skills.some((s) => !s.shared) ? [agentDir] : []),
+    ...(skills.some((s) => s.shared) ? [sharedSkillsPlugin(agentDir)] : []),
+  ];
 }

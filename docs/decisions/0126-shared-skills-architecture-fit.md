@@ -11,7 +11,7 @@ The same method is needed by scout, architect, planner, builder, reviewer and ve
 
 ## Decision
 
-**Shared skills.** `shared/skills/<name>/SKILL.md`, in the same format as an agent's own skills. An agent lists one in `skills:` as `shared:<name>`, next to its own (`skills: [frontend-design, shared:architecture-fit]`); a subagent file may list it too, if its agent does. The SDK runner loads `shared/` as a second local plugin, named after its folder, so the skill is `shared:<name>` to Claude Code as well, and enables only the listed ones. The gate's `own_skill/2` gets `shared:<name>` and the bare `<name>` for the agent that lists it; other agents are still denied. `shared/` must not get an `agents/`, `commands/` or `hooks/` folder, which Claude Code would read as plugin parts. Rejected: bare names resolving to the agent's folder first and `shared/` second (a name would change meaning when an own skill is added), and a root `skills/` folder (the plugin would be named after the checkout's folder, which differs between worktrees).
+**Shared skills.** `shared/skills/<name>/SKILL.md`, in the same format as an agent's own skills. An agent lists one in `skills:` as `shared:<name>`, next to its own (`skills: [frontend-design, shared:architecture-fit]`); a subagent file may list it too, if its agent does. The SDK runner loads `shared/` as a second local plugin, named after its folder, so the skill is `shared:<name>` to Claude Code as well, and enables only the listed ones. The gate's `own_skill/2` gets `shared:<name>` for the agent that lists it, and not the bare `<name>`, which could match an unlisted own skill of that name; other agents are still denied. The spec marks a shared skill with `shared: true` rather than its folder, so `GET /api/agents/:id` shows no absolute path. `shared/` must not get an `agents/`, `commands/` or `hooks/` folder, which Claude Code would read as plugin parts. Rejected: bare names resolving to the agent's folder first and `shared/` second (a name would change meaning when an own skill is added), and a root `skills/` folder (the plugin would be named after the checkout's folder, which differs between worktrees).
 
 **Four skills**, written from the research:
 
@@ -24,7 +24,7 @@ The same method is needed by scout, architect, planner, builder, reviewer and ve
 
 Each agent's prompt says when to load them. The tier is decided per task from what the agent reads; phase 2 (`repo_profile` and a shared profile per repo) will compute and store it.
 
-**Reviewer lens `scope-and-abstraction`**, run on every review: files, layers, interfaces, options or dependencies the task did not need for the project's tier; changes beyond the request; behaviour changed inside a refactoring commit; in T1 and up, a third copy of the same logic with a clear shape.
+**Reviewer lens `scope-and-abstraction`**, run on every review, with its own bar since its findings rarely have a failing input: a concrete element or change plus the tier rule or written convention it breaks. `bug-hunter`, `finding-validator` and the reviewer's report accept that bar for this lens only; the other lenses keep "a concrete failing input". It looks for files, layers, interfaces, options or dependencies the task did not need for the project's tier; changes beyond the request; behaviour changed inside a refactoring commit; in T1 and up, a third copy of the same logic with a clear shape.
 
 ## Consequences
 
