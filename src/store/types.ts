@@ -75,7 +75,7 @@ export interface Store {
   readonly tasks: TaskStore;
   /** Outside callers and their token hashes (ADR 0066). */
   readonly externals: ExternalStore;
-  /** What outside sessions follow (ADR 0118). */
+  /** What outside sessions follow (ADR 0121). */
   readonly subscriptions: SubscriptionStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */
   tableCounts(): { name: DbTable; rows: number }[];

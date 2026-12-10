@@ -291,7 +291,7 @@ export function createApp(deps: AppDeps): Hono {
   app.all("/mcp/external", async (c) => {
     const external = store.externals.byToken(bearer(c));
     if (!external) return c.json({ error: "missing or bad token" }, 401);
-    // The Claude session behind the call, so notices reach only it (ADR 0118).
+    // The Claude session behind the call, so notices reach only it (ADR 0121).
     const session = c.req.header("x-agentbus-session") ?? "";
     if (session && !isSessionId(session)) {
       return c.json({ error: "bad x-agentbus-session" }, 400);

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { splitFrontmatter } from "./frontmatter.ts";
 import type { WorkflowDef } from "./types.ts";
+import { kindDef } from "./workflow-kinds/index.ts";
 import type { Workflow, WorkflowFile } from "./workflow-load.ts";
 
 export const MAX_FILE_BYTES = 64 * 1024;
@@ -26,6 +27,7 @@ function fileLine(f: WorkflowFile): string {
 /** The one-level router of `wf`, reached by `address` (`dev-change/hotfix`). */
 export function renderRouter(wf: Workflow, address: string): string {
   const out = [`# Workflow ${wf.name}`];
+  if (wf.kind !== "sequence") out.push("", `Kind: ${wf.kind}.`);
   if (wf.body) out.push("", wf.body);
   const groups = [...new Set(wf.files.map((f) => f.group))].sort((a, b) =>
     a === "" ? -1 : b === "" ? 1 : a < b ? -1 : a > b ? 1 : 0,
@@ -46,6 +48,8 @@ export function renderRouter(wf: Workflow, address: string): string {
       );
     }
   }
+  const note = kindDef(wf.kind).routerNote?.(wf);
+  if (note) out.push("", note);
   out.push("", `Read a file with read_workflow("${address}", "<path>").`);
   return out.join("\n");
 }

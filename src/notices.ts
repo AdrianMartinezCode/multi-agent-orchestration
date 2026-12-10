@@ -1,5 +1,5 @@
 // Notices for outside sessions that follow tasks, agents and threads
-// (ADR 0118): read from the stored logs after each subscriber's cursor, so a
+// (ADR 0121): read from the stored logs after each subscriber's cursor, so a
 // restart loses nothing. Actionable ones wake the session's Stop hook.
 import { setTimeout as sleep } from "node:timers/promises";
 import { summarize } from "./approvals.ts";

@@ -6,6 +6,7 @@ import { ownerLabel, runsLine, searchWorkflows } from "../workflows.ts";
 import { ListDetail } from "./ListDetail.tsx";
 import { Icon } from "./ui.tsx";
 import { WorkflowDetailPane } from "./WorkflowDetailPane.tsx";
+import { kindLabel } from "./workflow-kinds/index.ts";
 
 type Props = {
   /** `GET /api/workflows`; null until it has loaded. */
@@ -49,6 +50,9 @@ function Row({
             {w.name}
           </span>
           <span className="chip">{ownerLabel(w)}</span>
+          {w.kind && w.kind !== "sequence" && (
+            <span className="chip kind">{kindLabel(w.kind)}</span>
+          )}
           {w.errors.length > 0 && (
             <span className="chip bad">{`${w.errors.length} error${w.errors.length === 1 ? "" : "s"}`}</span>
           )}

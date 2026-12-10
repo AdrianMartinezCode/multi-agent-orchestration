@@ -201,7 +201,7 @@ export function taskRoutes(
   /**
    * `GET /external/notices?session=<id>&wait=<s>`: waits for a notice that
    * wakes the session, then hands over and marks told every pending one
-   * (ADR 0118). `pnpm cli wait-notices` calls it from a Stop hook.
+   * (ADR 0121). `pnpm cli wait-notices` calls it from a Stop hook.
    */
   app.get("/external/notices", async (c) => {
     const external = store.externals.byToken(bearer(c));

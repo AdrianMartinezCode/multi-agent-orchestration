@@ -34,7 +34,7 @@ export async function mcpStdio(name: string, port: number): Promise<void> {
     transport.onclose = resolve;
     process.stdin.once("end", resolve);
   });
-  // A session id from Claude Code; anything malformed is left out (ADR 0118).
+  // A session id from Claude Code; anything malformed is left out (ADR 0121).
   const session = process.env.CLAUDE_CODE_SESSION_ID;
   await runStdioBridge(
     {

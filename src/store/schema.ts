@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS externals (
   can_approve  INTEGER NOT NULL DEFAULT 0
 );
 
--- Outside sessions following tasks, agents and threads (version 15, ADR 0118).
+-- Outside sessions following tasks, agents and threads (version 15, ADR 0121).
 CREATE TABLE IF NOT EXISTS subscribers (
   caller         TEXT NOT NULL,
   session        TEXT NOT NULL,

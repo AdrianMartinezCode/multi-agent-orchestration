@@ -89,7 +89,7 @@ describe("stdio bridge (ADR 0072)", () => {
     });
   });
 
-  it("sends its Claude session, so the session follows what it creates (ADR 0118)", async () => {
+  it("sends its Claude session, so the session follows what it creates (ADR 0121)", async () => {
     const { token } = h.store.externals.add("desk");
     const client = await bridged(token, undefined, "sess-1");
     expect(client.getInstructions()).toMatch(/session sess-1/);

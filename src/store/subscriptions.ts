@@ -1,4 +1,4 @@
-// What outside sessions follow, and how far each was told (ADR 0118).
+// What outside sessions follow, and how far each was told (ADR 0121).
 import type Database from "better-sqlite3";
 import { now } from "./rows.ts";
 import type { Caller } from "./tasks.ts";

@@ -22,7 +22,7 @@ export type BridgeOptions = {
   token: string;
   /**
    * The Claude session that started the bridge (`CLAUDE_CODE_SESSION_ID`),
-   * sent as `x-agentbus-session` so notices reach only it (ADR 0118).
+   * sent as `x-agentbus-session` so notices reach only it (ADR 0121).
    */
   session?: string;
   /** fetch for the HTTP side; tests pass the app's own. */
