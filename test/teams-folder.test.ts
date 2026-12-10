@@ -32,6 +32,7 @@ describe("teams/", () => {
       "reviewer",
       "debugger",
       "planner",
+      "verifier",
     ]);
   });
 

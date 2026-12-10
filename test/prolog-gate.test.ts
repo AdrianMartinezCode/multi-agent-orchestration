@@ -164,6 +164,7 @@ describe("createHandsTasks (ADR 0104)", () => {
       "reviewer",
       "scout",
       "ux-evaluator",
+      "verifier",
     ]);
     expect(hands["ml-planner"]).toEqual([
       "data-curator",
