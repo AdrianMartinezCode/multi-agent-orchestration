@@ -1,0 +1,235 @@
+/* The verification-loop panel (ADR 0119): the loop drawn as maker › verifiers
+   with the way back under it, its exits, and each run's iterations. Tokens only. */
+.vl-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  min-width: 0;
+}
+/* As wide as the lane, so the way back spans from the verifiers to the maker. */
+.vl-diagram {
+  margin: 0;
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+.vl-lane {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  overflow-x: auto;
+  padding: 0 0 var(--s-1);
+}
+.vl-row {
+  display: flex;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vl-verifiers {
+  padding: var(--s-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-card);
+}
+.vl-arrow {
+  flex: none;
+  font-size: var(--t-xl);
+  color: var(--muted);
+}
+.vl-card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 160px;
+  max-width: 260px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.vl-card.maker {
+  border-left: 3px solid var(--accent);
+}
+.vl-card.verifier {
+  border-left: 3px solid var(--ok);
+}
+.vl-card code {
+  margin-left: auto;
+}
+/* The way back: a U under the lane, from the verifiers to the maker. */
+.vl-back {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 6px var(--s-3);
+  border: 1px solid var(--line);
+  border-top: none;
+  border-radius: 0 0 var(--r-card) var(--r-card);
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.vl-exits {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--s-3);
+  margin: 0;
+  font-size: var(--t-sm);
+}
+.vl-exits dt {
+  font-weight: 600;
+}
+.vl-exits dd {
+  margin: 0;
+  color: var(--muted);
+}
+.vl-exits code {
+  margin-right: var(--s-1);
+}
+.vl-others {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.vl-others code {
+  color: var(--ink);
+}
+.vl-panel h3 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-md);
+}
+.vl-runs,
+.vl-iters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vl-run {
+  min-width: 0;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.vl-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.vl-run-title {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vl-iter {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--s-2);
+  align-items: start;
+}
+.vl-n {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--muted);
+}
+.vl-iter-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vl-iter-body p {
+  margin: 0;
+}
+.vl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+}
+.vl-chip,
+.vl-verdict {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--t-xs);
+  line-height: 18px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+a.vl-chip:hover {
+  text-decoration: underline;
+}
+.vl-verdict {
+  font-weight: 600;
+  border-radius: 9px;
+}
+.vl-panel .tone-ok {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.vl-panel .tone-bad {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.vl-panel .tone-warn {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.vl-panel .tone-accent {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.vl-panel .tone-muted {
+  color: var(--muted);
+}
+.vl-findings summary {
+  cursor: pointer;
+  font-size: var(--t-xs);
+  color: var(--accent);
+}
+.vl-findings ul {
+  margin: var(--s-1) 0 0;
+  padding-left: var(--s-4);
+  font-size: var(--t-xs);
+}
+@media (max-width: 700px) {
+  .vl-lane {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .vl-arrow {
+    align-self: center;
+    transform: rotate(90deg);
+  }
+  .vl-row {
+    flex-direction: column;
+  }
+  .vl-card {
+    min-width: 0;
+    max-width: none;
+  }
+  .vl-diagram {
+    width: auto;
+  }
+}
