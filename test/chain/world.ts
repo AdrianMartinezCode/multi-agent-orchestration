@@ -7,9 +7,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type ActContext, runTool, type ToolOutcome } from "../../src/act.ts";
 import { Agent } from "../../src/agent.ts";
+import type { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/gate.ts";
+import { decideToolUse } from "../../src/server/gate-route.ts";
 import type { Feedback } from "../../src/store/feedback.ts";
 import { type AuditEntry, SqliteStore } from "../../src/store.ts";
+import type { TaskServiceDeps } from "../../src/task-service.ts";
+import { TurnRegistry } from "../../src/turns.ts";
 import type { Envelope, GateResult } from "../../src/types.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */
@@ -186,6 +190,60 @@ export class World {
     const { ctx, gateInputs, audit } = this.context(result, opts);
     const outcome = await runTool({ id: "c1", name, args }, ctx);
     return { outcome, gateInputs, audit, ctx };
+  }
+
+  /** The store, with every audit row also copied into `rows`. */
+  auditedStore(rows: AuditEntry[]): SqliteStore {
+    const store = Object.create(this.store) as SqliteStore;
+    store.audit = (e) => {
+      rows.push(e);
+      this.store.audit(e);
+    };
+    return store;
+  }
+
+  /** A gate that answers `result` and records its inputs. */
+  scriptedGate(result: GateResult): { gate: Gate; gateInputs: GateInput[] } {
+    const gateInputs: GateInput[] = [];
+    const gate: Gate = async (input) => {
+      gateInputs.push(input);
+      return result;
+    };
+    return { gate, gateInputs };
+  }
+
+  /** One Claude Code tool call for lead's open turn, as the hook decides it. */
+  async hook(result: GateResult, tool: string, input: Record<string, unknown>) {
+    const { gate, gateInputs } = this.scriptedGate(result);
+    const audit: AuditEntry[] = [];
+    const events: unknown[] = [];
+    const turn = new TurnRegistry().open({
+      agent: new Agent({
+        dir: join(this.agentsDir, "lead"),
+        memoryRoot: this.memoryRoot,
+      }),
+      message: this.trigger("t1"),
+      workdir: this.root,
+    });
+    const deps = {
+      store: this.auditedStore(audit),
+      gate,
+      events: { emit: (e: unknown) => events.push(e) } as unknown as EventBus,
+    };
+    const reply = await decideToolUse(deps, turn, { tool, input, id: "tu1" });
+    return { reply, gateInputs, audit, turn, events };
+  }
+
+  /** Task-service deps with a scripted gate (the external and HTTP APIs). */
+  taskDeps(result: GateResult) {
+    const { gate, gateInputs } = this.scriptedGate(result);
+    const audit: AuditEntry[] = [];
+    const deps: TaskServiceDeps = {
+      store: this.auditedStore(audit),
+      gate,
+      agentsDir: this.agentsDir,
+    };
+    return { deps, gateInputs, audit };
   }
 
   cleanup() {
