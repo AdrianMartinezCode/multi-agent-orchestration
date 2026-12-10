@@ -1,0 +1,34 @@
+# 0126. Shared skills, and architecture sized to the project
+
+- Status: accepted
+- Date: 2026-12-10
+
+## Context
+
+The dev agents change code in any repo under `~`, but nothing tells them how much structure a change should bring. Research ([docs/research/adaptive-architecture](../research/adaptive-architecture/README.md)) found that models overengineer (Anthropic's own guidance; SlopCodeBench), that agents fail at compound refactorings and pass tests while doing so (RefactorBench, SWE-Refactor), that no source gives size thresholds for adding layers, and that following a repo's existing patterns and checking with tools beats more prose. It proposed phase 1: four skills for the dev agents and a reviewer lens.
+
+The same method is needed by scout, architect, planner, builder, reviewer and verifier. Skills live in each agent's folder ([0078](0078-agent-skills.md)); shared skills were deferred "until two agents need the same skill" ([0085](0085-agent-events-shared-code.md)). That point is reached.
+
+## Decision
+
+**Shared skills.** `shared/skills/<name>/SKILL.md`, in the same format as an agent's own skills. An agent lists one in `skills:` as `shared:<name>`, next to its own (`skills: [frontend-design, shared:architecture-fit]`); a subagent file may list it too, if its agent does. The SDK runner loads `shared/` as a second local plugin, named after its folder, so the skill is `shared:<name>` to Claude Code as well, and enables only the listed ones. The gate's `own_skill/2` gets `shared:<name>` and the bare `<name>` for the agent that lists it; other agents are still denied. `shared/` must not get an `agents/`, `commands/` or `hooks/` folder, which Claude Code would read as plugin parts. Rejected: bare names resolving to the agent's folder first and `shared/` second (a name would change meaning when an own skill is added), and a root `skills/` folder (the plugin would be named after the checkout's folder, which differs between worktrees).
+
+**Four skills**, written from the research:
+
+| Skill | What it says | Attached to |
+|---|---|---|
+| `architecture-fit` | Read the project's tier from signals (T0 small, T1 growing, T2 structured, T3 tangled), never from size alone; what each tier allows; YAGNI and its refactoring exception; rule of three read with Metz; Anthropic's minimal-scope rules; justify every new file, layer or abstraction in one line | scout, architect, planner, builder, reviewer, verifier |
+| `follow-conventions` | Find the nearest similar code and copy its shape; linter, formatter and written rules win over guesses; what to record and what not | scout, architect, builder, reviewer |
+| `incremental-restructure` | Characterization tests first, one named refactoring per commit, never edit tests to pass, expand/migrate/contract, branch by abstraction, strangler fig, hotspot first, a roadmap of small green steps | architect, builder, verifier |
+| `architecture-guardrails` | Boundary checks with a baseline that only shrinks (dependency-cruiser, ESLint suppressions, import-linter, ArchUnit freeze), from T2 only, with fix hints | architect, builder |
+
+Each agent's prompt says when to load them. The tier is decided per task from what the agent reads; phase 2 (`repo_profile` and a shared profile per repo) will compute and store it.
+
+**Reviewer lens `scope-and-abstraction`**, run on every review: files, layers, interfaces, options or dependencies the task did not need for the project's tier; changes beyond the request; behaviour changed inside a refactoring commit; in T1 and up, a third copy of the same logic with a clear shape.
+
+## Consequences
+
+- One skill file is read by six agents; changing it changes them all on their next turn.
+- Native agents still get no skills.
+- The tiers are this repo's synthesis; no source measures them. Real runs on a small repo and a structured one should check that the small one gets no new abstractions and the structured one's diffs copy its patterns.
+- Not done here: `repo_profile`, the shared profile, verifier diff-budget and refactoring checks, the `restructure` workflow (phases 2 to 4 of the research).

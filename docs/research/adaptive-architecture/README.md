@@ -89,7 +89,7 @@ Nothing new at first: the profile and skills are prompts, the checks are command
 
 ## Suggested order
 
-1. Shared skills loader, the four skills, the reviewer lens. Prompt-only for the agents; cheapest, and the minimal-scope rules apply at once.
+1. Shared skills loader, the four skills, the reviewer lens. Prompt-only for the agents; cheapest, and the minimal-scope rules apply at once. **Built** ([ADR 0126](../../decisions/0126-shared-skills-architecture-fit.md)).
 2. `repo_profile` and the shared profile, included in dev agents' prompts.
 3. Verifier checks (diff budget, refactoring proof, baseline boundary checks).
 4. The `restructure` workflow, then a real run on a messy repo and on a small one, with cost and diff size compared to today.

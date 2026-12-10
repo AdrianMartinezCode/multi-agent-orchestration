@@ -117,7 +117,8 @@ function git(cwd: string, ...args: string[]): void {
 /**
  * Copies agents/ (no memory, no PDFs, no agent.ts: it imports the repo's
  * src/ and shared/, which the sandbox does not hold, and the fake needs no
- * code tools), teams/, rules/ and the models file into `root`, as a git repo.
+ * code tools), shared/skills/, teams/, rules/ and the models file into `root`,
+ * as a git repo.
  */
 export async function startTeamSandbox(root: string): Promise<TeamSandbox> {
   const skip = (src: string) =>
@@ -127,6 +128,9 @@ export async function startTeamSandbox(root: string): Promise<TeamSandbox> {
   cpSync(resolve("agents"), join(root, "agents"), {
     recursive: true,
     filter: skip,
+  });
+  cpSync(resolve("shared/skills"), join(root, "shared", "skills"), {
+    recursive: true,
   });
   cpSync(resolve("teams"), join(root, "teams"), { recursive: true });
   cpSync(resolve("workflows"), join(root, "workflows"), { recursive: true });

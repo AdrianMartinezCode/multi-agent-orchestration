@@ -21,7 +21,7 @@ import {
   type TurnResult,
 } from "../runner.ts";
 import { decideToolUse } from "../server/gate-route.ts";
-import { qualifiedSkill } from "../skill-files.ts";
+import { qualifiedSkill, skillPlugins } from "../skill-files.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import { resumeNote, withNote } from "../task-timeout.ts";
@@ -143,10 +143,15 @@ export function sdkOptions(opts: {
         ]),
       ),
     }),
-    // The agent's folder is a local plugin for its skills (ADR 0078); only
-    // their descriptions are in context until Claude uses one.
+    // The agent's folder is a local plugin for its skills (ADR 0078), and
+    // `shared/` a second one for shared skills (ADR 0126); only their
+    // descriptions are in context until Claude uses one.
     ...(spec.skills && {
-      plugins: [{ type: "local", path: spec.dir, skipMcpDiscovery: true }],
+      plugins: skillPlugins(spec.dir, spec.skills).map((path) => ({
+        type: "local" as const,
+        path,
+        skipMcpDiscovery: true,
+      })),
       skills: spec.skills.map((s) => qualifiedSkill(spec.id, s.name)),
     }),
     settingSources: [],

@@ -122,3 +122,107 @@ describe("agent skills (ADR 0078)", () => {
     ).toThrow(/'other' is not one of the agent's skills/);
   });
 });
+
+describe("shared skills (ADR 0126)", () => {
+  // root/agents/lead and root/shared/skills/<name>, as in the project.
+  function writeProject(
+    frontmatter: string,
+    shared: Record<string, string>,
+    own: Record<string, string> = {},
+    subagents: Record<string, string> = {},
+  ) {
+    const agentDir = join(dir, "agents", "lead");
+    mkdirSync(join(agentDir, "subagents"), { recursive: true });
+    writeFileSync(
+      join(agentDir, "agent.md"),
+      `---\nrunner: claude-sdk\nworkspace: repo\n${frontmatter}\n---\nLead.\n`,
+    );
+    for (const [name, text] of Object.entries(own)) {
+      mkdirSync(join(agentDir, "skills", name), { recursive: true });
+      writeFileSync(join(agentDir, "skills", name, "SKILL.md"), text);
+    }
+    for (const [name, text] of Object.entries(shared)) {
+      mkdirSync(join(dir, "shared", "skills", name), { recursive: true });
+      writeFileSync(join(dir, "shared", "skills", name, "SKILL.md"), text);
+    }
+    for (const [name, text] of Object.entries(subagents)) {
+      writeFileSync(join(agentDir, "subagents", `${name}.md`), text);
+    }
+    return new Agent({ dir: agentDir });
+  }
+
+  it("loads shared:<name> from shared/skills next to the agent's own", () => {
+    const spec = writeProject(
+      "skills: [own-one, shared:architecture-fit]",
+      { "architecture-fit": skill("architecture-fit", "Size it.") },
+      { "own-one": skill("own-one") },
+    ).load();
+    expect(spec.skills).toEqual([
+      { name: "own-one", description: "How to research." },
+      {
+        name: "shared:architecture-fit",
+        description: "Size it.",
+        plugin: join(dir, "shared"),
+      },
+    ]);
+  });
+
+  it("refuses a missing shared skill or a bad name", () => {
+    expect(() => writeProject("skills: [shared:ghost]", {}).load()).toThrow(
+      /no file shared\/skills\/ghost\/SKILL.md/,
+    );
+    expect(() => writeProject("skills: [other:thing]", {}).load()).toThrow(
+      /lowercase letters/,
+    );
+    expect(() =>
+      writeProject("skills: [shared:a]", { a: skill("b") }).load(),
+    ).toThrow(/must be 'a'/);
+  });
+
+  it("loads shared/ as a second plugin and enables shared:<name>", () => {
+    const opts = options(
+      writeProject(
+        "skills: [own-one, shared:architecture-fit]",
+        { "architecture-fit": skill("architecture-fit") },
+        { "own-one": skill("own-one") },
+      ),
+    );
+    expect(opts.plugins).toEqual([
+      {
+        type: "local",
+        path: join(dir, "agents", "lead"),
+        skipMcpDiscovery: true,
+      },
+      { type: "local", path: join(dir, "shared"), skipMcpDiscovery: true },
+    ]);
+    expect(opts.skills).toEqual(["lead:own-one", "shared:architecture-fit"]);
+  });
+
+  it("loads only shared/ when the agent has no own skills", () => {
+    const opts = options(
+      writeProject("skills: [shared:architecture-fit]", {
+        "architecture-fit": skill("architecture-fit"),
+      }),
+    );
+    expect(opts.plugins).toEqual([
+      { type: "local", path: join(dir, "shared"), skipMcpDiscovery: true },
+    ]);
+    expect(opts.skills).toEqual(["shared:architecture-fit"]);
+  });
+
+  it("names shared skills in the prompt and preloads them into subagents", () => {
+    const worker = `---\nname: worker\ndescription: Worker.\nskills: [shared:architecture-fit]\n---\nWork.\n`;
+    const agent = writeProject(
+      "skills: [shared:architecture-fit]\nsubagents: [worker]",
+      { "architecture-fit": skill("architecture-fit", "Size it.") },
+      {},
+      { worker },
+    );
+    expect(claudeSystemPrompt(agent.load(), "/w")).toContain(
+      "shared:architecture-fit (Size it.)",
+    );
+    expect(options(agent).agents?.worker?.skills).toEqual([
+      "shared:architecture-fit",
+    ]);
+  });
+});
