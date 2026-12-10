@@ -382,7 +382,7 @@ seedTasks(store);
 seedVerificationLoop(store);
 // 7. Adaptive workflow runs with their plans (ADR 0120).
 seedPlans(store);
-// 8. Agent memory next to the database, never in data/memory (ADR 0124).
+// 8. Agent memory next to the database, never in data/memory (ADR 0125).
 seedMemory(demoMemoryRoot(path));
 
 store.close();

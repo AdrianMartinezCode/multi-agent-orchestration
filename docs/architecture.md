@@ -70,7 +70,7 @@ Ideas, not plans, until a real need appears:
 - Interactive pty with typed prompts → headless only; attach stays optional.
 - A2A Agent Cards and gateway → the `Envelope` shape is enough.
 - Step-level run resume → replay the whole turn, made idempotent.
-- Embeddings and the seven-layer context budget → last N messages + a memory index (ADR 0124); search over notes, expiry and promotion are deferred.
+- Embeddings and the seven-layer context budget → last N messages + a memory index (ADR 0125); search over notes, expiry and promotion are deferred.
 - Shared skills → add when two agents need one (per-agent skills, ADR 0078, and `events.json`, ADR 0085, are built).
 - Leases with heartbeat renewal → when a second worker or parallel turns exist (ADR 0036).
 
@@ -80,7 +80,7 @@ Every agent, native or Claude Code, follows one contract. Only the runner differ
 
 | Part | Contract | Native agent | Claude Code agent |
 | --- | --- | --- | --- |
-| Folder | `agent.md`, `rules/`, `knowledge/`, `skills/`, `events.json`; notes in `data/memory/<agent>/` (ADR 0124) | Read by the context builder | The same memory block in its system prompt; skills linked into `.claude/skills/` |
+| Folder | `agent.md`, `rules/`, `knowledge/`, `skills/`, `events.json`; notes in `data/memory/<agent>/` (ADR 0125) | Read by the context builder | The same memory block in its system prompt; skills linked into `.claude/skills/` |
 | Bus tools | One **agentbus** MCP server: `read_inbox`, `send_message`, `ask`, `reply`, `update_task`, `remember`, `recall`, `forget`, `load_skill` | Called by the runtime | Added to its MCP config |
 | Rules | Every action goes through `POST /gate` | Runtime calls the gate before each tool call and send | `PreToolUse` hook calls the gate, blocks on deny |
 | Lifecycle | `turn.started`, `tool.called`, `waiting`, `turn.done` | Emitted by the runtime | Emitted by Claude Code hooks |
@@ -139,7 +139,7 @@ runtime.register(reviewer, dev);
 ```
 
 - The folder is the agent and is versioned in git; inbox position and tasks survive restarts.
-- Notes the agent writes itself live outside the repo in `data/memory/<agent>/` (or `--memory <dir>`): `role/<topic>.md` for any project and `projects/<key>/<topic>.md` per repo. An old `memory/MEMORY.md` shows as a read-only `legacy` topic until `pnpm cli memory import` moves it ([ADR 0124](decisions/0124-scoped-agent-memory.md), [guide](guides/memory.md)).
+- Notes the agent writes itself live outside the repo in `data/memory/<agent>/` (or `--memory <dir>`): `role/<topic>.md` for any project and `projects/<key>/<topic>.md` per repo. An old `memory/MEMORY.md` shows as a read-only `legacy` topic until `pnpm cli memory import` moves it ([ADR 0125](decisions/0125-scoped-agent-memory.md), [guide](guides/memory.md)).
 - `can_message`, `subscribes` and `route` (the family of the `runner:` kind) also become facts for the logic engine.
 - `capabilities:` opts an agent into shared powers such as a browser, each an MCP server per turn defined in `src/capabilities/` and gated by `capability_allowed/2` (ADR 0100, [guide](guides/capabilities.md)).
 - An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); per-agent `events.json` (ADR 0085) ([docs/research/agent-packages](research/agent-packages/README.md)).
@@ -236,7 +236,7 @@ interface ModelAdapter {
 
 ## Context
 
-Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. It uses: system prompt + memory + last N messages + trigger. The memory block lists the agent's role topics and the topics of this turn's project (the task's `workspace`, else the agent's), inlines only `load: always` topics, and leaves the rest to `recall` ([ADR 0124](decisions/0124-scoped-agent-memory.md)). The system message is, in order: the `agent.md` body, the agent's `SOUL.md`, the human's `user/USER.md` (shared, git-ignored, capped at 4,000 characters; [ADR 0097](decisions/0097-user-and-soul-files.md)), Runtime, the team block, memory and the `context` hook's text. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
+Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. It uses: system prompt + memory + last N messages + trigger. The memory block lists the agent's role topics and the topics of this turn's project (the task's `workspace`, else the agent's), inlines only `load: always` topics, and leaves the rest to `recall` ([ADR 0125](decisions/0125-scoped-agent-memory.md)). The system message is, in order: the `agent.md` body, the agent's `SOUL.md`, the human's `user/USER.md` (shared, git-ignored, capped at 4,000 characters; [ADR 0097](decisions/0097-user-and-soul-files.md)), Runtime, the team block, memory and the `context` hook's text. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
 
 ## UI (iteration 2+)
 

@@ -148,13 +148,13 @@ export type AgentKind = "static" | "instantiated";
 /** Reasoning effort for Claude agents (ADR 0047). */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
-/** Role notes hold in any project; project notes in one repo only (ADR 0124). */
+/** Role notes hold in any project; project notes in one repo only (ADR 0125). */
 export type MemoryScope = "role" | "project";
 
 /** Something an agent wants to do; every action goes through the gate. */
 export type Action =
   | { kind: "send_message"; to: AgentId; body: string }
-  /** Scoped agent memory (ADR 0124). */
+  /** Scoped agent memory (ADR 0125). */
   | {
       kind: "remember";
       note: string;

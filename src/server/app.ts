@@ -65,7 +65,7 @@ export type AppDeps = {
   models?: Pick<ModelCatalog, "view" | "kind">;
   /** How often task streams poll the store; tests make it short (ADR 0070). */
   taskPollMs?: number;
-  /** Where agents' notes live; default `data/memory` next to the agents folder (ADR 0124). */
+  /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
   memoryRoot?: string;
 };
 

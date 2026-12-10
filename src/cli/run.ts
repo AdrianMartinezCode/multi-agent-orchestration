@@ -21,7 +21,7 @@ export type StartOptions = ClaudeOverrides & {
   noAuth?: boolean;
   /** Minutes without progress before a task stalls; 0 = off (ADR 0117). */
   stallMinutes?: number;
-  /** Where agents' notes live (ADR 0124); sandboxes pass their own. */
+  /** Where agents' notes live (ADR 0125); sandboxes pass their own. */
   memoryDir?: string;
 };
 

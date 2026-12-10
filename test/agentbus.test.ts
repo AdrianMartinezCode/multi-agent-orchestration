@@ -64,7 +64,10 @@ beforeEach(() => {
   const message = store.claimNext();
   if (!message) throw new Error("no message");
   turn = turns.open({
-    agent: new Agent({ dir: agentDir }),
+    agent: new Agent({
+      dir: agentDir,
+      memoryRoot: join(root, "data", "memory"),
+    }),
     message,
     workdir: join(root, "worktree"),
   });

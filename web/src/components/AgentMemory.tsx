@@ -72,7 +72,7 @@ function Group({
   );
 }
 
-/** The agent's notes by scope, read-only (ADR 0124). */
+/** The agent's notes by scope, read-only (ADR 0125). */
 export function AgentMemory({ memory }: { memory: Memory }) {
   const empty = memory.role.length === 0 && memory.projects.length === 0;
   return (

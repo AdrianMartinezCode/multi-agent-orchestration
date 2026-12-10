@@ -88,7 +88,7 @@ describe("agent rules (ADR 0083)", () => {
     });
   });
 
-  it("can forbid project notes but keep role notes (ADR 0124)", async () => {
+  it("can forbid project notes but keep role notes (ADR 0125)", async () => {
     rules("builder", "restrict(remember(project), deny, no_project_notes).\n");
     const { gate } = prolog(agentsDir);
     const remember = (scope: "role" | "project"): Action => ({

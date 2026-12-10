@@ -44,7 +44,7 @@ const server: ChildProcess = spawn(
     "scripts/demo-claude.mjs",
     "--worktrees",
     join(root, "worktrees"),
-    // Never the real data/memory that live agents read (ADR 0124).
+    // Never the real data/memory that live agents read (ADR 0125).
     "--memory",
     join(root, "memory"),
   ],

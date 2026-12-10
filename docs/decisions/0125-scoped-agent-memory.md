@@ -1,4 +1,4 @@
-# 0124. Scoped agent memory, loaded selectively
+# 0125. Scoped agent memory, loaded selectively
 
 - Status: accepted
 - Date: 2026-12-10
@@ -9,7 +9,7 @@ Each agent kept its notes in one `agents/<id>/memory/MEMORY.md`, appended by `re
 
 ## Decision
 
-**Where.** Notes live outside every repo, in `<memory root>/<agent>/`. The root is an injected dependency: `data/memory` next to the agents folder by default (`data/` is git-ignored), or the folder given with `serve`, `run` or `memory --memory <dir>`. The server passes it to everything that loads agents: the dispatcher, the agent route, the agent list, metrics and instances. Sandboxes pass their own folder (`data/sandbox/memory`), so a demo never reads or writes the real notes. Rejected: `agents/<id>/memory/` (in the repo; updates and reviews fight over it), the task worktree (gone after the task, and per instance), and the SQLite store (notes should be plain files a human can read and edit).
+**Where.** Notes live outside every repo, in `<memory root>/<agent>/`. The root is an injected dependency: `data/memory` under the process root by default (like `data/agents.db`; `data/` is git-ignored), never worked out from `--agents`, or the folder given with `serve`, `run` or `memory --memory <dir>`. The server passes it to everything that loads agents: the dispatcher, the agent route, the agent list, metrics and instances. Sandboxes and tests pass their own folder (a `memory` folder in their data folder), so a demo never reads or writes the real notes. Rejected: `agents/<id>/memory/` (in the repo; updates and reviews fight over it), the task worktree (gone after the task, and per instance), and the SQLite store (notes should be plain files a human can read and edit).
 
 **Scopes.** `role/<topic>.md` holds notes true in any project. `projects/<key>/<topic>.md` holds notes for one repo; `projects/<key>/.path` names the repo. The key is the repo folder's name, made safe as one path segment; when a second repo has the same name it gets `<name>-<6 hex of sha256(path)>`. A turn's project is the repo of its task's `workspace` ([0073](0073-task-workspace.md)), else the agent's own `workspace`, else none. A turn never sees another project's notes.
 
@@ -23,7 +23,7 @@ Each agent kept its notes in one `agents/<id>/memory/MEMORY.md`, appended by `re
 
 **Limits.** A note is at most 300 characters; a topic holds at most 30 notes; the index shows at most 40 topic lines, then asks the agent to consolidate; at most 60 `always` notes are inlined.
 
-**Legacy and import.** While `agents/<id>/memory/MEMORY.md` has notes, it shows as the read-only role topic `legacy`, always inlined. `pnpm cli memory import [--agent <id>] [--dry-run] [--memory <dir>]` moves it: lines starting `<key>:`, `In <key>,` or `In <key>:` go to that project's `imported` topic with the prefix removed; every other line goes to the role topic `imported`. Known keys are the repo names of task workspaces in the store and of agents' workspaces; a name that stands for two repos is dropped, so its lines stay in role memory. Message tags are kept and limits are not enforced. Then the legacy file and its empty folder are deleted.
+**Legacy and import.** While `agents/<id>/memory/MEMORY.md` has notes, it shows as the read-only role topic `legacy`, always inlined. `pnpm cli memory import [--agent <id>] [--dry-run] [--memory <dir>]` moves it: lines starting `<key>:`, `In <key>,` or `In <key>:` go to that project's `imported` topic with the prefix removed; every other line goes to the role topic `imported`. Known keys are the repo names of task workspaces in the store and of agents' workspaces; a name that stands for two repos is dropped, so its lines stay in role memory. Every non-empty line moves, headings and prose included, with a `- ` or `* ` bullet dropped; message tags and duplicates are kept and limits are not enforced. Then the legacy file and its empty folder are deleted, unless fewer lines were written than read: then the import stops and keeps the file.
 
 **Viewing.** `pnpm cli memory [<agent>] [--json]` and `GET /api/agents/:id` (`memory`) show every scope, read-only.
 

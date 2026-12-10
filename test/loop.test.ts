@@ -185,7 +185,7 @@ describe("NativeRunner", () => {
     await runner.runOnce();
     await runner.runOnce();
 
-    // Next to the agents folder, not inside the agent's folder (ADR 0124).
+    // In the injected memory root, not inside the agent's folder (ADR 0125).
     const memory = readFileSync(
       join(h.root, "data", "memory", "planner", "role", "human.md"),
       "utf8",

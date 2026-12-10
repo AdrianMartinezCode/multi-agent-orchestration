@@ -224,7 +224,7 @@ export class ClaudeSdkRunner implements AgentRunner {
       // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
       const loaded = await agent.loadWithCode();
       const { code } = loaded;
-      // Role notes plus this turn's project notes (ADR 0124).
+      // Role notes plus this turn's project notes (ADR 0125).
       const spec = withProjectMemory(
         loaded.spec,
         this.deps.store,

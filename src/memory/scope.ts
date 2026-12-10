@@ -1,4 +1,4 @@
-// Which project a turn's memory is for (ADR 0124): the same repo the turn
+// Which project a turn's memory is for (ADR 0125): the same repo the turn
 // works on, so the prompt and the tools always agree.
 import { workspaceOf } from "../claude/workdir.ts";
 import type { Store } from "../store.ts";

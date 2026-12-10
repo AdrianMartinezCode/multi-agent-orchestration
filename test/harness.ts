@@ -70,7 +70,14 @@ export class Harness {
       ]),
     );
     const agents = new Map(
-      ids.map((id) => [id, new Agent({ dir: join(this.root, "agents", id) })]),
+      ids.map((id) => [
+        id,
+        new Agent({
+          dir: join(this.root, "agents", id),
+          // Never the real data/memory under the process root (ADR 0125).
+          memoryRoot: join(this.root, "data", "memory"),
+        }),
+      ]),
     );
     const outcomes: TurnOutcome[] = [];
     const store = opts.store ?? this.store;

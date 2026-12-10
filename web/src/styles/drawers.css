@@ -191,7 +191,7 @@
   padding-left: 8px;
   margin-top: 6px;
 }
-/* Memory (ADR 0124): a group per scope, a closed topic per line. */
+/* Memory (ADR 0125): a group per scope, a closed topic per line. */
 .memory-group h5 {
   margin: 12px 0 4px;
   font-size: 13px;

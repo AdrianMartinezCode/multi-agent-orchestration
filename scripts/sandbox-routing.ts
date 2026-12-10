@@ -73,6 +73,8 @@ export async function startRoutingSandbox(opts: {
     agentsDir: join(root, "agents"),
     port: opts.port,
     modelsConfig,
+    // Never the real data/memory that live agents read (ADR 0125).
+    memoryDir: join(root, "memory"),
   });
   let stopping = false;
   const loop = (async () => {

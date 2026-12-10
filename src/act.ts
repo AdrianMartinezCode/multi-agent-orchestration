@@ -182,7 +182,7 @@ export async function runTool(
     action.kind === "recall" ||
     action.kind === "forget"
   ) {
-    // Effects outside the commit; a replayed turn finds the same text and adds nothing (ADR 0014, 0124).
+    // Effects outside the commit; a replayed turn finds the same text and adds nothing (ADR 0014, 0125).
     const content = runMemoryTool(action, {
       spec,
       store: ctx.approvals.store,

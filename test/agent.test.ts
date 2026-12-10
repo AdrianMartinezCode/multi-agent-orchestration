@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Agent, loadAgents } from "../src/agent.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
@@ -74,11 +74,12 @@ describe("Agent", () => {
     expect(spec.canMessage).toEqual([]);
   });
 
-  it("keeps notes in data/memory next to the agents folder, or in an injected root", () => {
+  it("keeps notes in data/memory under the process root, or in an injected root", () => {
     const dir = join(root, "writer");
     mkdirSync(dir);
     writeFileSync(join(dir, "agent.md"), WRITER);
-    expect(new Agent({ dir }).memoryRoot).toBe(
+    expect(new Agent({ dir }).memoryRoot).toBe(resolve("data", "memory"));
+    expect(new Agent({ dir }).memoryRoot).not.toBe(
       join(dirname(root), "data", "memory"),
     );
     const other = join(root, "elsewhere");

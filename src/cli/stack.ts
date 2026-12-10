@@ -58,7 +58,7 @@ export type StackOptions = {
   stallMinutes?: number;
   /** Turns the dispatcher runs at once; the watchdog waits while all are busy. */
   parallel?: number;
-  /** Where agents' notes live; defaults to `data/memory` next to the agents folder (ADR 0124). */
+  /** Where agents' notes live; defaults to `data/memory` under the process root (ADR 0125). */
   memoryDir?: string;
 };
 

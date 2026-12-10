@@ -1,6 +1,6 @@
 # Research: agent memory scopes and selective loading
 
-Date: 2026-12-10. Sources were read for this note. It informs [ADR 0124](../../decisions/0124-scoped-agent-memory.md).
+Date: 2026-12-10. Sources were read for this note. It informs [ADR 0125](../../decisions/0125-scoped-agent-memory.md).
 
 ## Scopes
 

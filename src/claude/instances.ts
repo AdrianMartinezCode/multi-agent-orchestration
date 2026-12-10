@@ -63,7 +63,7 @@ export function listInstances(deps: {
   worktreesDir: string;
   /** Only this agent's instances. */
   agent?: AgentId;
-  /** Where agents' notes live (ADR 0124). */
+  /** Where agents' notes live (ADR 0125). */
   memoryRoot?: string;
 }): InstanceInfo[] {
   const specs = new Map<string, AgentSpec>();

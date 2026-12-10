@@ -168,7 +168,7 @@ export async function runTurn(
   // Fresh read, with agent.ts: edits apply on this turn (ADR 0082).
   const loaded = await agent.loadWithCode();
   const { tools, code } = loaded;
-  // Role notes plus this turn's project notes (ADR 0124).
+  // Role notes plus this turn's project notes (ADR 0125).
   const spec = withProjectMemory(
     loaded.spec,
     deps.store,

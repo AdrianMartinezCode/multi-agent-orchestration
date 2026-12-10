@@ -44,7 +44,7 @@ export function pullUpdate(root: string, exec: Exec = execReal): UpdateResult {
     );
   }
   // Legacy notes in agents/*/memory/MEMORY.md (new ones live in data/memory,
-  // ADR 0124) stay and ride along the pull until imported (ADR 0095).
+  // ADR 0125) stay and ride along the pull until imported (ADR 0095).
   const dirty = exec("git", ["status", "--porcelain", "-uno"], root)
     .split("\n")
     .filter((l) => l !== "" && !AGENT_NOTES.test(l.replace(/^\s*\S+\s+/, "")))

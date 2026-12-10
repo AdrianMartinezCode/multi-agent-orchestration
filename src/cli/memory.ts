@@ -1,4 +1,4 @@
-// `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import` (ADR 0124).
+// `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import` (ADR 0125).
 import { loadAgents } from "../agent.ts";
 import { applyImport, knownKeys, planImport } from "../memory/import.ts";
 import { memoryDir } from "../memory/names.ts";

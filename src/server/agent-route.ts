@@ -33,7 +33,7 @@ export type AgentDetails = AgentActivity & {
         user: string;
       }
     | { error: string };
-  /** Role and every project's topics (ADR 0124). */
+  /** Role and every project's topics (ADR 0125). */
   memory: MemoryView;
   rules: { facts: string[]; reaches: string[]; files: string[] };
   approvals: Approval[];
@@ -55,7 +55,7 @@ type Deps = {
   worktreesDir?: string;
   /** The agent's running turns, kept from live events (ADR 0053). */
   live?: (agent: string) => LiveTurn[];
-  /** Where agents' notes live; default `data/memory` next to the agents folder (ADR 0124). */
+  /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
   memoryRoot?: string;
 };
 

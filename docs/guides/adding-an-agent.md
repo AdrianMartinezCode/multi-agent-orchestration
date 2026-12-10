@@ -49,7 +49,7 @@ agents/<id>/
 
 The human's preferences shared by every agent are in `user/USER.md` at the project root, not in the folder ([user/README.md](../../user/README.md)). Do not copy them into `agent.md`. Every agent has a `SOUL.md` ([ADR 0098](../decisions/0098-every-agent-has-a-soul.md)), under 1,200 characters: `# Soul: <name>`, then **Stance.** (what it values and refuses), **Voice.** (how its replies read) and **When unsure.** Procedure, tools and output formats stay in `agent.md`; the soul must not contradict them. Agents never write either file.
 
-Notes the agent learns are not in its folder. `remember` writes them to `data/memory/<id>/` outside the repo, as role topics and per-project topics ([ADR 0124](../decisions/0124-scoped-agent-memory.md), [guide](memory.md)). An old `memory/MEMORY.md` still shows as a read-only `legacy` topic until `pnpm cli memory import` moves it.
+Notes the agent learns are not in its folder. `remember` writes them to `data/memory/<id>/` outside the repo, as role topics and per-project topics ([ADR 0125](../decisions/0125-scoped-agent-memory.md), [guide](memory.md)). An old `memory/MEMORY.md` still shows as a read-only `legacy` topic until `pnpm cli memory import` moves it.
 
 Only these are read. Because the SDK loads the agent folder as a plugin for its skills ([ADR 0078](../decisions/0078-agent-skills.md)), do not name a folder `agents/`, `commands/` or `hooks/` inside it. The server loads every subfolder of `agents/` that holds an `agent.md`, so do not leave drafts or templates there. Templates are in `.claude/skills/add-agent/templates/`.
 

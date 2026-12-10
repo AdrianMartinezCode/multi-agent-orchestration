@@ -57,6 +57,32 @@ describe("knownKeys", () => {
 });
 
 describe("planImport and applyImport", () => {
+  it("carries headings, * bullets and duplicates that differ only in their msg tag", () => {
+    legacy(
+      "# Old notes\n\n* star bullet\n- same note <!-- msg:a -->\n- same note <!-- msg:b -->\nplain prose\n",
+    );
+    const plan = planImport(agentDir, new Map());
+    if (!plan) throw new Error("no plan");
+    applyImport(mem, plan);
+    expect(notes(join(mem, "role"))).toEqual([
+      "# Old notes",
+      "star bullet",
+      "same note <!-- msg:a -->",
+      "same note <!-- msg:b -->",
+      "plain prose",
+    ]);
+    expect(existsSync(join(agentDir, "memory", "MEMORY.md"))).toBe(false);
+  });
+
+  it("keeps the legacy file when fewer lines were written than read", () => {
+    legacy("- one\n- two\n");
+    const plan = planImport(agentDir, new Map());
+    if (!plan) throw new Error("no plan");
+    plan.role = ["one"];
+    expect(() => applyImport(mem, plan)).toThrow(/wrote 1 of its 2 lines/);
+    expect(existsSync(join(agentDir, "memory", "MEMORY.md"))).toBe(true);
+  });
+
   it("is null without a legacy file", () => {
     rmSync(join(agentDir, "memory"), { recursive: true });
     expect(planImport(agentDir, new Map())).toBeNull();

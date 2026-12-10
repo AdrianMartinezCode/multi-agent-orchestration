@@ -5,7 +5,7 @@ Agents keep short notes between turns with `remember`. Notes have a **scope**:
 - **Role** notes are true in any project ("check the topics before adding one").
 - **Project** notes are true in one repo ("my-app runs its tests with `pnpm test:unit`"). They load only when the agent works on that repo.
 
-The design is in [ADR 0124](../decisions/0124-scoped-agent-memory.md).
+The design is in [ADR 0125](../decisions/0125-scoped-agent-memory.md).
 
 ## Where notes live
 
@@ -15,7 +15,7 @@ data/memory/<agent>/projects/<key>/<topic>.md
 data/memory/<agent>/projects/<key>/.path      # the repo's absolute path
 ```
 
-`data/memory` sits next to the `agents/` folder and is not in git. Pass `--memory <dir>` to `serve`, `run` or `memory` to use another folder; the sandbox scripts use `data/sandbox/memory`, so demos never touch real notes.
+`data/memory` sits under the folder the server or CLI runs from (like `data/agents.db`), whatever `--agents` says, and is not in git. Pass `--memory <dir>` to `serve`, `run` or `memory` to use another folder; the sandbox scripts pass a `memory` folder inside their own data folder, so demos never touch real notes.
 
 The key is the repo folder's name. If two repos share a name, the second gets a short hash suffix, such as `my-app-3f9a1c`.
 
@@ -76,6 +76,6 @@ pnpm cli memory import               # move it, then delete the old file
 pnpm cli memory import --agent builder
 ```
 
-Lines that start with a repo name (`my-app: ...`, `In my-app, ...`) go to that project's `imported` topic; the rest go to the role topic `imported`. Repo names come from task workspaces and agents' workspaces; a name used by two repos stays in role memory. Read the `imported` topics afterwards and split them into real topics with `remember` and `forget`, or by editing the files.
+Lines that start with a repo name (`my-app: ...`, `In my-app, ...`) go to that project's `imported` topic; the rest go to the role topic `imported`. Every non-empty line moves, headings and prose included, with its bullet dropped; duplicates are kept. If fewer lines are written than read, the import stops and keeps the old file. Repo names come from task workspaces and agents' workspaces; a name used by two repos stays in role memory. Read the `imported` topics afterwards and split them into real topics with `remember` and `forget`, or by editing the files.
 
 **After deploying this change, run `pnpm cli memory import` in the server checkout.** That is where the live notes are.

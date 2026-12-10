@@ -24,7 +24,7 @@ const MEMORY_VERBS = {
   forget: "removed a note from",
 } as const;
 
-/** `saved to role memory · testing`, as `src/cli/format.ts` says it (ADR 0124). */
+/** `saved to role memory · testing`, as `src/cli/format.ts` says it (ADR 0125). */
 export function memoryLabel(
   action: keyof typeof MEMORY_VERBS,
   args: Record<string, unknown>,

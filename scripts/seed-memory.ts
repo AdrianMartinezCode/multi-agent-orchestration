@@ -1,4 +1,4 @@
-// Demo agent memory (ADR 0124) for the Memory section of the agent drawer:
+// Demo agent memory (ADR 0125) for the Memory section of the agent drawer:
 // role topics (one loaded always), two projects whose folders share a name so
 // the hashed key shows, and no notes for lead (the empty state). The legacy
 // MEMORY.md state comes from the real agents' tracked files; nothing is ever

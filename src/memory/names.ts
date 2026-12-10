@@ -1,17 +1,20 @@
-// Topic names, project keys and folders of agent memory (ADR 0124). Every
+// Topic names, project keys and folders of agent memory (ADR 0125). Every
 // name is checked before it is joined into a path, so nothing escapes.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 /** The legacy MEMORY.md shows as this read-only topic. */
 export const LEGACY_TOPIC = "legacy";
 const TOPIC = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOPIC_MAX = 48;
 
-/** `data/memory` next to the agents folder: the default memory root. */
-export const defaultMemoryRoot = (agentsDir: string) =>
-  join(dirname(resolve(agentsDir)), "data", "memory");
+/**
+ * `data/memory` under the process root, like the default `data/agents.db`.
+ * Never worked out from `--agents`, so a sandbox's agents folder cannot
+ * move notes; sandboxes pass their own root.
+ */
+export const defaultMemoryRoot = () => resolve("data", "memory");
 
 /** One agent's memory folder under the root. */
 export const memoryDir = (memoryRoot: string, agentId: string) =>

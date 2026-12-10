@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "../src/cli/main.ts";
 import type * as RunModule from "../src/cli/run.ts";
@@ -46,6 +46,23 @@ describe("--memory", () => {
     expect(vi.mocked(mocked.run).mock.calls[0]?.[1]).toMatchObject({
       memoryDir: "/x/mem",
     });
+  });
+
+  it("memory without --memory does not follow --agents to its data/memory", async () => {
+    const agents = join(root, "agents");
+    mkdirSync(join(agents, "writer"), { recursive: true });
+    writeFileSync(
+      join(agents, "writer", "agent.md"),
+      "---\nmodel: m\ncan_message: []\n---\nHi.\n",
+    );
+    const lines: string[] = [];
+    const out = { out: (l: string) => lines.push(l), err: () => {} };
+    const argv = ["memory", "writer", "--db", join(root, "agents.db")];
+    expect(await main([...argv, "--agents", agents], out)).toBe(0);
+    expect(lines[0]).toBe(
+      `memory of writer in ${resolve("data", "memory", "writer")}`,
+    );
+    expect(lines.join("\n")).not.toContain(join(root, "data", "memory"));
   });
 
   it("run passes memoryDir on to startStack", async () => {

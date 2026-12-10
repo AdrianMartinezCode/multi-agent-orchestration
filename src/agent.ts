@@ -27,7 +27,7 @@ export type AgentOptions = {
   dir: string;
   /** Overrides the frontmatter `model`. */
   model?: string;
-  /** Where notes live; `data/memory` next to the agents folder by default (ADR 0124). */
+  /** Where notes live; `data/memory` under the process root by default (ADR 0125). */
   memoryRoot?: string;
 };
 
@@ -38,7 +38,7 @@ export type AgentOptions = {
 export class Agent {
   readonly id: AgentId;
   readonly dir: string;
-  /** Where agents' notes live (ADR 0124). */
+  /** Where agents' notes live (ADR 0125). */
   readonly memoryRoot: string;
   private readonly modelOverride: string | undefined;
 
@@ -46,9 +46,7 @@ export class Agent {
     this.dir = resolve(opts.dir);
     this.id = basename(this.dir);
     this.modelOverride = opts.model;
-    this.memoryRoot = resolve(
-      opts.memoryRoot ?? defaultMemoryRoot(dirname(this.dir)),
-    );
+    this.memoryRoot = resolve(opts.memoryRoot ?? defaultMemoryRoot());
   }
 
   private get agentFile(): string {
@@ -139,7 +137,7 @@ export class Agent {
       systemPrompt: body,
       ...(soul && { soul }),
       ...(user && { user }),
-      // Role notes only; a turn adds its project's with withProjectMemory (ADR 0124).
+      // Role notes only; a turn adds its project's with withProjectMemory (ADR 0125).
       memory: renderMemory(memoryDir(this.memoryRoot, this.id), this.dir, null),
       dir: this.dir,
     };

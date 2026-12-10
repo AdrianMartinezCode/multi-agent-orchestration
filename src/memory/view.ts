@@ -1,4 +1,4 @@
-// One agent's memory in every scope, for the CLI and the API (ADR 0124).
+// One agent's memory in every scope, for the CLI and the API (ADR 0125).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { listTopics, noteText, readLegacy, type Topic } from "./files.ts";

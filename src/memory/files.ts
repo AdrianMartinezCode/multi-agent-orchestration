@@ -1,4 +1,4 @@
-// Topic files of agent memory (ADR 0124): frontmatter with `description`,
+// Topic files of agent memory (ADR 0125): frontmatter with `description`,
 // `load: always` and `modified`, then one `- note <!-- msg:id -->` per line.
 import {
   existsSync,
@@ -35,6 +35,17 @@ const noteLines = (body: string) =>
     .split(/\r?\n/)
     .filter((l) => l.startsWith("- "))
     .map((l) => l.slice(2).trim());
+
+/**
+ * Every non-empty line of the old MEMORY.md, headings and prose included,
+ * with a leading `- ` or `* ` bullet dropped, so an import loses nothing.
+ */
+export const legacyLines = (text: string) =>
+  text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l !== "")
+    .map((l) => l.replace(/^[-*]\s+/, ""));
 
 /** One topic file, or null when it does not exist. */
 export function readTopic(dir: string, name: string): Topic | null {
@@ -103,7 +114,7 @@ export function removeNote(topic: Topic, part: string): string[] {
 export function readLegacy(agentDir: string): Topic | null {
   const file = join(agentDir, "memory", "MEMORY.md");
   if (!existsSync(file)) return null;
-  const notes = noteLines(readFileSync(file, "utf8"));
+  const notes = legacyLines(readFileSync(file, "utf8"));
   if (notes.length === 0) return null;
   return {
     name: LEGACY_TOPIC,

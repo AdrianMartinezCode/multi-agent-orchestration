@@ -1,10 +1,16 @@
-// `pnpm cli memory import`: moves the old MEMORY.md into scoped topics (ADR 0124).
-import { existsSync, readdirSync, rmdirSync, rmSync } from "node:fs";
+// `pnpm cli memory import`: moves the old MEMORY.md into scoped topics (ADR 0125).
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Store } from "../store.ts";
 import type { AgentSpec } from "../types.ts";
 import {
-  noteText,
+  legacyLines,
   readLegacy,
   readTopic,
   type Topic,
@@ -85,9 +91,12 @@ export function planImport(
   return plan;
 }
 
-/** Appends notes (tags kept, no limits) to the `imported` topic in `dir`. */
-function addImported(dir: string, notes: string[]): void {
-  if (notes.length === 0) return;
+/**
+ * Appends notes (tags and duplicates kept, no limits) to the `imported` topic
+ * in `dir`; returns how many of them the file now holds.
+ */
+function addImported(dir: string, notes: string[]): number {
+  if (notes.length === 0) return 0;
   const topic: Topic = readTopic(dir, IMPORTED_TOPIC) ?? {
     name: IMPORTED_TOPIC,
     description: IMPORTED_DESCRIPTION,
@@ -95,20 +104,29 @@ function addImported(dir: string, notes: string[]): void {
     modified: null,
     notes: [],
   };
-  for (const note of notes) {
-    if (!topic.notes.some((n) => noteText(n) === noteText(note))) {
-      topic.notes.push(note);
-    }
-  }
+  const before = topic.notes.length;
+  topic.notes.push(...notes);
   writeTopic(dir, topic);
+  return (readTopic(dir, IMPORTED_TOPIC)?.notes.length ?? 0) - before;
 }
 
-/** Writes the plan's topics, then deletes the legacy file and its empty folder. */
+/**
+ * Writes the plan's topics, then deletes the legacy file and its empty
+ * folder; throws and keeps the file when fewer lines were written than read.
+ */
 export function applyImport(agentMemDir: string, plan: ImportPlan): void {
-  addImported(join(agentMemDir, "role"), plan.role);
+  let written = addImported(join(agentMemDir, "role"), plan.role);
   for (const p of plan.projects) {
     const key = projectKey(agentMemDir, p.path, { create: true });
-    addImported(join(agentMemDir, "projects", key), p.notes);
+    written += addImported(join(agentMemDir, "projects", key), p.notes);
+  }
+  const read = existsSync(plan.file)
+    ? legacyLines(readFileSync(plan.file, "utf8")).length
+    : 0;
+  if (written < read) {
+    throw new Error(
+      `kept ${plan.file}: wrote ${written} of its ${read} lines; nothing deleted`,
+    );
   }
   rmSync(plan.file, { force: true });
   const folder = dirname(plan.file);

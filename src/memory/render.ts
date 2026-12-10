@@ -1,4 +1,4 @@
-// The `## Memory` block (ADR 0124): an index of the role topics and of this
+// The `## Memory` block (ADR 0125): an index of the role topics and of this
 // turn's project topics, with `load: always` topics' notes inlined.
 import { resolve } from "node:path";
 import { listTopics, noteText, readLegacy, type Topic } from "./files.ts";

@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// The Memory section of the agent drawer (ADR 0124) against the demo seed,
+// The Memory section of the agent drawer (ADR 0125) against the demo seed,
 // served with its own --memory folder as `pnpm sandbox:demo` does. Builder has
 // role and project notes, researcher the tracked legacy MEMORY.md, lead none.
 // Screenshots go to data/browser/ for a human to look at.

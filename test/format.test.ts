@@ -86,7 +86,7 @@ describe("formatLogRow for messages addressed to a team (ADR 0096)", () => {
   });
 });
 
-describe("formatLogRow for memory (ADR 0124)", () => {
+describe("formatLogRow for memory (ADR 0125)", () => {
   const memory = (action: string, args: Record<string, unknown>) =>
     line({ action, args, decision: "allow", rule: "memory_own/0" });
 

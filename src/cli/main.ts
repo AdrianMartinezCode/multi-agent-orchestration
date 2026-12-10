@@ -233,7 +233,7 @@ export async function main(
         worktrees(ctx, { prune: values.prune });
         break;
       case "memory": {
-        const root = values.memory ?? defaultMemoryRoot(values.agents);
+        const root = values.memory ?? defaultMemoryRoot();
         if (rest[0] === "import") {
           if (rest.length > 1)
             throw new UsageError("memory import takes no <agent>; use --agent");

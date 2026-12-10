@@ -11,7 +11,7 @@ const topic = {
   description: "Topic name: lowercase words joined by '-', such as testing",
 };
 
-/** remember, recall and forget (ADR 0124). */
+/** remember, recall and forget (ADR 0125). */
 export const MEMORY_TOOL_SPECS: ToolSpec[] = [
   {
     name: "remember",

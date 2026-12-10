@@ -1,4 +1,4 @@
-// remember, recall and forget (ADR 0124). Every write is synchronous, with no
+// remember, recall and forget (ADR 0125). Every write is synchronous, with no
 // await between read and write: turns share one process, so no two interleave.
 import type { Store } from "../store.ts";
 import type { Action, AgentSpec, MemoryScope } from "../types.ts";
