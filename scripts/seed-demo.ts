@@ -13,6 +13,7 @@ import type { TurnMetrics } from "../src/metrics.ts";
 import type { TurnStep } from "../src/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
+import { seedPlans } from "./seed-plans.ts";
 import { seedTasks } from "./seed-tasks.ts";
 
 const [path, flag, workspace] = process.argv.slice(2);
@@ -375,6 +376,8 @@ turn(
 
 // 5. Tasks: a finished research run, one working, one asking, one for a team (ADR 0070, 0096).
 seedTasks(store);
+// 6. Adaptive workflow runs with their plans (ADR 0120).
+seedPlans(store);
 
 store.close();
 console.log(`seeded ${path}`);
