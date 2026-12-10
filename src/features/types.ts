@@ -1,4 +1,4 @@
-import type { Interceptor } from "../chain/types.ts";
+import type { BaseContext, Interceptor } from "../chain/types.ts";
 import type { GateResult, ToolCall } from "../types.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
@@ -37,7 +37,7 @@ export type FeatureTool = {
 export type Feature = {
   id: string;
   tools?: FeatureTool[];
-  interceptors?: Interceptor[];
+  interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
   facts?: (ctx: unknown) => Fact[];
   /** The predicate names `facts` may assert; unique across features. */

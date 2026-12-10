@@ -67,6 +67,8 @@ export async function runTool(
       ...ctx,
       path: ctx.path ?? "native",
       effects: ctx.effects ?? newEffectSink(),
+      agentId: ctx.spec.id,
+      messageId: ctx.trigger.id,
     },
   };
   await runChain([...CORE_STEPS, ...registry.interceptors], state);

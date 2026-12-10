@@ -18,7 +18,13 @@ async function sendWith(step: Interceptor) {
       name: "send_message",
       args: { to: "builder", body: "hi" },
     },
-    ctx: { ...ctx, path: "native", effects },
+    ctx: {
+      ...ctx,
+      path: "native",
+      effects,
+      agentId: ctx.spec.id,
+      messageId: ctx.trigger.id,
+    },
   };
   await runChain([...CORE_STEPS, step], state);
   return { state, effects, audit, ctx };

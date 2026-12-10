@@ -6,11 +6,18 @@ import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
 import { taskActionError, taskRelation } from "../tasks.ts";
 import { toAction } from "../tools.ts";
 import { legacyExecute } from "./legacy-execute.ts";
-import type { ChainState, Interceptor } from "./types.ts";
+import type { BaseContext, ChainState, Interceptor } from "./types.ts";
 
 const stop = (state: ChainState, error: string) => {
   state.outcome = { content: `error: ${error}` };
 };
+
+/** How approvals and audit name the call: its label, or the action's kind and arguments. */
+function labelOf<C extends BaseContext>(state: ChainState<C>) {
+  if (state.label) return state.label;
+  const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
+  return { action: kind, args };
+}
 
 /** Parse the call; `team:<id>` becomes the team's lead before any check looks at the target (ADR 0096). */
 const resolve: Interceptor = {
@@ -105,12 +112,11 @@ const approvals: Interceptor = {
   id: "core:approvals",
   core: true,
   async run(state, next) {
-    const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
     const settled = settle(
       state.ctx.approvals,
       state.input as NonNullable<ChainState["input"]>,
       state.gateResult as NonNullable<ChainState["gateResult"]>,
-      { action: kind, args, trigger: state.ctx.trigger },
+      { ...labelOf(state), trigger: state.ctx.trigger },
     );
     state.result = settled.result;
     state.text = settled.text;
@@ -138,21 +144,20 @@ const execute: Interceptor = {
   },
 };
 
-/** One audit row per decided call, allow or not (ADR 0010). */
-const audit: Interceptor = {
+/** One audit row per decided call, allow or not (ADR 0010); any path. */
+export const audit: Interceptor<BaseContext> = {
   stage: "audit",
   id: "core:audit",
   core: true,
   async run(state, next) {
-    const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
     const result = state.result as NonNullable<ChainState["result"]>;
+    const { messageId } = state.ctx;
     state.ctx.audit({
-      agent: state.ctx.spec.id,
-      action: kind,
-      args,
+      agent: state.ctx.agentId,
+      ...labelOf(state),
       decision: result.decision,
       rule: result.rule,
-      messageId: state.ctx.trigger.id,
+      ...(messageId !== undefined && { messageId }),
     });
     await next();
   },
