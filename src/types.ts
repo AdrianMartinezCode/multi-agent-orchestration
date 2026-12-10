@@ -122,10 +122,13 @@ export type CodeToolDef = ToolSpec & {
   risky?: boolean;
 };
 
-/** A skill the agent owns, from `skills/<name>/SKILL.md` (ADR 0078). */
+/** A skill the agent owns, from `skills/<name>/SKILL.md` (ADR 0078), or a shared one (ADR 0127). */
 export type SkillDef = {
+  /** As listed in `skills:`: `<name>`, or `shared:<name>`. */
   name: string;
   description: string;
+  /** A shared skill, loaded from the plugin `<root>/shared` (ADR 0127). */
+  shared?: true;
 };
 
 /** A workflow an agent may read: where it lives and what it is (ADR 0108). */

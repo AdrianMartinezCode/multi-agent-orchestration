@@ -76,6 +76,8 @@ describe("agentFacts", () => {
         "own_workflow(scout, verify-change)",
         "own_workflow(scout, adaptive-change)",
         "adaptive_workflow(scout, adaptive-change)",
+        "own_skill(scout, shared:architecture-fit)",
+        "own_skill(scout, shared:follow-conventions)",
       ]
     `);
   });
@@ -321,5 +323,35 @@ describe("facts and action term in the engine", () => {
         { L: term },
       ),
     ).toMatchObject({ Name: "Bash", S: "ls -a" });
+  });
+});
+
+describe("shared skill facts (ADR 0127)", () => {
+  it("gives the listing agent shared:<name> only, never the bare name", () => {
+    const facts = fmt(
+      agentFacts([
+        {
+          id: "lead",
+          name: "lead",
+          route: "claude-code",
+          runner: "claude-sdk",
+          canMessage: [],
+          bash: [],
+          web: false,
+          skills: [
+            {
+              name: "shared:architecture-fit",
+              description: "d",
+              shared: true,
+            },
+          ],
+        } as never,
+      ]),
+    );
+    expect(facts).toContain("own_skill(lead, shared:architecture-fit)");
+    expect(facts).not.toContain("own_skill(lead, architecture-fit)");
+    expect(facts).not.toContain(
+      "own_skill(lead, lead:shared:architecture-fit)",
+    );
   });
 });

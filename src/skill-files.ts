@@ -1,22 +1,33 @@
 // Skills an agent owns, in `agents/<agent>/skills/<name>/SKILL.md` (ADR 0078),
-// in the Agent Skills format. Only their name and description are read here;
+// and shared skills it lists as `shared:<name>`, in `shared/skills/<name>/SKILL.md`
+// at the project root (ADR 0127), in the Agent Skills format. Only their name and description are read here;
 // Claude loads a skill's body when it uses the skill.
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
 import type { SkillDef } from "./types.ts";
 
+/** The prefix of a shared skill's name in `skills:` (ADR 0127). */
+const SHARED = "shared:";
+
+/** The folder shared skills live in, loaded as plugin `shared`: `<root>/shared`. */
+export const sharedSkillsPlugin = (agentDir: string) =>
+  join(dirname(dirname(agentDir)), "shared");
+
 /** The agent's named skills in `dir`, in the order listed; throws `AgentConfigError` on a bad one. */
 export function loadSkills(dir: string, names: string[]): SkillDef[] {
-  return names.map((name) => {
+  return names.map((listed) => {
+    const shared = listed.startsWith(SHARED);
+    const name = shared ? listed.slice(SHARED.length) : listed;
     if (!/^[a-z0-9-]+$/.test(name)) {
       throw new AgentConfigError(
         join(dir, "agent.md"),
         "skills",
-        `'${name}' must use lowercase letters, digits and hyphens`,
+        `'${listed}' must use lowercase letters, digits and hyphens, or shared:<name>`,
       );
     }
-    const file = join(dir, "skills", name, "SKILL.md");
+    const plugin = shared ? sharedSkillsPlugin(dir) : dir;
+    const file = join(plugin, "skills", name, "SKILL.md");
     let text: string;
     try {
       text = readFileSync(file, "utf8");
@@ -24,7 +35,7 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
       throw new AgentConfigError(
         join(dir, "agent.md"),
         "skills",
-        `no file skills/${name}/SKILL.md`,
+        `no file ${shared ? "shared/" : ""}skills/${name}/SKILL.md`,
       );
     }
     const { data } = splitFrontmatter(text, file);
@@ -50,13 +61,26 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
         "must be a non-empty string",
       );
     }
-    return { name, description: raw.description.trim() };
+    return {
+      name: listed,
+      description: raw.description.trim(),
+      ...(shared && { shared: true as const }),
+    };
   });
 }
 
 /**
  * A skill's name as Claude Code knows it: the agent's folder is loaded as a
- * local plugin named after the folder, so its skills are `<agent>:<skill>`.
+ * local plugin named after the folder, so its skills are `<agent>:<skill>`;
+ * a shared skill is already `shared:<skill>`, the plugin `shared/` (ADR 0127).
  */
 export const qualifiedSkill = (agentId: string, skill: string) =>
-  `${agentId}:${skill}`;
+  skill.startsWith(SHARED) ? skill : `${agentId}:${skill}`;
+
+/** The plugin folders to load: the agent's own folder if it has an own skill, then `shared/` if it has a shared one. */
+export function skillPlugins(agentDir: string, skills: SkillDef[]): string[] {
+  return [
+    ...(skills.some((s) => !s.shared) ? [agentDir] : []),
+    ...(skills.some((s) => s.shared) ? [sharedSkillsPlugin(agentDir)] : []),
+  ];
+}

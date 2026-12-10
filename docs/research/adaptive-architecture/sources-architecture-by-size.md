@@ -1,0 +1,37 @@
+# Sources
+- https://martinfowler.com/bliki/Yagni.html — Fowler, Yagni
+- https://martinfowler.com/bliki/DesignStaminaHypothesis.html — Fowler, Design Stamina Hypothesis
+- https://martinfowler.com/bliki/MonolithFirst.html — Fowler, MonolithFirst
+- https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction — Metz, The Wrong Abstraction
+- https://jimmybogard.com/vertical-slice-architecture/ — Bogard, Vertical Slice Architecture
+- https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming) — Rule of three (secondary)
+- https://martinfowler.com/bliki/StranglerFigApplication.html — Fowler, Strangler Fig
+- https://martinfowler.com/bliki/BranchByAbstraction.html — Fowler, Branch by Abstraction
+- https://martinfowler.com/bliki/ParallelChange.html — Parallel Change
+- https://martinfowler.com/articles/preparatory-refactoring-example.html — Fowler, preparatory refactoring
+- https://martinfowler.com/bliki/OpportunisticRefactoring.html — Fowler, Opportunistic Refactoring
+- https://mikadomethod.info — Mikado Method
+- https://www.oreilly.com/library/view/tidy-first/9781098151232/ch16.html — Beck, Tidy First? (secondary summary only)
+- https://martinfowler.com/bliki/LegacySeam.html — Fowler quoting Feathers on seams
+- https://alvarogarcia7.github.io/blog/2016/04/18/quote-characterization-tests/ — Feathers characterization test quote (secondary)
+- https://www.thoughtworks.com/en-us/insights/articles/fitness-function-driven-development — Thoughtworks, fitness functions
+- https://github.com/sverweij/dependency-cruiser/blob/main/doc/cli.md — dependency-cruiser CLI (baseline)
+- https://github.com/sverweij/dependency-cruiser — dependency-cruiser README
+- https://www.archunit.org/userguide/html/000_Index.html — ArchUnit user guide (FreezingArchRule)
+- https://eslint.org/docs/latest/use/suppressions — ESLint bulk suppressions
+- https://github.com/javierbrea/eslint-plugin-boundaries — eslint-plugin-boundaries
+- https://github.com/pahen/madge — madge
+- https://nx.dev/docs/features/enforce-module-boundaries — Nx module boundaries (snippet only)
+- https://github.com/adamtornhill/code-maat — code-maat
+- https://docs.enterprise.codescene.io/versions/3.4.0/guides/technical/hotspots.html — CodeScene hotspots
+- https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html — matklad, ARCHITECTURE.md
+- https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions — Nygard, ADRs
+- https://agents.md — AGENTS.md
+- https://aider.chat/docs/repomap.html — Aider repo map
+- https://www.cs.purdue.edu/homes/lintan/publications/archrec-icse15.pdf — Lutellier et al. ICSE 2015 (not read)
+- https://www.cs.purdue.edu/homes/lintan/publications/archrec-tse17.pdf — TSE 2017 follow-up (not read)
+
+## Citation check
+- First pass: 87 of 95 sentences cited; citation accuracy 93.5%; 2 uncited.
+- Fixes: architecture-recovery claims moved to Confidence and gaps (unverified); Builder rule reworded as a suggestion; "his company's product" removed; dependency-cruiser Checks cell rewritten.
+- Re-check: 1 changed sentence with a new citation (dependency-cruiser graph output [27]): kept 1, removed 0.

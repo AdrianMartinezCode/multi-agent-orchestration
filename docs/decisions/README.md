@@ -126,6 +126,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0123](0123-kind-run-steps.md) | A workflow kind may say where an open run is (`runStep`): a loop gives its phase and iteration, an adaptive run its current plan step and progress; other kinds keep the 0115 rule |
 | [0125](0125-scoped-agent-memory.md) | Scoped agent memory: notes in `data/memory/<agent>/` (injected root, `--memory`), role and per-project topics, an index in the prompt with `always` topics inlined, `remember`/`recall`/`forget` with a scope the gate sees, caps, legacy `MEMORY.md` and `pnpm cli memory import` |
 | [0126](0126-feedback-on-task-results.md) | Feedback on task results: `give_feedback` on agentbus, one record per giver and task (schema v17); non-trivial feedback becomes a triage task for the `handles_feedback` agent in the giver's tree; memory notes from feedback always ask (`amend_memory/4`) |
+| [0127](0127-shared-skills-architecture-fit.md) | Shared skills in `shared/skills/`, listed as `shared:<name>` and loaded as a second plugin; four skills sizing architecture to the project (tiers T0 to T3 from signals, conventions, incremental restructuring, baseline guardrails) on the dev agents, and a reviewer `scope-and-abstraction` lens |
 
 ## Template
 
