@@ -1,0 +1,82 @@
+// The `## Memory` block (ADR 0124): an index of the role topics and of this
+// turn's project topics, with `load: always` topics' notes inlined.
+import { resolve } from "node:path";
+import { listTopics, noteText, readLegacy, type Topic } from "./files.ts";
+import { projectKey, scopeDir } from "./names.ts";
+
+export const NOTE_MAX = 300;
+export const TOPIC_NOTES_MAX = 30;
+export const INDEX_MAX = 40;
+export const INLINE_MAX = 60;
+
+export const GUIDANCE =
+  "Role notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.";
+
+export const PROJECT_OFF = "Project notes are off: this turn has no workspace.";
+
+const newestFirst = (a: Topic, b: Topic) =>
+  (b.modified ?? "").localeCompare(a.modified ?? "");
+
+const day = (t: Topic) => (t.modified ? t.modified.slice(0, 10) : "");
+
+/** The memory block body for a turn on `repo` (null: no project). */
+export function renderMemory(
+  agentMemDir: string,
+  agentDir: string,
+  repo: string | null,
+): string {
+  const legacy = readLegacy(agentDir);
+  const role = [
+    ...(legacy ? [legacy] : []),
+    ...listTopics(scopeDir(agentMemDir, null, "role")).sort(newestFirst),
+  ];
+  const project = listTopics(scopeDir(agentMemDir, repo, "project")).sort(
+    newestFirst,
+  );
+  if (role.length + project.length === 0) {
+    return repo === null
+      ? `${GUIDANCE}\n\nNo notes yet.\n\n${PROJECT_OFF}`
+      : `${GUIDANCE}\n\nNo notes yet.`;
+  }
+  let lines = INDEX_MAX;
+  let inline = INLINE_MAX;
+  let hidden = 0;
+  const group = (topics: Topic[]): string[] =>
+    topics.flatMap((t) => {
+      if (lines === 0) {
+        hidden++;
+        return [];
+      }
+      lines--;
+      return topicLines(t);
+    });
+  const topicLines = (t: Topic): string[] => {
+    const n = `${t.notes.length} note${t.notes.length === 1 ? "" : "s"}`;
+    const head = t.readOnly
+      ? `- \`${t.name}\` (${n}, read-only): ${t.description}; run \`pnpm cli memory import\``
+      : `- \`${t.name}\` (${n}, ${day(t)}): ${t.description}`;
+    if (!t.always) return [head];
+    if (t.notes.length > inline) {
+      return [`${head} (always, not inlined: over the limit)`];
+    }
+    inline -= t.notes.length;
+    return [head, ...t.notes.map((note) => `  - ${noteText(note)}`)];
+  };
+  const out = [GUIDANCE, "", "### Role"];
+  out.push(...(role.length ? group(role) : ["No role notes yet."]));
+  if (repo === null) {
+    out.push("", PROJECT_OFF);
+  } else {
+    const key = projectKey(agentMemDir, repo);
+    out.push(`### Project \`${key}\` (${resolve(repo)})`);
+    out.push(
+      ...(project.length ? group(project) : ["No notes for this project yet."]),
+    );
+  }
+  if (hidden > 0) {
+    out.push(
+      `…and ${hidden} more topics: consolidate them with recall and forget.`,
+    );
+  }
+  return out.join("\n");
+}

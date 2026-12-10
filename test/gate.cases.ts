@@ -972,10 +972,28 @@ export const GATE_CASES: GateCase[] = [
     name: "agent may write to its own memory",
     input: {
       agent: "writer",
-      action: { kind: "remember", note: "x" },
+      action: { kind: "remember", note: "x", scope: "role", topic: "t" },
       spec: spec("writer", []),
     },
     expected: { decision: "allow", rule: "remember_own/1" },
+  },
+  {
+    name: "agent may read its own project memory (ADR 0124)",
+    input: {
+      agent: "writer",
+      action: { kind: "recall", scope: "project", topic: "t" },
+      spec: spec("writer", []),
+    },
+    expected: { decision: "allow", rule: "recall_own/1" },
+  },
+  {
+    name: "agent may forget its own notes (ADR 0124)",
+    input: {
+      agent: "writer",
+      action: { kind: "forget", scope: "role", topic: "t", note: "x" },
+      spec: spec("writer", []),
+    },
+    expected: { decision: "allow", rule: "forget_own/1" },
   },
   {
     name: "any agent may ask the human a question (ADR 0055)",

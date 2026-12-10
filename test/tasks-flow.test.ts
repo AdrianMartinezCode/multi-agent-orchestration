@@ -369,7 +369,14 @@ describe("tasks between agents (ADR 0065)", () => {
     const { runner } = setup({
       planner: [[createTask], [text("Asked.")], [text("Ok.")]],
       writer: [
-        [toolCall("remember", { note: "intro drafted" })],
+        [
+          toolCall("remember", {
+            note: "intro drafted",
+            scope: "role",
+            topic: "drafts",
+            description: "Drafts in progress",
+          }),
+        ],
         [text("Done.")],
       ],
     });

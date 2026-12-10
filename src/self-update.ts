@@ -43,8 +43,8 @@ export function pullUpdate(root: string, exec: Exec = execReal): UpdateResult {
       `the server's checkout ${root} is on '${branch}', not '${SERVER_BRANCH}'`,
     );
   }
-  // Agents write their own notes into the checkout (`remember`); they stay
-  // and ride along the pull (ADR 0095).
+  // Legacy notes in agents/*/memory/MEMORY.md (new ones live in data/memory,
+  // ADR 0124) stay and ride along the pull until imported (ADR 0095).
   const dirty = exec("git", ["status", "--porcelain", "-uno"], root)
     .split("\n")
     .filter((l) => l !== "" && !AGENT_NOTES.test(l.replace(/^\s*\S+\s+/, "")))

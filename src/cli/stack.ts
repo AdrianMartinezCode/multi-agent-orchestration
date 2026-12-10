@@ -58,6 +58,8 @@ export type StackOptions = {
   stallMinutes?: number;
   /** Turns the dispatcher runs at once; the watchdog waits while all are busy. */
   parallel?: number;
+  /** Where agents' notes live; defaults to `data/memory` next to the agents folder (ADR 0124). */
+  memoryDir?: string;
 };
 
 export type Stack = {
@@ -162,7 +164,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   };
   const dispatcher = new Dispatcher({
     store,
-    agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
+    agents: (id) =>
+      loadAgents(agentsDir, opts.memoryDir).find((a) => a.id === id),
     instantiated: () => instantiatedAgents(agentsDir),
     taskLimits: () =>
       Object.fromEntries(

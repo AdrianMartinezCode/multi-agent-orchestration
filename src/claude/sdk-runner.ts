@@ -14,6 +14,7 @@ import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
 import type { Gate } from "../gate.ts";
+import { withProjectMemory } from "../memory/scope.ts";
 import {
   type AgentRunner,
   releaseOrCancelled,
@@ -221,7 +222,15 @@ export class ClaudeSdkRunner implements AgentRunner {
     }, timeoutMs);
     try {
       // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
-      const { spec, code } = await agent.loadWithCode();
+      const loaded = await agent.loadWithCode();
+      const { code } = loaded;
+      // Role notes plus this turn's project notes (ADR 0124).
+      const spec = withProjectMemory(
+        loaded.spec,
+        this.deps.store,
+        message.thread,
+        agent.memoryRoot,
+      );
       const context = await contextText(code, spec, message);
       // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
       const workdir = turnWorkdir(

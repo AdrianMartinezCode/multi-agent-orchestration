@@ -64,7 +64,8 @@ options:
   --stall-minutes <n>
                     for run and serve: a task whose message waits unclaimed or runs without
                     progress this long is resumed once, then failed (default 20, 0 = off)
-  --models <path>   models, chains and routers (default config/models.json)`;
+  --models <path>   models, chains and routers (default config/models.json)
+  --memory <dir>    for run and serve: where agents' notes live (default data/memory)`;
 
 export type MainIO = {
   out: (line: string) => void;
@@ -148,6 +149,7 @@ export async function main(
             stallMinutes: toStallMinutes(values["stall-minutes"]),
           }),
           ...(values.models !== undefined && { modelsConfig: values.models }),
+          ...(values.memory !== undefined && { memoryDir: values.memory }),
         });
         break;
       case "serve":
@@ -168,6 +170,7 @@ export async function main(
           ...(values.worktrees !== undefined && {
             worktreesDir: values.worktrees,
           }),
+          ...(values.memory !== undefined && { memoryDir: values.memory }),
           ...(values.models !== undefined && { modelsConfig: values.models }),
         });
         break;
@@ -278,6 +281,7 @@ function parse(argv: string[]) {
       "url-file": { type: "string" },
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
+      memory: { type: "string" },
       models: { type: "string" },
       reason: { type: "string" },
       json: { type: "boolean", default: false },

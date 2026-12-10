@@ -3,6 +3,7 @@ import {
   planToolSpecs,
   toPlanAction,
 } from "./adaptive/plan-tools.ts";
+import { MEMORY_TOOL_SPECS, toMemoryAction } from "./memory/tools.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
 /** Most options an `ask_human` question may offer. */
@@ -26,18 +27,7 @@ export const TOOL_SPECS: ToolSpec[] = [
       required: ["to", "body"],
     },
   },
-  {
-    name: "remember",
-    description:
-      "Save a short note to your long-term memory. It is shown to you on every future turn.",
-    parameters: {
-      type: "object",
-      properties: {
-        note: { type: "string", description: "One short sentence" },
-      },
-      required: ["note"],
-    },
-  },
+  ...MEMORY_TOOL_SPECS,
   {
     name: "ask_human",
     description:
@@ -203,7 +193,7 @@ const nonEmpty = (v: unknown): v is string =>
 export function toAction(
   call: ToolCall,
 ): { action: Action } | { error: string } {
-  const { to, body, note, question, options, multiple } = call.args;
+  const { to, body, question, options, multiple } = call.args;
   const { agent, input, state, message, task_id: taskId } = call.args;
   const { workspace, open_only: openOnly, all } = call.args;
   switch (call.name) {
@@ -216,10 +206,9 @@ export function toAction(
       }
       return { action: { kind: "send_message", to: to.trim(), body } };
     case "remember":
-      if (!nonEmpty(note)) {
-        return { error: "remember needs a non-empty string argument 'note'" };
-      }
-      return { action: { kind: "remember", note } };
+    case "recall":
+    case "forget":
+      return toMemoryAction(call.name, call.args);
     case "ask_human": {
       if (!nonEmpty(question)) {
         return {

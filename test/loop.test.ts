@@ -170,8 +170,14 @@ describe("NativeRunner", () => {
   });
 
   it("writes a remembered note once when the turn is replayed", async () => {
-    const note = () => toolCall("remember", { note: "human likes haiku" });
-    const { runner } = setup(
+    const note = () =>
+      toolCall("remember", {
+        note: "human likes haiku",
+        scope: "role",
+        topic: "human",
+        description: "What the human likes",
+      });
+    const { runner, fake } = setup(
       { planner: [[note()], [text("ok")], [note()], [text("ok")]] },
       { store: crashOnNextCommit(h.store) },
     );
@@ -179,11 +185,17 @@ describe("NativeRunner", () => {
     await runner.runOnce();
     await runner.runOnce();
 
+    // Next to the agents folder, not inside the agent's folder (ADR 0124).
     const memory = readFileSync(
-      join(h.root, "agents", "planner", "memory", "MEMORY.md"),
+      join(h.root, "data", "memory", "planner", "role", "human.md"),
       "utf8",
     );
-    expect(memory).toBe(`- human likes haiku <!-- msg:${trigger.id} -->\n`);
+    expect(memory).toMatch(
+      new RegExp(`---\\n- human likes haiku <!-- msg:${trigger.id} -->\\n$`),
+    );
+    // The replayed turn's system message lists the topic.
+    const system = fake("planner").requests[2]?.messages[0]?.content;
+    expect(system).toContain("- `human` (1 note, ");
   });
 
   it("uses an edited agent.md on the next turn with no restart", async () => {

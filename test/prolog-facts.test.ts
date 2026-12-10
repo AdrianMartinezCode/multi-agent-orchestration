@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import type { GateInput } from "../src/gate.ts";
 import { actionTerm, agentFacts, decisionFacts } from "../src/prolog/facts.ts";
-import type { AgentSpec } from "../src/types.ts";
+import type { Action, AgentSpec } from "../src/types.ts";
+
+const REMEMBER: Action = {
+  kind: "remember",
+  note: "x",
+  scope: "role",
+  topic: "t",
+};
 
 const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
   name: over.id,
@@ -104,7 +111,7 @@ describe("decisionFacts", () => {
   it("takes the actor's spec from the input and the rest from disk", () => {
     const input: GateInput = {
       agent: "planner",
-      action: { kind: "remember", note: "x" },
+      action: REMEMBER,
       spec: spec({ id: "planner", canMessage: ["coder"] }),
     };
     const facts = fmt(decisionFacts(input, disk));
@@ -116,7 +123,7 @@ describe("decisionFacts", () => {
   it("gives no facts for an actor without a spec", () => {
     const input: GateInput = {
       agent: "planner",
-      action: { kind: "remember", note: "x" },
+      action: REMEMBER,
     };
     const facts = fmt(decisionFacts(input, disk));
     expect(facts.some((f) => f.includes("(planner"))).toBe(false);
@@ -178,9 +185,22 @@ describe("actionTerm", () => {
         action: { kind: "send_message", to: "writer", body: "hi" },
       }),
     ).toEqual(["send", "writer"]);
+    expect(actionTerm({ agent: "a", action: REMEMBER })).toEqual([
+      "remember",
+      "role",
+    ]);
     expect(
-      actionTerm({ agent: "a", action: { kind: "remember", note: "n" } }),
-    ).toEqual(["remember"]);
+      actionTerm({
+        agent: "a",
+        action: { kind: "recall", scope: "project", topic: "t" },
+      }),
+    ).toEqual(["recall", "project"]);
+    expect(
+      actionTerm({
+        agent: "a",
+        action: { kind: "forget", scope: "role", topic: "t", note: "n" },
+      }),
+    ).toEqual(["forget", "role"]);
     expect(
       actionTerm({
         agent: "a",

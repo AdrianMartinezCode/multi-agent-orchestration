@@ -182,7 +182,9 @@ export function actionTerm(input: GateInput): PlValue[] {
     case "send_message":
       return ["send", action.to];
     case "remember":
-      return ["remember"];
+    case "recall":
+    case "forget":
+      return [action.kind, action.scope];
     case "ask_human":
       return ["ask_human"];
     case "turn":

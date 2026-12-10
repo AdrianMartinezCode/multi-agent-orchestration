@@ -84,6 +84,7 @@ function setup(
     timeoutMs?: number;
     sampleMs?: number;
     cancels?: CancelRegistry;
+    memoryRoot?: string;
   } = {},
 ) {
   const runner = new ClaudeCodeRunner({
@@ -104,7 +105,10 @@ function setup(
   const outcomes: TurnOutcome[] = [];
   const dispatcher = new Dispatcher({
     store,
-    agents: (id) => loadAgents(join(root, "agents")).find((a) => a.id === id),
+    agents: (id) =>
+      loadAgents(join(root, "agents"), opts.memoryRoot).find(
+        (a) => a.id === id,
+      ),
     runners: { "claude-cli": runner },
     gate: prolog(join(root, "agents")).gate,
     events: bus,
@@ -140,6 +144,32 @@ const toPlanner = () =>
     );
 
 describe("ClaudeCodeRunner with a fake claude", () => {
+  it("puts this project's memory index in the system prompt, from an injected memory root", async () => {
+    // As serve --memory <dir> passes it: the default data/memory is never read.
+    const memoryRoot = join(root, "sandbox-memory");
+    const project = join(memoryRoot, "coder", "projects", "repo");
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, ".path"), `${join(root, "repo")}\n`);
+    writeFileSync(
+      join(project, "audio.md"),
+      "---\ndescription: The audio pipeline\nmodified: 2026-12-08T00:00:00.000Z\n---\n- n\n",
+    );
+    const real = join(root, "data", "memory", "coder", "role");
+    mkdirSync(real, { recursive: true });
+    writeFileSync(
+      join(real, "real-only.md"),
+      "---\ndescription: Not for the sandbox\n---\n- n\n",
+    );
+    const { dispatcher } = setup({ text: "ok" }, { memoryRoot });
+    task();
+    await dispatcher.runOnce();
+    const argv = ((records()[0]?.argv ?? []) as string[]).join(" ");
+    expect(argv).toContain(
+      `### Project \`repo\` (${join(root, "repo")})\n- \`audio\` (1 note, 2026-12-08): The audio pipeline`,
+    );
+    expect(argv).not.toContain("real-only");
+  });
+
   it("runs in the worktree, gates tools, commits a send and saves the session", async () => {
     const { dispatcher, outcomes } = setup({
       steps: [

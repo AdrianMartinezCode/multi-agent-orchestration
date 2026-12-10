@@ -1,0 +1,258 @@
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type MemoryToolContext, runMemoryTool } from "../src/memory/act.ts";
+import { writeTopic } from "../src/memory/files.ts";
+import {
+  checkTopic,
+  memoryDir,
+  projectKey,
+  sanitizeKey,
+} from "../src/memory/names.ts";
+import { renderMemory } from "../src/memory/render.ts";
+import { projectOf } from "../src/memory/scope.ts";
+import type { Store } from "../src/store.ts";
+import type { Action } from "../src/types.ts";
+
+let root: string;
+let agentDir: string;
+let mem: string;
+
+/** A store that knows one task, `task:t1`. */
+const store = (task?: { agent: string; workspace?: string }) =>
+  ({
+    tasks: { get: (id: string) => (id === "t1" && task ? task : null) },
+  }) as unknown as Store;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "memory-test-"));
+  agentDir = join(root, "agents", "coder");
+  mkdirSync(agentDir, { recursive: true });
+  mem = memoryDir(join(root, "data", "memory"), "coder");
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+const ctx = (
+  over: Partial<MemoryToolContext> & { workspace?: string } = {},
+): MemoryToolContext => ({
+  spec: {
+    id: "coder",
+    ...(over.workspace !== undefined && { workspace: over.workspace }),
+  },
+  store: store(),
+  thread: "t-main",
+  tag: "m1",
+  memoryRoot: join(root, "data", "memory"),
+  ...over,
+});
+
+const remember = (
+  note: string,
+  over: Partial<Extract<Action, { kind: "remember" }>> = {},
+) =>
+  ({
+    kind: "remember",
+    note,
+    scope: "role",
+    topic: "testing",
+    description: "How tests run",
+    ...over,
+  }) as Extract<Action, { kind: "remember" }>;
+
+describe("projectOf", () => {
+  const spec = { id: "coder", workspace: "/r/default" };
+  it("uses the agent's own task workspace, else its default, else null", () => {
+    expect(
+      projectOf(store({ agent: "coder", workspace: "/r/a" }), spec, "task:t1"),
+    ).toBe("/r/a");
+    expect(
+      projectOf(store({ agent: "other", workspace: "/r/a" }), spec, "task:t1"),
+    ).toBe("/r/default");
+    expect(projectOf(store(), { id: "coder" }, "task:t1")).toBeNull();
+  });
+});
+
+describe("names", () => {
+  it("hashes only the second path with the same basename; a read creates nothing", () => {
+    expect(projectKey(mem, "/x/app")).toBe("app");
+    expect(existsSync(join(mem, "projects"))).toBe(false);
+    projectKey(mem, "/x/app", { create: true });
+    expect(readFileSync(join(mem, "projects", "app", ".path"), "utf8")).toBe(
+      "/x/app\n",
+    );
+    const hex = createHash("sha256").update("/y/app").digest("hex").slice(0, 6);
+    expect(projectKey(mem, "/y/app")).toBe(`app-${hex}`);
+    expect(projectKey(mem, "/x/app")).toBe("app");
+  });
+
+  it("rejects bad topic names and sanitises repo names", () => {
+    for (const t of ["../etc", "Foo", "legacy", "a".repeat(49)]) {
+      expect(checkTopic(t)).not.toBeNull();
+    }
+    expect(checkTopic("a".repeat(48))).toBeNull();
+    expect(sanitizeKey("/x/..")).not.toMatch(/^\.|\//);
+    expect(sanitizeKey("/x/.hidden repo")).toBe("hidden-repo");
+  });
+});
+
+describe("remember, recall, forget", () => {
+  it("writes nothing for a bad topic", () => {
+    for (const topic of ["../etc", "Foo", "legacy", "a".repeat(49)]) {
+      expect(runMemoryTool(remember("n", { topic }), ctx())).toMatch(/^error:/);
+    }
+    expect(existsSync(mem)).toBe(false);
+  });
+
+  it("needs a description for a new topic, then writes frontmatter, note and tag", () => {
+    expect(
+      runMemoryTool(
+        { kind: "remember", note: "n", scope: "role", topic: "testing" },
+        ctx(),
+      ),
+    ).toMatch(/give it a description/);
+    expect(runMemoryTool(remember("use pnpm"), ctx())).toBe(
+      "saved to role memory, topic testing (1 notes)",
+    );
+    const text = readFileSync(join(mem, "role", "testing.md"), "utf8");
+    expect(text).toMatch(/^---\ndescription: How tests run\nmodified: /);
+    expect(text).toContain("- use pnpm <!-- msg:m1 -->\n");
+  });
+
+  it("keeps two different notes of one turn and drops a replayed one", () => {
+    runMemoryTool(remember("one"), ctx());
+    runMemoryTool(remember("two"), ctx());
+    expect(runMemoryTool(remember("one"), ctx())).toBe("already saved");
+    const text = readFileSync(join(mem, "role", "testing.md"), "utf8");
+    expect(text.match(/^- /gm)).toHaveLength(2);
+  });
+
+  it("refuses a long note and a full topic", () => {
+    expect(runMemoryTool(remember("x".repeat(301)), ctx())).toMatch(/300/);
+    for (let i = 0; i < 30; i++) runMemoryTool(remember(`n${i}`), ctx());
+    expect(runMemoryTool(remember("more"), ctx())).toBe(
+      "error: topic 'testing' has 30 notes; forget or merge some first",
+    );
+  });
+
+  it("has no project scope without a project, and writes .path with one", () => {
+    const off = runMemoryTool(remember("n", { scope: "project" }), ctx());
+    expect(off).toMatch(/this turn has no project/);
+    expect(
+      runMemoryTool({ kind: "recall", scope: "project", topic: "t" }, ctx()),
+    ).toMatch(/this turn has no project/);
+    runMemoryTool(
+      remember("n", { scope: "project" }),
+      ctx({ workspace: "/r/a" }),
+    );
+    expect(readFileSync(join(mem, "projects", "a", ".path"), "utf8")).toBe(
+      "/r/a\n",
+    );
+  });
+
+  it("forgets one matching note, lists ambiguous ones, deletes an empty topic", () => {
+    runMemoryTool(remember("use pnpm"), ctx());
+    runMemoryTool(remember("use pnpm test"), ctx());
+    const forget = (note: string) =>
+      runMemoryTool(
+        { kind: "forget", scope: "role", topic: "testing", note },
+        ctx(),
+      );
+    expect(forget("use pnpm")).toMatch(/^error: 2 notes match; quote more/);
+    expect(forget("pnpm test")).toMatch(/^removed/);
+    expect(forget("pnpm test")).toBe(
+      "error: no note in 'testing' contains 'pnpm test'",
+    );
+    forget("use pnpm");
+    expect(readdirSync(join(mem, "role"))).toEqual([]);
+  });
+
+  it("recalls a topic without tags, or lists the topics", () => {
+    runMemoryTool(remember("use pnpm"), ctx());
+    expect(
+      runMemoryTool({ kind: "recall", scope: "role", topic: "testing" }, ctx()),
+    ).toBe("role topic testing: How tests run\n- use pnpm");
+    expect(
+      runMemoryTool({ kind: "recall", scope: "role", topic: "nope" }, ctx()),
+    ).toBe("error: no role topic 'nope'; topics: testing");
+  });
+
+  it("treats legacy as read-only", () => {
+    mkdirSync(join(agentDir, "memory"));
+    writeFileSync(
+      join(agentDir, "memory", "MEMORY.md"),
+      "- old <!-- msg:a -->\n",
+    );
+    expect(runMemoryTool(remember("n", { topic: "legacy" }), ctx())).toMatch(
+      /read-only/,
+    );
+    const forgot = runMemoryTool(
+      { kind: "forget", scope: "role", topic: "legacy", note: "old" },
+      ctx(),
+    );
+    expect(forgot).toMatch(/read-only/);
+    const block = renderMemory(mem, agentDir, null);
+    expect(block).toContain("`legacy` (1 note, read-only)");
+    expect(block).toContain("  - old\n");
+  });
+});
+
+describe("renderMemory", () => {
+  const topic = (
+    dir: string,
+    name: string,
+    notes: string[],
+    always = false,
+    at = "2026-12-09T00:00:00.000Z",
+  ) =>
+    writeTopic(
+      dir,
+      { name, description: `about ${name}`, always, modified: null, notes },
+      new Date(at),
+    );
+
+  it("inlines always topics, lists the rest, and shows only this project", () => {
+    topic(join(mem, "role"), "style", ["short <!-- msg:x -->"], true);
+    topic(join(mem, "role"), "testing", ["a", "b"]);
+    projectKey(mem, "/r/a", { create: true });
+    projectKey(mem, "/r/b", { create: true });
+    topic(join(mem, "projects", "a"), "pipeline", ["p"]);
+    topic(join(mem, "projects", "b"), "secret-b", ["q"]);
+    const block = renderMemory(mem, agentDir, "/r/a");
+    expect(block).toContain(
+      "- `style` (1 note, 2026-12-09): about style\n  - short",
+    );
+    expect(block).not.toContain("msg:x");
+    expect(block).toContain("- `testing` (2 notes, 2026-12-09): about testing");
+    expect(block).not.toContain("  - a");
+    expect(block).toContain("### Project `a` (/r/a)\n- `pipeline` (1 note");
+    expect(block).not.toContain("secret-b");
+    const off = renderMemory(mem, agentDir, null);
+    expect(off).toContain("Project notes are off");
+    expect(off).not.toContain("pipeline");
+  });
+
+  it("caps the index at 40 topics and inlined notes at 60", () => {
+    for (let i = 0; i < 45; i++) topic(join(mem, "role"), `t${i}`, ["n"]);
+    const block = renderMemory(mem, agentDir, null);
+    expect(block.match(/^- `/gm)).toHaveLength(40);
+    expect(block).toContain("…and 5 more topics");
+    rmSync(join(mem, "role"), { recursive: true });
+    const many = (k: number) =>
+      Array.from({ length: 35 }, (_, j) => `n${k}-${j}`);
+    topic(join(mem, "role"), "big-a", many(1), true, "2026-12-09T00:00:00Z");
+    topic(join(mem, "role"), "big-b", many(2), true, "2026-12-08T00:00:00Z");
+    const capped = renderMemory(mem, agentDir, null);
+    expect(capped.match(/^ {2}- /gm)?.length).toBeLessThanOrEqual(60);
+    expect(capped).toContain("(always, not inlined: over the limit)");
+  });
+});
