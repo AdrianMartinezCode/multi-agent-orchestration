@@ -17,10 +17,9 @@ import { taskIdOf } from "../../store/tasks.ts";
 import type { Store } from "../../store.ts";
 import { siblingSpec } from "../../task-guards.ts";
 import { shownTask, subtasksOf } from "../../task-views.ts";
-import type { Action, AgentId } from "../../types.ts";
+import type { AgentId } from "../../types.ts";
+import type { FeedbackAction } from "./tools.ts";
 import { feedbackView } from "./view.ts";
-
-type FeedbackAction = Extract<Action, { kind: "feedback" | "amend_memory" }>;
 
 export type CurateContext = {
   store: Store;

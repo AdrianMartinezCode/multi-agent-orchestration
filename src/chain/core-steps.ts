@@ -3,7 +3,6 @@ import { resolveAction } from "../address.ts";
 import { type ApprovalDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capabilities/run-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
-import { prepareFeedbackAction } from "../features/feedback/curate.ts";
 import { isFeatureAction, registry } from "../features/registry.ts";
 import type { FeatureAction } from "../features/types.ts";
 import type { GateInput } from "../gate.ts";
@@ -59,6 +58,11 @@ const resolve: Interceptor = {
     }
     const parsed = toAction(state.call);
     if ("error" in parsed) return stop(state, parsed.error);
+    // A feature tool not offered to this agent still reaches the gate.
+    if (isFeatureAction(parsed.action)) {
+      state.action = parsed.action;
+      return next();
+    }
     const { spec } = state.ctx;
     const addressed = resolveAction(dirname(spec.dir), parsed.action);
     if ("error" in addressed) return stop(state, addressed.error);
@@ -85,12 +89,6 @@ const guards: Interceptor = {
     if (wrong) return stop(state, wrong);
     if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
       return stop(state, `no task ${action.taskId}`);
-    }
-    // A memory note names the agent its feedback rated (ADR 0126).
-    if (action.kind === "feedback" || action.kind === "amend_memory") {
-      const ready = prepareFeedbackAction(store, action, trigger.thread);
-      if ("error" in ready) return stop(state, ready.error);
-      action = ready.action;
     }
     if (action.kind === "create_task") {
       const ws = withTaskWorkspace(dirname(spec.dir), action);

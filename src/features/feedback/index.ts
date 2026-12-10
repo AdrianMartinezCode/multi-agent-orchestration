@@ -1,0 +1,20 @@
+// Feedback on task results (ADR 0126) as a feature module (ADR 0128).
+import { defineFeature } from "../types.ts";
+import { FEEDBACK_CLI } from "./cli.ts";
+import { FEEDBACK_EXTERNAL } from "./external.ts";
+import { feedbackFacts, HANDLES_FEEDBACK } from "./field.ts";
+import { FEEDBACK_MIGRATION } from "./migration.ts";
+import { feedbackRoutes } from "./route.ts";
+import { FEEDBACK_TOOLS } from "./tools.ts";
+
+export const feedback = defineFeature({
+  id: "feedback",
+  tools: FEEDBACK_TOOLS,
+  frontmatter: [HANDLES_FEEDBACK],
+  facts: feedbackFacts,
+  factNames: ["handles_feedback"],
+  migrations: [FEEDBACK_MIGRATION],
+  routes: feedbackRoutes,
+  cli: [FEEDBACK_CLI],
+  external: FEEDBACK_EXTERNAL,
+});

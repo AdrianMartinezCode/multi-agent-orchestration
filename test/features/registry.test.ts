@@ -9,6 +9,7 @@ import {
 import {
   defineFeature,
   type Feature,
+  type FeatureAction,
   type FeatureTool,
 } from "../../src/features/types.ts";
 
@@ -28,9 +29,14 @@ const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
-  it("is empty in phase 1a", () => {
-    expect(FEATURES).toEqual([]);
-    expect(registry.tools.size).toBe(0);
+  it("holds the feedback feature in phase 2", () => {
+    expect(FEATURES.map((f) => f.id)).toEqual(["feedback"]);
+    expect([...registry.tools.keys()]).toEqual([
+      "get_feedback",
+      "list_feedback",
+      "amend_memory",
+      "resolve_feedback",
+    ]);
     expect(registry.interceptors).toEqual([]);
   });
 
@@ -87,10 +93,10 @@ describe("registry", () => {
     expect(reg.terms.get("feedback")?.name).toBe("give_feedback");
   });
 
-  it("knows no feature action while the registry is empty", () => {
-    expect(isFeatureAction({ kind: "feedback", op: "list", args: {} })).toBe(
-      false,
-    );
+  it("knows the feedback feature's actions, and no core action", () => {
+    const action = { kind: "feedback", op: "list", args: {} };
+    expect(isFeatureAction(action as unknown as FeatureAction)).toBe(true);
+    expect(isFeatureAction({ kind: "turn" })).toBe(false);
   });
 
   it("throws on a missing dependsOn", () => {

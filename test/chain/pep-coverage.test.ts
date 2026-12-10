@@ -75,9 +75,10 @@ const stored = () => ({
   feedback: world.store.feedback.get(world.feedback.id),
 });
 const lead_spec = world.context(ALLOW).ctx.spec;
-const names = agentToolSpecs({ ...lead_spec, handlesFeedback: true }).map(
-  (t) => t.name,
-);
+const names = agentToolSpecs({
+  ...lead_spec,
+  fields: { handles_feedback: true },
+}).map((t) => t.name);
 
 it.each(names)("native %s: a denying gate leaves no effect", async (name) => {
   const [args, thread] = CALLS[name] ?? [{}, "t1"];

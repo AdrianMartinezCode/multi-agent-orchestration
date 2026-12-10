@@ -3,11 +3,8 @@ import {
   planToolSpecs,
   toPlanAction,
 } from "./adaptive/plan-tools.ts";
-import {
-  FEEDBACK_TOOL_NAMES,
-  feedbackToolSpecs,
-  toFeedbackAction,
-} from "./features/feedback/tools.ts";
+import { registry } from "./features/registry.ts";
+import type { FeatureAction } from "./features/types.ts";
 import { MEMORY_TOOL_SPECS, toMemoryAction } from "./memory/tools.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
@@ -180,7 +177,14 @@ export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
   return [
     ...TOOL_SPECS,
     ...planToolSpecs(spec),
-    ...feedbackToolSpecs(spec),
+    // The feature tools this agent is offered (ADR 0128).
+    ...[...registry.tools.values()]
+      .filter((t) => t.offered?.(spec) !== false)
+      .map(({ name, description, inputSchema }) => ({
+        name,
+        description,
+        parameters: inputSchema,
+      })),
     ...modelTools(spec),
   ];
 }
@@ -202,7 +206,7 @@ const nonEmpty = (v: unknown): v is string =>
 /** Turns a model tool call into an `Action`, or explains why it cannot. */
 export function toAction(
   call: ToolCall,
-): { action: Action } | { error: string } {
+): { action: Action | FeatureAction } | { error: string } {
   const { to, body, question, options, multiple } = call.args;
   const { agent, input, state, message, task_id: taskId } = call.args;
   const { workspace, open_only: openOnly, all } = call.args;
@@ -336,9 +340,11 @@ export function toAction(
       if (PLAN_TOOL_NAMES.includes(call.name)) {
         return toPlanAction(call.name, call.args);
       }
-      if (FEEDBACK_TOOL_NAMES.includes(call.name)) {
-        return toFeedbackAction(call.name, call.args);
-      }
-      return { error: `unknown tool '${call.name}'` };
+      // A feature's tool, by call name (ADR 0128).
+      return (
+        registry.tools.get(call.name)?.toAction(call) ?? {
+          error: `unknown tool '${call.name}'`,
+        }
+      );
   }
 }

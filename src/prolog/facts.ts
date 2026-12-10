@@ -72,6 +72,20 @@ function teamFacts(specs: AgentSpec[]): Fact[] {
   return facts;
 }
 
+/** Each feature's facts for one agent; only the names it declared (ADR 0128). */
+function featureFacts(spec: AgentSpec): Fact[] {
+  return registry.features.flatMap((f) =>
+    (f.facts?.(spec) ?? []).map((fact) => {
+      if (registry.factNames.get(fact.name) !== f.id) {
+        throw new Error(
+          `feature '${f.id}' did not declare fact '${fact.name}'`,
+        );
+      }
+      return fact;
+    }),
+  );
+}
+
 function specFacts(specs: AgentSpec[]): Fact[] {
   return specs.flatMap((s) => [
     { name: "agent", args: [s.id] },
@@ -89,7 +103,7 @@ function specFacts(specs: AgentSpec[]): Fact[] {
     ...s.bash.map((p) => ({ name: "bash_prefix", args: [s.id, squash(p)] })),
     ...(s.web ? [{ name: "web", args: [s.id] }] : []),
     ...(s.managesTasks ? [{ name: "manages_tasks", args: [s.id] }] : []),
-    ...(s.handlesFeedback ? [{ name: "handles_feedback", args: [s.id] }] : []),
+    ...featureFacts(s),
     ...(s.capabilities ?? []).map((c) => ({
       name: "capability",
       args: [s.id, c.name],
@@ -219,17 +233,6 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["plan", action.op, action.workflow];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
-    case "feedback":
-      return ["feedback", action.op];
-    // The note is in the term, so a grant covers exactly this note (ADR 0126).
-    case "amend_memory":
-      return [
-        "amend_memory",
-        action.agent ?? "none",
-        action.scope,
-        action.op,
-        JSON.stringify([action.topic, action.note]),
-      ];
     case "custom_tool":
       return ["custom_tool", action.tool, JSON.stringify(action.input)];
     default:

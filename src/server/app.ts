@@ -13,7 +13,6 @@ import {
   stateAfter,
   trackLiveTurns,
 } from "../events.ts";
-import { feedbackRoutes } from "../features/feedback/route.ts";
 import { registry } from "../features/registry.ts";
 import type { Gate } from "../gate.ts";
 import type { ModelCatalog } from "../models/catalog.ts";
@@ -281,13 +280,6 @@ export function createApp(deps: AppDeps): Hono {
     path: "http",
     ...(deps.cancels && { cancels: deps.cancels }),
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
-  });
-  feedbackRoutes(app, {
-    store,
-    gate,
-    agentsDir,
-    events,
-    ...(deps.cancels && { cancels: deps.cancels }),
   });
   // Each feature's routes, with the task service's deps (ADR 0128).
   for (const { mount } of registry.routes) {

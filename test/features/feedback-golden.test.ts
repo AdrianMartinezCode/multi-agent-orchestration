@@ -266,7 +266,12 @@ describe("feedback golden (before feature modules phase 2)", () => {
       dir: join(h.root, "agents", "curator"),
       memoryRoot: join(h.root, "data", "memory"),
     }).load();
-    check("agent.spec", m.mask(spec));
+    // Phase 2 moved the key into `fields`; the golden keeps the old shape.
+    const { fields, ...rest } = spec;
+    check(
+      "agent.spec",
+      m.mask({ ...rest, handlesFeedback: fields?.handles_feedback }),
+    );
     check(
       "agent.facts",
       m.mask(agentFacts([spec]).map((f) => `${f.name}(${f.args.join(", ")})`)),

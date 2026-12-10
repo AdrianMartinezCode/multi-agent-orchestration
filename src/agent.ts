@@ -31,6 +31,14 @@ export type AgentOptions = {
   memoryRoot?: string;
 };
 
+/** The feature keys set to something but false; no `fields` key when none (ADR 0128). */
+function setFields(fields: Record<string, unknown> = {}) {
+  const set = Object.entries(fields).filter(
+    ([, v]) => v !== false && v !== undefined,
+  );
+  return set.length > 0 ? { fields: Object.fromEntries(set) } : {};
+}
+
 /**
  * An agent is a folder. Nothing is cached: `load()` reads the files every time,
  * so edits apply on the next turn without a watcher or a restart.
@@ -118,7 +126,7 @@ export class Agent {
       bash: config.bash,
       web: config.web,
       ...(config.managesTasks && { managesTasks: true }),
-      ...(config.handlesFeedback && { handlesFeedback: true }),
+      ...setFields(config.fields),
       ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),
       ...(subagentDefs.length > 0 && { subagentDefs }),

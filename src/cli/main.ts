@@ -1,6 +1,5 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { feedback } from "../features/feedback/cli.ts";
 import { registry } from "../features/registry.ts";
 import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
@@ -15,6 +14,7 @@ import {
   log,
   questions,
   send,
+  UsageError,
   worktrees,
 } from "./commands.ts";
 import { memory, memoryImport } from "./memory.ts";
@@ -45,9 +45,8 @@ commands:
   models                                  providers, models, chains, routers and what each agent uses
   teams [--json]                          teams (lead, members), broken team files, agents in no team
   workflows [--json]                      workflow folders (owner, files), who attaches them, errors
-  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions
-  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome
-  approvals                               list actions waiting for your approval
+  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions${featureUsage()}
+  approvals                              list actions waiting for your approval
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
   cancel <thread>                         stop a thread: its queued and running messages never commit
@@ -70,7 +69,7 @@ commands:
                                           role and project topics (--json: the API view)
   memory import [--agent <id>] [--dry-run]
                                           move the old agents/<id>/memory/MEMORY.md into scoped
-                                          imported topics, then delete it (--dry-run: only print)${featureUsage()}
+                                          imported topics, then delete it (--dry-run: only print)
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -209,15 +208,6 @@ export async function main(
         }
         break;
       }
-      case "feedback": {
-        if (rest.length > 1)
-          throw new UsageError("feedback takes at most <task_id>");
-        feedback(ctx, {
-          ...(rest[0] && { taskId: rest[0] }),
-          json: values.json,
-        });
-        break;
-      }
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
@@ -307,8 +297,6 @@ export async function main(
     store.close();
   }
 }
-
-class UsageError extends Error {}
 
 function parse(argv: string[]) {
   return parseArgs({

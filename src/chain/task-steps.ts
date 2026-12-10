@@ -58,4 +58,5 @@ const execute: Step = {
   },
 };
 
-export const TASK_STEPS: Step[] = [resolve, gate, decide, audit, execute];
+/** Built on use: core-steps may still be loading when this module is (the registry's import cycle). */
+export const taskSteps = (): Step[] => [resolve, gate, decide, audit, execute];

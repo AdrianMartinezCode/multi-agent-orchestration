@@ -68,8 +68,6 @@ export type AgentSpec = {
   web: boolean;
   /** May read and cancel any task, not only its own (ADR 0090). */
   managesTasks?: boolean;
-  /** Triages feedback on task results (ADR 0126). */
-  handlesFeedback?: boolean;
   /** Values of the frontmatter keys features add, by key (ADR 0128). */
   fields?: Record<string, unknown>;
   /** Unset means static (ADR 0049). */
@@ -215,26 +213,6 @@ export type Action =
       /** The run's task; the tool picks one when absent. */
       taskId?: string;
       args: Record<string, unknown>;
-    }
-  /** Reads or resolves feedback on task results (ADR 0126). */
-  | {
-      kind: "feedback";
-      op: "get" | "list" | "resolve";
-      args: Record<string, unknown>;
-    }
-  /**
-   * A note for the memory of the agent whose result a feedback rated (ADR 0126);
-   * `agent` is filled in from the feedback before the gate.
-   */
-  | {
-      kind: "amend_memory";
-      feedbackId: string;
-      op: "remember" | "forget";
-      scope: MemoryScope;
-      topic: string;
-      note: string;
-      description?: string;
-      agent?: AgentId;
     }
   /** A tool from the agent's own `agent.ts` (ADR 0082). */
   | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };

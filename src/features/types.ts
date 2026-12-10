@@ -82,6 +82,8 @@ export type ExternalTool = {
     deps: TaskServiceDeps,
     caller: Caller,
     args: Record<string, unknown>,
+    /** The calling session ("" without one), for subscriptions (ADR 0118). */
+    session: string,
   ) => Promise<unknown>;
 };
 

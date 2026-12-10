@@ -70,7 +70,10 @@ function categoriesOf(v: unknown): FeedbackCategory[] {
 
 /** The agent that triages feedback: the first with handles_feedback, by id. */
 export function feedbackAgent(agentsDir: string): AgentId | null {
-  return loadSpecs(agentsDir).find((s) => s.handlesFeedback)?.id ?? null;
+  return (
+    loadSpecs(agentsDir).find((s) => s.fields?.handles_feedback === true)?.id ??
+    null
+  );
 }
 
 /** The task, if `caller` may rate it: its own tree, or any task for the human. */

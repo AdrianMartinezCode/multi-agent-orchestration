@@ -22,6 +22,9 @@ export type CommandContext = {
   out: (line: string) => void;
 };
 
+/** A bad command line: the usage text follows the message, exit code 2. */
+export class UsageError extends Error {}
+
 /** Enqueues a message from the human and prints its id and thread. */
 export function send(
   ctx: CommandContext,

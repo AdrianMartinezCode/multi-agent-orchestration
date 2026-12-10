@@ -1,5 +1,6 @@
 import type { BaseContext, Interceptor } from "../chain/types.ts";
 import type { Action } from "../types.ts";
+import { feedback } from "./feedback/index.ts";
 import type {
   CliCommand,
   ExternalPart,
@@ -12,7 +13,7 @@ import type {
 } from "./types.ts";
 
 /** Every feature, in load order (ADR 0128). Core code reads only this file's exports. */
-export const FEATURES: Feature[] = [];
+export const FEATURES: Feature[] = [feedback];
 
 /** A clash between features, found when the registry loads. */
 export class RegistryError extends Error {
@@ -87,7 +88,10 @@ export function buildRegistry(features: Feature[]): Registry {
     }
     for (const t of f.tools ?? []) {
       claim(reg.tools, t.name, { ...t, feature }, "tool", byFeature);
-      claim(reg.terms, t.kind, { ...t, feature }, "action kind", byFeature);
+      // Several tools of one feature may make one kind; another feature may not.
+      if (reg.terms.get(t.kind)?.feature !== feature) {
+        claim(reg.terms, t.kind, { ...t, feature }, "action kind", byFeature);
+      }
     }
     if (f.external) reg.externalParts.push({ ...f.external, feature });
     for (const t of f.external?.tools ?? []) {
@@ -125,7 +129,19 @@ export function buildRegistry(features: Feature[]): Registry {
   return reg;
 }
 
-export const registry: Registry = buildRegistry(FEATURES);
+let built: Registry | undefined;
+
+/**
+ * The registry of `FEATURES`, built on first use rather than at module load:
+ * features import core modules that import this file, so at load time some of
+ * their exports are not set yet.
+ */
+export const registry: Registry = new Proxy({} as Registry, {
+  get(_target, key) {
+    built ??= buildRegistry(FEATURES);
+    return Reflect.get(built, key);
+  },
+});
 
 /** The action came from a feature tool: its kind is in `registry.terms`. */
 export function isFeatureAction(
