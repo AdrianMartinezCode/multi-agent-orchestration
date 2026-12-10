@@ -30,5 +30,10 @@ Each agent's prompt says when to load them. The tier is decided per task from wh
 
 - One skill file is read by six agents; changing it changes them all on their next turn.
 - Native agents still get no skills.
-- The tiers are this repo's synthesis; no source measures them. Real runs on a small repo and a structured one should check that the small one gets no new abstractions and the structured one's diffs copy its patterns.
+- The tiers are this repo's synthesis; no source measures them.
+- First real run, 2026-12-10, on a throwaway four-file Node CLI (one module, two tests, no CI), against a server started from this branch on its own database ($1.04 in all):
+  - `builder` was asked for `--format text|json|csv` and `--since`. It kept everything in the existing files: a `switch` in `report()`, Node's own `parseArgs`, no new file or dependency, 9 tests passing, and it called the repo T0 in its report ($0.30). It never called the Skill tool: the skill descriptions and its prompt's rules were enough here. A one-off `query()` confirmed the `shared` plugin and its four skills are listed to the model.
+  - `reviewer` on that branch: no findings; it judged the scope directly and skipped the skill and its subagents for a small diff ($0.33).
+  - Negative control: a hand-made branch adding a `BaseFormatter`, a `FormatterRegistry`, four one-class files and a config module read from `TALLY_*` environment variables for one JSON output. `reviewer` loaded `shared:architecture-fit`, called the repo T0, ran the `scope-and-abstraction` hunter and returned three validated findings with the T0 rule each breaks and the fix (inline it in `report()`); it also found that `TALLY_CATEGORY_WIDTH` does nothing ($0.41).
+  - Open: agents load the skills only when they judge a change needs them, so a builder may miss the T3 procedure on a messy repo. A run on a structured repo (does the diff copy its patterns?) and on an untested tangled one (characterization tests first?) is next; if the builder skips the skill there, make loading it an unconditional step.
 - Not done here: `repo_profile`, the shared profile, verifier diff-budget and refactoring checks, the `restructure` workflow (phases 2 to 4 of the research).
