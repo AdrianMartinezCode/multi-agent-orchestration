@@ -128,6 +128,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0126](0126-feedback-on-task-results.md) | Feedback on task results: `give_feedback` on agentbus, one record per giver and task (schema v17); non-trivial feedback becomes a triage task for the `handles_feedback` agent in the giver's tree; memory notes from feedback always ask (`amend_memory/4`) |
 | [0127](0127-shared-skills-architecture-fit.md) | Shared skills in `shared/skills/`, listed as `shared:<name>` and loaded as a second plugin; four skills sizing architecture to the project (tiers T0 to T3 from signals, conventions, incremental restructuring, baseline guardrails) on the dev agents, and a reviewer `scope-and-abstraction` lens |
 | [0128](0128-feature-modules-tool-call-chain.md) | Feature modules in `src/features/` listed in one registry that core loops over; ports stay `Store`, `ModelAdapter`, `AgentRunner`, `Gate` plus a `Clock`; every tool call runs one staged interceptor chain (`src/chain/`); gate is the PDP, chain and hooks the PEPs, facts the PIP; landed in phases (1a, 1b, 2–9) |
+| [0129](0129-chain-audit-before-execute.md) | Chain stages: … approvals → limits → budget → audit → execute → metrics; execute applies the effect then continues, so metrics see the outcome; after the gate a step denies by result, never by stopping (supersedes 0128's stage order) |
 
 ## Template
 

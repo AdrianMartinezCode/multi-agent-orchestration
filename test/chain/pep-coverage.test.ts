@@ -1,17 +1,26 @@
-// No side effect can skip a PEP (ADR 0128), runtime part for phase 1a: every
-// bus tool, on the native path (`runTool`) and through the real agentbus MCP
-// handler, with a gate that denies.
-import { existsSync, readdirSync } from "node:fs";
+// No side effect can skip a PEP (ADR 0128). Runtime: every bus tool, on the
+// native path (`runTool`) and through the real agentbus MCP handler, then code
+// and capability tools, the task API and the hook, with a gate that denies and
+// one that allows. Static: effect writes only in allow-listed files.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, expect, it } from "vitest";
 import { runTool } from "../../src/act.ts";
 import { Agent } from "../../src/agent.ts";
+import type { AgentTool } from "../../src/agent-code.ts";
 import { handleAgentbus } from "../../src/agentbus/server.ts";
+import type { CapabilitySession } from "../../src/capabilities/session.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
 import { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/gate.ts";
+import {
+  cancelTask,
+  createTask,
+  replyTask,
+  type TaskServiceDeps,
+} from "../../src/task-service.ts";
 import { agentToolSpecs } from "../../src/tools.ts";
 import { TurnRegistry } from "../../src/turns.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
@@ -141,6 +150,132 @@ it.each(names)("agentbus %s: a denying gate leaves no effect", async (name) => {
     decision: { decision: "deny" },
   });
   expect(stored()).toEqual(before);
+});
+
+// Phase 1b: code and capability tools (native), the task API (external, http)
+// and the Claude Code hook (hook, sdk).
+const spies = () => {
+  const ran: string[] = [];
+  const tools = new Map<string, AgentTool>([
+    [
+      "greet",
+      {
+        name: "greet",
+        run: async () => {
+          ran.push("greet");
+          return "hi";
+        },
+      } as unknown as AgentTool,
+    ],
+  ]);
+  const capabilities = {
+    has: (n: string) => n === "mcp__web__fetch",
+    call: async (n: string) => {
+      ran.push(n);
+      return "page";
+    },
+  } as unknown as CapabilitySession;
+  return { ran, tools, capabilities };
+};
+
+it.each([
+  ["greet", DENY, [], []],
+  ["mcp__web__fetch", DENY, [], []],
+  ["greet", ALLOW, ["greet"], [{ kind: "custom_tool" }]],
+  ["mcp__web__fetch", ALLOW, ["mcp__web__fetch"], [{ kind: "tool" }]],
+] as const)("native %s, gate %o", async (name, gate, runs, effects) => {
+  const { ran, tools, capabilities } = spies();
+  const { ctx } = world.context(gate);
+  const sink = newEffectSink();
+  const out = await runTool(
+    { id: "c1", name, args: {} },
+    { ...ctx, tools, capabilities, effects: sink },
+  );
+  expect(out.decision?.decision).toBe(gate.decision);
+  expect(ran).toEqual(runs);
+  expect(sink.effects).toEqual(effects);
+});
+
+const taskCalls = {
+  createTask: (deps: TaskServiceDeps) =>
+    createTask(deps, "external:cli", { agent: "writer", input: "Write it" }),
+  replyTask: (deps: TaskServiceDeps) =>
+    replyTask(deps, "lead", T.child, "README.md"),
+  cancelTask: (deps: TaskServiceDeps) => cancelTask(deps, "lead", T.open),
+};
+const allTasks = () => world.store.tasks.list({ limit: 10_000 });
+
+it.each(
+  (["external", "http"] as const).flatMap((path) =>
+    (Object.keys(taskCalls) as (keyof typeof taskCalls)[]).map(
+      (name) => [path, name] as const,
+    ),
+  ),
+)("%s %s: a denying gate leaves no effect", async (path, name) => {
+  const { deps } = world.taskDeps(DENY);
+  const effects = newEffectSink();
+  const before = allTasks();
+  await expect(
+    taskCalls[name]({ ...deps, path, effects }),
+  ).rejects.toMatchObject({ code: "denied" });
+  expect(effects.effects).toEqual([]);
+  expect(allTasks()).toEqual(before);
+});
+
+it.each([
+  ["external", "createTask", "create_task"],
+  ["http", "replyTask", "reply_task"],
+] as const)("%s %s: an allow records one effect", async (path, name, kind) => {
+  const { deps } = world.taskDeps(ALLOW);
+  const effects = newEffectSink();
+  await taskCalls[name]({ ...deps, path, effects });
+  expect(effects.effects).toEqual([{ kind }]);
+});
+
+it.each([
+  ["hook", DENY, "deny", []],
+  ["sdk", DENY, "deny", []],
+  ["hook", ALLOW, "allow", [{ kind: "permission" }]],
+  ["sdk", ALLOW, "allow", [{ kind: "permission" }]],
+] as const)("%s, gate %o", async (path, gate, reply, effects) => {
+  const r = await world.hook(gate, "Bash", { command: "ls" }, path);
+  expect(r.reply.hookSpecificOutput.permissionDecision).toBe(reply);
+  expect(r.effects.effects).toEqual(effects);
+});
+
+/** Where an effect may be written, each with why (ADR 0128); every entry must still match. */
+const EFFECT_WRITERS: Record<string, string> = {
+  "src/chain/": "the chain's execute steps",
+  "src/code-tool.ts": "the code tool's handler, called by core:execute",
+  "src/capabilities/run-tool.ts":
+    "the capability tool's handler, called by core:execute",
+  "src/task-service.ts": "apply, reached only from the gated effect thunk",
+  "src/tasks.ts": "where applyTaskOps is defined",
+  "src/commit.ts": "commits a turn's held effects",
+};
+const EFFECT_WRITE =
+  /outgoing\.push\(|taskOps\.push\(|effects\.push\(|applyTaskOps\(|session\.call\(|tool\.run\(/;
+
+it("effects are written only where the allow-list says", () => {
+  const root = join(import.meta.dirname, "..", "..");
+  const hits = new Set<string>();
+  for (const rel of readdirSync(join(root, "src"), { recursive: true })) {
+    const file = `src/${String(rel).replaceAll("\\", "/")}`;
+    if (!file.endsWith(".ts")) continue;
+    if (EFFECT_WRITE.test(readFileSync(join(root, file), "utf8"))) {
+      hits.add(file);
+    }
+  }
+  const entries = Object.keys(EFFECT_WRITERS);
+  const unlisted = [...hits].filter(
+    (f) => !entries.some((e) => (e.endsWith("/") ? f.startsWith(e) : f === e)),
+  );
+  expect(unlisted, "effect writes outside the allow-list").toEqual([]);
+  const stale = entries.filter(
+    (e) =>
+      ![...hits].some((f) => (e.endsWith("/") ? f.startsWith(e) : f === e)),
+  );
+  expect(stale, "allow-list entries that match nothing").toEqual([]);
 });
 
 it("an allowed send_message records one effect", async () => {

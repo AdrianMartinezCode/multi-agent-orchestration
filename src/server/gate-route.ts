@@ -1,7 +1,10 @@
 import type { Context } from "hono";
-import { settle } from "../approvals.ts";
+import { HOOK_STEPS, type HookContext } from "../chain/hook-steps.ts";
+import { newEffectSink, runChain } from "../chain/run.ts";
+import type { ChainState, EffectSink, ToolPath } from "../chain/types.ts";
 import type { EventBus } from "../events.ts";
-import { describeDecision, type Gate, type GateInput } from "../gate.ts";
+import { registry } from "../features/registry.ts";
+import { describeDecision, type Gate } from "../gate.ts";
 import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
 import { type OpenTurn, TASK_PREFIX, type TurnRegistry } from "../turns.ts";
@@ -44,13 +47,16 @@ export type ToolUse = {
 /**
  * Decides one Claude Code tool call for an open turn and returns the
  * PreToolUse reply. Shared by `POST /gate` and the SDK runner's in-process
- * hook (ADR 0068). Every decision is audited at once: it already happened,
- * whether or not the turn later commits.
+ * hook (ADR 0068), on the tool-call chain (ADR 0128). Every decision is
+ * audited at once: it already happened, whether or not the turn later commits.
  */
 export async function decideToolUse(
   deps: HookDeps,
   turn: OpenTurn,
   use: ToolUse,
+  path: ToolPath = "hook",
+  /** Records the permissions granted; tests pass one (ADR 0128). */
+  effects: EffectSink = newEffectSink(),
 ) {
   const { tool, input, id, subagent } = use;
   // A subagent's call carries its task id (ADR 0048); it acts as this agent.
@@ -60,30 +66,31 @@ export async function decideToolUse(
       : (turn.tasks.get(subagent) ?? `${TASK_PREFIX}${subagent}`);
   const tag = parent ? { parent } : {};
   const spec = turn.agent.load();
-  const gateInput: GateInput = {
-    agent: spec.id,
-    action: { kind: "tool", tool, input },
-    spec,
-    workdir: turn.workdir,
-    thread: threadContext(deps.store, turn.message),
+  const state: ChainState<HookContext> = {
+    call: { id, name: tool, args: input },
+    ctx: {
+      path,
+      effects,
+      gate: deps.gate,
+      audit: (entry) => deps.store.audit(entry),
+      agentId: spec.id,
+      messageId: turn.message.id,
+      approvals: deps,
+      trigger: turn.message,
+      gateBase: {
+        agent: spec.id,
+        spec,
+        workdir: turn.workdir,
+        thread: threadContext(deps.store, turn.message),
+      },
+    },
   };
-  const decided = await deps.gate(gateInput);
-  // The agentbus tool gates and records its own action (send_message, remember);
-  // recording the pass-through as well would show every send twice.
-  if (decided.rule === "agentbus_tool/1") return hookReply(decided);
-  const { result, text } = settle(deps, gateInput, decided, {
-    action: `tool:${tool}`,
-    args: input,
-    trigger: turn.message,
-  });
-  deps.store.audit({
-    agent: spec.id,
-    action: `tool:${tool}`,
-    args: input,
-    decision: result.decision,
-    rule: result.rule,
-    messageId: turn.message.id,
-  });
+  await runChain<HookContext>([...HOOK_STEPS, ...registry.interceptors], state);
+  const { result, text } = state;
+  // The agentbus tool's pass-through stopped after the gate (hook-steps.ts).
+  if (!result || text === undefined) {
+    return hookReply(state.gateResult as GateResult);
+  }
   turn.steps.push({
     kind: "tool_call",
     ...(id && { id }),

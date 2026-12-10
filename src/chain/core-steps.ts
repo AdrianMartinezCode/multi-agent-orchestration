@@ -1,16 +1,27 @@
 import { dirname } from "node:path";
 import { resolveAction } from "../address.ts";
-import { settle } from "../approvals.ts";
+import { type ApprovalDeps, settle } from "../approvals.ts";
+import { runCapabilityTool } from "../capabilities/run-tool.ts";
+import { runCodeTool } from "../code-tool.ts";
 import { prepareFeedbackAction } from "../feedback/curate.ts";
+import type { GateInput } from "../gate.ts";
 import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
 import { taskActionError, taskRelation } from "../tasks.ts";
 import { toAction } from "../tools.ts";
+import type { Envelope } from "../types.ts";
 import { legacyExecute } from "./legacy-execute.ts";
-import type { ChainState, Interceptor } from "./types.ts";
+import type { BaseContext, ChainState, Interceptor } from "./types.ts";
 
 const stop = (state: ChainState, error: string) => {
   state.outcome = { content: `error: ${error}` };
 };
+
+/** How approvals and audit name the call: its label, or the action's kind and arguments. */
+function labelOf<C extends BaseContext>(state: ChainState<C>) {
+  if (state.label) return state.label;
+  const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
+  return { action: kind, args };
+}
 
 /** Parse the call; `team:<id>` becomes the team's lead before any check looks at the target (ADR 0096). */
 const resolve: Interceptor = {
@@ -18,6 +29,23 @@ const resolve: Interceptor = {
   id: "core:resolve",
   core: true,
   async run(state, next) {
+    const { call, ctx } = state;
+    // The agent's code tools come before the bus tools (ADR 0082).
+    const tool = ctx.tools?.get(call.name);
+    if (tool) {
+      state.action = { kind: "custom_tool", tool: tool.name, input: call.args };
+      state.label = { action: `tool:${tool.name}`, args: call.args };
+      state.handler = () => runCodeTool(tool, call, ctx);
+      return next();
+    }
+    // Then the turn's capability tools, gated as Claude tools (ADR 0100).
+    const session = ctx.capabilities;
+    if (session?.has(call.name)) {
+      state.action = { kind: "tool", tool: call.name, input: call.args };
+      state.label = { action: `tool:${call.name}`, args: call.args };
+      state.handler = () => runCapabilityTool(session, call);
+      return next();
+    }
     const parsed = toAction(state.call);
     if ("error" in parsed) return stop(state, parsed.error);
     const { spec } = state.ctx;
@@ -39,6 +67,11 @@ const guards: Interceptor = {
     const { spec, trigger } = ctx;
     const store = ctx.approvals.store;
     let action = state.action as NonNullable<ChainState["action"]>;
+    // Code and capability tools get no task guards and no facts.
+    if (action.kind === "custom_tool" || action.kind === "tool") {
+      state.input = busInput(state);
+      return next();
+    }
     const wrong = taskActionError(store, action, spec.id, trigger.thread);
     if (wrong) return stop(state, wrong);
     if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
@@ -74,43 +107,54 @@ const guards: Interceptor = {
         ctx.taskOps.filter((o) => o.op === "create").length;
     }
     if (facts) state.facts = facts;
+    state.input = busInput(state);
     await next();
   },
 };
 
-/** Ask the policy decision point (ADR 0128). */
-const gate: Interceptor = {
+/** What the gate sees of a bus tool call. */
+function busInput(state: ChainState): GateInput {
+  const { spec, thread } = state.ctx;
+  const { action, facts, team } = state;
+  return {
+    agent: spec.id,
+    action: action as NonNullable<ChainState["action"]>,
+    spec,
+    thread,
+    ...(facts && { task: facts }),
+    ...(team && { team }),
+  };
+}
+
+/** Ask the policy decision point (ADR 0128) with the input the path built; any path. */
+export const gate: Interceptor<BaseContext> = {
   stage: "gate",
   id: "core:gate",
   core: true,
   async run(state, next) {
-    const { spec, thread } = state.ctx;
-    const { action, facts, team } = state;
-    state.input = {
-      agent: spec.id,
-      action: action as NonNullable<ChainState["action"]>,
-      spec,
-      thread,
-      ...(facts && { task: facts }),
-      ...(team && { team }),
-    };
-    state.gateResult = await state.ctx.gate(state.input);
+    const input = state.input as NonNullable<ChainState["input"]>;
+    state.gateResult = await state.ctx.gate(input);
     await next();
   },
 };
 
+/** A path whose calls an approval can settle: it has the store and a trigger. */
+export type ApprovalContext = BaseContext & {
+  approvals: ApprovalDeps;
+  trigger: Envelope;
+};
+
 /** Record an `ask` or use a grant (ADR 0037). */
-const approvals: Interceptor = {
+export const approvals: Interceptor<ApprovalContext> = {
   stage: "approvals",
   id: "core:approvals",
   core: true,
   async run(state, next) {
-    const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
     const settled = settle(
       state.ctx.approvals,
       state.input as NonNullable<ChainState["input"]>,
       state.gateResult as NonNullable<ChainState["gateResult"]>,
-      { action: kind, args, trigger: state.ctx.trigger },
+      { ...labelOf(state), trigger: state.ctx.trigger },
     );
     state.result = settled.result;
     state.text = settled.text;
@@ -119,41 +163,43 @@ const approvals: Interceptor = {
 };
 
 /**
- * Runs the later stages first, so the audit row is written as soon as the
- * decision is known, before any effect (as before ADR 0128); then applies the
- * effect only when allowed.
+ * Applies the effect when allowed, or sets the deny outcome, then continues,
+ * so later steps see `state.outcome` (ADR 0129). Audit ran before this.
  */
 const execute: Interceptor = {
   stage: "execute",
   id: "core:execute",
   core: true,
   async run(state, next) {
-    await next();
     const result = state.result as NonNullable<ChainState["result"]>;
     if (result.decision !== "allow") {
       state.outcome = { content: state.text as string, decision: result };
-      return;
+    } else if (state.handler) {
+      const kind = (state.action as NonNullable<ChainState["action"]>).kind;
+      state.ctx.effects.push({ kind });
+      state.outcome = { content: await state.handler(), decision: result };
+    } else {
+      const action = state.action as NonNullable<ChainState["action"]>;
+      state.outcome = legacyExecute(action, state.ctx, result, state);
     }
-    const action = state.action as NonNullable<ChainState["action"]>;
-    state.outcome = legacyExecute(action, state.ctx, result, state);
+    await next();
   },
 };
 
-/** One audit row per decided call, allow or not (ADR 0010). */
-const audit: Interceptor = {
+/** One audit row per decided call, allow or not (ADR 0010); any path. */
+export const audit: Interceptor<BaseContext> = {
   stage: "audit",
   id: "core:audit",
   core: true,
   async run(state, next) {
-    const { kind, ...args } = state.action as NonNullable<ChainState["action"]>;
     const result = state.result as NonNullable<ChainState["result"]>;
+    const { messageId } = state.ctx;
     state.ctx.audit({
-      agent: state.ctx.spec.id,
-      action: kind,
-      args,
+      agent: state.ctx.agentId,
+      ...labelOf(state),
       decision: result.decision,
       rule: result.rule,
-      messageId: state.ctx.trigger.id,
+      ...(messageId !== undefined && { messageId }),
     });
     await next();
   },
@@ -165,6 +211,6 @@ export const CORE_STEPS: Interceptor[] = [
   guards,
   gate,
   approvals,
-  execute,
   audit,
+  execute,
 ];

@@ -277,6 +277,7 @@ export function createApp(deps: AppDeps): Hono {
     gate,
     agentsDir,
     events,
+    path: "http",
     ...(deps.cancels && { cancels: deps.cancels }),
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
   });

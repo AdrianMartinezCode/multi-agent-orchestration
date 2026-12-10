@@ -1,4 +1,4 @@
-import type { Interceptor } from "../chain/types.ts";
+import type { BaseContext, Interceptor } from "../chain/types.ts";
 import type {
   CliCommand,
   Feature,
@@ -21,7 +21,8 @@ export type Registry = {
   fields: Map<string, FieldSpec & { feature: string }>;
   factNames: Map<string, string>;
   migrations: (Migration & { feature: string })[];
-  interceptors: Interceptor[];
+  /** Typed against the base context, so they run on every path. */
+  interceptors: Interceptor<BaseContext>[];
   routes: { feature: string; mount: NonNullable<Feature["routes"]> }[];
   cli: Map<string, CliCommand & { feature: string }>;
   external: Map<string, FeatureTool & { feature: string }>;

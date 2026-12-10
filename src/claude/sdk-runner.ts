@@ -253,12 +253,17 @@ export class ClaudeSdkRunner implements AgentRunner {
       const stream = new TurnStream(open, this.deps, promptHash);
       const hook: HookCallback = async (input) => {
         if (input.hook_event_name !== "PreToolUse") return {};
-        return (await decideToolUse(this.deps, open, {
-          tool: input.tool_name,
-          input: isRecord(input.tool_input) ? input.tool_input : {},
-          id: input.tool_use_id,
-          ...(input.agent_id && { subagent: input.agent_id }),
-        })) as HookJSONOutput;
+        return (await decideToolUse(
+          this.deps,
+          open,
+          {
+            tool: input.tool_name,
+            input: isRecord(input.tool_input) ? input.tool_input : {},
+            id: input.tool_use_id,
+            ...(input.agent_id && { subagent: input.agent_id }),
+          },
+          "sdk",
+        )) as HookJSONOutput;
       };
       const budget = budgetLeft(this.deps.store, message.thread);
       let thrown: unknown;

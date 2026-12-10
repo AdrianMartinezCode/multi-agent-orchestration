@@ -1,4 +1,5 @@
 import {
+  type BaseContext,
   type ChainState,
   type EffectSink,
   type Interceptor,
@@ -8,8 +9,10 @@ import {
 export { STAGES };
 
 /** Stage order, then core before feature, then registration order. */
-export function orderSteps(steps: Interceptor[]): Interceptor[] {
-  const rank = (s: Interceptor) =>
+export function orderSteps<C extends BaseContext>(
+  steps: Interceptor<C>[],
+): Interceptor<C>[] {
+  const rank = (s: Interceptor<C>) =>
     STAGES.indexOf(s.stage) * 2 + (s.core ? 0 : 1);
   return steps
     .map((step, i) => ({ step, i }))
@@ -18,9 +21,9 @@ export function orderSteps(steps: Interceptor[]): Interceptor[] {
 }
 
 /** Runs the steps in order; a step that does not call `next()` ends the chain. */
-export async function runChain(
-  steps: Interceptor[],
-  state: ChainState,
+export async function runChain<C extends BaseContext>(
+  steps: Interceptor<C>[],
+  state: ChainState<C>,
 ): Promise<void> {
   const ordered = orderSteps(steps);
   const at = async (i: number): Promise<void> => {

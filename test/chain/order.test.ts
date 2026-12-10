@@ -29,8 +29,8 @@ it("runs steps in stage order, core before feature, then registration order", as
     "c-gate",
     "f-gate",
     "f-gate-2",
-    "c-execute",
     "c-audit",
+    "c-execute",
     "f-metrics",
   ];
   expect(orderSteps(steps).map((s) => s.id)).toEqual(order);

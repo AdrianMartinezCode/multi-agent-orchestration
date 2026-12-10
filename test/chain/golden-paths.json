@@ -1,0 +1,1252 @@
+[
+  {
+    "call": {
+      "path": "native",
+      "name": "greet",
+      "args": {
+        "name": "Ada"
+      },
+      "gate": "test/0"
+    },
+    "outcome": {
+      "content": "{\"hello\":\"Ada\"}",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:greet",
+        "args": {
+          "name": "Ada"
+        },
+        "decision": "allow",
+        "rule": "test/0",
+        "messageId": "<msg0>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "custom_tool",
+          "tool": "greet",
+          "input": {
+            "name": "Ada"
+          }
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [
+      [
+        "greet",
+        {
+          "name": "Ada"
+        }
+      ]
+    ],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "native",
+      "name": "mcp__web__fetch",
+      "args": {
+        "url": "https://x.test"
+      },
+      "gate": "test/0"
+    },
+    "outcome": {
+      "content": "page text",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:mcp__web__fetch",
+        "args": {
+          "url": "https://x.test"
+        },
+        "decision": "allow",
+        "rule": "test/0",
+        "messageId": "<msg1>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "mcp__web__fetch",
+          "input": {
+            "url": "https://x.test"
+          }
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [
+      [
+        "mcp__web__fetch",
+        {
+          "url": "https://x.test"
+        }
+      ]
+    ],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "native",
+      "name": "greet",
+      "args": {
+        "name": "Ada"
+      },
+      "gate": "can_message/2"
+    },
+    "outcome": {
+      "content": "denied by can_message",
+      "decision": {
+        "decision": "deny",
+        "rule": "can_message/2"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:greet",
+        "args": {
+          "name": "Ada"
+        },
+        "decision": "deny",
+        "rule": "can_message/2",
+        "messageId": "<msg2>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "custom_tool",
+          "tool": "greet",
+          "input": {
+            "name": "Ada"
+          }
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "native",
+      "name": "mcp__web__fetch",
+      "args": {
+        "url": "https://x.test"
+      },
+      "gate": "can_message/2"
+    },
+    "outcome": {
+      "content": "denied by can_message",
+      "decision": {
+        "decision": "deny",
+        "rule": "can_message/2"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:mcp__web__fetch",
+        "args": {
+          "url": "https://x.test"
+        },
+        "decision": "deny",
+        "rule": "can_message/2",
+        "messageId": "<msg3>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "mcp__web__fetch",
+          "input": {
+            "url": "https://x.test"
+          }
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "native",
+      "name": "greet",
+      "args": {
+        "name": "Ada"
+      },
+      "gate": "tainted/1"
+    },
+    "outcome": {
+      "content": "needs approval (request <hex>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "tainted/1"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:greet",
+        "args": {
+          "name": "Ada"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<msg4>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "custom_tool",
+          "tool": "greet",
+          "input": {
+            "name": "Ada"
+          }
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "native",
+      "name": "mcp__web__fetch",
+      "args": {
+        "url": "https://x.test"
+      },
+      "gate": "tainted/1"
+    },
+    "outcome": {
+      "content": "needs approval (request <hex>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "tainted/1"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:mcp__web__fetch",
+        "args": {
+          "url": "https://x.test"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<msg5>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "mcp__web__fetch",
+          "input": {
+            "url": "https://x.test"
+          }
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "native",
+      "name": "boom",
+      "args": {},
+      "gate": "test/0"
+    },
+    "outcome": {
+      "content": "error: kaput",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:boom",
+        "args": {},
+        "decision": "allow",
+        "rule": "test/0",
+        "messageId": "<msg6>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "custom_tool",
+          "tool": "boom",
+          "input": {}
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0
+        },
+        "spec": "lead"
+      }
+    ],
+    "runs": [["boom"]],
+    "outgoing": [],
+    "taskOps": []
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "createTask",
+      "gate": "test/0"
+    },
+    "returned": {
+      "task": {
+        "id": "<task>",
+        "agent": "writer",
+        "requestedBy": "external:cli",
+        "thread": "task:<task>",
+        "input": "Write it",
+        "state": "submitted",
+        "costUsd": 0,
+        "createdAt": "<time>",
+        "updatedAt": "<time>"
+      }
+    },
+    "audit": [
+      {
+        "agent": "external:cli",
+        "action": "create_task",
+        "args": {
+          "agent": "writer",
+          "input": "Write it"
+        },
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "external:cli",
+        "action": {
+          "kind": "create_task",
+          "agent": "writer",
+          "input": "Write it"
+        },
+        "task": {
+          "depth": 0,
+          "chainAgents": [],
+          "openTasks": 0
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "createTask",
+      "gate": "can_message/2"
+    },
+    "returned": {
+      "error": "denied by can_message",
+      "code": "denied"
+    },
+    "audit": [
+      {
+        "agent": "external:cli",
+        "action": "create_task",
+        "args": {
+          "agent": "writer",
+          "input": "Write it"
+        },
+        "decision": "deny",
+        "rule": "can_message/2"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "external:cli",
+        "action": {
+          "kind": "create_task",
+          "agent": "writer",
+          "input": "Write it"
+        },
+        "task": {
+          "depth": 0,
+          "chainAgents": [],
+          "openTasks": 1
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "createTask",
+      "gate": "test/0"
+    },
+    "returned": {
+      "task": {
+        "id": "<task>",
+        "agent": "writer",
+        "requestedBy": "external:cli",
+        "thread": "task:<task>",
+        "input": "Docs please",
+        "state": "submitted",
+        "team": "docs",
+        "costUsd": 0,
+        "createdAt": "<time>",
+        "updatedAt": "<time>"
+      }
+    },
+    "audit": [
+      {
+        "agent": "external:cli",
+        "action": "create_task",
+        "args": {
+          "agent": "writer",
+          "input": "Docs please"
+        },
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "external:cli",
+        "action": {
+          "kind": "create_task",
+          "agent": "writer",
+          "input": "Docs please"
+        },
+        "task": {
+          "depth": 0,
+          "chainAgents": [],
+          "openTasks": 1
+        },
+        "team": "docs"
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "replyTask",
+      "gate": "can_message/2"
+    },
+    "returned": {
+      "error": "denied by can_message",
+      "code": "denied"
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "reply_task",
+        "args": {
+          "taskId": "t_child001",
+          "message": "README.md"
+        },
+        "decision": "deny",
+        "rule": "can_message/2"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "reply_task",
+          "taskId": "t_child001",
+          "message": "README.md"
+        },
+        "task": {
+          "relation": "own"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "replyTask",
+      "gate": "test/0"
+    },
+    "returned": {
+      "task": {
+        "id": "t_child001",
+        "agent": "writer",
+        "requestedBy": "lead",
+        "parentTaskId": "t_lead0001",
+        "thread": "task:t_child001",
+        "replyThread": "task:t_lead0001",
+        "input": "Draft the docs",
+        "state": "working",
+        "costUsd": 0,
+        "createdAt": "<time>",
+        "updatedAt": "<time>"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "reply_task",
+        "args": {
+          "taskId": "t_child001",
+          "message": "README.md"
+        },
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "reply_task",
+          "taskId": "t_child001",
+          "message": "README.md"
+        },
+        "task": {
+          "relation": "own"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "cancelTask",
+      "gate": "can_message/2"
+    },
+    "returned": {
+      "error": "denied by can_message",
+      "code": "denied"
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "cancel_task",
+        "args": {
+          "taskId": "t_open0001"
+        },
+        "decision": "deny",
+        "rule": "can_message/2"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "cancel_task",
+          "taskId": "t_open0001"
+        },
+        "task": {
+          "relation": "own"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "external",
+      "name": "cancelTask",
+      "gate": "test/0"
+    },
+    "returned": {
+      "task": {
+        "id": "t_open0001",
+        "agent": "writer",
+        "requestedBy": "lead",
+        "parentTaskId": "t_lead0001",
+        "thread": "task:t_open0001",
+        "replyThread": "task:t_lead0001",
+        "input": "Proofread",
+        "state": "canceled",
+        "error": "canceled by lead",
+        "costUsd": 0,
+        "createdAt": "<time>",
+        "updatedAt": "<time>"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "cancel_task",
+        "args": {
+          "taskId": "t_open0001"
+        },
+        "decision": "allow",
+        "rule": "test/0"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "cancel_task",
+          "taskId": "t_open0001"
+        },
+        "task": {
+          "relation": "own"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "hook",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "test/0"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow",
+        "permissionDecisionReason": "allowed by test"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "ls"
+        },
+        "decision": "allow",
+        "rule": "test/0",
+        "messageId": "<msg7>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [
+      {
+        "kind": "tool_call",
+        "id": "tu1",
+        "name": "Bash",
+        "args": {
+          "command": "ls"
+        },
+        "result": "allowed by test",
+        "decision": {
+          "decision": "allow",
+          "rule": "test/0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<msg7>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "ls"
+          }
+        },
+        "result": "allowed by test",
+        "decision": {
+          "decision": "allow",
+          "rule": "test/0"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "hook",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "can_message/2"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "denied by can_message"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "ls"
+        },
+        "decision": "deny",
+        "rule": "can_message/2",
+        "messageId": "<msg8>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [
+      {
+        "kind": "tool_call",
+        "id": "tu1",
+        "name": "Bash",
+        "args": {
+          "command": "ls"
+        },
+        "result": "denied by can_message",
+        "decision": {
+          "decision": "deny",
+          "rule": "can_message/2"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<msg8>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "ls"
+          }
+        },
+        "result": "denied by can_message",
+        "decision": {
+          "decision": "deny",
+          "rule": "can_message/2"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "hook",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "tainted/1"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "needs approval (request <hex>); end your turn, you will get a message when it is decided"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "ls"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<msg9>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [
+      {
+        "kind": "tool_call",
+        "id": "tu1",
+        "name": "Bash",
+        "args": {
+          "command": "ls"
+        },
+        "result": "needs approval (request <hex>); end your turn, you will get a message when it is decided",
+        "decision": {
+          "decision": "ask",
+          "rule": "tainted/1"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "approval_requested",
+        "approval": {
+          "id": "<hex>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<msg9>",
+          "action": "tool:Bash",
+          "args": {
+            "command": "ls"
+          },
+          "key": "cee30a15cb5ba518ec755fd290795611ab51ae6d18307f166ed4573f1678f6aa",
+          "rule": "tainted/1",
+          "status": "pending",
+          "createdAt": "<time>"
+        }
+      },
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<msg9>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "ls"
+          }
+        },
+        "result": "needs approval (request <hex>); end your turn, you will get a message when it is decided",
+        "decision": {
+          "decision": "ask",
+          "rule": "tainted/1"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "hook",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "agentbus_tool/1"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow",
+        "permissionDecisionReason": "allowed by agentbus_tool"
+      }
+    },
+    "audit": [],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [],
+    "events": []
+  },
+  {
+    "call": {
+      "path": "sdk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "test/0"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow",
+        "permissionDecisionReason": "allowed by test"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "ls"
+        },
+        "decision": "allow",
+        "rule": "test/0",
+        "messageId": "<msg11>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [
+      {
+        "kind": "tool_call",
+        "id": "tu1",
+        "name": "Bash",
+        "args": {
+          "command": "ls"
+        },
+        "result": "allowed by test",
+        "decision": {
+          "decision": "allow",
+          "rule": "test/0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<msg11>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "ls"
+          }
+        },
+        "result": "allowed by test",
+        "decision": {
+          "decision": "allow",
+          "rule": "test/0"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "sdk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "can_message/2"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "denied by can_message"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "ls"
+        },
+        "decision": "deny",
+        "rule": "can_message/2",
+        "messageId": "<msg12>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [
+      {
+        "kind": "tool_call",
+        "id": "tu1",
+        "name": "Bash",
+        "args": {
+          "command": "ls"
+        },
+        "result": "denied by can_message",
+        "decision": {
+          "decision": "deny",
+          "rule": "can_message/2"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<msg12>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "ls"
+          }
+        },
+        "result": "denied by can_message",
+        "decision": {
+          "decision": "deny",
+          "rule": "can_message/2"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "sdk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "tainted/1"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "needs approval (request <hex>); end your turn, you will get a message when it is decided"
+      }
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "ls"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<msg13>"
+      }
+    ],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [
+      {
+        "kind": "tool_call",
+        "id": "tu1",
+        "name": "Bash",
+        "args": {
+          "command": "ls"
+        },
+        "result": "needs approval (request <hex>); end your turn, you will get a message when it is decided",
+        "decision": {
+          "decision": "ask",
+          "rule": "tainted/1"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<msg13>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "ls"
+          }
+        },
+        "result": "needs approval (request <hex>); end your turn, you will get a message when it is decided",
+        "decision": {
+          "decision": "ask",
+          "rule": "tainted/1"
+        }
+      }
+    ]
+  },
+  {
+    "call": {
+      "path": "sdk",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "gate": "agentbus_tool/1"
+    },
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow",
+        "permissionDecisionReason": "allowed by agentbus_tool"
+      }
+    },
+    "audit": [],
+    "gate": [
+      {
+        "agent": "lead",
+        "action": {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "ls"
+          }
+        },
+        "workdir": "<root>",
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        },
+        "spec": "lead"
+      }
+    ],
+    "steps": [],
+    "events": []
+  }
+]
