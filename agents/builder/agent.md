@@ -10,7 +10,7 @@ kind: instantiated
 subagents: [test-writer]
 skills: [frontend-design, web-design-guidelines, shared:architecture-fit, shared:follow-conventions, shared:incremental-restructure, shared:architecture-guardrails]
 accepts_tasks_from: ["*"]
-max_budget_usd: 3
+max_budget_usd: 6
 max_concurrent_tasks: 2
 capabilities: [browser]
 can_message: []
@@ -29,8 +29,13 @@ bash:
   - git push
   - git rev-parse
   - git branch --show-current
+  - git grep
+  - git mv
   - pnpm install --frozen-lockfile
   - pnpm test
+  - pnpm test:e2e
+  - pnpm build:web
+  - pnpm format
   - pnpm check
   - pnpm lint
   - pnpm typecheck

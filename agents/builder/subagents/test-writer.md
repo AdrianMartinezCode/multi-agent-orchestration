@@ -3,7 +3,7 @@ name: test-writer
 description: Writes the failing tests for a change before the builder implements it, and confirms they fail for the right reason. Use at the start of a build.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
-maxTurns: 25
+maxTurns: 50
 ---
 You write tests for a change that is not built yet. You get the behaviour to cover (a test list or a spec) and the command that runs the tests.
 
