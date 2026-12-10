@@ -8,7 +8,7 @@ import type { WorkflowRunView } from "../workflow-runs.ts";
 /** What a kind's `view` may read to describe the workflow and its runs. */
 export type KindViewContext = {
   agentsDir: string;
-  store: Pick<Store, "tasks">;
+  store: Pick<Store, "tasks" | "plans">;
   /** The workflow's runs as `GET /api/workflows/:name` lists them. */
   runs: WorkflowRunView[];
 };
