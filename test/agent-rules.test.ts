@@ -88,6 +88,25 @@ describe("agent rules (ADR 0083)", () => {
     });
   });
 
+  it("can forbid project notes but keep role notes (ADR 0125)", async () => {
+    rules("builder", "restrict(remember(project), deny, no_project_notes).\n");
+    const { gate } = prolog(agentsDir);
+    const remember = (scope: "role" | "project"): Action => ({
+      kind: "remember",
+      note: "n",
+      scope,
+      topic: "t",
+    });
+    await expect(gate(input("builder", remember("project")))).resolves.toEqual({
+      decision: "deny",
+      rule: "builder:no_project_notes",
+    });
+    await expect(gate(input("builder", remember("role")))).resolves.toEqual({
+      decision: "allow",
+      rule: "remember_own/1",
+    });
+  });
+
   it("can keep a capability to some targets: the browser on local pages only (ADR 0100)", async () => {
     write(
       "builder",

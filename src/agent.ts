@@ -1,10 +1,4 @@
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import {
   type AgentCode,
@@ -19,6 +13,8 @@ import {
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
+import { defaultMemoryRoot, memoryDir } from "./memory/names.ts";
+import { renderMemory } from "./memory/render.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
@@ -31,6 +27,8 @@ export type AgentOptions = {
   dir: string;
   /** Overrides the frontmatter `model`. */
   model?: string;
+  /** Where notes live; `data/memory` under the process root by default (ADR 0125). */
+  memoryRoot?: string;
 };
 
 /**
@@ -40,23 +38,22 @@ export type AgentOptions = {
 export class Agent {
   readonly id: AgentId;
   readonly dir: string;
+  /** Where agents' notes live (ADR 0125). */
+  readonly memoryRoot: string;
   private readonly modelOverride: string | undefined;
 
   constructor(opts: AgentOptions) {
     this.dir = resolve(opts.dir);
     this.id = basename(this.dir);
     this.modelOverride = opts.model;
+    this.memoryRoot = resolve(opts.memoryRoot ?? defaultMemoryRoot());
   }
 
   private get agentFile(): string {
     return join(this.dir, "agent.md");
   }
 
-  private get memoryFile(): string {
-    return join(this.dir, "memory", "MEMORY.md");
-  }
-
-  /** Reads `agent.md`, `SOUL.md`, `user/USER.md` and `memory/MEMORY.md` now. Throws `AgentConfigError` on a bad file. */
+  /** Reads `agent.md`, `SOUL.md`, `user/USER.md` and the role memory now. Throws `AgentConfigError` on a bad file. */
   load(): AgentSpec {
     const file = this.agentFile;
     if (!existsSync(file)) {
@@ -140,9 +137,8 @@ export class Agent {
       systemPrompt: body,
       ...(soul && { soul }),
       ...(user && { user }),
-      memory: existsSync(this.memoryFile)
-        ? readFileSync(this.memoryFile, "utf8")
-        : "",
+      // Role notes only; a turn adds its project's with withProjectMemory (ADR 0125).
+      memory: renderMemory(memoryDir(this.memoryRoot, this.id), this.dir, null),
       dir: this.dir,
     };
   }
@@ -158,22 +154,6 @@ export class Agent {
     if (tools.size === 0) return { spec, tools, code };
     return { spec: { ...spec, tools: toolDefs(tools) }, tools, code };
   }
-
-  /**
-   * Appends one note to `memory/MEMORY.md`. With a `tag` (the triggering message id),
-   * a note already written for that tag is skipped, so a replayed turn adds it once.
-   */
-  appendMemory(note: string, tag?: string): void {
-    const file = this.memoryFile;
-    const marker = tag ? ` <!-- msg:${tag} -->` : "";
-    const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
-    if (marker && existing.includes(marker)) return;
-
-    mkdirSync(join(this.dir, "memory"), { recursive: true });
-    const line = `- ${note.replace(/\s*\n\s*/g, " ").trim()}${marker}\n`;
-    const sep = existing === "" || existing.endsWith("\n") ? "" : "\n";
-    appendFileSync(file, sep + line);
-  }
 }
 
 /** A spec with its code tools, and the tools to run. */
@@ -184,19 +164,22 @@ export type LoadedAgent = {
 };
 
 /** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
-export function loadAgents(root: string): Agent[] {
+export function loadAgents(root: string, memoryRoot?: string): Agent[] {
   return readdirSync(root, { withFileTypes: true })
     .filter(
       (e) => e.isDirectory() && existsSync(join(root, e.name, "agent.md")),
     )
     .map((e) => e.name)
     .sort()
-    .map((name) => new Agent({ dir: join(root, name) }));
+    .map(
+      (name) =>
+        new Agent({ dir: join(root, name), ...(memoryRoot && { memoryRoot }) }),
+    );
 }
 
 /** Every agent spec that loads; a broken agent.md is left out, not fatal. */
-export function loadSpecs(root: string): AgentSpec[] {
-  return loadAgents(root).flatMap((agent) => {
+export function loadSpecs(root: string, memoryRoot?: string): AgentSpec[] {
+  return loadAgents(root, memoryRoot).flatMap((agent) => {
     try {
       return [agent.load()];
     } catch {

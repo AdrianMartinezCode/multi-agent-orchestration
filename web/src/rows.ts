@@ -18,6 +18,22 @@ export type RowView = {
 
 export { clock } from "./format.ts";
 
+const MEMORY_VERBS = {
+  remember: "saved to",
+  recall: "read",
+  forget: "removed a note from",
+} as const;
+
+/** `saved to role memory · testing`, as `src/cli/format.ts` says it (ADR 0125). */
+export function memoryLabel(
+  action: keyof typeof MEMORY_VERBS,
+  args: Record<string, unknown>,
+): string {
+  const scope = String(args.scope ?? "role");
+  const topic = args.topic === undefined ? "" : ` · ${String(args.topic)}`;
+  return `${MEMORY_VERBS[action]} ${scope} memory${topic}`;
+}
+
 /** A message between agents, shown as a link to its subconversation. */
 export type HopItem = ChatItem & { kind: "link" };
 /** Consecutive handoffs, shown as one line that opens (design step 5). */
@@ -176,13 +192,15 @@ export function rowView(row: Row): RowView | null {
           ].join("\n"),
         };
       }
-      return e.action === "remember"
-        ? {
-            kind: "note",
-            head: ["", e.agent, " saved to memory"],
-            body: String(e.args.note),
-          }
-        : null;
+      if (Object.hasOwn(MEMORY_VERBS, e.action)) {
+        const action = e.action as keyof typeof MEMORY_VERBS;
+        return {
+          kind: "note",
+          head: ["", e.agent, ` ${memoryLabel(action, e.args)}`],
+          ...(action !== "recall" && { body: String(e.args.note ?? "") }),
+        };
+      }
+      return null;
     }
     case "turn":
       return row.turn.outputText.trim()

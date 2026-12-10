@@ -1,4 +1,4 @@
-import { cellText, hideMarkers, soulBody } from "../definition.ts";
+import { cellText, soulBody } from "../definition.ts";
 import { targetName } from "../teams.ts";
 import type { AgentDetails as Details, TeamView } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
@@ -6,7 +6,7 @@ import { ModelRouting } from "./ModelRouting.tsx";
 
 type Definition = Details["definition"];
 
-/** The agent.md definition as loaded: frontmatter, role, soul and memory. */
+/** The agent.md definition as loaded: frontmatter, role and soul. */
 function DefinitionBody({
   def,
   teams,
@@ -49,12 +49,6 @@ function DefinitionBody({
           <p className="hint">No SOUL.md.</p>
         )}
       </section>
-      <h4>Memory</h4>
-      {hideMarkers(def.memory).trim() ? (
-        <Markdown text={hideMarkers(def.memory)} />
-      ) : (
-        <p className="hint">No notes yet.</p>
-      )}
     </>
   );
 }

@@ -1,0 +1,81 @@
+# Agent memory
+
+Agents keep short notes between turns with `remember`. Notes have a **scope**:
+
+- **Role** notes are true in any project ("check the topics before adding one").
+- **Project** notes are true in one repo ("my-app runs its tests with `pnpm test:unit`"). They load only when the agent works on that repo.
+
+The design is in [ADR 0125](../decisions/0125-scoped-agent-memory.md).
+
+## Where notes live
+
+```
+data/memory/<agent>/role/<topic>.md
+data/memory/<agent>/projects/<key>/<topic>.md
+data/memory/<agent>/projects/<key>/.path      # the repo's absolute path
+```
+
+`data/memory` sits under the folder the server or CLI runs from (like `data/agents.db`), whatever `--agents` says, and is not in git. Pass `--memory <dir>` to `serve`, `run` or `memory` to use another folder; the sandbox scripts pass a `memory` folder inside their own data folder, so demos never touch real notes.
+
+The key is the repo folder's name. If two repos share a name, the second gets a short hash suffix, such as `my-app-3f9a1c`.
+
+A topic file looks like this:
+
+```markdown
+---
+description: How this repo runs its tests
+load: always
+modified: 2026-12-10T12:00:00.000Z
+---
+- Run pnpm test before committing. <!-- msg:... -->
+```
+
+You can edit these files by hand. `load: always` puts the notes in every prompt; without it the prompt lists only the topic, and the agent reads it with `recall`.
+
+## What a turn sees
+
+The `## Memory` block of the prompt lists the role topics and the topics of this turn's project: the task's `workspace`, else the agent's own `workspace`. Another project's notes never appear. A turn with no workspace sees role notes only.
+
+## The tools
+
+| Tool | What it does |
+| --- | --- |
+| `remember(note, scope, topic, description?, always?)` | Adds a note. A new topic needs a `description`. |
+| `recall(scope, topic)` | Returns a topic's description and notes. |
+| `forget(scope, topic, note)` | Removes the one note that contains `note`. |
+
+Limits: 300 characters per note, 30 notes per topic, 40 topics in the index, 60 inlined `always` notes.
+
+## Rules
+
+The gate sees `remember(role)`, `recall(project)`, `forget(role)` and so on, and allows them by default. To stop an agent from writing project notes, add to its `rules/*.pl`:
+
+```prolog
+restrict(remember(project), deny, no_project_notes).
+```
+
+To match every scope, write `remember(_)`, not `remember`.
+
+## Looking at notes
+
+```
+pnpm cli memory                  # one count line per agent
+pnpm cli memory builder          # every scope and topic of one agent
+pnpm cli memory builder --json   # the same view the API returns
+```
+
+The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition".
+
+## Moving the old MEMORY.md
+
+Before this change notes lived in `agents/<id>/memory/MEMORY.md`. While that file exists, it shows as the read-only role topic `legacy`. To sort it into scopes:
+
+```
+pnpm cli memory import --dry-run     # print what would move
+pnpm cli memory import               # move it, then delete the old file
+pnpm cli memory import --agent builder
+```
+
+Lines that start with a repo name (`my-app: ...`, `In my-app, ...`) go to that project's `imported` topic; the rest go to the role topic `imported`. Every non-empty line moves, headings and prose included, with its bullet dropped; duplicates are kept. If fewer lines are written than read, the import stops and keeps the old file. Repo names come from task workspaces and agents' workspaces; a name used by two repos stays in role memory. Read the `imported` topics afterwards and split them into real topics with `remember` and `forget`, or by editing the files.
+
+**After deploying this change, run `pnpm cli memory import` in the server checkout.** That is where the live notes are.

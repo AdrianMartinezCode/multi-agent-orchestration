@@ -65,6 +65,8 @@ export type AppDeps = {
   models?: Pick<ModelCatalog, "view" | "kind">;
   /** How often task streams poll the store; tests make it short (ADR 0070). */
   taskPollMs?: number;
+  /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
+  memoryRoot?: string;
 };
 
 /**
@@ -86,7 +88,8 @@ const errorMessage = (e: unknown) =>
 
 /** The HTTP API. Pure Hono: tests call `app.request()` without opening a port. */
 export function createApp(deps: AppDeps): Hono {
-  const { store, agentsDir } = deps;
+  const { store, agentsDir, memoryRoot } = deps;
+  const withMemory = memoryRoot !== undefined ? { memoryRoot } : {};
   const events = deps.events ?? new EventBus();
   const turns = deps.turns ?? new TurnRegistry();
   const { gate } = deps;
@@ -131,7 +134,7 @@ export function createApp(deps: AppDeps): Hono {
     });
     const listing = listWorkflows(agentsDir);
     return c.json(
-      loadAgents(agentsDir).map((agent) => {
+      loadAgents(agentsDir, memoryRoot).map((agent) => {
         try {
           const {
             id,
@@ -186,6 +189,7 @@ export function createApp(deps: AppDeps): Hono {
     reaches: deps.reaches,
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
     live: (agent) => [...liveTurns.values()].filter((t) => t.agent === agent),
+    ...withMemory,
   });
 
   // The catalog and live health (ADR 0062); never a key, only whether it is set.
@@ -266,7 +270,7 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
   threadRoutes(app, { store, agentsDir });
-  metricsRoutes(app, { store, agentsDir });
+  metricsRoutes(app, { store, agentsDir, ...withMemory });
   taskRoutes(app, {
     store,
     gate,

@@ -17,7 +17,8 @@
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
-% The nested list from actionTerm/1 → a term: send(To), remember, ask_human,
+% The nested list from actionTerm/1 → a term: send(To), remember(Scope),
+% recall(Scope), forget(Scope) with Scope role | project (ADR 0125), ask_human,
 % tool(Name, Info) with Info edit(Path, Dir) | bash(Raw, Squashed) |
 % read(Path, Dir) for Read, Grep, Glob, LS (ADR 0087) | subagent(Type) |
 % skill(Name) | capability(Cap, Tool, Target) for mcp__<Cap>__<Tool>
@@ -108,7 +109,10 @@ decide_rule(_, turn, D, 'turn_limit/1') :- !,
     ).
 decide_rule(Agent, send(To), D, 'can_message/2') :- !,
     ( can_message(Agent, To) -> D = allow ; D = deny ).
-decide_rule(_, remember, allow, 'remember_own/1') :- !.
+% An agent's own memory, by scope role | project (ADR 0125).
+decide_rule(_, remember(_), allow, 'remember_own/1') :- !.
+decide_rule(_, recall(_), allow, 'recall_own/1') :- !.
+decide_rule(_, forget(_), allow, 'forget_own/1') :- !.
 % Tasks (ADR 0065): the receiving agent lists who may hand it one. Which task
 % an update touches is checked before the gate: only the task's own agent
 % updates it. A cancel, read or reply arrives with how the task relates to the

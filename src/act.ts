@@ -9,6 +9,7 @@ import { runCapabilityTool } from "./capabilities/run-tool.ts";
 import type { CapabilitySession } from "./capabilities/session.ts";
 import { runCodeTool } from "./code-tool.ts";
 import type { Gate, GateInput, ThreadContext } from "./gate.ts";
+import { runMemoryTool } from "./memory/act.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import { newTaskId, taskIdOf } from "./store/tasks.ts";
 import type { AuditEntry } from "./store.ts";
@@ -57,7 +58,7 @@ export type ActContext = {
 export type ToolOutcome = { content: string; decision?: GateResult };
 
 /**
- * Checks one bus tool call (`send_message`, `remember`, `ask_human`, the task
+ * Checks one bus tool call (`send_message`, `remember`/`recall`/`forget`, `ask_human`, the task
  * tools, or one of the agent's code tools) with the gate and applies
  * it if allowed. Shared by native turns and the agentbus MCP endpoint, so both
  * kinds of agent get the same checks, texts and guarantees.
@@ -176,10 +177,20 @@ export async function runTool(
       decision: result,
     };
   }
-  if (action.kind === "remember") {
-    // The only effect outside the commit; tagged so a replayed turn writes it once (ADR 0014).
-    ctx.agent.appendMemory(action.note, trigger.id);
-    return { content: "saved to memory", decision: result };
+  if (
+    action.kind === "remember" ||
+    action.kind === "recall" ||
+    action.kind === "forget"
+  ) {
+    // Effects outside the commit; a replayed turn finds the same text and adds nothing (ADR 0014, 0125).
+    const content = runMemoryTool(action, {
+      spec,
+      store: ctx.approvals.store,
+      thread: trigger.thread,
+      tag: trigger.id,
+      memoryRoot: ctx.agent.memoryRoot,
+    });
+    return { content, decision: result };
   }
   if (action.kind === "create_task") {
     const id = newTaskId();

@@ -124,6 +124,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0119](0119-verification-loop-workflows.md) | Verification-loop workflows: `max_iterations` (3, cap 5), `on_exhausted`, `budget_usd`, `protected_paths`; files with `role: maker \| verifier`, `check`, `criteria`; the router tells the lead how to loop; iterations, verdicts and outcome derived from subtasks for the page; `verifier` agent and `verify-change` for team `dev` |
 | [0120](0120-adaptive-workflows.md) | Adaptive workflows: a planner sizes a stored, versioned plan from a step library (`when:` files); plans checked in code, approved by policy, run and revised through `get_plan`/`set_plan`/`update_plan` gated by `adaptive_workflow/2`; `adaptive-change` in team `dev` |
 | [0123](0123-kind-run-steps.md) | A workflow kind may say where an open run is (`runStep`): a loop gives its phase and iteration, an adaptive run its current plan step and progress; other kinds keep the 0115 rule |
+| [0125](0125-scoped-agent-memory.md) | Scoped agent memory: notes in `data/memory/<agent>/` (injected root, `--memory`), role and per-project topics, an index in the prompt with `always` topics inlined, `remember`/`recall`/`forget` with a scope the gate sees, caps, legacy `MEMORY.md` and `pnpm cli memory import` |
 
 ## Template
 

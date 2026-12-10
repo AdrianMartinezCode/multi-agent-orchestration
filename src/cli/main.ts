@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
@@ -14,6 +15,7 @@ import {
   send,
   worktrees,
 } from "./commands.ts";
+import { memory, memoryImport } from "./memory.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
 import { plan } from "./plan-command.ts";
@@ -56,6 +58,11 @@ commands:
                                           Claude Desktop (reads data/externals/<name>.token)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
                                           (--prune: remove idle ones with nothing new)
+  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's
+                                          role and project topics (--json: the API view)
+  memory import [--agent <id>] [--dry-run]
+                                          move the old agents/<id>/memory/MEMORY.md into scoped
+                                          imported topics, then delete it (--dry-run: only print)
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -64,7 +71,8 @@ options:
   --stall-minutes <n>
                     for run and serve: a task whose message waits unclaimed or runs without
                     progress this long is resumed once, then failed (default 20, 0 = off)
-  --models <path>   models, chains and routers (default config/models.json)`;
+  --models <path>   models, chains and routers (default config/models.json)
+  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)`;
 
 export type MainIO = {
   out: (line: string) => void;
@@ -148,6 +156,7 @@ export async function main(
             stallMinutes: toStallMinutes(values["stall-minutes"]),
           }),
           ...(values.models !== undefined && { modelsConfig: values.models }),
+          ...(values.memory !== undefined && { memoryDir: values.memory }),
         });
         break;
       case "serve":
@@ -168,6 +177,7 @@ export async function main(
           ...(values.worktrees !== undefined && {
             worktreesDir: values.worktrees,
           }),
+          ...(values.memory !== undefined && { memoryDir: values.memory }),
           ...(values.models !== undefined && { modelsConfig: values.models }),
         });
         break;
@@ -222,6 +232,22 @@ export async function main(
       case "worktrees":
         worktrees(ctx, { prune: values.prune });
         break;
+      case "memory": {
+        const root = values.memory ?? defaultMemoryRoot();
+        if (rest[0] === "import") {
+          if (rest.length > 1)
+            throw new UsageError("memory import takes no <agent>; use --agent");
+          memoryImport(ctx, root, {
+            ...(values.agent !== undefined && { agent: values.agent }),
+            dryRun: values["dry-run"],
+          });
+          break;
+        }
+        if (rest.length > 1)
+          throw new UsageError("memory takes at most one <agent>");
+        memory(ctx, root, rest[0], values.json);
+        break;
+      }
       case "external": {
         const [action, name] = rest;
         if (!action || rest.length > 2) {
@@ -278,6 +304,9 @@ function parse(argv: string[]) {
       "url-file": { type: "string" },
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
+      memory: { type: "string" },
+      agent: { type: "string" },
+      "dry-run": { type: "boolean", default: false },
       models: { type: "string" },
       reason: { type: "string" },
       json: { type: "boolean", default: false },

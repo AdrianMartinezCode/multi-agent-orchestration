@@ -9,6 +9,7 @@ import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
+import { withProjectMemory } from "./memory/scope.ts";
 import { MetricsTracker } from "./metrics.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { TurnStep } from "./steps.ts";
@@ -165,7 +166,15 @@ export async function runTurn(
   signal?: AbortSignal,
 ): Promise<{ output: string }> {
   // Fresh read, with agent.ts: edits apply on this turn (ADR 0082).
-  const { spec, tools, code } = await agent.loadWithCode();
+  const loaded = await agent.loadWithCode();
+  const { tools, code } = loaded;
+  // Role notes plus this turn's project notes (ADR 0125).
+  const spec = withProjectMemory(
+    loaded.spec,
+    deps.store,
+    trigger.thread,
+    agent.memoryRoot,
+  );
   if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
   const alias = spec.model;
   const model = deps.models(alias);

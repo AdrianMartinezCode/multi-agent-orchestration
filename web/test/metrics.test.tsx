@@ -223,6 +223,7 @@ describe("the details panel", () => {
   const details: Details = {
     id: "coder",
     workflows: [],
+    memory: { dir: "data/memory/coder", role: [], projects: [] },
     definition: { error: "x" },
     rules: { facts: [], reaches: [], files: [] },
     sessions: [],

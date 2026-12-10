@@ -43,7 +43,7 @@ export function resolveSince(
  */
 export function metricsRoutes(
   app: Hono,
-  deps: { store: Store; agentsDir: string },
+  deps: { store: Store; agentsDir: string; memoryRoot?: string },
 ): void {
   app.get("/api/metrics", (c) => {
     const by = c.req.query("by") ?? "agent";
@@ -90,7 +90,7 @@ export function metricsRoutes(
     }
     if (by === "agent") {
       const configured = new Map<string, string>();
-      for (const agent of loadAgents(deps.agentsDir)) {
+      for (const agent of loadAgents(deps.agentsDir, deps.memoryRoot)) {
         try {
           const { model } = agent.load();
           if (model) configured.set(agent.id, model);

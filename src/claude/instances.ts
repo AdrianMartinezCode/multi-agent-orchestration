@@ -63,9 +63,11 @@ export function listInstances(deps: {
   worktreesDir: string;
   /** Only this agent's instances. */
   agent?: AgentId;
+  /** Where agents' notes live (ADR 0125). */
+  memoryRoot?: string;
 }): InstanceInfo[] {
   const specs = new Map<string, AgentSpec>();
-  for (const a of loadAgents(deps.agentsDir)) {
+  for (const a of loadAgents(deps.agentsDir, deps.memoryRoot)) {
     try {
       const spec = a.load();
       specs.set(spec.id, spec);

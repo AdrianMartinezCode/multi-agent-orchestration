@@ -231,7 +231,12 @@ describe("createPrologGate", () => {
           "decide(boom, _, _, _) :- throw(boom).\n",
       ),
     );
-    const remember = { kind: "remember", note: "x" } as const;
+    const remember = {
+      kind: "remember",
+      note: "x",
+      scope: "role",
+      topic: "t",
+    } as const;
     await expect(gate({ agent: "human", action: remember })).resolves.toEqual({
       decision: "allow",
       rule: "human_any/0",

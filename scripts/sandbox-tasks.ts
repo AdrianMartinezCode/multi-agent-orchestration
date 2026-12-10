@@ -77,6 +77,8 @@ export async function startTasksSandbox(opts: {
     store,
     agentsDir: join(root, "agents"),
     port: opts.port,
+    // Never the real data/memory that live agents read (ADR 0125).
+    memoryDir: join(root, "memory"),
     query: fakeResearcher({ stepMs: opts.stepMs }),
   });
   let stopping = false;

@@ -1,12 +1,6 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Agent, loadAgents } from "../src/agent.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
@@ -53,7 +47,7 @@ describe("Agent", () => {
       bash: [],
       web: false,
       systemPrompt: "You write short texts.",
-      memory: "- likes haiku\n",
+      memory: expect.stringContaining("  - likes haiku"),
       dir,
     });
   });
@@ -80,27 +74,25 @@ describe("Agent", () => {
     expect(spec.canMessage).toEqual([]);
   });
 
-  it("treats a missing MEMORY.md as empty and creates it on appendMemory", () => {
+  it("keeps notes in data/memory under the process root, or in an injected root", () => {
     const dir = join(root, "writer");
     mkdirSync(dir);
     writeFileSync(join(dir, "agent.md"), WRITER);
-    const agent = new Agent({ dir });
-    expect(agent.load().memory).toBe("");
-
-    agent.appendMemory("prefers\nshort answers");
-    expect(agent.load().memory).toBe("- prefers short answers\n");
+    expect(new Agent({ dir }).memoryRoot).toBe(resolve("data", "memory"));
+    expect(new Agent({ dir }).memoryRoot).not.toBe(
+      join(dirname(root), "data", "memory"),
+    );
+    const other = join(root, "elsewhere");
+    expect(new Agent({ dir, memoryRoot: other }).memoryRoot).toBe(other);
+    expect(new Agent({ dir }).load().memory).toContain("No notes yet.");
   });
 
-  it("writes a tagged note once even when the turn is replayed", () => {
-    const dir = writeAgent("writer", WRITER, "- old note");
-    const agent = new Agent({ dir });
-    agent.appendMemory("user likes haiku", "m1");
-    agent.appendMemory("user likes haiku", "m1");
-    agent.appendMemory("second", "m2");
-
-    expect(readFileSync(join(dir, "memory", "MEMORY.md"), "utf8")).toBe(
-      "- old note\n- user likes haiku <!-- msg:m1 -->\n- second <!-- msg:m2 -->\n",
-    );
+  it("shows the old MEMORY.md as the read-only legacy topic", () => {
+    const dir = writeAgent("writer", WRITER, "- old note <!-- msg:m1 -->");
+    const memory = new Agent({ dir }).load().memory;
+    expect(memory).toContain("`legacy` (1 note, read-only)");
+    expect(memory).toContain("  - old note\n");
+    expect(memory).not.toContain("msg:m1");
   });
 
   it.each([

@@ -21,6 +21,8 @@ export type StartOptions = ClaudeOverrides & {
   noAuth?: boolean;
   /** Minutes without progress before a task stalls; 0 = off (ADR 0117). */
   stallMinutes?: number;
+  /** Where agents' notes live (ADR 0125); sandboxes pass their own. */
+  memoryDir?: string;
 };
 
 /**
@@ -62,6 +64,7 @@ function recoverAndStart(
     parallel,
     ...(dev.stallMinutes !== undefined && { stallMinutes: dev.stallMinutes }),
     ...(dev.noAuth && { noAuth: true }),
+    ...(dev.memoryDir !== undefined && { memoryDir: dev.memoryDir }),
     onTurn: (o) => ctx.out(formatOutcome(o)),
     ...(dev.modelsConfig !== undefined && { modelsConfig: dev.modelsConfig }),
     claude: {
@@ -147,6 +150,7 @@ export async function run(
     parallel?: number;
     modelsConfig?: string;
     stallMinutes?: number;
+    memoryDir?: string;
   } = {},
 ): Promise<void> {
   const parallel = opts.parallel ?? DEFAULT_PARALLEL;
@@ -154,6 +158,7 @@ export async function run(
     ctx,
     0,
     {
+      ...(opts.memoryDir !== undefined && { memoryDir: opts.memoryDir }),
       ...(opts.modelsConfig !== undefined && {
         modelsConfig: opts.modelsConfig,
       }),

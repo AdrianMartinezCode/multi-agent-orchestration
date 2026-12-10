@@ -64,7 +64,10 @@ beforeEach(() => {
   const message = store.claimNext();
   if (!message) throw new Error("no message");
   turn = turns.open({
-    agent: new Agent({ dir: agentDir }),
+    agent: new Agent({
+      dir: agentDir,
+      memoryRoot: join(root, "data", "memory"),
+    }),
     message,
     workdir: join(root, "worktree"),
   });
@@ -103,6 +106,8 @@ describe("agentbus MCP endpoint", () => {
     expect(tools.map((t) => t.name)).toEqual([
       "send_message",
       "remember",
+      "recall",
+      "forget",
       "ask_human",
       "create_task",
       "update_task",
@@ -214,11 +219,17 @@ describe("agentbus MCP endpoint", () => {
     const client = await connect();
     await client.callTool({
       name: "remember",
-      arguments: { note: "uses pnpm" },
+      arguments: {
+        note: "uses pnpm",
+        scope: "role",
+        topic: "tooling",
+        description: "Tools the repos use",
+      },
     });
-    expect(
-      readFileSync(join(agentDir, "memory", "MEMORY.md"), "utf8"),
-    ).toContain(`- uses pnpm <!-- msg:${turn.message.id} -->`);
+    const file = join(root, "data", "memory", "coder", "role", "tooling.md");
+    expect(readFileSync(file, "utf8")).toContain(
+      `- uses pnpm <!-- msg:${turn.message.id} -->`,
+    );
   });
 
   it("reports a malformed call as a tool error", async () => {
