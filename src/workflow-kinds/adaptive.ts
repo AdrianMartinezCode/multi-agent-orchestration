@@ -22,9 +22,25 @@ export const adaptive: WorkflowKindDef = {
     const plan = st.planner
       ? `Task \`${st.planner}\` with the request (first line \`Workflow: ${wf.name}, step: plan\`, plus your task's \`Workspace:\`). It sizes the task and stores the plan on your task with set_plan; read it with get_plan("${wf.name}").`
       : `Size the task yourself and store the plan with set_plan("${wf.name}", …).`;
+    const library = st.library.map((t) => {
+      const tags = [
+        t.agent ?? "you",
+        ...(t.cost ? [`cost ${t.cost}`] : []),
+        ...(t.writes ? ["writes"] : []),
+        ...(t.checks ? ["checks"] : []),
+        ...(t.gate ? ["gate: human"] : []),
+      ];
+      return `- ${t.name} (${tags.join(", ")}) — when ${t.when.replace(/\.$/, "")}.`;
+    });
+    const review = st.reviewFrom
+      ? ` From size ${st.reviewFrom} on, every writes step needs a checks step after it.`
+      : "";
     return [
+      "## Step library",
+      ...library,
+      "",
       "## How to run this adaptive workflow",
-      `The files with a When are the step library. A plan takes only the steps this task needs: the smallest plan that covers it, at most ${st.maxSteps} steps, sizes ${st.sizes.join(", ")}.`,
+      `A plan takes only the library steps this task needs: the smallest plan that covers it, at most ${st.maxSteps} steps, sizes ${st.sizes.join(", ")}.${review}`,
       `1. Plan. ${plan}`,
       `2. Approve. ${approval} Ask with update_task (state input-required), showing the size, rationale and steps; record the answer with update_plan(approval). Never run a step of a plan that waits for approval.`,
       `3. Run. Hand each step to its agent with create_task, first line \`Workflow: ${wf.name}, step: <id>\`, then what its template says; a step with no agent is yours. Steps whose depends_on are all done may run at the same time. Subtasks mark their step running, done or failed; mark skipped or failed steps yourself with update_plan(step, status).`,

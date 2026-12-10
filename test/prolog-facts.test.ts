@@ -66,6 +66,8 @@ describe("agentFacts", () => {
         "subagents(scout)",
         "named_subagent(scout, code-explorer)",
         "own_workflow(scout, dev-change)",
+        "own_workflow(scout, adaptive-change)",
+        "adaptive_workflow(scout, adaptive-change)",
       ]
     `);
   });
