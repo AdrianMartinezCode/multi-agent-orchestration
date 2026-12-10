@@ -933,6 +933,59 @@ const CAPABILITY_CASES: GateCase[] = [
   },
 ];
 
+const curator = (): AgentSpec => ({
+  ...spec("curator", []),
+  handlesFeedback: true,
+});
+const amend = (agent: string): Action => ({
+  kind: "amend_memory",
+  feedbackId: "fb_1",
+  op: "remember",
+  scope: "role",
+  topic: "testing",
+  note: "Run the whole suite before reporting done.",
+  agent,
+});
+const FEEDBACK_CASES: GateCase[] = [
+  {
+    name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
+    input: {
+      agent: "curator",
+      action: { kind: "feedback", op: "resolve", args: {} },
+      spec: curator(),
+    },
+    expected: allow("handles_feedback/1"),
+  },
+  {
+    name: "other agents may not read feedback (ADR 0126)",
+    input: {
+      agent: "scout",
+      action: { kind: "feedback", op: "get", args: {} },
+      spec: spec("scout", []),
+    },
+    expected: deny("handles_feedback/1"),
+  },
+  {
+    name: "a memory note from feedback always asks the human (ADR 0126)",
+    input: { agent: "curator", action: amend("builder"), spec: curator() },
+    expected: ask("amend_memory/4"),
+  },
+  {
+    name: "a memory note needs handles_feedback and a known other agent (ADR 0126)",
+    input: {
+      agent: "scout",
+      action: amend("builder"),
+      spec: spec("scout", []),
+    },
+    expected: deny("amend_memory/4"),
+  },
+  {
+    name: "the curator may not amend its own memory this way (ADR 0126)",
+    input: { agent: "curator", action: amend("curator"), spec: curator() },
+    expected: deny("amend_memory/4"),
+  },
+];
+
 export type GateCase = { name: string; input: GateInput; expected: GateResult };
 
 export const GATE_CASES: GateCase[] = [
@@ -1031,4 +1084,5 @@ export const GATE_CASES: GateCase[] = [
   ...CAPABILITY_CASES,
   ...TASK_CASES,
   ...TEAM_CASES,
+  ...FEEDBACK_CASES,
 ];

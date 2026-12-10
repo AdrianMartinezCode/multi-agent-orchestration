@@ -128,6 +128,16 @@ const managesTasks: Field = {
   },
 };
 
+/** Gets the feedback tools and may propose memory notes for other agents (ADR 0126). */
+const handlesFeedback: Field = {
+  key: "handles_feedback",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (typeof value !== "boolean") return fail("must be true or false");
+    config.handlesFeedback = value;
+  },
+};
+
 /** Workflows the agent may read, by folder name (ADR 0108). */
 const WORKFLOW_NAME = /^[a-z0-9-]+$/;
 const workflows: Field = {
@@ -166,6 +176,7 @@ export const COMMON_FIELDS: readonly Field[] = [
   maxBudgetUsd,
   maxConcurrentTasks,
   managesTasks,
+  handlesFeedback,
   workflows,
 ];
 

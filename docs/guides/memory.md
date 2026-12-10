@@ -56,6 +56,8 @@ restrict(remember(project), deny, no_project_notes).
 
 To match every scope, write `remember(_)`, not `remember`.
 
+Notes can also come from feedback on an agent's results: the `feedback` agent proposes them with `amend_memory`, each waits for the human's approval, and each carries the feedback id in its tag (`<!-- msg:fb_… -->`). See [Feedback](feedback.md).
+
 ## Looking at notes
 
 ```

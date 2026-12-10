@@ -72,6 +72,7 @@ Agents for everyday development, all Claude agents that take tasks in any git re
 | `lead` | a feature request | the whole flow: spec, your approval, build, review, one fix round; a reviewed branch |
 | `researcher` | a question needing outside sources | a cited report |
 | `ops` | a question about this system, a stuck or runaway task, a bug or change to it | an answer from the docs and code, tasks cancelled on your confirmation, or the change built by `debugger` or `lead`, merged and applied to the running server ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md), [ADR 0091](../decisions/0091-ops-ships-and-updates-server.md)) |
+| `feedback` | feedback on a finished task's result, through `give_feedback` (not a task of its own) | a note for the rated agent's memory after your approval, a change handed to `debugger` or `lead` after your go-ahead, or a reasoned dismissal, recorded on the feedback ([ADR 0126](../decisions/0126-feedback-on-task-results.md)) |
 
 Only `builder` and `debugger` change code, each on its own branch. Only `builder` and `ops` push, to `claude/` branches ([ADR 0089](../decisions/0089-builder-pushes-claude-branches.md)). Only `ops` merges, and only in this repo: a reviewed branch, when your request lets it, after which it restarts the server on the new code ([ADR 0091](../decisions/0091-ops-ships-and-updates-server.md)). Otherwise you review and merge.
 

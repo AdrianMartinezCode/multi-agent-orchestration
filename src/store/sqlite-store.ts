@@ -10,6 +10,7 @@ import {
   tableCounts,
 } from "./browse.ts";
 import { type ExternalStore, SqliteExternals } from "./externals.ts";
+import { type FeedbackStore, SqliteFeedback } from "./feedback.ts";
 import { readLog } from "./log.ts";
 import {
   type MetricsQuery,
@@ -64,6 +65,7 @@ export class SqliteStore implements Store {
   readonly steps: StepStore;
   readonly tasks: TaskStore;
   readonly plans: PlanStore;
+  readonly feedback: FeedbackStore;
   readonly externals: ExternalStore;
   readonly subscriptions: SubscriptionStore;
 
@@ -76,6 +78,7 @@ export class SqliteStore implements Store {
     this.steps = new SqliteSteps(this.db);
     this.tasks = new SqliteTasks(this.db);
     this.plans = new SqlitePlans(this.db);
+    this.feedback = new SqliteFeedback(this.db);
     this.externals = new SqliteExternals(this.db);
     this.subscriptions = new SqliteSubscriptions(this.db);
   }

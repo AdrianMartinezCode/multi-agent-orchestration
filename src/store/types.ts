@@ -10,6 +10,7 @@ import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { DbTable, TablePage } from "./browse.ts";
 import type { ExternalStore } from "./externals.ts";
+import type { FeedbackStore } from "./feedback.ts";
 import type {
   MetricsQuery,
   MetricsResult,
@@ -76,6 +77,8 @@ export interface Store {
   readonly tasks: TaskStore;
   /** Plans of adaptive workflow runs (ADR 0120). */
   readonly plans: PlanStore;
+  /** Feedback on task results (ADR 0126). */
+  readonly feedback: FeedbackStore;
   /** Outside callers and their token hashes (ADR 0066). */
   readonly externals: ExternalStore;
   /** What outside sessions follow (ADR 0118). */
