@@ -155,4 +155,6 @@ Files without `when:` (`plan.md`, `templates/`, `protocols/`) are reference for 
 
 **On the page**, the workflow's Steps section shows each run's plan (size, approval, progress, what runs now, rationale, risks, steps grouped by stage with parallel steps side by side, and the revisions with their reasons), then the library. `GET /api/workflows/:name` carries it as `kindView` (`settings`, `library`, `plans`), and `GET /api/tasks/:id/plan` returns one run's plan.
 
+**From the terminal**, `pnpm cli plan <task_id>` prints the same plan: workflow, version, size, approval and rationale, each step with its status, agent and `depends_on`, and the revisions with their reasons (`--json` prints the route's JSON). A task with no plan prints `no plan for <task_id>` and exits 1.
+
 `workflows/adaptive-change/` is the example: team `dev` has it beside `dev-change`, the `planner` agent plans it with its `plan-sizing` skill, and its templates hand steps to `scout`, `researcher`, `architect`, `builder`, `debugger`, `reviewer` and `ux-evaluator`.

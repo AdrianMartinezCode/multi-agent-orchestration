@@ -175,4 +175,102 @@ describe("cli", () => {
       }
     }
   });
+
+  describe("plan", () => {
+    const step = (id: string, agent: string, dependsOn: string[] = []) => ({
+      id,
+      template: id,
+      title: id,
+      agent,
+      dependsOn,
+      acceptance: [],
+    });
+
+    function storePlan() {
+      const store = new SqliteStore(db);
+      store.plans.revise(
+        "task-1",
+        "adaptive-change",
+        {
+          size: "small",
+          rationale: "one change",
+          risks: [],
+          steps: [step("scout", "planner")],
+          by: "planner",
+        },
+        { approval: "pending" },
+      );
+      store.plans.revise(
+        "task-1",
+        "adaptive-change",
+        {
+          size: "medium",
+          rationale: "touches two modules",
+          risks: [],
+          steps: [step("scout", "planner"), step("build", "writer", ["scout"])],
+          reason: "the scout found a second module",
+          by: "planner",
+        },
+        { approval: "approved", by: "human" },
+      );
+      store.plans.mark("task-1", "scout", "done", "planner");
+      store.close();
+    }
+
+    it("prints the plan's fields, steps and revisions", async () => {
+      storePlan();
+      const res = await cli("plan", "task-1");
+      expect(res.code).toBe(0);
+      expect(res.out).toEqual([
+        "plan for task-1",
+        "  workflow: adaptive-change",
+        "  version: 2",
+        "  size: medium",
+        "  approval: approved (v2)",
+        "  rationale: touches two modules",
+        "steps (1/2 done):",
+        "  scout  done  agent planner  depends on none",
+        "  build  pending  agent writer  depends on scout",
+        "revisions:",
+        "  v1  first plan",
+        "  v2  the scout found a second module",
+      ]);
+    });
+
+    it("prints the plan as JSON with --json", async () => {
+      storePlan();
+      const res = await cli("plan", "task-1", "--json");
+      expect(res.code).toBe(0);
+      const view = JSON.parse(res.out.join("\n"));
+      expect(view).toMatchObject({
+        task: "task-1",
+        workflow: "adaptive-change",
+        version: 2,
+        size: "medium",
+        approval: "approved",
+        rationale: "touches two modules",
+        steps: [
+          { id: "scout", status: "done", agent: "planner", dependsOn: [] },
+          {
+            id: "build",
+            status: "pending",
+            agent: "writer",
+            dependsOn: ["scout"],
+          },
+        ],
+        revisions: [
+          { version: 1 },
+          { version: 2, reason: "the scout found a second module" },
+        ],
+      });
+    });
+
+    it("says there is no plan and exits 1 for a task without one", async () => {
+      const res = await cli("plan", "task-none");
+      expect(res.code).toBe(1);
+      expect(res.err).toEqual(["no plan for task-none"]);
+      expect(res.out).toEqual([]);
+      expect((await cli("plan")).code).toBe(2);
+    });
+  });
 });
