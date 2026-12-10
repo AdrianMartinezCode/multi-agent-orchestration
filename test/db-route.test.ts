@@ -64,6 +64,9 @@ describe("database API", () => {
       "schedules",
       "tasks",
       "task_events",
+      "plans",
+      "plan_revisions",
+      "plan_steps",
     ]);
     expect(tables.find((t) => t.name === "messages")?.rows).toBe(5);
   });

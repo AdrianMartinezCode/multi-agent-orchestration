@@ -13,6 +13,7 @@ import type { TurnMetrics } from "../src/metrics.ts";
 import type { TurnStep } from "../src/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
+import { seedPlans } from "./seed-plans.ts";
 import { seedTasks } from "./seed-tasks.ts";
 import { seedVerificationLoop } from "./seed-verification-loop.ts";
 
@@ -378,6 +379,8 @@ turn(
 seedTasks(store);
 // 6. Verification-loop runs of verify-change (ADR 0119).
 seedVerificationLoop(store);
+// 7. Adaptive workflow runs with their plans (ADR 0120).
+seedPlans(store);
 
 store.close();
 console.log(`seeded ${path}`);

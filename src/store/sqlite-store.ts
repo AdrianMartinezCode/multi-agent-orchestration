@@ -19,6 +19,7 @@ import {
   metricsRollup,
   metricsTurns,
 } from "./metrics-rollup.ts";
+import { type PlanStore, SqlitePlans } from "./plans.ts";
 import { type QuestionStore, SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
 import { type ScheduleStore, SqliteSchedules } from "./schedules.ts";
@@ -58,6 +59,7 @@ export class SqliteStore implements Store {
   readonly schedules: ScheduleStore;
   readonly steps: StepStore;
   readonly tasks: TaskStore;
+  readonly plans: PlanStore;
   readonly externals: ExternalStore;
 
   constructor(path: string, opts: { maxAttempts?: number } = {}) {
@@ -68,6 +70,7 @@ export class SqliteStore implements Store {
     this.schedules = new SqliteSchedules(this.db);
     this.steps = new SqliteSteps(this.db);
     this.tasks = new SqliteTasks(this.db);
+    this.plans = new SqlitePlans(this.db);
     this.externals = new SqliteExternals(this.db);
   }
 

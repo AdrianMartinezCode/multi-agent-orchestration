@@ -28,6 +28,7 @@ import { dbRoutes } from "./db-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
+import { planRoutes } from "./plan-route.ts";
 import { questionRoutes } from "./questions-route.ts";
 import { liveEvents } from "./sse.ts";
 import { taskRoutes } from "./tasks-route.ts";
@@ -169,6 +170,7 @@ export function createApp(deps: AppDeps): Hono {
 
   teamsRoutes(app, { agentsDir });
   workflowsRoutes(app, { agentsDir, store });
+  planRoutes(app, { agentsDir, store });
 
   agentRoutes(app, {
     store,

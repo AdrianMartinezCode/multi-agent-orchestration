@@ -155,7 +155,16 @@ describe("createHandsTasks (ADR 0104)", () => {
       rules: new PrologRules(await PrologEngine.start(), RULES_DIR, "agents"),
       agents: () => loadSpecs("agents"),
     })();
-    expect(hands.lead).toEqual(["architect", "builder", "reviewer"]);
+    expect(hands.lead).toEqual([
+      "architect",
+      "builder",
+      "debugger",
+      "planner",
+      "researcher",
+      "reviewer",
+      "scout",
+      "ux-evaluator",
+    ]);
     expect(hands["ml-planner"]).toEqual([
       "data-curator",
       "data-generator",

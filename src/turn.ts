@@ -16,7 +16,7 @@ import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import type { TaskOp } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
-import { modelTools, TOOL_SPECS } from "./tools.ts";
+import { agentToolSpecs } from "./tools.ts";
 import type {
   AgentSpec,
   Attempt,
@@ -189,11 +189,7 @@ export async function runTurn(
   const capabilities = spec.capabilities
     ? await CapabilitySession.open(spec, deps.connect)
     : undefined;
-  const toolSpecs = [
-    ...TOOL_SPECS,
-    ...modelTools(spec),
-    ...(capabilities?.specs ?? []),
-  ];
+  const toolSpecs = [...agentToolSpecs(spec), ...(capabilities?.specs ?? [])];
   const maxRounds = capabilities ? MAX_CAPABILITY_TOOL_ROUNDS : MAX_TOOL_ROUNDS;
   let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.

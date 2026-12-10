@@ -100,7 +100,9 @@ export type TaskEventType =
   | "run.done"
   | "run.timeout"
   | "run.stalled"
-  | "message";
+  | "message"
+  /** A run's plan was set, revised, approved or a step marked (ADR 0120). */
+  | "plan.updated";
 
 export type TaskEvent = {
   taskId: string;

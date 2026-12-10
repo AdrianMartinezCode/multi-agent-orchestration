@@ -113,3 +113,46 @@ workflows/verify-change/
 - The router adds **How to run this loop**: the maker task, then every verifier at once as fresh tasks with only the artifact and the criteria, the verdict format, pass when all pass, only blocking findings go back, stop when the same blocking findings come back twice, and what to do at the limit.
 - Every task's first line is `Workflow: <name>, file: <path>, iteration: <n>/<N>`. A verifier's result starts with `Verdict: pass`, `Verdict: fail` or `Verdict: unknown`, then one finding per line, `- [blocking] <where> — <what> (<criterion>)` or `- [minor] …`. The `verifier` agent's `verdict` skill writes exactly this.
 - The page draws the loop and, for each run, the iteration (`2/3`), a verdict chip per verifier, the blocking findings sent back (new, fixed, still there) and the outcome (passed, accepted with findings, out of iterations, no progress, asking you, failed). It is all read from the run's subtasks: `kindView` in `GET /api/workflows/:name`.
+
+## Adaptive workflows
+
+`kind: adaptive` ([ADR 0120](../decisions/0120-adaptive-workflows.md)): a planner looks at the task and composes a plan sized to it from the workflow's **step library**, instead of the lead walking every file. A one-word fix can be one step; a change across many areas can be a scout and research side by side, a spec, a build, then a review and a UI check side by side.
+
+```yaml
+# WORKFLOW.md
+kind: adaptive
+planner: planner        # the agent that plans; without it the lead plans
+max_steps: 8            # 1-30, default 10
+approval: above-size    # always (default) | above-size | never
+approve_above: small    # with above-size: larger sizes need approval
+sizes: [trivial, small, medium, large]   # the default, smallest first
+review_from: small      # from this size on, every writes step needs a checks step after it
+```
+
+```yaml
+# build.md: a step template is a file with when:
+name: build
+description: The builder writes tests first, then the change
+when: the task changes code
+agent: builder          # the default agent of steps made from it
+cost: high              # low | medium | high
+writes: true            # it changes code; checks: true for a step that checks another's work
+```
+
+Files without `when:` (`plan.md`, `templates/`, `protocols/`) are reference for the lead. The router lists the library under `## Step library` and says how to run the workflow.
+
+**A plan** is stored per run task (the lead's task), with every version and the reason it replaced the last. Each step is `{ id, template, title, agent?, depends_on, gate?, acceptance }`. Before it is stored it is checked, all problems at once: size in `sizes`, at most `max_steps` steps, unique ids, templates from the library, agents that exist, `depends_on` naming other steps with no cycle, the `review_from` rule, and for a revision a `reason` and every done or running step kept as it was.
+
+**Tools**, offered to the agents that read an adaptive workflow and gated by `adaptive_workflow/2`:
+
+- `get_plan(workflow, task_id?)`: the plan with each step's status and what runs now.
+- `set_plan(workflow, size, rationale, risks?, steps, reason?, task_id?)`: a new plan or a new version. The run is the caller's own task, or its parent when the caller is the workflow's `planner`; `task_id` may name the caller's task or one above it.
+- `update_plan(workflow, step, status, note?)` or `update_plan(workflow, approval: approved | rejected, note?)`.
+
+**Approval** follows the policy: a plan that needs it waits as `pending` until the lead records the caller's answer, and nothing new starts meanwhile. A revision of an approved plan stays approved when it adds no agent, no human gate and no larger size.
+
+**Step status** comes on its own from subtasks whose first line is `Workflow: <name>, step: <id>` (running, done, failed); `update_plan` marks steps `skipped` or overrides, and the newer of the two wins.
+
+**On the page**, the workflow's Steps section shows each run's plan (size, approval, progress, what runs now, rationale, risks, steps grouped by stage with parallel steps side by side, and the revisions with their reasons), then the library. `GET /api/workflows/:name` carries it as `kindView` (`settings`, `library`, `plans`), and `GET /api/tasks/:id/plan` returns one run's plan.
+
+`workflows/adaptive-change/` is the example: team `dev` has it beside `dev-change`, the `planner` agent plans it with its `plan-sizing` skill, and its templates hand steps to `scout`, `researcher`, `architect`, `builder`, `debugger`, `reviewer` and `ux-evaluator`.

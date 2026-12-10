@@ -75,7 +75,7 @@ function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
  */
 export function workflowsRoutes(
   app: Hono,
-  deps: { agentsDir: string; store: Pick<Store, "tasks"> },
+  deps: { agentsDir: string; store: Pick<Store, "tasks" | "plans"> },
 ): void {
   app.get("/api/workflows", (c) => {
     const listing = listWorkflows(deps.agentsDir);
