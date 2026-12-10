@@ -13,8 +13,8 @@ type Case = [
   name: string,
   args: Record<string, unknown>,
   gate: GateResult,
-  thread?: string,
-  agent?: string,
+  thread?: string | undefined,
+  agent?: string | undefined,
   /** Runs just before the call. */
   before?: () => void,
 ];
