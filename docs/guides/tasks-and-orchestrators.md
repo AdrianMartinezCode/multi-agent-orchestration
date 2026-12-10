@@ -66,6 +66,8 @@ A notice that needs the session (a task asks a question, ends, or stalls; an app
 
    After every turn it runs `pnpm cli wait-notices desktop` in the background (`async`, `asyncRewake`, a day's timeout). When a notice arrives it prints it and exits 2, and Claude Code wakes the session with it as a system reminder. In a session that follows nothing it exits at once.
 
+In the desktop app a Code-tab session's agentbus calls can be served by the Windows app's own `agentbus` (from `claude_desktop_config.json`), which sends no session id. The hook covers this: before waiting, it reads the session's transcript for its `create_task`, `subscribe` and `unsubscribe` calls and moves them onto the session ([ADR 0124](../decisions/0124-claim-subscriptions-from-transcript.md)).
+
 `subscribe(target, "all")` makes every milestone wake the session; by default the rest wait for the next wake or tool result.
 
 ## Trying it without cost
