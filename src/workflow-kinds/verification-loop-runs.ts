@@ -247,7 +247,10 @@ export function loopOutcome(
   return "running";
 }
 
-function chipOf(iterations: LoopIteration[], max: number): string | undefined {
+/** The phase and iteration an open run is at; undefined before its first task. */
+export function loopPhase(
+  iterations: LoopIteration[],
+): { phase: "make" | "verify"; n: number } | undefined {
   const last = iterations[iterations.length - 1];
   if (!last) return undefined;
   const phase =
@@ -256,7 +259,12 @@ function chipOf(iterations: LoopIteration[], max: number): string | undefined {
       : last.maker && !isFinal(last.maker.state)
         ? "make"
         : "verify";
-  return `${phase} ${last.n}/${max}`;
+  return { phase, n: last.n };
+}
+
+function chipOf(iterations: LoopIteration[], max: number): string | undefined {
+  const at = loopPhase(iterations);
+  return at && `${at.phase} ${at.n}/${max}`;
 }
 
 /** The loop state of each run, in the order of `runs`. */

@@ -59,4 +59,17 @@ export const adaptive: WorkflowKindDef = {
         .map((p) => planView(p, st, ctx.store.tasks)),
     };
   },
+  // An open run's chip: the first step that runs now, and how far the plan is.
+  runStep(wf, task, store) {
+    const plan = store.plans.get(task.id);
+    if (!plan) return undefined;
+    const v = planView(plan, readAdaptive(wf), store.tasks);
+    const step = v.current[0];
+    if (step === undefined || v.total === 0) return undefined;
+    return {
+      step,
+      stepIndex: Math.min(v.done + 1, v.total),
+      steps: v.total,
+    };
+  },
 };

@@ -1,13 +1,16 @@
 // Workflow runs and their current step, derived from tasks when the page asks;
 // nothing is stored (ADR 0115). A task is about a workflow when its input starts
 // `Workflow: <name>`.
+import type { PlanStore } from "./store/plans.ts";
 import { isFinal, type Task, type TaskStore } from "./store/tasks.ts";
+import { type KindRunStep, kindDef } from "./workflow-kinds/index.ts";
 import {
   listWorkflows,
   type WorkflowListing,
   type WorkflowStep,
   workflowSteps,
 } from "./workflow-list.ts";
+import { loadWorkflow, type Workflow } from "./workflow-load.ts";
 
 import { runWorkflowName, workflowRequest } from "./workflow-title.ts";
 
@@ -37,9 +40,10 @@ export type WorkflowRunView = {
 export class RunReader {
   private listing: WorkflowListing | undefined;
   private readonly stepsByName = new Map<string, WorkflowStep[]>();
+  private readonly wfByName = new Map<string, Workflow | null>();
 
   constructor(
-    private readonly store: { tasks: TaskStore },
+    private readonly store: { tasks: TaskStore; plans?: PlanStore },
     private readonly agentsDir: string,
     listing?: WorkflowListing,
   ) {
@@ -64,6 +68,49 @@ export class RunReader {
     return steps;
   }
 
+  /** The loaded workflow `name` (first in listing order); null if missing or broken. */
+  private workflowOf(name: string): Workflow | null {
+    if (this.wfByName.has(name)) return this.wfByName.get(name) ?? null;
+    this.listing ??= listWorkflows(this.agentsDir);
+    const entry = this.listing.workflows.find((w) => w.name === name);
+    let wf: Workflow | null = null;
+    if (entry) {
+      try {
+        wf = loadWorkflow(entry.dir, 1, this.agentsDir);
+      } catch {
+        // A broken folder has no steps.
+      }
+    }
+    this.wfByName.set(name, wf);
+    return wf;
+  }
+
+  /**
+   * Where an open run of `name` is: its kind's own rule when it has one
+   * (ADR 0123), else the root-file rule of `stepOf`.
+   */
+  private runStepOf(name: string, task: Task): KindRunStep | undefined {
+    if (isFinal(task.state)) return undefined;
+    const wf = this.workflowOf(name);
+    const own = wf ? kindDef(wf.kind).runStep : undefined;
+    if (wf && own) {
+      if (!this.store.plans) return undefined;
+      return own(wf, task, {
+        tasks: this.store.tasks,
+        plans: this.store.plans,
+      });
+    }
+    const steps = this.stepsOf(name);
+    const step = this.stepOf(task, steps);
+    return step
+      ? {
+          step: step.id,
+          stepIndex: steps.indexOf(step) + 1,
+          steps: steps.length,
+        }
+      : undefined;
+  }
+
   /**
    * The step an open task is at: the step whose agent is the agent of its
    * newest open subtask, or of the task itself when none is open. None when the
@@ -84,8 +131,8 @@ export class RunReader {
   annotate(task: Task): Task {
     const workflow = runWorkflowName(task.input);
     if (workflow === undefined) return task;
-    const step = this.stepOf(task, this.stepsOf(workflow));
-    return { ...task, workflow, ...(step && { step: step.id }) };
+    const at = this.runStepOf(workflow, task);
+    return { ...task, workflow, ...(at && { step: at.step }) };
   }
 
   /** `workflow` and `step` of each thread's newest workflow task. */
@@ -114,16 +161,15 @@ export class RunReader {
       .workflowTasks()
       .filter((t) => runWorkflowName(t.input) === name && !this.isStep(t))
       .map((t) => {
-        const step = this.stepOf(t, steps);
-        const index = step ? steps.indexOf(step) + 1 : 0;
+        const at = this.runStepOf(name, t);
         return {
           task: t.id,
           title: workflowRequest(t.input),
           state: t.state,
           costUsd: t.costUsd,
           ...(t.budgetUsd !== undefined && { budgetUsd: t.budgetUsd }),
-          ...(step && { step: step.id, stepIndex: index }),
-          steps: steps.length,
+          ...(at && { step: at.step, stepIndex: at.stepIndex }),
+          steps: at?.steps ?? steps.length,
           thread: t.thread,
           createdAt: t.createdAt,
         };

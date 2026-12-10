@@ -480,8 +480,15 @@ describe("GET /api/workflows/:name for a loop", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       kind: string;
+      runs: { step?: string; stepIndex?: number; steps: number }[];
       kindView: VerificationLoopView;
     };
+    // The runs table's chip comes from the loop, not from root files (ADR 0123).
+    expect(body.runs[0]).toMatchObject({
+      step: "verify",
+      stepIndex: 2,
+      steps: 3,
+    });
     expect(body.kind).toBe("verification-loop");
     expect(body.kindView.settings.maxIterations).toBe(3);
     expect(body.kindView.maker.agent).toBe("builder");

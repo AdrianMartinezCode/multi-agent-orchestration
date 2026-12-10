@@ -2,9 +2,16 @@
 // limit is hit (ADR 0122, ADR 0119). The lead runs the loop from the router's
 // note; the page derives the loop's state from the run's subtasks.
 import { AgentConfigError } from "../frontmatter.ts";
+import type { Task } from "../store/tasks.ts";
+import type { Store } from "../store.ts";
 import type { Workflow, WorkflowFile } from "../workflow-load.ts";
-import type { KindViewContext, WorkflowKindDef } from "./types.ts";
-import { type LoopRunView, loopRuns } from "./verification-loop-runs.ts";
+import type { KindRunStep, KindViewContext, WorkflowKindDef } from "./types.ts";
+import {
+  type LoopRunView,
+  loopIterations,
+  loopPhase,
+  loopRuns,
+} from "./verification-loop-runs.ts";
 
 /** Iterations when `max_iterations` is absent (Aider and CrewAI also stop at 3). */
 export const DEFAULT_MAX_ITERATIONS = 3;
@@ -241,10 +248,30 @@ function view(wf: Workflow, ctx: KindViewContext): VerificationLoopView {
   };
 }
 
+/** An open run's step chip: `verify 2/3` (the iteration of the cap). */
+function runStep(
+  wf: Workflow,
+  task: Task,
+  store: Pick<Store, "tasks">,
+): KindRunStep | undefined {
+  const iterations = loopIterations(
+    store.tasks.children(task.id),
+    loopFiles(wf),
+  );
+  const at = loopPhase(iterations);
+  if (!at) return undefined;
+  return {
+    step: at.phase,
+    stepIndex: at.n,
+    steps: loopSettings(wf).maxIterations,
+  };
+}
+
 export const verificationLoop: WorkflowKindDef = {
   rootKeys: ["max_iterations", "on_exhausted", "budget_usd", "protected_paths"],
   fileKeys: ["role", "check", "criteria"],
   check,
   routerNote,
   view,
+  runStep,
 };

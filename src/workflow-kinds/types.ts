@@ -1,9 +1,14 @@
 // What a workflow kind adds to the folder contract (ADR 0122): extra
 // frontmatter keys, a check at load, a note in the router, and extra data for
 // the page. Each kind is one file in this folder plus a line in `index.ts`.
+
+import type { Task } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import type { Workflow } from "../workflow-load.ts";
 import type { WorkflowRunView } from "../workflow-runs.ts";
+
+/** Where an open run is, for the step chip: `verify 2/3`, `build 3/5`. */
+export type KindRunStep = { step: string; stepIndex: number; steps: number };
 
 /** What a kind's `view` may read to describe the workflow and its runs. */
 export type KindViewContext = {
@@ -27,4 +32,13 @@ export type WorkflowKindDef = {
   routerNote?(wf: Workflow): string | undefined;
   /** Extra data for the page, `kindView` in `GET /api/workflows/:name`. */
   view?(wf: Workflow, ctx: KindViewContext): unknown;
+  /**
+   * The step an open run task is at, in place of the root-file rule of ADR
+   * 0115; undefined means no step. Called only for open tasks.
+   */
+  runStep?(
+    wf: Workflow,
+    task: Task,
+    store: Pick<Store, "tasks" | "plans">,
+  ): KindRunStep | undefined;
 };
