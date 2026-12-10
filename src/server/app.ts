@@ -78,6 +78,7 @@ const TURN_PATHS = [
   "/mcp/external",
   "/external/stream",
   "/external/notices",
+  "/external/subscriptions",
 ];
 
 const errorMessage = (e: unknown) =>
