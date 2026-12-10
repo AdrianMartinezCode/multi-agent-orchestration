@@ -90,7 +90,7 @@ Read a file with read_workflow("server-health", "<path>").
 
 ## See what is there
 
-`pnpm cli workflows [--json]` lists every workflow folder with its owner, file and sub-workflow counts, who attaches it, load errors, and `workflows:` names that resolve nowhere.
+`pnpm cli workflows [--json]` lists every workflow folder with its owner, file and sub-workflow counts, who attaches it, load errors, and `workflows:` names that resolve nowhere. The text output names a kind other than `sequence` after the workflow's name: `verify-change (verification loop)`, `adaptive-change (adaptive)`; `--json` carries `kind` on every row that loads.
 
 The server gives the page the same listing: `GET /api/workflows` (rows with `errors` of their own) and `GET /api/workflows/:name`, which adds the folder, the `WORKFLOW.md` body and `steps`: the files at the root of the workflow (not groups, not sub-workflows) in router order, each with `id` (file name), `title` (its description) and, when set, `order`, `agent`, `gate` and `next`. A workflow that fails to load answers with its errors and no steps; an unknown name is a 404 ([ADR 0115](../decisions/0115-thread-summary-and-workflows-api.md)).
 
