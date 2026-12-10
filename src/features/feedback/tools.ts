@@ -1,8 +1,8 @@
 // The tools of an agent with `handles_feedback: true` (ADR 0126): read
 // feedback on task results, propose memory notes for the agent it rated, and
 // record the outcome. Gated as `feedback(Op)` and `amend_memory(...)`.
-import { FEEDBACK_STATUSES, RESOLUTIONS } from "../store/feedback.ts";
-import type { Action, AgentSpec, ToolSpec } from "../types.ts";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "../../store/feedback.ts";
+import type { Action, AgentSpec, ToolSpec } from "../../types.ts";
 
 const FEEDBACK_ID = {
   type: "string",

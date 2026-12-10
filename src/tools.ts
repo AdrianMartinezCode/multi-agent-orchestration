@@ -7,7 +7,7 @@ import {
   FEEDBACK_TOOL_NAMES,
   feedbackToolSpecs,
   toFeedbackAction,
-} from "./feedback/tools.ts";
+} from "./features/feedback/tools.ts";
 import { MEMORY_TOOL_SPECS, toMemoryAction } from "./memory/tools.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 

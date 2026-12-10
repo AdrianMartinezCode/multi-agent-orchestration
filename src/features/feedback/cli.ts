@@ -1,6 +1,6 @@
-import { listFeedback } from "../feedback/service.ts";
-import { feedbackLine } from "../feedback/view.ts";
-import type { CommandContext } from "./commands.ts";
+import type { CommandContext } from "../../cli/commands.ts";
+import { listFeedback } from "./service.ts";
+import { feedbackLine } from "./view.ts";
 
 /** Lists feedback on task results and what was done about it (ADR 0126). */
 export function feedback(

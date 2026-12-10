@@ -13,6 +13,7 @@ import {
   stateAfter,
   trackLiveTurns,
 } from "../events.ts";
+import { feedbackRoutes } from "../features/feedback/route.ts";
 import { registry } from "../features/registry.ts";
 import type { Gate } from "../gate.ts";
 import type { ModelCatalog } from "../models/catalog.ts";
@@ -27,7 +28,6 @@ import { agentRoutes } from "./agent-route.ts";
 import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
-import { feedbackRoutes } from "./feedback-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";

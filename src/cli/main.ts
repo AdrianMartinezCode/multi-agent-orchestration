@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { feedback } from "../features/feedback/cli.ts";
 import { registry } from "../features/registry.ts";
 import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
@@ -16,7 +17,6 @@ import {
   send,
   worktrees,
 } from "./commands.ts";
-import { feedback } from "./feedback-command.ts";
 import { memory, memoryImport } from "./memory.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";

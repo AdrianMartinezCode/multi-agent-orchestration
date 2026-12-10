@@ -1,7 +1,7 @@
 // How feedback reads in tool results, the API and the CLI (ADR 0126).
-import type { Feedback } from "../store/feedback.ts";
-import type { TaskState } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
+import type { Feedback } from "../../store/feedback.ts";
+import type { TaskState } from "../../store/tasks.ts";
+import type { Store } from "../../store.ts";
 
 export type FeedbackView = Feedback & {
   /** The triage task's state, so a failed or stopped triage shows. */

@@ -5,8 +5,8 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { giveFeedback, listFeedback } from "../feedback/service.ts";
-import { feedbackView } from "../feedback/view.ts";
+import { giveFeedback, listFeedback } from "../features/feedback/service.ts";
+import { feedbackView } from "../features/feedback/view.ts";
 import { subscribe } from "../notices.ts";
 import { CATEGORIES, FEEDBACK_STATUSES, RATINGS } from "../store/feedback.ts";
 import type { Subscriber } from "../store/subscriptions.ts";

@@ -7,7 +7,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PLAN_TOOL_NAMES } from "./adaptive/plan-tools.ts";
-import { FEEDBACK_TOOL_NAMES } from "./feedback/tools.ts";
+import { FEEDBACK_TOOL_NAMES } from "./features/feedback/tools.ts";
 import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./runner.ts";
 import { TOOL_SPECS } from "./tools.ts";

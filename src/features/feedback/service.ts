@@ -2,7 +2,7 @@
 // agentbus and the human over HTTP and the CLI. Feedback that asks for
 // something (not a plain good rating) becomes a triage task for the agent
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
-import { loadSpecs } from "../agent.ts";
+import { loadSpecs } from "../../agent.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
@@ -13,16 +13,16 @@ import {
   RATINGS,
   type Rating,
   SOURCES,
-} from "../store/feedback.ts";
-import { type Caller, isFinal, type Task } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
+} from "../../store/feedback.ts";
+import { type Caller, isFinal, type Task } from "../../store/tasks.ts";
+import type { Store } from "../../store.ts";
 import {
   createTask,
   readableTask,
   TaskError,
   type TaskServiceDeps,
-} from "../task-service.ts";
-import type { AgentId } from "../types.ts";
+} from "../../task-service.ts";
+import type { AgentId } from "../../types.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 
 /** Longest comment or expected result, in characters. */

@@ -2,22 +2,22 @@
 // A memory note and a resolution touch only the feedback the turn's own task
 // triages, so every change traces back to one feedback; reads see any.
 
-import { runMemoryTool } from "../memory/act.ts";
-import { listTopics, noteText } from "../memory/files.ts";
-import { memoryDir, scopeDir } from "../memory/names.ts";
-import { projectOf } from "../memory/scope.ts";
+import { runMemoryTool } from "../../memory/act.ts";
+import { listTopics, noteText } from "../../memory/files.ts";
+import { memoryDir, scopeDir } from "../../memory/names.ts";
+import { projectOf } from "../../memory/scope.ts";
 import {
   FEEDBACK_STATUSES,
   type Feedback,
   type FeedbackStatus,
   RESOLUTIONS,
   type Resolution,
-} from "../store/feedback.ts";
-import { taskIdOf } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
-import { siblingSpec } from "../task-guards.ts";
-import { shownTask, subtasksOf } from "../task-views.ts";
-import type { Action, AgentId } from "../types.ts";
+} from "../../store/feedback.ts";
+import { taskIdOf } from "../../store/tasks.ts";
+import type { Store } from "../../store.ts";
+import { siblingSpec } from "../../task-guards.ts";
+import { shownTask, subtasksOf } from "../../task-views.ts";
+import type { Action, AgentId } from "../../types.ts";
 import { feedbackView } from "./view.ts";
 
 type FeedbackAction = Extract<Action, { kind: "feedback" | "amend_memory" }>;
