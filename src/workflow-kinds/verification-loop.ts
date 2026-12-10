@@ -1,5 +1,5 @@
 // A maker, one or more verifiers, repeated until every verifier passes or a
-// limit is hit (ADR 0118, ADR 0119). The lead runs the loop from the router's
+// limit is hit (ADR 0121, ADR 0119). The lead runs the loop from the router's
 // note; the page derives the loop's state from the run's subtasks.
 import { AgentConfigError } from "../frontmatter.ts";
 import type { Workflow, WorkflowFile } from "../workflow-load.ts";

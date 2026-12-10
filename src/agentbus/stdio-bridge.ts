@@ -13,12 +13,18 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { EXTERNAL_TOOLS } from "./external.ts";
 import { APPROVAL_TOOLS } from "./external-approvals.ts";
+import { NOTICE_TOOLS, noticeInstructions } from "./external-notices.ts";
 
 export type BridgeOptions = {
   /** The server's base URL, e.g. `http://127.0.0.1:7777`. */
   url: string;
   /** The `external:<name>` caller's token. */
   token: string;
+  /**
+   * The Claude session that started the bridge (`CLAUDE_CODE_SESSION_ID`),
+   * sent as `x-agentbus-session` so notices reach only it (ADR 0121).
+   */
+  session?: string;
   /** fetch for the HTTP side; tests pass the app's own. */
   fetch?: typeof fetch;
 };
@@ -38,7 +44,12 @@ async function forward(
   try {
     await client.connect(
       new StreamableHTTPClientTransport(new URL("/mcp/external", opts.url), {
-        requestInit: { headers: { authorization: `Bearer ${opts.token}` } },
+        requestInit: {
+          headers: {
+            authorization: `Bearer ${opts.token}`,
+            ...(opts.session && { "x-agentbus-session": opts.session }),
+          },
+        },
         ...(opts.fetch && { fetch: opts.fetch }),
       }),
     );
@@ -72,13 +83,12 @@ export async function runStdioBridge(
     { name: "agentbus", version: "1" },
     {
       capabilities: { tools: {} },
-      instructions:
-        "Hand tasks to the agents of the user's local multi-agent server and follow them. Start with list_agents.",
+      instructions: noticeInstructions(opts.session),
     },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     // Static, so it works with the server down; the server refuses ungranted callers.
-    tools: [...EXTERNAL_TOOLS, ...APPROVAL_TOOLS],
+    tools: [...EXTERNAL_TOOLS, ...NOTICE_TOOLS, ...APPROVAL_TOOLS],
   }));
   server.setRequestHandler(CallToolRequestSchema, (req) =>
     forward(opts, req.params.name, req.params.arguments ?? {}),

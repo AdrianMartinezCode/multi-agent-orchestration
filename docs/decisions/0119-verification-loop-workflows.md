@@ -5,7 +5,7 @@
 
 ## Context
 
-[ADR 0118](0118-workflow-kinds.md) gave `kind: verification-loop` a place but no keys, checks, router note or panel. A verification loop is a maker and one or more verifiers, repeated until every verifier passes or a limit is hit. Before building it we asked the `researcher` how such loops are built (task `t_d7a0b076`, $1.97, [research](../research/verification-loops/README.md)). Its findings that shape this decision:
+[ADR 0121](0121-workflow-kinds.md) gave `kind: verification-loop` a place but no keys, checks, router note or panel. A verification loop is a maker and one or more verifiers, repeated until every verifier passes or a limit is hit. Before building it we asked the `researcher` how such loops are built (task `t_d7a0b076`, $1.97, [research](../research/verification-loops/README.md)). Its findings that shape this decision:
 
 - Every system pairs a verdict signal with a hard cap; Aider and CrewAI stop at 3, and at the cap Aider hands control back to the user.
 - Models struggle to correct themselves without outside feedback; executable checks (tests, types, lint) should decide, model judges cover what can't be run.

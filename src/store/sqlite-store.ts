@@ -30,6 +30,10 @@ import {
   saveSession,
 } from "./sessions.ts";
 import { SqliteSteps, type StepStore } from "./steps.ts";
+import {
+  SqliteSubscriptions,
+  type SubscriptionStore,
+} from "./subscriptions.ts";
 import { SqliteTasks, type TaskStore } from "./tasks.ts";
 import {
   listThreads,
@@ -59,6 +63,7 @@ export class SqliteStore implements Store {
   readonly steps: StepStore;
   readonly tasks: TaskStore;
   readonly externals: ExternalStore;
+  readonly subscriptions: SubscriptionStore;
 
   constructor(path: string, opts: { maxAttempts?: number } = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
@@ -69,6 +74,7 @@ export class SqliteStore implements Store {
     this.steps = new SqliteSteps(this.db);
     this.tasks = new SqliteTasks(this.db);
     this.externals = new SqliteExternals(this.db);
+    this.subscriptions = new SqliteSubscriptions(this.db);
   }
 
   tableCounts(): { name: DbTable; rows: number }[] {

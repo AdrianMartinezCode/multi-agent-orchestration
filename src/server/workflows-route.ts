@@ -17,7 +17,7 @@ export type WorkflowRowView = {
   owner: "shared" | "agent" | "team";
   ownerId?: string;
   description?: string;
-  /** `kind:` of `WORKFLOW.md` (ADR 0118); absent when the folder fails to load. */
+  /** `kind:` of `WORKFLOW.md` (ADR 0121); absent when the folder fails to load. */
   kind?: WorkflowKind;
   files: number;
   subWorkflows: number;
@@ -47,7 +47,7 @@ export type WorkflowDetailView = RowFields & {
   steps: WorkflowStepView[];
   /** Tasks whose input starts `Workflow: <name>`, newest first (ADR 0115). */
   runs: WorkflowRunView[];
-  /** What the workflow's kind adds for the page (ADR 0118); absent when nothing. */
+  /** What the workflow's kind adds for the page (ADR 0121); absent when nothing. */
   kindView?: unknown;
 };
 

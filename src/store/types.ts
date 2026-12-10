@@ -20,6 +20,7 @@ import type { QuestionStore } from "./questions.ts";
 import type { ScheduleStore } from "./schedules.ts";
 import type { Session } from "./sessions.ts";
 import type { StepStore } from "./steps.ts";
+import type { SubscriptionStore } from "./subscriptions.ts";
 import type { TaskStore } from "./tasks.ts";
 import type { ThreadSummary, ThreadTurnMetrics } from "./threads.ts";
 
@@ -74,6 +75,8 @@ export interface Store {
   readonly tasks: TaskStore;
   /** Outside callers and their token hashes (ADR 0066). */
   readonly externals: ExternalStore;
+  /** What outside sessions follow (ADR 0121). */
+  readonly subscriptions: SubscriptionStore;
   /** Row counts of the tables the database tab may read (ADR 0046). */
   tableCounts(): { name: DbTable; rows: number }[];
   /** One page of an allow-listed table, newest first (ADR 0046). */
