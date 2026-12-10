@@ -1,0 +1,110 @@
+// Golden equivalence for `runTool` (ADR 0128): recorded from the code before the
+// chain refactor, and it must match after every later phase. Delete
+// `golden.json` only on a deliberate behaviour change.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, expect, it } from "vitest";
+import type { GateResult } from "../../src/types.ts";
+import { ALLOW, ASK, DENY, GRANTED, T, World } from "./world.ts";
+
+type Case = [
+  name: string,
+  args: Record<string, unknown>,
+  gate: GateResult,
+  thread?: string,
+  agent?: string,
+];
+
+const lead = `task:${T.lead}`;
+const triage = `task:${T.triage}`;
+const CASES: Case[] = [
+  ["send_message", { to: "builder", body: "hi" }, ALLOW],
+  ["send_message", { to: "builder", body: "hi" }, DENY],
+  ["send_message", { to: "builder", body: "hi" }, ASK],
+  ["send_message", { to: "builder", body: "hi" }, GRANTED],
+  ["send_message", { to: "team:docs", body: "hi" }, ALLOW],
+  ["send_message", { to: "team:nope", body: "hi" }, ALLOW],
+  ["send_message", { to: "", body: "hi" }, ALLOW],
+  ["ask_human", { question: "Which?", options: ["a", "b"] }, ALLOW],
+  ["ask_human", { question: "Which?", multiple: true }, DENY],
+  ["ask_human", { question: "" }, ALLOW],
+  ["remember", { scope: "role", topic: "build", note: "Use pnpm." }, ALLOW],
+  ["remember", { scope: "role", topic: "build", note: "Use pnpm." }, ALLOW],
+  ["remember", { scope: "role", topic: "build", note: "Other." }, DENY],
+  ["recall", { scope: "role", topic: "build" }, ALLOW],
+  ["forget", { scope: "role", topic: "build", note: "Use pnpm." }, ASK],
+  ["forget", { scope: "role", topic: "build", note: "Use pnpm." }, ALLOW],
+  ["create_task", { agent: "writer", input: "Write it" }, ALLOW, lead],
+  ["create_task", { agent: "writer", input: "Write it" }, DENY, lead],
+  ["create_task", { agent: "team:docs", input: "Docs" }, ASK, lead],
+  ["create_task", { agent: "writer", input: "x", workspace: "/nope" }, ALLOW],
+  ["create_task", { agent: "writer" }, ALLOW],
+  ["update_task", { state: "completed", message: "done" }, ALLOW, lead],
+  ["update_task", { state: "completed", message: "done" }, DENY, lead],
+  ["update_task", { state: "completed", message: "done" }, ALLOW],
+  ["reply_task", { task_id: T.child, message: "README.md" }, ALLOW, lead],
+  ["reply_task", { task_id: T.child, message: "README.md" }, DENY, lead],
+  ["reply_task", { task_id: T.other, message: "hi" }, ALLOW, lead],
+  ["cancel_task", { task_id: T.open }, ALLOW, lead],
+  ["cancel_task", { task_id: T.other }, DENY, lead],
+  ["cancel_task", { task_id: "t_missing1" }, ALLOW, lead],
+  ["get_task", { task_id: T.child }, ALLOW, lead],
+  ["get_task", { task_id: T.child }, DENY, lead],
+  ["get_task", { task_id: "t_missing1" }, ALLOW, lead],
+  ["list_tasks", {}, ALLOW, lead],
+  ["list_tasks", { all: true, open_only: true }, ALLOW],
+  ["list_tasks", { all: "yes" }, ALLOW],
+  ["read_workflow", { workflow: "x" }, ALLOW, lead],
+  ["read_workflow", { workflow: "x", file: "build.md" }, DENY, lead],
+  ["get_plan", {}, ALLOW, lead],
+  ["set_plan", { steps: [{ step: "build" }], size: "small" }, ALLOW, lead],
+  ["update_plan", { step: "build", status: "done" }, ASK, lead],
+  ["give_feedback", { task_id: T.rated, rating: "good" }, ALLOW, triage],
+  ["amend_memory", { agent: "writer", note: "Add install." }, ALLOW, triage],
+  ["amend_memory", { agent: "writer", note: "Add install." }, DENY, triage],
+  ["resolve_feedback", { status: "resolved" }, ALLOW, triage],
+  ["no_such_tool", {}, ALLOW],
+];
+
+const world = new World();
+afterAll(() => world.cleanup());
+const file = join(import.meta.dirname, "golden.json");
+
+/** Strips what changes between runs: temp paths, generated ids, times. */
+function normalise(value: unknown): unknown {
+  let text = JSON.stringify(value).replaceAll(world.root, "<root>");
+  world.triggers.forEach((m, i) => {
+    text = text.replaceAll(m.id, `<msg${i}>`);
+  });
+  text = text
+    .replace(/\d{4}-\d\d-\d\d[T ][\d:.]+Z?/g, "<time>")
+    .replace(/"(\w*[aA]t|ts|time)":\d{9,}/g, '"$1":"<time>"')
+    .replace(/\bt_[0-9a-f]{8}\b/g, "<task>")
+    .replace(/\b[0-9a-f]{8}\b/g, "<hex>");
+  return JSON.parse(text);
+}
+
+it("runTool matches the golden record for every case", async () => {
+  const got: unknown[] = [];
+  for (const [name, args, gate, thread, agent] of CASES) {
+    const r = await world.call(name, args, gate, {
+      ...(thread && { thread }),
+      ...(agent && { agent }),
+    });
+    got.push({
+      call: { name, args, gate: gate.rule, thread },
+      content: r.outcome.content,
+      decision: r.outcome.decision,
+      audit: r.audit,
+      outgoing: r.ctx.outgoing,
+      questions: r.ctx.questions,
+      taskOps: r.ctx.taskOps,
+      gateCalls: r.gateInputs.length,
+    });
+  }
+  const actual = normalise(got);
+  if (!existsSync(file)) {
+    writeFileSync(file, `${JSON.stringify(actual, null, 2)}\n`);
+  }
+  expect(actual).toEqual(JSON.parse(readFileSync(file, "utf8")));
+});
