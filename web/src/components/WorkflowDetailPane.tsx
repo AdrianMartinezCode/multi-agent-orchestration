@@ -10,7 +10,7 @@ import { BudgetMeter } from "./BudgetMeter.tsx";
 import { RouteLink } from "./RouteLink.tsx";
 import { TaskState } from "./TaskTree.tsx";
 import { Avatar, Icon } from "./ui.tsx";
-import { WorkflowSteps } from "./WorkflowSteps.tsx";
+import { kindLabel, kindPanel } from "./workflow-kinds/index.ts";
 
 /** How often the runs refresh while the pane is open (task events are not on the shared stream). */
 const POLL_MS = 5000;
@@ -131,6 +131,7 @@ function Body({
   onOpen: (r: Route) => void;
 }) {
   const broken = detail.errors.length > 0;
+  const Panel = kindPanel(detail.kind);
   return (
     <div className="wf-body">
       {(detail.body.trim() || detail.description) && (
@@ -152,10 +153,8 @@ function Body({
               ))}
             </ul>
           </div>
-        ) : detail.steps.length === 0 ? (
-          <p className="muted">No steps: this folder has no root files.</p>
         ) : (
-          <WorkflowSteps steps={detail.steps} runs={detail.runs} />
+          <Panel detail={detail} onOpen={onOpen} />
         )}
       </section>
       <section aria-labelledby="wf-runs">
@@ -204,6 +203,9 @@ export function WorkflowDetailPane({
       <header className="wf-head">
         <Title>{name}</Title>
         {data && <span className="chip">{ownerLabel(data)}</span>}
+        {data?.kind && data.kind !== "sequence" && (
+          <span className="chip kind">{kindLabel(data.kind)}</span>
+        )}
         {data && <span className="xs muted">{`${data.files} files`}</span>}
       </header>
       {error !== "" && (

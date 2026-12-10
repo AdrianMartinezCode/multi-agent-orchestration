@@ -139,3 +139,4 @@ What we will do.
 
 What becomes easier, what becomes harder, and what we must watch for.
 ```
+| [0118](0118-workflow-kinds.md) | Workflow kinds: `kind:` in `WORKFLOW.md`, one file per kind in `src/workflow-kinds/` and one panel per kind on the page |

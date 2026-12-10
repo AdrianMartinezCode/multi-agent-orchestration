@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { Store } from "../store.ts";
+import { kindDef, type WorkflowKind } from "../workflow-kinds/index.ts";
 import {
   listWorkflows,
   type WorkflowEntry,
@@ -16,6 +17,8 @@ export type WorkflowRowView = {
   owner: "shared" | "agent" | "team";
   ownerId?: string;
   description?: string;
+  /** `kind:` of `WORKFLOW.md` (ADR 0118); absent when the folder fails to load. */
+  kind?: WorkflowKind;
   files: number;
   subWorkflows: number;
   attachedBy: string[];
@@ -44,6 +47,8 @@ export type WorkflowDetailView = RowFields & {
   steps: WorkflowStepView[];
   /** Tasks whose input starts `Workflow: <name>`, newest first (ADR 0115). */
   runs: WorkflowRunView[];
+  /** What the workflow's kind adds for the page (ADR 0118); absent when nothing. */
+  kindView?: unknown;
 };
 
 /** The detail's `runs` is the list itself; the row's `runs` is its count. */
@@ -55,6 +60,7 @@ function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
     owner: w.owner,
     ...(w.ownerId !== undefined && { ownerId: w.ownerId }),
     ...(w.description !== undefined && { description: w.description }),
+    ...(w.kind !== undefined && { kind: w.kind }),
     files: w.files ?? 0,
     subWorkflows: w.subWorkflows ?? 0,
     attachedBy: w.attachedBy,
@@ -97,12 +103,19 @@ export function workflowsRoutes(
       steps: [],
       runs: [],
     };
+    detail.runs = new RunReader(deps.store, deps.agentsDir, listing).runs(name);
     // A broken folder keeps its errors and has no body or steps to show.
     if (detail.errors.length === 0) {
-      detail.body = loadWorkflow(entry.dir, 1, deps.agentsDir).body;
+      const wf = loadWorkflow(entry.dir, 1, deps.agentsDir);
+      detail.body = wf.body;
       detail.steps = workflowSteps(entry.dir, deps.agentsDir);
+      const extra = kindDef(wf.kind).view?.(wf, {
+        agentsDir: deps.agentsDir,
+        store: deps.store,
+        runs: detail.runs,
+      });
+      if (extra !== undefined) detail.kindView = extra;
     }
-    detail.runs = new RunReader(deps.store, deps.agentsDir, listing).runs(name);
     return c.json(detail);
   });
 }

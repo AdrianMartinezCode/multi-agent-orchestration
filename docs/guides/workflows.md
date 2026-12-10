@@ -18,6 +18,10 @@ workflows/dev-change/
 - Sub-workflows nest at most 3 deep (the root is depth 1).
 - A broken workflow fails at load with an `AgentConfigError` naming the file and the field. Quote a `description` that holds a colon.
 
+## Kinds
+
+`kind:` in `WORKFLOW.md` says how the workflow is run: `sequence` (the default: files read in order, as above), `verification-loop` (a maker and verifiers, repeated until it passes or a limit is hit) or `adaptive` (a planner sizes a plan to the task). A kind may add keys to `WORKFLOW.md` and to its files, checks them at load, adds a note to the router, and has its own panel on the page. A kind is a file in `src/workflow-kinds/` and a panel in `web/src/components/workflow-kinds/` ([ADR 0118](../decisions/0118-workflow-kinds.md)).
+
 ## Where they live
 
 `agents/<id>/workflows/<name>/`, `teams/<id>/workflows/<name>/` and the shared `workflows/<name>/`. An agent's names resolve to its own folder, then its team's, then the shared one. A team's names resolve to the team's folder, then the shared one. Never merged.

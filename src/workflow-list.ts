@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { loadAgents } from "./agent.ts";
 import { type AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
 import { loadTeams, teamRoles } from "./teams.ts";
+import type { WorkflowKind } from "./workflow-kinds/index.ts";
 import { loadWorkflow } from "./workflow-load.ts";
 import {
   resolveWorkflow,
@@ -20,6 +21,8 @@ export type WorkflowEntry = {
   ownerId?: string;
   /** Absent when the folder fails to load. */
   description?: string;
+  /** `kind:` of `WORKFLOW.md` (ADR 0118); absent when the folder fails to load. */
+  kind?: WorkflowKind;
   files?: number;
   subWorkflows?: number;
   /** `agent:<id>` and `team:<id>` that name it. */
@@ -84,6 +87,7 @@ export function listWorkflows(agentsDir: string): WorkflowListing {
     try {
       const wf = loadWorkflow(dir, 1, agentsDir);
       row.description = wf.description;
+      row.kind = wf.kind;
       row.files = wf.files.length;
       row.subWorkflows = wf.subs.length;
     } catch (err) {
