@@ -59,6 +59,9 @@ export type ChainState<C extends BaseContext = ChainContext> = {
   team?: string;
   /** Task facts for the gate (ADR 0067, 0090). */
   facts?: NonNullable<GateInput["task"]>;
+  /** What the gate sees besides the action, facts and team; the resolve step sets it. */
+  gateBase?: Omit<GateInput, "action" | "task" | "team">;
+  /** Built by the gate step from `gateBase`, the action, facts and team. */
   input?: GateInput;
   /** The gate's answer, before approvals settle it. */
   gateResult?: GateResult;

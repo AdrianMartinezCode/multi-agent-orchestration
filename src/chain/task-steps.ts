@@ -24,12 +24,7 @@ const resolve: Step = {
     state.action = action;
     if (facts) state.facts = facts;
     if (team) state.team = team;
-    state.input = {
-      agent: agentId,
-      action,
-      ...(facts && { task: facts }),
-      ...(team && { team }),
-    };
+    state.gateBase = { agent: agentId };
     await next();
   },
 };
