@@ -5,6 +5,7 @@ import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { runStdioBridge } from "../agentbus/stdio-bridge.ts";
+import { isSessionId } from "../notices.ts";
 
 /** Where `external add <name> --save` keeps a caller's token. */
 export const tokenFile = (name: string) =>
@@ -33,7 +34,16 @@ export async function mcpStdio(name: string, port: number): Promise<void> {
     transport.onclose = resolve;
     process.stdin.once("end", resolve);
   });
-  await runStdioBridge({ url: `http://127.0.0.1:${port}`, token }, transport);
+  // A session id from Claude Code; anything malformed is left out (ADR 0118).
+  const session = process.env.CLAUDE_CODE_SESSION_ID;
+  await runStdioBridge(
+    {
+      url: `http://127.0.0.1:${port}`,
+      token,
+      ...(session && isSessionId(session) && { session }),
+    },
+    transport,
+  );
   process.stderr.write(
     `agentbus stdio bridge for external:${name} → http://127.0.0.1:${port}\n`,
   );

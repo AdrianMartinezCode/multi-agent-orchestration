@@ -1,4 +1,4 @@
-// The workflow kinds (ADR 0118): `kind:` in `WORKFLOW.md` picks one, and
+// The workflow kinds (ADR 0122): `kind:` in `WORKFLOW.md` picks one, and
 // `sequence` is the default. A new kind is a file here plus a line below.
 import { adaptive } from "./adaptive.ts";
 import { sequence } from "./sequence.ts";

@@ -135,7 +135,7 @@ export type WorkflowDef = {
   owner: "agent" | "team" | "shared";
   /** Listed in the agent's prompt (its own, or its team's for the lead). */
   inPrompt: boolean;
-  /** `kind:` of its `WORKFLOW.md` (ADR 0118); `adaptive` offers the plan tools (ADR 0120). */
+  /** `kind:` of its `WORKFLOW.md` (ADR 0122); `adaptive` offers the plan tools (ADR 0120). */
   kind?: string;
 };
 

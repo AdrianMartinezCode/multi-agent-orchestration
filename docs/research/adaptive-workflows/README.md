@@ -1,6 +1,6 @@
 # Adaptive workflows research
 
-Question: how should an **adaptive** workflow kind ([ADR 0118](../../decisions/0118-workflow-kinds.md)) work, where a planner looks at the task and builds a plan sized to it (one or two steps for a small fix, many steps with parallel branches and extra checks for a large feature), the plan is stored, shown, approved, run and revised?
+Question: how should an **adaptive** workflow kind ([ADR 0122](../../decisions/0122-workflow-kinds.md)) work, where a planner looks at the task and builds a plan sized to it (one or two steps for a small fix, many steps with parallel branches and extra checks for a large feature), the plan is stored, shown, approved, run and revised?
 
 - [report.md](report.md): web research on plan-and-execute, ReWOO, LLMCompiler, HuggingGPT, TaskWeaver, Magentic-One and Magentic-UI, LangGraph, vendor guidance (Anthropic, OpenAI, Cognition) and product planning modes (Claude Code, Devin, Cursor); researcher task `t_ab9bad0f`, $1.82, citation accuracy 88% on the first pass, with [sources.md](sources.md).
 

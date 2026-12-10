@@ -1,4 +1,4 @@
-// What a workflow kind adds to the folder contract (ADR 0118): extra
+// What a workflow kind adds to the folder contract (ADR 0122): extra
 // frontmatter keys, a check at load, a note in the router, and extra data for
 // the page. Each kind is one file in this folder plus a line in `index.ts`.
 import type { Store } from "../store.ts";

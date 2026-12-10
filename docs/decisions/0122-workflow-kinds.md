@@ -1,4 +1,4 @@
-# 0118. Workflow kinds
+# 0122. Workflow kinds
 
 - Status: accepted
 - Date: 2026-12-10

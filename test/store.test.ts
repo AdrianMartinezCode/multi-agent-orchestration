@@ -503,7 +503,7 @@ describe("the team a message or task was addressed to (ADR 0096)", () => {
     old.close();
 
     const db = openDatabase(path);
-    expect(db.pragma("user_version", { simple: true })).toBe(15);
+    expect(db.pragma("user_version", { simple: true })).toBe(16);
     for (const table of ["messages", "tasks"]) {
       const columns = db.pragma(`table_info(${table})`) as { name: string }[];
       expect(columns.map((c) => c.name)).toContain("team");

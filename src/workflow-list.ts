@@ -21,7 +21,7 @@ export type WorkflowEntry = {
   ownerId?: string;
   /** Absent when the folder fails to load. */
   description?: string;
-  /** `kind:` of `WORKFLOW.md` (ADR 0118); absent when the folder fails to load. */
+  /** `kind:` of `WORKFLOW.md` (ADR 0122); absent when the folder fails to load. */
   kind?: WorkflowKind;
   files?: number;
   subWorkflows?: number;

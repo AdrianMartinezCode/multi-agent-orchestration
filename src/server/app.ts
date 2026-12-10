@@ -15,6 +15,7 @@ import {
 } from "../events.ts";
 import type { Gate } from "../gate.ts";
 import type { ModelCatalog } from "../models/catalog.ts";
+import { isSessionId } from "../notices.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { Webhook } from "../sources/config.ts";
@@ -71,7 +72,13 @@ export type AppDeps = {
  * tokens for Claude Code turns (ADR 0021), an outside caller's for
  * `/mcp/external` (ADR 0066).
  */
-const TURN_PATHS = ["/gate", "/mcp", "/mcp/external", "/external/stream"];
+const TURN_PATHS = [
+  "/gate",
+  "/mcp",
+  "/mcp/external",
+  "/external/stream",
+  "/external/notices",
+];
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -286,13 +293,23 @@ export function createApp(deps: AppDeps): Hono {
   app.all("/mcp/external", async (c) => {
     const external = store.externals.byToken(bearer(c));
     if (!external) return c.json({ error: "missing or bad token" }, 401);
-    return handleExternal(c.req.raw, `external:${external.name}`, {
-      store,
-      gate,
-      agentsDir,
-      events,
-      ...(deps.cancels && { cancels: deps.cancels }),
-    });
+    // The Claude session behind the call, so notices reach only it (ADR 0118).
+    const session = c.req.header("x-agentbus-session") ?? "";
+    if (session && !isSessionId(session)) {
+      return c.json({ error: "bad x-agentbus-session" }, 400);
+    }
+    return handleExternal(
+      c.req.raw,
+      `external:${external.name}`,
+      {
+        store,
+        gate,
+        agentsDir,
+        events,
+        ...(deps.cancels && { cancels: deps.cancels }),
+      },
+      session,
+    );
   });
 
   return app;

@@ -1,4 +1,4 @@
-// Workflow kinds (ADR 0118): `kind:` in WORKFLOW.md picks the kind, `sequence`
+// Workflow kinds (ADR 0122): `kind:` in WORKFLOW.md picks the kind, `sequence`
 // by default; a kind adds frontmatter keys, a check, a router note and a view.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

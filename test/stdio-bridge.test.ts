@@ -6,6 +6,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
 import { APPROVAL_TOOLS } from "../src/agentbus/external-approvals.ts";
+import { NOTICE_TOOLS } from "../src/agentbus/external-notices.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { desktopEntry } from "../src/cli/commands.ts";
 import { createApp } from "../src/server/app.ts";
@@ -21,12 +22,17 @@ beforeEach(() => {
 afterEach(() => h.cleanup());
 
 /** A client talking to the bridge, which forwards to the app as `external:desk`. */
-async function bridged(token: string, fetchFn?: typeof fetch) {
+async function bridged(
+  token: string,
+  fetchFn?: typeof fetch,
+  session?: string,
+) {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await runStdioBridge(
     {
       url: BASE,
       token,
+      ...(session && { session }),
       fetch: fetchFn ?? (async (url, init) => app.request(String(url), init)),
     },
     serverSide,
@@ -65,7 +71,9 @@ describe("stdio bridge (ADR 0072)", () => {
     const client = await bridged(token);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      [...EXTERNAL_TOOLS, ...APPROVAL_TOOLS].map((t) => t.name),
+      [...EXTERNAL_TOOLS, ...NOTICE_TOOLS, ...APPROVAL_TOOLS].map(
+        (t) => t.name,
+      ),
     );
     const created = JSON.parse(
       body(
@@ -79,6 +87,24 @@ describe("stdio bridge (ADR 0072)", () => {
       requestedBy: "external:desk",
       agent: "writer",
     });
+  });
+
+  it("sends its Claude session, so the session follows what it creates (ADR 0118)", async () => {
+    const { token } = h.store.externals.add("desk");
+    const client = await bridged(token, undefined, "sess-1");
+    expect(client.getInstructions()).toMatch(/session sess-1/);
+    const created = JSON.parse(
+      body(
+        await client.callTool({
+          name: "create_task",
+          arguments: { agent: "writer", input: "Draft it." },
+        }),
+      ),
+    );
+    const who = { caller: "external:desk" as const, session: "sess-1" };
+    expect(h.store.subscriptions.list(who).map((s) => s.target)).toEqual([
+      `task:${created.task_id}`,
+    ]);
   });
 
   it("says when the token is refused or the server is down", async () => {
