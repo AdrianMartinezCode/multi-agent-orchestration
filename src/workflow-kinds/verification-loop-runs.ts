@@ -66,7 +66,11 @@ const FINDING = /^[-*]\s+(?:\[(blocking|minor)\]\s*)?(.+)$/i;
  * The verdict and findings of a verifier's result. The verdict is its first
  * non-empty line, `Verdict: pass|fail|unknown` (markdown bold and backticks
  * allowed; the reviewer's `no findings` / `N findings` read as pass / fail).
- * Findings are the list items after it; one without a severity is blocking.
+ * When any list item carries `[blocking]` or `[minor]`, the findings are those
+ * tagged items, wherever they are, so the evidence lists a verifier adds below
+ * (criteria met, commands run) are not findings. Otherwise they are the first
+ * run of list items after the verdict. An untagged finding is blocking, unless
+ * the verdict is pass: a pass has no blocking findings by definition.
  */
 export function parseVerdict(result: string | undefined): {
   verdict: Verdict;
@@ -87,15 +91,24 @@ export function parseVerdict(result: string | undefined): {
       : word === "no findings" || /^0\s/.test(word)
         ? "pass"
         : "fail";
-  const findings: Finding[] = [];
-  for (const line of lines.slice(1)) {
-    const f = FINDING.exec(line);
-    if (!f) continue;
-    findings.push({
-      severity: (f[1]?.toLowerCase() as Severity | undefined) ?? "blocking",
-      text: (f[2] as string).trim(),
-    });
+  const items = lines.slice(1).map((l) => FINDING.exec(l));
+  const tagged = items.filter((f) => f?.[1] !== undefined);
+  let picked: RegExpExecArray[];
+  if (tagged.length > 0) {
+    picked = tagged as RegExpExecArray[];
+  } else {
+    // The first run of list items: prose may come before it, not inside it.
+    const start = items.findIndex((f) => f !== null);
+    const end = items.findIndex((f, i) => i > start && f === null);
+    picked = (
+      start < 0 ? [] : items.slice(start, end < 0 ? undefined : end)
+    ) as RegExpExecArray[];
   }
+  const untagged: Severity = verdict === "pass" ? "minor" : "blocking";
+  const findings: Finding[] = picked.map((f) => ({
+    severity: (f[1]?.toLowerCase() as Severity | undefined) ?? untagged,
+    text: (f[2] as string).trim(),
+  }));
   return { verdict, findings };
 }
 

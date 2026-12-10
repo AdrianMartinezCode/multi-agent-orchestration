@@ -208,16 +208,54 @@ describe("parseVerdict", () => {
   it("reads the first line and the findings by severity", () => {
     expect(
       parseVerdict(
-        "Verdict: fail\n- [blocking] src/a.ts:3 — throws (1)\n- [minor] README — stale\n- no tag\nChecked: pnpm test exit 1",
+        "Verdict: fail\n- [blocking] src/a.ts:3 — throws (1)\n- [minor] README — stale\nChecked: pnpm test exit 1",
       ),
     ).toEqual({
       verdict: "fail",
       findings: [
         { severity: "blocking", text: "src/a.ts:3 — throws (1)" },
         { severity: "minor", text: "README — stale" },
-        { severity: "blocking", text: "no tag" },
       ],
     });
+  });
+
+  it("takes only tagged items when there are any, not the evidence lists below", () => {
+    // From the first real verify-change run: a pass with one minor finding,
+    // then a criteria list whose bullets are evidence, not findings.
+    const result = [
+      "Verdict: pass",
+      "",
+      "No blocking findings. The change does what the criteria ask.",
+      "",
+      "- [minor] `test/workflows.test.ts:581`: the test reads the real folders. (criterion 5)",
+      "",
+      "**How the change meets each criterion**",
+      "1. Met. The name line gains the kind.",
+      "- `pnpm check` exit 0, 1964 tests",
+      "- typecheck clean",
+    ].join("\n");
+    expect(parseVerdict(result)).toEqual({
+      verdict: "pass",
+      findings: [
+        {
+          severity: "minor",
+          text: "`test/workflows.test.ts:581`: the test reads the real folders. (criterion 5)",
+        },
+      ],
+    });
+  });
+
+  it("takes the first run of untagged items: blocking on a fail, minor on a pass", () => {
+    const fail =
+      "**Verdict**: `2 findings`\nFindings:\n- a.ts:1 throws\n- b.ts:2 leaks\nChecked:\n- pnpm test";
+    expect(parseVerdict(fail).findings).toEqual([
+      { severity: "blocking", text: "a.ts:1 throws" },
+      { severity: "blocking", text: "b.ts:2 leaks" },
+    ]);
+    const pass = "Verdict: pass\n- naming could be clearer";
+    expect(parseVerdict(pass).findings).toEqual([
+      { severity: "minor", text: "naming could be clearer" },
+    ]);
   });
 
   it.each([
