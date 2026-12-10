@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { resolveAction } from "../address.ts";
 import { settle } from "../approvals.ts";
+import { runCapabilityTool } from "../capabilities/run-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
 import { prepareFeedbackAction } from "../feedback/curate.ts";
 import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
@@ -33,6 +34,14 @@ const resolve: Interceptor = {
       state.action = { kind: "custom_tool", tool: tool.name, input: call.args };
       state.label = { action: `tool:${tool.name}`, args: call.args };
       state.handler = () => runCodeTool(tool, call, ctx);
+      return next();
+    }
+    // Then the turn's capability tools, gated as Claude tools (ADR 0100).
+    const session = ctx.capabilities;
+    if (session?.has(call.name)) {
+      state.action = { kind: "tool", tool: call.name, input: call.args };
+      state.label = { action: `tool:${call.name}`, args: call.args };
+      state.handler = () => runCapabilityTool(session, call);
       return next();
     }
     const parsed = toAction(state.call);

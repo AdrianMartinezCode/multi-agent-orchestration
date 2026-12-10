@@ -1,7 +1,6 @@
 import type { Agent } from "./agent.ts";
 import type { AgentTool } from "./agent-code.ts";
 import type { ApprovalDeps } from "./approvals.ts";
-import { runCapabilityTool } from "./capabilities/run-tool.ts";
 import type { CapabilitySession } from "./capabilities/session.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
@@ -49,16 +48,12 @@ export type ToolOutcome = { content: string; decision?: GateResult };
  * `ask_human` or the task tools, or one of the agent's code tools) with the
  * gate and applies it if allowed. Shared by native turns and the agentbus MCP
  * endpoint, so both kinds of agent get the same checks, texts and guarantees.
- * Bus and code tools run on the interceptor chain (ADR 0128); capability
- * tools move next.
+ * Every kind, capability tools too, runs on the interceptor chain (ADR 0128).
  */
 export async function runTool(
   call: ToolCall,
   ctx: ActContext,
 ): Promise<ToolOutcome> {
-  if (ctx.capabilities?.has(call.name)) {
-    return runCapabilityTool(ctx.capabilities, call, ctx);
-  }
   const state: ChainState = {
     call,
     ctx: {
