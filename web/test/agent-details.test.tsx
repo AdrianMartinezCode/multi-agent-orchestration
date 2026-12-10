@@ -139,7 +139,21 @@ describe("AgentDetails", () => {
 
     expect(section("Definition").getByText("planner, researcher")).toBeTruthy();
     expect(section("Definition").getByText("You write code.")).toBeTruthy();
-    expect(section("Memory").getByText("data/memory/coder")).toBeTruthy();
+    // Memory is its own section, shown without opening Raw definition.
+    const memory = within(dialog).getByRole("region", { name: "Memory" });
+    expect(memory.closest("details")).toBeNull();
+    expect(
+      within(memory).getByRole("heading", { name: "Memory", level: 3 }),
+    ).toBeTruthy();
+    expect(
+      section("Memory").getByText(
+        "No notes yet. The agent saves them with remember while it works.",
+      ),
+    ).toBeTruthy();
+    expect(memory.textContent).not.toContain("data/memory/coder");
+    expect(
+      dialog.querySelector("details.raw-definition [aria-label='Memory']"),
+    ).toBeNull();
     expect(section("Rules").getByText("bash_prefix(coder, ls)")).toBeTruthy();
     expect(
       section("Rules").getByText("Rule files: rules/gate.pl, rules/limits.pl"),

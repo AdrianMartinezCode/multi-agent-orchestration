@@ -51,7 +51,9 @@ describe("AgentMemory", () => {
   it("groups topics by role and project, with badges, note counts and dates", () => {
     render(<AgentMemory memory={memory} />);
     const section = screen.getByRole("region", { name: "Memory" });
-    expect(screen.getByRole("heading", { name: "Memory" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Memory", level: 3 }),
+    ).toBeTruthy();
     expect(section.textContent).toContain(
       "Notes the agent saves with remember. Role notes apply in every project; project notes load only when it works on that repo.",
     );
@@ -103,7 +105,7 @@ describe("AgentMemory", () => {
     );
   });
 
-  it("says where notes go when there are none", () => {
+  it("says there are no notes yet, without the folder path", () => {
     render(
       <AgentMemory
         memory={{ dir: "/data/memory/lead", role: [], projects: [] }}
@@ -113,8 +115,10 @@ describe("AgentMemory", () => {
       (_, el) =>
         el?.tagName === "P" &&
         el.textContent ===
-          "No notes yet. The agent adds them with remember; they are stored in /data/memory/lead.",
+          "No notes yet. The agent saves them with remember while it works.",
     );
     expect(p).toBeTruthy();
+    const section = screen.getByRole("region", { name: "Memory" });
+    expect(section.textContent).not.toContain("/data/memory/lead");
   });
 });

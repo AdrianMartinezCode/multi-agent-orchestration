@@ -64,7 +64,7 @@ pnpm cli memory builder          # every scope and topic of one agent
 pnpm cli memory builder --json   # the same view the API returns
 ```
 
-The agent drawer on the page reads the same view from `GET /api/agents/:id`.
+The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition".
 
 ## Moving the old MEMORY.md
 

@@ -5,6 +5,7 @@ import type { AgentCard, Approval, Question, TeamView } from "../wire.ts";
 import { AgentActivity } from "./AgentActivity.tsx";
 import { handsTo as handsToText } from "./AgentCardView.tsx";
 import { AgentDefinition } from "./AgentDefinition.tsx";
+import { AgentMemory } from "./AgentMemory.tsx";
 import { AgentSections } from "./AgentSections.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { AgentWorkflows } from "./WorkflowChip.tsx";
@@ -72,13 +73,11 @@ export function AgentDetails({
               approvals={approvals}
             />
 
+            {details.memory && <AgentMemory memory={details.memory} />}
+
             <details className="raw-definition">
               <summary>Raw definition</summary>
-              <AgentDefinition
-                def={details.definition}
-                memory={details.memory}
-                teams={teams}
-              />
+              <AgentDefinition def={details.definition} teams={teams} />
 
               <section aria-label="Rules">
                 <h3>Rules</h3>

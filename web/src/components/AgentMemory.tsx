@@ -77,15 +77,14 @@ export function AgentMemory({ memory }: { memory: Memory }) {
   const empty = memory.role.length === 0 && memory.projects.length === 0;
   return (
     <section aria-label="Memory" className="memory">
-      <h4>Memory</h4>
+      <h3>Memory</h3>
       <p className="hint">
         Notes the agent saves with remember. Role notes apply in every project;
         project notes load only when it works on that repo.
       </p>
       {empty ? (
         <p className="hint memory-empty">
-          No notes yet. The agent adds them with remember; they are stored in{" "}
-          <code translate="no">{memory.dir}</code>.
+          No notes yet. The agent saves them with remember while it works.
         </p>
       ) : (
         <>

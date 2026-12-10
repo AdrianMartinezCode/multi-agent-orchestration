@@ -59,7 +59,8 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-/** Opens `agent`'s drawer by its address (ADR 0112) and its Memory section. */
+/** Opens `agent`'s drawer by its address (ADR 0112) and scrolls to Memory,
+ * which shows without opening Raw definition. */
 async function memoryOf(agent: string, width: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.setDefaultTimeout(10_000);
@@ -71,9 +72,12 @@ async function memoryOf(agent: string, width: number): Promise<Page> {
      dispatchEvent(new PopStateEvent("popstate"));`,
   );
   await page.getByRole("dialog", { name: `Agent ${agent}` }).waitFor();
-  await page.locator("details.raw-definition > summary").click();
   const memory = page.getByRole("region", { name: "Memory" });
   await memory.scrollIntoViewIfNeeded();
+  expect(await memory.isVisible()).toBe(true);
+  expect(
+    await page.locator("details.raw-definition").getAttribute("open"),
+  ).toBeNull();
   return page;
 }
 
@@ -108,10 +112,14 @@ describe("agent memory in the drawer", () => {
       await page.close();
     });
 
-    it(`shows where notes go when there are none (${label})`, async () => {
+    it(`says there are no notes yet when there are none (${label})`, async () => {
       const page = await memoryOf("lead", width);
       const memory = page.getByRole("region", { name: "Memory" });
-      expect(await memory.textContent()).toContain("No notes yet.");
+      const text = await memory.textContent();
+      expect(text).toContain(
+        "No notes yet. The agent saves them with remember while it works.",
+      );
+      expect(text).not.toContain(root);
       await shot(page, `empty-${label}`);
       await page.close();
     });

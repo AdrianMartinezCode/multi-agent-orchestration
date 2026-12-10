@@ -1,13 +1,12 @@
 import { cellText, soulBody } from "../definition.ts";
 import { targetName } from "../teams.ts";
 import type { AgentDetails as Details, TeamView } from "../wire.ts";
-import { AgentMemory } from "./AgentMemory.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { ModelRouting } from "./ModelRouting.tsx";
 
 type Definition = Details["definition"];
 
-/** The agent.md definition as loaded: frontmatter, role, soul and memory. */
+/** The agent.md definition as loaded: frontmatter, role and soul. */
 function DefinitionBody({
   def,
   teams,
@@ -57,11 +56,9 @@ function DefinitionBody({
 /** The Definition section, then the model routing of a provider agent. */
 export function AgentDefinition({
   def,
-  memory,
   teams,
 }: {
   def: Definition | undefined;
-  memory?: Details["memory"] | undefined;
   teams: TeamView[];
 }) {
   const loaded = def && !("error" in def) ? def : undefined;
@@ -74,7 +71,6 @@ export function AgentDefinition({
         ) : (
           loaded && <DefinitionBody def={loaded} teams={teams} />
         )}
-        {memory && <AgentMemory memory={memory} />}
       </section>
       {loaded?.frontmatter.route === "provider" && loaded.frontmatter.model && (
         <ModelRouting model={loaded.frontmatter.model} />
