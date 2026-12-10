@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -153,6 +153,26 @@ CREATE TABLE IF NOT EXISTS externals (
   last_seen_at TEXT,
   -- Whether the human let it decide approvals (version 12, ADR 0093).
   can_approve  INTEGER NOT NULL DEFAULT 0
+);
+
+-- Outside sessions following tasks, agents and threads (version 15, ADR 0118).
+CREATE TABLE IF NOT EXISTS subscribers (
+  caller         TEXT NOT NULL,
+  session        TEXT NOT NULL,
+  -- The task_events rowid delivered up to.
+  task_cursor    INTEGER NOT NULL,
+  -- Approval and question ids already told, as a JSON array.
+  told_json      TEXT NOT NULL DEFAULT '[]',
+  created_at     TEXT NOT NULL,
+  PRIMARY KEY (caller, session)
+);
+CREATE TABLE IF NOT EXISTS subscriptions (
+  caller     TEXT NOT NULL,
+  session    TEXT NOT NULL,
+  target     TEXT NOT NULL,
+  level      TEXT NOT NULL CHECK (level IN ('actionable', 'all')),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (caller, session, target)
 );
 
 -- When each schedule last fired (version 5, ADR 0038).

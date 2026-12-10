@@ -12,6 +12,7 @@ import { answerQuestion, fromText } from "../questions.ts";
 import type { Store } from "../store.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
+import { hookEntry } from "./notices-command.ts";
 
 export type CommandContext = {
   store: Store;
@@ -145,6 +146,13 @@ export function external(
     return;
   }
   if (!name) throw new Error(`external ${action} needs <name>`);
+  if (action === "hook") {
+    ctx.out(
+      `Merge this into ~/.claude/settings.json. After each turn it waits for notices of what the session follows and wakes it (ADR 0118). It needs the token saved with external add ${name} --save:`,
+    );
+    ctx.out(JSON.stringify(hookEntry(name, port), null, 2));
+    return;
+  }
   // The only way to set the grant (ADR 0093): no route or tool does.
   if (action === "grant" || action === "revoke") {
     const on = action === "grant";
@@ -169,7 +177,7 @@ export function external(
   }
   if (action !== "add") {
     throw new Error(
-      `unknown external action '${action}' (add, list, remove, grant, revoke)`,
+      `unknown external action '${action}' (add, list, remove, grant, revoke, hook)`,
     );
   }
   const { token } = externals.add(name, { canApprove });
