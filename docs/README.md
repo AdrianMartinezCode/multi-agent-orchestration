@@ -59,3 +59,4 @@ Background reading done before larger decisions.
 | [ML agents](research/ml-agents/README.md): best practice for training models, and a proposed roster of ML agents (module 3 first) | [ADR 0087](decisions/0087-ml-agent-roster.md) |
 | [Workflows](research/workflows/README.md): how to describe procedures agents follow, and what an engine would add | [ADR 0108](decisions/0108-workflows.md) |
 | [UI agents](research/ui-agents/README.md): existing UI evaluation skills and what the papers say about LLM usability evaluation | [ADR 0101](decisions/0101-ui-quality-team.md) |
+| [Adaptive architecture](research/adaptive-architecture/README.md): architecture sized to the project (small stays simple, structured follows conventions, messy is restructured step by step), and the components it needs | proposed, no ADR yet |
