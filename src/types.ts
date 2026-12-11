@@ -181,15 +181,6 @@ export type Action =
   | { kind: "get_task"; taskId: string }
   /** Lists the caller's tasks and those below them; `all` every task (ADR 0090). */
   | { kind: "list_tasks"; all?: boolean; open?: boolean }
-  /** Reads, sets or updates the plan of an adaptive workflow run (ADR 0120). */
-  | {
-      kind: "plan";
-      op: "get" | "set" | "update";
-      workflow: string;
-      /** The run's task; the tool picks one when absent. */
-      taskId?: string;
-      args: Record<string, unknown>;
-    }
   /** A tool from the agent's own `agent.ts` (ADR 0082). */
   | { kind: "custom_tool"; tool: string; input: Record<string, unknown> };
 

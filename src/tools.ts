@@ -1,8 +1,3 @@
-import {
-  PLAN_TOOL_NAMES,
-  planToolSpecs,
-  toPlanAction,
-} from "./adaptive/plan-tools.ts";
 import { registry } from "./features/registry.ts";
 import type { FeatureAction } from "./features/types.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
@@ -124,8 +119,7 @@ export const TOOL_SPECS: ToolSpec[] = [
 
 /**
  * Every tool an agent is offered besides its capabilities: the built-in ones,
- * the feature tools offered to it (ADR 0128), with the plan tools when it
- * reads an adaptive workflow (ADR 0120), and its code tools (ADR 0082).
+ * the feature tools offered to it (ADR 0128), and its code tools (ADR 0082).
  */
 export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
   // The feature tools this agent is offered (ADR 0128).
@@ -137,15 +131,7 @@ export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
     description,
     parameters: inputSchema,
   });
-  // Interim until phase 7 (ADR 0135): the plan tools follow read_workflow.
-  const isWorkflows = (t: (typeof offered)[0]) => t.feature === "workflows";
-  return [
-    ...TOOL_SPECS,
-    ...offered.filter(isWorkflows).map(specOf),
-    ...planToolSpecs(spec),
-    ...offered.filter((t) => !isWorkflows(t)).map(specOf),
-    ...modelTools(spec),
-  ];
+  return [...TOOL_SPECS, ...offered.map(specOf), ...modelTools(spec)];
 }
 
 /** An agent's code tools as the model sees them, without `risky` (ADR 0082). */
@@ -247,9 +233,6 @@ export function toAction(
         },
       };
     default:
-      if (PLAN_TOOL_NAMES.includes(call.name)) {
-        return toPlanAction(call.name, call.args);
-      }
       // A feature's tool, by call name (ADR 0128).
       return (
         registry.tools.get(call.name)?.toAction(call) ?? {

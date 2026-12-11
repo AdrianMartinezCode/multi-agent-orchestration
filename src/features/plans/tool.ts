@@ -7,27 +7,44 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
+  type PlanView,
+  planView,
+  stepStatuses,
+} from "../../adaptive/plan-view.ts";
+import {
+  type AdaptiveSettings,
+  readAdaptive,
+} from "../../adaptive/settings.ts";
+import {
   STEP_STATUSES,
   type StepStatus,
   type StoredPlan,
-} from "../store/plans.ts";
-import { taskIdOf } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
-import type { Action, AgentSpec, ToolSpec } from "../types.ts";
-import { loadWorkflow } from "../workflow-load.ts";
-import { approvalFor, checkPlan, readDraft } from "./plan.ts";
-import { type PlanView, planView, stepStatuses } from "./plan-view.ts";
-import { type AdaptiveSettings, readAdaptive } from "./settings.ts";
+} from "../../store/plans.ts";
+import { taskIdOf } from "../../store/tasks.ts";
+import type { Store } from "../../store.ts";
+import type { AgentSpec, ToolSpec } from "../../types.ts";
+import { loadWorkflow } from "../../workflow-load.ts";
+import type { FeatureAction, FeatureTool } from "../types.ts";
+import { approvalFor, checkPlan, readDraft } from "./check.ts";
 
-type PlanAction = Extract<Action, { kind: "plan" }>;
+/** A read, set or update of the plan of an adaptive workflow run. */
+export type PlanAction = {
+  kind: "plan";
+  op: "get" | "set" | "update";
+  workflow: string;
+  /** The run's task; the tool picks one when absent. */
+  taskId?: string;
+  args: Record<string, unknown>;
+};
+
+const asFeature = (action: PlanAction) => action as unknown as FeatureAction;
+const asPlan = (action: FeatureAction) => action as unknown as PlanAction;
 
 const OPS = {
   get_plan: "get",
   set_plan: "set",
   update_plan: "update",
 } as const;
-
-export const PLAN_TOOL_NAMES = Object.keys(OPS);
 
 const WORKFLOW = {
   type: "string",
@@ -39,7 +56,7 @@ const TASK_ID = {
     "The run's task: your own task by default, or your caller's when you are the workflow's planner",
 };
 
-export const PLAN_TOOL_SPECS: ToolSpec[] = [
+const PLAN_TOOL_SPECS: ToolSpec[] = [
   {
     name: "get_plan",
     description:
@@ -125,21 +142,14 @@ export const PLAN_TOOL_SPECS: ToolSpec[] = [
   },
 ];
 
-/** The plan tools when the agent reads an adaptive workflow; none otherwise. */
-export function planToolSpecs(spec: AgentSpec): ToolSpec[] {
-  return spec.workflows?.some((w) => w.kind === "adaptive")
-    ? PLAN_TOOL_SPECS
-    : [];
-}
-
 const nonEmpty = (v: unknown): v is string =>
   typeof v === "string" && v.trim() !== "";
 
 /** A plan tool call as an action, or what is wrong with it. */
-export function toPlanAction(
+function toPlanAction(
   name: string,
   args: Record<string, unknown>,
-): { action: PlanAction } | { error: string } {
+): { action: FeatureAction } | { error: string } {
   const op = OPS[name as keyof typeof OPS];
   const { workflow, task_id: taskId, ...rest } = args;
   if (!nonEmpty(workflow)) {
@@ -149,15 +159,41 @@ export function toPlanAction(
     return { error: `${name}'s 'task_id' must be a non-empty string` };
   }
   return {
-    action: {
+    action: asFeature({
       kind: "plan",
       op,
       workflow: workflow.trim(),
       ...(nonEmpty(taskId) && { taskId: taskId.trim() }),
       args: rest,
-    },
+    }),
   };
 }
+
+/**
+ * The plan tools, offered to agents that read an adaptive workflow. Any agent's
+ * call is still parsed, so the gate denies it (`adaptive_workflow/2`).
+ */
+export const PLAN_TOOLS: FeatureTool[] = PLAN_TOOL_SPECS.map(
+  ({ name, description, parameters }) => ({
+    name,
+    kind: "plan",
+    description,
+    inputSchema: parameters as Record<string, unknown>,
+    offered: (spec: AgentSpec) =>
+      spec.workflows?.some((w) => w.kind === "adaptive") === true,
+    toAction: (call) => toPlanAction(call.name, call.args),
+    term: (action) => {
+      const a = asPlan(action);
+      return ["plan", a.op, a.workflow];
+    },
+    execute: (action, ctx) =>
+      runPlanTool(asPlan(action), {
+        store: ctx.approvals.store,
+        spec: ctx.spec,
+        thread: ctx.trigger.thread,
+      }),
+  }),
+);
 
 export type PlanToolContext = {
   store: Pick<Store, "tasks" | "plans">;

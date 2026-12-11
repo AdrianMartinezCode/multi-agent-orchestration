@@ -5,18 +5,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { planView, stepStatuses } from "../src/adaptive/plan-view.ts";
+import {
+  type AdaptiveSettings,
+  readAdaptive,
+} from "../src/adaptive/settings.ts";
 import {
   approvalFor,
   checkPlan,
   findCycle,
   type PlanDraft,
   readDraft,
-} from "../src/adaptive/plan.ts";
-import { planView, stepStatuses } from "../src/adaptive/plan-view.ts";
-import {
-  type AdaptiveSettings,
-  readAdaptive,
-} from "../src/adaptive/settings.ts";
+} from "../src/features/plans/check.ts";
 import type { AgentConfigError } from "../src/frontmatter.ts";
 import type { PlanStep } from "../src/store/plans.ts";
 import { SqliteStore } from "../src/store.ts";

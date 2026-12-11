@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
+import type { FeatureAction } from "../src/features/types.ts";
 import type { GateInput } from "../src/gate.ts";
 import { addAgentSources, loadSources } from "../src/sources/config.ts";
 import type { Action } from "../src/types.ts";
@@ -17,7 +18,7 @@ const WORK = "/home/u/work/repo";
 
 const { gate } = prolog(AGENTS);
 const spec = (id: string) => new Agent({ dir: join(AGENTS, id) }).load();
-const decide = (agent: string, action: Action) =>
+const decide = (agent: string, action: Action | FeatureAction) =>
   gate({ agent, action, spec: spec(agent), workdir: WORK } as GateInput);
 
 const edit = (path: string): Action => ({
@@ -186,10 +187,8 @@ describe("dev agents' rules (ADR 0086)", () => {
   });
 
   it("the planner stores plans but leaves progress and approval to the lead (ADR 0120)", async () => {
-    const plan = (
-      op: "get" | "set" | "update",
-      workflow = "adaptive-change",
-    ): Action => ({ kind: "plan", op, workflow, args: {} });
+    const plan = (op: "get" | "set" | "update", workflow = "adaptive-change") =>
+      ({ kind: "plan", op, workflow, args: {} }) as unknown as FeatureAction;
     for (const op of ["get", "set"] as const) {
       await expect(decide("planner", plan(op))).resolves.toEqual({
         decision: "allow",

@@ -29,9 +29,10 @@ const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
-  it("holds the workflows, memory, feedback, questions and approvals features in phase 6", () => {
+  it("holds the workflows, plans, memory, feedback, questions and approvals features in phase 7", () => {
     expect(FEATURES.map((f) => f.id)).toEqual([
       "workflows",
+      "plans",
       "memory",
       "feedback",
       "questions",
@@ -39,6 +40,9 @@ describe("registry", () => {
     ]);
     expect([...registry.tools.keys()]).toEqual([
       "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
       "remember",
       "recall",
       "forget",

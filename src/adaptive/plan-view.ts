@@ -11,8 +11,15 @@ import type {
 } from "../store/plans.ts";
 import { isFinal, type Task, type TaskStore } from "../store/tasks.ts";
 import { workflowRequest } from "../workflow-title.ts";
-import { stepAgent } from "./plan.ts";
 import type { AdaptiveSettings } from "./settings.ts";
+
+/** The agent a step goes to: its own, else its template's; undefined means the lead does it. */
+export function stepAgent(
+  step: PlanStep,
+  st: AdaptiveSettings,
+): string | undefined {
+  return step.agent ?? st.library.find((t) => t.name === step.template)?.agent;
+}
 
 /** `kindView` of an adaptive workflow in `GET /api/workflows/:name`. */
 export type AdaptiveKindView = {
