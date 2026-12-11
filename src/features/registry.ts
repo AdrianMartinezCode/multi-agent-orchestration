@@ -14,9 +14,16 @@ import type {
   FieldSpec,
   Migration,
 } from "./types.ts";
+import { workflows } from "./workflows/index.ts";
 
 /** Every feature, in load order (ADR 0128). Core code reads only this file's exports. */
-export const FEATURES: Feature[] = [memory, feedback, questions, approvals];
+export const FEATURES: Feature[] = [
+  workflows,
+  memory,
+  feedback,
+  questions,
+  approvals,
+];
 
 /** A clash between features, found when the registry loads. */
 export class RegistryError extends Error {
