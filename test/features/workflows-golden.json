@@ -1,0 +1,872 @@
+{
+  "tool.sequence": {
+    "router": {
+      "content": "# Workflow seq\n\nRun these in order.\n\n## Files\n- spec.md — Write the spec. Agent: architect. Gate: human. Next: build.\n- build.md — Build it. Agent: builder. Next: review.\n- review.md — Review the branch. Agent: reviewer. Next: fix, finish.\n- fix.md — Fix the findings. Agent: builder. Next: finish.\n- finish.md — Report.\n- notes.md — Loose notes.\n\n## protocols\n- protocols/retry.md — Retry once.\n\n## Sub-workflows\n- hotfix — Fast path for urgent fixes. Read with read_workflow(\"seq/hotfix\").\n\nRead a file with read_workflow(\"seq\", \"<path>\").",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "seq"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "seq"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "file": {
+      "content": "Build body.",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "seq",
+          "file": "build.md"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "seq",
+            "file": "build.md"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "sub": {
+      "content": "# Workflow hotfix\n\nSkip the spec.\n\n## Files\n- patch.md — Patch directly.\n\nRead a file with read_workflow(\"seq/hotfix\", \"<path>\").",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "seq/hotfix"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "seq/hotfix"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "subFile": {
+      "content": "Patch body.",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "seq/hotfix",
+          "file": "patch.md"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "seq/hotfix",
+            "file": "patch.md"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "missingFile": {
+      "content": "error: workflow seq has no file 'nope.md'",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "seq",
+          "file": "nope.md"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "seq",
+            "file": "nope.md"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid4>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "missingSub": {
+      "content": "error: no workflow 'seq/nope'",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "seq/nope"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "seq/nope"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid5>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    }
+  },
+  "tool.verification-loop": {
+    "router": {
+      "content": "# Workflow loop\n\nKind: verification-loop.\n\nLoop body.\n\n## Files\n- make.md — make step. Agent: builder.\n- checks.md — checks step. Agent: verifier.\n- review.md — review step. Agent: reviewer.\n- criteria.md — criteria step.\n\n## How to run this loop\nMaker: `make.md` (builder). Verifiers: `checks.md` (verifier, executable check), `review.md` (reviewer, model check). At most 3 iterations.\n1. **Make.** Hand `make.md` to builder with `create_task`. The input's first line is `Workflow: loop, file: make.md, iteration: <n>/3`. Include the criteria file `criteria.md` as written.\n2. **Verify.** When the maker reports, hand every verifier file to its agent at the same time, each a fresh task whose first line is `Workflow: loop, file: <verifier file>, iteration: <n>/3`. Give a verifier only the artifact (branch, files, output), the criteria and its file's text: never the maker's reasoning, earlier verdicts or the other verifiers' results.\n3. **Verdict.** Ask each verifier to start its result with `Verdict: pass`, `Verdict: fail` or `Verdict: unknown`, then one finding per line: `- [blocking] <where> — <what> (<criterion>)` or `- [minor] …`. An executable check runs the command itself and quotes the command and its exit code; a model check judges the criteria it can't run.\n4. **Pass** when every verifier says `pass`. Minor findings never block; keep them for the report. An `unknown` is not a pass: settle what it lacked (a missing branch, a denied command) and ask that verifier again, or count it as a fail.\n5. **Fix.** Otherwise, while the iteration is below 3, hand `make.md` to builder again with the artifact, only the blocking findings, and \"fix only these\", as iteration n+1. Then verify again from step 2.\n6. **No progress.** Stop early when the blocking findings are the same as the iteration before: another round will not help.\n7. **Exhausted or stuck** (on_exhausted: escalate): ask your caller with `update_task` (state `input-required`; `ask_human` when you have none): the last artifact, the open blocking findings and one line per iteration. Offer Accept, One more iteration and Stop. End your turn.\n\nRead a file with read_workflow(\"loop\", \"<path>\").",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "loop"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "loop"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "file": {
+      "content": "Do criteria.",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "loop",
+          "file": "criteria.md"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "loop",
+            "file": "criteria.md"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    }
+  },
+  "tool.adaptive": {
+    "router": {
+      "content": "# Workflow x\n\nKind: adaptive.\n\nBody.\n\n## Files\n- build.md — Step build. Agent: builder.\n- review.md — Step review. Agent: reviewer.\n\n## Step library\n- build (builder, writes) — when always.\n- review (reviewer, checks) — when small and up.\n\n## How to run this adaptive workflow\nA plan takes only the library steps this task needs: the smallest plan that covers it, at most 3 steps, sizes trivial, small, medium, large.\n1. Plan. Task `planner` with the request (first line `Workflow: x, step: plan`, plus your task's `Workspace:`). It sizes the task and stores the plan on your task with set_plan; read it with get_plan(\"x\").\n2. Approve. Plans larger than trivial need your caller's approval before their first step. Ask with update_task (state input-required), showing the size, rationale and steps; record the answer with update_plan(approval). Never run a step of a plan that waits for approval.\n3. Run. Hand each step to its agent with create_task, first line `Workflow: x, step: <id>`, then what its template says; a step with no agent is yours. Steps whose depends_on are all done may run at the same time. Subtasks mark their step running, done or failed; mark skipped or failed steps yourself with update_plan(step, status).\n4. Re-plan with set_plan and a reason when a step fails twice, a check rejects the work twice, or a result changes what later steps need. Steps that are done or running stay.\n5. When every step is done or skipped, end your turn with the report.\n\nRead a file with read_workflow(\"x\", \"<path>\").",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "x"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "x"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "file": {
+      "content": "Do review.",
+      "decision": {
+        "decision": "allow",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "x",
+          "file": "review.md"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "x",
+            "file": "review.md"
+          },
+          "decision": "allow",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    }
+  },
+  "tool.deny": {
+    "notOwned": {
+      "content": "denied by own_workflow",
+      "decision": {
+        "decision": "deny",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "x"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "writer",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "x"
+          },
+          "decision": "deny",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    "unknown": {
+      "content": "denied by own_workflow",
+      "decision": {
+        "decision": "deny",
+        "rule": "own_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "read_workflow",
+          "workflow": "ghost"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "read_workflow",
+          "args": {
+            "workflow": "ghost"
+          },
+          "decision": "deny",
+          "rule": "own_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    }
+  },
+  "tool.badArgs": [
+    {
+      "content": "error: read_workflow needs a non-empty string 'workflow' and, if given, a non-empty string 'file'",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "content": "error: read_workflow needs a non-empty string 'workflow' and, if given, a non-empty string 'file'",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "content": "error: read_workflow needs a non-empty string 'workflow' and, if given, a non-empty string 'file'",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "content": "error: read_workflow needs a non-empty string 'workflow' and, if given, a non-empty string 'file'",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    }
+  ],
+  "prompt.owner": {
+    "load": "You are owner.\n\n## Runtime\nYou are agent `owner` (owner). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Workflows\n- `seq`: A sequence with a gate, a protocol and a fast path\n- `loop`: Make until checked\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
+    "turn": "You are owner.\n\n## Runtime\nYou are agent `owner` (owner). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Workflows\n- `seq`: A sequence with a gate, a protocol and a fast path\n- `loop`: Make until checked\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.\n\n## Context\nturn text",
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "prompt.lead": {
+    "load": "You are lead.\n\n## Runtime\nYou are agent `lead` (lead). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: dev (team:dev)\nYou lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `planner`\n- `builder`\n- `reviewer`\n\n## Workflows\n- `oncall`: Checks to run when paged\n- `x`: Adaptive change\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
+    "turn": "You are lead.\n\n## Runtime\nYou are agent `lead` (lead). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: dev (team:dev)\nYou lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `planner`\n- `builder`\n- `reviewer`\n\n## Workflows\n- `oncall`: Checks to run when paged\n- `x`: Adaptive change\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.\n\n## Context\nturn text",
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
+      "remember",
+      "recall",
+      "forget",
+      "get_feedback",
+      "list_feedback",
+      "amend_memory",
+      "resolve_feedback",
+      "ask_human"
+    ]
+  },
+  "prompt.planner": {
+    "load": "You are planner.\n\n## Runtime\nYou are agent `planner` (planner). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team\nYou are in dev (`team:dev`); its lead is `lead`.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
+    "turn": "You are planner.\n\n## Runtime\nYou are agent `planner` (planner). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team\nYou are in dev (`team:dev`); its lead is `lead`.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.\n\n## Context\nturn text",
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "prompt.writer": {
+    "load": "You are writer.\n\n## Runtime\nYou are agent `writer` (writer). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: docs (team:docs)\nYou lead this team: what is addressed to `team:docs` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `scribe`\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
+    "turn": "You are writer.\n\n## Runtime\nYou are agent `writer` (writer). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: docs (team:docs)\nYou lead this team: what is addressed to `team:docs` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `scribe`\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.\n\n## Context\nturn text",
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "cli.usage": "usage: pnpm cli <command> [options]\n\ncommands:\n  send <agent|team:id> \"<body>\" [--thread <id>]\n                                          enqueue a message from the human (team: its lead gets it)\n  run [--once] [--parallel <n>]           run agent turns (--once: until idle)\n  log [--thread <id>] [--limit <n>]       show messages and gate decisions\n  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)\n        [--url-file <path>]               also write the page URL (with its token) to a file\n        [--no-auth]                       no token for the page and API from this machine\n        [--claude-bin <path>]             run Claude agents with another binary (page demos)\n        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)\n  models                                  providers, models, chains, routers and what each agent uses\n  teams [--json]                          teams (lead, members), broken team files, agents in no team\n  workflows [--json]                      workflow folders (owner, files), who attaches them, errors\n  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions\n  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's\n                                          role and project topics (--json: the API view)\n  memory import [--agent <id>] [--dry-run]\n                                          move the old agents/<id>/memory/MEMORY.md into scoped\n                                          imported topics, then delete it (--dry-run: only print)\n  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome\n  questions                               list questions agents asked you\n  answer <id> \"<text>\"                    answer one (an exact option, or free text)\n  approvals                               list actions waiting for your approval\n  approve <id>                            approve one; the agent is told to retry\n  reject <id> [--reason <text>]           reject one; the agent is told why\n  cancel <thread>                         stop a thread: its queued and running messages never commit\n  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks\n           [--port <n>] [--save]          (add prints the token and the claude mcp add command;\n                                          --save writes it to data/externals/<name>.token instead)\n  external grant|revoke <name>            let it approve and reject actions in its own tasks\n           [add ... --can-approve]        (or grant it while adding)\n  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on\n                                          notices of what it follows (for ~/.claude/settings.json)\n  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,\n                                          print them to stderr and exit 2 (reads the hook's stdin)\n  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for\n                                          Claude Desktop (reads data/externals/<name>.token)\n  worktrees [--prune]                     instance worktrees of instantiated Claude agents\n                                          (--prune: remove idle ones with nothing new)\n\noptions:\n  --db <path>       SQLite file (default data/agents.db)\n  --agents <dir>    agent folders (default agents/)\n  --parallel <n>    turns running at once, never two of one instance (default 4)\n  --stall-minutes <n>\n                    for run and serve: a task whose message waits unclaimed or runs without\n                    progress this long is resumed once, then failed (default 20, 0 = off)\n  --models <path>   models, chains and routers (default config/models.json)\n  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+  "cli.good": {
+    "text": {
+      "code": 0,
+      "out": [
+        "loop (verification loop)  (shared)",
+        "  Make until checked",
+        "  4 files, 0 sub-workflows",
+        "  attached by: agent:owner",
+        "oncall  (shared)",
+        "  Checks to run when paged",
+        "  2 files, 0 sub-workflows",
+        "  attached by: agent:lead",
+        "seq  (shared)",
+        "  A sequence with a gate, a protocol and a fast path",
+        "  7 files, 1 sub-workflows",
+        "  attached by: agent:owner",
+        "x (adaptive)  (shared)",
+        "  Adaptive change",
+        "  2 files, 0 sub-workflows",
+        "  attached by: team:dev"
+      ],
+      "err": []
+    },
+    "json": {
+      "code": 0,
+      "out": [
+        "{\n  \"workflows\": [\n    {\n      \"name\": \"loop\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"agent:owner\"\n      ],\n      \"dir\": \"<root>/workflows/loop\",\n      \"description\": \"Make until checked\",\n      \"kind\": \"verification-loop\",\n      \"files\": 4,\n      \"subWorkflows\": 0\n    },\n    {\n      \"name\": \"oncall\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"agent:lead\"\n      ],\n      \"dir\": \"<root>/workflows/oncall\",\n      \"description\": \"Checks to run when paged\",\n      \"kind\": \"sequence\",\n      \"files\": 2,\n      \"subWorkflows\": 0\n    },\n    {\n      \"name\": \"seq\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"agent:owner\"\n      ],\n      \"dir\": \"<root>/workflows/seq\",\n      \"description\": \"A sequence with a gate, a protocol and a fast path\",\n      \"kind\": \"sequence\",\n      \"files\": 7,\n      \"subWorkflows\": 1\n    },\n    {\n      \"name\": \"x\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"team:dev\"\n      ],\n      \"dir\": \"<root>/workflows/x\",\n      \"description\": \"Adaptive change\",\n      \"kind\": \"adaptive\",\n      \"files\": 2,\n      \"subWorkflows\": 0\n    }\n  ],\n  \"errors\": [],\n  \"unresolved\": []\n}"
+      ],
+      "err": []
+    }
+  },
+  "cli.broken": {
+    "text": {
+      "code": 0,
+      "out": [
+        "broken  (shared)",
+        "  attached by: none",
+        "loop (verification loop)  (shared)",
+        "  Make until checked",
+        "  4 files, 0 sub-workflows",
+        "  attached by: agent:owner",
+        "oncall  (shared)",
+        "  Checks to run when paged",
+        "  2 files, 0 sub-workflows",
+        "  attached by: agent:lead",
+        "seq  (shared)",
+        "  A sequence with a gate, a protocol and a fast path",
+        "  7 files, 1 sub-workflows",
+        "  attached by: agent:owner",
+        "x (adaptive)  (shared)",
+        "  Adaptive change",
+        "  2 files, 0 sub-workflows",
+        "  attached by: team:dev",
+        "broken:",
+        "  <root>/workflows/broken/WORKFLOW.md: \"name\" must be \"broken\" (the file or folder name)",
+        "not found:",
+        "  agent:ghosty names \"ghost\""
+      ],
+      "err": []
+    },
+    "json": {
+      "code": 0,
+      "out": [
+        "{\n  \"workflows\": [\n    {\n      \"name\": \"broken\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [],\n      \"dir\": \"<root>/workflows/broken\"\n    },\n    {\n      \"name\": \"loop\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"agent:owner\"\n      ],\n      \"dir\": \"<root>/workflows/loop\",\n      \"description\": \"Make until checked\",\n      \"kind\": \"verification-loop\",\n      \"files\": 4,\n      \"subWorkflows\": 0\n    },\n    {\n      \"name\": \"oncall\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"agent:lead\"\n      ],\n      \"dir\": \"<root>/workflows/oncall\",\n      \"description\": \"Checks to run when paged\",\n      \"kind\": \"sequence\",\n      \"files\": 2,\n      \"subWorkflows\": 0\n    },\n    {\n      \"name\": \"seq\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"agent:owner\"\n      ],\n      \"dir\": \"<root>/workflows/seq\",\n      \"description\": \"A sequence with a gate, a protocol and a fast path\",\n      \"kind\": \"sequence\",\n      \"files\": 7,\n      \"subWorkflows\": 1\n    },\n    {\n      \"name\": \"x\",\n      \"owner\": \"shared\",\n      \"attachedBy\": [\n        \"team:dev\"\n      ],\n      \"dir\": \"<root>/workflows/x\",\n      \"description\": \"Adaptive change\",\n      \"kind\": \"adaptive\",\n      \"files\": 2,\n      \"subWorkflows\": 0\n    }\n  ],\n  \"errors\": [\n    {\n      \"file\": \"<root>/workflows/broken/WORKFLOW.md\",\n      \"message\": \"<root>/workflows/broken/WORKFLOW.md: \\\"name\\\" must be \\\"broken\\\" (the file or folder name)\"\n    }\n  ],\n  \"unresolved\": [\n    {\n      \"by\": \"agent:ghosty\",\n      \"name\": \"ghost\"\n    }\n  ]\n}"
+      ],
+      "err": []
+    },
+    "help": {
+      "code": 0,
+      "out": [
+        "broken  (shared)",
+        "  attached by: none",
+        "loop (verification loop)  (shared)",
+        "  Make until checked",
+        "  4 files, 0 sub-workflows",
+        "  attached by: agent:owner",
+        "oncall  (shared)",
+        "  Checks to run when paged",
+        "  2 files, 0 sub-workflows",
+        "  attached by: agent:lead",
+        "seq  (shared)",
+        "  A sequence with a gate, a protocol and a fast path",
+        "  7 files, 1 sub-workflows",
+        "  attached by: agent:owner",
+        "x (adaptive)  (shared)",
+        "  Adaptive change",
+        "  2 files, 0 sub-workflows",
+        "  attached by: team:dev",
+        "broken:",
+        "  <root>/workflows/broken/WORKFLOW.md: \"name\" must be \"broken\" (the file or folder name)",
+        "not found:",
+        "  agent:ghosty names \"ghost\""
+      ],
+      "err": []
+    }
+  },
+  "api.list": {
+    "status": 200,
+    "body": {
+      "workflows": [
+        {
+          "name": "broken",
+          "owner": "shared",
+          "files": 0,
+          "subWorkflows": 0,
+          "attachedBy": [],
+          "errors": [
+            "<root>/workflows/broken/WORKFLOW.md: \"name\" must be \"broken\" (the file or folder name)"
+          ],
+          "runs": 0,
+          "running": 0
+        },
+        {
+          "name": "loop",
+          "owner": "shared",
+          "description": "Make until checked",
+          "kind": "verification-loop",
+          "files": 4,
+          "subWorkflows": 0,
+          "attachedBy": ["agent:owner"],
+          "errors": [],
+          "runs": 0,
+          "running": 0
+        },
+        {
+          "name": "oncall",
+          "owner": "shared",
+          "description": "Checks to run when paged",
+          "kind": "sequence",
+          "files": 2,
+          "subWorkflows": 0,
+          "attachedBy": ["agent:lead"],
+          "errors": [],
+          "runs": 0,
+          "running": 0
+        },
+        {
+          "name": "seq",
+          "owner": "shared",
+          "description": "A sequence with a gate, a protocol and a fast path",
+          "kind": "sequence",
+          "files": 7,
+          "subWorkflows": 1,
+          "attachedBy": ["agent:owner"],
+          "errors": [],
+          "runs": 0,
+          "running": 0
+        },
+        {
+          "name": "x",
+          "owner": "shared",
+          "description": "Adaptive change",
+          "kind": "adaptive",
+          "files": 2,
+          "subWorkflows": 0,
+          "attachedBy": ["team:dev"],
+          "errors": [],
+          "runs": 1,
+          "running": 1
+        }
+      ],
+      "errors": [
+        {
+          "file": "<root>/workflows/broken/WORKFLOW.md",
+          "message": "<root>/workflows/broken/WORKFLOW.md: \"name\" must be \"broken\" (the file or folder name)"
+        }
+      ],
+      "unresolved": [
+        {
+          "by": "agent:ghosty",
+          "name": "ghost"
+        }
+      ]
+    }
+  },
+  "api.detail.seq": {
+    "status": 200,
+    "body": {
+      "name": "seq",
+      "owner": "shared",
+      "description": "A sequence with a gate, a protocol and a fast path",
+      "kind": "sequence",
+      "files": 7,
+      "subWorkflows": 1,
+      "attachedBy": ["agent:owner"],
+      "errors": [],
+      "dir": "<root>/workflows/seq",
+      "body": "Run these in order.",
+      "steps": [
+        {
+          "id": "spec",
+          "order": 1,
+          "title": "Write the spec",
+          "agent": "architect",
+          "gate": "human",
+          "next": ["build"]
+        },
+        {
+          "id": "build",
+          "order": 2,
+          "title": "Build it",
+          "agent": "builder",
+          "next": ["review"]
+        },
+        {
+          "id": "review",
+          "order": 3,
+          "title": "Review the branch",
+          "agent": "reviewer",
+          "next": ["fix", "finish"]
+        },
+        {
+          "id": "fix",
+          "order": 4,
+          "title": "Fix the findings",
+          "agent": "builder",
+          "next": ["finish"]
+        },
+        {
+          "id": "finish",
+          "order": 5,
+          "title": "Report",
+          "next": []
+        },
+        {
+          "id": "notes",
+          "title": "Loose notes"
+        }
+      ],
+      "runs": []
+    }
+  },
+  "api.detail.oncall": {
+    "status": 200,
+    "body": {
+      "name": "oncall",
+      "owner": "shared",
+      "description": "Checks to run when paged",
+      "kind": "sequence",
+      "files": 2,
+      "subWorkflows": 0,
+      "attachedBy": ["agent:lead"],
+      "errors": [],
+      "dir": "<root>/workflows/oncall",
+      "body": "Run the check that matches the alert.",
+      "steps": [],
+      "runs": []
+    }
+  },
+  "api.detail.loop": {
+    "status": 200,
+    "body": {
+      "name": "loop",
+      "owner": "shared",
+      "description": "Make until checked",
+      "kind": "verification-loop",
+      "files": 4,
+      "subWorkflows": 0,
+      "attachedBy": ["agent:owner"],
+      "errors": [],
+      "dir": "<root>/workflows/loop",
+      "body": "Loop body.",
+      "steps": [
+        {
+          "id": "make",
+          "order": 1,
+          "title": "make step",
+          "agent": "builder"
+        },
+        {
+          "id": "checks",
+          "order": 2,
+          "title": "checks step",
+          "agent": "verifier"
+        },
+        {
+          "id": "review",
+          "order": 3,
+          "title": "review step",
+          "agent": "reviewer"
+        },
+        {
+          "id": "criteria",
+          "order": 4,
+          "title": "criteria step"
+        }
+      ],
+      "runs": [],
+      "kindView": {
+        "settings": {
+          "maxIterations": 3,
+          "onExhausted": "escalate",
+          "protectedPaths": []
+        },
+        "maker": {
+          "file": "make.md",
+          "role": "maker",
+          "agent": "builder",
+          "criteria": "criteria.md"
+        },
+        "verifiers": [
+          {
+            "file": "checks.md",
+            "role": "verifier",
+            "agent": "verifier",
+            "check": "executable"
+          },
+          {
+            "file": "review.md",
+            "role": "verifier",
+            "agent": "reviewer",
+            "check": "model"
+          }
+        ],
+        "runs": []
+      }
+    }
+  },
+  "api.detail.x": {
+    "status": 200,
+    "body": {
+      "name": "x",
+      "owner": "shared",
+      "description": "Adaptive change",
+      "kind": "adaptive",
+      "files": 2,
+      "subWorkflows": 0,
+      "attachedBy": ["team:dev"],
+      "errors": [],
+      "dir": "<root>/workflows/x",
+      "body": "Body.",
+      "steps": [
+        {
+          "id": "build",
+          "title": "Step build",
+          "agent": "builder"
+        },
+        {
+          "id": "review",
+          "title": "Step review",
+          "agent": "reviewer"
+        }
+      ],
+      "runs": [
+        {
+          "task": "t_lead0001",
+          "title": "Add a health endpoint",
+          "state": "working",
+          "costUsd": 0,
+          "steps": 2,
+          "thread": "task:t_lead0001",
+          "createdAt": "<time>"
+        }
+      ],
+      "kindView": {
+        "settings": {
+          "planner": "planner",
+          "maxSteps": 3,
+          "approval": "above-size",
+          "approveAbove": "trivial",
+          "sizes": ["trivial", "small", "medium", "large"]
+        },
+        "library": [
+          {
+            "name": "build",
+            "path": "build.md",
+            "description": "Step build",
+            "when": "always",
+            "agent": "builder",
+            "writes": true,
+            "checks": false
+          },
+          {
+            "name": "review",
+            "path": "review.md",
+            "description": "Step review",
+            "when": "small and up",
+            "agent": "reviewer",
+            "writes": false,
+            "checks": true
+          }
+        ],
+        "plans": []
+      }
+    }
+  },
+  "api.detail.broken": {
+    "status": 200,
+    "body": {
+      "name": "broken",
+      "owner": "shared",
+      "files": 0,
+      "subWorkflows": 0,
+      "attachedBy": [],
+      "errors": [
+        "<root>/workflows/broken/WORKFLOW.md: \"name\" must be \"broken\" (the file or folder name)"
+      ],
+      "dir": "<root>/workflows/broken",
+      "body": "",
+      "steps": [],
+      "runs": []
+    }
+  },
+  "api.detail.nope": {
+    "status": 404,
+    "body": {
+      "error": "no workflow 'nope'"
+    }
+  },
+  "api.unauthorized": {
+    "status": 401,
+    "body": {
+      "error": "missing or bad token"
+    }
+  }
+}
