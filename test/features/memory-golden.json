@@ -1,0 +1,2174 @@
+{
+  "prompt.load": "You are lead.\n\n## Runtime\nYou are agent `lead` (lead). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: dev (team:dev)\nYou lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `planner`\n- `builder`\n- `reviewer`\n\n## Workflows\n- `x`: Adaptive change\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\n### Role\n- `style` (1 note, 2026-12-09): about style\n  - Keep it short.\n- `testing` (2 notes, 2026-12-09): about testing\n\nProject notes are off: this turn has no workspace.",
+  "prompt.turn.workspace": "You are lead.\n\n## Runtime\nYou are agent `lead` (lead). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: dev (team:dev)\nYou lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `planner`\n- `builder`\n- `reviewer`\n\n## Workflows\n- `x`: Adaptive change\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\n### Role\n- `style` (1 note, 2026-12-09): about style\n  - Keep it short.\n- `testing` (2 notes, 2026-12-09): about testing\n### Project `a` (/r/a)\n- `pipeline` (1 note, 2026-12-09): about pipeline",
+  "prompt.turn.noWorkspace": "You are lead.\n\n## Runtime\nYou are agent `lead` (lead). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: dev (team:dev)\nYou lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `planner`\n- `builder`\n- `reviewer`\n\n## Workflows\n- `x`: Adaptive change\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\n### Role\n- `style` (1 note, 2026-12-09): about style\n  - Keep it short.\n- `testing` (2 notes, 2026-12-09): about testing\n\nProject notes are off: this turn has no workspace.",
+  "prompt.claude.workspace": "You are lead.\n\n## Runtime\nYou are agent `lead` (lead). You can send messages to: nobody.\nUse the send_message tool to talk to another agent. Your plain text reply ends your turn and is recorded in the log, where the human reads it.\nTo ask the human something, with choices when they help, use the ask_human tool, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nThe `[from x]` and `[to x]` prefixes in the conversation are added by the runtime. Writing them in your text sends nothing; only send_message delivers a message.\n\n## Your team: dev (team:dev)\nYou lead this team: what is addressed to `team:dev` comes to you. Hand each step to a member with create_task.\n\nCharter.\n\nMembers:\n- `planner`\n- `builder`\n- `reviewer`\n\n## Workflows\n- `x`: Adaptive change\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\n### Role\n- `style` (1 note, 2026-12-09): about style\n  - Keep it short.\n- `testing` (2 notes, 2026-12-09): about testing\n### Project `a` (/r/a)\n- `pipeline` (1 note, 2026-12-09): about pipeline\n\n## Workspace\nYou work in the git worktree <root>/worktree. Edits outside it are denied.\nBash commands allowed (by prefix): none. Chained, piped or redirected commands are denied; run them one by one.\nWebSearch and WebFetch are denied.\nThe Agent tool (subagents) is denied.\nYour messaging tools are mcp__agentbus__send_message, mcp__agentbus__remember, mcp__agentbus__recall, mcp__agentbus__forget and mcp__agentbus__ask_human.\nTo ask the human something, with choices when they help, use mcp__agentbus__ask_human, then end your turn: the answer arrives later as a message. An answer such as \"Approve\" is information only; the gate still decides what you may do.\nA reply to a message you send arrives later, as a new message in another turn; end your turn after sending instead of waiting for it.\nTo hand another agent a task, use mcp__agentbus__create_task; its result or question arrives later as a message, answered with mcp__agentbus__reply_task. While doing a task yourself, mcp__agentbus__update_task asks your caller (input-required) or finishes it; otherwise it completes with your final answer.",
+  "cli.list": {
+    "code": 0,
+    "out": [
+      "builder: role 0 topics (0 notes), 0 projects, 0 topics (0 notes)",
+      "lead: role 2 topics (3 notes), 2 projects, 2 topics (2 notes)",
+      "planner: role 0 topics (0 notes), 0 projects, 0 topics (0 notes)",
+      "reviewer: role 0 topics (0 notes), 0 projects, 0 topics (0 notes)",
+      "scribe: role 0 topics (0 notes), 0 projects, 0 topics (0 notes)",
+      "writer: role 1 topics (1 notes), 0 projects, 0 topics (0 notes)"
+    ],
+    "err": []
+  },
+  "cli.agent": {
+    "code": 0,
+    "out": [
+      "memory of lead in <root>/data/memory/lead",
+      "\nrole",
+      "  style (always, 1 notes, 2026-12-09): about style",
+      "    - Keep it short.",
+      "  testing (2 notes, 2026-12-09): about testing",
+      "    - Use pnpm.",
+      "    - Run pnpm check.",
+      "\nproject a (/r/a)",
+      "  pipeline (1 notes, 2026-12-09): about pipeline",
+      "    - Deploy on tag.",
+      "\nproject b (/r/b)",
+      "  secret-b (1 notes, 2026-12-09): about secret-b",
+      "    - Not for a."
+    ],
+    "err": []
+  },
+  "cli.agent.json": {
+    "code": 0,
+    "out": [
+      "{\n  \"dir\": \"<root>/data/memory/lead\",\n  \"role\": [\n    {\n      \"name\": \"style\",\n      \"description\": \"about style\",\n      \"always\": true,\n      \"modified\": \"<time>\",\n      \"readOnly\": false,\n      \"notes\": [\n        \"Keep it short.\"\n      ]\n    },\n    {\n      \"name\": \"testing\",\n      \"description\": \"about testing\",\n      \"always\": false,\n      \"modified\": \"<time>\",\n      \"readOnly\": false,\n      \"notes\": [\n        \"Use pnpm.\",\n        \"Run pnpm check.\"\n      ]\n    }\n  ],\n  \"projects\": [\n    {\n      \"key\": \"a\",\n      \"path\": \"/r/a\",\n      \"topics\": [\n        {\n          \"name\": \"pipeline\",\n          \"description\": \"about pipeline\",\n          \"always\": false,\n          \"modified\": \"<time>\",\n          \"readOnly\": false,\n          \"notes\": [\n            \"Deploy on tag.\"\n          ]\n        }\n      ]\n    },\n    {\n      \"key\": \"b\",\n      \"path\": \"/r/b\",\n      \"topics\": [\n        {\n          \"name\": \"secret-b\",\n          \"description\": \"about secret-b\",\n          \"always\": false,\n          \"modified\": \"<time>\",\n          \"readOnly\": false,\n          \"notes\": [\n            \"Not for a.\"\n          ]\n        }\n      ]\n    }\n  ]\n}"
+    ],
+    "err": []
+  },
+  "cli.missing": {
+    "code": 1,
+    "out": [],
+    "err": ["error: no agent 'nobody'"]
+  },
+  "cli.tooMany": 2,
+  "cli.import.dryRun": {
+    "code": 0,
+    "out": [
+      "writer: role: 1; would delete <root>/agents/writer/memory/MEMORY.md"
+    ],
+    "err": []
+  },
+  "cli.import.agent": 2,
+  "cli.files": {
+    "lead/projects/a/.path": "/r/a\n",
+    "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+    "lead/projects/b/.path": "/r/b\n",
+    "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+    "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+    "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+  },
+  "api.keys": [
+    "id",
+    "definition",
+    "memory",
+    "rules",
+    "approvals",
+    "live",
+    "instances",
+    "workflows",
+    "sessions",
+    "pending",
+    "turns"
+  ],
+  "api.definitionKeys": ["frontmatter", "systemPrompt", "soul", "user"],
+  "api.memory": {
+    "dir": "<root>/data/memory/lead",
+    "role": [
+      {
+        "name": "style",
+        "description": "about style",
+        "always": true,
+        "modified": "<time>",
+        "readOnly": false,
+        "notes": ["Keep it short."]
+      },
+      {
+        "name": "testing",
+        "description": "about testing",
+        "always": false,
+        "modified": "<time>",
+        "readOnly": false,
+        "notes": ["Use pnpm.", "Run pnpm check."]
+      }
+    ],
+    "projects": [
+      {
+        "key": "a",
+        "path": "/r/a",
+        "topics": [
+          {
+            "name": "pipeline",
+            "description": "about pipeline",
+            "always": false,
+            "modified": "<time>",
+            "readOnly": false,
+            "notes": ["Deploy on tag."]
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "path": "/r/b",
+        "topics": [
+          {
+            "name": "secret-b",
+            "description": "about secret-b",
+            "always": false,
+            "modified": "<time>",
+            "readOnly": false,
+            "notes": ["Not for a."]
+          }
+        ]
+      }
+    ]
+  },
+  "native.steps": [
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        },
+        "gate": "test/0"
+      },
+      "content": "error: topic 'build' is new; give it a description",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "build",
+            "note": "Use make."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make.",
+          "description": "Builds"
+        },
+        "gate": "test/0"
+      },
+      "content": "saved to role memory, topic build (1 notes)",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make.",
+          "description": "Builds"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "build",
+            "note": "Use make.",
+            "description": "Builds"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        },
+        "gate": "test/0"
+      },
+      "content": "already saved",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "build",
+            "note": "Use make."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: the note has 301 characters; keep it to 300",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "testing",
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "Denied note."
+        },
+        "gate": "can_message/2"
+      },
+      "content": "denied by can_message",
+      "decision": {
+        "decision": "deny",
+        "rule": "can_message/2"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "testing",
+          "note": "Denied note."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "Denied note."
+          },
+          "decision": "deny",
+          "rule": "can_message/2",
+          "messageId": "<uuid4>"
+        }
+      ],
+      "effects": [],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "Use pnpm test."
+        },
+        "gate": "test/0"
+      },
+      "content": "saved to role memory, topic testing (3 notes)",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "testing",
+          "note": "Use pnpm test."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "Use pnpm test."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid5>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "role",
+          "topic": "testing"
+        },
+        "gate": "test/0"
+      },
+      "content": "role topic testing: about testing\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test.",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "role",
+          "topic": "testing"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "role",
+            "topic": "testing"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid6>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "recall"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "role",
+          "topic": "nope"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: no role topic 'nope'; topics: build, style, testing",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "role",
+          "topic": "nope"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "role",
+            "topic": "nope"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid7>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "recall"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: 3 notes match; quote more of one: \"Use pnpm.\", \"Run pnpm check.\", \"Use pnpm test.\"",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "pnpm"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid8>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "forget"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "yarn"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: no note in 'testing' contains 'yarn'",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "yarn"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "yarn"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid9>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "forget"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        },
+        "gate": "tainted/1"
+      },
+      "content": "needs approval (request <req>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "tainted/1"
+      },
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "pnpm check"
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid10>"
+        }
+      ],
+      "effects": [],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        },
+        "gate": "test/0"
+      },
+      "content": "removed from role memory, topic testing (2 notes left)",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "pnpm check"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid11>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "forget"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "nope",
+          "note": "x"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: no role topic 'nope'",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "nope",
+          "note": "x"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "nope",
+            "note": "x"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid12>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "forget"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "No project."
+        },
+        "gate": "test/0"
+      },
+      "content": "error: this turn has no project; use scope role or a task that names a workspace",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "No project."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline",
+            "note": "No project."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid13>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: this turn has no project; use scope role or a task that names a workspace",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "project",
+          "topic": "pipeline"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid14>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "recall"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "Tag with v."
+        },
+        "gate": "test/0",
+        "thread": "task:t_wsp00001"
+      },
+      "content": "saved to project memory, topic pipeline (2 notes)",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "Tag with v."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline",
+            "note": "Tag with v."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid15>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid15> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline"
+        },
+        "gate": "test/0",
+        "thread": "task:t_wsp00001"
+      },
+      "content": "project topic pipeline: about pipeline\n- Deploy on tag.\n- Tag with v.",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "project",
+          "topic": "pipeline"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid16>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "recall"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid15> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "Bad Name",
+          "note": "n"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: bad topic name 'Bad Name': lowercase letters and digits joined by '-', at most 48 characters",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "Bad Name",
+          "note": "n"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "Bad Name",
+            "note": "n"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid17>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "remember"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid15> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "team",
+          "topic": "x",
+          "note": "n"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: remember needs 'scope': role or project",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid15> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid1> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid5> -->\n"
+      }
+    }
+  ],
+  "agentbus.toolNames": [
+    "amend_memory",
+    "ask_human",
+    "cancel_task",
+    "create_task",
+    "forget",
+    "get_feedback",
+    "get_plan",
+    "get_task",
+    "list_feedback",
+    "list_tasks",
+    "read_workflow",
+    "recall",
+    "remember",
+    "reply_task",
+    "resolve_feedback",
+    "send_message",
+    "set_plan",
+    "update_plan",
+    "update_task"
+  ],
+  "agentbus.memoryTools": [
+    {
+      "name": "forget",
+      "description": "Remove the one note of a topic that contains the given text, such as a wrong or stale note.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["role", "project"],
+            "description": "role: true in any project; project: only for the repo this turn works on"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Topic name: lowercase words joined by '-', such as testing"
+          },
+          "note": {
+            "type": "string",
+            "description": "Text of the note to remove (part of it is enough)"
+          }
+        },
+        "required": ["scope", "topic", "note"]
+      }
+    },
+    {
+      "name": "recall",
+      "description": "Read the notes of one topic listed in your memory block.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["role", "project"],
+            "description": "role: true in any project; project: only for the repo this turn works on"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Topic name: lowercase words joined by '-', such as testing"
+          }
+        },
+        "required": ["scope", "topic"]
+      }
+    },
+    {
+      "name": "remember",
+      "description": "Save one short note to a topic of your memory. Check the topics in your memory block first; a new topic needs a description.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "One short sentence"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["role", "project"],
+            "description": "role: true in any project; project: only for the repo this turn works on"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Topic name: lowercase words joined by '-', such as testing"
+          },
+          "description": {
+            "type": "string",
+            "description": "One line on what the topic is about; needed for a new topic, updates an existing one"
+          },
+          "always": {
+            "type": "boolean",
+            "description": "Show the topic's notes on every turn instead of only its name"
+          }
+        },
+        "required": ["note", "scope", "topic"]
+      }
+    }
+  ],
+  "agentbus.steps": [
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: topic 'build' is new; give it a description"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "build",
+            "note": "Use make."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make.",
+          "description": "Builds"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "saved to role memory, topic build (1 notes)"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make.",
+          "description": "Builds"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "build",
+            "note": "Use make.",
+            "description": "Builds"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "already saved"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "build",
+          "note": "Use make."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "build",
+            "note": "Use make."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: the note has 301 characters; keep it to 300"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "testing",
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "Denied note."
+        },
+        "gate": "can_message/2"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "denied by can_message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "testing",
+          "note": "Denied note."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "Denied note."
+          },
+          "decision": "deny",
+          "rule": "can_message/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "Use pnpm test."
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "saved to role memory, topic testing (3 notes)"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "testing",
+          "note": "Use pnpm test."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "Use pnpm test."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "role",
+          "topic": "testing"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "role topic testing: about testing\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "role",
+          "topic": "testing"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "role",
+            "topic": "testing"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "role",
+          "topic": "nope"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: no role topic 'nope'; topics: build, style, testing"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "role",
+          "topic": "nope"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "role",
+            "topic": "nope"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: 3 notes match; quote more of one: \"Use pnpm.\", \"Run pnpm check.\", \"Use pnpm test.\""
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "pnpm"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "yarn"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: no note in 'testing' contains 'yarn'"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "yarn"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "yarn"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        },
+        "gate": "tainted/1"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "needs approval (request <req>); end your turn, you will get a message when it is decided"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "pnpm check"
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Run pnpm check.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "removed from role memory, topic testing (2 notes left)"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "testing",
+          "note": "pnpm check"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "testing",
+            "note": "pnpm check"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "forget",
+        "args": {
+          "scope": "role",
+          "topic": "nope",
+          "note": "x"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: no role topic 'nope'"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "forget",
+          "scope": "role",
+          "topic": "nope",
+          "note": "x"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "forget",
+          "args": {
+            "scope": "role",
+            "topic": "nope",
+            "note": "x"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "No project."
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: this turn has no project; use scope role or a task that names a workspace"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "No project."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline",
+            "note": "No project."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: this turn has no project; use scope role or a task that names a workspace"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "project",
+          "topic": "pipeline"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "Tag with v."
+        },
+        "gate": "test/0",
+        "thread": "task:t_wsp00001"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "saved to project memory, topic pipeline (2 notes)"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "project",
+          "topic": "pipeline",
+          "note": "Tag with v."
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline",
+            "note": "Tag with v."
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid1> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "recall",
+        "args": {
+          "scope": "project",
+          "topic": "pipeline"
+        },
+        "gate": "test/0",
+        "thread": "task:t_wsp00001"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "project topic pipeline: about pipeline\n- Deploy on tag.\n- Tag with v."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "recall",
+          "scope": "project",
+          "topic": "pipeline"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "recall",
+          "args": {
+            "scope": "project",
+            "topic": "pipeline"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid1> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "role",
+          "topic": "Bad Name",
+          "note": "n"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: bad topic name 'Bad Name': lowercase letters and digits joined by '-', at most 48 characters"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "remember",
+          "scope": "role",
+          "topic": "Bad Name",
+          "note": "n"
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "remember",
+          "args": {
+            "scope": "role",
+            "topic": "Bad Name",
+            "note": "n"
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid1> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    },
+    {
+      "call": {
+        "name": "remember",
+        "args": {
+          "scope": "team",
+          "topic": "x",
+          "note": "n"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: remember needs 'scope': role or project"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "files": {
+        "lead/projects/a/.path": "/r/a\n",
+        "lead/projects/a/pipeline.md": "---\ndescription: about pipeline\nmodified: <time>\n---\n- Deploy on tag.\n- Tag with v. <!-- msg:<uuid1> -->\n",
+        "lead/projects/b/.path": "/r/b\n",
+        "lead/projects/b/secret-b.md": "---\ndescription: about secret-b\nmodified: <time>\n---\n- Not for a.\n",
+        "lead/role/build.md": "---\ndescription: Builds\nmodified: <time>\n---\n- Use make. <!-- msg:<uuid0> -->\n",
+        "lead/role/style.md": "---\ndescription: about style\nload: always\nmodified: <time>\n---\n- Keep it short. <!-- msg:x -->\n",
+        "lead/role/testing.md": "---\ndescription: about testing\nmodified: <time>\n---\n- Use pnpm.\n- Use pnpm test. <!-- msg:<uuid0> -->\n"
+      }
+    }
+  ],
+  "native.toolNames": [
+    "amend_memory",
+    "ask_human",
+    "cancel_task",
+    "create_task",
+    "forget",
+    "get_feedback",
+    "get_plan",
+    "get_task",
+    "list_feedback",
+    "list_tasks",
+    "read_workflow",
+    "recall",
+    "remember",
+    "reply_task",
+    "resolve_feedback",
+    "send_message",
+    "set_plan",
+    "update_plan",
+    "update_task"
+  ],
+  "native.memoryTools": [
+    {
+      "name": "forget",
+      "description": "Remove the one note of a topic that contains the given text, such as a wrong or stale note.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["role", "project"],
+            "description": "role: true in any project; project: only for the repo this turn works on"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Topic name: lowercase words joined by '-', such as testing"
+          },
+          "note": {
+            "type": "string",
+            "description": "Text of the note to remove (part of it is enough)"
+          }
+        },
+        "required": ["scope", "topic", "note"]
+      }
+    },
+    {
+      "name": "recall",
+      "description": "Read the notes of one topic listed in your memory block.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["role", "project"],
+            "description": "role: true in any project; project: only for the repo this turn works on"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Topic name: lowercase words joined by '-', such as testing"
+          }
+        },
+        "required": ["scope", "topic"]
+      }
+    },
+    {
+      "name": "remember",
+      "description": "Save one short note to a topic of your memory. Check the topics in your memory block first; a new topic needs a description.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "One short sentence"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["role", "project"],
+            "description": "role: true in any project; project: only for the repo this turn works on"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Topic name: lowercase words joined by '-', such as testing"
+          },
+          "description": {
+            "type": "string",
+            "description": "One line on what the topic is about; needed for a new topic, updates an existing one"
+          },
+          "always": {
+            "type": "boolean",
+            "description": "Show the topic's notes on every turn instead of only its name"
+          }
+        },
+        "required": ["note", "scope", "topic"]
+      }
+    }
+  ]
+}
