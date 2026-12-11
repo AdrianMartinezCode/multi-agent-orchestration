@@ -9,10 +9,12 @@
 // fact. Outside callers' task actions take this feature's gate term too.
 import { defineFeature } from "../types.ts";
 import { TASKS_EXTERNAL } from "./external.ts";
+import { taskRoutes } from "./route.ts";
 import { TASK_TOOLS } from "./tool.ts";
 
 export const tasks = defineFeature({
   id: "tasks",
   tools: TASK_TOOLS,
   external: TASKS_EXTERNAL,
+  routes: taskRoutes,
 });
