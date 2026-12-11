@@ -8,7 +8,6 @@ import {
   removeInstance,
 } from "../claude/instances.ts";
 import { postFromHuman } from "../post.ts";
-import { answerQuestion, fromText } from "../questions.ts";
 import type { Store } from "../store.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
@@ -93,34 +92,6 @@ export function cancel(ctx: CommandContext, thread: string): void {
     messageIds.length === 0 && dismissed === 0
       ? `nothing to cancel in thread ${thread}`
       : `cancelled ${messageIds.length} message(s)${also} in thread ${thread}`,
-  );
-}
-
-/** Lists pending questions from agents, oldest first (ADR 0055). */
-export function questions(ctx: CommandContext): void {
-  const pending = ctx.store.questions.pending();
-  if (pending.length === 0) ctx.out("no pending questions");
-  for (const q of pending) {
-    const options = q.options.length
-      ? `  [${q.options.join(" | ")}]${q.multiple ? " (several)" : ""}`
-      : "";
-    ctx.out(
-      `${q.id}  ${q.agent}  ${q.question}${options}  (thread ${q.thread})`,
-    );
-  }
-}
-
-/** Answers one question: an exact option is chosen, other text is free text. */
-export function answer(ctx: CommandContext, id: string, text: string): void {
-  const q = ctx.store.questions.get(id);
-  if (!q) throw new Error(`no question ${id}`);
-  const { question } = answerQuestion(
-    { store: ctx.store },
-    id,
-    fromText(q, text),
-  );
-  ctx.out(
-    `answered ${question.id}: ${question.agent} gets "${question.answer}"`,
   );
 }
 

@@ -155,13 +155,6 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 /** Something an agent wants to do; every action goes through the gate. */
 export type Action =
   | { kind: "send_message"; to: AgentId; body: string }
-  /** A question to the human with optional choices (ADR 0055). */
-  | {
-      kind: "ask_human";
-      question: string;
-      options: string[];
-      multiple: boolean;
-    }
   /** A Claude Code tool call, as its PreToolUse hook reports it (ADR 0021). */
   | { kind: "tool"; tool: string; input: Record<string, unknown> }
   /** Running a claimed message's turn; checked by the dispatcher (ADR 0035). */

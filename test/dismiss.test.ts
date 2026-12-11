@@ -7,7 +7,7 @@ import { cancelThread } from "../src/cancel.ts";
 import { cancel } from "../src/cli/commands.ts";
 import { dismissStale } from "../src/dismiss.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import { answerQuestion } from "../src/questions.ts";
+import { answerQuestion } from "../src/features/questions/answer.ts";
 import { createApp } from "../src/server/app.ts";
 import { openDatabase } from "../src/store/schema.ts";
 import { SqliteStore } from "../src/store/sqlite-store.ts";

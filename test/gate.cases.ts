@@ -3,10 +3,13 @@
 import type { FeedbackSpec } from "../src/features/feedback/field.ts";
 import type { FeedbackAction } from "../src/features/feedback/tools.ts";
 import type { MemoryAction } from "../src/features/memory/act.ts";
+import type { AskHuman } from "../src/features/questions/tools.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 
 /** A memory action as the registry's tools make it (ADR 0132). */
 export const mem = (a: MemoryAction) => a as unknown as FeatureAction;
+/** An `ask_human` action as the questions feature makes it (ADR 0133). */
+const question = (a: AskHuman) => a as unknown as FeatureAction;
 
 import type { GateInput } from "../src/gate.ts";
 import type { Action, AgentSpec, GateResult } from "../src/types.ts";
@@ -704,12 +707,12 @@ const TAINT_CASES: GateCase[] = [
     name: "in a tainted thread a question to the human is still allowed",
     input: {
       agent: "coder",
-      action: {
+      action: question({
         kind: "ask_human",
         question: "Ok?",
         options: [],
         multiple: false,
-      },
+      }),
       thread: tainted,
     },
     expected: { decision: "allow", rule: "ask_human_any/0" },
@@ -1063,12 +1066,12 @@ export const GATE_CASES: GateCase[] = [
     name: "any agent may ask the human a question (ADR 0055)",
     input: {
       agent: "writer",
-      action: {
+      action: question({
         kind: "ask_human",
         question: "Which?",
         options: ["a", "b"],
         multiple: false,
-      },
+      }),
       spec: spec("writer", []),
     },
     expected: { decision: "allow", rule: "ask_human_any/0" },

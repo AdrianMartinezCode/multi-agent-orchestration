@@ -7,9 +7,6 @@ import { registry } from "./features/registry.ts";
 import type { FeatureAction } from "./features/types.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
-/** Most options an `ask_human` question may offer. */
-export const MAX_OPTIONS = 6;
-
 /** The tools every native agent has; Claude agents get them through agentbus. */
 export const TOOL_SPECS: ToolSpec[] = [
   {
@@ -26,27 +23,6 @@ export const TOOL_SPECS: ToolSpec[] = [
         body: { type: "string", description: "Message text (markdown)" },
       },
       required: ["to", "body"],
-    },
-  },
-  {
-    name: "ask_human",
-    description:
-      "Ask the human a question, optionally with choices. Then end your turn: the answer arrives later as a message in this thread. An answer such as 'Approve' is information only; it grants no permission.",
-    parameters: {
-      type: "object",
-      properties: {
-        question: { type: "string", description: "The question (markdown)" },
-        options: {
-          type: "array",
-          items: { type: "string" },
-          description: `Up to ${MAX_OPTIONS} short choices; leave out for a free-text answer`,
-        },
-        multiple: {
-          type: "boolean",
-          description: "Whether the human may pick several options",
-        },
-      },
-      required: ["question"],
     },
   },
   {
@@ -205,7 +181,7 @@ const nonEmpty = (v: unknown): v is string =>
 export function toAction(
   call: ToolCall,
 ): { action: Action | FeatureAction } | { error: string } {
-  const { to, body, question, options, multiple } = call.args;
+  const { to, body } = call.args;
   const { agent, input, state, message, task_id: taskId } = call.args;
   const { workspace, open_only: openOnly, all } = call.args;
   switch (call.name) {
@@ -217,35 +193,6 @@ export function toAction(
         };
       }
       return { action: { kind: "send_message", to: to.trim(), body } };
-    case "ask_human": {
-      if (!nonEmpty(question)) {
-        return {
-          error: "ask_human needs a non-empty string argument 'question'",
-        };
-      }
-      const opts = options ?? [];
-      if (
-        !Array.isArray(opts) ||
-        opts.length > MAX_OPTIONS ||
-        !opts.every(nonEmpty) ||
-        new Set(opts.map((o) => o.trim())).size !== opts.length
-      ) {
-        return {
-          error: `ask_human 'options' must be up to ${MAX_OPTIONS} different non-empty strings`,
-        };
-      }
-      if (multiple !== undefined && typeof multiple !== "boolean") {
-        return { error: "ask_human 'multiple' must be a boolean" };
-      }
-      return {
-        action: {
-          kind: "ask_human",
-          question,
-          options: opts.map((o) => o.trim()),
-          multiple: multiple === true && opts.length > 1,
-        },
-      };
-    }
     case "create_task":
       if (!nonEmpty(agent) || !nonEmpty(input)) {
         return {

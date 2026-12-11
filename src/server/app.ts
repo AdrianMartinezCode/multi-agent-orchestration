@@ -31,7 +31,6 @@ import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
 import { planRoutes } from "./plan-route.ts";
-import { questionRoutes } from "./questions-route.ts";
 import { liveEvents } from "./sse.ts";
 import { taskRoutes } from "./tasks-route.ts";
 import { teamsRoutes } from "./teams-route.ts";
@@ -255,7 +254,6 @@ export function createApp(deps: AppDeps): Hono {
   app.get("/api/events", (c) => liveEvents(c, events));
 
   approvalRoutes(app, { store, events });
-  questionRoutes(app, { store, events });
 
   // Stop a thread's flow: queued messages never run, running turns stop (ADR 0058).
   app.post("/api/threads/:id/cancel", (c) => {

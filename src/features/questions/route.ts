@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
-import type { EventBus } from "../events.ts";
-import { AnswerError, answerQuestion } from "../questions.ts";
-import type { Store } from "../store.ts";
+import type { EventBus } from "../../events.ts";
+import type { Store } from "../../store.ts";
+import { AnswerError, answerQuestion } from "./answer.ts";
 
 const strings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === "string");
@@ -12,7 +12,7 @@ const strings = (v: unknown): v is string[] =>
  */
 export function questionRoutes(
   app: Hono,
-  deps: { store: Store; events: EventBus },
+  deps: { store: Store; events?: EventBus },
 ): void {
   app.get("/api/questions", (c) => c.json(deps.store.questions.pending()));
 
