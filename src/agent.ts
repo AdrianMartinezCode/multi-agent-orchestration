@@ -7,14 +7,14 @@ import {
   toolDefs,
 } from "./agent-code.ts";
 import { RUNNER_KINDS } from "./agent-config/runners.ts";
+import { defaultMemoryRoot, memoryDir } from "./features/memory/names.ts";
+import { renderMemory } from "./features/memory/render.ts";
 import {
   AgentConfigError,
   checkAgentConfig,
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
-import { defaultMemoryRoot, memoryDir } from "./memory/names.ts";
-import { renderMemory } from "./memory/render.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";

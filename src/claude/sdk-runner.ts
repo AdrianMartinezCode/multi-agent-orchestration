@@ -13,8 +13,8 @@ import { contextText } from "../agent-code.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
+import { withProjectMemory } from "../features/memory/scope.ts";
 import type { Gate } from "../gate.ts";
-import { withProjectMemory } from "../memory/scope.ts";
 import {
   type AgentRunner,
   releaseOrCancelled,

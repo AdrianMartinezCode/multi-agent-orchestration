@@ -7,8 +7,8 @@ import {
   listInstances,
 } from "../claude/instances.ts";
 import type { LiveTurn } from "../events.ts";
-import { memoryDir } from "../memory/names.ts";
-import { type MemoryView, memoryView } from "../memory/view.ts";
+import { memoryDir } from "../features/memory/names.ts";
+import { type MemoryView, memoryView } from "../features/memory/view.ts";
 import { agentFacts } from "../prolog/facts.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { AgentActivity } from "../store/agent-details.ts";

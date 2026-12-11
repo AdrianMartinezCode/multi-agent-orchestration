@@ -1,4 +1,5 @@
-import type { Action, MemoryScope, ToolSpec } from "../types.ts";
+import type { ToolSpec } from "../../types.ts";
+import type { MemoryAction, MemoryScope } from "./act.ts";
 
 const scope = {
   type: "string",
@@ -72,7 +73,7 @@ const nonEmpty = (v: unknown): v is string =>
 export function toMemoryAction(
   name: "remember" | "recall" | "forget",
   args: Record<string, unknown>,
-): { action: Action } | { error: string } {
+): { action: MemoryAction } | { error: string } {
   const { note, scope: s, topic: t, description, always } = args;
   if (s !== "role" && s !== "project") {
     return { error: `${name} needs 'scope': role or project` };

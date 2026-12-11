@@ -3,9 +3,9 @@ import {
   planToolSpecs,
   toPlanAction,
 } from "./adaptive/plan-tools.ts";
+import { MEMORY_TOOL_SPECS, toMemoryAction } from "./features/memory/tools.ts";
 import { registry } from "./features/registry.ts";
 import type { FeatureAction } from "./features/types.ts";
-import { MEMORY_TOOL_SPECS, toMemoryAction } from "./memory/tools.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
 /** Most options an `ask_human` question may offer. */

@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { memory, memoryImport } from "../features/memory/cli.ts";
+import { defaultMemoryRoot } from "../features/memory/names.ts";
 import { registry } from "../features/registry.ts";
-import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
@@ -17,7 +18,6 @@ import {
   UsageError,
   worktrees,
 } from "./commands.ts";
-import { memory, memoryImport } from "./memory.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
 import { plan } from "./plan-command.ts";

@@ -8,8 +8,8 @@ import {
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
+import { withProjectMemory } from "./features/memory/scope.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
-import { withProjectMemory } from "./memory/scope.ts";
 import { MetricsTracker } from "./metrics.ts";
 import type { ModelAdapter } from "./model.ts";
 import type { TurnStep } from "./steps.ts";

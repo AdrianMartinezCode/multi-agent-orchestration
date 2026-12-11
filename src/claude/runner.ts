@@ -3,7 +3,7 @@ import type { Agent } from "../agent.ts";
 import { contextText } from "../agent-code.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
-import { withProjectMemory } from "../memory/scope.ts";
+import { withProjectMemory } from "../features/memory/scope.ts";
 import type { TurnMetrics } from "../metrics.ts";
 import {
   type AgentRunner,

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import type { ToolOutcome } from "../act.ts";
 import { runPlanTool } from "../adaptive/plan-tools.ts";
-import { runMemoryTool } from "../memory/act.ts";
+import { runMemoryTool } from "../features/memory/act.ts";
 import { newTaskId, taskIdOf } from "../store/tasks.ts";
 import { newTaskBudget, siblingSpec } from "../task-guards.ts";
 import { listTasks, shownTask, subtasksOf } from "../task-views.ts";

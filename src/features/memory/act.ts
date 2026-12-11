@@ -1,7 +1,7 @@
 // remember, recall and forget (ADR 0125). Every write is synchronous, with no
 // await between read and write: turns share one process, so no two interleave.
-import type { Store } from "../store.ts";
-import type { Action, AgentSpec, MemoryScope } from "../types.ts";
+import type { Store } from "../../store.ts";
+import type { AgentSpec } from "../../types.ts";
 import {
   addNote,
   listTopics,
@@ -24,7 +24,30 @@ export type MemoryToolContext = {
   memoryRoot: string;
 };
 
-type MemoryAction = Extract<Action, { kind: "remember" | "recall" | "forget" }>;
+/** Role notes hold in any project; project notes in one repo only (ADR 0125). */
+export type MemoryScope = "role" | "project";
+
+export type RememberAction = {
+  kind: "remember";
+  note: string;
+  scope: MemoryScope;
+  topic: string;
+  description?: string;
+  always?: boolean;
+};
+export type RecallAction = {
+  kind: "recall";
+  scope: MemoryScope;
+  topic: string;
+};
+export type ForgetAction = {
+  kind: "forget";
+  scope: MemoryScope;
+  topic: string;
+  note: string;
+};
+/** What remember, recall and forget ask for. */
+export type MemoryAction = RememberAction | RecallAction | ForgetAction;
 
 export const NO_PROJECT =
   "this turn has no project; use scope role or a task that names a workspace";
@@ -62,7 +85,7 @@ const safeRead = (dir: string, topic: string) =>
 function remember(
   agentMem: string,
   repo: string | null,
-  action: Extract<MemoryAction, { kind: "remember" }>,
+  action: RememberAction,
   tag?: string,
 ): string {
   const note = action.note.replace(/\s+/g, " ").trim();

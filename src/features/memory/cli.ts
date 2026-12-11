@@ -1,10 +1,10 @@
 // `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import` (ADR 0125).
-import { loadAgents } from "../agent.ts";
-import { applyImport, knownKeys, planImport } from "../memory/import.ts";
-import { memoryDir } from "../memory/names.ts";
-import { type MemoryTopicView, memoryView } from "../memory/view.ts";
-import type { AgentSpec } from "../types.ts";
-import type { CommandContext } from "./commands.ts";
+import { loadAgents } from "../../agent.ts";
+import type { CommandContext } from "../../cli/commands.ts";
+import type { AgentSpec } from "../../types.ts";
+import { applyImport, knownKeys, planImport } from "./import.ts";
+import { memoryDir } from "./names.ts";
+import { type MemoryTopicView, memoryView } from "./view.ts";
 
 const notesIn = (topics: MemoryTopicView[]) =>
   topics.reduce((n, t) => n + t.notes.length, 0);

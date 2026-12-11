@@ -1,4 +1,7 @@
 import type { CapabilityUse } from "./capabilities/types.ts";
+import type { MemoryAction, MemoryScope } from "./features/memory/act.ts";
+
+export type { MemoryScope };
 // Shared types for iteration 1. Types only, no logic.
 // Shapes follow docs/architecture.md; later iterations extend them rather than rename.
 
@@ -151,23 +154,11 @@ export type AgentKind = "static" | "instantiated";
 /** Reasoning effort for Claude agents (ADR 0047). */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
-/** Role notes hold in any project; project notes in one repo only (ADR 0125). */
-export type MemoryScope = "role" | "project";
-
 /** Something an agent wants to do; every action goes through the gate. */
 export type Action =
   | { kind: "send_message"; to: AgentId; body: string }
-  /** Scoped agent memory (ADR 0125). */
-  | {
-      kind: "remember";
-      note: string;
-      scope: MemoryScope;
-      topic: string;
-      description?: string;
-      always?: boolean;
-    }
-  | { kind: "recall"; scope: MemoryScope; topic: string }
-  | { kind: "forget"; scope: MemoryScope; topic: string; note: string }
+  /** Scoped agent memory (ADR 0125); its types live in the memory feature. */
+  | MemoryAction
   /** A question to the human with optional choices (ADR 0055). */
   | {
       kind: "ask_human";

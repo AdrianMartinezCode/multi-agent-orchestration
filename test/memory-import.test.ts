@@ -9,9 +9,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readTopic } from "../src/memory/files.ts";
-import { applyImport, knownKeys, planImport } from "../src/memory/import.ts";
-import { memoryDir } from "../src/memory/names.ts";
+import { readTopic } from "../src/features/memory/files.ts";
+import {
+  applyImport,
+  knownKeys,
+  planImport,
+} from "../src/features/memory/import.ts";
+import { memoryDir } from "../src/features/memory/names.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentSpec } from "../src/types.ts";
 
