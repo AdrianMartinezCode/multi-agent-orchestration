@@ -19,10 +19,7 @@ import {
 } from "../task-service.ts";
 import { RunReader } from "../workflow-runs.ts";
 import { bearer } from "./auth.ts";
-import { HEARTBEAT_MS } from "./sse.ts";
-
-/** How often streams look at the store for new task events. */
-export const TASK_POLL_MS = 500;
+import { HEARTBEAT_MS, pause, TASK_POLL_MS } from "./sse.ts";
 
 const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
 
@@ -38,10 +35,6 @@ function fail(c: Context, e: unknown) {
     return c.json({ error: e.message }, STATUS[e.code]);
   throw e;
 }
-
-/** Waits `ms`, or less if the client leaves. */
-const pause = (ms: number, closed: Promise<void>) =>
-  Promise.race([new Promise((r) => setTimeout(r, ms)), closed]);
 
 export function taskRoutes(
   app: Hono,
