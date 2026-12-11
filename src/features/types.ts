@@ -86,6 +86,11 @@ export type ExternalTool = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  /**
+   * Whether `caller` sees the tool, read on each list (ADR 0134). Such tools
+   * follow the notice tools; all callers see the tool when unset.
+   */
+  offered?: (deps: TaskServiceDeps, caller: Caller) => boolean;
   call: (
     deps: TaskServiceDeps,
     caller: Caller,

@@ -5,10 +5,10 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
-import { APPROVAL_TOOLS } from "../src/agentbus/external-approvals.ts";
 import { NOTICE_TOOLS } from "../src/agentbus/external-notices.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { desktopEntry } from "../src/cli/commands.ts";
+import { APPROVAL_TOOL_DEFS } from "../src/features/approvals/external.ts";
 import { createApp } from "../src/server/app.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
@@ -71,7 +71,7 @@ describe("stdio bridge (ADR 0072)", () => {
     const client = await bridged(token);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      [...EXTERNAL_TOOLS, ...NOTICE_TOOLS, ...APPROVAL_TOOLS].map(
+      [...EXTERNAL_TOOLS, ...NOTICE_TOOLS, ...APPROVAL_TOOL_DEFS].map(
         (t) => t.name,
       ),
     );

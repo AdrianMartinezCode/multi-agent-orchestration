@@ -5,13 +5,13 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
-import {
-  APPROVAL_TOOLS,
-  callApprovalTool,
-} from "../src/agentbus/external-approvals.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { external } from "../src/cli/commands.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import {
+  APPROVAL_TOOL_DEFS,
+  callApprovalTool,
+} from "../src/features/approvals/external.ts";
 import { createApp } from "../src/server/app.ts";
 import type { Caller } from "../src/store/tasks.ts";
 import { Harness } from "./harness.ts";
@@ -129,7 +129,7 @@ describe("approval tools", () => {
       );
     }
     const names = EXTERNAL_TOOLS.map((t) => t.name as string);
-    for (const t of APPROVAL_TOOLS) expect(names).not.toContain(t.name);
+    for (const t of APPROVAL_TOOL_DEFS) expect(names).not.toContain(t.name);
   });
 
   it("follows the grant on each call, over HTTP and the stdio bridge", async () => {

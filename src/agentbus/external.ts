@@ -6,6 +6,7 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { registry } from "../features/registry.ts";
+import type { ExternalTool } from "../features/types.ts";
 import { subscribe } from "../notices.ts";
 import type { Subscriber } from "../store/subscriptions.ts";
 import type { Caller } from "../store/tasks.ts";
@@ -24,12 +25,6 @@ import {
 } from "../task-service.ts";
 import { shownTask as shown, subtasksOf } from "../task-views.ts";
 import { listTeams } from "../team-list.ts";
-import {
-  APPROVAL_TOOLS,
-  callApprovalTool,
-  isApprovalTool,
-  mayApprove,
-} from "./external-approvals.ts";
 import {
   callNoticeTool,
   isNoticeTool,
@@ -140,17 +135,34 @@ export const EXTERNAL_TOOLS = [
   },
 ] as const;
 
-/** The core tools, then each feature's (ADR 0128). */
+const def = ({ name, description, inputSchema }: ExternalTool) => ({
+  name,
+  description,
+  inputSchema,
+});
+
+const featureTools = (): ExternalTool[] =>
+  registry.externalParts.flatMap((p) => p.tools);
+
+/** The core tools, then each feature's offered to every caller (ADR 0128). */
 export const externalTools = () => [
   ...EXTERNAL_TOOLS,
-  ...registry.externalParts.flatMap((p) =>
-    p.tools.map(({ name, description, inputSchema }) => ({
-      name,
-      description,
-      inputSchema,
-    })),
-  ),
+  ...featureTools()
+    .filter((t) => !t.offered)
+    .map(def),
 ];
+
+/** The feature tools only some callers see, for `caller` (ADR 0134). */
+export const grantedTools = (deps: TaskServiceDeps, caller: Caller) =>
+  featureTools()
+    .filter((t) => t.offered?.(deps, caller))
+    .map(def);
+
+/** Every feature tool only some callers see, for the stdio bridge's list. */
+export const grantedToolDefs = () =>
+  featureTools()
+    .filter((t) => t.offered)
+    .map(def);
 
 const str = (v: unknown, name: string): string => {
   if (typeof v !== "string" || v.trim() === "") {
@@ -196,7 +208,6 @@ async function callTaskTool(
   signal?: AbortSignal,
 ): Promise<unknown> {
   const caller = who.caller;
-  if (isApprovalTool(name)) return callApprovalTool(deps, caller, name, args);
   switch (name) {
     case "list_agents": {
       const agents = listAgents(deps, caller);
@@ -304,7 +315,7 @@ function externalServer(
     tools: [
       ...externalTools(),
       ...NOTICE_TOOLS,
-      ...(mayApprove(deps.store, caller) ? APPROVAL_TOOLS : []),
+      ...grantedTools(deps, caller),
     ].map((t) => ({ ...t })),
   }));
   server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {

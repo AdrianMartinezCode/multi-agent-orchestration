@@ -133,6 +133,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0131](0131-dev-agent-limits.md) | Dev agent limits raised: builder $6 with `git grep`, `git mv`, `pnpm test:e2e`, `pnpm build:web`, `pnpm format`; reviewer `git grep`; lead $20; test-writer 50 turns; ops runs install, `pnpm check` and `pnpm test:e2e` on a branch before merging it |
 | [0132](0132-feature-context-slot.md) | Feature slots from moving memory: `context(spec, turn)` sections joined into `AgentSpec.featureContext`, `flags` for a feature's CLI command, `agentView` for `GET /api/agents/:id`; memory tools now follow the built-in tools |
 | [0133](0133-questions-feature-module.md) | Questions as a feature module: `ask_human`, answering, `pnpm cli questions`/`answer` and `/api/questions` in `src/features/questions/`, no new slot; the store, dismissal and held questions stay core; `ask_human` and its usage lines now follow feedback's |
+| [0134](0134-feature-modules-approvals.md) | Approvals as a feature module: `list_approvals`, `decide_approval`, `/api/approvals` and `pnpm cli approvals`/`approve`/`reject` in `src/features/approvals/`; new `ExternalTool.offered` keeps the tools for granted callers; `settle`, `decideApproval`, the stores and `external grant` stay core; `pnpm golden:record` |
 
 ## Template
 

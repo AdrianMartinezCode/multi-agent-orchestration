@@ -1,17 +1,13 @@
 import type { Hono } from "hono";
-import { decideApproval, staleApproval } from "../approvals.ts";
-import { dismissIfStale, emitDismissed } from "../dismiss.ts";
-import type { EventBus } from "../events.ts";
-import type { Store } from "../store.ts";
+import { decideApproval, staleApproval } from "../../approvals.ts";
+import { dismissIfStale, emitDismissed } from "../../dismiss.ts";
+import type { TaskServiceDeps } from "../../task-service.ts";
 
 /**
  * `GET /api/approvals` lists pending requests; `POST /api/approvals/:id`
  * with `{ approve, reason? }` decides one (ADR 0037).
  */
-export function approvalRoutes(
-  app: Hono,
-  deps: { store: Store; events: EventBus },
-): void {
+export function approvalRoutes(app: Hono, deps: TaskServiceDeps): void {
   app.get("/api/approvals", (c) => c.json(deps.store.approvals.pending()));
 
   app.post("/api/approvals/:id", async (c) => {
