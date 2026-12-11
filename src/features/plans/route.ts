@@ -1,9 +1,12 @@
 import type { Hono } from "hono";
-import { planView } from "../adaptive/plan-view.ts";
-import { type AdaptiveSettings, readAdaptive } from "../adaptive/settings.ts";
-import type { Store } from "../store.ts";
-import { listWorkflows } from "../workflow-list.ts";
-import { loadWorkflow } from "../workflow-load.ts";
+import { planView } from "../../adaptive/plan-view.ts";
+import {
+  type AdaptiveSettings,
+  readAdaptive,
+} from "../../adaptive/settings.ts";
+import type { Store } from "../../store.ts";
+import { listWorkflows } from "../../workflow-list.ts";
+import { loadWorkflow } from "../../workflow-load.ts";
 
 /**
  * `GET /api/tasks/:id/plan` (ADR 0120): the plan of an adaptive workflow run,
