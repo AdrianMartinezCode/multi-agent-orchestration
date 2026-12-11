@@ -32,6 +32,9 @@ describe("registry", () => {
   it("holds the memory and feedback features in phase 3", () => {
     expect(FEATURES.map((f) => f.id)).toEqual(["memory", "feedback"]);
     expect([...registry.tools.keys()]).toEqual([
+      "remember",
+      "recall",
+      "forget",
       "get_feedback",
       "list_feedback",
       "amend_memory",

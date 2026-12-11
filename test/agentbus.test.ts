@@ -105,9 +105,6 @@ describe("agentbus MCP endpoint", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual([
       "send_message",
-      "remember",
-      "recall",
-      "forget",
       "ask_human",
       "create_task",
       "update_task",
@@ -116,6 +113,10 @@ describe("agentbus MCP endpoint", () => {
       "get_task",
       "list_tasks",
       "read_workflow",
+      // Feature tools follow the built-in ones (ADR 0132).
+      "remember",
+      "recall",
+      "forget",
     ]);
     expect(tools[0]?.inputSchema).toMatchObject({ required: ["to", "body"] });
   });

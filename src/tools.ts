@@ -3,7 +3,6 @@ import {
   planToolSpecs,
   toPlanAction,
 } from "./adaptive/plan-tools.ts";
-import { MEMORY_TOOL_SPECS, toMemoryAction } from "./features/memory/tools.ts";
 import { registry } from "./features/registry.ts";
 import type { FeatureAction } from "./features/types.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
@@ -29,7 +28,6 @@ export const TOOL_SPECS: ToolSpec[] = [
       required: ["to", "body"],
     },
   },
-  ...MEMORY_TOOL_SPECS,
   {
     name: "ask_human",
     description:
@@ -219,10 +217,6 @@ export function toAction(
         };
       }
       return { action: { kind: "send_message", to: to.trim(), body } };
-    case "remember":
-    case "recall":
-    case "forget":
-      return toMemoryAction(call.name, call.args);
     case "ask_human": {
       if (!nonEmpty(question)) {
         return {

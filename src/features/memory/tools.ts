@@ -1,5 +1,6 @@
 import type { ToolSpec } from "../../types.ts";
-import type { MemoryAction, MemoryScope } from "./act.ts";
+import type { FeatureAction, FeatureTool } from "../types.ts";
+import { type MemoryAction, type MemoryScope, runMemoryTool } from "./act.ts";
 
 const scope = {
   type: "string",
@@ -13,7 +14,7 @@ const topic = {
 };
 
 /** remember, recall and forget (ADR 0125). */
-export const MEMORY_TOOL_SPECS: ToolSpec[] = [
+const SPECS: ToolSpec[] = [
   {
     name: "remember",
     description:
@@ -65,6 +66,35 @@ export const MEMORY_TOOL_SPECS: ToolSpec[] = [
     },
   },
 ];
+
+const asFeature = (action: MemoryAction) => action as unknown as FeatureAction;
+const asMemory = (action: FeatureAction) => action as unknown as MemoryAction;
+
+/** The tools as the registry lists them: every agent has them. */
+export const MEMORY_TOOLS: FeatureTool[] = SPECS.map((t) => ({
+  name: t.name,
+  kind: t.name,
+  description: t.description,
+  inputSchema: t.parameters as Record<string, unknown>,
+  toAction(call) {
+    const made = toMemoryAction(call.name as MemoryAction["kind"], call.args);
+    return "error" in made ? made : { action: asFeature(made.action) };
+  },
+  // `[remember | recall | forget, Scope]`: the gate sees the scope.
+  term: (action) => {
+    const a = asMemory(action);
+    return [a.kind, a.scope];
+  },
+  // Effects outside the commit; a replayed turn finds the same text and adds nothing (ADR 0014, 0125).
+  execute: (action, ctx) =>
+    runMemoryTool(asMemory(action), {
+      spec: ctx.spec,
+      store: ctx.approvals.store,
+      thread: ctx.trigger.thread,
+      tag: ctx.trigger.id,
+      memoryRoot: ctx.agent.memoryRoot,
+    }),
+}));
 
 const nonEmpty = (v: unknown): v is string =>
   typeof v === "string" && v.trim() !== "";

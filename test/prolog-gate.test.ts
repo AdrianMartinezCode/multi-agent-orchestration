@@ -16,7 +16,7 @@ import { createPrologGate } from "../src/prolog/gate.ts";
 import { createHandsTasks, createReaches } from "../src/prolog/reach.ts";
 import { PrologRules, readRules } from "../src/prolog/rules.ts";
 import type { AgentSpec } from "../src/types.ts";
-import { GATE_CASES } from "./gate.cases.ts";
+import { GATE_CASES, mem } from "./gate.cases.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 
 const spec = (
@@ -231,12 +231,12 @@ describe("createPrologGate", () => {
           "decide(boom, _, _, _) :- throw(boom).\n",
       ),
     );
-    const remember = {
+    const remember = mem({
       kind: "remember",
       note: "x",
       scope: "role",
       topic: "t",
-    } as const;
+    });
     await expect(gate({ agent: "human", action: remember })).resolves.toEqual({
       decision: "allow",
       rule: "human_any/0",

@@ -1,7 +1,4 @@
 import type { CapabilityUse } from "./capabilities/types.ts";
-import type { MemoryAction, MemoryScope } from "./features/memory/act.ts";
-
-export type { MemoryScope };
 // Shared types for iteration 1. Types only, no logic.
 // Shapes follow docs/architecture.md; later iterations extend them rather than rename.
 
@@ -158,8 +155,6 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 /** Something an agent wants to do; every action goes through the gate. */
 export type Action =
   | { kind: "send_message"; to: AgentId; body: string }
-  /** Scoped agent memory (ADR 0125); its types live in the memory feature. */
-  | MemoryAction
   /** A question to the human with optional choices (ADR 0055). */
   | {
       kind: "ask_human";

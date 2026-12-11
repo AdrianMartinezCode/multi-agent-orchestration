@@ -12,13 +12,14 @@ import { afterEach, beforeEach, describe, it } from "vitest";
 import { Agent } from "../../src/agent.ts";
 import { noticeInstructions } from "../../src/agentbus/external-notices.ts";
 import { main, USAGE } from "../../src/cli/main.ts";
+import { registry } from "../../src/features/registry.ts";
 import { pendingNotices, subscribe } from "../../src/notices.ts";
 import { agentFacts } from "../../src/prolog/facts.ts";
 import { createApp } from "../../src/server/app.ts";
-import { agentToolSpecs, TOOL_SPECS } from "../../src/tools.ts";
+import { agentToolSpecs } from "../../src/tools.ts";
 import { Harness, text } from "../harness.ts";
 import { prolog } from "../prolog.ts";
-import { golden, Masker } from "./golden.ts";
+import { golden, Masker, sameNames } from "./golden.ts";
 
 const BASE = "http://127.0.0.1:7777";
 const check = golden(join(import.meta.dirname, "feedback-golden.json"));
@@ -278,13 +279,18 @@ describe("feedback golden (before feature modules phase 2)", () => {
       m.mask(agentFacts([spec]).map((f) => `${f.name}(${f.args.join(", ")})`)),
     );
     const tools = agentToolSpecs(spec);
-    check(
-      "agent.tools",
+    // Memory's tools moved after the built-in ones (ADR 0132): same names,
+    // new order, so this key is checked without its order.
+    const saved = JSON.parse(
+      readFileSync(join(import.meta.dirname, "feedback-golden.json"), "utf8"),
+    );
+    sameNames(
+      saved["agent.tools"],
       tools.map((t) => t.name),
     );
     check(
       "agent.tools.feedback",
-      tools.filter((t) => !TOOL_SPECS.some((b) => b.name === t.name)),
+      tools.filter((t) => registry.tools.get(t.name)?.feature === "feedback"),
     );
 
     const dir = join(h.root, "agents", "bad");

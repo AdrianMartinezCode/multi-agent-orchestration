@@ -40,6 +40,14 @@ export class Masker {
   }
 }
 
+/**
+ * Checks the names in `actual` against `key` of the golden file in any order:
+ * for a list whose order a later phase changes on purpose (ADR 0132).
+ */
+export function sameNames(saved: unknown, actual: string[]) {
+  expect([...actual].sort()).toEqual([...(saved as string[])].sort());
+}
+
 /** Checks `actual` (already masked) against `key` of the golden file. */
 export function golden(file: string) {
   const saved: Record<string, unknown> = existsSync(file)

@@ -2,7 +2,12 @@
 // iteration 4) must pass all of them unchanged (ADR 0006).
 import type { FeedbackSpec } from "../src/features/feedback/field.ts";
 import type { FeedbackAction } from "../src/features/feedback/tools.ts";
+import type { MemoryAction } from "../src/features/memory/act.ts";
 import type { FeatureAction } from "../src/features/types.ts";
+
+/** A memory action as the registry's tools make it (ADR 0132). */
+export const mem = (a: MemoryAction) => a as unknown as FeatureAction;
+
 import type { GateInput } from "../src/gate.ts";
 import type { Action, AgentSpec, GateResult } from "../src/types.ts";
 
@@ -1031,7 +1036,7 @@ export const GATE_CASES: GateCase[] = [
     name: "agent may write to its own memory",
     input: {
       agent: "writer",
-      action: { kind: "remember", note: "x", scope: "role", topic: "t" },
+      action: mem({ kind: "remember", note: "x", scope: "role", topic: "t" }),
       spec: spec("writer", []),
     },
     expected: { decision: "allow", rule: "remember_own/1" },
@@ -1040,7 +1045,7 @@ export const GATE_CASES: GateCase[] = [
     name: "agent may read its own project memory (ADR 0125)",
     input: {
       agent: "writer",
-      action: { kind: "recall", scope: "project", topic: "t" },
+      action: mem({ kind: "recall", scope: "project", topic: "t" }),
       spec: spec("writer", []),
     },
     expected: { decision: "allow", rule: "recall_own/1" },
@@ -1049,7 +1054,7 @@ export const GATE_CASES: GateCase[] = [
     name: "agent may forget its own notes (ADR 0125)",
     input: {
       agent: "writer",
-      action: { kind: "forget", scope: "role", topic: "t", note: "x" },
+      action: mem({ kind: "forget", scope: "role", topic: "t", note: "x" }),
       spec: spec("writer", []),
     },
     expected: { decision: "allow", rule: "forget_own/1" },
