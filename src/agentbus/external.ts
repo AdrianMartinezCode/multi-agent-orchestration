@@ -23,7 +23,11 @@ import {
   waitForFinal,
   watchTask,
 } from "../task-service.ts";
-import { shownTask as shown, subtasksOf } from "../task-views.ts";
+import {
+  featureTaskView,
+  shownTask as shown,
+  subtasksOf,
+} from "../task-views.ts";
 import { listTeams } from "../team-list.ts";
 import {
   callNoticeTool,
@@ -251,12 +255,7 @@ async function callTaskTool(
         ...(task.state === "input-required" &&
           typeof asked === "string" && { question: asked }),
         // What features show for the task (ADR 0128).
-        ...Object.assign(
-          {},
-          ...registry.externalParts.map(
-            (p) => p.taskView?.(deps, caller, task.id) ?? {},
-          ),
-        ),
+        ...featureTaskView(deps, caller, task.id),
         subtasks: subtasksOf(deps.store, task.id),
         events,
       };
@@ -294,7 +293,7 @@ async function callTaskTool(
       const feature = registry.external.get(name);
       if (!feature)
         throw new TaskError(`unknown tool '${name}'`, "bad_request");
-      return feature.call(deps, caller, args, who.session);
+      return feature.call(deps, caller, args, who.session, signal);
     }
   }
 }
