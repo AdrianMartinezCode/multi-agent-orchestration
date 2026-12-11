@@ -130,6 +130,7 @@ async function featureGuards(
     const prepared = tool.prepare(action, state.ctx);
     if ("error" in prepared) return stop(state, prepared.error);
     ready = prepared.action;
+    if (prepared.team) state.team = prepared.team;
   }
   state.action = ready;
   const facts = tool?.facts?.(ready, state.ctx);
@@ -210,7 +211,7 @@ const execute: Interceptor = {
         const tool = registry.tools.get(state.call.name);
         if (!tool) return stop(state, `no feature tool ${state.call.name}`);
         state.ctx.effects.push({ kind: action.kind });
-        const content = tool.execute(action, state.ctx, result);
+        const content = tool.execute(action, state.ctx, result, state);
         state.outcome = { content, decision: result };
       } else {
         state.outcome = legacyExecute(action, state.ctx, result, state);

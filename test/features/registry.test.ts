@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { CORE_STEPS } from "../../src/chain/core-steps.ts";
+import type { ChainState } from "../../src/chain/types.ts";
 import {
   buildRegistry,
   FEATURES,
@@ -123,6 +125,42 @@ describe("registry", () => {
       build();
     } catch (e) {
       expect((e as Error).name).toBe("RegistryError");
+    }
+  });
+
+  it("puts the team a prepare returns in the chain state, not the action, and hands the state to execute", async () => {
+    const seen: unknown[] = [];
+    const fake: FeatureTool = {
+      ...tool("fake_team_tool"),
+      prepare: (action) => ({
+        action: { ...action, to: "lead" } as FeatureAction,
+        team: "dev",
+      }),
+      execute: (_action, _ctx, _decision, state) => {
+        seen.push(state.team);
+        return "done";
+      },
+    };
+    registry.tools.set(fake.name, { ...fake, feature: "test" });
+    registry.terms.set(fake.kind, { ...fake, feature: "test" });
+    try {
+      const guards = CORE_STEPS.find((s) => s.stage === "guards");
+      const execute = CORE_STEPS.find((s) => s.stage === "execute");
+      const state = {
+        call: { name: fake.name, args: {} },
+        ctx: { effects: { push: () => {} }, approvals: {} },
+        action: { kind: fake.kind },
+        result: { decision: "allow", rule: "r" },
+      } as unknown as ChainState;
+      await guards?.run(state, async () => {});
+      expect(state.team).toBe("dev");
+      expect(state.action).toEqual({ kind: fake.kind, to: "lead" });
+      await execute?.run(state, async () => {});
+      expect(seen).toEqual(["dev"]);
+      expect(state.outcome?.content).toBe("done");
+    } finally {
+      registry.tools.delete(fake.name);
+      registry.terms.delete(fake.kind);
     }
   });
 });
