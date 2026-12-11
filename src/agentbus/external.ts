@@ -76,12 +76,12 @@ export async function callExternalTool(
   return withNotices(
     deps.store,
     who,
-    await callTaskTool(deps, who, name, args, signal),
+    await callFeatureTool(deps, who, name, args, signal),
   );
 }
 
-/** A feature's tool (ADR 0128); the task tools are the tasks feature's (ADR 0138). */
-async function callTaskTool(
+/** A feature's external tool, by name (ADR 0128, 0138). */
+async function callFeatureTool(
   deps: TaskServiceDeps,
   who: Subscriber,
   name: string,
