@@ -4,7 +4,10 @@ import { Agent } from "../src/agent.ts";
 import { main } from "../src/cli/main.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { FakeModel } from "../src/fake-model.ts";
-import { AnswerError, answerQuestion } from "../src/questions.ts";
+import {
+  AnswerError,
+  answerQuestion,
+} from "../src/features/questions/answer.ts";
 import { createApp } from "../src/server/app.ts";
 import { SqliteStore } from "../src/store.ts";
 import { toAction } from "../src/tools.ts";

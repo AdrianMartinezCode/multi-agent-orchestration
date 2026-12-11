@@ -29,8 +29,12 @@ const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
-  it("holds the memory and feedback features in phase 3", () => {
-    expect(FEATURES.map((f) => f.id)).toEqual(["memory", "feedback"]);
+  it("holds the memory, feedback and questions features in phase 4", () => {
+    expect(FEATURES.map((f) => f.id)).toEqual([
+      "memory",
+      "feedback",
+      "questions",
+    ]);
     expect([...registry.tools.keys()]).toEqual([
       "remember",
       "recall",
@@ -39,6 +43,7 @@ describe("registry", () => {
       "list_feedback",
       "amend_memory",
       "resolve_feedback",
+      "ask_human",
     ]);
     expect(registry.interceptors).toEqual([]);
   });

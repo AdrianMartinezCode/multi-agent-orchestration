@@ -6,7 +6,7 @@ Decision: [ADR 0128](../../decisions/0128-feature-modules-tool-call-chain.md). O
 - [x] **1b. The other paths.** `code-tool.ts`, `capabilities/run-tool.ts`, `task-service.ts` (with a `throwOnDeny` adapter, for external and HTTP) and the hook and SDK path (`decideToolUse` in `server/gate-route.ts`) run on the chain. `pep-coverage` extends to every path and adds the static scan ("no side effect can skip a PEP").
 - [x] **2. `feedback`** moves to `src/features/feedback/`: tools, `handles_feedback` field and fact, migration v17, route, CLI, external tool. Afterwards no core file names feedback, except the feedback store in `src/store/` and the registry's import of the feature. Contract slots it added: [ADR 0130](../../decisions/0130-feature-contract-slots.md).
 - [x] **3. `memory`**: remember, recall and forget, plus `pnpm cli memory`. The `## Memory` prompt section, `pnpm cli memory [import]` and the memory view of `GET /api/agents/:id` live in `src/features/memory/`. Contract slots it added: [ADR 0132](../../decisions/0132-feature-context-slot.md).
-- [ ] **4. `questions`**: `ask_human`, answers.
+- [x] **4. `questions`**: `ask_human`, answers. The tool, `answerQuestion`, `pnpm cli questions`/`answer` and `/api/questions` live in `src/features/questions/`; the store, dismissal and held questions stay core. No new slot: [ADR 0133](../../decisions/0133-questions-feature-module.md).
 - [ ] **5. `approvals`**: `list_approvals`, `decide_approval`, external grant. `settle` stays a core chain step.
 - [ ] **6. `workflows`**: `read_workflow`, router, `pnpm cli workflows`.
 - [ ] **7. `plans`**: get, set and update plan, migration v16. Depends on workflows and tasks.

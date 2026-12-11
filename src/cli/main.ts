@@ -4,14 +4,12 @@ import { registry } from "../features/registry.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
-  answer,
   approvals,
   type CommandContext,
   cancel,
   decide,
   external,
   log,
-  questions,
   send,
   UsageError,
   worktrees,
@@ -50,8 +48,6 @@ commands:
   approve <id>                            approve one; the agent is told to retry
   reject <id> [--reason <text>]           reject one; the agent is told why
   cancel <thread>                         stop a thread: its queued and running messages never commit
-  questions                               list questions agents asked you
-  answer <id> "<text>"                    answer one (an exact option, or free text)
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
            [--port <n>] [--save]          (add prints the token and the claude mcp add command;
                                           --save writes it to data/externals/<name>.token instead)
@@ -213,23 +209,12 @@ export async function main(
       case "approvals":
         approvals(ctx);
         break;
-      case "questions":
-        questions(ctx);
-        break;
       case "cancel": {
         const [thread] = rest;
         if (!thread || rest.length > 1) {
           throw new UsageError("cancel needs <thread>");
         }
         cancel(ctx, thread);
-        break;
-      }
-      case "answer": {
-        const [id, text] = rest;
-        if (!id || text === undefined || rest.length > 2) {
-          throw new UsageError('answer needs <id> "<text>"');
-        }
-        answer(ctx, id, text);
         break;
       }
       case "worktrees":

@@ -44,8 +44,8 @@ export type ActContext = {
 export type ToolOutcome = { content: string; decision?: GateResult };
 
 /**
- * Checks one tool call (a bus tool such as `send_message`, `remember`/`recall`/`forget`,
- * `ask_human` or the task tools, or one of the agent's code tools) with the
+ * Checks one tool call (a bus tool such as `send_message` or the task tools, a
+ * feature's tool, or one of the agent's code tools) with the
  * gate and applies it if allowed. Shared by native turns and the agentbus MCP
  * endpoint, so both kinds of agent get the same checks, texts and guarantees.
  * Every kind, capability tools too, runs on the interceptor chain (ADR 0128).

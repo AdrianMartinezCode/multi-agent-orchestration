@@ -90,12 +90,7 @@ describe("resolveAction", () => {
   });
 
   it("passes other actions through with no team", () => {
-    const action: Action = {
-      kind: "ask_human",
-      question: "Which?",
-      options: [],
-      multiple: false,
-    };
+    const action: Action = { kind: "turn" };
     const result = resolveAction(project(), action);
     expect(result).toEqual({ action });
     expect(result).not.toHaveProperty("team");

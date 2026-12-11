@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import type { ToolOutcome } from "../act.ts";
 import { runPlanTool } from "../adaptive/plan-tools.ts";
@@ -38,22 +37,6 @@ export function legacyExecute(
     });
     return {
       content: `sent to ${action.to}${via}`,
-      decision: result,
-    };
-  }
-  if (action.kind === "ask_human") {
-    const id = randomBytes(4).toString("hex");
-    ctx.questions.push({
-      id,
-      agent: spec.id,
-      thread: trigger.thread,
-      messageId: trigger.id,
-      question: action.question,
-      options: action.options,
-      multiple: action.multiple,
-    });
-    return {
-      content: `asked (question ${id}); end your turn, the answer arrives as a message`,
       decision: result,
     };
   }

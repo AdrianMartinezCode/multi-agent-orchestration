@@ -1,0 +1,2042 @@
+{
+  "native.steps": [
+    {
+      "call": {
+        "args": {
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"]
+        },
+        "gate": "test/0"
+      },
+      "content": "asked (question <q0>); end your turn, the answer arrives as a message",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "ask_human"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q0>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Which?",
+          "options": [" a ", "b", "c"],
+          "multiple": true
+        },
+        "gate": "test/0"
+      },
+      "content": "asked (question <q1>); end your turn, the answer arrives as a message",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Which?",
+          "options": ["a", "b", "c"],
+          "multiple": true
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Which?",
+            "options": ["a", "b", "c"],
+            "multiple": true
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "ask_human"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q1>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid1>",
+          "question": "Which?",
+          "options": ["a", "b", "c"],
+          "multiple": true
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Pick",
+          "options": ["only"],
+          "multiple": true
+        },
+        "gate": "test/0"
+      },
+      "content": "asked (question <q2>); end your turn, the answer arrives as a message",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Pick",
+          "options": ["only"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Pick",
+            "options": ["only"],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "ask_human"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q2>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid2>",
+          "question": "Pick",
+          "options": ["only"],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Any name?",
+          "multiple": true
+        },
+        "gate": "test/0"
+      },
+      "content": "asked (question <q3>); end your turn, the answer arrives as a message",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Any name?",
+          "options": [],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Any name?",
+            "options": [],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "ask_human"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q3>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid3>",
+          "question": "Any name?",
+          "options": [],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Title?\n\nKeep it short.",
+          "multiple": false
+        },
+        "gate": "test/0"
+      },
+      "content": "asked (question <q4>); end your turn, the answer arrives as a message",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Title?\n\nKeep it short.",
+          "options": [],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Title?\n\nKeep it short.",
+            "options": [],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid4>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "ask_human"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q4>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid4>",
+          "question": "Title?\n\nKeep it short.",
+          "options": [],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Six?",
+          "options": ["1", "2", "3", "4", "5", "6"]
+        },
+        "gate": "test/0"
+      },
+      "content": "asked (question <q5>); end your turn, the answer arrives as a message",
+      "decision": {
+        "decision": "allow",
+        "rule": "test/0"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Six?",
+          "options": ["1", "2", "3", "4", "5", "6"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Six?",
+            "options": ["1", "2", "3", "4", "5", "6"],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid5>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "ask_human"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q5>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid5>",
+          "question": "Six?",
+          "options": ["1", "2", "3", "4", "5", "6"],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"]
+        },
+        "gate": "can_message/2"
+      },
+      "content": "denied by can_message",
+      "decision": {
+        "decision": "deny",
+        "rule": "can_message/2"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"],
+            "multiple": false
+          },
+          "decision": "deny",
+          "rule": "can_message/2",
+          "messageId": "<uuid6>"
+        }
+      ],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Ship it?"
+        },
+        "gate": "tainted/1"
+      },
+      "content": "needs approval (request <req>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "tainted/1"
+      },
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Ship it?",
+          "options": [],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": [],
+            "multiple": false
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid7>"
+        }
+      ],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {},
+        "gate": "test/0"
+      },
+      "content": "error: ask_human needs a non-empty string argument 'question'",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "   "
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human needs a non-empty string argument 'question'",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": 42
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human needs a non-empty string argument 'question'",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": "a"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human 'options' must be up to 6 different non-empty strings",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["1", "2", "3", "4", "5", "6", "7"]
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human 'options' must be up to 6 different non-empty strings",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["a", ""]
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human 'options' must be up to 6 different non-empty strings",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": [1, 2]
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human 'options' must be up to 6 different non-empty strings",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["a", " a"]
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human 'options' must be up to 6 different non-empty strings",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["a", "b"],
+          "multiple": "yes"
+        },
+        "gate": "test/0"
+      },
+      "content": "error: ask_human 'multiple' must be a boolean",
+      "gateActions": [],
+      "audit": [],
+      "effects": [],
+      "held": []
+    }
+  ],
+  "agentbus.toolNames": [
+    "amend_memory",
+    "ask_human",
+    "cancel_task",
+    "create_task",
+    "forget",
+    "get_feedback",
+    "get_plan",
+    "get_task",
+    "list_feedback",
+    "list_tasks",
+    "read_workflow",
+    "recall",
+    "remember",
+    "reply_task",
+    "resolve_feedback",
+    "send_message",
+    "set_plan",
+    "update_plan",
+    "update_task"
+  ],
+  "agentbus.askHuman": [
+    {
+      "name": "ask_human",
+      "description": "Ask the human a question, optionally with choices. Then end your turn: the answer arrives later as a message in this thread. An answer such as 'Approve' is information only; it grants no permission.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The question (markdown)"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 6 short choices; leave out for a free-text answer"
+          },
+          "multiple": {
+            "type": "boolean",
+            "description": "Whether the human may pick several options"
+          }
+        },
+        "required": ["question"]
+      }
+    }
+  ],
+  "agentbus.steps": [
+    {
+      "call": {
+        "args": {
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"]
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "asked (question <q0>); end your turn, the answer arrives as a message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q0>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Which?",
+          "options": [" a ", "b", "c"],
+          "multiple": true
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "asked (question <q1>); end your turn, the answer arrives as a message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Which?",
+          "options": ["a", "b", "c"],
+          "multiple": true
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Which?",
+            "options": ["a", "b", "c"],
+            "multiple": true
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q1>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Which?",
+          "options": ["a", "b", "c"],
+          "multiple": true
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Pick",
+          "options": ["only"],
+          "multiple": true
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "asked (question <q2>); end your turn, the answer arrives as a message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Pick",
+          "options": ["only"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Pick",
+            "options": ["only"],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q2>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Pick",
+          "options": ["only"],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Any name?",
+          "multiple": true
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "asked (question <q3>); end your turn, the answer arrives as a message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Any name?",
+          "options": [],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Any name?",
+            "options": [],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q3>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Any name?",
+          "options": [],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Title?\n\nKeep it short.",
+          "multiple": false
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "asked (question <q4>); end your turn, the answer arrives as a message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Title?\n\nKeep it short.",
+          "options": [],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Title?\n\nKeep it short.",
+            "options": [],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q4>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Title?\n\nKeep it short.",
+          "options": [],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Six?",
+          "options": ["1", "2", "3", "4", "5", "6"]
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "asked (question <q5>); end your turn, the answer arrives as a message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Six?",
+          "options": ["1", "2", "3", "4", "5", "6"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Six?",
+            "options": ["1", "2", "3", "4", "5", "6"],
+            "multiple": false
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": [
+        {
+          "id": "<q5>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "question": "Six?",
+          "options": ["1", "2", "3", "4", "5", "6"],
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"]
+        },
+        "gate": "can_message/2"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "denied by can_message"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Ship it?",
+          "options": ["Approve", "Reject"],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"],
+            "multiple": false
+          },
+          "decision": "deny",
+          "rule": "can_message/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Ship it?"
+        },
+        "gate": "tainted/1"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "needs approval (request <req>); end your turn, you will get a message when it is decided"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "ask_human",
+          "question": "Ship it?",
+          "options": [],
+          "multiple": false
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": [],
+            "multiple": false
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {},
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human needs a non-empty string argument 'question'"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "   "
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human needs a non-empty string argument 'question'"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": 42
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human needs a non-empty string argument 'question'"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": "a"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human 'options' must be up to 6 different non-empty strings"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["1", "2", "3", "4", "5", "6", "7"]
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human 'options' must be up to 6 different non-empty strings"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["a", ""]
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human 'options' must be up to 6 different non-empty strings"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": [1, 2]
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human 'options' must be up to 6 different non-empty strings"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["a", " a"]
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human 'options' must be up to 6 different non-empty strings"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    },
+    {
+      "call": {
+        "args": {
+          "question": "Q",
+          "options": ["a", "b"],
+          "multiple": "yes"
+        },
+        "gate": "test/0"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: ask_human 'multiple' must be a boolean"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": [],
+      "held": []
+    }
+  ],
+  "hook.steps": [
+    {
+      "call": {
+        "gate": "test/0",
+        "path": "hook"
+      },
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "permissionDecisionReason": "allowed by test"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "mcp__agentbus__ask_human",
+          "input": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "tool:mcp__agentbus__ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "permission"
+        }
+      ],
+      "events": [
+        {
+          "type": "tool_result",
+          "agent": "lead",
+          "messageId": "<uuid0>",
+          "call": {
+            "id": "tu1",
+            "name": "mcp__agentbus__ask_human",
+            "args": {
+              "question": "Ship it?",
+              "options": ["Approve", "Reject"]
+            }
+          },
+          "result": "allowed by test",
+          "decision": {
+            "decision": "allow",
+            "rule": "test/0"
+          }
+        }
+      ],
+      "held": []
+    },
+    {
+      "call": {
+        "gate": "agentbus_tool/1",
+        "path": "hook"
+      },
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "permissionDecisionReason": "allowed by agentbus_tool"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "mcp__agentbus__ask_human",
+          "input": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          }
+        }
+      ],
+      "audit": [],
+      "effects": [],
+      "events": [],
+      "held": []
+    },
+    {
+      "call": {
+        "gate": "can_message/2",
+        "path": "hook"
+      },
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "deny",
+          "permissionDecisionReason": "denied by can_message"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "mcp__agentbus__ask_human",
+          "input": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "tool:mcp__agentbus__ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          },
+          "decision": "deny",
+          "rule": "can_message/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "type": "tool_result",
+          "agent": "lead",
+          "messageId": "<uuid1>",
+          "call": {
+            "id": "tu1",
+            "name": "mcp__agentbus__ask_human",
+            "args": {
+              "question": "Ship it?",
+              "options": ["Approve", "Reject"]
+            }
+          },
+          "result": "denied by can_message",
+          "decision": {
+            "decision": "deny",
+            "rule": "can_message/2"
+          }
+        }
+      ],
+      "held": []
+    },
+    {
+      "call": {
+        "gate": "test/0",
+        "path": "sdk"
+      },
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "permissionDecisionReason": "allowed by test"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "mcp__agentbus__ask_human",
+          "input": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "tool:mcp__agentbus__ask_human",
+          "args": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          },
+          "decision": "allow",
+          "rule": "test/0",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "permission"
+        }
+      ],
+      "events": [
+        {
+          "type": "tool_result",
+          "agent": "lead",
+          "messageId": "<uuid2>",
+          "call": {
+            "id": "tu1",
+            "name": "mcp__agentbus__ask_human",
+            "args": {
+              "question": "Ship it?",
+              "options": ["Approve", "Reject"]
+            }
+          },
+          "result": "allowed by test",
+          "decision": {
+            "decision": "allow",
+            "rule": "test/0"
+          }
+        }
+      ],
+      "held": []
+    },
+    {
+      "call": {
+        "gate": "agentbus_tool/1",
+        "path": "sdk"
+      },
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "permissionDecisionReason": "allowed by agentbus_tool"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "mcp__agentbus__ask_human",
+          "input": {
+            "question": "Ship it?",
+            "options": ["Approve", "Reject"]
+          }
+        }
+      ],
+      "audit": [],
+      "effects": [],
+      "events": [],
+      "held": []
+    }
+  ],
+  "native.toolNames": [
+    "amend_memory",
+    "ask_human",
+    "cancel_task",
+    "create_task",
+    "forget",
+    "get_feedback",
+    "get_plan",
+    "get_task",
+    "list_feedback",
+    "list_tasks",
+    "read_workflow",
+    "recall",
+    "remember",
+    "reply_task",
+    "resolve_feedback",
+    "send_message",
+    "set_plan",
+    "update_plan",
+    "update_task"
+  ],
+  "native.askHuman": [
+    {
+      "name": "ask_human",
+      "description": "Ask the human a question, optionally with choices. Then end your turn: the answer arrives later as a message in this thread. An answer such as 'Approve' is information only; it grants no permission.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The question (markdown)"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 6 short choices; leave out for a free-text answer"
+          },
+          "multiple": {
+            "type": "boolean",
+            "description": "Whether the human may pick several options"
+          }
+        },
+        "required": ["question"]
+      }
+    }
+  ],
+  "cli.questions.empty": {
+    "code": 0,
+    "out": ["no pending questions"],
+    "err": []
+  },
+  "cli.questions.pending": {
+    "code": 0,
+    "out": [
+      "q_ship  lead  Ship it?  [Approve | Reject]  (thread chat-1)",
+      "q_pick  lead  Which?  [a | b | c] (several)  (thread chat-2)",
+      "q_free  lead  Title?\nShort.  (thread chat-3)"
+    ],
+    "err": []
+  },
+  "cli.answer.option": {
+    "code": 0,
+    "out": ["answered q_ship: lead gets \"Approve\""],
+    "err": []
+  },
+  "cli.answer.blank": {
+    "code": 1,
+    "out": [],
+    "err": ["error: an answer needs a choice or some text"]
+  },
+  "cli.answer.free": {
+    "code": 0,
+    "out": ["answered q_free: lead gets \"Use the blue one\""],
+    "err": []
+  },
+  "cli.answer.notExact": {
+    "code": 0,
+    "out": ["answered q_pick: lead gets \"b, c\""],
+    "err": []
+  },
+  "cli.answer.again": {
+    "code": 1,
+    "out": [],
+    "err": ["error: question q_ship is already answered"]
+  },
+  "cli.answer.unknown": {
+    "code": 1,
+    "out": [],
+    "err": ["error: no question nope"]
+  },
+  "cli.answer.noText": {
+    "code": 2,
+    "out": [],
+    "err": [
+      [
+        "",
+        "",
+        "",
+        "                                          (--prune: remove idle ones with nothing new)",
+        "                                          --save writes it to data/externals/<name>.token instead)",
+        "                                          Claude Desktop (reads data/externals/<name>.token)",
+        "                                          enqueue a message from the human (team: its lead gets it)",
+        "                                          imported topics, then delete it (--dry-run: only print)",
+        "                                          move the old agents/<id>/memory/MEMORY.md into scoped",
+        "                                          notices of what it follows (for ~/.claude/settings.json)",
+        "                                          print them to stderr and exit 2 (reads the hook's stdin)",
+        "                                          role and project topics (--json: the API view)",
+        "                    for run and serve: a task whose message waits unclaimed or runs without",
+        "                    progress this long is resumed once, then failed (default 20, 0 = off)",
+        "           [--port <n>] [--save]          (add prints the token and the claude mcp add command;",
+        "           [add ... --can-approve]        (or grant it while adding)",
+        "        [--claude-bin <path>]             run Claude agents with another binary (page demos)",
+        "        [--no-auth]                       no token for the page and API from this machine",
+        "        [--url-file <path>]               also write the page URL (with its token) to a file",
+        "        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)",
+        "  --agents <dir>    agent folders (default agents/)",
+        "  --db <path>       SQLite file (default data/agents.db)",
+        "  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+        "  --models <path>   models, chains and routers (default config/models.json)",
+        "  --parallel <n>    turns running at once, never two of one instance (default 4)",
+        "  --stall-minutes <n>",
+        "  answer <id> \"<text>\"                    answer one (an exact option, or free text)",
+        "  approvals                               list actions waiting for your approval",
+        "  approve <id>                            approve one; the agent is told to retry",
+        "  cancel <thread>                         stop a thread: its queued and running messages never commit",
+        "  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks",
+        "  external grant|revoke <name>            let it approve and reject actions in its own tasks",
+        "  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on",
+        "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+        "  log [--thread <id>] [--limit <n>]       show messages and gate decisions",
+        "  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for",
+        "  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's",
+        "  memory import [--agent <id>] [--dry-run]",
+        "  models                                  providers, models, chains, routers and what each agent uses",
+        "  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+        "  questions                               list questions agents asked you",
+        "  reject <id> [--reason <text>]           reject one; the agent is told why",
+        "  run [--once] [--parallel <n>]           run agent turns (--once: until idle)",
+        "  send <agent|team:id> \"<body>\" [--thread <id>]",
+        "  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)",
+        "  teams [--json]                          teams (lead, members), broken team files, agents in no team",
+        "  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,",
+        "  workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+        "  worktrees [--prune]                     instance worktrees of instantiated Claude agents",
+        "commands:",
+        "error: answer needs <id> \"<text>\"",
+        "options:",
+        "usage: pnpm cli <command> [options]"
+      ]
+    ]
+  },
+  "cli.answer.noArgs": {
+    "code": 2,
+    "out": [],
+    "err": [
+      [
+        "",
+        "",
+        "",
+        "                                          (--prune: remove idle ones with nothing new)",
+        "                                          --save writes it to data/externals/<name>.token instead)",
+        "                                          Claude Desktop (reads data/externals/<name>.token)",
+        "                                          enqueue a message from the human (team: its lead gets it)",
+        "                                          imported topics, then delete it (--dry-run: only print)",
+        "                                          move the old agents/<id>/memory/MEMORY.md into scoped",
+        "                                          notices of what it follows (for ~/.claude/settings.json)",
+        "                                          print them to stderr and exit 2 (reads the hook's stdin)",
+        "                                          role and project topics (--json: the API view)",
+        "                    for run and serve: a task whose message waits unclaimed or runs without",
+        "                    progress this long is resumed once, then failed (default 20, 0 = off)",
+        "           [--port <n>] [--save]          (add prints the token and the claude mcp add command;",
+        "           [add ... --can-approve]        (or grant it while adding)",
+        "        [--claude-bin <path>]             run Claude agents with another binary (page demos)",
+        "        [--no-auth]                       no token for the page and API from this machine",
+        "        [--url-file <path>]               also write the page URL (with its token) to a file",
+        "        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)",
+        "  --agents <dir>    agent folders (default agents/)",
+        "  --db <path>       SQLite file (default data/agents.db)",
+        "  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+        "  --models <path>   models, chains and routers (default config/models.json)",
+        "  --parallel <n>    turns running at once, never two of one instance (default 4)",
+        "  --stall-minutes <n>",
+        "  answer <id> \"<text>\"                    answer one (an exact option, or free text)",
+        "  approvals                               list actions waiting for your approval",
+        "  approve <id>                            approve one; the agent is told to retry",
+        "  cancel <thread>                         stop a thread: its queued and running messages never commit",
+        "  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks",
+        "  external grant|revoke <name>            let it approve and reject actions in its own tasks",
+        "  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on",
+        "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+        "  log [--thread <id>] [--limit <n>]       show messages and gate decisions",
+        "  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for",
+        "  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's",
+        "  memory import [--agent <id>] [--dry-run]",
+        "  models                                  providers, models, chains, routers and what each agent uses",
+        "  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+        "  questions                               list questions agents asked you",
+        "  reject <id> [--reason <text>]           reject one; the agent is told why",
+        "  run [--once] [--parallel <n>]           run agent turns (--once: until idle)",
+        "  send <agent|team:id> \"<body>\" [--thread <id>]",
+        "  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)",
+        "  teams [--json]                          teams (lead, members), broken team files, agents in no team",
+        "  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,",
+        "  workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+        "  worktrees [--prune]                     instance worktrees of instantiated Claude agents",
+        "commands:",
+        "error: answer needs <id> \"<text>\"",
+        "options:",
+        "usage: pnpm cli <command> [options]"
+      ]
+    ]
+  },
+  "cli.answer.tooMany": {
+    "code": 2,
+    "out": [],
+    "err": [
+      [
+        "",
+        "",
+        "",
+        "                                          (--prune: remove idle ones with nothing new)",
+        "                                          --save writes it to data/externals/<name>.token instead)",
+        "                                          Claude Desktop (reads data/externals/<name>.token)",
+        "                                          enqueue a message from the human (team: its lead gets it)",
+        "                                          imported topics, then delete it (--dry-run: only print)",
+        "                                          move the old agents/<id>/memory/MEMORY.md into scoped",
+        "                                          notices of what it follows (for ~/.claude/settings.json)",
+        "                                          print them to stderr and exit 2 (reads the hook's stdin)",
+        "                                          role and project topics (--json: the API view)",
+        "                    for run and serve: a task whose message waits unclaimed or runs without",
+        "                    progress this long is resumed once, then failed (default 20, 0 = off)",
+        "           [--port <n>] [--save]          (add prints the token and the claude mcp add command;",
+        "           [add ... --can-approve]        (or grant it while adding)",
+        "        [--claude-bin <path>]             run Claude agents with another binary (page demos)",
+        "        [--no-auth]                       no token for the page and API from this machine",
+        "        [--url-file <path>]               also write the page URL (with its token) to a file",
+        "        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)",
+        "  --agents <dir>    agent folders (default agents/)",
+        "  --db <path>       SQLite file (default data/agents.db)",
+        "  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+        "  --models <path>   models, chains and routers (default config/models.json)",
+        "  --parallel <n>    turns running at once, never two of one instance (default 4)",
+        "  --stall-minutes <n>",
+        "  answer <id> \"<text>\"                    answer one (an exact option, or free text)",
+        "  approvals                               list actions waiting for your approval",
+        "  approve <id>                            approve one; the agent is told to retry",
+        "  cancel <thread>                         stop a thread: its queued and running messages never commit",
+        "  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks",
+        "  external grant|revoke <name>            let it approve and reject actions in its own tasks",
+        "  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on",
+        "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+        "  log [--thread <id>] [--limit <n>]       show messages and gate decisions",
+        "  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for",
+        "  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's",
+        "  memory import [--agent <id>] [--dry-run]",
+        "  models                                  providers, models, chains, routers and what each agent uses",
+        "  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+        "  questions                               list questions agents asked you",
+        "  reject <id> [--reason <text>]           reject one; the agent is told why",
+        "  run [--once] [--parallel <n>]           run agent turns (--once: until idle)",
+        "  send <agent|team:id> \"<body>\" [--thread <id>]",
+        "  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)",
+        "  teams [--json]                          teams (lead, members), broken team files, agents in no team",
+        "  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,",
+        "  workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+        "  worktrees [--prune]                     instance worktrees of instantiated Claude agents",
+        "commands:",
+        "error: answer needs <id> \"<text>\"",
+        "options:",
+        "usage: pnpm cli <command> [options]"
+      ]
+    ]
+  },
+  "cli.questions.after": {
+    "code": 0,
+    "out": ["no pending questions"],
+    "err": []
+  },
+  "cli.rows": [
+    {
+      "id": "q_ship",
+      "agent": "lead",
+      "thread": "chat-1",
+      "messageId": "<uuid0>",
+      "question": "Ship it?",
+      "options": ["Approve", "Reject"],
+      "multiple": false,
+      "status": "answered",
+      "answer": "Approve",
+      "createdAt": "<time>",
+      "answeredAt": "<time>",
+      "answeredBy": "human"
+    },
+    {
+      "id": "q_pick",
+      "agent": "lead",
+      "thread": "chat-2",
+      "messageId": "<uuid1>",
+      "question": "Which?",
+      "options": ["a", "b", "c"],
+      "multiple": true,
+      "status": "answered",
+      "answer": "b, c",
+      "createdAt": "<time>",
+      "answeredAt": "<time>",
+      "answeredBy": "human"
+    },
+    {
+      "id": "q_free",
+      "agent": "lead",
+      "thread": "chat-3",
+      "messageId": "<uuid2>",
+      "question": "Title?\nShort.",
+      "options": [],
+      "multiple": false,
+      "status": "answered",
+      "answer": "Use the blue one",
+      "createdAt": "<time>",
+      "answeredAt": "<time>",
+      "answeredBy": "human"
+    }
+  ],
+  "cli.replies": [
+    [
+      {
+        "id": "<uuid3>",
+        "thread": "chat-1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "body": "Answer to your question q_ship (\"Ship it?\"): Approve",
+        "hops": 0,
+        "createdAt": "<time>",
+        "replyTo": "<uuid0>",
+        "cause": "<uuid0>",
+        "status": "queued",
+        "attempts": 0
+      }
+    ],
+    [
+      {
+        "id": "<uuid4>",
+        "thread": "chat-2",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "body": "Answer to your question q_pick (\"Which?\"): b, c",
+        "hops": 0,
+        "createdAt": "<time>",
+        "replyTo": "<uuid1>",
+        "cause": "<uuid1>",
+        "status": "queued",
+        "attempts": 0
+      }
+    ],
+    [
+      {
+        "id": "<uuid5>",
+        "thread": "chat-3",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "body": "Answer to your question q_free (\"Title?\"): Use the blue one",
+        "hops": 0,
+        "createdAt": "<time>",
+        "replyTo": "<uuid2>",
+        "cause": "<uuid2>",
+        "status": "queued",
+        "attempts": 0
+      }
+    ]
+  ],
+  "api.list.empty": {
+    "status": 200,
+    "body": []
+  },
+  "api.list": {
+    "status": 200,
+    "body": [
+      {
+        "id": "q_ship",
+        "agent": "lead",
+        "thread": "chat-1",
+        "messageId": "<uuid0>",
+        "question": "Ship it?",
+        "options": ["Approve", "Reject"],
+        "multiple": false,
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "q_pick",
+        "agent": "lead",
+        "thread": "chat-2",
+        "messageId": "<uuid1>",
+        "question": "Ship it?",
+        "options": ["a", "b", "c"],
+        "multiple": true,
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "q_old",
+        "agent": "lead",
+        "thread": "task:t_old00001",
+        "messageId": "<uuid2>",
+        "question": "Ship it?",
+        "options": ["Approve", "Reject"],
+        "multiple": false,
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "api.post.errors": [
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"choices\"?: string[], \"text\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"choices\"?: string[], \"text\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"choices\"?: string[], \"text\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "an answer needs a choice or some text"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "an answer needs a choice or some text"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "'Maybe' is not an option of question q_ship"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "question q_ship takes one option"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "no question nope"
+      }
+    }
+  ],
+  "api.post.ok": [
+    {
+      "status": 200,
+      "body": {
+        "id": "q_ship",
+        "agent": "lead",
+        "thread": "chat-1",
+        "messageId": "<uuid0>",
+        "question": "Ship it?",
+        "options": ["Approve", "Reject"],
+        "multiple": false,
+        "status": "answered",
+        "answer": "Reject — not yet",
+        "createdAt": "<time>",
+        "answeredAt": "<time>",
+        "answeredBy": "human"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "id": "q_pick",
+        "agent": "lead",
+        "thread": "chat-2",
+        "messageId": "<uuid1>",
+        "question": "Ship it?",
+        "options": ["a", "b", "c"],
+        "multiple": true,
+        "status": "answered",
+        "answer": "a, c",
+        "createdAt": "<time>",
+        "answeredAt": "<time>",
+        "answeredBy": "human"
+      }
+    }
+  ],
+  "api.post.conflict": [
+    {
+      "status": 409,
+      "body": {
+        "error": "question q_ship is already answered"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "question q_old belongs to an ended task (task t_old00001 is canceled); dismissed"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": "question q_old is already answered"
+      }
+    }
+  ],
+  "api.list.after": {
+    "status": 200,
+    "body": []
+  },
+  "api.replies": [
+    {
+      "id": "<uuid3>",
+      "thread": "chat-1",
+      "from": "human",
+      "to": "lead",
+      "kind": "reply",
+      "body": "Answer to your question q_ship (\"Ship it?\"): Reject — not yet",
+      "hops": 0,
+      "createdAt": "<time>",
+      "replyTo": "<uuid0>",
+      "cause": "<uuid0>",
+      "status": "queued",
+      "attempts": 0
+    }
+  ],
+  "api.oldRow": {
+    "id": "q_old",
+    "agent": "lead",
+    "thread": "task:t_old00001",
+    "messageId": "<uuid2>",
+    "question": "Ship it?",
+    "options": ["Approve", "Reject"],
+    "multiple": false,
+    "status": "answered",
+    "createdAt": "<time>",
+    "answeredAt": "<time>",
+    "answeredBy": "cancel"
+  },
+  "external.subscribe": {
+    "subscriber": "external:term",
+    "subscribed": {
+      "target": "task:t_ext00001",
+      "level": "actionable",
+      "createdAt": "<time>"
+    }
+  },
+  "external.listSubscriptions": {
+    "subscriber": "external:term",
+    "subscriptions": [
+      {
+        "target": "task:t_ext00001",
+        "level": "actionable",
+        "createdAt": "<time>"
+      }
+    ],
+    "waiting": [
+      "task t_ext00001 (writer) asks a question: get_task, then reply_task",
+      "question q_ext to the human (writer): Deploy now?"
+    ]
+  },
+  "external.readNotices": {
+    "notices": [
+      "[agentbus] [writer · t_ext00001] input-required: \"Which file?\" (answer with reply_task)",
+      "[agentbus] [writer · t_ext00001] asks the human: \"Deploy now?\"options: Approve | Reject (only the human answers, on the page or with pnpm cli answer q_ext)"
+    ]
+  },
+  "external.readNotices.again": {
+    "notices": []
+  },
+  "external.getTask": {
+    "task_id": "t_ext00001",
+    "agent": "writer",
+    "state": "input-required",
+    "requested_by": "external:term",
+    "cost_usd": 0,
+    "created_at": "<time>",
+    "updated_at": "<time>",
+    "question": "Which file?",
+    "subtasks": [],
+    "events": [
+      {
+        "taskId": "t_ext00001",
+        "seq": 1,
+        "type": "task.state",
+        "data": {
+          "state": "submitted"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_ext00001",
+        "seq": 2,
+        "type": "task.state",
+        "data": {
+          "state": "working",
+          "from": "submitted"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_ext00001",
+        "seq": 3,
+        "type": "task.state",
+        "data": {
+          "state": "input-required",
+          "from": "working",
+          "question": "Which file?"
+        },
+        "at": "<time>"
+      }
+    ]
+  },
+  "external.replyTask": {
+    "task_id": "t_ext00001",
+    "agent": "writer",
+    "state": "working",
+    "requested_by": "external:term",
+    "cost_usd": 0,
+    "created_at": "<time>",
+    "updated_at": "<time>",
+    "notices": ["[agentbus] [writer · t_ext00001] working"]
+  },
+  "external.question": {
+    "id": "q_ext",
+    "agent": "writer",
+    "thread": "task:t_ext00001",
+    "messageId": "<uuid0>",
+    "question": "Deploy now?",
+    "options": ["Approve", "Reject"],
+    "multiple": false,
+    "status": "pending",
+    "createdAt": "<time>"
+  },
+  "dismiss.cancel": {
+    "code": 0,
+    "out": [
+      "cancelled 1 message(s) and dismissed 1 approval(s) or question(s) in thread task:t_dis00001"
+    ],
+    "err": []
+  },
+  "dismiss.rows": [
+    {
+      "id": "q_dis",
+      "agent": "lead",
+      "thread": "task:t_dis00001",
+      "messageId": "<uuid0>",
+      "question": "Ship it?",
+      "options": ["Approve", "Reject"],
+      "multiple": false,
+      "status": "answered",
+      "createdAt": "<time>",
+      "answeredAt": "<time>",
+      "answeredBy": "cancel"
+    },
+    {
+      "id": "q_live",
+      "agent": "lead",
+      "thread": "chat-9",
+      "messageId": "<uuid1>",
+      "question": "Ship it?",
+      "options": ["Approve", "Reject"],
+      "multiple": false,
+      "status": "pending",
+      "createdAt": "<time>"
+    },
+    "canceled"
+  ],
+  "dismiss.answer": {
+    "code": 1,
+    "out": [],
+    "err": ["error: question q_dis is already answered"]
+  },
+  "dismiss.questions": {
+    "code": 0,
+    "out": ["q_live  lead  Ship it?  [Approve | Reject]  (thread chat-9)"],
+    "err": []
+  },
+  "dismiss.cancelAgain": {
+    "code": 0,
+    "out": ["nothing to cancel in thread task:t_dis00001"],
+    "err": []
+  }
+}

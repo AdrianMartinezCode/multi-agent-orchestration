@@ -209,8 +209,6 @@ export function actionTerm(input: GateInput): PlValue[] {
   switch (action.kind) {
     case "send_message":
       return ["send", action.to];
-    case "ask_human":
-      return ["ask_human"];
     case "turn":
       return ["turn"];
     case "create_task":
