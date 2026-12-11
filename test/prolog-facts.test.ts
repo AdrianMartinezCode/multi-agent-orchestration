@@ -20,7 +20,7 @@ const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
   bash: [],
   web: false,
   systemPrompt: "",
-  memory: "",
+  featureContext: "",
   dir: `agents/${over.id}`,
   ...over,
 });

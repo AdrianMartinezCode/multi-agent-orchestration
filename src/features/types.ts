@@ -5,6 +5,7 @@ import type { CommandContext } from "../cli/commands.ts";
 import type { GateInput } from "../gate.ts";
 import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";
 import type { Caller } from "../store/tasks.ts";
+import type { Store } from "../store.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
 import type { AgentSpec, GateResult, ToolCall } from "../types.ts";
 
@@ -104,9 +105,21 @@ export type ExternalPart = {
   noticeHint?: string;
 };
 
+/**
+ * What an agent's context is built for: a turn (its store and thread), or the
+ * load with no turn yet (`store` and `thread` null).
+ */
+export type TurnContext = {
+  memoryRoot: string;
+  store: Store | null;
+  thread: string | null;
+};
+
 /** One feature module: everything it adds, listed in `registry.ts` (ADR 0128). */
 export type Feature = {
   id: string;
+  /** A whole section of the agent's context, heading included, or "" (ADR 0132). */
+  context?: (spec: AgentSpec, turn: TurnContext) => string;
   tools?: FeatureTool[];
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];

@@ -14,9 +14,9 @@ import { newEffectSink } from "../../src/chain/run.ts";
 import { claudeSystemPrompt } from "../../src/claude/args.ts";
 import { main } from "../../src/cli/main.ts";
 import { systemMessage } from "../../src/context.ts";
+import { withTurnContext } from "../../src/features/context.ts";
 import { writeTopic } from "../../src/features/memory/files.ts";
 import { projectKey } from "../../src/features/memory/names.ts";
-import { withProjectMemory } from "../../src/features/memory/scope.ts";
 import { createApp } from "../../src/server/app.ts";
 import type { Store } from "../../src/store.ts";
 import { agentToolSpecs } from "../../src/tools.ts";
@@ -33,7 +33,7 @@ const forTurn = (
   store: Store,
   thread: string,
   memoryRoot: string,
-): AgentSpec => withProjectMemory(spec, store, thread, memoryRoot);
+): AgentSpec => withTurnContext(spec, store, thread, memoryRoot);
 // ---------------------------------------------------------------------------
 
 const BASE = "http://127.0.0.1:7777";

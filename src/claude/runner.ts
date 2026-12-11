@@ -3,7 +3,7 @@ import type { Agent } from "../agent.ts";
 import { contextText } from "../agent-code.ts";
 import { commitTurn } from "../commit.ts";
 import type { EventBus } from "../events.ts";
-import { withProjectMemory } from "../features/memory/scope.ts";
+import { withTurnContext } from "../features/context.ts";
 import type { TurnMetrics } from "../metrics.ts";
 import {
   type AgentRunner,
@@ -71,8 +71,8 @@ export class ClaudeCodeRunner implements AgentRunner {
       // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
       const loaded = await agent.loadWithCode();
       const { code } = loaded;
-      // Role notes plus this turn's project notes (ADR 0125).
-      const spec = withProjectMemory(
+      // The features' context for this turn, such as its project notes (ADR 0132).
+      const spec = withTurnContext(
         loaded.spec,
         this.deps.store,
         message.thread,

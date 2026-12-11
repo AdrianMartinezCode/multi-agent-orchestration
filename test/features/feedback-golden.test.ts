@@ -266,7 +266,13 @@ describe("feedback golden (before feature modules phase 2)", () => {
       dir: join(h.root, "agents", "curator"),
       memoryRoot: join(h.root, "data", "memory"),
     }).load();
-    check("agent.spec", m.mask(spec));
+    // Recorded before ADR 0132 renamed `memory` to `featureContext`, which
+    // holds the same block under its `## Memory` heading.
+    const { featureContext, ...rest } = spec;
+    check(
+      "agent.spec",
+      m.mask({ ...rest, memory: featureContext.replace(/^## Memory\n/, "") }),
+    );
     check(
       "agent.facts",
       m.mask(agentFacts([spec]).map((f) => `${f.name}(${f.args.join(", ")})`)),

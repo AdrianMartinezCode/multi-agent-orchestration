@@ -20,7 +20,7 @@ const spec = (
   bash,
   web: false,
   systemPrompt: "",
-  memory: "",
+  featureContext: "",
   dir: `agents/${id}`,
 });
 

@@ -25,7 +25,7 @@ export type AgentDetails = AgentActivity & {
     | {
         frontmatter: Omit<
           AgentSpec,
-          "dir" | "systemPrompt" | "memory" | "soul" | "user"
+          "dir" | "systemPrompt" | "featureContext" | "soul" | "user"
         >;
         systemPrompt: string;
         /** `SOUL.md` and `user/USER.md` as the prompt gets them, "" when empty (ADR 0097). */
@@ -88,7 +88,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       const {
         dir: _,
         systemPrompt,
-        memory: __,
+        featureContext: __,
         soul = "",
         user = "",
         ...frontmatter

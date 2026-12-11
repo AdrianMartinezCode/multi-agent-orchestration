@@ -100,7 +100,8 @@ export type AgentSpec = {
   soul?: string;
   /** The project's `user/USER.md`, comments stripped and capped (ADR 0097); absent when empty. */
   user?: string;
-  memory: string; // contents of memory/MEMORY.md ("" if missing)
+  /** The features' context sections, headings included; "" when none (ADR 0132). */
+  featureContext: string;
   dir: string;
 };
 

@@ -17,4 +17,6 @@ export const feedback = defineFeature({
   routes: feedbackRoutes,
   cli: [FEEDBACK_CLI],
   external: FEEDBACK_EXTERNAL,
+  // Its curator writes notes with the memory feature's code.
+  dependsOn: ["memory"],
 });

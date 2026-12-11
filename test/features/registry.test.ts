@@ -29,8 +29,8 @@ const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
-  it("holds the feedback feature in phase 2", () => {
-    expect(FEATURES.map((f) => f.id)).toEqual(["feedback"]);
+  it("holds the memory and feedback features in phase 3", () => {
+    expect(FEATURES.map((f) => f.id)).toEqual(["memory", "feedback"]);
     expect([...registry.tools.keys()]).toEqual([
       "get_feedback",
       "list_feedback",

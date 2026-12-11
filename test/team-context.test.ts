@@ -106,7 +106,10 @@ describe("teamFields", () => {
 describe("the team block in the system message", () => {
   it("comes after Runtime and before Memory, for every runner", () => {
     const { agents } = project();
-    const spec = { ...load(agents, "lead"), memory: "A note." };
+    const spec = {
+      ...load(agents, "lead"),
+      featureContext: "## Memory\nA note.",
+    };
     const text = systemMessage(spec);
     const runtime = text.indexOf("## Runtime");
     const team = text.indexOf("## Your team: Software development (team:dev)");

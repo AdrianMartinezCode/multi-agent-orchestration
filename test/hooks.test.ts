@@ -136,7 +136,7 @@ describe("event messages in context", () => {
       id: "researcher",
       name: "R",
       canMessage: [],
-      memory: "",
+      featureContext: "",
       systemPrompt: "",
     } as unknown as AgentSpec;
     expect(buildContext(spec, [], event).at(-1)).toEqual({

@@ -8,7 +8,7 @@ import {
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { EventBus } from "./events.ts";
-import { withProjectMemory } from "./features/memory/scope.ts";
+import { withTurnContext } from "./features/context.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
 import { MetricsTracker } from "./metrics.ts";
 import type { ModelAdapter } from "./model.ts";
@@ -168,8 +168,8 @@ export async function runTurn(
   // Fresh read, with agent.ts: edits apply on this turn (ADR 0082).
   const loaded = await agent.loadWithCode();
   const { tools, code } = loaded;
-  // Role notes plus this turn's project notes (ADR 0125).
-  const spec = withProjectMemory(
+  // The features' context for this turn, such as its project notes (ADR 0132).
+  const spec = withTurnContext(
     loaded.spec,
     deps.store,
     trigger.thread,
