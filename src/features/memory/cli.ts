@@ -1,10 +1,40 @@
 // `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import` (ADR 0125).
 import { loadAgents } from "../../agent.ts";
-import type { CommandContext } from "../../cli/commands.ts";
+import { type CommandContext, UsageError } from "../../cli/commands.ts";
 import type { AgentSpec } from "../../types.ts";
+import type { CliCommand } from "../types.ts";
 import { applyImport, knownKeys, planImport } from "./import.ts";
-import { memoryDir } from "./names.ts";
+import { defaultMemoryRoot, memoryDir } from "./names.ts";
 import { type MemoryTopicView, memoryView } from "./view.ts";
+
+const optional = (v: string | boolean | undefined) =>
+  typeof v === "string" ? v : undefined;
+
+/** `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import`. */
+export const MEMORY_CLI: CliCommand = {
+  name: "memory",
+  usage: `memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's
+                                          role and project topics (--json: the API view)
+  memory import [--agent <id>] [--dry-run]
+                                          move the old agents/<id>/memory/MEMORY.md into scoped
+                                          imported topics, then delete it (--dry-run: only print)`,
+  run(ctx, rest) {
+    const root = optional(ctx.flags.memory) ?? defaultMemoryRoot();
+    if (rest[0] === "import") {
+      if (rest.length > 1)
+        throw new UsageError("memory import takes no <agent>; use --agent");
+      const agent = optional(ctx.flags.agent);
+      memoryImport(ctx, root, {
+        ...(agent !== undefined && { agent }),
+        dryRun: ctx.flags["dry-run"] === true,
+      });
+      return;
+    }
+    if (rest.length > 1)
+      throw new UsageError("memory takes at most one <agent>");
+    memory(ctx, root, rest[0], ctx.json);
+  },
+};
 
 const notesIn = (topics: MemoryTopicView[]) =>
   topics.reduce((n, t) => n + t.notes.length, 0);

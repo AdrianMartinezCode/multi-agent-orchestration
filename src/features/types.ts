@@ -32,7 +32,11 @@ export type CliCommand = {
   /** Its line in the usage text. */
   usage: string;
   run: (
-    ctx: CommandContext & { json: boolean },
+    ctx: CommandContext & {
+      json: boolean;
+      /** The parsed global options, such as `--memory` (ADR 0132). */
+      flags: Readonly<Record<string, string | boolean | undefined>>;
+    },
     args: string[],
   ) => Promise<void> | void;
 };

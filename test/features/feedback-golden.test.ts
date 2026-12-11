@@ -11,7 +11,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { Agent } from "../../src/agent.ts";
 import { noticeInstructions } from "../../src/agentbus/external-notices.ts";
-import { main, USAGE } from "../../src/cli/main.ts";
+import { main, usage } from "../../src/cli/main.ts";
 import { registry } from "../../src/features/registry.ts";
 import { pendingNotices, subscribe } from "../../src/notices.ts";
 import { agentFacts } from "../../src/prolog/facts.ts";
@@ -258,7 +258,9 @@ describe("feedback golden (before feature modules phase 2)", () => {
     check("cli.json", m.mask(JSON.parse(json.lines.join("\n"))));
     check(
       "cli.help",
-      USAGE.split("\n").filter((l) => l.includes("feedback")),
+      usage()
+        .split("\n")
+        .filter((l) => l.includes("feedback")),
     );
   });
 
