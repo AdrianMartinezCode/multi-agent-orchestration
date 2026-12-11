@@ -1,14 +1,38 @@
-import { planView } from "../adaptive/plan-view.ts";
-import { type AdaptiveSettings, readAdaptive } from "../adaptive/settings.ts";
-import { listWorkflows } from "../workflow-list.ts";
-import { loadWorkflow } from "../workflow-load.ts";
-import type { CommandContext } from "./commands.ts";
+import { planView } from "../../adaptive/plan-view.ts";
+import {
+  type AdaptiveSettings,
+  readAdaptive,
+} from "../../adaptive/settings.ts";
+import { type CommandContext, UsageError } from "../../cli/commands.ts";
+import { listWorkflows } from "../../workflow-list.ts";
+import { loadWorkflow } from "../../workflow-load.ts";
+import type { CliCommand } from "../types.ts";
+
+/** `pnpm cli plan <task_id> [--json]` (ADR 0120): exit 1 when the task has no plan. */
+export const PLANS_CLI: CliCommand[] = [
+  {
+    name: "plan",
+    usage:
+      "plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+    run: (ctx, rest) => {
+      const [taskId] = rest;
+      if (!taskId || rest.length > 1) {
+        throw new UsageError("plan needs <task_id>");
+      }
+      if (!plan(ctx, taskId, ctx.json)) {
+        ctx.err(`no plan for ${taskId}`);
+        return 1;
+      }
+      return 0;
+    },
+  },
+];
 
 /**
  * Prints the stored plan of an adaptive workflow run (ADR 0120), as
  * `GET /api/tasks/:id/plan` returns it. False when the task has no plan.
  */
-export function plan(ctx: CommandContext, taskId: string, json: boolean) {
+function plan(ctx: CommandContext, taskId: string, json: boolean) {
   const stored = ctx.store.plans.get(taskId);
   if (!stored) return false;
   const entry = listWorkflows(ctx.agentsDir).workflows.find(

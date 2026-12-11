@@ -194,7 +194,7 @@ function threadFacts({ thread }: GateInput): Fact[] {
  * `[capability, Name, Tool, Target | none]` for `mcp__<capability>__<tool>` (ADR 0100), `[none]`;
  * `[turn]` for running a claimed message; `[create_task, Agent, Workspace | none]`,
  * `[update_task]` (ADR 0065); `[reply_task, Rel]` (ADR 0114), `[cancel_task, Rel]`, `[get_task, Rel]`,
- * `[list_tasks, mine | all]` (ADR 0090); `[plan, get | set | update, Workflow]` (ADR 0120);
+ * `[list_tasks, mine | all]` (ADR 0090);
  * a feature action's term as its feature gives it (ADR 0128); `[custom_tool, Name, InputJson]`
  * for an `agent.ts` tool, its input in the term so a grant covers that call (ADR 0082); `[other, Kind]` for an action
  * kind the gate does not know.
@@ -221,8 +221,6 @@ export function actionTerm(input: GateInput): PlValue[] {
       return [action.kind, input.task?.relation ?? "other"];
     case "list_tasks":
       return ["list_tasks", action.all ? "all" : "mine"];
-    case "plan":
-      return ["plan", action.op, action.workflow];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
     case "custom_tool":

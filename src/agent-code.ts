@@ -6,7 +6,6 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { PLAN_TOOL_NAMES } from "./adaptive/plan-tools.ts";
 import { registry } from "./features/registry.ts";
 import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./runner.ts";
@@ -98,11 +97,7 @@ export function defineAgent(def: AgentDefinition): AgentDefinition {
 const TOOL_NAME = /^[a-z][a-z0-9_]*$/;
 /** Names an agent's code tool may not take; the registry is read lazily. */
 const builtIn = () =>
-  new Set([
-    ...TOOL_SPECS.map((t) => t.name),
-    ...PLAN_TOOL_NAMES,
-    ...registry.tools.keys(),
-  ]);
+  new Set([...TOOL_SPECS.map((t) => t.name), ...registry.tools.keys()]);
 
 /** The agent's code tools by name; empty without `agent.ts`. Throws `AgentConfigError`. */
 export async function loadAgentTools(

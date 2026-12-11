@@ -1,6 +1,5 @@
 import { dirname } from "node:path";
 import type { ToolOutcome } from "../act.ts";
-import { runPlanTool } from "../adaptive/plan-tools.ts";
 import { newTaskId, taskIdOf } from "../store/tasks.ts";
 import { newTaskBudget, siblingSpec } from "../task-guards.ts";
 import { listTasks, shownTask, subtasksOf } from "../task-views.ts";
@@ -115,14 +114,6 @@ export function legacyExecute(
       ...(action.open !== undefined && { open: action.open }),
     });
     return { content: JSON.stringify({ tasks }), decision: result };
-  }
-  if (action.kind === "plan") {
-    const content = runPlanTool(action, {
-      store: ctx.approvals.store,
-      spec,
-      thread: trigger.thread,
-    });
-    return { content, decision: result };
   }
   // `toAction` never builds Claude Code tool actions; they only come from the hook.
   return { content: `error: unsupported action '${action.kind}'` };

@@ -2,13 +2,17 @@
 // arguments, checked against the workflow's library and limits before it is
 // stored, and the approval state a new version starts in. Every problem is
 // reported at once, so the planner can fix them all in one more call.
+import { stepAgent } from "../../adaptive/plan-view.ts";
+import {
+  type AdaptiveSettings,
+  needsApproval,
+} from "../../adaptive/settings.ts";
 import type {
   ApprovalChange,
   PlanStep,
   StepStatus,
   StoredPlan,
-} from "../store/plans.ts";
-import { type AdaptiveSettings, needsApproval } from "./settings.ts";
+} from "../../store/plans.ts";
 
 const STEP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MAX_TEXT = 2000;
@@ -135,14 +139,6 @@ function after(steps: PlanStep[], id: string): PlanStep[] {
     }
   }
   return steps.filter((s) => out.has(s.id));
-}
-
-/** The agent a step goes to: its own, else its template's; undefined means the lead does it. */
-export function stepAgent(
-  step: PlanStep,
-  st: AdaptiveSettings,
-): string | undefined {
-  return step.agent ?? st.library.find((t) => t.name === step.template)?.agent;
 }
 
 export type CheckContext = {

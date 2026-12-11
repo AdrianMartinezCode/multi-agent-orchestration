@@ -3,6 +3,7 @@ import type { Action } from "../types.ts";
 import { approvals } from "./approvals/index.ts";
 import { feedback } from "./feedback/index.ts";
 import { memory } from "./memory/index.ts";
+import { plans } from "./plans/index.ts";
 import { questions } from "./questions/index.ts";
 import type {
   CliCommand,
@@ -19,6 +20,7 @@ import { workflows } from "./workflows/index.ts";
 /** Every feature, in load order (ADR 0128). Core code reads only this file's exports. */
 export const FEATURES: Feature[] = [
   workflows,
+  plans,
   memory,
   feedback,
   questions,

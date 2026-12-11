@@ -6,12 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runPlanTool } from "../src/adaptive/plan-tools.ts";
 import { Agent } from "../src/agent.ts";
+import { type PlanAction, runPlanTool } from "../src/features/plans/tool.ts";
+import type { FeatureAction } from "../src/features/types.ts";
 import { createApp } from "../src/server/app.ts";
 import { SqliteStore } from "../src/store.ts";
 import { agentToolSpecs, toAction } from "../src/tools.ts";
-import type { Action, AgentSpec } from "../src/types.ts";
+import type { AgentSpec } from "../src/types.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -87,12 +88,15 @@ const call = (
 ) => {
   const parsed = toAction({ id: "c1", name, args });
   if ("error" in parsed) return `error: ${parsed.error}`;
-  return runPlanTool(parsed.action as Extract<Action, { kind: "plan" }>, {
+  return runPlanTool(parsed.action as unknown as PlanAction, {
     store,
     spec: spec(who),
     thread,
   });
 };
+
+const plan = (op: PlanAction["op"], workflow: string) =>
+  ({ kind: "plan", op, workflow, args: {} }) as unknown as FeatureAction;
 
 const runTask = () => {
   const t = store.tasks.create({
@@ -124,7 +128,7 @@ describe("plan tools", () => {
       (
         await gate({
           agent: who,
-          action: { kind: "plan", op: "set", workflow, args: {} },
+          action: plan("set", workflow),
           spec: spec(who),
         })
       ).decision;
@@ -134,7 +138,7 @@ describe("plan tools", () => {
     expect(await decide("ops", "x")).toBe("deny");
     const r = await gate({
       agent: "lead",
-      action: { kind: "plan", op: "get", workflow: "x", args: {} },
+      action: plan("get", "x"),
       spec: spec("lead"),
     });
     expect(r.rule).toBe("adaptive_workflow/2");

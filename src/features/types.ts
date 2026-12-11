@@ -32,14 +32,17 @@ export type CliCommand = {
   name: string;
   /** Its line in the usage text. */
   usage: string;
+  /** The exit code it returns, 0 when none (ADR 0136); a thrown error exits 1. */
   run: (
     ctx: CommandContext & {
       json: boolean;
       /** The parsed global options, such as `--memory` (ADR 0132). */
       flags: Readonly<Record<string, string | boolean | undefined>>;
+      /** A line to stderr, as written: no `error: ` prefix. */
+      err: (line: string) => void;
     },
     args: string[],
-  ) => Promise<void> | void;
+  ) => Promise<number | undefined> | Promise<void> | number | undefined | void;
 };
 
 declare const featureBrand: unique symbol;

@@ -1,0 +1,3583 @@
+{
+  "native.planner": [
+    {
+      "content": "stored v1\nPlan v1 for task t_lead0001 (x): size small, approval pending, 0/2 done.\nRationale: One endpoint and its test.\n- build [pending] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is waiting for approval.\nThe plan needs approval: show it to your caller and record the answer with update_plan(approval).",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "planner",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "content": "Plan v1 for task t_lead0001 (x): size small, approval pending, 0/2 done.\nRationale: One endpoint and its test.\n- build [pending] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is waiting for approval.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "taskId": "t_lead0001",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "planner",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "taskId": "t_lead0001",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "content": "error: task t_other001 is neither your task nor above it",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "taskId": "t_other001",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "planner",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "taskId": "t_other001",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "content": "error: the plan tools work only from a task's thread",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    }
+  ],
+  "tools.lead": {
+    "workflows": ["x:adaptive"],
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
+      "remember",
+      "recall",
+      "forget",
+      "get_feedback",
+      "list_feedback",
+      "amend_memory",
+      "resolve_feedback",
+      "ask_human"
+    ]
+  },
+  "tools.planner": {
+    "workflows": ["x:adaptive"],
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "tools.builder": {
+    "workflows": ["x:adaptive"],
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "agentbus.toolNames": {
+    "lead": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "get_plan",
+      "set_plan",
+      "update_plan",
+      "remember",
+      "recall",
+      "forget",
+      "get_feedback",
+      "list_feedback",
+      "amend_memory",
+      "resolve_feedback",
+      "ask_human"
+    ],
+    "writer": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "agentbus.steps": [
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x"
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "no plan yet for task t_bus00001"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "huge",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: the plan was not stored:\n- size 'huge' is not one of trivial, small, medium, large"
+        }
+      ],
+      "isError": true,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "huge",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "huge",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "stored v1\nPlan v1 for task t_bus00001 (x): size small, approval pending, 0/2 done.\nRationale: One endpoint and its test.\n- build [pending] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is waiting for approval.\nThe plan needs approval: show it to your caller and record the answer with update_plan(approval)."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "approval": "approved"
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Plan v1 for task t_bus00001 (x): size small, approval approved (v1), 0/2 done.\nRationale: One endpoint and its test.\n- build [pending] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: build."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "approval": "approved"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "approval": "approved"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "step": "build",
+          "status": "done"
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Plan v1 for task t_bus00001 (x): size small, approval approved (v1), 1/2 done.\nRationale: One endpoint and its test.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: review."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "step": "build",
+            "status": "done"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "step": "build",
+              "status": "done"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "More.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ],
+          "reason": "Grew"
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "stored v2\nPlan v2 for task t_bus00001 (x): size small, approval approved (v2), 1/2 done.\nRationale: More.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: review."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "More.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ],
+            "reason": "Grew"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "More.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ],
+              "reason": "Grew"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "approval": "rejected"
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Plan v2 for task t_bus00001 (x): size small, approval rejected, 1/2 done.\nRationale: More.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is rejected."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "approval": "rejected"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "approval": "rejected"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x"
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Plan v2 for task t_bus00001 (x): size small, approval rejected, 1/2 done.\nRationale: More.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is rejected."
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x",
+          "task_id": ""
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "error: get_plan's 'task_id' must be a non-empty string"
+        }
+      ],
+      "isError": true,
+      "gateActions": [],
+      "audit": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "seq",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "denied by adaptive_workflow"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "seq",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "seq",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "deny",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ]
+    },
+    {
+      "call": {
+        "agent": "writer",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "denied by adaptive_workflow"
+        }
+      ],
+      "isError": false,
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "writer",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "deny",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ]
+    }
+  ],
+  "agentbus.stored": {
+    "plan": {
+      "taskId": "t_bus00001",
+      "workflow": "x",
+      "version": 2,
+      "approval": "rejected",
+      "approvalBy": "lead",
+      "createdAt": "<time>",
+      "updatedAt": "<time>",
+      "revisions": [
+        {
+          "version": 1,
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint",
+              "dependsOn": [],
+              "acceptance": []
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ],
+          "by": "lead",
+          "createdAt": "<time>"
+        },
+        {
+          "version": 2,
+          "size": "small",
+          "rationale": "More.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint",
+              "dependsOn": [],
+              "acceptance": []
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ],
+          "reason": "Grew",
+          "by": "lead",
+          "createdAt": "<time>"
+        }
+      ],
+      "marks": {
+        "build": {
+          "status": "done",
+          "by": "lead",
+          "at": "<time>"
+        }
+      }
+    },
+    "events": [
+      {
+        "taskId": "t_bus00001",
+        "seq": 3,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "pending",
+          "by": "lead"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_bus00001",
+        "seq": 4,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "approved",
+          "by": "lead"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_bus00001",
+        "seq": 5,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "approved",
+          "by": "lead",
+          "step": "build",
+          "status": "done"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_bus00001",
+        "seq": 6,
+        "type": "plan.updated",
+        "data": {
+          "version": 2,
+          "approval": "approved",
+          "by": "lead"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_bus00001",
+        "seq": 7,
+        "type": "plan.updated",
+        "data": {
+          "version": 2,
+          "approval": "rejected",
+          "by": "lead"
+        },
+        "at": "<time>"
+      }
+    ]
+  },
+  "cli.usage": "usage: pnpm cli <command> [options]\n\ncommands:\n  send <agent|team:id> \"<body>\" [--thread <id>]\n                                          enqueue a message from the human (team: its lead gets it)\n  run [--once] [--parallel <n>]           run agent turns (--once: until idle)\n  log [--thread <id>] [--limit <n>]       show messages and gate decisions\n  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)\n        [--url-file <path>]               also write the page URL (with its token) to a file\n        [--no-auth]                       no token for the page and API from this machine\n        [--claude-bin <path>]             run Claude agents with another binary (page demos)\n        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)\n  models                                  providers, models, chains, routers and what each agent uses\n  teams [--json]                          teams (lead, members), broken team files, agents in no team\n  workflows [--json]                      workflow folders (owner, files), who attaches them, errors\n  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions\n  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's\n                                          role and project topics (--json: the API view)\n  memory import [--agent <id>] [--dry-run]\n                                          move the old agents/<id>/memory/MEMORY.md into scoped\n                                          imported topics, then delete it (--dry-run: only print)\n  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome\n  questions                               list questions agents asked you\n  answer <id> \"<text>\"                    answer one (an exact option, or free text)\n  approvals                               list actions waiting for your approval\n  approve <id>                            approve one; the agent is told to retry\n  reject <id> [--reason <text>]           reject one; the agent is told why\n  cancel <thread>                         stop a thread: its queued and running messages never commit\n  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks\n           [--port <n>] [--save]          (add prints the token and the claude mcp add command;\n                                          --save writes it to data/externals/<name>.token instead)\n  external grant|revoke <name>            let it approve and reject actions in its own tasks\n           [add ... --can-approve]        (or grant it while adding)\n  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on\n                                          notices of what it follows (for ~/.claude/settings.json)\n  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,\n                                          print them to stderr and exit 2 (reads the hook's stdin)\n  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for\n                                          Claude Desktop (reads data/externals/<name>.token)\n  worktrees [--prune]                     instance worktrees of instantiated Claude agents\n                                          (--prune: remove idle ones with nothing new)\n\noptions:\n  --db <path>       SQLite file (default data/agents.db)\n  --agents <dir>    agent folders (default agents/)\n  --parallel <n>    turns running at once, never two of one instance (default 4)\n  --stall-minutes <n>\n                    for run and serve: a task whose message waits unclaimed or runs without\n                    progress this long is resumed once, then failed (default 20, 0 = off)\n  --models <path>   models, chains and routers (default config/models.json)\n  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+  "cli.good": {
+    "text": {
+      "code": 0,
+      "out": [
+        "plan for t_lead0001",
+        "  workflow: x",
+        "  version: 2",
+        "  size: small",
+        "  approval: approved (v2)",
+        "  rationale: Also docs.",
+        "steps (1/2 done):",
+        "  build  done  agent builder  depends on none",
+        "  review  pending  agent reviewer  depends on build",
+        "revisions:",
+        "  v1  first plan",
+        "  v2  Docs too"
+      ],
+      "err": []
+    },
+    "json": {
+      "code": 0,
+      "out": [
+        "{\n  \"task\": \"t_lead0001\",\n  \"workflow\": \"x\",\n  \"title\": \"Add a health endpoint\",\n  \"state\": \"working\",\n  \"version\": 2,\n  \"size\": \"small\",\n  \"rationale\": \"Also docs.\",\n  \"risks\": [\n    \"the route clashes\"\n  ],\n  \"approval\": \"approved\",\n  \"approvedVersion\": 2,\n  \"approvalBy\": \"lead\",\n  \"approvalNote\": \"carried from v1: no new agent, gate or size\",\n  \"steps\": [\n    {\n      \"id\": \"build\",\n      \"template\": \"build\",\n      \"title\": \"Add the endpoint\",\n      \"dependsOn\": [],\n      \"acceptance\": [],\n      \"agent\": \"builder\",\n      \"status\": \"done\",\n      \"level\": 0\n    },\n    {\n      \"id\": \"review\",\n      \"template\": \"review\",\n      \"title\": \"Review it\",\n      \"dependsOn\": [\n        \"build\"\n      ],\n      \"acceptance\": [\n        \"no findings\"\n      ],\n      \"agent\": \"reviewer\",\n      \"status\": \"pending\",\n      \"level\": 1\n    }\n  ],\n  \"current\": [\n    \"review\"\n  ],\n  \"done\": 1,\n  \"total\": 2,\n  \"revisions\": [\n    {\n      \"version\": 1,\n      \"size\": \"small\",\n      \"by\": \"lead\",\n      \"createdAt\": \"<time>\",\n      \"steps\": 2,\n      \"added\": [],\n      \"removed\": []\n    },\n    {\n      \"version\": 2,\n      \"size\": \"small\",\n      \"reason\": \"Docs too\",\n      \"by\": \"lead\",\n      \"createdAt\": \"<time>\",\n      \"steps\": 2,\n      \"added\": [],\n      \"removed\": []\n    }\n  ],\n  \"updatedAt\": \"<time>\"\n}"
+      ],
+      "err": []
+    }
+  },
+  "cli.none": {
+    "unknown": {
+      "code": 1,
+      "out": [],
+      "err": ["no plan for t_nope0001"]
+    },
+    "unknownJson": {
+      "code": 1,
+      "out": [],
+      "err": ["no plan for t_other001"]
+    },
+    "missing": {
+      "code": 2,
+      "out": [],
+      "err": [
+        "error: plan needs <task_id>\n\nusage: pnpm cli <command> [options]\n\ncommands:\n  send <agent|team:id> \"<body>\" [--thread <id>]\n                                          enqueue a message from the human (team: its lead gets it)\n  run [--once] [--parallel <n>]           run agent turns (--once: until idle)\n  log [--thread <id>] [--limit <n>]       show messages and gate decisions\n  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)\n        [--url-file <path>]               also write the page URL (with its token) to a file\n        [--no-auth]                       no token for the page and API from this machine\n        [--claude-bin <path>]             run Claude agents with another binary (page demos)\n        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)\n  models                                  providers, models, chains, routers and what each agent uses\n  teams [--json]                          teams (lead, members), broken team files, agents in no team\n  workflows [--json]                      workflow folders (owner, files), who attaches them, errors\n  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions\n  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's\n                                          role and project topics (--json: the API view)\n  memory import [--agent <id>] [--dry-run]\n                                          move the old agents/<id>/memory/MEMORY.md into scoped\n                                          imported topics, then delete it (--dry-run: only print)\n  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome\n  questions                               list questions agents asked you\n  answer <id> \"<text>\"                    answer one (an exact option, or free text)\n  approvals                               list actions waiting for your approval\n  approve <id>                            approve one; the agent is told to retry\n  reject <id> [--reason <text>]           reject one; the agent is told why\n  cancel <thread>                         stop a thread: its queued and running messages never commit\n  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks\n           [--port <n>] [--save]          (add prints the token and the claude mcp add command;\n                                          --save writes it to data/externals/<name>.token instead)\n  external grant|revoke <name>            let it approve and reject actions in its own tasks\n           [add ... --can-approve]        (or grant it while adding)\n  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on\n                                          notices of what it follows (for ~/.claude/settings.json)\n  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,\n                                          print them to stderr and exit 2 (reads the hook's stdin)\n  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for\n                                          Claude Desktop (reads data/externals/<name>.token)\n  worktrees [--prune]                     instance worktrees of instantiated Claude agents\n                                          (--prune: remove idle ones with nothing new)\n\noptions:\n  --db <path>       SQLite file (default data/agents.db)\n  --agents <dir>    agent folders (default agents/)\n  --parallel <n>    turns running at once, never two of one instance (default 4)\n  --stall-minutes <n>\n                    for run and serve: a task whose message waits unclaimed or runs without\n                    progress this long is resumed once, then failed (default 20, 0 = off)\n  --models <path>   models, chains and routers (default config/models.json)\n  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)"
+      ]
+    }
+  },
+  "cli.broken": {
+    "code": 0,
+    "out": [
+      "plan for t_lead0001",
+      "  workflow: x",
+      "  version: 2",
+      "  size: small",
+      "  approval: approved (v2)",
+      "  rationale: Also docs.",
+      "steps (1/2 done):",
+      "  build  done  agent lead  depends on none",
+      "  review  pending  agent lead  depends on build",
+      "revisions:",
+      "  v1  first plan",
+      "  v2  Docs too"
+    ],
+    "err": []
+  },
+  "api.plan": {
+    "status": 200,
+    "body": {
+      "task": "t_lead0001",
+      "workflow": "x",
+      "title": "Add a health endpoint",
+      "state": "working",
+      "version": 2,
+      "size": "small",
+      "rationale": "Also docs.",
+      "risks": ["the route clashes"],
+      "approval": "approved",
+      "approvedVersion": 2,
+      "approvalBy": "lead",
+      "approvalNote": "carried from v1: no new agent, gate or size",
+      "steps": [
+        {
+          "id": "build",
+          "template": "build",
+          "title": "Add the endpoint",
+          "dependsOn": [],
+          "acceptance": [],
+          "agent": "builder",
+          "status": "done",
+          "level": 0
+        },
+        {
+          "id": "review",
+          "template": "review",
+          "title": "Review it",
+          "dependsOn": ["build"],
+          "acceptance": ["no findings"],
+          "agent": "reviewer",
+          "status": "pending",
+          "level": 1
+        }
+      ],
+      "current": ["review"],
+      "done": 1,
+      "total": 2,
+      "revisions": [
+        {
+          "version": 1,
+          "size": "small",
+          "by": "lead",
+          "createdAt": "<time>",
+          "steps": 2,
+          "added": [],
+          "removed": []
+        },
+        {
+          "version": 2,
+          "size": "small",
+          "reason": "Docs too",
+          "by": "lead",
+          "createdAt": "<time>",
+          "steps": 2,
+          "added": [],
+          "removed": []
+        }
+      ],
+      "updatedAt": "<time>"
+    }
+  },
+  "api.none": {
+    "status": 404,
+    "body": {
+      "error": "no plan for this task"
+    }
+  },
+  "api.unknown": {
+    "status": 404,
+    "body": {
+      "error": "no plan for this task"
+    }
+  },
+  "api.broken": {
+    "status": 200,
+    "body": {
+      "task": "t_lead0001",
+      "workflow": "x",
+      "title": "Add a health endpoint",
+      "state": "working",
+      "version": 2,
+      "size": "small",
+      "rationale": "Also docs.",
+      "risks": ["the route clashes"],
+      "approval": "approved",
+      "approvedVersion": 2,
+      "approvalBy": "lead",
+      "approvalNote": "carried from v1: no new agent, gate or size",
+      "steps": [
+        {
+          "id": "build",
+          "template": "build",
+          "title": "Add the endpoint",
+          "dependsOn": [],
+          "acceptance": [],
+          "status": "done",
+          "level": 0
+        },
+        {
+          "id": "review",
+          "template": "review",
+          "title": "Review it",
+          "dependsOn": ["build"],
+          "acceptance": ["no findings"],
+          "status": "pending",
+          "level": 1
+        }
+      ],
+      "current": ["review"],
+      "done": 1,
+      "total": 2,
+      "revisions": [
+        {
+          "version": 1,
+          "size": "small",
+          "by": "lead",
+          "createdAt": "<time>",
+          "steps": 2,
+          "added": [],
+          "removed": []
+        },
+        {
+          "version": 2,
+          "size": "small",
+          "reason": "Docs too",
+          "by": "lead",
+          "createdAt": "<time>",
+          "steps": 2,
+          "added": [],
+          "removed": []
+        }
+      ],
+      "updatedAt": "<time>"
+    }
+  },
+  "api.unauthorized": {
+    "status": 401,
+    "body": {
+      "error": "missing or bad token"
+    }
+  },
+  "schema.userVersion": 17,
+  "schema.plans": [
+    {
+      "type": "table",
+      "name": "plan_revisions",
+      "tbl_name": "plan_revisions",
+      "sql": "CREATE TABLE plan_revisions (\n  task_id    TEXT NOT NULL,\n  version    INTEGER NOT NULL,\n  size       TEXT NOT NULL,\n  rationale  TEXT NOT NULL,\n  risks_json TEXT NOT NULL,\n  steps_json TEXT NOT NULL,\n  reason     TEXT,\n  by_agent   TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  PRIMARY KEY (task_id, version)\n)"
+    },
+    {
+      "type": "table",
+      "name": "plan_steps",
+      "tbl_name": "plan_steps",
+      "sql": "CREATE TABLE plan_steps (\n  task_id    TEXT NOT NULL,\n  step_id    TEXT NOT NULL,\n  status     TEXT NOT NULL CHECK (status IN\n               ('pending', 'running', 'done', 'failed', 'skipped')),\n  note       TEXT,\n  by_agent   TEXT NOT NULL,\n  updated_at TEXT NOT NULL,\n  PRIMARY KEY (task_id, step_id)\n)"
+    },
+    {
+      "type": "table",
+      "name": "plans",
+      "tbl_name": "plans",
+      "sql": "CREATE TABLE plans (\n  task_id          TEXT PRIMARY KEY,\n  workflow         TEXT NOT NULL,\n  version          INTEGER NOT NULL,\n  approval         TEXT NOT NULL CHECK (approval IN\n                     ('pending', 'approved', 'rejected', 'not-required')),\n  approved_version INTEGER,\n  approval_by      TEXT,\n  approval_note    TEXT,\n  created_at       TEXT NOT NULL,\n  updated_at       TEXT NOT NULL\n)"
+    },
+    {
+      "type": "index",
+      "name": "plans_workflow",
+      "tbl_name": "plans",
+      "sql": "CREATE INDEX plans_workflow ON plans (workflow, created_at)"
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_plan_revisions_1",
+      "tbl_name": "plan_revisions",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_plan_steps_1",
+      "tbl_name": "plan_steps",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_plans_1",
+      "tbl_name": "plans",
+      "sql": null
+    }
+  ],
+  "native.steps": [
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x"
+        }
+      },
+      "content": "no plan yet for task t_lead0001",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "step": "build",
+          "status": "done"
+        }
+      },
+      "content": "error: no plan yet for task t_lead0001; use set_plan",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "step": "build",
+            "status": "done"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "step": "build",
+              "status": "done"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "a",
+              "template": "deploy",
+              "title": "Step a"
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- step a: template 'deploy' is not in the library (build, review)",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "a",
+                "template": "deploy",
+                "title": "Step a"
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "a",
+                  "template": "deploy",
+                  "title": "Step a"
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "a",
+              "template": "build",
+              "title": "Step a",
+              "agent": "ghost"
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- step a: agent 'ghost' does not exist",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "a",
+                "template": "build",
+                "title": "Step a",
+                "agent": "ghost"
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "a",
+                  "template": "build",
+                  "title": "Step a",
+                  "agent": "ghost"
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "a",
+              "template": "build",
+              "title": "Step a",
+              "depends_on": ["nope"]
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- step a depends on 'nope', which is not a step",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "a",
+                "template": "build",
+                "title": "Step a",
+                "depends_on": ["nope"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "a",
+                  "template": "build",
+                  "title": "Step a",
+                  "depends_on": ["nope"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid4>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "a",
+              "template": "build",
+              "title": "Step a",
+              "depends_on": ["b"]
+            },
+            {
+              "id": "b",
+              "template": "build",
+              "title": "Step b",
+              "depends_on": ["a"]
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- depends_on has a cycle among a, b",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "a",
+                "template": "build",
+                "title": "Step a",
+                "depends_on": ["b"]
+              },
+              {
+                "id": "b",
+                "template": "build",
+                "title": "Step b",
+                "depends_on": ["a"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "a",
+                  "template": "build",
+                  "title": "Step a",
+                  "depends_on": ["b"]
+                },
+                {
+                  "id": "b",
+                  "template": "build",
+                  "title": "Step b",
+                  "depends_on": ["a"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid5>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "a",
+              "template": "build",
+              "title": "Step a"
+            },
+            {
+              "id": "b",
+              "template": "build",
+              "title": "Step b"
+            },
+            {
+              "id": "c",
+              "template": "build",
+              "title": "Step c"
+            },
+            {
+              "id": "d",
+              "template": "build",
+              "title": "Step d"
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- 4 steps is more than max_steps 3",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "a",
+                "template": "build",
+                "title": "Step a"
+              },
+              {
+                "id": "b",
+                "template": "build",
+                "title": "Step b"
+              },
+              {
+                "id": "c",
+                "template": "build",
+                "title": "Step c"
+              },
+              {
+                "id": "d",
+                "template": "build",
+                "title": "Step d"
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "a",
+                  "template": "build",
+                  "title": "Step a"
+                },
+                {
+                  "id": "b",
+                  "template": "build",
+                  "title": "Step b"
+                },
+                {
+                  "id": "c",
+                  "template": "build",
+                  "title": "Step c"
+                },
+                {
+                  "id": "d",
+                  "template": "build",
+                  "title": "Step d"
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid6>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "huge",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- size 'huge' is not one of trivial, small, medium, large",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "huge",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "huge",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid7>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "huge",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "a",
+              "template": "deploy",
+              "title": "Step a",
+              "agent": "ghost",
+              "depends_on": ["b"]
+            },
+            {
+              "id": "b",
+              "template": "build",
+              "title": "Step b",
+              "depends_on": ["a", "nope"]
+            },
+            {
+              "id": "c",
+              "template": "build",
+              "title": "Step c"
+            },
+            {
+              "id": "d",
+              "template": "build",
+              "title": "Step d"
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- size 'huge' is not one of trivial, small, medium, large\n- 4 steps is more than max_steps 3\n- step a: template 'deploy' is not in the library (build, review)\n- step a: agent 'ghost' does not exist\n- step b depends on 'nope', which is not a step\n- depends_on has a cycle among a, b",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "huge",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "a",
+                "template": "deploy",
+                "title": "Step a",
+                "agent": "ghost",
+                "depends_on": ["b"]
+              },
+              {
+                "id": "b",
+                "template": "build",
+                "title": "Step b",
+                "depends_on": ["a", "nope"]
+              },
+              {
+                "id": "c",
+                "template": "build",
+                "title": "Step c"
+              },
+              {
+                "id": "d",
+                "template": "build",
+                "title": "Step d"
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "huge",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "a",
+                  "template": "deploy",
+                  "title": "Step a",
+                  "agent": "ghost",
+                  "depends_on": ["b"]
+                },
+                {
+                  "id": "b",
+                  "template": "build",
+                  "title": "Step b",
+                  "depends_on": ["a", "nope"]
+                },
+                {
+                  "id": "c",
+                  "template": "build",
+                  "title": "Step c"
+                },
+                {
+                  "id": "d",
+                  "template": "build",
+                  "title": "Step d"
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid8>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": 3,
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": "none"
+        }
+      },
+      "content": "error: the plan was not stored:\n- 'size' must be one of the workflow's sizes\n- 'steps' must be a non-empty list",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": 3,
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": "none"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": 3,
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": "none"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid9>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "stored v1\nPlan v1 for task t_lead0001 (x): size small, approval pending, 0/2 done.\nRationale: One endpoint and its test.\n- build [pending] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is waiting for approval.\nThe plan needs approval: show it to your caller and record the answer with update_plan(approval).",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid10>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "unchanged: this is already v1\nPlan v1 for task t_lead0001 (x): size small, approval pending, 0/2 done.\nRationale: One endpoint and its test.\n- build [pending] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is waiting for approval.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid11>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "step": "build",
+          "status": "running"
+        }
+      },
+      "content": "Plan v1 for task t_lead0001 (x): size small, approval pending, 0/2 done.\nRationale: One endpoint and its test.\n- build [running] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: build.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "step": "build",
+            "status": "running"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "step": "build",
+              "status": "running"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid12>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "approval": "approved",
+          "note": "Go"
+        }
+      },
+      "content": "Plan v1 for task t_lead0001 (x): size small, approval approved (v1), 0/2 done.\nRationale: One endpoint and its test.\n- build [running] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: build.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "approval": "approved",
+            "note": "Go"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "approval": "approved",
+              "note": "Go"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid13>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "approval": "approved",
+          "step": "build"
+        }
+      },
+      "content": "error: give either 'approval', or 'step' and 'status'",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "approval": "approved",
+            "step": "build"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "approval": "approved",
+              "step": "build"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid14>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "approval": "maybe"
+        }
+      },
+      "content": "error: 'approval' must be approved or rejected",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "approval": "maybe"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "approval": "maybe"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid15>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "step": "ghost",
+          "status": "done"
+        }
+      },
+      "content": "error: 'step' must be one of build, review",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "step": "ghost",
+            "status": "done"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "step": "ghost",
+              "status": "done"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid16>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "step": "build",
+          "status": "finished"
+        }
+      },
+      "content": "error: 'status' must be one of pending, running, done, failed, skipped",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "step": "build",
+            "status": "finished"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "step": "build",
+              "status": "finished"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid17>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "step": "build",
+          "status": "done",
+          "note": "Built"
+        }
+      },
+      "content": "Plan v1 for task t_lead0001 (x): size small, approval approved (v1), 1/2 done.\nRationale: One endpoint and its test.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: review.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "step": "build",
+            "status": "done",
+            "note": "Built"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "step": "build",
+              "status": "done",
+              "note": "Built"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid18>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "Also docs.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "error: the plan was not stored:\n- a revision needs 'reason': why the plan changes",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "Also docs.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "Also docs.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid19>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "Also docs.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ],
+          "reason": "Docs too"
+        }
+      },
+      "content": "stored v2\nPlan v2 for task t_lead0001 (x): size small, approval approved (v2), 1/2 done.\nRationale: Also docs.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: review.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "Also docs.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ],
+            "reason": "Docs too"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "Also docs.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ],
+              "reason": "Docs too"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid20>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "update_plan",
+        "args": {
+          "workflow": "x",
+          "approval": "rejected"
+        }
+      },
+      "content": "Plan v2 for task t_lead0001 (x): size small, approval rejected, 1/2 done.\nRationale: Also docs.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is rejected.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "update",
+          "workflow": "x",
+          "args": {
+            "approval": "rejected"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "update",
+            "workflow": "x",
+            "args": {
+              "approval": "rejected"
+            }
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid21>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x"
+        }
+      },
+      "content": "Plan v2 for task t_lead0001 (x): size small, approval rejected, 1/2 done.\nRationale: Also docs.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is rejected.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid22>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x",
+          "task_id": "t_other001"
+        }
+      },
+      "content": "error: task t_other001 is neither your task nor above it",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "taskId": "t_other001",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "taskId": "t_other001",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid23>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "planner",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x"
+        }
+      },
+      "content": "Plan v2 for task t_lead0001 (x): size small, approval rejected, 1/2 done.\nRationale: Also docs.\n- build [done] build → builder: Add the endpoint\n- review [pending] review → reviewer: Review it (after build)\nNow: nothing; the plan is rejected.",
+      "decision": {
+        "decision": "allow",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "get",
+          "workflow": "x",
+          "args": {}
+        }
+      ],
+      "audit": [
+        {
+          "agent": "planner",
+          "action": "plan",
+          "args": {
+            "op": "get",
+            "workflow": "x",
+            "args": {}
+          },
+          "decision": "allow",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid24>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {}
+      },
+      "content": "error: get_plan needs a non-empty string 'workflow'",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": " "
+        }
+      },
+      "content": "error: get_plan needs a non-empty string 'workflow'",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "get_plan",
+        "args": {
+          "workflow": "x",
+          "task_id": ""
+        }
+      },
+      "content": "error: get_plan's 'task_id' must be a non-empty string",
+      "gateActions": [],
+      "audit": [],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "lead",
+        "name": "set_plan",
+        "args": {
+          "workflow": "seq",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "denied by adaptive_workflow",
+      "decision": {
+        "decision": "deny",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "seq",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "seq",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "deny",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid25>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "owner",
+        "name": "set_plan",
+        "args": {
+          "workflow": "seq",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "denied by adaptive_workflow",
+      "decision": {
+        "decision": "deny",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "seq",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "owner",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "seq",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "deny",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid26>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    },
+    {
+      "call": {
+        "agent": "writer",
+        "name": "set_plan",
+        "args": {
+          "workflow": "x",
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint"
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ]
+        }
+      },
+      "content": "denied by adaptive_workflow",
+      "decision": {
+        "decision": "deny",
+        "rule": "adaptive_workflow/2"
+      },
+      "gateActions": [
+        {
+          "kind": "plan",
+          "op": "set",
+          "workflow": "x",
+          "args": {
+            "size": "small",
+            "rationale": "One endpoint and its test.",
+            "risks": ["the route clashes"],
+            "steps": [
+              {
+                "id": "build",
+                "template": "build",
+                "title": "Add the endpoint"
+              },
+              {
+                "id": "review",
+                "template": "review",
+                "title": "Review it",
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
+              }
+            ]
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "writer",
+          "action": "plan",
+          "args": {
+            "op": "set",
+            "workflow": "x",
+            "args": {
+              "size": "small",
+              "rationale": "One endpoint and its test.",
+              "risks": ["the route clashes"],
+              "steps": [
+                {
+                  "id": "build",
+                  "template": "build",
+                  "title": "Add the endpoint"
+                },
+                {
+                  "id": "review",
+                  "template": "review",
+                  "title": "Review it",
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
+                }
+              ]
+            }
+          },
+          "decision": "deny",
+          "rule": "adaptive_workflow/2",
+          "messageId": "<uuid27>"
+        }
+      ],
+      "outgoing": [],
+      "taskOps": []
+    }
+  ],
+  "native.stored": {
+    "plan": {
+      "taskId": "t_lead0001",
+      "workflow": "x",
+      "version": 2,
+      "approval": "rejected",
+      "approvalBy": "lead",
+      "createdAt": "<time>",
+      "updatedAt": "<time>",
+      "revisions": [
+        {
+          "version": 1,
+          "size": "small",
+          "rationale": "One endpoint and its test.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint",
+              "dependsOn": [],
+              "acceptance": []
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ],
+          "by": "lead",
+          "createdAt": "<time>"
+        },
+        {
+          "version": 2,
+          "size": "small",
+          "rationale": "Also docs.",
+          "risks": ["the route clashes"],
+          "steps": [
+            {
+              "id": "build",
+              "template": "build",
+              "title": "Add the endpoint",
+              "dependsOn": [],
+              "acceptance": []
+            },
+            {
+              "id": "review",
+              "template": "review",
+              "title": "Review it",
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
+            }
+          ],
+          "reason": "Docs too",
+          "by": "lead",
+          "createdAt": "<time>"
+        }
+      ],
+      "marks": {
+        "build": {
+          "status": "done",
+          "note": "Built",
+          "by": "lead",
+          "at": "<time>"
+        }
+      }
+    },
+    "events": [
+      {
+        "taskId": "t_lead0001",
+        "seq": 3,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "pending",
+          "by": "lead"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_lead0001",
+        "seq": 4,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "pending",
+          "by": "lead",
+          "step": "build",
+          "status": "running"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_lead0001",
+        "seq": 5,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "approved",
+          "by": "lead"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_lead0001",
+        "seq": 6,
+        "type": "plan.updated",
+        "data": {
+          "version": 1,
+          "approval": "approved",
+          "by": "lead",
+          "step": "build",
+          "status": "done"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_lead0001",
+        "seq": 7,
+        "type": "plan.updated",
+        "data": {
+          "version": 2,
+          "approval": "approved",
+          "by": "lead"
+        },
+        "at": "<time>"
+      },
+      {
+        "taskId": "t_lead0001",
+        "seq": 8,
+        "type": "plan.updated",
+        "data": {
+          "version": 2,
+          "approval": "rejected",
+          "by": "lead"
+        },
+        "at": "<time>"
+      }
+    ]
+  },
+  "tools.owner": {
+    "workflows": ["seq:undefined"],
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "tools.writer": {
+    "workflows": [],
+    "tools": [
+      "send_message",
+      "create_task",
+      "update_task",
+      "reply_task",
+      "cancel_task",
+      "get_task",
+      "list_tasks",
+      "read_workflow",
+      "remember",
+      "recall",
+      "forget",
+      "ask_human"
+    ]
+  },
+  "tools.specs": [
+    {
+      "name": "get_plan",
+      "description": "Read the plan of an adaptive workflow run: size, steps with status and dependencies, approval and revisions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "type": "string",
+            "description": "The adaptive workflow's name"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "The run's task: your own task by default, or your caller's when you are the workflow's planner"
+          }
+        },
+        "required": ["workflow"]
+      }
+    },
+    {
+      "name": "set_plan",
+      "description": "Store the plan of an adaptive workflow run, or a new version of it. Steps come from the workflow's step library; the plan is checked (templates, agents, dependencies without cycles, max_steps) and every problem is returned at once. A revision needs 'reason' and keeps the steps that are done or running.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "type": "string",
+            "description": "The adaptive workflow's name"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "The run's task: your own task by default, or your caller's when you are the workflow's planner"
+          },
+          "size": {
+            "type": "string",
+            "description": "The size class, one of the workflow's sizes"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Why this size and these steps, in a few lines"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Short id: scout, build-api"
+                },
+                "template": {
+                  "type": "string",
+                  "description": "A step template of the library"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "agent": {
+                  "type": "string",
+                  "description": "Leave out for the template's agent"
+                },
+                "depends_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "gate": {
+                  "type": "string",
+                  "enum": ["human"]
+                },
+                "acceptance": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "How to tell the step is done"
+                }
+              },
+              "required": ["id", "template", "title"]
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Only for a revision: why the plan changes"
+          }
+        },
+        "required": ["workflow", "size", "rationale", "steps"]
+      }
+    },
+    {
+      "name": "update_plan",
+      "description": "Record a step's status (step and status) or the plan's approval (approval) on an adaptive workflow run. Subtasks whose first line says `step: <id>` already set running, done and failed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "type": "string",
+            "description": "The adaptive workflow's name"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "The run's task: your own task by default, or your caller's when you are the workflow's planner"
+          },
+          "step": {
+            "type": "string",
+            "description": "A step id of the plan"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "done", "failed", "skipped"]
+          },
+          "approval": {
+            "type": "string",
+            "enum": ["approved", "rejected"],
+            "description": "Your caller's answer on the plan, as given"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": ["workflow"]
+      }
+    }
+  ]
+}
