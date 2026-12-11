@@ -7,6 +7,9 @@
 // and timeouts, and the frontmatter keys `accepts_tasks_from`,
 // `max_budget_usd` and `max_concurrent_tasks` with the `accepts_tasks_from/2`
 // fact. Outside callers' task actions take this feature's gate term too.
+// Outside callers' seven task tools on `/mcp/external` and the `/api/tasks`
+// routes are here too (ADR 0138); the notice tools, the `/external/*` routes,
+// `handleExternal` and auth stay core.
 import { defineFeature } from "../types.ts";
 import { TASKS_EXTERNAL } from "./external.ts";
 import { taskRoutes } from "./route.ts";
