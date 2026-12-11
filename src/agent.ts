@@ -7,14 +7,14 @@ import {
   toolDefs,
 } from "./agent-code.ts";
 import { RUNNER_KINDS } from "./agent-config/runners.ts";
+import { featureContext } from "./features/context.ts";
+import { defaultMemoryRoot } from "./features/memory/names.ts";
 import {
   AgentConfigError,
   checkAgentConfig,
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
-import { defaultMemoryRoot, memoryDir } from "./memory/names.ts";
-import { renderMemory } from "./memory/render.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
@@ -99,7 +99,7 @@ export class Agent {
     );
     const soul = readSoul(this.dir);
     const user = readUser(root);
-    return {
+    const spec: AgentSpec = {
       id: this.id,
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
@@ -145,10 +145,16 @@ export class Agent {
       systemPrompt: body,
       ...(soul && { soul }),
       ...(user && { user }),
-      // Role notes only; a turn adds its project's with withProjectMemory (ADR 0125).
-      memory: renderMemory(memoryDir(this.memoryRoot, this.id), this.dir, null),
+      featureContext: "",
       dir: this.dir,
     };
+    // No turn yet: role notes only; a turn adds its project's with withTurnContext (ADR 0132).
+    spec.featureContext = featureContext(spec, {
+      memoryRoot: this.memoryRoot,
+      store: null,
+      thread: null,
+    });
+    return spec;
   }
 
   /**

@@ -131,6 +131,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0129](0129-chain-audit-before-execute.md) | Chain stages: … approvals → limits → budget → audit → execute → metrics; execute applies the effect then continues, so metrics see the outcome; after the gate a step denies by result, never by stopping (supersedes 0128's stage order) |
 | [0130](0130-feature-contract-slots.md) | Feature contract slots from moving feedback: `facts(spec)` with declared names, `offered`, `term` and a `terms` map by kind, `FeatureAction` with `isFeatureAction`, gate input built at gate time, `ExternalPart`, `CliCommand`, typed routes and migrations, a registry built on first use |
 | [0131](0131-dev-agent-limits.md) | Dev agent limits raised: builder $6 with `git grep`, `git mv`, `pnpm test:e2e`, `pnpm build:web`, `pnpm format`; reviewer `git grep`; lead $20; test-writer 50 turns; ops runs install, `pnpm check` and `pnpm test:e2e` on a branch before merging it |
+| [0132](0132-feature-context-slot.md) | Feature slots from moving memory: `context(spec, turn)` sections joined into `AgentSpec.featureContext`, `flags` for a feature's CLI command, `agentView` for `GET /api/agents/:id`; memory tools now follow the built-in tools |
 
 ## Template
 

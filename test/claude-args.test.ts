@@ -20,7 +20,7 @@ const spec: AgentSpec = {
   bash: ["ls", "pnpm test"],
   web: false,
   systemPrompt: "You write code.",
-  memory: "- uses pnpm",
+  featureContext: "## Memory\n- uses pnpm",
   dir: "/agents/coder",
 };
 

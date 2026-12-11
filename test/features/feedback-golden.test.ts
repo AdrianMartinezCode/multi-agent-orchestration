@@ -11,14 +11,15 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { Agent } from "../../src/agent.ts";
 import { noticeInstructions } from "../../src/agentbus/external-notices.ts";
-import { main, USAGE } from "../../src/cli/main.ts";
+import { main, usage } from "../../src/cli/main.ts";
+import { registry } from "../../src/features/registry.ts";
 import { pendingNotices, subscribe } from "../../src/notices.ts";
 import { agentFacts } from "../../src/prolog/facts.ts";
 import { createApp } from "../../src/server/app.ts";
-import { agentToolSpecs, TOOL_SPECS } from "../../src/tools.ts";
+import { agentToolSpecs } from "../../src/tools.ts";
 import { Harness, text } from "../harness.ts";
 import { prolog } from "../prolog.ts";
-import { golden, Masker } from "./golden.ts";
+import { golden, Masker, sameNames } from "./golden.ts";
 
 const BASE = "http://127.0.0.1:7777";
 const check = golden(join(import.meta.dirname, "feedback-golden.json"));
@@ -257,7 +258,9 @@ describe("feedback golden (before feature modules phase 2)", () => {
     check("cli.json", m.mask(JSON.parse(json.lines.join("\n"))));
     check(
       "cli.help",
-      USAGE.split("\n").filter((l) => l.includes("feedback")),
+      usage()
+        .split("\n")
+        .filter((l) => l.includes("feedback")),
     );
   });
 
@@ -266,19 +269,30 @@ describe("feedback golden (before feature modules phase 2)", () => {
       dir: join(h.root, "agents", "curator"),
       memoryRoot: join(h.root, "data", "memory"),
     }).load();
-    check("agent.spec", m.mask(spec));
+    // Recorded before ADR 0132 renamed `memory` to `featureContext`, which
+    // holds the same block under its `## Memory` heading.
+    const { featureContext, ...rest } = spec;
+    check(
+      "agent.spec",
+      m.mask({ ...rest, memory: featureContext.replace(/^## Memory\n/, "") }),
+    );
     check(
       "agent.facts",
       m.mask(agentFacts([spec]).map((f) => `${f.name}(${f.args.join(", ")})`)),
     );
     const tools = agentToolSpecs(spec);
-    check(
-      "agent.tools",
+    // Memory's tools moved after the built-in ones (ADR 0132): same names,
+    // new order, so this key is checked without its order.
+    const saved = JSON.parse(
+      readFileSync(join(import.meta.dirname, "feedback-golden.json"), "utf8"),
+    );
+    sameNames(
+      saved["agent.tools"],
       tools.map((t) => t.name),
     );
     check(
       "agent.tools.feedback",
-      tools.filter((t) => !TOOL_SPECS.some((b) => b.name === t.name)),
+      tools.filter((t) => registry.tools.get(t.name)?.feature === "feedback"),
     );
 
     const dir = join(h.root, "agents", "bad");

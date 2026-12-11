@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Agent } from "../src/agent.ts";
 import type { GateInput } from "../src/gate.ts";
 import type { Action } from "../src/types.ts";
+import { mem } from "./gate.cases.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -47,7 +48,11 @@ function write(agent: string, file: string, text: string) {
 const rules = (agent: string, text: string, file = "own.pl") =>
   write(agent, join("rules", file), text);
 
-const input = (agent: string, action: Action, over = {}): GateInput => ({
+const input = (
+  agent: string,
+  action: GateInput["action"],
+  over = {},
+): GateInput => ({
   agent,
   action,
   spec: new Agent({ dir: join(agentsDir, agent) }).load(),
@@ -91,12 +96,8 @@ describe("agent rules (ADR 0083)", () => {
   it("can forbid project notes but keep role notes (ADR 0125)", async () => {
     rules("builder", "restrict(remember(project), deny, no_project_notes).\n");
     const { gate } = prolog(agentsDir);
-    const remember = (scope: "role" | "project"): Action => ({
-      kind: "remember",
-      note: "n",
-      scope,
-      topic: "t",
-    });
+    const remember = (scope: "role" | "project") =>
+      mem({ kind: "remember", note: "n", scope, topic: "t" });
     await expect(gate(input("builder", remember("project")))).resolves.toEqual({
       decision: "deny",
       rule: "builder:no_project_notes",

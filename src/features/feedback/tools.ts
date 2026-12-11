@@ -3,7 +3,8 @@
 // record the outcome. Gated as `feedback(Op)` and `amend_memory(...)`.
 import { dirname } from "node:path";
 import { FEEDBACK_STATUSES, RESOLUTIONS } from "../../store/feedback.ts";
-import type { AgentId, MemoryScope, ToolSpec } from "../../types.ts";
+import type { AgentId, ToolSpec } from "../../types.ts";
+import type { MemoryScope } from "../memory/act.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
 import { prepareFeedbackAction, runFeedbackTool } from "./curate.ts";
 import { handlesFeedback } from "./field.ts";

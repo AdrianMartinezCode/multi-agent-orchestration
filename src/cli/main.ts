@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { registry } from "../features/registry.ts";
-import { defaultMemoryRoot } from "../memory/names.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
@@ -17,7 +16,6 @@ import {
   UsageError,
   worktrees,
 } from "./commands.ts";
-import { memory, memoryImport } from "./memory.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
 import { plan } from "./plan-command.ts";
@@ -30,7 +28,9 @@ function featureUsage(): string {
   return [...registry.cli.values()].map((c) => `\n  ${c.usage}`).join("");
 }
 
-export const USAGE = `usage: pnpm cli <command> [options]
+/** The usage text; a function, so the registry is read on use, not at load (ADR 0130). */
+export function usage(): string {
+  return `usage: pnpm cli <command> [options]
 
 commands:
   send <agent|team:id> "<body>" [--thread <id>]
@@ -65,11 +65,6 @@ commands:
                                           Claude Desktop (reads data/externals/<name>.token)
   worktrees [--prune]                     instance worktrees of instantiated Claude agents
                                           (--prune: remove idle ones with nothing new)
-  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's
-                                          role and project topics (--json: the API view)
-  memory import [--agent <id>] [--dry-run]
-                                          move the old agents/<id>/memory/MEMORY.md into scoped
-                                          imported topics, then delete it (--dry-run: only print)
 
 options:
   --db <path>       SQLite file (default data/agents.db)
@@ -80,6 +75,7 @@ options:
                     progress this long is resumed once, then failed (default 20, 0 = off)
   --models <path>   models, chains and routers (default config/models.json)
   --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)`;
+}
 
 export type MainIO = {
   out: (line: string) => void;
@@ -100,13 +96,13 @@ export async function main(
   try {
     parsed = parse(argv);
   } catch (e) {
-    io.err(`${(e as Error).message}\n\n${USAGE}`);
+    io.err(`${(e as Error).message}\n\n${usage()}`);
     return 2;
   }
   const { values, positionals } = parsed;
   const [command, ...rest] = positionals;
   if (values.help || !command) {
-    io.out(USAGE);
+    io.out(usage());
     return values.help ? 0 : 2;
   }
 
@@ -114,7 +110,7 @@ export async function main(
   if (command === "mcp-stdio") {
     const [name] = rest;
     if (!name || rest.length > 1) {
-      io.err(`error: mcp-stdio needs <name>\n\n${USAGE}`);
+      io.err(`error: mcp-stdio needs <name>\n\n${usage()}`);
       return 2;
     }
     try {
@@ -130,7 +126,7 @@ export async function main(
   if (command === "wait-notices") {
     const [name] = rest;
     if (!name || rest.length > 1) {
-      io.err(`error: wait-notices needs <name>\n\n${USAGE}`);
+      io.err(`error: wait-notices needs <name>\n\n${usage()}`);
       return 2;
     }
     return waitNoticesCommand(name, toPort(values.port), {
@@ -239,22 +235,6 @@ export async function main(
       case "worktrees":
         worktrees(ctx, { prune: values.prune });
         break;
-      case "memory": {
-        const root = values.memory ?? defaultMemoryRoot();
-        if (rest[0] === "import") {
-          if (rest.length > 1)
-            throw new UsageError("memory import takes no <agent>; use --agent");
-          memoryImport(ctx, root, {
-            ...(values.agent !== undefined && { agent: values.agent }),
-            dryRun: values["dry-run"],
-          });
-          break;
-        }
-        if (rest.length > 1)
-          throw new UsageError("memory takes at most one <agent>");
-        memory(ctx, root, rest[0], values.json);
-        break;
-      }
       case "external": {
         const [action, name] = rest;
         if (!action || rest.length > 2) {
@@ -285,13 +265,13 @@ export async function main(
         // A feature's command (ADR 0128).
         const feature = registry.cli.get(command);
         if (!feature) throw new UsageError(`unknown command '${command}'`);
-        await feature.run({ ...ctx, json: values.json }, rest);
+        await feature.run({ ...ctx, json: values.json, flags: values }, rest);
       }
     }
     return 0;
   } catch (e) {
-    const usage = e instanceof UsageError ? `\n\n${USAGE}` : "";
-    io.err(`error: ${(e as Error).message}${usage}`);
+    const help = e instanceof UsageError ? `\n\n${usage()}` : "";
+    io.err(`error: ${(e as Error).message}${help}`);
     return e instanceof UsageError ? 2 : 1;
   } finally {
     store.close();

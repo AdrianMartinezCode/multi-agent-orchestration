@@ -47,7 +47,7 @@ describe("Agent", () => {
       bash: [],
       web: false,
       systemPrompt: "You write short texts.",
-      memory: expect.stringContaining("  - likes haiku"),
+      featureContext: expect.stringContaining("  - likes haiku"),
       dir,
     });
   });
@@ -84,12 +84,12 @@ describe("Agent", () => {
     );
     const other = join(root, "elsewhere");
     expect(new Agent({ dir, memoryRoot: other }).memoryRoot).toBe(other);
-    expect(new Agent({ dir }).load().memory).toContain("No notes yet.");
+    expect(new Agent({ dir }).load().featureContext).toContain("No notes yet.");
   });
 
   it("shows the old MEMORY.md as the read-only legacy topic", () => {
     const dir = writeAgent("writer", WRITER, "- old note <!-- msg:m1 -->");
-    const memory = new Agent({ dir }).load().memory;
+    const memory = new Agent({ dir }).load().featureContext;
     expect(memory).toContain("`legacy` (1 note, read-only)");
     expect(memory).toContain("  - old note\n");
     expect(memory).not.toContain("msg:m1");

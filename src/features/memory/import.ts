@@ -7,8 +7,8 @@ import {
   rmSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import type { Store } from "../store.ts";
-import type { AgentSpec } from "../types.ts";
+import type { Store } from "../../store.ts";
+import type { AgentSpec } from "../../types.ts";
 import {
   legacyLines,
   readLegacy,

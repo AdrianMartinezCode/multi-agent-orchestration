@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import type { ToolOutcome } from "../act.ts";
 import { runPlanTool } from "../adaptive/plan-tools.ts";
-import { runMemoryTool } from "../memory/act.ts";
 import { newTaskId, taskIdOf } from "../store/tasks.ts";
 import { newTaskBudget, siblingSpec } from "../task-guards.ts";
 import { listTasks, shownTask, subtasksOf } from "../task-views.ts";
@@ -57,21 +56,6 @@ export function legacyExecute(
       content: `asked (question ${id}); end your turn, the answer arrives as a message`,
       decision: result,
     };
-  }
-  if (
-    action.kind === "remember" ||
-    action.kind === "recall" ||
-    action.kind === "forget"
-  ) {
-    // Effects outside the commit; a replayed turn finds the same text and adds nothing (ADR 0014, 0125).
-    const content = runMemoryTool(action, {
-      spec,
-      store: ctx.approvals.store,
-      thread: trigger.thread,
-      tag: trigger.id,
-      memoryRoot: ctx.agent.memoryRoot,
-    });
-    return { content, decision: result };
   }
   if (action.kind === "create_task") {
     const id = newTaskId();

@@ -11,18 +11,21 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type MemoryToolContext, runMemoryTool } from "../src/memory/act.ts";
-import { writeTopic } from "../src/memory/files.ts";
+import {
+  type MemoryToolContext,
+  type RememberAction,
+  runMemoryTool,
+} from "../src/features/memory/act.ts";
+import { writeTopic } from "../src/features/memory/files.ts";
 import {
   checkTopic,
   memoryDir,
   projectKey,
   sanitizeKey,
-} from "../src/memory/names.ts";
-import { renderMemory } from "../src/memory/render.ts";
-import { projectOf } from "../src/memory/scope.ts";
+} from "../src/features/memory/names.ts";
+import { renderMemory } from "../src/features/memory/render.ts";
+import { projectOf } from "../src/features/memory/scope.ts";
 import type { Store } from "../src/store.ts";
-import type { Action } from "../src/types.ts";
 
 let root: string;
 let agentDir: string;
@@ -56,10 +59,7 @@ const ctx = (
   ...over,
 });
 
-const remember = (
-  note: string,
-  over: Partial<Extract<Action, { kind: "remember" }>> = {},
-) =>
+const remember = (note: string, over: Partial<RememberAction> = {}) =>
   ({
     kind: "remember",
     note,
@@ -67,7 +67,7 @@ const remember = (
     topic: "testing",
     description: "How tests run",
     ...over,
-  }) as Extract<Action, { kind: "remember" }>;
+  }) as RememberAction;
 
 describe("projectOf", () => {
   const spec = { id: "coder", workspace: "/r/default" };

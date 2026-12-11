@@ -188,7 +188,7 @@ function threadFacts({ thread }: GateInput): Fact[] {
 
 /**
  * The action as a nested list the rules turn into a term with `=..`:
- * `[send, To]`, `[remember]`, `[ask_human]`, `[tool, Name, Info]` with Info one of
+ * `[send, To]`, `[ask_human]`,`[tool, Name, Info]` with Info one of
  * `[edit, AbsPath | none, Workdir | none]`, `[bash, Raw, Squashed]`,
  * `[read, AbsPath, Workdir | none]` (ADR 0087),
  * `[capability, Name, Tool, Target | none]` for `mcp__<capability>__<tool>` (ADR 0100), `[none]`;
@@ -209,10 +209,6 @@ export function actionTerm(input: GateInput): PlValue[] {
   switch (action.kind) {
     case "send_message":
       return ["send", action.to];
-    case "remember":
-    case "recall":
-    case "forget":
-      return [action.kind, action.scope];
     case "ask_human":
       return ["ask_human"];
     case "turn":

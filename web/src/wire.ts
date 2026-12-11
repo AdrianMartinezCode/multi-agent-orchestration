@@ -13,7 +13,12 @@ export type {
 export type { InstanceMetrics } from "../../src/instance-metrics.ts";
 export type { TurnMetrics } from "../../src/metrics.ts";
 export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
-export type { AgentDetails } from "../../src/server/agent-route.ts";
+
+import type { MemoryView } from "../../src/features/memory/view.ts";
+import type { AgentDetails as CoreAgentDetails } from "../../src/server/agent-route.ts";
+
+/** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
+export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
 export type { TeamView } from "../../src/server/teams-route.ts";
 export type {
   WorkflowDetailView as WorkflowDetail,

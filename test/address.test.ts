@@ -91,10 +91,10 @@ describe("resolveAction", () => {
 
   it("passes other actions through with no team", () => {
     const action: Action = {
-      kind: "remember",
-      note: "x",
-      scope: "role",
-      topic: "t",
+      kind: "ask_human",
+      question: "Which?",
+      options: [],
+      multiple: false,
     };
     const result = resolveAction(project(), action);
     expect(result).toEqual({ action });

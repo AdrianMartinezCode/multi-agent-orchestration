@@ -43,7 +43,7 @@ const claudeSpec: AgentSpec = {
   bash: [],
   web: false,
   systemPrompt: "You debug.",
-  memory: "",
+  featureContext: "",
   dir: "/project/agents/debugger",
   capabilities: [browserUse()],
 };

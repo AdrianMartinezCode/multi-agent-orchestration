@@ -1,10 +1,12 @@
 import type Database from "better-sqlite3";
 import type { Hono } from "hono";
+import type { Agent } from "../agent.ts";
 import type { BaseContext, ChainContext, Interceptor } from "../chain/types.ts";
 import type { CommandContext } from "../cli/commands.ts";
 import type { GateInput } from "../gate.ts";
 import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";
 import type { Caller } from "../store/tasks.ts";
+import type { Store } from "../store.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
 import type { AgentSpec, GateResult, ToolCall } from "../types.ts";
 
@@ -31,7 +33,11 @@ export type CliCommand = {
   /** Its line in the usage text. */
   usage: string;
   run: (
-    ctx: CommandContext & { json: boolean },
+    ctx: CommandContext & {
+      json: boolean;
+      /** The parsed global options, such as `--memory` (ADR 0132). */
+      flags: Readonly<Record<string, string | boolean | undefined>>;
+    },
     args: string[],
   ) => Promise<void> | void;
 };
@@ -104,9 +110,23 @@ export type ExternalPart = {
   noticeHint?: string;
 };
 
+/**
+ * What an agent's context is built for: a turn (its store and thread), or the
+ * load with no turn yet (`store` and `thread` null).
+ */
+export type TurnContext = {
+  memoryRoot: string;
+  store: Store | null;
+  thread: string | null;
+};
+
 /** One feature module: everything it adds, listed in `registry.ts` (ADR 0128). */
 export type Feature = {
   id: string;
+  /** A whole section of the agent's context, heading included, or "" (ADR 0132). */
+  context?: (spec: AgentSpec, turn: TurnContext) => string;
+  /** Keys `GET /api/agents/:id` shows for an agent, like `ExternalPart.taskView`. */
+  agentView?: (agent: Agent) => Record<string, unknown>;
   tools?: FeatureTool[];
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];

@@ -3,14 +3,15 @@ import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import type { GateInput } from "../src/gate.ts";
 import { actionTerm, agentFacts, decisionFacts } from "../src/prolog/facts.ts";
-import type { Action, AgentSpec } from "../src/types.ts";
+import type { AgentSpec } from "../src/types.ts";
+import { mem } from "./gate.cases.ts";
 
-const REMEMBER: Action = {
+const REMEMBER = mem({
   kind: "remember",
   note: "x",
   scope: "role",
   topic: "t",
-};
+});
 
 const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
   name: over.id,
@@ -20,7 +21,7 @@ const spec = (over: Partial<AgentSpec> & { id: string }): AgentSpec => ({
   bash: [],
   web: false,
   systemPrompt: "",
-  memory: "",
+  featureContext: "",
   dir: `agents/${over.id}`,
   ...over,
 });
@@ -194,13 +195,13 @@ describe("actionTerm", () => {
     expect(
       actionTerm({
         agent: "a",
-        action: { kind: "recall", scope: "project", topic: "t" },
+        action: mem({ kind: "recall", scope: "project", topic: "t" }),
       }),
     ).toEqual(["recall", "project"]);
     expect(
       actionTerm({
         agent: "a",
-        action: { kind: "forget", scope: "role", topic: "t", note: "n" },
+        action: mem({ kind: "forget", scope: "role", topic: "t", note: "n" }),
       }),
     ).toEqual(["forget", "role"]);
     expect(

@@ -2,9 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { writeTopic } from "../src/memory/files.ts";
-import { memoryDir, projectKey } from "../src/memory/names.ts";
-import { memoryView } from "../src/memory/view.ts";
+import { writeTopic } from "../src/features/memory/files.ts";
+import { memoryDir, projectKey } from "../src/features/memory/names.ts";
+import { memoryView } from "../src/features/memory/view.ts";
 
 let root: string;
 let agentDir: string;

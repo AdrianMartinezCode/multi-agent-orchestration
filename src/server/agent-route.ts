@@ -7,8 +7,7 @@ import {
   listInstances,
 } from "../claude/instances.ts";
 import type { LiveTurn } from "../events.ts";
-import { memoryDir } from "../memory/names.ts";
-import { type MemoryView, memoryView } from "../memory/view.ts";
+import { registry } from "../features/registry.ts";
 import { agentFacts } from "../prolog/facts.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { AgentActivity } from "../store/agent-details.ts";
@@ -25,7 +24,7 @@ export type AgentDetails = AgentActivity & {
     | {
         frontmatter: Omit<
           AgentSpec,
-          "dir" | "systemPrompt" | "memory" | "soul" | "user"
+          "dir" | "systemPrompt" | "featureContext" | "soul" | "user"
         >;
         systemPrompt: string;
         /** `SOUL.md` and `user/USER.md` as the prompt gets them, "" when empty (ADR 0097). */
@@ -33,8 +32,8 @@ export type AgentDetails = AgentActivity & {
         user: string;
       }
     | { error: string };
-  /** Role and every project's topics (ADR 0125). */
-  memory: MemoryView;
+  /** Each feature's view of the agent, such as `memory` (ADR 0132). */
+  [view: string]: unknown;
   rules: { facts: string[]; reaches: string[]; files: string[] };
   approvals: Approval[];
   /** The agent's running turns with their latest metrics (ADR 0053). */
@@ -88,7 +87,7 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       const {
         dir: _,
         systemPrompt,
-        memory: __,
+        featureContext: __,
         soul = "",
         user = "",
         ...frontmatter
@@ -103,7 +102,11 @@ export function agentRoutes(app: Hono, deps: Deps): void {
     const details: AgentDetails = {
       id,
       definition,
-      memory: memoryView(memoryDir(agent.memoryRoot, id), agent.dir),
+      // Each feature's view, at this key position (ADR 0132).
+      ...Object.assign(
+        {},
+        ...registry.features.map((f) => f.agentView?.(agent) ?? {}),
+      ),
       rules: {
         facts,
         reaches: deps.reaches()[id] ?? [],

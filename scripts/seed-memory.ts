@@ -4,8 +4,8 @@
 // MEMORY.md state comes from the real agents' tracked files; nothing is ever
 // written under agents/. Only the given root is touched, never data/memory.
 import { dirname, join } from "node:path";
-import { writeTopic } from "../src/memory/files.ts";
-import { memoryDir, scopeDir } from "../src/memory/names.ts";
+import { writeTopic } from "../src/features/memory/files.ts";
+import { memoryDir, scopeDir } from "../src/features/memory/names.ts";
 
 /** The demo's memory root: `memory` next to its database, as the sandbox scripts pass with `--memory`. */
 export const demoMemoryRoot = (db: string) => join(dirname(db), "memory");
