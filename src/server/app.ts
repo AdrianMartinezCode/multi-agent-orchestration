@@ -35,7 +35,6 @@ import { taskRoutes } from "./tasks-route.ts";
 import { teamsRoutes } from "./teams-route.ts";
 import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
-import { workflowsRoutes } from "./workflows-route.ts";
 
 export type AppDeps = {
   store: Store;
@@ -179,7 +178,6 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   teamsRoutes(app, { agentsDir });
-  workflowsRoutes(app, { agentsDir, store });
   planRoutes(app, { agentsDir, store });
 
   agentRoutes(app, {

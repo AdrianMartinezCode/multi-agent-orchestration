@@ -19,14 +19,14 @@ import type { AgentDetails as CoreAgentDetails } from "../../src/server/agent-ro
 
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
-export type { TeamView } from "../../src/server/teams-route.ts";
 export type {
   WorkflowDetailView as WorkflowDetail,
   WorkflowListingView as WorkflowListing,
   WorkflowRowView as WorkflowRow,
   WorkflowRunView as WorkflowRun,
   WorkflowStepView as WorkflowStep,
-} from "../../src/server/workflows-route.ts";
+} from "../../src/features/workflows/route.ts";
+export type { TeamView } from "../../src/server/teams-route.ts";
 export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
