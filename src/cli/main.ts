@@ -4,10 +4,8 @@ import { registry } from "../features/registry.ts";
 import { SqliteStore } from "../store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
-  approvals,
   type CommandContext,
   cancel,
-  decide,
   external,
   log,
   send,
@@ -44,9 +42,6 @@ commands:
   teams [--json]                          teams (lead, members), broken team files, agents in no team
   workflows [--json]                      workflow folders (owner, files), who attaches them, errors
   plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions${featureUsage()}
-  approvals                               list actions waiting for your approval
-  approve <id>                            approve one; the agent is told to retry
-  reject <id> [--reason <text>]           reject one; the agent is told why
   cancel <thread>                         stop a thread: its queued and running messages never commit
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
            [--port <n>] [--save]          (add prints the token and the claude mcp add command;
@@ -206,9 +201,6 @@ export async function main(
           ...(values.limit !== undefined && { limit: toLimit(values.limit) }),
         });
         break;
-      case "approvals":
-        approvals(ctx);
-        break;
       case "cancel": {
         const [thread] = rest;
         if (!thread || rest.length > 1) {
@@ -235,15 +227,6 @@ export async function main(
           values.save,
           values["can-approve"],
         );
-        break;
-      }
-      case "approve":
-      case "reject": {
-        const [id] = rest;
-        if (!id || rest.length > 1) {
-          throw new UsageError(`${command} needs <id>`);
-        }
-        decide(ctx, id, command === "approve", values.reason);
         break;
       }
       default: {

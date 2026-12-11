@@ -1,5 +1,6 @@
 import type { BaseContext, Interceptor } from "../chain/types.ts";
 import type { Action } from "../types.ts";
+import { approvals } from "./approvals/index.ts";
 import { feedback } from "./feedback/index.ts";
 import { memory } from "./memory/index.ts";
 import { questions } from "./questions/index.ts";
@@ -15,7 +16,7 @@ import type {
 } from "./types.ts";
 
 /** Every feature, in load order (ADR 0128). Core code reads only this file's exports. */
-export const FEATURES: Feature[] = [memory, feedback, questions];
+export const FEATURES: Feature[] = [memory, feedback, questions, approvals];
 
 /** A clash between features, found when the registry loads. */
 export class RegistryError extends Error {

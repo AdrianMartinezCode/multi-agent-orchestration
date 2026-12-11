@@ -24,7 +24,6 @@ import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
 import { agentSteps, listWorkflows } from "../workflow-list.ts";
 import { agentRoutes } from "./agent-route.ts";
-import { approvalRoutes } from "./approvals-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
 import { gateHook } from "./gate-route.ts";
@@ -252,8 +251,6 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   app.get("/api/events", (c) => liveEvents(c, events));
-
-  approvalRoutes(app, { store, events });
 
   // Stop a thread's flow: queued messages never run, running turns stop (ADR 0058).
   app.post("/api/threads/:id/cancel", (c) => {

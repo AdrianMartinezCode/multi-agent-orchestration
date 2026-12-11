@@ -26,12 +26,6 @@ import {
 import { shownTask as shown, subtasksOf } from "../task-views.ts";
 import { listTeams } from "../team-list.ts";
 import {
-  APPROVAL_TOOLS,
-  callApprovalTool,
-  isApprovalTool,
-  mayApprove,
-} from "./external-approvals.ts";
-import {
   callNoticeTool,
   isNoticeTool,
   NOTICE_TOOLS,
@@ -214,7 +208,6 @@ async function callTaskTool(
   signal?: AbortSignal,
 ): Promise<unknown> {
   const caller = who.caller;
-  if (isApprovalTool(name)) return callApprovalTool(deps, caller, name, args);
   switch (name) {
     case "list_agents": {
       const agents = listAgents(deps, caller);
@@ -322,7 +315,7 @@ function externalServer(
     tools: [
       ...externalTools(),
       ...NOTICE_TOOLS,
-      ...(mayApprove(deps.store, caller) ? APPROVAL_TOOLS : []),
+      ...grantedTools(deps, caller),
     ].map((t) => ({ ...t })),
   }));
   server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
