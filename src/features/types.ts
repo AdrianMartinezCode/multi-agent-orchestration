@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import type { Hono } from "hono";
+import type { Agent } from "../agent.ts";
 import type { BaseContext, ChainContext, Interceptor } from "../chain/types.ts";
 import type { CommandContext } from "../cli/commands.ts";
 import type { GateInput } from "../gate.ts";
@@ -124,6 +125,8 @@ export type Feature = {
   id: string;
   /** A whole section of the agent's context, heading included, or "" (ADR 0132). */
   context?: (spec: AgentSpec, turn: TurnContext) => string;
+  /** Keys `GET /api/agents/:id` shows for an agent, like `ExternalPart.taskView`. */
+  agentView?: (agent: Agent) => Record<string, unknown>;
   tools?: FeatureTool[];
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
