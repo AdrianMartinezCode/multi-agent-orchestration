@@ -5,6 +5,13 @@ import type { EventBus, LiveEvent } from "../events.ts";
 /** Comment line sent while idle so proxies and the browser keep the connection. */
 export const HEARTBEAT_MS = 15_000;
 
+/** How often streams look at the store for new task events. */
+export const TASK_POLL_MS = 500;
+
+/** Waits `ms`, or less if the client leaves. */
+export const pause = (ms: number, closed: Promise<void>) =>
+  Promise.race([new Promise((r) => setTimeout(r, ms)), closed]);
+
 /**
  * `GET /api/events`: one SSE message per live event (`event: <type>`, `data: <json>`).
  * No replay: a client that reconnects reloads history from `/api/log` (ADR 0017).

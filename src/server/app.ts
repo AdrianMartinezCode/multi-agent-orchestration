@@ -26,11 +26,11 @@ import { agentSteps, listWorkflows } from "../workflow-list.ts";
 import { agentRoutes } from "./agent-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
+import { externalRoutes } from "./external-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
 import { liveEvents } from "./sse.ts";
-import { taskRoutes } from "./tasks-route.ts";
 import { teamsRoutes } from "./teams-route.ts";
 import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
@@ -263,16 +263,13 @@ export function createApp(deps: AppDeps): Hono {
   });
   threadRoutes(app, { store, agentsDir });
   metricsRoutes(app, { store, agentsDir, ...withMemory });
-  taskRoutes(app, {
+  externalRoutes(app, {
     store,
-    gate,
     agentsDir,
-    events,
-    path: "http",
-    ...(deps.cancels && { cancels: deps.cancels }),
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
   });
-  // Each feature's routes, with the task service's deps (ADR 0128).
+  // Each feature's routes, with the task service's deps (ADR 0128); the
+  // tasks feature's come first (ADR 0138).
   for (const { mount } of registry.routes) {
     mount(app, {
       store,
@@ -280,6 +277,7 @@ export function createApp(deps: AppDeps): Hono {
       agentsDir,
       events,
       ...(deps.cancels && { cancels: deps.cancels }),
+      ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
     });
   }
   dbRoutes(app, { store });

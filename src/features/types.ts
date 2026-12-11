@@ -112,6 +112,8 @@ export type ExternalTool = {
     args: Record<string, unknown>,
     /** The calling session ("" without one), for subscriptions (ADR 0118). */
     session: string,
+    /** The MCP request's abort signal, for a call that waits (ADR 0138). */
+    signal?: AbortSignal,
   ) => Promise<unknown>;
 };
 

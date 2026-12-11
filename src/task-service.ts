@@ -28,6 +28,7 @@ import {
   taskFacts,
   withTaskWorkspace,
 } from "./task-guards.ts";
+import { MAX_WAIT_SECONDS } from "./task-limits.ts";
 import { listTasks as listTaskLines } from "./task-views.ts";
 import {
   applyTaskOps,
@@ -71,8 +72,7 @@ export const MILESTONES: readonly TaskEventType[] = [
   "run.timeout",
 ];
 
-/** Longest a tool call waits, so it never outlives an MCP client's timeout. */
-export const MAX_WAIT_SECONDS = 30;
+export { MAX_WAIT_SECONDS };
 
 const clampWait = (s: number | undefined, fallback: number) =>
   Math.max(0, Math.min(MAX_WAIT_SECONDS, s ?? fallback));

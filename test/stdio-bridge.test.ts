@@ -4,7 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
+import { bridgeToolDefs } from "../src/agentbus/external.ts";
 import { NOTICE_TOOLS } from "../src/agentbus/external-notices.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { desktopEntry } from "../src/cli/commands.ts";
@@ -71,7 +71,7 @@ describe("stdio bridge (ADR 0072)", () => {
     const client = await bridged(token);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      [...EXTERNAL_TOOLS, ...NOTICE_TOOLS, ...APPROVAL_TOOL_DEFS].map(
+      [...bridgeToolDefs(), ...NOTICE_TOOLS, ...APPROVAL_TOOL_DEFS].map(
         (t) => t.name,
       ),
     );
