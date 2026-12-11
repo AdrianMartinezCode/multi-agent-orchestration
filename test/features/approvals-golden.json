@@ -1,0 +1,2592 @@
+{
+  "native.ask": {
+    "gate": "tainted/1",
+    "content": "needs approval (request <a0>); end your turn, you will get a message when it is decided",
+    "decision": {
+      "decision": "ask",
+      "rule": "tainted/1"
+    },
+    "gateInputs": [
+      {
+        "action": {
+          "kind": "send_message",
+          "to": "builder",
+          "body": "hi"
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        }
+      }
+    ],
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<uuid0>"
+      }
+    ],
+    "outgoing": [],
+    "events": [
+      {
+        "type": "approval_requested",
+        "approval": {
+          "id": "<a0>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+          "rule": "tainted/1",
+          "status": "pending",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      }
+    ],
+    "pending": [
+      {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "native.approved-once": {
+    "decided": {
+      "approval": {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/1",
+        "status": "approved",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      "message": {
+        "thread": "t1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "replyTo": "<uuid0>",
+        "cause": "<uuid0>",
+        "body": "Approved: send_message to builder (request <a0>). Retry it now.",
+        "hops": 0,
+        "id": "<uuid1>",
+        "createdAt": "<time>"
+      },
+      "events": [
+        {
+          "type": "approval_decided",
+          "approval": {
+            "id": "<a0>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid0>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "tainted/1",
+            "status": "approved",
+            "createdAt": "<time>",
+            "decidedAt": "<time>",
+            "decidedBy": "human"
+          },
+          "at": "<time>"
+        },
+        {
+          "type": "message_queued",
+          "message": {
+            "thread": "t1",
+            "from": "human",
+            "to": "lead",
+            "kind": "reply",
+            "replyTo": "<uuid0>",
+            "cause": "<uuid0>",
+            "body": "Approved: send_message to builder (request <a0>). Retry it now.",
+            "hops": 0,
+            "id": "<uuid1>",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "retry": {
+      "gate": "approved/0",
+      "content": "sent to builder",
+      "decision": {
+        "decision": "allow",
+        "rule": "approved/0"
+      },
+      "gateInputs": [
+        {
+          "action": {
+            "kind": "send_message",
+            "to": "builder",
+            "body": "hi"
+          },
+          "thread": {
+            "id": "t1",
+            "hops": 0,
+            "turns": 0,
+            "tainted": false
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "allow",
+          "rule": "approved/0",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "outgoing": [
+        {
+          "thread": "t1",
+          "from": "lead",
+          "to": "builder",
+          "kind": "tell",
+          "replyTo": "<uuid2>",
+          "body": "hi",
+          "hops": 1
+        }
+      ],
+      "events": []
+    },
+    "grant": {
+      "id": "<a0>",
+      "agent": "lead",
+      "thread": "t1",
+      "messageId": "<uuid0>",
+      "action": "send_message",
+      "args": {
+        "to": "builder",
+        "body": "hi"
+      },
+      "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+      "rule": "tainted/1",
+      "status": "used",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "human"
+    },
+    "third": {
+      "gate": "approved/0",
+      "content": "needs approval (request <a1>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "approved/0"
+      },
+      "gateInputs": [
+        {
+          "action": {
+            "kind": "send_message",
+            "to": "builder",
+            "body": "hi"
+          },
+          "thread": {
+            "id": "t1",
+            "hops": 0,
+            "turns": 0,
+            "tainted": false
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "ask",
+          "rule": "approved/0",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "outgoing": [],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid3>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "approved/0",
+            "status": "pending",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "newRequest": true,
+    "pending": [
+      {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid3>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "approved/0",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "native.denied": {
+    "decided": {
+      "approval": {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid3>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "approved/0",
+        "status": "rejected",
+        "reason": "why",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      "message": {
+        "thread": "t1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "replyTo": "<uuid3>",
+        "cause": "<uuid3>",
+        "body": "Rejected: send_message to builder (request <a1>): why. Do not retry it.",
+        "hops": 0,
+        "id": "<uuid4>",
+        "createdAt": "<time>"
+      },
+      "events": [
+        {
+          "type": "approval_decided",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid3>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "approved/0",
+            "status": "rejected",
+            "reason": "why",
+            "createdAt": "<time>",
+            "decidedAt": "<time>",
+            "decidedBy": "human"
+          },
+          "at": "<time>"
+        },
+        {
+          "type": "message_queued",
+          "message": {
+            "thread": "t1",
+            "from": "human",
+            "to": "lead",
+            "kind": "reply",
+            "replyTo": "<uuid3>",
+            "cause": "<uuid3>",
+            "body": "Rejected: send_message to builder (request <a1>): why. Do not retry it.",
+            "hops": 0,
+            "id": "<uuid4>",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "wake": "Rejected: send_message to builder (request <a1>): why. Do not retry it.",
+    "row": {
+      "id": "<a1>",
+      "agent": "lead",
+      "thread": "t1",
+      "messageId": "<uuid3>",
+      "action": "send_message",
+      "args": {
+        "to": "builder",
+        "body": "hi"
+      },
+      "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+      "rule": "approved/0",
+      "status": "rejected",
+      "reason": "why",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "human"
+    },
+    "next": {
+      "gate": "tainted/1",
+      "content": "needs approval (request <a2>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "tainted/1"
+      },
+      "gateInputs": [
+        {
+          "action": {
+            "kind": "send_message",
+            "to": "builder",
+            "body": "hi"
+          },
+          "thread": {
+            "id": "t1",
+            "hops": 0,
+            "turns": 0,
+            "tainted": false
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid5>"
+        }
+      ],
+      "outgoing": [],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a2>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid5>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "tainted/1",
+            "status": "pending",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "newRequest": true,
+    "pending": [
+      {
+        "id": "<a2>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid5>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "agentbus.ask": {
+    "gate": "tainted/1",
+    "content": [
+      {
+        "type": "text",
+        "text": "needs approval (request <a0>); end your turn, you will get a message when it is decided"
+      }
+    ],
+    "isError": false,
+    "gateInputs": [
+      {
+        "action": {
+          "kind": "send_message",
+          "to": "builder",
+          "body": "hi"
+        },
+        "thread": {
+          "id": "t1",
+          "hops": 0,
+          "turns": 0,
+          "tainted": false
+        }
+      }
+    ],
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<uuid0>"
+      }
+    ],
+    "outgoing": [],
+    "events": [
+      {
+        "type": "approval_requested",
+        "approval": {
+          "id": "<a0>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+          "rule": "tainted/1",
+          "status": "pending",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      }
+    ],
+    "pending": [
+      {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "agentbus.approved-once": {
+    "decided": {
+      "approval": {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/1",
+        "status": "approved",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      "message": {
+        "thread": "t1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "replyTo": "<uuid0>",
+        "cause": "<uuid0>",
+        "body": "Approved: send_message to builder (request <a0>). Retry it now.",
+        "hops": 0,
+        "id": "<uuid1>",
+        "createdAt": "<time>"
+      },
+      "events": [
+        {
+          "type": "approval_decided",
+          "approval": {
+            "id": "<a0>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid0>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "tainted/1",
+            "status": "approved",
+            "createdAt": "<time>",
+            "decidedAt": "<time>",
+            "decidedBy": "human"
+          },
+          "at": "<time>"
+        },
+        {
+          "type": "message_queued",
+          "message": {
+            "thread": "t1",
+            "from": "human",
+            "to": "lead",
+            "kind": "reply",
+            "replyTo": "<uuid0>",
+            "cause": "<uuid0>",
+            "body": "Approved: send_message to builder (request <a0>). Retry it now.",
+            "hops": 0,
+            "id": "<uuid1>",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "retry": {
+      "gate": "approved/0",
+      "content": [
+        {
+          "type": "text",
+          "text": "sent to builder"
+        }
+      ],
+      "isError": false,
+      "gateInputs": [
+        {
+          "action": {
+            "kind": "send_message",
+            "to": "builder",
+            "body": "hi"
+          },
+          "thread": {
+            "id": "t1",
+            "hops": 0,
+            "turns": 0,
+            "tainted": false
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "allow",
+          "rule": "approved/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [
+        {
+          "thread": "t1",
+          "from": "lead",
+          "to": "builder",
+          "kind": "tell",
+          "replyTo": "<uuid0>",
+          "body": "hi",
+          "hops": 1
+        }
+      ],
+      "events": []
+    },
+    "grant": {
+      "id": "<a0>",
+      "agent": "lead",
+      "thread": "t1",
+      "messageId": "<uuid0>",
+      "action": "send_message",
+      "args": {
+        "to": "builder",
+        "body": "hi"
+      },
+      "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+      "rule": "tainted/1",
+      "status": "used",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "human"
+    },
+    "third": {
+      "gate": "approved/0",
+      "content": [
+        {
+          "type": "text",
+          "text": "needs approval (request <a1>); end your turn, you will get a message when it is decided"
+        }
+      ],
+      "isError": false,
+      "gateInputs": [
+        {
+          "action": {
+            "kind": "send_message",
+            "to": "builder",
+            "body": "hi"
+          },
+          "thread": {
+            "id": "t1",
+            "hops": 0,
+            "turns": 0,
+            "tainted": false
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "ask",
+          "rule": "approved/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid0>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "approved/0",
+            "status": "pending",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "newRequest": true,
+    "pending": [
+      {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "approved/0",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "agentbus.denied": {
+    "decided": {
+      "approval": {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "approved/0",
+        "status": "rejected",
+        "reason": "why",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      "message": {
+        "thread": "t1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "replyTo": "<uuid0>",
+        "cause": "<uuid0>",
+        "body": "Rejected: send_message to builder (request <a1>): why. Do not retry it.",
+        "hops": 0,
+        "id": "<uuid2>",
+        "createdAt": "<time>"
+      },
+      "events": [
+        {
+          "type": "approval_decided",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid0>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "approved/0",
+            "status": "rejected",
+            "reason": "why",
+            "createdAt": "<time>",
+            "decidedAt": "<time>",
+            "decidedBy": "human"
+          },
+          "at": "<time>"
+        },
+        {
+          "type": "message_queued",
+          "message": {
+            "thread": "t1",
+            "from": "human",
+            "to": "lead",
+            "kind": "reply",
+            "replyTo": "<uuid0>",
+            "cause": "<uuid0>",
+            "body": "Rejected: send_message to builder (request <a1>): why. Do not retry it.",
+            "hops": 0,
+            "id": "<uuid2>",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "wake": "Rejected: send_message to builder (request <a1>): why. Do not retry it.",
+    "row": {
+      "id": "<a1>",
+      "agent": "lead",
+      "thread": "t1",
+      "messageId": "<uuid0>",
+      "action": "send_message",
+      "args": {
+        "to": "builder",
+        "body": "hi"
+      },
+      "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+      "rule": "approved/0",
+      "status": "rejected",
+      "reason": "why",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "human"
+    },
+    "next": {
+      "gate": "tainted/1",
+      "content": [
+        {
+          "type": "text",
+          "text": "needs approval (request <a2>); end your turn, you will get a message when it is decided"
+        }
+      ],
+      "isError": false,
+      "gateInputs": [
+        {
+          "action": {
+            "kind": "send_message",
+            "to": "builder",
+            "body": "hi"
+          },
+          "thread": {
+            "id": "t1",
+            "hops": 0,
+            "turns": 0,
+            "tainted": false
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "outgoing": [],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a2>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid0>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "tainted/1",
+            "status": "pending",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "newRequest": true,
+    "pending": [
+      {
+        "id": "<a2>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "hook.ask": {
+    "gate": "tainted/1",
+    "reply": {
+      "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "needs approval (request <a0>); end your turn, you will get a message when it is decided"
+      }
+    },
+    "gateActions": [
+      {
+        "kind": "tool",
+        "tool": "Bash",
+        "input": {
+          "command": "git status"
+        }
+      }
+    ],
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git status"
+        },
+        "decision": "ask",
+        "rule": "tainted/1",
+        "messageId": "<uuid0>"
+      }
+    ],
+    "effects": [],
+    "events": [
+      {
+        "type": "approval_requested",
+        "approval": {
+          "id": "<a0>",
+          "agent": "lead",
+          "thread": "t1",
+          "messageId": "<uuid0>",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git status"
+          },
+          "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+          "rule": "tainted/1",
+          "status": "pending",
+          "createdAt": "<time>"
+        }
+      },
+      {
+        "type": "tool_result",
+        "agent": "lead",
+        "messageId": "<uuid0>",
+        "call": {
+          "id": "tu1",
+          "name": "Bash",
+          "args": {
+            "command": "git status"
+          }
+        },
+        "result": "needs approval (request <a0>); end your turn, you will get a message when it is decided",
+        "decision": {
+          "decision": "ask",
+          "rule": "tainted/1"
+        }
+      }
+    ],
+    "pending": [
+      {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git status"
+        },
+        "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+        "rule": "tainted/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "hook.approved-once": {
+    "decided": {
+      "approval": {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid0>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git status"
+        },
+        "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+        "rule": "tainted/1",
+        "status": "approved",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      "message": {
+        "thread": "t1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "replyTo": "<uuid0>",
+        "cause": "<uuid0>",
+        "body": "Approved: Bash `git status` (request <a0>). Retry it now.",
+        "hops": 0,
+        "id": "<uuid1>",
+        "createdAt": "<time>"
+      },
+      "events": [
+        {
+          "type": "approval_decided",
+          "approval": {
+            "id": "<a0>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid0>",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+            "rule": "tainted/1",
+            "status": "approved",
+            "createdAt": "<time>",
+            "decidedAt": "<time>",
+            "decidedBy": "human"
+          },
+          "at": "<time>"
+        },
+        {
+          "type": "message_queued",
+          "message": {
+            "thread": "t1",
+            "from": "human",
+            "to": "lead",
+            "kind": "reply",
+            "replyTo": "<uuid0>",
+            "cause": "<uuid0>",
+            "body": "Approved: Bash `git status` (request <a0>). Retry it now.",
+            "hops": 0,
+            "id": "<uuid1>",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "retry": {
+      "gate": "approved/0",
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "allow",
+          "permissionDecisionReason": "allowed by approved"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "git status"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git status"
+          },
+          "decision": "allow",
+          "rule": "approved/0",
+          "messageId": "<uuid2>"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "permission"
+        }
+      ],
+      "events": [
+        {
+          "type": "tool_result",
+          "agent": "lead",
+          "messageId": "<uuid2>",
+          "call": {
+            "id": "tu1",
+            "name": "Bash",
+            "args": {
+              "command": "git status"
+            }
+          },
+          "result": "allowed by approved",
+          "decision": {
+            "decision": "allow",
+            "rule": "approved/0"
+          }
+        }
+      ]
+    },
+    "grant": {
+      "id": "<a0>",
+      "agent": "lead",
+      "thread": "t1",
+      "messageId": "<uuid0>",
+      "action": "tool:Bash",
+      "args": {
+        "command": "git status"
+      },
+      "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+      "rule": "tainted/1",
+      "status": "used",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "human"
+    },
+    "third": {
+      "gate": "approved/0",
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "deny",
+          "permissionDecisionReason": "needs approval (request <a1>); end your turn, you will get a message when it is decided"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "git status"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git status"
+          },
+          "decision": "ask",
+          "rule": "approved/0",
+          "messageId": "<uuid3>"
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid3>",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+            "rule": "approved/0",
+            "status": "pending",
+            "createdAt": "<time>"
+          }
+        },
+        {
+          "type": "tool_result",
+          "agent": "lead",
+          "messageId": "<uuid3>",
+          "call": {
+            "id": "tu1",
+            "name": "Bash",
+            "args": {
+              "command": "git status"
+            }
+          },
+          "result": "needs approval (request <a1>); end your turn, you will get a message when it is decided",
+          "decision": {
+            "decision": "ask",
+            "rule": "approved/0"
+          }
+        }
+      ]
+    },
+    "newRequest": true,
+    "pending": [
+      {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid3>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git status"
+        },
+        "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+        "rule": "approved/0",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "hook.denied": {
+    "decided": {
+      "approval": {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid3>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git status"
+        },
+        "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+        "rule": "approved/0",
+        "status": "rejected",
+        "reason": "why",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      "message": {
+        "thread": "t1",
+        "from": "human",
+        "to": "lead",
+        "kind": "reply",
+        "replyTo": "<uuid3>",
+        "cause": "<uuid3>",
+        "body": "Rejected: Bash `git status` (request <a1>): why. Do not retry it.",
+        "hops": 0,
+        "id": "<uuid4>",
+        "createdAt": "<time>"
+      },
+      "events": [
+        {
+          "type": "approval_decided",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid3>",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+            "rule": "approved/0",
+            "status": "rejected",
+            "reason": "why",
+            "createdAt": "<time>",
+            "decidedAt": "<time>",
+            "decidedBy": "human"
+          },
+          "at": "<time>"
+        },
+        {
+          "type": "message_queued",
+          "message": {
+            "thread": "t1",
+            "from": "human",
+            "to": "lead",
+            "kind": "reply",
+            "replyTo": "<uuid3>",
+            "cause": "<uuid3>",
+            "body": "Rejected: Bash `git status` (request <a1>): why. Do not retry it.",
+            "hops": 0,
+            "id": "<uuid4>",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "wake": "Rejected: Bash `git status` (request <a1>): why. Do not retry it.",
+    "row": {
+      "id": "<a1>",
+      "agent": "lead",
+      "thread": "t1",
+      "messageId": "<uuid3>",
+      "action": "tool:Bash",
+      "args": {
+        "command": "git status"
+      },
+      "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+      "rule": "approved/0",
+      "status": "rejected",
+      "reason": "why",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "human"
+    },
+    "next": {
+      "gate": "tainted/1",
+      "reply": {
+        "hookSpecificOutput": {
+          "hookEventName": "PreToolUse",
+          "permissionDecision": "deny",
+          "permissionDecisionReason": "needs approval (request <a2>); end your turn, you will get a message when it is decided"
+        }
+      },
+      "gateActions": [
+        {
+          "kind": "tool",
+          "tool": "Bash",
+          "input": {
+            "command": "git status"
+          }
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git status"
+          },
+          "decision": "ask",
+          "rule": "tainted/1",
+          "messageId": "<uuid5>"
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a2>",
+            "agent": "lead",
+            "thread": "t1",
+            "messageId": "<uuid5>",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+            "rule": "tainted/1",
+            "status": "pending",
+            "createdAt": "<time>"
+          }
+        },
+        {
+          "type": "tool_result",
+          "agent": "lead",
+          "messageId": "<uuid5>",
+          "call": {
+            "id": "tu1",
+            "name": "Bash",
+            "args": {
+              "command": "git status"
+            }
+          },
+          "result": "needs approval (request <a2>); end your turn, you will get a message when it is decided",
+          "decision": {
+            "decision": "ask",
+            "rule": "tainted/1"
+          }
+        }
+      ]
+    },
+    "newRequest": true,
+    "pending": [
+      {
+        "id": "<a2>",
+        "agent": "lead",
+        "thread": "t1",
+        "messageId": "<uuid5>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git status"
+        },
+        "key": "c2ec3b42b007af75563cd11a66975a5ef49edb2aa6aa8d5737652b0b8fe3e1d9",
+        "rule": "tainted/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "tainted.ask": {
+    "native": {
+      "content": "needs approval (request <a0>); end your turn, you will get a message when it is decided",
+      "decision": {
+        "decision": "ask",
+        "rule": "tainted/0"
+      },
+      "gateThreads": [
+        {
+          "id": "chat-taint",
+          "hops": 0,
+          "turns": 0,
+          "tainted": true
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "builder",
+            "body": "hi"
+          },
+          "decision": "ask",
+          "rule": "tainted/0",
+          "messageId": "<uuid0>"
+        }
+      ],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a0>",
+            "agent": "lead",
+            "thread": "chat-taint",
+            "messageId": "<uuid0>",
+            "action": "send_message",
+            "args": {
+              "to": "builder",
+              "body": "hi"
+            },
+            "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+            "rule": "tainted/0",
+            "status": "pending",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "agentbus": {
+      "content": [
+        {
+          "type": "text",
+          "text": "needs approval (request <a1>); end your turn, you will get a message when it is decided"
+        }
+      ],
+      "isError": false,
+      "gateThreads": [
+        {
+          "id": "chat-taint",
+          "hops": 0,
+          "turns": 0,
+          "tainted": true
+        }
+      ],
+      "audit": [
+        {
+          "agent": "lead",
+          "action": "send_message",
+          "args": {
+            "to": "planner",
+            "body": "hi"
+          },
+          "decision": "ask",
+          "rule": "tainted/0",
+          "messageId": "<uuid1>"
+        }
+      ],
+      "events": [
+        {
+          "type": "approval_requested",
+          "approval": {
+            "id": "<a1>",
+            "agent": "lead",
+            "thread": "chat-taint",
+            "messageId": "<uuid1>",
+            "action": "send_message",
+            "args": {
+              "to": "planner",
+              "body": "hi"
+            },
+            "key": "9bdd2b2ec175a780177d846e1f5a32974b32dad1a609fee7137cca028a001b8c",
+            "rule": "tainted/0",
+            "status": "pending",
+            "createdAt": "<time>"
+          },
+          "at": "<time>"
+        }
+      ]
+    },
+    "pending": [
+      {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "chat-taint",
+        "messageId": "<uuid0>",
+        "action": "send_message",
+        "args": {
+          "to": "builder",
+          "body": "hi"
+        },
+        "key": "5f22d9e93a611a09b1119306ed75206cb5a13666aa4a7cfb6e5084744bcbd114",
+        "rule": "tainted/0",
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "chat-taint",
+        "messageId": "<uuid1>",
+        "action": "send_message",
+        "args": {
+          "to": "planner",
+          "body": "hi"
+        },
+        "key": "9bdd2b2ec175a780177d846e1f5a32974b32dad1a609fee7137cca028a001b8c",
+        "rule": "tainted/0",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "external.toolNames": {
+    "http": {
+      "granted": [
+        "list_agents",
+        "create_task",
+        "list_tasks",
+        "get_task",
+        "watch_task",
+        "reply_task",
+        "cancel_task",
+        "give_feedback",
+        "list_feedback",
+        "subscribe",
+        "unsubscribe",
+        "list_subscriptions",
+        "read_notices",
+        "list_approvals",
+        "decide_approval"
+      ],
+      "ungranted": [
+        "list_agents",
+        "create_task",
+        "list_tasks",
+        "get_task",
+        "watch_task",
+        "reply_task",
+        "cancel_task",
+        "give_feedback",
+        "list_feedback",
+        "subscribe",
+        "unsubscribe",
+        "list_subscriptions",
+        "read_notices"
+      ]
+    },
+    "stdio": {
+      "granted": [
+        "list_agents",
+        "create_task",
+        "list_tasks",
+        "get_task",
+        "watch_task",
+        "reply_task",
+        "cancel_task",
+        "subscribe",
+        "unsubscribe",
+        "list_subscriptions",
+        "read_notices",
+        "list_approvals",
+        "decide_approval"
+      ],
+      "ungranted": [
+        "list_agents",
+        "create_task",
+        "list_tasks",
+        "get_task",
+        "watch_task",
+        "reply_task",
+        "cancel_task",
+        "subscribe",
+        "unsubscribe",
+        "list_subscriptions",
+        "read_notices",
+        "list_approvals",
+        "decide_approval"
+      ]
+    }
+  },
+  "external.list": {
+    "granted": {
+      "approvals": [
+        {
+          "id": "<a0>",
+          "agent": "writer",
+          "action": "tool:Bash",
+          "summary": "Bash `git push`",
+          "args": {
+            "command": "git push"
+          },
+          "rule": "tainted_thread/1",
+          "task_id": "t_ext00001",
+          "created_at": "<time>"
+        },
+        {
+          "id": "<a1>",
+          "agent": "scribe",
+          "action": "tool:Bash",
+          "summary": "Bash `git push --tags`",
+          "args": {
+            "command": "git push --tags"
+          },
+          "rule": "tainted_thread/1",
+          "task_id": "t_ext00002",
+          "created_at": "<time>"
+        }
+      ]
+    },
+    "ungranted": {
+      "error": "error: external:plain may not decide approvals; the human grants it with pnpm cli external grant plain"
+    },
+    "stdio": {
+      "approvals": [
+        {
+          "id": "<a0>",
+          "agent": "writer",
+          "action": "tool:Bash",
+          "summary": "Bash `git push`",
+          "args": {
+            "command": "git push"
+          },
+          "rule": "tainted_thread/1",
+          "task_id": "t_ext00001",
+          "created_at": "<time>"
+        },
+        {
+          "id": "<a1>",
+          "agent": "scribe",
+          "action": "tool:Bash",
+          "summary": "Bash `git push --tags`",
+          "args": {
+            "command": "git push --tags"
+          },
+          "rule": "tainted_thread/1",
+          "task_id": "t_ext00002",
+          "created_at": "<time>"
+        }
+      ]
+    }
+  },
+  "external.decide": {
+    "approve": {
+      "id": "<a0>",
+      "status": "approved"
+    },
+    "reject": {
+      "id": "<a1>",
+      "status": "rejected"
+    },
+    "again": {
+      "error": "error: no pending approval <a0> of yours"
+    },
+    "otherTree": {
+      "error": "error: no pending approval <a2> of yours"
+    },
+    "chat": {
+      "error": "error: no pending approval <a3> of yours"
+    },
+    "unknown": {
+      "error": "error: no pending approval nope of yours"
+    },
+    "ungranted": {
+      "error": "error: external:plain may not decide approvals; the human grants it with pnpm cli external grant plain"
+    },
+    "stdioUngranted": {
+      "error": "error: external:plain may not decide approvals; the human grants it with pnpm cli external grant plain"
+    }
+  },
+  "external.badArgs": [
+    {
+      "error": "error: expected approval_id (string), approve (true or false), reason? (string)"
+    },
+    {
+      "error": "error: expected approval_id (string), approve (true or false), reason? (string)"
+    },
+    {
+      "error": "error: expected approval_id (string), approve (true or false), reason? (string)"
+    },
+    {
+      "error": "error: expected approval_id (string), approve (true or false), reason? (string)"
+    }
+  ],
+  "external.rows": {
+    "rows": [
+      {
+        "id": "<a0>",
+        "agent": "writer",
+        "thread": "task:t_ext00001",
+        "messageId": "<uuid0>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-task:t_ext00001-git push",
+        "rule": "tainted_thread/1",
+        "status": "approved",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "external:term"
+      },
+      {
+        "id": "<a1>",
+        "agent": "scribe",
+        "thread": "task:t_ext00002",
+        "messageId": "<uuid1>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push --tags"
+        },
+        "key": "key-task:t_ext00002-git push --tags",
+        "rule": "tainted_thread/1",
+        "status": "rejected",
+        "reason": "not asked for",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "external:term"
+      },
+      {
+        "id": "<a2>",
+        "agent": "builder",
+        "thread": "task:t_oth00001",
+        "messageId": "<uuid2>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-task:t_oth00001-git push",
+        "rule": "tainted_thread/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "<a3>",
+        "agent": "lead",
+        "thread": "chat-1",
+        "messageId": "<uuid3>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-chat-1-git push",
+        "rule": "tainted_thread/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ],
+    "wakes": [
+      [
+        {
+          "id": "<uuid4>",
+          "thread": "task:t_ext00001",
+          "from": "external:term",
+          "to": "writer",
+          "kind": "reply",
+          "body": "Approved by external:term: Bash `git push` (request <a0>). Retry it now.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>",
+          "status": "queued",
+          "attempts": 0
+        }
+      ],
+      [
+        {
+          "id": "<uuid5>",
+          "thread": "task:t_ext00002",
+          "from": "external:term",
+          "to": "scribe",
+          "kind": "reply",
+          "body": "Rejected by external:term: Bash `git push --tags` (request <a1>): not asked for. Do not retry it.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid1>",
+          "cause": "<uuid1>",
+          "status": "queued",
+          "attempts": 0
+        }
+      ]
+    ],
+    "after": {
+      "approvals": []
+    }
+  },
+  "cli.usage": "usage: pnpm cli <command> [options]\n\ncommands:\n  send <agent|team:id> \"<body>\" [--thread <id>]\n                                          enqueue a message from the human (team: its lead gets it)\n  run [--once] [--parallel <n>]           run agent turns (--once: until idle)\n  log [--thread <id>] [--limit <n>]       show messages and gate decisions\n  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)\n        [--url-file <path>]               also write the page URL (with its token) to a file\n        [--no-auth]                       no token for the page and API from this machine\n        [--claude-bin <path>]             run Claude agents with another binary (page demos)\n        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)\n  models                                  providers, models, chains, routers and what each agent uses\n  teams [--json]                          teams (lead, members), broken team files, agents in no team\n  workflows [--json]                      workflow folders (owner, files), who attaches them, errors\n  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions\n  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's\n                                          role and project topics (--json: the API view)\n  memory import [--agent <id>] [--dry-run]\n                                          move the old agents/<id>/memory/MEMORY.md into scoped\n                                          imported topics, then delete it (--dry-run: only print)\n  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome\n  questions                               list questions agents asked you\n  answer <id> \"<text>\"                    answer one (an exact option, or free text)\n  approvals                               list actions waiting for your approval\n  approve <id>                            approve one; the agent is told to retry\n  reject <id> [--reason <text>]           reject one; the agent is told why\n  cancel <thread>                         stop a thread: its queued and running messages never commit\n  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks\n           [--port <n>] [--save]          (add prints the token and the claude mcp add command;\n                                          --save writes it to data/externals/<name>.token instead)\n  external grant|revoke <name>            let it approve and reject actions in its own tasks\n           [add ... --can-approve]        (or grant it while adding)\n  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on\n                                          notices of what it follows (for ~/.claude/settings.json)\n  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,\n                                          print them to stderr and exit 2 (reads the hook's stdin)\n  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for\n                                          Claude Desktop (reads data/externals/<name>.token)\n  worktrees [--prune]                     instance worktrees of instantiated Claude agents\n                                          (--prune: remove idle ones with nothing new)\n\noptions:\n  --db <path>       SQLite file (default data/agents.db)\n  --agents <dir>    agent folders (default agents/)\n  --parallel <n>    turns running at once, never two of one instance (default 4)\n  --stall-minutes <n>\n                    for run and serve: a task whose message waits unclaimed or runs without\n                    progress this long is resumed once, then failed (default 20, 0 = off)\n  --models <path>   models, chains and routers (default config/models.json)\n  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+  "cli.approvals.empty": {
+    "code": 0,
+    "out": ["no pending approvals"],
+    "err": []
+  },
+  "cli.approvals.pending": {
+    "code": 0,
+    "out": [
+      "<a0>  lead  Bash `git push`  (tainted_thread/1, thread chat-1)",
+      "<a1>  lead  Bash `git tag v1`  (tainted_thread/1, thread task:t_lead0001)",
+      "<a2>  writer  Bash `rm -rf dist`  (tainted_thread/1, thread chat-2)"
+    ],
+    "err": []
+  },
+  "cli.approve": {
+    "code": 0,
+    "out": ["approved <a0>: lead Bash `git push`"],
+    "err": []
+  },
+  "cli.reject": {
+    "code": 0,
+    "out": ["rejected <a1>: lead Bash `git tag v1`"],
+    "err": []
+  },
+  "cli.approve.again": {
+    "code": 1,
+    "out": [],
+    "err": ["error: approval <a0> is approved, not pending"]
+  },
+  "cli.approve.noId": {
+    "code": 2,
+    "out": [],
+    "err": [
+      [
+        "",
+        "",
+        "",
+        "                                          (--prune: remove idle ones with nothing new)",
+        "                                          --save writes it to data/externals/<name>.token instead)",
+        "                                          Claude Desktop (reads data/externals/<name>.token)",
+        "                                          enqueue a message from the human (team: its lead gets it)",
+        "                                          imported topics, then delete it (--dry-run: only print)",
+        "                                          move the old agents/<id>/memory/MEMORY.md into scoped",
+        "                                          notices of what it follows (for ~/.claude/settings.json)",
+        "                                          print them to stderr and exit 2 (reads the hook's stdin)",
+        "                                          role and project topics (--json: the API view)",
+        "                    for run and serve: a task whose message waits unclaimed or runs without",
+        "                    progress this long is resumed once, then failed (default 20, 0 = off)",
+        "           [--port <n>] [--save]          (add prints the token and the claude mcp add command;",
+        "           [add ... --can-approve]        (or grant it while adding)",
+        "        [--claude-bin <path>]             run Claude agents with another binary (page demos)",
+        "        [--no-auth]                       no token for the page and API from this machine",
+        "        [--url-file <path>]               also write the page URL (with its token) to a file",
+        "        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)",
+        "  --agents <dir>    agent folders (default agents/)",
+        "  --db <path>       SQLite file (default data/agents.db)",
+        "  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+        "  --models <path>   models, chains and routers (default config/models.json)",
+        "  --parallel <n>    turns running at once, never two of one instance (default 4)",
+        "  --stall-minutes <n>",
+        "  answer <id> \"<text>\"                    answer one (an exact option, or free text)",
+        "  approvals                               list actions waiting for your approval",
+        "  approve <id>                            approve one; the agent is told to retry",
+        "  cancel <thread>                         stop a thread: its queued and running messages never commit",
+        "  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks",
+        "  external grant|revoke <name>            let it approve and reject actions in its own tasks",
+        "  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on",
+        "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+        "  log [--thread <id>] [--limit <n>]       show messages and gate decisions",
+        "  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for",
+        "  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's",
+        "  memory import [--agent <id>] [--dry-run]",
+        "  models                                  providers, models, chains, routers and what each agent uses",
+        "  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+        "  questions                               list questions agents asked you",
+        "  reject <id> [--reason <text>]           reject one; the agent is told why",
+        "  run [--once] [--parallel <n>]           run agent turns (--once: until idle)",
+        "  send <agent|team:id> \"<body>\" [--thread <id>]",
+        "  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)",
+        "  teams [--json]                          teams (lead, members), broken team files, agents in no team",
+        "  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,",
+        "  workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+        "  worktrees [--prune]                     instance worktrees of instantiated Claude agents",
+        "commands:",
+        "error: approve needs <id>",
+        "options:",
+        "usage: pnpm cli <command> [options]"
+      ]
+    ]
+  },
+  "cli.reject.noId": {
+    "code": 2,
+    "out": [],
+    "err": [
+      [
+        "",
+        "",
+        "",
+        "                                          (--prune: remove idle ones with nothing new)",
+        "                                          --save writes it to data/externals/<name>.token instead)",
+        "                                          Claude Desktop (reads data/externals/<name>.token)",
+        "                                          enqueue a message from the human (team: its lead gets it)",
+        "                                          imported topics, then delete it (--dry-run: only print)",
+        "                                          move the old agents/<id>/memory/MEMORY.md into scoped",
+        "                                          notices of what it follows (for ~/.claude/settings.json)",
+        "                                          print them to stderr and exit 2 (reads the hook's stdin)",
+        "                                          role and project topics (--json: the API view)",
+        "                    for run and serve: a task whose message waits unclaimed or runs without",
+        "                    progress this long is resumed once, then failed (default 20, 0 = off)",
+        "           [--port <n>] [--save]          (add prints the token and the claude mcp add command;",
+        "           [add ... --can-approve]        (or grant it while adding)",
+        "        [--claude-bin <path>]             run Claude agents with another binary (page demos)",
+        "        [--no-auth]                       no token for the page and API from this machine",
+        "        [--url-file <path>]               also write the page URL (with its token) to a file",
+        "        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)",
+        "  --agents <dir>    agent folders (default agents/)",
+        "  --db <path>       SQLite file (default data/agents.db)",
+        "  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+        "  --models <path>   models, chains and routers (default config/models.json)",
+        "  --parallel <n>    turns running at once, never two of one instance (default 4)",
+        "  --stall-minutes <n>",
+        "  answer <id> \"<text>\"                    answer one (an exact option, or free text)",
+        "  approvals                               list actions waiting for your approval",
+        "  approve <id>                            approve one; the agent is told to retry",
+        "  cancel <thread>                         stop a thread: its queued and running messages never commit",
+        "  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks",
+        "  external grant|revoke <name>            let it approve and reject actions in its own tasks",
+        "  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on",
+        "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+        "  log [--thread <id>] [--limit <n>]       show messages and gate decisions",
+        "  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for",
+        "  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's",
+        "  memory import [--agent <id>] [--dry-run]",
+        "  models                                  providers, models, chains, routers and what each agent uses",
+        "  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+        "  questions                               list questions agents asked you",
+        "  reject <id> [--reason <text>]           reject one; the agent is told why",
+        "  run [--once] [--parallel <n>]           run agent turns (--once: until idle)",
+        "  send <agent|team:id> \"<body>\" [--thread <id>]",
+        "  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)",
+        "  teams [--json]                          teams (lead, members), broken team files, agents in no team",
+        "  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,",
+        "  workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+        "  worktrees [--prune]                     instance worktrees of instantiated Claude agents",
+        "commands:",
+        "error: reject needs <id>",
+        "options:",
+        "usage: pnpm cli <command> [options]"
+      ]
+    ]
+  },
+  "cli.approve.tooMany": {
+    "code": 2,
+    "out": [],
+    "err": [
+      [
+        "",
+        "",
+        "",
+        "                                          (--prune: remove idle ones with nothing new)",
+        "                                          --save writes it to data/externals/<name>.token instead)",
+        "                                          Claude Desktop (reads data/externals/<name>.token)",
+        "                                          enqueue a message from the human (team: its lead gets it)",
+        "                                          imported topics, then delete it (--dry-run: only print)",
+        "                                          move the old agents/<id>/memory/MEMORY.md into scoped",
+        "                                          notices of what it follows (for ~/.claude/settings.json)",
+        "                                          print them to stderr and exit 2 (reads the hook's stdin)",
+        "                                          role and project topics (--json: the API view)",
+        "                    for run and serve: a task whose message waits unclaimed or runs without",
+        "                    progress this long is resumed once, then failed (default 20, 0 = off)",
+        "           [--port <n>] [--save]          (add prints the token and the claude mcp add command;",
+        "           [add ... --can-approve]        (or grant it while adding)",
+        "        [--claude-bin <path>]             run Claude agents with another binary (page demos)",
+        "        [--no-auth]                       no token for the page and API from this machine",
+        "        [--url-file <path>]               also write the page URL (with its token) to a file",
+        "        [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)",
+        "  --agents <dir>    agent folders (default agents/)",
+        "  --db <path>       SQLite file (default data/agents.db)",
+        "  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)",
+        "  --models <path>   models, chains and routers (default config/models.json)",
+        "  --parallel <n>    turns running at once, never two of one instance (default 4)",
+        "  --stall-minutes <n>",
+        "  answer <id> \"<text>\"                    answer one (an exact option, or free text)",
+        "  approvals                               list actions waiting for your approval",
+        "  approve <id>                            approve one; the agent is told to retry",
+        "  cancel <thread>                         stop a thread: its queued and running messages never commit",
+        "  external add|list|remove [<name>]       outside Claude sessions that hand agents tasks",
+        "  external grant|revoke <name>            let it approve and reject actions in its own tasks",
+        "  external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on",
+        "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+        "  log [--thread <id>] [--limit <n>]       show messages and gate decisions",
+        "  mcp-stdio <name> [--port <n>]           the task tools over stdio as external:<name>, for",
+        "  memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's",
+        "  memory import [--agent <id>] [--dry-run]",
+        "  models                                  providers, models, chains, routers and what each agent uses",
+        "  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions",
+        "  questions                               list questions agents asked you",
+        "  reject <id> [--reason <text>]           reject one; the agent is told why",
+        "  run [--once] [--parallel <n>]           run agent turns (--once: until idle)",
+        "  send <agent|team:id> \"<body>\" [--thread <id>]",
+        "  serve [--port <n>] [--parallel <n>]     agent loop + local web server (default port 7777)",
+        "  teams [--json]                          teams (lead, members), broken team files, agents in no team",
+        "  wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,",
+        "  workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+        "  worktrees [--prune]                     instance worktrees of instantiated Claude agents",
+        "commands:",
+        "error: approve needs <id>",
+        "options:",
+        "usage: pnpm cli <command> [options]"
+      ]
+    ]
+  },
+  "cli.approve.unknown": {
+    "code": 1,
+    "out": [],
+    "err": ["error: no approval nope"]
+  },
+  "cli.approvals.after": {
+    "code": 0,
+    "out": [
+      "<a2>  writer  Bash `rm -rf dist`  (tainted_thread/1, thread chat-2)"
+    ],
+    "err": []
+  },
+  "cli.rows": {
+    "rows": [
+      {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "chat-1",
+        "messageId": "<uuid0>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-chat-1-git push",
+        "rule": "tainted_thread/1",
+        "status": "approved",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      },
+      {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "task:t_lead0001",
+        "messageId": "<uuid1>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git tag v1"
+        },
+        "key": "key-task:t_lead0001-git tag v1",
+        "rule": "tainted_thread/1",
+        "status": "rejected",
+        "reason": "why",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      }
+    ],
+    "wakes": [
+      [
+        {
+          "id": "<uuid2>",
+          "thread": "chat-1",
+          "from": "human",
+          "to": "lead",
+          "kind": "reply",
+          "body": "Approved: Bash `git push` (request <a0>). Retry it now.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>",
+          "status": "queued",
+          "attempts": 0
+        }
+      ],
+      [
+        {
+          "id": "<uuid3>",
+          "thread": "task:t_lead0001",
+          "from": "human",
+          "to": "lead",
+          "kind": "reply",
+          "body": "Rejected: Bash `git tag v1` (request <a1>): why. Do not retry it.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid1>",
+          "cause": "<uuid1>",
+          "status": "queued",
+          "attempts": 0
+        }
+      ]
+    ]
+  },
+  "api.list.empty": {
+    "status": 200,
+    "body": []
+  },
+  "api.list": {
+    "status": 200,
+    "body": [
+      {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "chat-1",
+        "messageId": "<uuid0>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-chat-1-git push",
+        "rule": "tainted_thread/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "task:t_lead0001",
+        "messageId": "<uuid1>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git tag v1"
+        },
+        "key": "key-task:t_lead0001-git tag v1",
+        "rule": "tainted_thread/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "<a2>",
+        "agent": "writer",
+        "thread": "task:t_old00001",
+        "messageId": "<uuid2>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-task:t_old00001-git push",
+        "rule": "tainted_thread/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      }
+    ]
+  },
+  "api.post.errors": [
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"approve\": boolean, \"reason\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"approve\": boolean, \"reason\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"approve\": boolean, \"reason\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"approve\": boolean, \"reason\"?: string }"
+      }
+    },
+    {
+      "status": 400,
+      "body": {
+        "error": "expected JSON { \"approve\": boolean, \"reason\"?: string }"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": "no approval nope"
+      }
+    }
+  ],
+  "api.post.ok": {
+    "approve": {
+      "status": 200,
+      "body": {
+        "id": "<a0>",
+        "agent": "lead",
+        "thread": "chat-1",
+        "messageId": "<uuid0>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-chat-1-git push",
+        "rule": "tainted_thread/1",
+        "status": "approved",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      }
+    },
+    "reject": {
+      "status": 200,
+      "body": {
+        "id": "<a1>",
+        "agent": "lead",
+        "thread": "task:t_lead0001",
+        "messageId": "<uuid1>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git tag v1"
+        },
+        "key": "key-task:t_lead0001-git tag v1",
+        "rule": "tainted_thread/1",
+        "status": "rejected",
+        "reason": "why",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "human"
+      }
+    },
+    "events": [
+      {
+        "type": "approval_decided",
+        "approval": {
+          "id": "<a0>",
+          "agent": "lead",
+          "thread": "chat-1",
+          "messageId": "<uuid0>",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git push"
+          },
+          "key": "key-chat-1-git push",
+          "rule": "tainted_thread/1",
+          "status": "approved",
+          "createdAt": "<time>",
+          "decidedAt": "<time>",
+          "decidedBy": "human"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "message_queued",
+        "message": {
+          "thread": "chat-1",
+          "from": "human",
+          "to": "lead",
+          "kind": "reply",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>",
+          "body": "Approved: Bash `git push` (request <a0>). Retry it now.",
+          "hops": 0,
+          "id": "<uuid3>",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "approval_decided",
+        "approval": {
+          "id": "<a1>",
+          "agent": "lead",
+          "thread": "task:t_lead0001",
+          "messageId": "<uuid1>",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git tag v1"
+          },
+          "key": "key-task:t_lead0001-git tag v1",
+          "rule": "tainted_thread/1",
+          "status": "rejected",
+          "reason": "why",
+          "createdAt": "<time>",
+          "decidedAt": "<time>",
+          "decidedBy": "human"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "message_queued",
+        "message": {
+          "thread": "task:t_lead0001",
+          "from": "human",
+          "to": "lead",
+          "kind": "reply",
+          "replyTo": "<uuid1>",
+          "cause": "<uuid1>",
+          "body": "Rejected: Bash `git tag v1` (request <a1>): why. Do not retry it.",
+          "hops": 0,
+          "id": "<uuid4>",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      }
+    ]
+  },
+  "api.post.conflict": {
+    "again": {
+      "status": 409,
+      "body": {
+        "error": "approval <a0> is approved"
+      }
+    },
+    "stale": {
+      "status": 409,
+      "body": {
+        "error": "approval <a2> belongs to an ended task (task t_old00001 is canceled); dismissed"
+      }
+    },
+    "staleAgain": {
+      "status": 409,
+      "body": {
+        "error": "approval <a2> is rejected"
+      }
+    },
+    "events": [
+      {
+        "type": "approval_decided",
+        "approval": {
+          "id": "<a2>",
+          "agent": "writer",
+          "thread": "task:t_old00001",
+          "messageId": "<uuid2>",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git push"
+          },
+          "key": "key-task:t_old00001-git push",
+          "rule": "tainted_thread/1",
+          "status": "rejected",
+          "reason": "dismissed: task t_old00001 is canceled",
+          "createdAt": "<time>",
+          "decidedAt": "<time>",
+          "decidedBy": "cancel"
+        },
+        "at": "<time>"
+      }
+    ]
+  },
+  "api.list.after": {
+    "status": 200,
+    "body": []
+  },
+  "api.rows": {
+    "dismissed": {
+      "id": "<a2>",
+      "agent": "writer",
+      "thread": "task:t_old00001",
+      "messageId": "<uuid2>",
+      "action": "tool:Bash",
+      "args": {
+        "command": "git push"
+      },
+      "key": "key-task:t_old00001-git push",
+      "rule": "tainted_thread/1",
+      "status": "rejected",
+      "reason": "dismissed: task t_old00001 is canceled",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "cancel"
+    },
+    "wakes": [
+      [
+        {
+          "id": "<uuid3>",
+          "thread": "chat-1",
+          "from": "human",
+          "to": "lead",
+          "kind": "reply",
+          "body": "Approved: Bash `git push` (request <a0>). Retry it now.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>",
+          "status": "queued",
+          "attempts": 0
+        }
+      ],
+      [
+        {
+          "id": "<uuid4>",
+          "thread": "task:t_lead0001",
+          "from": "human",
+          "to": "lead",
+          "kind": "reply",
+          "body": "Rejected: Bash `git tag v1` (request <a1>): why. Do not retry it.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid1>",
+          "cause": "<uuid1>",
+          "status": "queued",
+          "attempts": 0
+        }
+      ],
+      []
+    ]
+  },
+  "api.unauthorized": {
+    "list": {
+      "status": 401,
+      "body": {
+        "error": "missing or bad token"
+      }
+    },
+    "decide": {
+      "status": 401,
+      "body": {
+        "error": "missing or bad token"
+      }
+    },
+    "create": {
+      "status": 401,
+      "body": {
+        "error": "missing or bad token"
+      }
+    },
+    "row": "pending"
+  },
+  "dismiss.cancel": {
+    "code": 0,
+    "out": [
+      "cancelled 1 message(s) and dismissed 1 approval(s) or question(s) in thread task:t_dis00001"
+    ],
+    "err": []
+  },
+  "dismiss.rows": [
+    {
+      "id": "<a0>",
+      "agent": "writer",
+      "thread": "task:t_dis00001",
+      "messageId": "<uuid0>",
+      "action": "tool:Bash",
+      "args": {
+        "command": "git push"
+      },
+      "key": "key-task:t_dis00001-git push",
+      "rule": "tainted_thread/1",
+      "status": "rejected",
+      "reason": "dismissed: cancelled by the human",
+      "createdAt": "<time>",
+      "decidedAt": "<time>",
+      "decidedBy": "cancel"
+    },
+    {
+      "id": "<a1>",
+      "agent": "lead",
+      "thread": "chat-9",
+      "messageId": "<uuid1>",
+      "action": "tool:Bash",
+      "args": {
+        "command": "git push"
+      },
+      "key": "key-chat-9-git push",
+      "rule": "tainted_thread/1",
+      "status": "pending",
+      "createdAt": "<time>"
+    },
+    "canceled"
+  ],
+  "dismiss.decide": {
+    "external": {
+      "error": "error: no pending approval <a0> of yours"
+    },
+    "cli": {
+      "code": 1,
+      "out": [],
+      "err": ["error: approval <a0> is rejected, not pending"]
+    },
+    "api": {
+      "status": 409,
+      "body": {
+        "error": "approval <a0> is rejected"
+      }
+    }
+  },
+  "dismiss.approvals": {
+    "code": 0,
+    "out": ["<a1>  lead  Bash `git push`  (tainted_thread/1, thread chat-9)"],
+    "err": []
+  },
+  "dismiss.stale": {
+    "external": {
+      "error": "error: no pending approval <a2> of yours"
+    },
+    "cli": {
+      "code": 1,
+      "out": [],
+      "err": [
+        "error: approval <a3> belongs to an ended task (task t_end00002 is failed); dismissed"
+      ]
+    },
+    "api": {
+      "status": 409,
+      "body": {
+        "error": "approval <a4> belongs to an ended task (task t_end00003 is failed); dismissed"
+      }
+    },
+    "rows": [
+      {
+        "id": "<a2>",
+        "agent": "writer",
+        "thread": "task:t_end00001",
+        "messageId": "<uuid2>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-task:t_end00001-git push",
+        "rule": "tainted_thread/1",
+        "status": "pending",
+        "createdAt": "<time>"
+      },
+      {
+        "id": "<a3>",
+        "agent": "writer",
+        "thread": "task:t_end00002",
+        "messageId": "<uuid3>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-task:t_end00002-git push",
+        "rule": "tainted_thread/1",
+        "status": "rejected",
+        "reason": "dismissed: task t_end00002 is failed",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "cancel"
+      },
+      {
+        "id": "<a4>",
+        "agent": "writer",
+        "thread": "task:t_end00003",
+        "messageId": "<uuid4>",
+        "action": "tool:Bash",
+        "args": {
+          "command": "git push"
+        },
+        "key": "key-task:t_end00003-git push",
+        "rule": "tainted_thread/1",
+        "status": "rejected",
+        "reason": "dismissed: task t_end00003 is failed",
+        "createdAt": "<time>",
+        "decidedAt": "<time>",
+        "decidedBy": "cancel"
+      }
+    ],
+    "events": [
+      {
+        "type": "approval_decided",
+        "approval": {
+          "id": "<a4>",
+          "agent": "writer",
+          "thread": "task:t_end00003",
+          "messageId": "<uuid4>",
+          "action": "tool:Bash",
+          "args": {
+            "command": "git push"
+          },
+          "key": "key-task:t_end00003-git push",
+          "rule": "tainted_thread/1",
+          "status": "rejected",
+          "reason": "dismissed: task t_end00003 is failed",
+          "createdAt": "<time>",
+          "decidedAt": "<time>",
+          "decidedBy": "cancel"
+        },
+        "at": "<time>"
+      }
+    ]
+  }
+}

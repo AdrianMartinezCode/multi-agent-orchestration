@@ -40,6 +40,7 @@ bash:
   - pnpm lint
   - pnpm typecheck
   - pnpm vitest
+  - pnpm golden:record
   - pnpm exec tsc
   - npm ci
   - npm test

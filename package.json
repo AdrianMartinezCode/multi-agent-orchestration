@@ -8,6 +8,7 @@
     "format": "biome check --write .",
     "build:web": "vite build --config web/vite.config.ts --logLevel warn",
     "test": "vitest run",
+    "golden:record": "GOLDEN_RECORD=1 vitest run test/features",
     "test:e2e": "pnpm build:web && vitest run --config vitest.e2e.config.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm build:web && pnpm test",
     "cli": "tsx src/cli.ts",
