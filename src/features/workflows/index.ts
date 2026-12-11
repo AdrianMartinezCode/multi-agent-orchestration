@@ -7,4 +7,6 @@ import { WORKFLOWS_TOOLS } from "./tool.ts";
 export const workflows = defineFeature({
   id: "workflows",
   tools: WORKFLOWS_TOOLS,
+  // The workflows it may start, built by Agent.load from the folders (ADR 0108).
+  context: (spec) => spec.workflowContext ?? "",
 });
