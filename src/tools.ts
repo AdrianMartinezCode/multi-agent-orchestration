@@ -4,7 +4,7 @@ import type { Action, AgentSpec, ToolCall, ToolSpec } from "./types.ts";
 
 /**
  * The built-in tools every native agent has; Claude agents get them through
- * agentbus. The task tools are a feature and follow it (ADR 0137).
+ * agentbus. Feature tools follow them (ADR 0128).
  */
 export const TOOL_SPECS: ToolSpec[] = [
   {

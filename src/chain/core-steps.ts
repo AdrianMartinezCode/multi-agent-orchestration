@@ -70,10 +70,7 @@ const resolve: Interceptor = {
   },
 };
 
-/**
- * A feature tool's checks, then the facts the gate sees (ADR 0128); the task
- * tools' delegation guards are the tasks feature's (ADR 0067, 0090, 0137).
- */
+/** A feature tool's checks, then the facts the gate sees (ADR 0128). */
 const guards: Interceptor = {
   stage: "guards",
   id: "core:guards",

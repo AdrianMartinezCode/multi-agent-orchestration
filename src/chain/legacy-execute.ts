@@ -33,6 +33,6 @@ export function legacyExecute(
       decision: result,
     };
   }
-  // The task tools are a feature (ADR 0137). `toAction` never builds Claude Code tool actions; they only come from the hook.
+  // `toAction` never builds Claude Code tool actions; they only come from the hook.
   return { content: `error: unsupported action '${action.kind}'` };
 }
