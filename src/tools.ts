@@ -120,45 +120,30 @@ export const TOOL_SPECS: ToolSpec[] = [
       },
     },
   },
-  {
-    name: "read_workflow",
-    description:
-      "Read a workflow you may use: without 'file' its router (files, sub-workflows, who does what); with 'file' one file of it.",
-    parameters: {
-      type: "object",
-      properties: {
-        workflow: {
-          type: "string",
-          description:
-            "The workflow name, or a path of sub-workflow names such as dev-change/hotfix",
-        },
-        file: {
-          type: "string",
-          description: "A .md path from the router, relative to the workflow",
-        },
-      },
-      required: ["workflow"],
-    },
-  },
 ];
 
 /**
  * Every tool an agent is offered besides its capabilities: the built-in ones,
- * the plan tools when it reads an adaptive workflow (ADR 0120), the feature
- * tools offered to it (ADR 0128), and its code tools (ADR 0082).
+ * the feature tools offered to it (ADR 0128), with the plan tools when it
+ * reads an adaptive workflow (ADR 0120), and its code tools (ADR 0082).
  */
 export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
+  // The feature tools this agent is offered (ADR 0128).
+  const offered = [...registry.tools.values()].filter(
+    (t) => t.offered?.(spec) !== false,
+  );
+  const specOf = ({ name, description, inputSchema }: (typeof offered)[0]) => ({
+    name,
+    description,
+    parameters: inputSchema,
+  });
+  // Interim until phase 7 (ADR 0135): the plan tools follow read_workflow.
+  const isWorkflows = (t: (typeof offered)[0]) => t.feature === "workflows";
   return [
     ...TOOL_SPECS,
+    ...offered.filter(isWorkflows).map(specOf),
     ...planToolSpecs(spec),
-    // The feature tools this agent is offered (ADR 0128).
-    ...[...registry.tools.values()]
-      .filter((t) => t.offered?.(spec) !== false)
-      .map(({ name, description, inputSchema }) => ({
-        name,
-        description,
-        parameters: inputSchema,
-      })),
+    ...offered.filter((t) => !isWorkflows(t)).map(specOf),
     ...modelTools(spec),
   ];
 }
@@ -261,22 +246,6 @@ export function toAction(
           ...(openOnly !== undefined && { open: openOnly }),
         },
       };
-    case "read_workflow": {
-      const { workflow, file } = call.args;
-      if (!nonEmpty(workflow) || (file !== undefined && !nonEmpty(file))) {
-        return {
-          error:
-            "read_workflow needs a non-empty string 'workflow' and, if given, a non-empty string 'file'",
-        };
-      }
-      return {
-        action: {
-          kind: "read_workflow",
-          workflow: workflow.trim().replace(/^\/+|\/+$/g, ""),
-          ...(file !== undefined && { file: file.trim() }),
-        },
-      };
-    }
     default:
       if (PLAN_TOOL_NAMES.includes(call.name)) {
         return toPlanAction(call.name, call.args);

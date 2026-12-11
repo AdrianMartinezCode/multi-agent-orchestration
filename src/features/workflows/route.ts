@@ -1,15 +1,15 @@
 import type { Hono } from "hono";
-import type { Store } from "../store.ts";
-import { kindDef, type WorkflowKind } from "../workflow-kinds/index.ts";
+import type { TaskServiceDeps } from "../../task-service.ts";
+import { kindDef, type WorkflowKind } from "../../workflow-kinds/index.ts";
 import {
   listWorkflows,
   type WorkflowEntry,
   type WorkflowListing,
   type WorkflowStep,
   workflowSteps,
-} from "../workflow-list.ts";
-import { loadWorkflow } from "../workflow-load.ts";
-import { RunReader, type WorkflowRunView } from "../workflow-runs.ts";
+} from "../../workflow-list.ts";
+import { loadWorkflow } from "../../workflow-load.ts";
+import { RunReader, type WorkflowRunView } from "../../workflow-runs.ts";
 
 /** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
 export type WorkflowRowView = {
@@ -75,7 +75,7 @@ function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
  */
 export function workflowsRoutes(
   app: Hono,
-  deps: { agentsDir: string; store: Pick<Store, "tasks" | "plans"> },
+  deps: Pick<TaskServiceDeps, "agentsDir" | "store">,
 ): void {
   app.get("/api/workflows", (c) => {
     const listing = listWorkflows(deps.agentsDir);

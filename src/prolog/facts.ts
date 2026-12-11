@@ -221,8 +221,6 @@ export function actionTerm(input: GateInput): PlValue[] {
       return [action.kind, input.task?.relation ?? "other"];
     case "list_tasks":
       return ["list_tasks", action.all ? "all" : "mine"];
-    case "read_workflow":
-      return ["read_workflow", action.workflow];
     case "plan":
       return ["plan", action.op, action.workflow];
     case "tool":
