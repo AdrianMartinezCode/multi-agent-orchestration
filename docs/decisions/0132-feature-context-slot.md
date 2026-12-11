@@ -17,6 +17,8 @@ The contract gains three slots.
 
 `remember`, `recall` and `forget` are `MEMORY_TOOLS` in the registry, with term `[remember | recall | forget, Scope]` as before. **Tool order changes**: memory tools now come after the built-in tools (`send_message`, `ask_human`, the task tools, `read_workflow`) and before feedback's, in `agentToolSpecs` and on agentbus `tools/list`. Names, descriptions and schemas are unchanged; the golden tests check those lists without order.
 
+**Usage text order changes**: the `memory [<agent>] [--json]` and `memory import …` lines of `pnpm cli --help` and every usage error now come from the memory feature's `CliCommand.usage`, which `featureUsage()` appends after the `plan <task_id>` line in registry order, so they sit between `plan` and the feedback lines instead of after `worktrees [--prune]`. Their text is unchanged. This follows from feature usage being appended in registry order, as happened for feedback's lines in phase 2; keeping the old place would need an ordering slot in the contract, which this phase does not add.
+
 ## Kept in core
 
 - The `--memory <dir>` option and `Agent.memoryRoot` / `memoryRoot` / `memoryDir` plumbing in `agent.ts`, `cli/`, `server/` and `claude/`: a server option. `agent.ts` imports `defaultMemoryRoot` from `features/memory/names.ts`.
