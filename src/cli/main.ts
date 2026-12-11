@@ -17,11 +17,18 @@ import { waitNoticesCommand } from "./notices-command.ts";
 import { plan } from "./plan-command.ts";
 import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 import { teams } from "./teams-command.ts";
-import { workflows } from "./workflows-command.ts";
 
-/** The features' command lines, each on its own line; empty when none. */
-function featureUsage(): string {
-  return [...registry.cli.values()].map((c) => `\n  ${c.usage}`).join("");
+/**
+ * The features' command lines, each on its own line; empty when none. Interim
+ * until phase 7 (ADR 0135): `only` and `except` keep the workflows line
+ * between teams and plan.
+ */
+function featureUsage(pick: { only?: string[]; except?: string[] } = {}) {
+  return [...registry.cli.values()]
+    .filter((c) => !pick.only || pick.only.includes(c.feature))
+    .filter((c) => !pick.except?.includes(c.feature))
+    .map((c) => `\n  ${c.usage}`)
+    .join("");
 }
 
 /** The usage text; a function, so the registry is read on use, not at load (ADR 0130). */
@@ -39,9 +46,8 @@ commands:
         [--claude-bin <path>]             run Claude agents with another binary (page demos)
         [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
   models                                  providers, models, chains, routers and what each agent uses
-  teams [--json]                          teams (lead, members), broken team files, agents in no team
-  workflows [--json]                      workflow folders (owner, files), who attaches them, errors
-  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions${featureUsage()}
+  teams [--json]                          teams (lead, members), broken team files, agents in no team${featureUsage({ only: ["workflows"] })}
+  plan <task_id> [--json]                 an adaptive run's plan: steps, status, agents, revisions${featureUsage({ except: ["workflows"] })}
   cancel <thread>                         stop a thread: its queued and running messages never commit
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
            [--port <n>] [--save]          (add prints the token and the claude mcp add command;
@@ -180,9 +186,6 @@ export async function main(
         break;
       case "teams":
         teams(ctx, values.json);
-        break;
-      case "workflows":
-        workflows(ctx, values.json);
         break;
       case "plan": {
         const [taskId] = rest;

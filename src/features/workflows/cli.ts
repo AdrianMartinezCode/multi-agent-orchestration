@@ -1,13 +1,24 @@
-import { DEFAULT_KIND } from "../workflow-kinds/index.ts";
-import { listWorkflows } from "../workflow-list.ts";
-import type { CommandContext } from "./commands.ts";
+import type { CommandContext } from "../../cli/commands.ts";
+import { DEFAULT_KIND } from "../../workflow-kinds/index.ts";
+import { listWorkflows } from "../../workflow-list.ts";
+import type { CliCommand } from "../types.ts";
+
+/** `pnpm cli workflows [--json]` (ADR 0108). */
+export const WORKFLOWS_CLI: CliCommand[] = [
+  {
+    name: "workflows",
+    usage:
+      "workflows [--json]                      workflow folders (owner, files), who attaches them, errors",
+    run: (ctx) => workflows(ctx, ctx.json),
+  },
+];
 
 /**
  * Prints every workflow folder (shared, agent, team) with its owner, files,
  * sub-workflows and who attaches it, folders that fail to load, and attached
  * names that resolve nowhere (ADR 0108). It only reports.
  */
-export function workflows(ctx: CommandContext, json: boolean): void {
+function workflows(ctx: CommandContext, json: boolean): void {
   const listing = listWorkflows(ctx.agentsDir);
   const list = listing.workflows;
   const errors = listing.errors.map(({ file, message }) => ({ file, message }));
