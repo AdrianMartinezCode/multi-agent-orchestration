@@ -7,12 +7,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
 import { main } from "../src/cli/main.ts";
 import { systemMessage } from "../src/context.ts";
+import type { FeatureAction } from "../src/features/types.ts";
+import { readWorkflow } from "../src/features/workflows/tool.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
 import { loadTeams } from "../src/teams.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
 import { resolveWorkflow } from "../src/workflow-resolve.ts";
 import { readWorkflowFile, renderRouter } from "../src/workflow-router.ts";
-import { readWorkflowTool } from "../src/workflow-tool.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
@@ -59,6 +60,10 @@ function team(id: string, lead: string, members: string[], front = ""): void {
 }
 
 const load = (dir: string, agents?: string) => loadWorkflow(dir, 1, agents);
+
+/** A read_workflow action as the gate gets it: a feature action (ADR 0135). */
+const readAction = (workflow: string) =>
+  ({ kind: "read_workflow", workflow }) as unknown as FeatureAction;
 
 function error(fn: () => unknown): AgentConfigError {
   try {
@@ -372,7 +377,7 @@ describe("gate", () => {
       (
         await gate({
           agent: id,
-          action: { kind: "read_workflow", workflow },
+          action: readAction(workflow),
           spec: new Agent({ dir: join(agents, id) }).load(),
         })
       ).decision;
@@ -398,7 +403,7 @@ describe("gate", () => {
         (
           await gate({
             agent: who,
-            action: { kind: "read_workflow", workflow },
+            action: readAction(workflow),
             spec:
               who === "lead"
                 ? spec
@@ -406,7 +411,7 @@ describe("gate", () => {
           })
         ).decision;
       const tool = (workflow: string) =>
-        readWorkflowTool(spec, { kind: "read_workflow", workflow });
+        readWorkflow(spec, { kind: "read_workflow", workflow });
       return { read, tool };
     };
 

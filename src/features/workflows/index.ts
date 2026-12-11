@@ -2,7 +2,9 @@
 // (ADR 0135). The workflow library (load, resolve, router, list, runs, kinds)
 // stays in core: core views read it too.
 import { defineFeature } from "../types.ts";
+import { WORKFLOWS_TOOLS } from "./tool.ts";
 
 export const workflows = defineFeature({
   id: "workflows",
+  tools: WORKFLOWS_TOOLS,
 });

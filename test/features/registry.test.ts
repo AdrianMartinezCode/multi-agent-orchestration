@@ -38,6 +38,7 @@ describe("registry", () => {
       "approvals",
     ]);
     expect([...registry.tools.keys()]).toEqual([
+      "read_workflow",
       "remember",
       "recall",
       "forget",

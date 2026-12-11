@@ -6,7 +6,6 @@ import { newTaskBudget, siblingSpec } from "../task-guards.ts";
 import { listTasks, shownTask, subtasksOf } from "../task-views.ts";
 import { replyVia } from "../tasks.ts";
 import type { Action, GateResult } from "../types.ts";
-import { readWorkflowTool } from "../workflow-tool.ts";
 import type { ChainContext, ChainState } from "./types.ts";
 
 /**
@@ -116,9 +115,6 @@ export function legacyExecute(
       ...(action.open !== undefined && { open: action.open }),
     });
     return { content: JSON.stringify({ tasks }), decision: result };
-  }
-  if (action.kind === "read_workflow") {
-    return { content: readWorkflowTool(spec, action), decision: result };
   }
   if (action.kind === "plan") {
     const content = runPlanTool(action, {

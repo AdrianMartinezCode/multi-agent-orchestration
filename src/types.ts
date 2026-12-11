@@ -181,8 +181,6 @@ export type Action =
   | { kind: "get_task"; taskId: string }
   /** Lists the caller's tasks and those below them; `all` every task (ADR 0090). */
   | { kind: "list_tasks"; all?: boolean; open?: boolean }
-  /** Reads a workflow's router, or one of its files (ADR 0108). */
-  | { kind: "read_workflow"; workflow: string; file?: string }
   /** Reads, sets or updates the plan of an adaptive workflow run (ADR 0120). */
   | {
       kind: "plan";
