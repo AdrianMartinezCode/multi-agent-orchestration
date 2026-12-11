@@ -1,6 +1,7 @@
 // Stored plans of adaptive workflow runs (ADR 0120): one plan per run task,
 // every revision kept with its reason, the approval state, and the explicit
-// status of each step. Checking a plan is not done here (src/adaptive/).
+// status of each step. Checking a plan is not done here: the plans feature
+// does it (src/features/plans/check.ts, ADR 0136).
 import type Database from "better-sqlite3";
 import { now } from "./rows.ts";
 
