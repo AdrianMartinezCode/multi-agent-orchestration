@@ -252,6 +252,8 @@ const EFFECT_WRITERS: Record<string, string> = {
   "src/task-service.ts": "apply, reached only from the gated effect thunk",
   "src/tasks.ts": "where applyTaskOps is defined",
   "src/commit.ts": "commits a turn's held effects",
+  "src/features/tasks/execute.ts":
+    "the task tools' effect, called only by core:execute",
 };
 const EFFECT_WRITE =
   /outgoing\.push\(|taskOps\.push\(|effects\.push\(|applyTaskOps\(|session\.call\(|tool\.run\(/;

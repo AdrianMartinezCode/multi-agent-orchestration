@@ -1,14 +1,19 @@
 import type Database from "better-sqlite3";
 import type { Hono } from "hono";
 import type { Agent } from "../agent.ts";
-import type { BaseContext, ChainContext, Interceptor } from "../chain/types.ts";
+import type {
+  BaseContext,
+  ChainContext,
+  ChainState,
+  Interceptor,
+} from "../chain/types.ts";
 import type { CommandContext } from "../cli/commands.ts";
 import type { GateInput } from "../gate.ts";
 import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";
 import type { Caller } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
-import type { AgentSpec, GateResult, ToolCall } from "../types.ts";
+import type { AgentSpec, GateResult, TeamId, ToolCall } from "../types.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
 export type FieldSpec = {
@@ -69,10 +74,15 @@ export type FeatureTool = {
   toAction: (call: ToolCall) => { action: FeatureAction } | { error: string };
   /** The action as the Prolog list `actionTerm` gives the rules. */
   term: (action: FeatureAction, input: GateInput) => PlValue[];
+  /**
+   * Checks before the gate; may rewrite the action. `team` is the team a
+   * `team:<id>` target resolved from (ADR 0096): it reaches the gate and
+   * `execute` through the chain state, not the action, so audit args stay as called.
+   */
   prepare?: (
     action: FeatureAction,
     ctx: ChainContext,
-  ) => { action: FeatureAction } | { error: string };
+  ) => { action: FeatureAction; team?: TeamId } | { error: string };
   facts?: (
     action: FeatureAction,
     ctx: ChainContext,
@@ -81,6 +91,8 @@ export type FeatureTool = {
     action: FeatureAction,
     ctx: ChainContext,
     decision: GateResult,
+    /** The resolved team and the gate's task facts. */
+    state: Readonly<Pick<ChainState, "team" | "facts">>,
   ) => string;
 };
 

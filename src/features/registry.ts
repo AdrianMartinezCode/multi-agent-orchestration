@@ -5,6 +5,7 @@ import { feedback } from "./feedback/index.ts";
 import { memory } from "./memory/index.ts";
 import { plans } from "./plans/index.ts";
 import { questions } from "./questions/index.ts";
+import { tasks } from "./tasks/index.ts";
 import type {
   CliCommand,
   ExternalPart,
@@ -19,6 +20,8 @@ import { workflows } from "./workflows/index.ts";
 
 /** Every feature, in load order (ADR 0128). Core code reads only this file's exports. */
 export const FEATURES: Feature[] = [
+  // First, so agents see the task tools right after send_message (ADR 0137).
+  tasks,
   workflows,
   plans,
   memory,

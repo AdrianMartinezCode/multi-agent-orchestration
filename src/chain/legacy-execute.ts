@@ -1,9 +1,4 @@
-import { dirname } from "node:path";
 import type { ToolOutcome } from "../act.ts";
-import { newTaskId, taskIdOf } from "../store/tasks.ts";
-import { newTaskBudget, siblingSpec } from "../task-guards.ts";
-import { listTasks, shownTask, subtasksOf } from "../task-views.ts";
-import { replyVia } from "../tasks.ts";
 import type { Action, GateResult } from "../types.ts";
 import type { ChainContext, ChainState } from "./types.ts";
 
@@ -19,7 +14,7 @@ export function legacyExecute(
   state: Pick<ChainState, "team" | "facts">,
 ): ToolOutcome {
   const { spec, trigger } = ctx;
-  const { team, facts } = state;
+  const { team } = state;
   const via = team ? ` (team ${team})` : "";
   ctx.effects.push({ kind: action.kind });
   if (action.kind === "send_message") {
@@ -38,83 +33,6 @@ export function legacyExecute(
       decision: result,
     };
   }
-  if (action.kind === "create_task") {
-    const id = newTaskId();
-    const parent = taskIdOf(trigger.thread);
-    const budgetUsd = newTaskBudget(
-      siblingSpec(dirname(spec.dir), action.agent),
-      facts ?? {},
-    );
-    ctx.taskOps.push({
-      op: "create",
-      id,
-      agent: action.agent,
-      input: action.input,
-      requestedBy: spec.id,
-      ...(parent && { parentTaskId: parent }),
-      ...(budgetUsd !== undefined && { budgetUsd }),
-      ...(action.workspace && { workspace: action.workspace }),
-      ...(team && { team }),
-      replyThread: trigger.thread,
-      cause: trigger.id,
-    });
-    return {
-      content: `created task ${id} for ${action.agent}${via}; end your turn, the result arrives as a message`,
-      decision: result,
-    };
-  }
-  if (action.kind === "update_task") {
-    const taskId = taskIdOf(trigger.thread) as string;
-    ctx.taskOps.push({
-      op: "update",
-      taskId,
-      state: action.state,
-      message: action.message,
-    });
-    return {
-      content: `task ${taskId} becomes ${action.state} when your turn ends`,
-      decision: result,
-    };
-  }
-  if (action.kind === "reply_task") {
-    const via = replyVia(ctx.approvals.store, action.taskId, spec.id);
-    ctx.taskOps.push({
-      op: "reply",
-      taskId: action.taskId,
-      from: spec.id,
-      message: action.message,
-      cause: trigger.id,
-      ...(via && { via }),
-    });
-    return { content: `replied to task ${action.taskId}`, decision: result };
-  }
-  if (action.kind === "cancel_task") {
-    ctx.taskOps.push({ op: "cancel", taskId: action.taskId, by: spec.id });
-    return {
-      content: `task ${action.taskId} is canceled when your turn ends`,
-      decision: result,
-    };
-  }
-  // Reads answer at once; they change nothing (ADR 0090).
-  if (action.kind === "get_task") {
-    const store = ctx.approvals.store;
-    const task = store.tasks.get(action.taskId);
-    if (!task) return { content: `error: no task ${action.taskId}` };
-    const events = store.tasks.events(task.id, 0, 100_000).slice(-10);
-    const view = {
-      ...shownTask(task),
-      subtasks: subtasksOf(store, task.id),
-      events,
-    };
-    return { content: JSON.stringify(view), decision: result };
-  }
-  if (action.kind === "list_tasks") {
-    const tasks = listTasks(ctx.approvals.store, spec.id, {
-      ...(action.all !== undefined && { all: action.all }),
-      ...(action.open !== undefined && { open: action.open }),
-    });
-    return { content: JSON.stringify({ tasks }), decision: result };
-  }
-  // `toAction` never builds Claude Code tool actions; they only come from the hook.
+  // The task tools are a feature (ADR 0137). `toAction` never builds Claude Code tool actions; they only come from the hook.
   return { content: `error: unsupported action '${action.kind}'` };
 }

@@ -211,16 +211,6 @@ export function actionTerm(input: GateInput): PlValue[] {
       return ["send", action.to];
     case "turn":
       return ["turn"];
-    case "create_task":
-      return ["create_task", action.agent, action.workspace ?? "none"];
-    case "update_task":
-      return [action.kind];
-    case "reply_task":
-    case "cancel_task":
-    case "get_task":
-      return [action.kind, input.task?.relation ?? "other"];
-    case "list_tasks":
-      return ["list_tasks", action.all ? "all" : "mine"];
     case "tool":
       return ["tool", action.tool, toolInfo(input, action.tool, action.input)];
     case "custom_tool":
