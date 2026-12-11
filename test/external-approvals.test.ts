@@ -4,7 +4,6 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EXTERNAL_TOOLS } from "../src/agentbus/external.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { external } from "../src/cli/commands.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
@@ -12,6 +11,7 @@ import {
   APPROVAL_TOOL_DEFS,
   callApprovalTool,
 } from "../src/features/approvals/external.ts";
+import { TASKS_EXTERNAL } from "../src/features/tasks/external.ts";
 import { createApp } from "../src/server/app.ts";
 import type { Caller } from "../src/store/tasks.ts";
 import { Harness } from "./harness.ts";
@@ -128,7 +128,7 @@ describe("approval tools", () => {
         "may not decide approvals",
       );
     }
-    const names = EXTERNAL_TOOLS.map((t) => t.name as string);
+    const names = TASKS_EXTERNAL.tools.map((t) => t.name);
     for (const t of APPROVAL_TOOL_DEFS) expect(names).not.toContain(t.name);
   });
 

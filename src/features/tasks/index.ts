@@ -8,6 +8,11 @@
 // `max_budget_usd` and `max_concurrent_tasks` with the `accepts_tasks_from/2`
 // fact. Outside callers' task actions take this feature's gate term too.
 import { defineFeature } from "../types.ts";
+import { TASKS_EXTERNAL } from "./external.ts";
 import { TASK_TOOLS } from "./tool.ts";
 
-export const tasks = defineFeature({ id: "tasks", tools: TASK_TOOLS });
+export const tasks = defineFeature({
+  id: "tasks",
+  tools: TASK_TOOLS,
+  external: TASKS_EXTERNAL,
+});
