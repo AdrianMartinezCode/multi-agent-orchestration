@@ -6,8 +6,6 @@ import { runCodeTool } from "../code-tool.ts";
 import { isFeatureAction, registry } from "../features/registry.ts";
 import type { FeatureAction } from "../features/types.ts";
 import type { GateInput } from "../gate.ts";
-import { taskFacts, withTaskWorkspace } from "../task-guards.ts";
-import { taskActionError, taskRelation } from "../tasks.ts";
 import { toAction } from "../tools.ts";
 import type { Envelope } from "../types.ts";
 import { legacyExecute } from "./legacy-execute.ts";
@@ -72,48 +70,19 @@ const resolve: Interceptor = {
   },
 };
 
-/** Task, feature and workspace checks, then the facts the gate sees (ADR 0067, 0090, 0128). */
+/**
+ * A feature tool's checks, then the facts the gate sees (ADR 0128); the task
+ * tools' delegation guards are the tasks feature's (ADR 0067, 0090, 0137).
+ */
 const guards: Interceptor = {
   stage: "guards",
   id: "core:guards",
   core: true,
   async run(state, next) {
-    const { ctx } = state;
-    const { spec, trigger } = ctx;
-    const store = ctx.approvals.store;
-    let action = state.action as NonNullable<ChainState["action"]>;
-    // Code and capability tools get no task guards and no facts.
+    const action = state.action as NonNullable<ChainState["action"]>;
+    // Code and capability tools get no guards and no facts.
     if (action.kind === "custom_tool" || action.kind === "tool") return next();
     if (isFeatureAction(action)) return featureGuards(state, action, next);
-    const wrong = taskActionError(store, action, spec.id, trigger.thread);
-    if (wrong) return stop(state, wrong);
-    if (action.kind === "get_task" && !store.tasks.get(action.taskId)) {
-      return stop(state, `no task ${action.taskId}`);
-    }
-    if (action.kind === "create_task") {
-      const ws = withTaskWorkspace(dirname(spec.dir), action);
-      if ("error" in ws) return stop(state, ws.error);
-      action = ws.action;
-    }
-    state.action = action;
-    // Delegation guards (ADR 0067); tasks this turn already created count as open.
-    // Whose task a cancel or read names, for the gate (ADR 0090).
-    const facts =
-      action.kind === "create_task"
-        ? taskFacts(store, spec.id, trigger.thread)
-        : action.kind === "cancel_task" ||
-            action.kind === "get_task" ||
-            action.kind === "reply_task"
-          ? {
-              relation: taskRelation(store, action.taskId, spec.id) ?? "other",
-            }
-          : undefined;
-    if (facts && action.kind === "create_task") {
-      facts.openTasks =
-        (facts.openTasks ?? 0) +
-        ctx.taskOps.filter((o) => o.op === "create").length;
-    }
-    if (facts) state.facts = facts;
     await next();
   },
 };
