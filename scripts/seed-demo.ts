@@ -13,11 +13,13 @@ import { commitTurn } from "../src/core/app/commit.ts";
 import type { TurnMetrics } from "../src/core/domain/metrics.ts";
 import type { TurnStep } from "../src/core/domain/steps.ts";
 import type { AgentId, Envelope } from "../src/core/domain/types.ts";
+import { wireFeatures } from "../src/main/features.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
 import { seedTasks } from "./seed-tasks.ts";
 import { seedVerificationLoop } from "./seed-verification-loop.ts";
 
+wireFeatures();
 const [path, flag, workspace] = process.argv.slice(2);
 if (!path || (flag !== undefined && (flag !== "--workspace" || !workspace))) {
   throw new Error("usage: seed-demo.ts <db> [--workspace <dir>]");

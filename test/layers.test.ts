@@ -76,6 +76,7 @@ it("the scanner applies the rules table, comments and externals", () => {
       'import { a } from "../domain/a.ts";',
       'import { r } from "../../ports/r.ts";',
       'import { reg } from "../../features/registry.ts";',
+      'import type { M } from "../../features/adapter-types.ts";', // adapter slots
       'import { m } from "../../features/memory/app/m.ts";', // not the bridge
       "const e = process.env.HOME;",
     ].join("\n"),
@@ -86,6 +87,7 @@ it("the scanner applies the rules table, comments and externals", () => {
       'import { a } from "../../core/app/p.ts";',
       'import { h } from "../http/h.ts";', // another group
       'import { s } from "./other.ts";',
+      'import { r } from "../../features/adapter-registry.ts";', // fine
       'import { z } from "../../main/z.ts";', // adapters never import main
     ].join("\n"),
     "src/features/plans/app/t.ts": [
@@ -119,6 +121,7 @@ it("the scanner applies the rules table, comments and externals", () => {
     "external: src/ports/r.ts -> hono",
     "import: src/adapters/sql/s.ts -> src/adapters/http/h.ts",
     "import: src/adapters/sql/s.ts -> src/main/z.ts",
+    "import: src/core/app/p.ts -> src/features/adapter-types.ts",
     "import: src/core/app/p.ts -> src/features/memory/app/m.ts",
     "import: src/core/domain/a.ts -> src/core/app/p.ts",
     "import: src/features/plans/app/t.ts -> src/features/plans/adapters/e.ts",
@@ -146,6 +149,9 @@ it("classifies paths into layers", () => {
   expect(layer("src/features/memory/adapters/x.ts")).toBe("adapters");
   expect(layer("src/features/memory/index.ts")).toBe("feature-index");
   expect(layer("src/features/registry.ts")).toBe("bridge");
+  expect(layer("src/features/adapter-types.ts")).toBe("adapter-bridge");
+  expect(layer("src/features/adapter-registry.ts")).toBe("adapter-bridge");
+  expect(layer("src/features/list.ts")).toBe("feature-index");
   expect(layer("src/features/memory/files.ts")).toBe("unplaced");
   expect(layer("src/ports/store/store.ts")).toBe("ports");
   expect(layer("src/adapters/sqlite/rows.ts")).toBe("adapters");

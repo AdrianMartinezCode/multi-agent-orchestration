@@ -15,16 +15,16 @@ import {
   type MemoryToolContext,
   type RememberAction,
   runMemoryTool,
-} from "../src/features/memory/act.ts";
-import { writeTopic } from "../src/features/memory/files.ts";
+} from "../src/features/memory/app/act.ts";
+import { writeTopic } from "../src/features/memory/app/files.ts";
 import {
   checkTopic,
   memoryDir,
   projectKey,
   sanitizeKey,
-} from "../src/features/memory/names.ts";
-import { renderMemory } from "../src/features/memory/render.ts";
-import { projectOf } from "../src/features/memory/scope.ts";
+} from "../src/features/memory/app/names.ts";
+import { renderMemory } from "../src/features/memory/app/render.ts";
+import { projectOf } from "../src/features/memory/app/scope.ts";
 import type { Store } from "../src/ports/store/store.ts";
 
 let root: string;

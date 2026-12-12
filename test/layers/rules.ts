@@ -12,6 +12,7 @@ export type Layer =
   | "sdk"
   | "main"
   | "bridge"
+  | "adapter-bridge"
   | "feature-index"
   | "unplaced";
 
@@ -30,9 +31,21 @@ const BRIDGE = new Set([
   "src/features/context.ts",
 ]);
 
+/**
+ * The adapter side of the feature contract (ADR 0142): the routes, migrations,
+ * CLI and store slots and their lookup. Only adapters, `main` and the feature
+ * entries may import them; core never does.
+ */
+const ADAPTER_BRIDGE = new Set([
+  "src/features/adapter-types.ts",
+  "src/features/adapter-registry.ts",
+]);
+
 /** Where `file` (repo-relative, posix) sits; "unplaced" while it is in no layer. */
 export function classify(file: string): Place {
   if (BRIDGE.has(file)) return { layer: "bridge" };
+  if (ADAPTER_BRIDGE.has(file)) return { layer: "adapter-bridge" };
+  if (file === "src/features/list.ts") return { layer: "feature-index" };
   if (file.startsWith("src/core/domain/")) return { layer: "domain" };
   if (file.startsWith("src/core/app/")) return { layer: "app" };
   if (file.startsWith("src/ports/")) return { layer: "ports" };
@@ -54,7 +67,8 @@ export function classify(file: string): Place {
 const group = (p: Place) => (p.feature ? `feature:${p.feature}` : p.tech);
 
 /** `node:` modules a domain or app file may use: pure string work. */
-const PURE_EXTERNALS = new Set(["node:path", "node:path/posix"]);
+// node:util for isDeepStrictEqual, a pure comparison (the plans tool uses it).
+const PURE_EXTERNALS = new Set(["node:path", "node:path/posix", "node:util"]);
 
 /** Features each feature names in `dependsOn`, read from its `index.ts`. */
 export function featureDeps(files: Record<string, string>) {
@@ -84,6 +98,11 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
     to.feature !== undefined &&
     deps.includes(to.feature) &&
     layers.includes(to.layer);
+  if (to.layer === "adapter-bridge") {
+    return ["adapters", "main", "feature-index", "adapter-bridge"].includes(
+      from.layer,
+    );
+  }
   switch (from.layer) {
     case "domain":
       return coreDomain || own("domain");
@@ -96,7 +115,9 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
         (to.layer === "app" && !to.feature) ||
         to.layer === "bridge" ||
         own("domain", "ports", "app") ||
-        dep("domain", "ports")
+        // A feature's app may use the app of a feature it names in dependsOn,
+        // as core/app files use each other (feedback uses memory's notes).
+        dep("domain", "ports", "app")
       );
     case "contract":
       return coreDomain || to.layer === "contract";
@@ -115,9 +136,14 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
 /** Whether a file in `layer` may import the package or `node:` module `spec`. */
 function externalAllowed(layer: Layer, spec: string): boolean {
   if (layer === "domain" || layer === "app") return PURE_EXTERNALS.has(spec);
-  return ["adapters", "main", "bridge", "feature-index", "unplaced"].includes(
-    layer,
-  );
+  return [
+    "adapters",
+    "main",
+    "bridge",
+    "adapter-bridge",
+    "feature-index",
+    "unplaced",
+  ].includes(layer);
 }
 
 /** Calls and reads that make domain and app code impure. */

@@ -15,7 +15,7 @@ import { dismissStale } from "../src/core/app/dismiss.ts";
 import { cancelTask } from "../src/core/app/task-service.ts";
 import { settleAfterFailure } from "../src/core/app/tasks.ts";
 import type { LiveEvent } from "../src/core/domain/events.ts";
-import { answerQuestion } from "../src/features/questions/answer.ts";
+import { answerQuestion } from "../src/features/questions/app/answer.ts";
 import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { hostPorts } from "./ports.ts";

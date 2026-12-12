@@ -1,9 +1,9 @@
 // Gate contract cases. Any gate implementation (rules/gate.pl since
 // iteration 4) must pass all of them unchanged (ADR 0006).
-import type { FeedbackSpec } from "../src/features/feedback/field.ts";
-import type { FeedbackAction } from "../src/features/feedback/tools.ts";
-import type { MemoryAction } from "../src/features/memory/act.ts";
-import type { AskHuman } from "../src/features/questions/tools.ts";
+import type { FeedbackSpec } from "../src/features/feedback/app/field.ts";
+import type { FeedbackAction } from "../src/features/feedback/app/tools.ts";
+import type { MemoryAction } from "../src/features/memory/app/act.ts";
+import type { AskHuman } from "../src/features/questions/app/tools.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 
 /** A memory action as the registry's tools make it (ADR 0132). */

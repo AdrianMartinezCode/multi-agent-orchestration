@@ -5,7 +5,7 @@ import type {
   Envelope,
   MessageStatus,
 } from "../../core/domain/types.ts";
-import { registry } from "../../features/registry.ts";
+import { adapterRegistry } from "../../features/adapter-registry.ts";
 import type { AgentActivity } from "../../ports/store/agent-activity.ts";
 import type { ApprovalStore } from "../../ports/store/approval.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
@@ -81,7 +81,8 @@ export class SqliteStore implements Store {
     this.tasks = new SqliteTasks(this.db);
     this.externals = new SqliteExternals(this.db);
     this.subscriptions = new SqliteSubscriptions(this.db);
-    for (const s of registry.stores) Object.assign(this, s.build(this.db));
+    for (const s of adapterRegistry.stores)
+      Object.assign(this, s.build(this.db));
   }
 
   tableCounts(): { name: DbTable; rows: number }[] {

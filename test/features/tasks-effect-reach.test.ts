@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { registry } from "../../src/features/registry.ts";
-import { TASK_TOOLS } from "../../src/features/tasks/tool.ts";
+import { TASK_TOOLS } from "../../src/features/tasks/app/tool.ts";
 
-// `src/features/tasks/execute.ts` is on the pep-coverage effect allow-list
+// `src/features/tasks/app/execute.ts` is on the pep-coverage effect allow-list
 // (ADR 0137) because only `FeatureTool.execute` reaches it, and only
 // core:execute calls that. These checks keep that claim true.
 
@@ -25,11 +25,14 @@ it("only the tasks feature's tool.ts imports execute.ts", () => {
       importers.push(file);
     }
   }
-  expect(importers).toEqual(["src/features/tasks/tool.ts"]);
+  expect(importers).toEqual(["src/features/tasks/app/tool.ts"]);
 });
 
 it("tool.ts uses the effect only inside each tool's execute", () => {
-  const text = readFileSync(join(ROOT, "src/features/tasks/tool.ts"), "utf8");
+  const text = readFileSync(
+    join(ROOT, "src/features/tasks/app/tool.ts"),
+    "utf8",
+  );
   const uses = text.match(/executeTask\(/g) ?? [];
   expect(uses).toHaveLength(1);
   expect(text).toMatch(/execute: \([^)]*\) => executeTask\(/);

@@ -1,7 +1,3 @@
-import type Database from "better-sqlite3";
-import type { Hono } from "hono";
-import type { CommandContext } from "../adapters/cli/commands.ts";
-import type { PlValue, Fact as PrologFact } from "../adapters/swipl/engine.ts";
 import type {
   BaseContext,
   ChainContext,
@@ -10,6 +6,7 @@ import type {
 } from "../core/app/chain/types.ts";
 import type { TaskServiceDeps } from "../core/app/task-service.ts";
 import type { Agent } from "../core/domain/agent.ts";
+import type { PlValue, Fact as PrologFact } from "../core/domain/gate.ts";
 import type {
   AgentSpec,
   FeatureAction,
@@ -18,10 +15,7 @@ import type {
   ToolCall,
 } from "../core/domain/types.ts";
 import type { GateInput } from "../ports/gate.ts";
-import type {
-  FeatureRepositories,
-  Repositories,
-} from "../ports/store/store.ts";
+import type { Repositories } from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
@@ -34,30 +28,6 @@ export type FieldSpec = {
 
 /** One Prolog fact, `{ name, args }`, as the gate asserts it. */
 export type Fact = PrologFact;
-
-/** A schema step with its global `user_version` number; runs after the core schema. */
-export type Migration = {
-  version: number;
-  up: (db: Database.Database) => void;
-};
-
-/** A `pnpm cli` subcommand a feature adds. */
-export type CliCommand = {
-  name: string;
-  /** Its line in the usage text. */
-  usage: string;
-  /** The exit code it returns, 0 when none (ADR 0136); a thrown error exits 1. */
-  run: (
-    ctx: CommandContext & {
-      json: boolean;
-      /** The parsed global options, such as `--memory` (ADR 0132). */
-      flags: Readonly<Record<string, string | boolean | undefined>>;
-      /** A line to stderr, as written: no `error: ` prefix. */
-      err: (line: string) => void;
-    },
-    args: string[],
-  ) => Promise<number | undefined> | Promise<void> | number | undefined | void;
-};
 
 /** Defined in `core/domain/action.ts`, so the gate's input type needs no feature file. */
 export type { FeatureAction };
@@ -143,7 +113,11 @@ export type TurnContext = {
   thread: string | null;
 };
 
-/** One feature module: everything it adds, listed in `registry.ts` (ADR 0128). */
+/**
+ * One feature module's core slots: what core reads, through `registry.ts` (ADR
+ * 0128). The adapter slots (routes, migrations, cli, stores) are in
+ * `adapter-types.ts`, which core never imports (ADR 0142).
+ */
 export type Feature = {
   id: string;
   /** A whole section of the agent's context, heading included, or "" (ADR 0132). */
@@ -157,16 +131,6 @@ export type Feature = {
   facts?: (spec: AgentSpec) => Fact[];
   /** The predicate names `facts` may assert; unique across features. */
   factNames?: string[];
-  migrations?: Migration[];
-  /**
-   * Builds the repositories the feature owns from the shared database (ADR
-   * 0142). Read by the SQLite store only; core never calls it.
-   */
-  stores?: (db: Database.Database) => Partial<FeatureRepositories>;
-  routes?: (app: Hono, deps: TaskServiceDeps) => void;
-  cli?: CliCommand[];
   external?: ExternalPart;
   dependsOn?: string[];
 };
-
-export const defineFeature = (f: Feature): Feature => f;

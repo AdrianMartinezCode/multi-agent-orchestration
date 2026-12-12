@@ -19,7 +19,7 @@ export type {
 export type { TurnMetrics } from "../../src/core/domain/metrics.ts";
 
 import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
-import type { MemoryView } from "../../src/features/memory/view.ts";
+import type { MemoryView } from "../../src/features/memory/app/view.ts";
 
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
@@ -36,7 +36,7 @@ export type {
   WorkflowRowView as WorkflowRow,
   WorkflowRunView as WorkflowRun,
   WorkflowStepView as WorkflowStep,
-} from "../../src/features/workflows/route.ts";
+} from "../../src/features/workflows/adapters/route.ts";
 export type { Approval } from "../../src/ports/store/approval.ts";
 export type { AuditEntry } from "../../src/ports/store/audit.ts";
 export type { DbTable, TablePage } from "../../src/ports/store/browse.ts";

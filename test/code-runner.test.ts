@@ -45,6 +45,7 @@ beforeEach(() => {
     runners: {
       code: new CodeRunner({
         ids: systemIds,
+        clock: systemClock,
         store,
         gate,
         actionKey: hostPorts.actionKey,

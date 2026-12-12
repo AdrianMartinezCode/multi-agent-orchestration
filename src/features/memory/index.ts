@@ -1,10 +1,10 @@
 // Scoped agent memory (ADR 0125) as a feature module (ADR 0128, 0132).
-import { defineFeature } from "../types.ts";
-import { MEMORY_CLI } from "./cli.ts";
-import { memoryContext } from "./context.ts";
-import { memoryDir } from "./names.ts";
-import { MEMORY_TOOLS } from "./tools.ts";
-import { memoryView } from "./view.ts";
+import { defineFeature } from "../adapter-types.ts";
+import { MEMORY_CLI } from "./adapters/cli.ts";
+import { memoryContext } from "./app/context.ts";
+import { memoryDir } from "./app/names.ts";
+import { MEMORY_TOOLS } from "./app/tools.ts";
+import { memoryView } from "./app/view.ts";
 
 export const memory = defineFeature({
   id: "memory",

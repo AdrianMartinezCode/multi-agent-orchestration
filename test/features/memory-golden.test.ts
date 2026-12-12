@@ -24,8 +24,8 @@ import type {
   GateResult,
 } from "../../src/core/domain/types.ts";
 import { withTurnContext } from "../../src/features/context.ts";
-import { writeTopic } from "../../src/features/memory/files.ts";
-import { projectKey } from "../../src/features/memory/names.ts";
+import { writeTopic } from "../../src/features/memory/app/files.ts";
+import { projectKey } from "../../src/features/memory/app/names.ts";
 import type { Store } from "../../src/ports/store/store.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
 import { systemClock } from "../clock.ts";

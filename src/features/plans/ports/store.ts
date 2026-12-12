@@ -1,10 +1,19 @@
 // Stored plans of adaptive workflow runs (ADR 0120): one plan per run task,
 // every revision kept with its reason, the approval state, and the explicit
 // status of each step. Checking a plan is not done here: the plans feature
-// does it (src/features/plans/check.ts, ADR 0136). The lists of allowed
-// values (`STEP_STATUSES`, ...) stay in src/features/plans/adapters/sqlite.ts.
+// does it (src/features/plans/app/check.ts, ADR 0136). The list of step
+// statuses is here, so the plan tool reads it without the adapter; the other
+// lists of allowed values stay in src/features/plans/adapters/sqlite.ts.
 
-export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
+export const STEP_STATUSES = [
+  "pending",
+  "running",
+  "done",
+  "failed",
+  "skipped",
+] as const;
+
+export type StepStatus = (typeof STEP_STATUSES)[number];
 
 export type PlanApproval = "pending" | "approved" | "rejected" | "not-required";
 

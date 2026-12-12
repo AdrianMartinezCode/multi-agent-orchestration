@@ -3,11 +3,9 @@
 // into Prolog text, and every error throws so callers can fail closed.
 import SWIPL from "swipl-wasm";
 
-/** A value passed to Prolog: strings become atoms, arrays become lists. */
-export type PlValue = string | number | PlValue[];
+import type { Fact, PlValue } from "../../core/domain/gate.ts";
 
-/** A fact to assert: `name(args...)`. */
-export type Fact = { name: string; args: PlValue[] };
+export type { Fact, PlValue };
 
 /** The variables a successful query bound, by name. */
 export type Bindings = Record<string, unknown>;

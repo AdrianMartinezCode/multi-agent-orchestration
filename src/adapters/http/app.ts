@@ -17,7 +17,7 @@ import {
 } from "../../core/domain/events.ts";
 import type { Webhook } from "../../core/domain/sources.ts";
 import { agentSteps } from "../../core/domain/workflows/listing.ts";
-import { registry } from "../../features/registry.ts";
+import { adapterRegistry } from "../../features/adapter-registry.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
@@ -320,7 +320,7 @@ export function createApp(deps: AppDeps): Hono {
   });
   // Each feature's routes, with the task service's deps (ADR 0128); the
   // tasks feature's come first (ADR 0138).
-  for (const { mount } of registry.routes) {
+  for (const { mount } of adapterRegistry.routes) {
     mount(app, {
       store,
       gate,
@@ -356,6 +356,8 @@ export function createApp(deps: AppDeps): Hono {
       events,
       workspace,
       definitions,
+      ids: deps.ids,
+      clock: deps.clock,
     });
   });
 

@@ -8,7 +8,7 @@ import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
-import { readTopic } from "../src/features/memory/files.ts";
+import { readTopic } from "../src/features/memory/app/files.ts";
 import { systemClock } from "./clock.ts";
 import { Harness, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";

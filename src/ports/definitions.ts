@@ -27,4 +27,15 @@ export interface Definitions extends TeamSource {
   workflow(dir: string): Workflow;
   /** The root files of the workflow in `dir` as steps; throws when it fails to load. */
   workflowSteps(dir: string): WorkflowStep[];
+  /**
+   * The workflow `path` (`dev-change/hotfix`) under the root folder `dir`, or
+   * undefined; shared files resolve against `agentsDir`. Throws when it fails to load.
+   */
+  workflowAt(
+    dir: string,
+    path: string,
+    agentsDir: string,
+  ): Workflow | undefined;
+  /** One file of `wf` as the agent reads it; throws on a path the router does not list. */
+  workflowFile(wf: Workflow, file: string): string;
 }

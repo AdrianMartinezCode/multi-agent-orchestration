@@ -2,8 +2,10 @@
 import { existsSync } from "node:fs";
 import { stopAllProcesses } from "../adapters/claude/process.ts";
 import { main } from "../adapters/cli/main.ts";
+import { wireFeatures } from "./features.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
+wireFeatures();
 
 // Ctrl-C or SIGTERM stops running `claude` children before exiting: a child
 // left behind keeps working (its hooks then fail closed) and races the replay.

@@ -1,7 +1,9 @@
 import { registry } from "../../features/registry.ts";
 import type { CapabilitySession } from "../../ports/capabilities.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { FeatureRepositories } from "../../ports/store/store.ts";
@@ -38,6 +40,10 @@ export type ActContext = {
   workspace: Workspace;
   /** Teams, for `team:<id>` addresses (ADR 0096); agents and workflows for the feature tools. */
   definitions: Definitions;
+  /** Fresh ids for what the call creates, such as a task (ADR 0142). */
+  ids: Ids;
+  /** The time, for what the call records (ADR 0142). */
+  clock: Clock;
   /** The trigger's thread, for the limit rules (ADR 0035). */
   thread: ThreadContext;
   /** Where an `ask` is recorded and a grant used (ADR 0037). */
