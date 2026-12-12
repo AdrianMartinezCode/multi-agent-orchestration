@@ -102,8 +102,8 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `store/{sqlite-store,schema,rows,sessions,steps,tasks,approvals,questions,schedules,externals,subscriptions}.ts` | `adapters/sqlite/` | 3 | `newTaskId` stays in `adapters/sqlite/tasks.ts` (`node:crypto`) until `Ids` (5) |
 | `store/{browse,log,agent-details,threads,thread-stats,metrics-facts,metrics-rollup}.ts` | `adapters/sqlite/queries/` behind query ports | 3, 7 | |
 | `store/metrics-series.ts` | `core/app/queries/metrics-series.ts` | 4 | no SQL |
-| `store/feedback.ts` | `features/feedback/{ports,adapters}` | 7 | |
-| `store/plans.ts` | `features/plans/{ports,adapters}` | 7 | `core/app/queries/plan-view.ts` reads `PlanRepo` |
+| `store/feedback.ts` | `features/feedback/{ports,adapters}` | 7 | done: `ports/store.ts`, `adapters/sqlite.ts` |
+| `store/plans.ts` | `features/plans/{ports,adapters}` | 7 | done; `core/app/queries/plan-view.ts` stays and imports the plans port |
 | `workflow-kinds/{index,types,sequence,adaptive,verification-loop}.ts` | `core/domain/workflows/kinds/` | 1 | |
 | `workflow-kinds/verification-loop-runs.ts` | `core/app/queries/verification-loop-runs.ts` | 4 | |
 
