@@ -93,7 +93,34 @@ const alive = (pid: number) => {
   }
 };
 
+/** A live process with `wait-notices` in its argv, like the hook's waiter. */
+const fakeWaiter = () =>
+  spawn(
+    process.execPath,
+    ["-e", "setTimeout(() => {}, 30000)", "wait-notices"],
+    {
+      stdio: "ignore",
+    },
+  );
+
 describe("the waiter keeps waiting through a flaky server (ADR 0140)", () => {
+  it("logs the first retry of each distinct reason once", async () => {
+    saveToken();
+    followWithWakingNotice();
+    let calls = 0;
+    const { code } = run(async (url, init) => {
+      calls += 1;
+      if (calls <= 2) return new Response("nope", { status: 503 });
+      if (calls === 3) throw new Error("down");
+      return fetchVia(url, init);
+    });
+    expect(await code).toBe(2);
+    const retries = logLines().filter((l) => / retry /.test(l));
+    expect(retries).toHaveLength(2);
+    expect(retries[0]).toMatch(/ retry http 503$/);
+    expect(retries[1]).toMatch(/ retry error$/);
+  });
+
   it("retries after a 5xx and still wakes the session", async () => {
     saveToken();
     followWithWakingNotice();
@@ -185,6 +212,47 @@ describe("the waiter's pid files (ADR 0140)", () => {
       expect(alive(pid)).toBe(true);
     } finally {
       sleeper.kill("SIGKILL");
+    }
+  });
+
+  it("stops the session's previous waiter with SIGTERM", async () => {
+    saveToken();
+    followWithWakingNotice();
+    const old = fakeWaiter();
+    try {
+      mkdirSync(join(h.root, "data", "notices"), { recursive: true });
+      writeFileSync(join(h.root, pidFile("sess-a")), `${old.pid}\n`);
+      const { code } = run();
+      expect(await code).toBe(2);
+      await Promise.race([
+        new Promise((resolve) => old.once("exit", resolve)),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+      expect(old.signalCode).toBe("SIGTERM");
+    } finally {
+      old.kill("SIGKILL");
+    }
+  });
+
+  it("keeps the pid file and process of another session's live waiter", async () => {
+    saveToken();
+    followWithWakingNotice();
+    const other = fakeWaiter();
+    try {
+      mkdirSync(join(h.root, "data", "notices"), { recursive: true });
+      const theirs = join(h.root, pidFile("sess-other"));
+      writeFileSync(theirs, `${other.pid}\n`);
+      const { code } = run();
+      expect(await code).toBe(2);
+      await Promise.race([
+        new Promise((resolve) => other.once("exit", resolve)),
+        new Promise((resolve) => setTimeout(resolve, 300)),
+      ]);
+      expect(existsSync(theirs)).toBe(true);
+      expect(other.signalCode).toBeNull();
+      expect(alive(other.pid as number)).toBe(true);
+    } finally {
+      other.kill("SIGKILL");
     }
   });
 

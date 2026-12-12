@@ -1,7 +1,7 @@
 // The waiter's pid files (ADR 0118, 0140): one per session in
 // `data/notices/`, so a new waiter can stop the session's previous one.
 // A pid file can outlive its process, and the pid can be reused, so a pid is
-// signalled only when its command line shows it is a waiter of that session.
+// signalled only when its command line shows it is a waiter.
 import {
   mkdirSync,
   readdirSync,
@@ -23,11 +23,15 @@ const alive = (pid: number) => {
   }
 };
 
-/** True when `pid` runs `wait-notices` for this session (Linux `/proc`). */
-export function isWaiter(pid: number, session: string): boolean {
+/**
+ * True when `pid` runs `wait-notices` (Linux `/proc`). The session id is not
+ * on the command line (the hook passes it on stdin), so the pid file, named
+ * by session, is what ties a pid to a session.
+ */
+export function isWaiter(pid: number): boolean {
   try {
     const args = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
-    return args.includes("wait-notices") && args.includes(session);
+    return args.includes("wait-notices");
   } catch {
     return false; // Gone, or no `/proc`: never signal what we cannot check.
   }
@@ -54,7 +58,7 @@ export function takeOver(root: string, session: string): () => void {
     const owner = file.slice(0, -".pid".length);
     const path = join(dir, file);
     const pid = pidIn(path);
-    const waiter = pid > 0 && alive(pid) && isWaiter(pid, owner);
+    const waiter = pid > 0 && alive(pid) && isWaiter(pid);
     if (waiter && owner === session && pid !== process.pid) {
       try {
         process.kill(pid, "SIGTERM");

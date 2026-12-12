@@ -120,7 +120,7 @@ function eventFrom(stdin: string): string {
 type Poll =
   | { kind: "wake"; notices: string[] }
   | { kind: "end"; reason: string }
-  | { kind: "retry" }
+  | { kind: "retry"; reason: string }
   | { kind: "again" };
 
 /**
@@ -142,7 +142,7 @@ async function pollNotices(
     if (res.status === 400 || res.status === 401) {
       return { kind: "end", reason: `http ${res.status}` };
     }
-    if (!res.ok) return { kind: "retry" };
+    if (!res.ok) return { kind: "retry", reason: `http ${res.status}` };
     const body = (await res.json()) as {
       subscribed?: boolean;
       notices?: string[];
@@ -152,7 +152,7 @@ async function pollNotices(
       ? { kind: "wake", notices: body.notices }
       : { kind: "again" };
   } catch {
-    return { kind: "retry" };
+    return { kind: "retry", reason: "error" };
   }
 }
 
@@ -206,6 +206,7 @@ export async function waitNoticesCommand(
   const onTerm = () => stop.abort();
   process.once("SIGTERM", onTerm);
   const until = Date.now() + (io.deadlineMs ?? DEADLINE_MS);
+  const retried = new Set<string>();
   const url = `http://127.0.0.1:${port}/external/notices?session=${session}&wait=${POLL_SECONDS}`;
   try {
     while (!stop.signal.aborted && Date.now() < until) {
@@ -220,6 +221,11 @@ export async function waitNoticesCommand(
         return 2;
       }
       if (got.kind === "retry") {
+        // One line per distinct reason, so a permanent 403 shows in the log.
+        if (!stop.signal.aborted && !retried.has(got.reason)) {
+          retried.add(got.reason);
+          log("retry", got.reason);
+        }
         // The server restarts (apply_update) or is down: try again later.
         await sleep(io.retryMs ?? RETRY_MS, undefined, {
           signal: stop.signal,
