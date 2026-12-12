@@ -12,7 +12,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import Database from "better-sqlite3";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
-import { main, usage } from "../../src/adapters/cli/main.ts";
 import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
@@ -20,6 +19,7 @@ import { systemIds } from "../../src/adapters/system/ids.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
+import { main, usage } from "../../src/main/cli-main.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
 import type { AuditEntry } from "../../src/ports/store/audit.ts";
 import { T, World } from "../chain/world.ts";

@@ -25,12 +25,6 @@ import type { AgentDetails as CoreAgentDetails } from "./views.ts";
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
 
-// The adaptive kind's plan view (ADR 0120).
-export type {
-  AdaptiveKindView,
-  PlanStepView,
-  PlanView,
-} from "../core/app/queries/plan-view.ts";
 export type {
   SubagentRun,
   SubagentUse,
@@ -44,13 +38,19 @@ export type {
   Verdict,
   VerifierCheck,
 } from "../core/app/queries/verification-loop-runs.ts";
+export type { VerificationLoopView } from "../core/app/workflows/verification-loop.ts";
 export type { TurnStep } from "../core/domain/steps.ts";
 export type { Attempt, Envelope } from "../core/domain/types.ts";
 export type {
   LoopFile,
   LoopSettings,
-  VerificationLoopView,
 } from "../core/domain/workflows/kinds/verification-loop.ts";
+// The adaptive kind's plan view (ADR 0120).
+export type {
+  AdaptiveKindView,
+  PlanStepView,
+  PlanView,
+} from "../features/plans/app/plan-view.ts";
 export type { Approval } from "../ports/store/approval.ts";
 export type { AuditEntry } from "../ports/store/audit.ts";
 export type { DbTable, TablePage } from "../ports/store/browse.ts";

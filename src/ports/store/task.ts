@@ -4,8 +4,9 @@ import type { AgentId, TeamId } from "../../core/domain/types.ts";
 
 export type { TaskState };
 
-/** Who asked: an agent, the human, or an outside session `external:<name>`. */
-export type Caller = AgentId | "human" | `external:${string}`;
+import type { Caller } from "../../core/domain/caller.ts";
+
+export type { Caller };
 
 export type Task = {
   /** `t_` + 8 hex. */

@@ -1,17 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { adapterRegistry } from "../../features/adapter-registry.ts";
-import {
-  DEFAULT_PARALLEL,
-  DEFAULT_PORT,
-  run,
-  serve,
-  systemClock,
-  systemIds,
-} from "../../main/run.ts";
-import { fsDefinitions } from "../definitions/definitions.ts";
-import { SqliteStore } from "../sqlite/sqlite-store.ts";
-import { mcpStdio } from "./bridge-command.ts";
+import { mcpStdio } from "../adapters/cli/bridge-command.ts";
 import {
   type CommandContext,
   cancel,
@@ -20,10 +9,21 @@ import {
   send,
   UsageError,
   worktrees,
-} from "./commands.ts";
-import { models } from "./models-command.ts";
-import { waitNoticesCommand } from "./notices-command.ts";
-import { teams } from "./teams-command.ts";
+} from "../adapters/cli/commands.ts";
+import { models } from "../adapters/cli/models-command.ts";
+import { waitNoticesCommand } from "../adapters/cli/notices-command.ts";
+import { teams } from "../adapters/cli/teams-command.ts";
+import { fsDefinitions } from "../adapters/definitions/definitions.ts";
+import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
+import { adapterRegistry } from "../features/adapter-registry.ts";
+import {
+  DEFAULT_PARALLEL,
+  DEFAULT_PORT,
+  run,
+  serve,
+  systemClock,
+  systemIds,
+} from "./run.ts";
 
 /** The features' command lines, each on its own line; empty when none. */
 function featureUsage() {

@@ -1,11 +1,11 @@
 import type { Hono } from "hono";
-import { planView } from "../../../core/app/queries/plan-view.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../../core/domain/workflows/adaptive-settings.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
 import type { Repositories } from "../../../ports/store/store.ts";
+import { planView } from "../app/plan-view.ts";
 import type { PlanRepos } from "../ports/store.ts";
 
 /**

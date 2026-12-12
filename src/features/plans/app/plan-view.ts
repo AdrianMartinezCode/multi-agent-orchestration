@@ -3,16 +3,16 @@
 // (whichever is newer), its dependency level, the steps running or next, and
 // what each revision added or dropped.
 
+import { isFinal } from "../../../core/domain/task.ts";
+import type { AdaptiveSettings } from "../../../core/domain/workflows/adaptive-settings.ts";
+import { workflowRequest } from "../../../core/domain/workflows/title.ts";
+import type { Task, TaskStore } from "../../../ports/store/task.ts";
 import type {
   PlanApproval,
   PlanStep,
   StepStatus,
   StoredPlan,
-} from "../../../features/plans/ports/store.ts";
-import type { Task, TaskStore } from "../../../ports/store/task.ts";
-import { isFinal } from "../../domain/task.ts";
-import type { AdaptiveSettings } from "../../domain/workflows/adaptive-settings.ts";
-import { workflowRequest } from "../../domain/workflows/title.ts";
+} from "../ports/store.ts";
 
 /** The agent a step goes to: its own, else its template's; undefined means the lead does it. */
 export function stepAgent(

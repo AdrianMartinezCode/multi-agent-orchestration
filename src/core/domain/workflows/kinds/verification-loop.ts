@@ -2,17 +2,9 @@
 // limit is hit (ADR 0122, ADR 0119). The lead runs the loop from the router's
 // note; the page derives the loop's state from the run's subtasks.
 
-import type { Repositories } from "../../../../ports/store/store.ts";
-import type { Task } from "../../../../ports/store/task.ts";
-import {
-  type LoopRunView,
-  loopIterations,
-  loopPhase,
-  loopRuns,
-} from "../../../app/queries/verification-loop-runs.ts";
 import { AgentConfigError } from "../../agent-config/errors.ts";
 import type { Workflow, WorkflowFile } from "../workflow.ts";
-import type { KindRunStep, KindViewContext, WorkflowKindDef } from "./types.ts";
+import type { WorkflowKindDef } from "./types.ts";
 
 /** Iterations when `max_iterations` is absent (Aider and CrewAI also stop at 3). */
 export const DEFAULT_MAX_ITERATIONS = 3;
@@ -48,14 +40,6 @@ export type LoopFile = {
   check?: Check;
   /** The workflow file holding the criteria, relative to the folder. */
   criteria?: string;
-};
-
-/** `kindView` of a verification-loop workflow in `GET /api/workflows/:name`. */
-export type VerificationLoopView = {
-  settings: LoopSettings;
-  maker: LoopFile;
-  verifiers: LoopFile[];
-  runs: LoopRunView[];
 };
 
 export function loopSettings(wf: Workflow): LoopSettings {
@@ -239,40 +223,9 @@ function routerNote(wf: Workflow): string {
   return lines.join("\n");
 }
 
-function view(wf: Workflow, ctx: KindViewContext): VerificationLoopView {
-  const settings = loopSettings(wf);
-  const files = loopFiles(wf);
-  return {
-    settings,
-    ...files,
-    runs: loopRuns(ctx.runs, ctx.store.tasks, files, settings),
-  };
-}
-
-/** An open run's step chip: `verify 2/3` (the iteration of the cap). */
-function runStep(
-  wf: Workflow,
-  task: Task,
-  store: Pick<Repositories, "tasks">,
-): KindRunStep | undefined {
-  const iterations = loopIterations(
-    store.tasks.children(task.id),
-    loopFiles(wf),
-  );
-  const at = loopPhase(iterations);
-  if (!at) return undefined;
-  return {
-    step: at.phase,
-    stepIndex: at.n,
-    steps: loopSettings(wf).maxIterations,
-  };
-}
-
 export const verificationLoop: WorkflowKindDef = {
   rootKeys: ["max_iterations", "on_exhausted", "budget_usd", "protected_paths"],
   fileKeys: ["role", "check", "criteria"],
   check,
   routerNote,
-  view,
-  runStep,
 };

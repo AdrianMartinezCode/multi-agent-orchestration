@@ -1,7 +1,7 @@
-// CLI entry point: `pnpm cli <command>`. See src/adapters/cli/main.ts for commands and options.
+// CLI entry point: `pnpm cli <command>`. See src/main/cli-main.ts for commands and options.
 import { existsSync } from "node:fs";
 import { stopAllProcesses } from "../adapters/claude/process.ts";
-import { main } from "../adapters/cli/main.ts";
+import { main } from "./cli-main.ts";
 import { wireFeatures } from "./features.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");

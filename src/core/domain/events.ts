@@ -1,6 +1,6 @@
-import type { Approval } from "../../ports/store/approval.ts";
-import type { Question } from "../../ports/store/question.ts";
+import type { Approval } from "./approval.ts";
 import type { TurnMetrics } from "./metrics.ts";
+import type { Question } from "./question.ts";
 import type { TurnStatus } from "./turn.ts";
 import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
 

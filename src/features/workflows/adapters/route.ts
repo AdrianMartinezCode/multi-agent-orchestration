@@ -8,7 +8,7 @@ import type {
 } from "../../../contract/views.ts";
 import { RunReader } from "../../../core/app/queries/workflow-runs.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
-import { kindDef } from "../../../core/domain/workflows/kinds/index.ts";
+import { kindRuntime } from "../../../core/app/workflows/kind-runtime.ts";
 import type {
   WorkflowEntry,
   WorkflowListing,
@@ -85,7 +85,7 @@ export function workflowsRoutes(
       const wf = deps.definitions.workflow(entry.dir);
       detail.body = wf.body;
       detail.steps = deps.definitions.workflowSteps(entry.dir);
-      const extra = kindDef(wf.kind).view?.(wf, {
+      const extra = kindRuntime(wf.kind)?.view?.(wf, {
         agentsDir: deps.definitions.agentsDir,
         store: deps.store,
         runs: detail.runs,

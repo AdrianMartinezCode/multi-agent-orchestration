@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { planView, stepStatuses } from "../src/core/app/queries/plan-view.ts";
 import type { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 import {
   type AdaptiveSettings,
@@ -21,6 +20,7 @@ import {
   type PlanDraft,
   readDraft,
 } from "../src/features/plans/app/check.ts";
+import { planView, stepStatuses } from "../src/features/plans/app/plan-view.ts";
 import type { PlanStep } from "../src/features/plans/ports/store.ts";
 
 let root: string;

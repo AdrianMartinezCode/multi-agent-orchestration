@@ -1,9 +1,10 @@
 // The `agent.md` frontmatter fields, declared once (ADR 0081). Each field
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
-import type { FieldSpec } from "../../../features/types.ts";
+
 import type { AgentKind, CapabilityUse, Effort } from "../types.ts";
 import type { AgentConfig } from "./config.ts";
+import type { FieldSpec } from "./field-spec.ts";
 
 export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
 export const EFFORTS: readonly Effort[] = [
