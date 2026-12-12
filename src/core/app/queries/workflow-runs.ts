@@ -2,8 +2,8 @@
 // nothing is stored (ADR 0115). A task is about a workflow when its input starts
 // `Workflow: <name>`.
 
+import type { PlanStore } from "../../../features/plans/ports/store.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
-import type { PlanStore } from "../../../ports/store/plan.ts";
 import type { Task, TaskStore } from "../../../ports/store/task.ts";
 import { isFinal } from "../../domain/task.ts";
 import {

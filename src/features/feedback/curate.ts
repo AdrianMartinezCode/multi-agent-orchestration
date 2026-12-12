@@ -2,30 +2,28 @@
 // A memory note and a resolution touch only the feedback the turn's own task
 // triages, so every change traces back to one feedback; reads see any.
 
-import {
-  FEEDBACK_STATUSES,
-  RESOLUTIONS,
-} from "../../adapters/sqlite/feedback.ts";
 import { shownTask, subtasksOf } from "../../core/app/queries/task-views.ts";
 import { siblingSpec } from "../../core/app/task-guards.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId } from "../../core/domain/types.ts";
 import type { Definitions } from "../../ports/definitions.ts";
-import type {
-  Feedback,
-  FeedbackStatus,
-  Resolution,
-} from "../../ports/store/feedback.ts";
 import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import { runMemoryTool } from "../memory/act.ts";
 import { listTopics, noteText } from "../memory/files.ts";
 import { memoryDir, scopeDir } from "../memory/names.ts";
 import { projectOf } from "../memory/scope.ts";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "./adapters/sqlite.ts";
+import type {
+  Feedback,
+  FeedbackRepos,
+  FeedbackStatus,
+  Resolution,
+} from "./ports/store.ts";
 import type { FeedbackAction } from "./tools.ts";
 import { feedbackView } from "./view.ts";
 
 export type CurateContext = {
-  store: Transactional & Pick<Repositories, "feedback" | "tasks">;
+  store: Transactional & FeedbackRepos & Pick<Repositories, "tasks">;
   /** The curator. */
   agent: AgentId;
   /** The trigger's thread: its task is the triage task. */
@@ -38,7 +36,7 @@ const LIST_MAX = 50;
 
 /** The feedback this turn's task triages, or an error. */
 function triaged(
-  store: Pick<Repositories, "feedback">,
+  store: FeedbackRepos,
   id: string,
   thread: string,
 ): { feedback: Feedback } | { error: string } {
@@ -60,7 +58,7 @@ function triaged(
  * decides on the real target. Reads pass unchanged.
  */
 export function prepareFeedbackAction(
-  store: Pick<Repositories, "feedback">,
+  store: FeedbackRepos,
   action: FeedbackAction,
   thread: string,
 ): { action: FeedbackAction } | { error: string } {

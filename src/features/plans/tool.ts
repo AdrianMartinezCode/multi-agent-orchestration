@@ -7,7 +7,6 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { loadWorkflow } from "../../adapters/definitions/workflows.ts";
-import { STEP_STATUSES } from "../../adapters/sqlite/plans.ts";
 import {
   type PlanView,
   planView,
@@ -19,10 +18,11 @@ import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
-import type { StepStatus, StoredPlan } from "../../ports/store/plan.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
+import { STEP_STATUSES } from "./adapters/sqlite.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";
+import type { PlanRepos, StepStatus, StoredPlan } from "./ports/store.ts";
 
 /** A read, set or update of the plan of an adaptive workflow run. */
 export type PlanAction = {
@@ -193,7 +193,7 @@ export const PLAN_TOOLS: FeatureTool[] = PLAN_TOOL_SPECS.map(
 );
 
 export type PlanToolContext = {
-  store: Pick<Repositories, "tasks" | "plans">;
+  store: Pick<Repositories, "tasks"> & PlanRepos;
   spec: AgentSpec;
   /** The thread the call comes from: a task's thread. */
   thread: string;

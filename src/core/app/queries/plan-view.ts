@@ -8,7 +8,7 @@ import type {
   PlanStep,
   StepStatus,
   StoredPlan,
-} from "../../../ports/store/plan.ts";
+} from "../../../features/plans/ports/store.ts";
 import type { Task, TaskStore } from "../../../ports/store/task.ts";
 import { isFinal } from "../../domain/task.ts";
 import type { AdaptiveSettings } from "../../domain/workflows/adaptive-settings.ts";

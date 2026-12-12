@@ -5,12 +5,6 @@
 
 import { loadSpecs } from "../../adapters/definitions/agents.ts";
 import {
-  CATEGORIES,
-  FEEDBACK_STATUSES,
-  RATINGS,
-  SOURCES,
-} from "../../adapters/sqlite/feedback.ts";
-import {
   createTask,
   readableTask,
   TaskError,
@@ -18,16 +12,23 @@ import {
 } from "../../core/app/task-service.ts";
 import { isFinal } from "../../core/domain/task.ts";
 import type { AgentId } from "../../core/domain/types.ts";
+import type { Repositories } from "../../ports/store/store.ts";
+import type { Caller, Task } from "../../ports/store/task.ts";
+import {
+  CATEGORIES,
+  FEEDBACK_STATUSES,
+  RATINGS,
+  SOURCES,
+} from "./adapters/sqlite.ts";
+import { handlesFeedback } from "./field.ts";
 import type {
   Feedback,
   FeedbackCategory,
+  FeedbackRepos,
   FeedbackSource,
   FeedbackStatus,
   Rating,
-} from "../../ports/store/feedback.ts";
-import type { Repositories } from "../../ports/store/store.ts";
-import type { Caller, Task } from "../../ports/store/task.ts";
-import { handlesFeedback } from "./field.ts";
+} from "./ports/store.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 
 /** Longest comment or expected result, in characters. */
@@ -188,7 +189,7 @@ export async function giveFeedback(
 
 /** Feedback the caller gave (the human sees all), newest first. */
 export function listFeedback(
-  store: Pick<Repositories, "feedback" | "tasks">,
+  store: FeedbackRepos & Pick<Repositories, "tasks">,
   caller: Caller,
   q: { taskId?: string; agent?: string; status?: unknown; limit?: number } = {},
 ): FeedbackView[] {

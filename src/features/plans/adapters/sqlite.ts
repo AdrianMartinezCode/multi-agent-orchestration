@@ -3,6 +3,7 @@
 // status of each step. Checking a plan is not done here: the plans feature
 // does it (src/features/plans/check.ts, ADR 0136).
 import type Database from "better-sqlite3";
+import { allOf, now } from "../../../adapters/sqlite/rows.ts";
 import type {
   ApprovalChange,
   NewRevision,
@@ -13,8 +14,7 @@ import type {
   StepMark,
   StepStatus,
   StoredPlan,
-} from "../../ports/store/plan.ts";
-import { allOf, now } from "./rows.ts";
+} from "../ports/store.ts";
 
 export const STEP_STATUSES = allOf<StepStatus>()([
   "pending",

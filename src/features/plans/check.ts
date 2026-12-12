@@ -12,7 +12,7 @@ import type {
   PlanStep,
   StepStatus,
   StoredPlan,
-} from "../../ports/store/plan.ts";
+} from "./ports/store.ts";
 
 const STEP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MAX_TEXT = 2000;

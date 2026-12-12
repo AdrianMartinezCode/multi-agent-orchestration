@@ -21,7 +21,7 @@ import {
   type PlanDraft,
   readDraft,
 } from "../src/features/plans/check.ts";
-import type { PlanStep } from "../src/ports/store/plan.ts";
+import type { PlanStep } from "../src/features/plans/ports/store.ts";
 
 let root: string;
 beforeEach(() => {

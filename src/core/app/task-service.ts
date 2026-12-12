@@ -10,7 +10,11 @@ import type { Gate, TaskFacts } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { AuditLog } from "../../ports/store/audit.ts";
 import type { MessageQueue } from "../../ports/store/queue.ts";
-import type { Repositories, Transactional } from "../../ports/store/store.ts";
+import type {
+  FeatureRepositories,
+  Repositories,
+  Transactional,
+} from "../../ports/store/store.ts";
 import type {
   Caller,
   Task,
@@ -52,13 +56,21 @@ import {
 
 /**
  * What task actions, and the feature routes and tools built on them, use: the
- * queue, the audit log, transactions and every entity repository.
+ * queue, the audit log, transactions, the entity repositories they read and
+ * the repositories features own (`FeatureRepositories`).
  */
-export type ServiceStore = MessageQueue &
+export type ServiceStore = Pick<
+  MessageQueue,
+  "maxAttempts" | "enqueue" | "get" | "fail" | "cancelThread"
+> &
   Transactional &
   AuditLog &
   Pick<ThreadQueries, "threadMessages"> &
-  Repositories;
+  Pick<
+    Repositories,
+    "tasks" | "approvals" | "questions" | "subscriptions" | "externals"
+  > &
+  FeatureRepositories;
 
 export type TaskServiceDeps = {
   store: ServiceStore;

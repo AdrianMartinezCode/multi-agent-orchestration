@@ -1,13 +1,11 @@
 // The tools of an agent with `handles_feedback: true` (ADR 0126): read
 // feedback on task results, propose memory notes for the agent it rated, and
 // record the outcome. Gated as `feedback(Op)` and `amend_memory(...)`.
-import {
-  FEEDBACK_STATUSES,
-  RESOLUTIONS,
-} from "../../adapters/sqlite/feedback.ts";
+
 import type { AgentId, ToolSpec } from "../../core/domain/types.ts";
 import type { MemoryScope } from "../memory/act.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "./adapters/sqlite.ts";
 import { prepareFeedbackAction, runFeedbackTool } from "./curate.ts";
 import { handlesFeedback } from "./field.ts";
 

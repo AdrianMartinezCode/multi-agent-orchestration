@@ -4,7 +4,7 @@ import type { Definitions } from "../../ports/definitions.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+import type { FeatureRepositories } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 import type { Agent } from "../domain/agent.ts";
 import type { AgentTool } from "../domain/agent-code.ts";
@@ -22,11 +22,9 @@ import type { TaskOp, TaskOpsStore } from "./tasks.ts";
 
 /**
  * What a tool call reaches through its context: approvals, the task
- * operations, and the repositories features keep (feedback, plans).
+ * operations, and the repositories features own.
  */
-export type ActStore = ApprovalPorts &
-  TaskOpsStore &
-  Pick<Repositories, "feedback" | "plans">;
+export type ActStore = ApprovalPorts & TaskOpsStore & FeatureRepositories;
 
 /** A message a turn wants to send; enqueued only when the turn commits. */
 export type Outgoing = Omit<Envelope, "id" | "createdAt">;

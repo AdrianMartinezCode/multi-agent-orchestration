@@ -2,7 +2,7 @@
 // every revision kept with its reason, the approval state, and the explicit
 // status of each step. Checking a plan is not done here: the plans feature
 // does it (src/features/plans/check.ts, ADR 0136). The lists of allowed
-// values (`STEP_STATUSES`, ...) stay in src/adapters/sqlite/plans.ts.
+// values (`STEP_STATUSES`, ...) stay in src/features/plans/adapters/sqlite.ts.
 
 export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
 
@@ -87,4 +87,12 @@ export interface PlanStore {
     by: string,
     note?: string,
   ): StoredPlan;
+}
+
+/** What code that reads or writes plans takes: the plan repository, under the name callers use. */
+export type PlanRepos = { readonly plans: PlanStore };
+
+// The feature adds its repository to the store port; core never names it.
+declare module "../../../ports/store/store.ts" {
+  interface FeatureRepositories extends PlanRepos {}
 }

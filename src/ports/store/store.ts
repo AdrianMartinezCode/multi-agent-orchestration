@@ -13,10 +13,8 @@ import type { ApprovalStore } from "./approval.ts";
 import type { AuditLog } from "./audit.ts";
 import type { DbBrowser } from "./browse.ts";
 import type { ExternalStore } from "./external.ts";
-import type { FeedbackStore } from "./feedback.ts";
 import type { LogQueries } from "./log.ts";
 import type { MetricsQueries } from "./metrics.ts";
-import type { PlanStore } from "./plan.ts";
 import type { QuestionStore } from "./question.ts";
 import type { MessageQueue } from "./queue.ts";
 import type { ScheduleStore } from "./schedule.ts";
@@ -45,15 +43,20 @@ export interface Repositories {
   readonly steps: StepStore;
   /** Tasks and their stored event log (ADR 0064). */
   readonly tasks: TaskStore;
-  /** Plans of adaptive workflow runs (ADR 0120). */
-  readonly plans: PlanStore;
-  /** Feedback on task results (ADR 0126). */
-  readonly feedback: FeedbackStore;
   /** Outside callers and their token hashes (ADR 0066). */
   readonly externals: ExternalStore;
   /** What outside sessions follow (ADR 0118). */
   readonly subscriptions: SubscriptionStore;
 }
+
+/**
+ * The repositories features own (ADR 0142). Core names none of them: each
+ * feature adds its own in its `ports/` folder by declaration merging, and
+ * builds it through the `stores` slot of its registry entry. Code that needs
+ * one takes the feature's own type (`PlanRepos`, `FeedbackRepos`).
+ */
+// biome-ignore lint/suspicious/noEmptyInterface: open for features to merge into
+export interface FeatureRepositories {}
 
 /** Every port at once. Only `main/`, the SQLite adapter, scripts and tests name it. */
 export interface Store
@@ -67,6 +70,7 @@ export interface Store
     AgentDetailsQueries,
     DbBrowser,
     LogQueries,
-    Repositories {
+    Repositories,
+    FeatureRepositories {
   close(): void;
 }
