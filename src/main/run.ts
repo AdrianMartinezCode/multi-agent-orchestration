@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import type { CommandContext } from "../adapters/cli/commands.ts";
+import { formatOutcome } from "../adapters/cli/format.ts";
 import { closeWithin, DRAIN_MS, respawn, restart } from "../self-update.ts";
 import { lockDatabase } from "../server-lock.ts";
-import type { CommandContext } from "./commands.ts";
-import { formatOutcome } from "./format.ts";
 import { type Stack, startStack } from "./stack.ts";
 
 const POLL_MS = 1000;

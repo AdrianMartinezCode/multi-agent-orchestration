@@ -19,7 +19,6 @@ import { dismissStale } from "../dismiss.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../loop.ts";
-import { prologDeps } from "../main/deps.ts";
 import { ModelCatalog } from "../models/catalog.ts";
 import { loadModelsConfig } from "../models/config.ts";
 import type { ModelAdapter } from "../ports/model.ts";
@@ -31,6 +30,7 @@ import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../watchdog.ts";
+import { prologDeps } from "./deps.ts";
 
 export type StackOptions = {
   store: Store;

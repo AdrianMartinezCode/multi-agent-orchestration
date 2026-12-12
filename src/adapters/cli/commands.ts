@@ -1,13 +1,13 @@
 import { rmSync } from "node:fs";
+import { cancelThread } from "../../cancel.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { postFromHuman } from "../../post.ts";
 import {
   defaultWorktreesDir,
   listInstances,
   prunable,
   removeInstance,
-} from "../adapters/claude/instances.ts";
-import { cancelThread } from "../cancel.ts";
-import type { Store } from "../ports/store/store.ts";
-import { postFromHuman } from "../post.ts";
+} from "../claude/instances.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
 import { hookEntry } from "./notices-hook.ts";

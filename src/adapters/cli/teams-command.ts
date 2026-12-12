@@ -1,5 +1,5 @@
-import { loadAgents } from "../agent.ts";
-import { loadTeams, teamRoles } from "../teams.ts";
+import { loadAgents } from "../../agent.ts";
+import { loadTeams, teamRoles } from "../../teams.ts";
 import type { CommandContext } from "./commands.ts";
 
 /**

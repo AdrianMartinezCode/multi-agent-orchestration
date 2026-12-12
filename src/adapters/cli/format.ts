@@ -1,6 +1,6 @@
-import { describeDecision } from "../core/domain/gate.ts";
-import type { TurnOutcome } from "../ports/runner.ts";
-import type { AuditEntry, LogRow } from "../ports/store/store.ts";
+import { describeDecision } from "../../core/domain/gate.ts";
+import type { TurnOutcome } from "../../ports/runner.ts";
+import type { AuditEntry, LogRow } from "../../ports/store/store.ts";
 
 const NAME_WIDTH = 8;
 const BODY_WIDTH = 70;

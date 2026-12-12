@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
-import { registry } from "../features/registry.ts";
+import { registry } from "../../features/registry.ts";
+import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "../../main/run.ts";
+import { SqliteStore } from "../sqlite/sqlite-store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
   type CommandContext,
@@ -14,7 +15,6 @@ import {
 } from "./commands.ts";
 import { models } from "./models-command.ts";
 import { waitNoticesCommand } from "./notices-command.ts";
-import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "./run.ts";
 import { teams } from "./teams-command.ts";
 
 /** The features' command lines, each on its own line; empty when none. */

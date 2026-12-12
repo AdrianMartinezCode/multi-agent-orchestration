@@ -4,9 +4,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { external } from "../src/adapters/cli/commands.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
-import { external } from "../src/cli/commands.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import {
   APPROVAL_TOOL_DEFS,

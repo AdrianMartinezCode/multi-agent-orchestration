@@ -1,5 +1,8 @@
+import {
+  type CommandContext,
+  UsageError,
+} from "../../adapters/cli/commands.ts";
 import { planView } from "../../adaptive/plan-view.ts";
-import { type CommandContext, UsageError } from "../../cli/commands.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,

@@ -10,10 +10,10 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { runTool } from "../../src/act.ts";
 import { claudeSystemPrompt } from "../../src/adapters/claude/args.ts";
+import { main } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { Agent } from "../../src/agent.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
-import { main } from "../../src/cli/main.ts";
 import { systemMessage } from "../../src/context.ts";
 import type {
   AgentSpec,

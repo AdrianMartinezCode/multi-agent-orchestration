@@ -10,10 +10,10 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { type ActContext, runTool } from "../../src/act.ts";
+import { main } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { Agent } from "../../src/agent.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
-import { main } from "../../src/cli/main.ts";
 import type { GateResult } from "../../src/core/domain/types.ts";
 import type { Store } from "../../src/ports/store/store.ts";
 import { agentToolSpecs } from "../../src/tools.ts";

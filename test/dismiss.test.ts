@@ -2,12 +2,12 @@
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cancel } from "../src/adapters/cli/commands.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { openDatabase } from "../src/adapters/sqlite/schema.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { decideApproval } from "../src/approvals.ts";
 import { cancelThread } from "../src/cancel.ts";
-import { cancel } from "../src/cli/commands.ts";
 import { dismissStale } from "../src/dismiss.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { answerQuestion } from "../src/features/questions/answer.ts";

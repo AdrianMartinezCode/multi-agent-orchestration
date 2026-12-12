@@ -2,9 +2,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  offsetFile,
+  waitNoticesCommand,
+} from "../src/adapters/cli/notices-command.ts";
+import {
+  claimsFrom,
+  linesSince,
+} from "../src/adapters/cli/transcript-claims.ts";
 import { createApp } from "../src/adapters/http/app.ts";
-import { offsetFile, waitNoticesCommand } from "../src/cli/notices-command.ts";
-import { claimsFrom, linesSince } from "../src/cli/transcript-claims.ts";
 import { claimSubscriptions, subscribe } from "../src/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
 import { Harness, text } from "./harness.ts";

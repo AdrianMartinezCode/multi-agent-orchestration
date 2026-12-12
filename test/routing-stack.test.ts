@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type FakeOpenAI, startFakeOpenAI } from "../scripts/fake-openai.ts";
 import type { AgentDetails } from "../src/adapters/http/agent-route.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { type Stack, startStack } from "../src/cli/stack.ts";
+import { type Stack, startStack } from "../src/main/stack.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import { RULES_DIR } from "./prolog.ts";
 

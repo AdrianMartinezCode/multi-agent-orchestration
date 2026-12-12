@@ -10,8 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
+import { main } from "../src/adapters/cli/main.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { main } from "../src/cli/main.ts";
 import { gitRepo } from "./git.ts";
 
 // `pnpm cli worktrees [--prune]` (ADR 0051).
