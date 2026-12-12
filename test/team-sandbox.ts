@@ -25,6 +25,15 @@ export type TeamSandbox = {
 
 const msg = (m: Record<string, unknown>) => m as unknown as SDKMessage;
 
+/**
+ * For MCP clients in this process. They share the event loop with the server,
+ * so a loop stalled under load past the server's keep-alive timeout (5 s + 1 s)
+ * runs neither side's idle timer: the client reuses its idle socket and the
+ * server closes it on its next timers phase ("other side closed"). A socket
+ * per request leaves nothing idle to reuse.
+ */
+export const NO_KEEP_ALIVE = { connection: "close" } as const;
+
 /** The lead hands the request to `architect` through the agentbus tools. */
 async function askArchitect(options: Options, prompt: string): Promise<string> {
   const server = options.mcpServers?.agentbus;
@@ -33,7 +42,7 @@ async function askArchitect(options: Options, prompt: string): Promise<string> {
   try {
     await client.connect(
       new StreamableHTTPClientTransport(new URL(server.url), {
-        requestInit: { headers: server.headers ?? {} },
+        requestInit: { headers: { ...server.headers, ...NO_KEEP_ALIVE } },
       }),
     );
     const res = await client.callTool({

@@ -8,7 +8,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { startTeamSandbox, type TeamSandbox } from "./team-sandbox.ts";
+import {
+  NO_KEEP_ALIVE,
+  startTeamSandbox,
+  type TeamSandbox,
+} from "./team-sandbox.ts";
 
 let dir: string;
 let sandbox: TeamSandbox;
@@ -20,6 +24,24 @@ afterEach(async () => {
   await sandbox.close();
   rmSync(dir, { recursive: true, force: true });
 });
+
+async function connect(): Promise<Client> {
+  const client = new Client({ name: "terminal", version: "0" });
+  await client.connect(
+    new StreamableHTTPClientTransport(
+      new URL(`http://127.0.0.1:${sandbox.port}/mcp/external`),
+      {
+        requestInit: {
+          headers: {
+            authorization: `Bearer ${sandbox.externalToken}`,
+            ...NO_KEEP_ALIVE,
+          },
+        },
+      },
+    ),
+  );
+  return client;
+}
 
 async function call(
   client: Client,
@@ -50,17 +72,7 @@ type TeamView = { id: string; lead: string; acceptsTasks: boolean };
 type AgentView = { id: string; team?: string };
 
 it("team:dev → lead → architect under team_routes/2, and the result comes back", async () => {
-  const client = new Client({ name: "terminal", version: "0" });
-  await client.connect(
-    new StreamableHTTPClientTransport(
-      new URL(`http://127.0.0.1:${sandbox.port}/mcp/external`),
-      {
-        requestInit: {
-          headers: { authorization: `Bearer ${sandbox.externalToken}` },
-        },
-      },
-    ),
-  );
+  const client = await connect();
 
   // 1. The caller sees the teams.
   const listed = (await call(client, "list_agents", {})) as {
@@ -120,3 +132,19 @@ it("team:dev → lead → architect under team_routes/2, and the result comes ba
   }
   await client.close();
 }, 60_000); // about 14 s alone; a full `pnpm check` next to running agents went past 20 s
+
+// The client shares this process's event loop with the server. Under CPU load
+// one long synchronous stretch (git, SQLite) can outlast the server's
+// keep-alive timeout (5 s + 1 s) before the client's idle timer gets to run:
+// the client then reuses a socket the server closes on its next timers phase.
+it("a call right after the event loop stalls past the keep-alive timeout succeeds", async () => {
+  const client = await connect();
+  await call(client, "list_agents", {});
+  const until = Date.now() + 6_500;
+  while (Date.now() < until) {
+    // a stalled event loop, as under load
+  }
+  const again = await call(client, "list_agents", {});
+  expect(again.teams).toBeDefined();
+  await client.close();
+}, 20_000);
