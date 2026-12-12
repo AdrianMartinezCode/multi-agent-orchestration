@@ -54,18 +54,3 @@ export type ThreadContext = {
  * implementation is the Prolog gate in `src/prolog/gate.ts` (ADR 0034).
  */
 export type Gate = (input: GateInput) => Promise<GateResult>;
-
-/** "can_message/2" → "can_message". */
-export function ruleName(rule: string): string {
-  return rule.replace(/\/\d+$/, "");
-}
-
-/** Text shown in `log` and returned to the model, e.g. "denied by can_message". */
-export function describeDecision(result: GateResult): string {
-  const verb = {
-    allow: "allowed",
-    deny: "denied",
-    ask: "needs approval",
-  }[result.decision];
-  return `${verb} by ${ruleName(result.rule)}`;
-}

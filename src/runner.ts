@@ -1,6 +1,5 @@
 import type { Agent } from "./agent.ts";
 import type { Envelope } from "./core/domain/types.ts";
-import type { Store } from "./store.ts";
 
 /** `cancelled`: the human stopped the thread while the turn ran (ADR 0058). */
 export type TurnStatus = "done" | "released" | "failed" | "cancelled";
@@ -35,28 +34,4 @@ export interface AgentRunner {
     agent: Agent,
     signal?: AbortSignal,
   ): Promise<TurnResult>;
-}
-
-/**
- * What a runner reports for a turn that did not commit: cancelled when the
- * message is no longer claimed (the human cancelled it), otherwise released
- * back to the queue with `error`.
- */
-export function releaseOrCancelled(
-  store: Store,
-  message: Envelope,
-  error: string,
-  opts: { timedOut?: boolean } = {},
-): TurnResult {
-  const current = store.get(message.id);
-  if (current?.status !== "claimed") {
-    return { status: "cancelled", error: current?.lastError ?? error };
-  }
-  // Back to queued; claimNext marks it failed once it used every attempt.
-  store.release(message.id, error);
-  return {
-    status: "released",
-    error,
-    ...(opts.timedOut && { timedOut: true }),
-  };
 }

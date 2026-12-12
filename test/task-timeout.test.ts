@@ -11,13 +11,10 @@ import {
 } from "../src/claude/instances.ts";
 import { ensureWorktree } from "../src/claude/worktree.ts";
 import { commitTurn } from "../src/commit.ts";
+import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
-import {
-  type AgentRunner,
-  releaseOrCancelled,
-  type TurnResult,
-} from "../src/runner.ts";
+import type { AgentRunner, TurnResult } from "../src/runner.ts";
 import type { Caller } from "../src/store/tasks.ts";
 import { feedSince } from "../src/task-feed.ts";
 import { taskBody } from "../src/tasks.ts";

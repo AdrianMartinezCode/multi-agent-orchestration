@@ -8,6 +8,7 @@ import type { CancelRegistry } from "./cancel.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import { type TaskContext, taskSteps } from "./chain/task-steps.ts";
 import type { ChainState, EffectSink } from "./chain/types.ts";
+import { describeDecision } from "./core/domain/gate.ts";
 import { MAX_WAIT_SECONDS } from "./core/domain/task-limits.ts";
 import type {
   Action,
@@ -19,7 +20,7 @@ import type {
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import { registry } from "./features/registry.ts";
-import { describeDecision, type Gate, type TaskFacts } from "./gate.ts";
+import type { Gate, TaskFacts } from "./gate.ts";
 import { agentExists } from "./post.ts";
 import {
   type Caller,

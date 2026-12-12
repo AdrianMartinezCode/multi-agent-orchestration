@@ -5,10 +5,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-// Loaded first on purpose: the kinds file imports the loop file, which reaches
-// the kinds index again through `frontmatter.ts` and the feature registry. The
-// index must start that loop, or `WORKFLOW_KINDS` holds an undefined kind.
-import "../src/core/domain/workflows/kinds/index.ts";
 import {
   loopFiles,
   loopSettings,

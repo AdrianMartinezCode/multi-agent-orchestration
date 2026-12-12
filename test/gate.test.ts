@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeDecision, ruleName } from "../src/gate.ts";
+import { describeDecision, ruleName } from "../src/core/domain/gate.ts";
 import { createPrologGate } from "../src/prolog/gate.ts";
 import { PrologRules } from "../src/prolog/rules.ts";
 import { CASE_AGENTS, GATE_CASES } from "./gate.cases.ts";
