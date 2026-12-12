@@ -16,15 +16,13 @@ import type {
   MetricsTurnRow,
   MetricsTurnsQuery,
 } from "../../../ports/store/metrics.ts";
-import {
-  type Facts,
-  type FailFact,
-  type MetricsScope,
-  parseScope,
-  readFacts,
-  type TaskFact,
-  type TurnFact,
-} from "./metrics-facts.ts";
+import type {
+  Facts,
+  FailFact,
+  TaskFact,
+  TurnFact,
+} from "../../../ports/store/metrics-facts.ts";
+import { type MetricsScope, parseScope, readFacts } from "./metrics-facts.ts";
 import { combinedCost } from "./thread-stats.ts";
 
 export {

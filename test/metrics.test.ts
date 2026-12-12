@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseCpuTime, readProcess } from "../src/adapters/claude/sample.ts";
 import { throttle } from "../src/adapters/claude/throttle.ts";
 import { MetricsTracker } from "../src/core/domain/metrics.ts";
-import { loadModelsConfig } from "../src/model.ts";
+import { loadModelsConfig } from "../src/main/models-config.ts";
 
 describe("MetricsTracker (ADR 0053)", () => {
   it("counts a reply once, sets context from main replies, and lets the end replace the sums", () => {

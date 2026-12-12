@@ -14,7 +14,10 @@ import {
 } from "../src/adapters/openai/openai-model.ts";
 import type { ToolSpec, TurnEvent } from "../src/core/domain/types.ts";
 import { createModel } from "../src/main/create-model.ts";
-import { loadModelsConfig, parseModelsConfig } from "../src/model.ts";
+import {
+  loadModelsConfig,
+  parseModelsConfig,
+} from "../src/main/models-config.ts";
 
 type ToolCallFixture = { id: string; name: string; arguments: string };
 
