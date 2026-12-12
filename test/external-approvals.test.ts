@@ -4,6 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/adapters/http/app.ts";
 import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
 import { external } from "../src/cli/commands.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
@@ -13,7 +14,6 @@ import {
 } from "../src/features/approvals/external.ts";
 import { TASKS_EXTERNAL } from "../src/features/tasks/external.ts";
 import type { Caller } from "../src/ports/store/task.ts";
-import { createApp } from "../src/server/app.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, waitingTask } from "./waits.ts";

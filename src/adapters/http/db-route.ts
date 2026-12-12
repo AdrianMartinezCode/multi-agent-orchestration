@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
-import { isDbTable } from "../adapters/sqlite/queries/browse.ts";
-import type { Store } from "../ports/store/store.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { isDbTable } from "../sqlite/queries/browse.ts";
 
 const MAX_LIMIT = 200;
 

@@ -1,9 +1,6 @@
 import { Hono } from "hono";
-import { handleExternal } from "../adapters/mcp/external.ts";
-import { handleAgentbus } from "../adapters/mcp/server.ts";
-import type { Reaches } from "../adapters/swipl/reach.ts";
-import { loadAgents } from "../agent.ts";
-import { type CancelRegistry, cancelThread } from "../cancel.ts";
+import { loadAgents } from "../../agent.ts";
+import { type CancelRegistry, cancelThread } from "../../cancel.ts";
 import {
   type AgentRun,
   type AgentState,
@@ -13,16 +10,19 @@ import {
   shownState,
   stateAfter,
   trackLiveTurns,
-} from "../events.ts";
-import { registry } from "../features/registry.ts";
-import type { ModelCatalog } from "../models/catalog.ts";
-import { isSessionId } from "../notices.ts";
-import type { Gate } from "../ports/gate.ts";
-import type { Store } from "../ports/store/store.ts";
-import { postFromHuman, UnknownAgentError } from "../post.ts";
-import type { Webhook } from "../sources/config.ts";
-import { TurnRegistry } from "../turns.ts";
-import { agentSteps, listWorkflows } from "../workflow-list.ts";
+} from "../../events.ts";
+import { registry } from "../../features/registry.ts";
+import type { ModelCatalog } from "../../models/catalog.ts";
+import { isSessionId } from "../../notices.ts";
+import type { Gate } from "../../ports/gate.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { postFromHuman, UnknownAgentError } from "../../post.ts";
+import type { Webhook } from "../../sources/config.ts";
+import { TurnRegistry } from "../../turns.ts";
+import { agentSteps, listWorkflows } from "../../workflow-list.ts";
+import { handleExternal } from "../mcp/external.ts";
+import { handleAgentbus } from "../mcp/server.ts";
+import type { Reaches } from "../swipl/reach.ts";
 import { agentRoutes } from "./agent-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";

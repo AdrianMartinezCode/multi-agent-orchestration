@@ -1,9 +1,9 @@
 import type { Context, Hono } from "hono";
-import type { EventBus } from "../events.ts";
-import type { Store } from "../ports/store/store.ts";
-import { agentExists, newThread } from "../post.ts";
-import type { Webhook } from "../sources/config.ts";
-import { sameToken } from "../token.ts";
+import type { EventBus } from "../../events.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { agentExists, newThread } from "../../post.ts";
+import type { Webhook } from "../../sources/config.ts";
+import { sameToken } from "../../token.ts";
 import { bearer } from "./auth.ts";
 
 /** Webhook bodies above this many bytes are refused. */

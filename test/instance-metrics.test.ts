@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { instanceMetrics } from "../src/instance-metrics.ts";
 import type { TurnMetrics } from "../src/metrics.ts";
-import { createApp } from "../src/server/app.ts";
 import { prolog } from "./prolog.ts";
 
 const m = (over: Partial<TurnMetrics> = {}): TurnMetrics => ({

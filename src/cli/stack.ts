@@ -8,6 +8,8 @@ import {
   ClaudeSdkRunner,
   type QueryFn,
 } from "../adapters/claude/sdk-runner.ts";
+import { createApp } from "../adapters/http/app.ts";
+import { freePort, listenLocal } from "../adapters/http/start.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
@@ -23,8 +25,6 @@ import { loadModelsConfig } from "../models/config.ts";
 import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
-import { createApp } from "../server/app.ts";
-import { freePort, listenLocal } from "../server/start.ts";
 import { addAgentSources, loadSources } from "../sources/config.ts";
 import { fireDueSchedules } from "../sources/schedule.ts";
 import { recordTaskToolCalls } from "../tasks.ts";

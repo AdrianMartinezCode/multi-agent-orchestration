@@ -1,6 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { sameToken } from "../token.ts";
+import { sameToken } from "../../token.ts";
 
 export const TOKEN_COOKIE = "token";
 

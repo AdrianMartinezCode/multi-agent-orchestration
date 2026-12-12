@@ -1,21 +1,21 @@
 import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
+import { loadAgents } from "../../agent.ts";
+import type { AgentSpec } from "../../core/domain/types.ts";
+import type { LiveTurn } from "../../events.ts";
+import { registry } from "../../features/registry.ts";
+import type { AgentActivity } from "../../ports/store/agent-activity.ts";
+import type { Approval } from "../../ports/store/approval.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { loadTeams, teamRoles } from "../../teams.ts";
+import { attachedNames, listWorkflows } from "../../workflow-list.ts";
 import {
   defaultWorktreesDir,
   type InstanceInfo,
   listInstances,
-} from "../adapters/claude/instances.ts";
-import { agentFacts } from "../adapters/swipl/facts.ts";
-import type { Reaches } from "../adapters/swipl/reach.ts";
-import { loadAgents } from "../agent.ts";
-import type { AgentSpec } from "../core/domain/types.ts";
-import type { LiveTurn } from "../events.ts";
-import { registry } from "../features/registry.ts";
-import type { AgentActivity } from "../ports/store/agent-activity.ts";
-import type { Approval } from "../ports/store/approval.ts";
-import type { Store } from "../ports/store/store.ts";
-import { loadTeams, teamRoles } from "../teams.ts";
-import { attachedNames, listWorkflows } from "../workflow-list.ts";
+} from "../claude/instances.ts";
+import { agentFacts } from "../swipl/facts.ts";
+import type { Reaches } from "../swipl/reach.ts";
 
 /** The body of `GET /api/agents/:id`. */
 export type AgentDetails = AgentActivity & {

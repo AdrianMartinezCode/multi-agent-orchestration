@@ -5,7 +5,7 @@ import type { Context, Hono } from "hono";
 
 /** Where `pnpm build:web` writes the page (ADR 0041). */
 export const DEFAULT_WEB_DIR = fileURLToPath(
-  new URL("../../dist/web", import.meta.url),
+  new URL("../../../dist/web", import.meta.url),
 );
 
 /**

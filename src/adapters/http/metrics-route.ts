@@ -1,17 +1,17 @@
 import type { Hono } from "hono";
+import { loadAgents } from "../../agent.ts";
+import type {
+  MetricsBucket,
+  MetricsBy,
+  MetricsResult,
+} from "../../ports/store/metrics.ts";
+import type { Store } from "../../ports/store/store.ts";
 import {
   METRICS_BUCKETS,
   METRICS_BY,
   parseScope,
   TooManyBuckets,
-} from "../adapters/sqlite/queries/metrics-rollup.ts";
-import { loadAgents } from "../agent.ts";
-import type {
-  MetricsBucket,
-  MetricsBy,
-  MetricsResult,
-} from "../ports/store/metrics.ts";
-import type { Store } from "../ports/store/store.ts";
+} from "../sqlite/queries/metrics-rollup.ts";
 
 const RANGES: Record<string, number> = {
   "1h": 3_600_000,

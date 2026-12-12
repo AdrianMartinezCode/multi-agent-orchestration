@@ -8,9 +8,9 @@ import {
   claimSubscriptions,
   isSessionId,
   waitNotices,
-} from "../notices.ts";
-import type { Store } from "../ports/store/store.ts";
-import { feedSince } from "../task-feed.ts";
+} from "../../notices.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { feedSince } from "../../task-feed.ts";
 import { bearer } from "./auth.ts";
 import { pause, TASK_POLL_MS } from "./sse.ts";
 

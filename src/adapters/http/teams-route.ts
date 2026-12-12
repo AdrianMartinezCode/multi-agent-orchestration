@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
-import { loadTeams } from "../teams.ts";
-import { attachedNames, listWorkflows } from "../workflow-list.ts";
+import { loadTeams } from "../../teams.ts";
+import { attachedNames, listWorkflows } from "../../workflow-list.ts";
 
 /** A team as the page shows it: no charter, no folder (ADR 0096). */
 export type TeamView = {

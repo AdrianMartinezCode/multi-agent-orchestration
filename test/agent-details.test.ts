@@ -1,9 +1,9 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
+import { createApp } from "../src/adapters/http/app.ts";
 import { Agent } from "../src/agent.ts";
 import { EventBus } from "../src/events.ts";
-import { createApp } from "../src/server/app.ts";
 import { runTurn } from "../src/turn.ts";
 import { crashOnNextCommit, Harness, send, text } from "./harness.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
