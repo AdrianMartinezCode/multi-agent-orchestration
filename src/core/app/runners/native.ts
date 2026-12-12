@@ -1,4 +1,4 @@
-import { type AgentTool, contextText } from "../../../agent-code.ts";
+import { type AgentTool, contextText } from "../../domain/agent-code.ts";
 import { withTurnContext } from "../../../features/context.ts";
 import type {
   CapabilityHost,

@@ -3,7 +3,7 @@
 // like a native turn's; their sends, questions and task changes commit with
 // the turn in one transaction.
 
-import { turnInfo } from "../../../agent-code.ts";
+import { turnInfo } from "../../domain/agent-code.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate } from "../../../ports/gate.ts";
 import type { Ids } from "../../../ports/ids.ts";

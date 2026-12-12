@@ -1,8 +1,8 @@
 import type { Agent } from "../core/domain/agent.ts";
 import type { Envelope } from "../core/domain/types.ts";
+import type { TurnStatus } from "../core/domain/turn.ts";
 
-/** `cancelled`: the human stopped the thread while the turn ran (ADR 0058). */
-export type TurnStatus = "done" | "released" | "failed" | "cancelled";
+export type { TurnStatus };
 
 /** What a runner reports for one delivered message. */
 export type TurnResult = {

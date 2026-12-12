@@ -12,7 +12,7 @@ import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
 import { EventBus } from "../../src/adapters/memory/event-bus.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import type { AgentTool } from "../../src/agent-code.ts";
+import type { AgentTool } from "../../src/sdk/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import {

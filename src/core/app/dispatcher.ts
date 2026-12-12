@@ -1,4 +1,4 @@
-import { turnInfo } from "../../agent-code.ts";
+import { turnInfo } from "../domain/agent-code.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";

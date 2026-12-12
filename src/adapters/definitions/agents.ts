@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { loadAgentCode, toolDefs } from "../../agent-code.ts";
+import { toolDefs } from "../../core/domain/agent-code.ts";
+import { loadAgentCode } from "./agent-code.ts";
 import {
   checkAgentConfig,
   parseAgentConfig,

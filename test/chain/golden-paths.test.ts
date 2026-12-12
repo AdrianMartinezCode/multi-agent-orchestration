@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
 import type { CapabilitySession } from "../../src/adapters/capabilities/session.ts";
-import type { AgentTool } from "../../src/agent-code.ts";
+import type { AgentTool } from "../../src/sdk/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import {
   cancelTask,

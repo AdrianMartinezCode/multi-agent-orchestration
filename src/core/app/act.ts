@@ -1,4 +1,4 @@
-import type { AgentTool } from "../../agent-code.ts";
+import type { AgentTool } from "../domain/agent-code.ts";
 import { registry } from "../../features/registry.ts";
 import type { CapabilitySession } from "../../ports/capabilities.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";

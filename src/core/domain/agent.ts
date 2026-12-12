@@ -1,4 +1,4 @@
-import type { AgentCode, AgentTool } from "../../agent-code.ts";
+import type { AgentCode, AgentTool } from "./agent-code.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
 
 /**

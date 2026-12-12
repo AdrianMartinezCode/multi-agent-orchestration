@@ -8,7 +8,7 @@ import {
   type Options,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
-import { contextText } from "../../agent-code.ts";
+import { contextText } from "../../core/domain/agent-code.ts";
 import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";

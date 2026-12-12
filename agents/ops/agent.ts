@@ -3,7 +3,7 @@
 // running turn, its own included, to end.
 import { dirname } from "node:path";
 import { pullUpdate, restart } from "../../src/adapters/system/self-update.ts";
-import { defineAgent } from "../../src/agent-code.ts";
+import { defineAgent } from "../../src/sdk/agent.ts";
 
 export default defineAgent({
   tools: [
