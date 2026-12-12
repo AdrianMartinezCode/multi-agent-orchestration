@@ -1,7 +1,7 @@
 // The `agent.md` frontmatter fields, declared once (ADR 0081). Each field
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
-import { parseCapabilities } from "../../../capabilities/registry.ts";
+import { parseCapabilities } from "../../../adapters/capabilities/registry.ts";
 import type { FieldSpec } from "../../../features/types.ts";
 import type { AgentConfig } from "../../../frontmatter.ts";
 import type { AgentKind, Effort } from "../types.ts";

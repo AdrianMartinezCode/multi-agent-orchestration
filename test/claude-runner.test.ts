@@ -9,10 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ClaudeCodeRunner } from "../src/adapters/claude/runner.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { loadAgents } from "../src/agent.ts";
 import { CANCELLED, CancelRegistry, cancelThread } from "../src/cancel.ts";
-import { ClaudeCodeRunner } from "../src/claude/runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";

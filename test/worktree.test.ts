@@ -9,7 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ensureWorktree, instanceWorktrees } from "../src/claude/worktree.ts";
+import {
+  ensureWorktree,
+  instanceWorktrees,
+} from "../src/adapters/claude/worktree.ts";
 import { gitRepo } from "./git.ts";
 
 let root: string;

@@ -1,11 +1,11 @@
 import { rmSync } from "node:fs";
-import { cancelThread } from "../cancel.ts";
 import {
   defaultWorktreesDir,
   listInstances,
   prunable,
   removeInstance,
-} from "../claude/instances.ts";
+} from "../adapters/claude/instances.ts";
+import { cancelThread } from "../cancel.ts";
 import type { Store } from "../ports/store/store.ts";
 import { postFromHuman } from "../post.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";

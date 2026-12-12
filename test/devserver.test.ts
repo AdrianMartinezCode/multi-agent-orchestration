@@ -3,20 +3,20 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { actionTerm } from "../src/adapters/swipl/facts.ts";
 import {
   type DevserverOptions,
   Devservers,
   devserver,
   freePort,
   RESERVED_PORTS,
-} from "../src/capabilities/devserver.ts";
+} from "../src/adapters/capabilities/devserver.ts";
 import {
   capabilityPrompt,
   capabilityServers,
   parseCapabilities,
-} from "../src/capabilities/registry.ts";
-import { stdioConnector } from "../src/capabilities/session.ts";
+} from "../src/adapters/capabilities/registry.ts";
+import { stdioConnector } from "../src/adapters/capabilities/session.ts";
+import { actionTerm } from "../src/adapters/swipl/facts.ts";
 
 const fail = (problem: string): never => {
   throw new Error(problem);

@@ -1,10 +1,16 @@
 import { dirname, join, resolve } from "node:path";
+import { defaultWorktreesDir } from "../adapters/claude/instances.ts";
+import {
+  ClaudeCodeRunner,
+  type ClaudeRunnerDeps,
+} from "../adapters/claude/runner.ts";
+import {
+  ClaudeSdkRunner,
+  type QueryFn,
+} from "../adapters/claude/sdk-runner.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../cancel.ts";
-import { defaultWorktreesDir } from "../claude/instances.ts";
-import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
-import { ClaudeSdkRunner, type QueryFn } from "../claude/sdk-runner.ts";
 import { CodeRunner } from "../code-runner.ts";
 import type { RunnerName } from "../core/domain/types.ts";
 import { dismissStale } from "../dismiss.ts";

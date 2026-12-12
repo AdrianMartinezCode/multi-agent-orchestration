@@ -1,10 +1,10 @@
 import { type Outgoing, runTool } from "./act.ts";
-import type { Agent } from "./agent.ts";
-import { type AgentTool, contextText } from "./agent-code.ts";
 import {
   type CapabilityConnector,
   CapabilitySession,
-} from "./capabilities/session.ts";
+} from "./adapters/capabilities/session.ts";
+import type { Agent } from "./agent.ts";
+import { type AgentTool, contextText } from "./agent-code.ts";
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { TurnStep } from "./core/domain/steps.ts";

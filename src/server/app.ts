@@ -1,8 +1,8 @@
 import { Hono } from "hono";
+import { handleExternal } from "../adapters/mcp/external.ts";
+import { handleAgentbus } from "../adapters/mcp/server.ts";
 import type { Reaches } from "../adapters/swipl/reach.ts";
 import { loadAgents } from "../agent.ts";
-import { handleExternal } from "../agentbus/external.ts";
-import { handleAgentbus } from "../agentbus/server.ts";
 import { type CancelRegistry, cancelThread } from "../cancel.ts";
 import {
   type AgentRun,

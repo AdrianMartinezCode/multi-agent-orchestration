@@ -1,11 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { CapabilityConnector } from "../src/adapters/capabilities/session.ts";
 import { FakeModel, type FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import type { CancelRegistry } from "../src/cancel.ts";
-import type { CapabilityConnector } from "../src/capabilities/session.ts";
 import type { AgentId, ChatMessage } from "../src/core/domain/types.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";

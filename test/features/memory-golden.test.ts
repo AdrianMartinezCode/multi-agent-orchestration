@@ -9,9 +9,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { runTool } from "../../src/act.ts";
+import { claudeSystemPrompt } from "../../src/adapters/claude/args.ts";
 import { Agent } from "../../src/agent.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
-import { claudeSystemPrompt } from "../../src/claude/args.ts";
 import { main } from "../../src/cli/main.ts";
 import { systemMessage } from "../../src/context.ts";
 import type {

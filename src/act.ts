@@ -1,7 +1,7 @@
+import type { CapabilitySession } from "./adapters/capabilities/session.ts";
 import type { Agent } from "./agent.ts";
 import type { AgentTool } from "./agent-code.ts";
 import type { ApprovalDeps } from "./approvals.ts";
-import type { CapabilitySession } from "./capabilities/session.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";

@@ -8,8 +8,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { QueryFn } from "../src/adapters/claude/sdk-runner.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import type { QueryFn } from "../src/claude/sdk-runner.ts";
 import { startStack } from "../src/cli/stack.ts";
 import type { AgentId } from "../src/core/domain/types.ts";
 

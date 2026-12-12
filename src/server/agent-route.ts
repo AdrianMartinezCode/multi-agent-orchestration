@@ -1,13 +1,13 @@
 import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
-import { agentFacts } from "../adapters/swipl/facts.ts";
-import type { Reaches } from "../adapters/swipl/reach.ts";
-import { loadAgents } from "../agent.ts";
 import {
   defaultWorktreesDir,
   type InstanceInfo,
   listInstances,
-} from "../claude/instances.ts";
+} from "../adapters/claude/instances.ts";
+import { agentFacts } from "../adapters/swipl/facts.ts";
+import type { Reaches } from "../adapters/swipl/reach.ts";
+import { loadAgents } from "../agent.ts";
 import type { AgentSpec } from "../core/domain/types.ts";
 import type { LiveTurn } from "../events.ts";
 import { registry } from "../features/registry.ts";

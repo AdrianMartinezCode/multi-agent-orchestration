@@ -4,14 +4,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Agent } from "../src/agent.ts";
-import { CancelRegistry } from "../src/cancel.ts";
 import {
   listInstances,
   prunable,
   removeInstance,
-} from "../src/claude/instances.ts";
-import { ensureWorktree } from "../src/claude/worktree.ts";
+} from "../src/adapters/claude/instances.ts";
+import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
+import { Agent } from "../src/agent.ts";
+import { CancelRegistry } from "../src/cancel.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus } from "../src/events.ts";

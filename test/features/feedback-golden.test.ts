@@ -9,9 +9,9 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import Database from "better-sqlite3";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
+import { noticeInstructions } from "../../src/adapters/mcp/external-notices.ts";
 import { agentFacts } from "../../src/adapters/swipl/facts.ts";
 import { Agent } from "../../src/agent.ts";
-import { noticeInstructions } from "../../src/agentbus/external-notices.ts";
 import { main, usage } from "../../src/cli/main.ts";
 import { registry } from "../../src/features/registry.ts";
 import { pendingNotices, subscribe } from "../../src/notices.ts";

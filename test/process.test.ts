@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { runProcess, stopAllProcesses } from "../src/claude/process.ts";
+import {
+  runProcess,
+  stopAllProcesses,
+} from "../src/adapters/claude/process.ts";
 
 describe("runProcess", () => {
   it("stopAllProcesses ends every child still running", async () => {

@@ -5,8 +5,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { claudeSystemPrompt } from "../src/adapters/claude/args.ts";
 import { Agent } from "../src/agent.ts";
-import { claudeSystemPrompt } from "../src/claude/args.ts";
 import { systemMessage } from "../src/context.ts";
 import { promptText, USER_MAX_CHARS } from "../src/prompt-files.ts";
 

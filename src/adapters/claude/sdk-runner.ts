@@ -8,22 +8,22 @@ import {
   type Options,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
-import { taskIdOf } from "../adapters/sqlite/tasks.ts";
-import type { Agent } from "../agent.ts";
-import { contextText } from "../agent-code.ts";
+import type { Agent } from "../../agent.ts";
+import { contextText } from "../../agent-code.ts";
+import { commitTurn } from "../../commit.ts";
+import { releaseOrCancelled } from "../../core/app/runners/release.ts";
+import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
+import type { EventBus } from "../../events.ts";
+import { withTurnContext } from "../../features/context.ts";
+import type { Gate } from "../../ports/gate.ts";
+import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { decideToolUse } from "../../server/gate-route.ts";
+import { qualifiedSkill, skillPlugins } from "../../skill-files.ts";
+import { resumeNote, withNote } from "../../task-timeout.ts";
+import type { OpenTurn, TurnRegistry } from "../../turns.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
-import { commitTurn } from "../commit.ts";
-import { releaseOrCancelled } from "../core/app/runners/release.ts";
-import type { AgentSpec, Envelope } from "../core/domain/types.ts";
-import type { EventBus } from "../events.ts";
-import { withTurnContext } from "../features/context.ts";
-import type { Gate } from "../ports/gate.ts";
-import type { AgentRunner, TurnResult } from "../ports/runner.ts";
-import type { Store } from "../ports/store/store.ts";
-import { decideToolUse } from "../server/gate-route.ts";
-import { qualifiedSkill, skillPlugins } from "../skill-files.ts";
-import { resumeNote, withNote } from "../task-timeout.ts";
-import type { OpenTurn, TurnRegistry } from "../turns.ts";
+import { taskIdOf } from "../sqlite/tasks.ts";
 import {
   claudeDeny,
   claudeEnv,

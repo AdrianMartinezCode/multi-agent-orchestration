@@ -5,8 +5,8 @@
 // rule serves both.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import type { AgentSpec, ToolSpec } from "../core/domain/types.ts";
-import type { StdioServer } from "../ports/capabilities.ts";
+import type { AgentSpec, ToolSpec } from "../../core/domain/types.ts";
+import type { StdioServer } from "../../ports/capabilities.ts";
 import { capabilityServers } from "./registry.ts";
 
 /** Longest tool result handed to a native model; the rest is cut. */

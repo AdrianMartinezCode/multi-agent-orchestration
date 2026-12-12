@@ -1,4 +1,4 @@
-import { capabilityPrompt } from "./capabilities/registry.ts";
+import { capabilityPrompt } from "./adapters/capabilities/registry.ts";
 import type { AgentSpec, ChatMessage, Envelope } from "./core/domain/types.ts";
 import { promptFileSections } from "./prompt-files.ts";
 

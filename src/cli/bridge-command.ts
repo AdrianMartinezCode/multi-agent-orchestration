@@ -4,7 +4,7 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { runStdioBridge } from "../agentbus/stdio-bridge.ts";
+import { runStdioBridge } from "../adapters/mcp/stdio-bridge.ts";
 import { isSessionId } from "../notices.ts";
 
 /** Where `external add <name> --save` keeps a caller's token. */
