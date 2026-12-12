@@ -1,54 +1,21 @@
 import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
+import type { AgentDetails } from "../../contract/views.ts";
 import type { LiveTurn } from "../../core/domain/events.ts";
 import { teamRoles } from "../../core/domain/team.ts";
-import type { AgentSpec } from "../../core/domain/types.ts";
 import { attachedNames } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
-import type {
-  AgentActivity,
-  AgentDetailsQueries,
-} from "../../ports/store/agent-activity.ts";
-import type { Approval } from "../../ports/store/approval.ts";
+import type { AgentDetailsQueries } from "../../ports/store/agent-activity.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
-import {
-  defaultWorktreesDir,
-  type InstanceInfo,
-  listInstances,
-} from "../claude/instances.ts";
+import { defaultWorktreesDir, listInstances } from "../claude/instances.ts";
 import { loadAgents } from "../definitions/agents.ts";
 import { loadTeams } from "../definitions/teams.ts";
 import { listWorkflows } from "../definitions/workflow-listing.ts";
 import { agentFacts } from "../swipl/facts.ts";
 import type { Reaches } from "../swipl/reach.ts";
 
-/** The body of `GET /api/agents/:id`. */
-export type AgentDetails = AgentActivity & {
-  id: string;
-  definition:
-    | {
-        frontmatter: Omit<
-          AgentSpec,
-          "dir" | "systemPrompt" | "featureContext" | "soul" | "user"
-        >;
-        systemPrompt: string;
-        /** `SOUL.md` and `user/USER.md` as the prompt gets them, "" when empty (ADR 0097). */
-        soul: string;
-        user: string;
-      }
-    | { error: string };
-  /** Each feature's view of the agent, such as `memory` (ADR 0132). */
-  [view: string]: unknown;
-  rules: { facts: string[]; reaches: string[]; files: string[] };
-  approvals: Approval[];
-  /** The agent's running turns with their latest metrics (ADR 0053). */
-  live: LiveTurn[];
-  /** Instance worktrees of an instantiated Claude agent (ADR 0051), without absolute paths. */
-  instances: Omit<InstanceInfo, "path" | "workspace">[];
-  /** Workflows the agent reads: its own and its team's, by name (ADR 0115). */
-  workflows: string[];
-};
+export type { AgentDetails };
 
 type Deps = {
   store: AgentDetailsQueries &

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import type { InstanceInfo } from "../../contract/views.ts";
 import { workspaceOf } from "../../core/app/task-workspace.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
@@ -12,31 +13,7 @@ import { git, instanceWorktrees } from "../git/worktree.ts";
 export const defaultWorktreesDir = (agentsDir: string) =>
   join(dirname(resolve(agentsDir)), "data", "worktrees");
 
-/** One instance worktree of an instantiated Claude agent (ADR 0051). */
-export type InstanceInfo = {
-  agent: AgentId;
-  thread: string;
-  /** Relative to the worktrees folder. */
-  folder: string;
-  path: string;
-  branch: string;
-  /** Commits on the branch that the workspace's checked-out branch lacks; null if unknown. */
-  ahead: number | null;
-  /** Uncommitted changes in the worktree. */
-  dirty: boolean;
-  /** Messages to the agent in the thread that are queued or claimed. */
-  pending: number;
-  /** A turn of this instance runs now (a claimed message). */
-  running: boolean;
-  /** The agent's workspace repo, or null when the agent no longer loads. */
-  workspace: string | null;
-  /**
-   * The thread's task failed after a turn timeout or a stall: the worktree may
-   * hold the only copy of what the agent got done, so it is not pruned
-   * (ADR 0116, 0117).
-   */
-  kept: boolean;
-};
+export type { InstanceInfo };
 
 /** Whether the thread's task is failed and has a `run.timeout` or `run.stalled` event. */
 function keptAfterTimeout(

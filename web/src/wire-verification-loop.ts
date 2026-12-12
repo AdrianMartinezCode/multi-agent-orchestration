@@ -3,14 +3,12 @@
 
 export type {
   Finding,
+  LoopFile,
   LoopIteration,
   LoopOutcome,
   LoopRunView,
-  Verdict,
-  VerifierCheck,
-} from "../../src/core/app/queries/verification-loop-runs.ts";
-export type {
-  LoopFile,
   LoopSettings,
+  Verdict,
   VerificationLoopView,
-} from "../../src/core/domain/workflows/kinds/verification-loop.ts";
+  VerifierCheck,
+} from "../../src/contract/wire.ts";

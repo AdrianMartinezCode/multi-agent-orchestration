@@ -120,7 +120,9 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
         dep("domain", "ports", "app")
       );
     case "contract":
-      return coreDomain || to.layer === "contract";
+      // The page's types, re-exported from where the server defines them;
+      // never from an adapter or main (the shapes adapters build live here).
+      return ["domain", "ports", "app", "contract"].includes(to.layer);
     case "sdk":
       return (
         coreDomain || corePorts || to.layer === "contract" || to.layer === "sdk"
