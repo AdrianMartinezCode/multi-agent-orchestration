@@ -1,0 +1,103 @@
+# Plan: full hexagonal architecture and a tidy `src/`
+
+Decision: [ADR 0142](../../decisions/0142-full-hexagonal.md) (proposed). File map: [file-map.md](file-map.md). One PR per phase. Every phase keeps `pnpm check` green and changes no behaviour.
+
+## Requirements
+
+Gathered on 2026-12-12 from the code and the human's answers.
+
+1. **Layers.** `src/core/domain` (pure rules, types), `src/core/app` (use cases, the engine, read models; uses only ports), `src/ports` (interfaces only), `src/adapters/<tech>` (the outside world), `src/features/<id>` (vertical slices, layered inside), `src/main` (composition root and entry), `src/contract` (wire types for the page), `src/sdk` (what `agent.ts` packages import).
+2. **Features are layered inside.** `features/<id>/{domain,app,ports,adapters}`; the layer rules apply inside each feature as in core. A feature stays one folder plus one registry line (ADR 0128).
+3. **All I/O behind ports**, not only the heavy libraries. Domain and app use no `node:fs`, `node:child_process`, `node:net`, `node:http`, `node:os`, `node:readline`, `node:crypto`, `process.env`, `Date.now()`, `new Date()` with no argument, `setTimeout`/`setInterval` or `node:timers`. `node:path` is allowed (pure string work).
+4. **The `Store` is split per entity** (Repository pattern). Core takes only the repositories it uses; feature-owned stores (`feedback`, `plans`) move into their feature behind the feature's own port, so no core port names a feature.
+5. **No behaviour change.** Same API responses, tool texts, prompts, schema version (v17), rules and CLI output. The golden files and the existing tests prove it.
+6. **Public paths stay working or move in the same PR.** `defineAgent` (15 `agents/*/agent.ts`, `shared/`, the `add-agent` template), `package.json` scripts (`tsx src/cli.ts`), the page's imports, `rules/*.pl`, the `plugin/`.
+7. **The page imports only `src/contract/`** (types, no runtime code except pure helpers named there). Its 20-odd imports of server and store files move to it.
+8. **Docs follow each phase**: `docs/architecture.md`, the guides that name moved files, `CLAUDE.md`, the `add-agent` skill. Accepted ADRs are not rewritten.
+
+Out of scope (behaviour changes, later ADRs): outbox event log, supervision tree, reconcilers, a workflow engine, `web/src/features/`, splitting the process.
+
+## Layer rules (the test)
+
+`test/layers.test.ts`, shaped like `test/core-imports.test.ts` (static specifiers, allow-list with a reason per entry, stale-entry check). It replaces `core-imports.test.ts` in the last phase.
+
+| Layer | May import | Externals allowed |
+| --- | --- | --- |
+| `core/domain`, `features/*/domain` | `core/domain`, own feature's `domain` | `node:path` |
+| `ports`, `features/*/ports` | `core/domain`, `ports`, own feature's `domain`/`ports` | none |
+| `core/app` | `core/domain`, `ports`, `core/app`, the feature bridge (`features/registry.ts`, `features/types.ts`, `features/context.ts`) | `node:path` |
+| `features/*/app` | the above plus own feature's layers and `features/<dep>/{domain,ports}` named in `dependsOn` | `node:path` |
+| `adapters/<tech>`, `features/*/adapters` | anything except `main` and another adapter group (allow-listed exceptions) | its own libraries |
+| `contract` | `core/domain` types | none |
+| `sdk` | `core/domain`, `ports`, `contract` | none |
+| `main` | everything | everything |
+| `web/src` | `src/contract` only | |
+
+Also scanned in domain and app: `process.env`, `Date.now(`, `new Date()`, `setTimeout(`, `setInterval(`, `Math.random(`.
+
+The test starts as a **ratchet**: `test/layers-baseline.json` lists every violation found today; the test fails on a new one and on a baseline entry that no longer occurs. Each phase shrinks the baseline. The last phase empties it and deletes the file.
+
+## Ports
+
+| Port | Today | Adapter |
+| --- | --- | --- |
+| `MessageQueue` (enqueue, claim, complete, release, fail, recover, history) | part of `Store` | `adapters/sqlite` |
+| `SessionRepo`, `AuditLog`, `TurnRepo`, `StepRepo` | part of `Store`, `store/steps.ts` | `adapters/sqlite` |
+| `TaskRepo`, `ApprovalRepo`, `QuestionRepo`, `ScheduleRepo`, `ExternalRepo`, `SubscriptionRepo` | `store/*.ts` interfaces | `adapters/sqlite` |
+| `ThreadQueries`, `MetricsQueries`, `AgentDetailsQueries`, `DbBrowser`, `LogQueries` | part of `Store`, `store/*` | `adapters/sqlite/queries` |
+| `FeedbackRepo`, `PlanRepo` | `store/feedback.ts`, `store/plans.ts` | `features/<id>/adapters` |
+| `ModelAdapter`, `ModelFactory` | `model.ts`, `models/catalog.ts` | `adapters/openai`, `adapters/fake` |
+| `AgentRunner` | `runner.ts` | `core/app` (native, code), `adapters/claude` (cli, sdk) |
+| `Gate`, `Reachability` | `gate.ts`, `prolog/reach.ts` | `adapters/swipl` |
+| `Clock` (now, sleep, every) | `clock.ts` (now only) | `adapters/system` |
+| `Ids` (uuid, short id, token, hash) | `node:crypto` in 14 files | `adapters/system` |
+| `Definitions` (agents, agent code, teams, workflows, skills, subagents, prompt files, models config, event sources) | `agent.ts`, `teams.ts`, `workflow-*.ts`, `*-files.ts`, `models/config.ts`, `sources/config.ts` | `adapters/definitions` (fs + yaml) |
+| `EventPublisher` | `EventBus` in `events.ts` | `adapters/memory` |
+| `Workspace` (git worktrees, repo checks) | `workspace.ts`, `claude/worktree.ts` | `adapters/git` |
+| `ProcessHost` (spawn, sample, self-update, server lock) | `claude/process.ts`, `claude/sample.ts`, `self-update.ts`, `server-lock.ts` | `adapters/system`, `adapters/claude` |
+| `CapabilityHost` | `capabilities/registry.ts`, `session.ts` | `adapters/capabilities` (playwright, devserver) |
+| `Env` (config values the app reads) | `process.env` in 13 files | `main` |
+| `MemoryFiles` | `features/memory/files.ts` | `features/memory/adapters` |
+
+## Feature contract split
+
+`features/types.ts` imports `hono` and `better-sqlite3` today. It splits in two:
+
+- **Core slots** (`features/types.ts`): `tools`, `interceptors`, `frontmatter`, `facts`, `context`, `external`, `dependsOn`. Imported by core.
+- **Adapter slots** (`features/adapter-types.ts`): `routes` (hono), `migrations` (sqlite), `cli`, `stores` (the factory that builds the feature's repo from the database). Read only by `adapters/http`, `adapters/sqlite`, `adapters/cli` and `main`, through a second lookup in the registry that core never calls.
+
+## Patterns
+
+Applied where the code already has the problem, nowhere else:
+
+- **Repository**: the `Store` split (phase 7).
+- **Ports and adapters**: every I/O edge above.
+- **Composition root**: `main/stack.ts` builds every adapter and hands ports in; nothing else constructs an adapter.
+- **Abstract factory**: `ModelFactory`, so the model catalog (app) never constructs the OpenAI client.
+- **Strategy** (runners) and **chain of responsibility** (tool calls) already exist; they move, they do not change.
+
+## Process per phase
+
+Each phase is one task to `team:dev` with `workflow: adaptive-change`, from this session as the outside caller:
+
+1. The brief: this plan's phase text, the file-map rows it moves, the requirements and rules above, "no behaviour change", "use `scripts/move-files.ts` for moves".
+2. The planner sizes it; the lead brings the plan for approval.
+3. **Golden first** where the phase changes code shape (phases 1, 5, 6, 7, 8): record the golden file in its own commit before the change. Pure-move phases rely on `tsc`, the existing tests and the golden files already there.
+4. Review (reviewer, plus verifier for the shape-changing phases).
+5. The human checks; then "Ops ships it".
+
+Watch-outs: `pnpm golden:record <file>` records only the files named, then `pnpm format` (ADR 0141); the three page tests can still flake, rerun once before believing a failure; the wake hook can miss notices, so this session keeps its own background watch on open tasks; parallel sessions take the same ADR number (check `origin/main`); moving a file must also update the path lists in `test/chain/pep-coverage.test.ts`, `test/core-imports.test.ts` and `test/layers-baseline.json`.
+
+## Phases
+
+- [ ] **0. Ground.** ADR 0142. `scripts/move-files.ts`: takes `old → new` pairs, runs `git mv`, rewrites every relative specifier in `src/`, `test/`, `scripts/`, `agents/`, `shared/`, `web/src/`, `.claude/skills/`, and the path strings in the guard tests; refuses when a target exists. `test/layers.test.ts` with its baseline (ratchet). Empty folders' READMEs are not added; folders appear when files move.
+- [ ] **1. Shared kernel.** `types.ts` splits by aggregate into `core/domain/` (message, agent spec, tool, turn, gate decision, task). Fix the three leaks: `types.ts → capabilities/types.ts`, `gate.ts → features/types.ts`, `runner.ts`'s `releaseOrCancelled` (to `core/app`). Pure-domain files move: `steps`, `task-limits`, `workflow-title`, `agent-config/*`, `workflow-kinds` definitions, `adaptive/settings`, `models/errors`, `models/health`. Golden: none needed beyond types; `tsc` proves it.
+- [ ] **2. Ports extracted.** Interfaces only into `src/ports/`: store sub-store interfaces as they are, `ModelAdapter`, `AgentRunner`, `Gate`, `Clock`, capability types. Implementations stay. Pure move.
+- [ ] **3. Technology adapters move.** `store/*` → `adapters/sqlite/`, `prolog/*` → `adapters/swipl/`, `openai-model` → `adapters/openai/`, `fake-model` → `adapters/fake/`, `claude/*` → `adapters/claude/`, `server/*` → `adapters/http/`, `agentbus/*` → `adapters/mcp/`, `capabilities/*` → `adapters/capabilities/`, `cli/*` → `adapters/cli/`, `cli.ts`, `cli/stack.ts`, `cli/run.ts` → `main/`. `package.json` scripts follow. Pure move.
+- [ ] **4. Engine and read models move.** Dispatcher, turn, loop, act, chain, commit, context, task service, cancel, dismiss, watchdog, timeouts, notices, task feed, turns registry, approvals settle → `core/app/`; graph, subagents, instance metrics, workflow runs, verification-loop runs, plan view, task views, team list, metrics series → `core/app/queries/`. Pure move; the baseline now shows the real I/O edges left.
+- [ ] **5. Small ports wired.** `Clock` gains `sleep` and `every`; `Ids`, `Env`, `EventPublisher`, `ProcessHost`, `Workspace` added and injected from `main/stack.ts`. Every `Date.now`, `randomUUID`, `process.env`, `setTimeout` in domain/app goes through them. Golden first: a run of the chain and dispatcher goldens with a pinned clock and ids.
+- [ ] **6. Definitions repository.** `agent.ts` splits: `Agent` and spec types to `core/domain`, loading to `adapters/definitions/`; the same for teams, workflows (load, resolve, router, list), skills, subagents, prompt files, team context, `models/config` (parse to domain, read to adapter), `sources/config`, `frontmatter`. `agent-code.ts`: `defineAgent` to `src/sdk/`, the loader to `adapters/definitions/`; the 15 agent packages and the template update. Golden first: every agent's loaded spec and one turn's built context.
+- [ ] **7. Store split.** `Store` becomes the repositories and query ports above; callers take only what they use; `SqliteStore` is one adapter object that implements them all, built in `main`. `FeedbackRepo` and `PlanRepo` move into their features with their migrations. May split in 7a (core repositories) and 7b (feature repositories). Golden first: the store-touching goldens plus `GET /api/*` responses of the demo database.
+- [ ] **8. Features layered.** Each `features/<id>/` gets `domain/ app/ ports/ adapters/`; routes, migrations and CLI commands to `adapters/`; `features/types.ts` splits into core and adapter slots. Golden: the feature goldens already there.
+- [ ] **9. Contract and page.** `src/contract/` holds the wire types the page reads; `web/src` imports only it; a web-side rule in the layer test.
+- [ ] **10. Enforce.** Baseline empty and deleted; `core-imports.test.ts` folds into `layers.test.ts`; `docs/architecture.md` gets the layer diagram; ADR 0142 accepted.
