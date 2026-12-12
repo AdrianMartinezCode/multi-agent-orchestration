@@ -2,22 +2,20 @@
 // `asyncRewake` runs it after every turn. It long-polls the server for this
 // session's notices; on some it prints them to stderr and exits 2, which
 // wakes the session even when idle. Talks to the server, never the database.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isSessionId } from "../notices.ts";
 import { tokenFile } from "./bridge-command.ts";
+import { HOOK_TIMEOUT_SECONDS } from "./notices-hook.ts";
+import { logWaiter } from "./notices-log.ts";
+import { takeOver } from "./notices-pids.ts";
 import { claimsFrom, linesSince } from "./transcript-claims.ts";
 
-/** The hook's timeout; Claude Code enforces it on `asyncRewake` hooks. */
-export const HOOK_TIMEOUT_SECONDS = 86_400;
 /** The waiter stops a little before Claude Code would kill it. */
 const DEADLINE_MS = (HOOK_TIMEOUT_SECONDS - 300) * 1000;
 const POLL_SECONDS = 25;
 const RETRY_MS = 10_000;
-
-export const pidFile = (session: string) =>
-  join("data", "notices", `${session}.pid`);
 
 /** How far the session's transcript was read for claims (ADR 0124). */
 export const offsetFile = (session: string) =>
@@ -45,7 +43,7 @@ async function claimFromTranscript(
   session: string,
   transcript: string,
   post: (body: unknown) => Promise<Response>,
-): Promise<void> {
+): Promise<"ok" | "fail" | null> {
   const path = join(root, offsetFile(session));
   let offset = 0;
   try {
@@ -57,18 +55,20 @@ async function claimFromTranscript(
   try {
     read = linesSince(transcript, offset);
   } catch {
-    return; // No transcript to read.
+    return null; // No transcript to read.
   }
   const claim = claimsFrom(read.lines);
-  if (claim.subscribe.length > 0 || claim.unsubscribe.length > 0) {
+  const claimed = claim.subscribe.length > 0 || claim.unsubscribe.length > 0;
+  if (claimed) {
     try {
       const res = await post({ session, ...claim });
-      if (!res.ok) return;
+      if (!res.ok) return "fail";
     } catch {
-      return;
+      return "fail";
     }
   }
   writeFileSync(path, `${read.next}\n`);
+  return claimed ? "ok" : null;
 }
 
 /** What the woken session reads, framed as data. */
@@ -106,35 +106,54 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-const alive = (pid: number) => {
+/** The hook event that started this waiter, from the hook's stdin JSON. */
+function eventFrom(stdin: string): string {
   try {
-    process.kill(pid, 0);
-    return true;
+    const e = (JSON.parse(stdin) as { hook_event_name?: unknown })
+      .hook_event_name;
+    return typeof e === "string" ? e : "";
   } catch {
-    return false;
+    return "";
   }
-};
+}
 
-/** Stops the session's previous waiter and records this one. */
-function takeOver(root: string, session: string): () => void {
-  const path = join(root, pidFile(session));
+type Poll =
+  | { kind: "wake"; notices: string[] }
+  | { kind: "end"; reason: string }
+  | { kind: "retry" }
+  | { kind: "again" };
+
+/**
+ * One long poll. Only a refused token or a bad request (400, 401) and an
+ * unfollowed session end the waiter; a down server, a 5xx or a body that is
+ * not JSON are hiccups to survive (ADR 0140).
+ */
+async function pollNotices(
+  doFetch: typeof fetch,
+  url: string,
+  token: string,
+  signal: AbortSignal,
+): Promise<Poll> {
   try {
-    const old = Number(readFileSync(path, "utf8").trim());
-    if (old && old !== process.pid && alive(old)) process.kill(old, "SIGTERM");
-  } catch {
-    // No previous waiter.
-  }
-  mkdirSync(join(root, "data", "notices"), { recursive: true });
-  writeFileSync(path, `${process.pid}\n`);
-  return () => {
-    try {
-      if (Number(readFileSync(path, "utf8").trim()) === process.pid) {
-        rmSync(path, { force: true });
-      }
-    } catch {
-      // Already gone.
+    const res = await doFetch(url, {
+      headers: { authorization: `Bearer ${token}` },
+      signal,
+    });
+    if (res.status === 400 || res.status === 401) {
+      return { kind: "end", reason: `http ${res.status}` };
     }
-  };
+    if (!res.ok) return { kind: "retry" };
+    const body = (await res.json()) as {
+      subscribed?: boolean;
+      notices?: string[];
+    };
+    if (!body.subscribed) return { kind: "end", reason: "unsubscribed" };
+    return body.notices && body.notices.length > 0
+      ? { kind: "wake", notices: body.notices }
+      : { kind: "again" };
+  } catch {
+    return { kind: "retry" };
+  }
 }
 
 export type WaitIO = {
@@ -165,10 +184,13 @@ export async function waitNoticesCommand(
     return 0; // No saved token: nothing to wait for.
   }
   const release = takeOver(root, session);
+  const log = (event: string, detail = "") =>
+    logWaiter(root, session, event, detail);
+  log("start", eventFrom(stdin));
   const doFetch = io.fetch ?? fetch;
   const transcript = transcriptFrom(stdin);
   if (transcript) {
-    await claimFromTranscript(root, session, transcript, (body) =>
+    const claim = await claimFromTranscript(root, session, transcript, (body) =>
       doFetch(`http://127.0.0.1:${port}/external/subscriptions`, {
         method: "POST",
         headers: {
@@ -178,6 +200,7 @@ export async function waitNoticesCommand(
         body: JSON.stringify(body),
       }),
     );
+    if (claim) log("claim", claim);
   }
   const stop = new AbortController();
   const onTerm = () => stop.abort();
@@ -186,59 +209,30 @@ export async function waitNoticesCommand(
   const url = `http://127.0.0.1:${port}/external/notices?session=${session}&wait=${POLL_SECONDS}`;
   try {
     while (!stop.signal.aborted && Date.now() < until) {
-      let res: Response;
-      try {
-        res = await doFetch(url, {
-          headers: { authorization: `Bearer ${token}` },
-          signal: stop.signal,
-        });
-      } catch {
+      const got = await pollNotices(doFetch, url, token, stop.signal);
+      if (got.kind === "end") {
+        log("end", got.reason);
+        return 0;
+      }
+      if (got.kind === "wake") {
+        log("wake", String(got.notices.length));
+        io.err(wakeText(got.notices));
+        return 2;
+      }
+      if (got.kind === "retry") {
         // The server restarts (apply_update) or is down: try again later.
         await sleep(io.retryMs ?? RETRY_MS, undefined, {
           signal: stop.signal,
         }).catch(() => {});
-        continue;
-      }
-      if (!res.ok) return 0; // A refused token or a bad request: give up quietly.
-      const body = (await res.json()) as {
-        subscribed?: boolean;
-        notices?: string[];
-      };
-      if (!body.subscribed) return 0;
-      if (body.notices && body.notices.length > 0) {
-        io.err(wakeText(body.notices));
-        return 2;
       }
     }
+    log("end", stop.signal.aborted ? "sigterm" : "deadline");
+    return 0;
+  } catch (e) {
+    log("end", `error ${e instanceof Error ? e.message : String(e)}`);
     return 0;
   } finally {
     process.off("SIGTERM", onTerm);
     release();
   }
-}
-
-/** The Stop hook entry `external hook <name>` prints for ~/.claude/settings.json. */
-export function hookEntry(
-  name: string,
-  port: number,
-  cwd = process.cwd(),
-  node = process.execPath,
-) {
-  return {
-    hooks: {
-      Stop: [
-        {
-          hooks: [
-            {
-              type: "command",
-              command: `cd '${cwd}' && exec '${node}' node_modules/tsx/dist/cli.mjs src/cli.ts wait-notices ${name} --port ${port}`,
-              async: true,
-              asyncRewake: true,
-              timeout: HOOK_TIMEOUT_SECONDS,
-            },
-          ],
-        },
-      ],
-    },
-  };
 }

@@ -4,12 +4,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  hookEntry,
-  pidFile,
-  sessionFrom,
-  waitNoticesCommand,
-} from "../src/cli/notices-command.ts";
+import { sessionFrom, waitNoticesCommand } from "../src/cli/notices-command.ts";
+import { hookEntry } from "../src/cli/notices-hook.ts";
+import { pidFile } from "../src/cli/notices-pids.ts";
 import {
   deliverNotices,
   parseTarget,

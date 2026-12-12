@@ -10,7 +10,7 @@ import { postFromHuman } from "../post.ts";
 import type { Store } from "../store.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
-import { hookEntry } from "./notices-command.ts";
+import { hookEntry } from "./notices-hook.ts";
 
 export type CommandContext = {
   store: Store;
