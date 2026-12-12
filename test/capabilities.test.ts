@@ -8,19 +8,19 @@ import {
   capabilityServers,
   capabilityTool,
   parseCapabilities,
-} from "../src/capabilities/registry.ts";
+} from "../src/adapters/capabilities/registry.ts";
 import {
   type CapabilityClient,
   type CapabilityConnector,
   contentText,
   MAX_RESULT_CHARS,
-} from "../src/capabilities/session.ts";
-import { claudeArgs, claudeSystemPrompt } from "../src/claude/args.ts";
-import { sdkOptions } from "../src/claude/sdk-runner.ts";
+} from "../src/adapters/capabilities/session.ts";
+import { claudeArgs, claudeSystemPrompt } from "../src/adapters/claude/args.ts";
+import { sdkOptions } from "../src/adapters/claude/sdk-runner.ts";
+import { actionTerm } from "../src/adapters/swipl/facts.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { parseAgentConfig } from "../src/frontmatter.ts";
 import type { StdioServer } from "../src/ports/capabilities.ts";
-import { actionTerm } from "../src/prolog/facts.ts";
 import type { OpenTurn } from "../src/turns.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 

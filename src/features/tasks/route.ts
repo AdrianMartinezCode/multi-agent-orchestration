@@ -2,9 +2,9 @@
 // as the human.
 import type { Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
+import { HEARTBEAT_MS, pause, TASK_POLL_MS } from "../../adapters/http/sse.ts";
+import { isFinal } from "../../adapters/sqlite/tasks.ts";
 import { cancelThread } from "../../cancel.ts";
-import { HEARTBEAT_MS, pause, TASK_POLL_MS } from "../../server/sse.ts";
-import { isFinal } from "../../store/tasks.ts";
 import {
   createTask,
   replyTask,

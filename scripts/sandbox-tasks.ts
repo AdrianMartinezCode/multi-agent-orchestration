@@ -15,8 +15,8 @@ import {
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { startStack } from "../src/cli/stack.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { startStack } from "../src/main/stack.ts";
 import { fakeResearcher } from "./fake-researcher.ts";
 
 export type TasksSandbox = {

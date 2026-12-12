@@ -2,7 +2,7 @@
 // turn would, list its tools and call one. `pnpm smoke:capability [url]`
 // opens the URL in the browser capability and prints the page snapshot.
 import { join } from "node:path";
-import { CapabilitySession } from "../src/capabilities/session.ts";
+import { CapabilitySession } from "../src/adapters/capabilities/session.ts";
 
 const url = process.argv[2] ?? "data:text/html,<h1>capability smoke</h1>";
 const session = await CapabilitySession.open({

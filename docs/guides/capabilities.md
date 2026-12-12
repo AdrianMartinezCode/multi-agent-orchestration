@@ -5,7 +5,7 @@ A capability is an extra power an agent opts into, such as a browser. Each one i
 | Capability | What it gives | Server |
 | --- | --- | --- |
 | `browser` | Headless Chromium: open pages, read the accessibility snapshot, click and type, screenshots, JavaScript in the page, console messages, network requests | Playwright MCP (`@playwright/mcp`) |
-| `devserver` | Start a dev server the agent declares in its worktree on a free local port, wait until it answers, return its URL; stopped at turn end | Our own (`src/capabilities/devserver.ts`) |
+| `devserver` | Start a dev server the agent declares in its worktree on a free local port, wait until it answers, return its URL; stopped at turn end | Our own (`src/adapters/capabilities/devserver.ts`) |
 
 ## Giving an agent a capability
 
@@ -89,7 +89,7 @@ restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_
 
 ## Adding a capability
 
-1. Write `src/capabilities/<name>.ts` exporting a `Capability` (`src/ports/capabilities.ts`):
+1. Write `src/adapters/capabilities/<name>.ts` exporting a `Capability` (`src/ports/capabilities.ts`):
    - `name`: lowercase, also the MCP server name.
    - `description`: one line.
    - `parseOptions(raw, fail)`: read the agent's options (`null` when it gave none); call `fail("…")` on a bad value.
@@ -97,7 +97,7 @@ restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_
    - `prompt(options)`: what the agent needs to know to use it well.
    - `denied`: tools never allowed. `risky`: tools that send data out or change things outside the machine.
    - `target(tool, input)`: optional, what a call reaches, for agents' own rules.
-2. Add it to `CAPABILITIES` in `src/capabilities/registry.ts`.
+2. Add it to `CAPABILITIES` in `src/adapters/capabilities/registry.ts`.
 3. Add gate cases in `test/gate.cases.ts` (allowed, denied without the capability, its denied and risky tools) and option tests next to `test/capabilities.test.ts`.
 4. Write an ADR for what it allows and why, and add a row to the table at the top of this guide.
 

@@ -51,6 +51,6 @@ export type ThreadContext = {
 
 /**
  * The single place that decides what an agent may do (ADR 0004). The one
- * implementation is the Prolog gate in `src/prolog/gate.ts` (ADR 0034).
+ * implementation is the Prolog gate in `src/adapters/swipl/gate.ts` (ADR 0034).
  */
 export type Gate = (input: GateInput) => Promise<GateResult>;

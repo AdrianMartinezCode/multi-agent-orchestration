@@ -6,6 +6,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type ActContext, runTool, type ToolOutcome } from "../../src/act.ts";
+import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
+import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../../src/agent.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
@@ -13,8 +15,6 @@ import type { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
-import { decideToolUse } from "../../src/server/gate-route.ts";
-import { SqliteStore } from "../../src/store/sqlite-store.ts";
 import type { TaskServiceDeps } from "../../src/task-service.ts";
 import { TurnRegistry } from "../../src/turns.ts";
 

@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 
 let dir: string;
 let path: string;
@@ -477,7 +477,7 @@ describe("schema upgrade", () => {
 describe("the team a message or task was addressed to (ADR 0096)", () => {
   it("adds team to v12 messages and tasks tables and keeps their rows", async () => {
     const { default: Database } = await import("better-sqlite3");
-    const { openDatabase } = await import("../src/store/schema.ts");
+    const { openDatabase } = await import("../src/adapters/sqlite/schema.ts");
     const path = join(dir, "v12.db");
     const old = new Database(path);
     old.exec(

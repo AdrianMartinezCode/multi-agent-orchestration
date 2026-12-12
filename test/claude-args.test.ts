@@ -7,7 +7,7 @@ import {
   claudePrompt,
   claudeSystemPrompt,
   TOKEN_ENV,
-} from "../src/claude/args.ts";
+} from "../src/adapters/claude/args.ts";
 import type { AgentSpec, Envelope } from "../src/core/domain/types.ts";
 
 const spec: AgentSpec = {

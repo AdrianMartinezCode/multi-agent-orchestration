@@ -2,6 +2,14 @@
 // agentbus and the human over HTTP and the CLI. Feedback that asks for
 // something (not a plain good rating) becomes a triage task for the agent
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
+
+import {
+  CATEGORIES,
+  FEEDBACK_STATUSES,
+  RATINGS,
+  SOURCES,
+} from "../../adapters/sqlite/feedback.ts";
+import { isFinal } from "../../adapters/sqlite/tasks.ts";
 import { loadSpecs } from "../../agent.ts";
 import type { AgentId } from "../../core/domain/types.ts";
 import type {
@@ -13,13 +21,6 @@ import type {
 } from "../../ports/store/feedback.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
-import {
-  CATEGORIES,
-  FEEDBACK_STATUSES,
-  RATINGS,
-  SOURCES,
-} from "../../store/feedback.ts";
-import { isFinal } from "../../store/tasks.ts";
 import {
   createTask,
   readableTask,

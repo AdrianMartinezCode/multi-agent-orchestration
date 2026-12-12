@@ -3,13 +3,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Agent } from "../src/agent.ts";
 import {
   listInstances,
   prunable,
   removeInstance,
-} from "../src/claude/instances.ts";
-import { ensureWorktree } from "../src/claude/worktree.ts";
+} from "../src/adapters/claude/instances.ts";
+import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
+import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/commit.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
 import type { Envelope } from "../src/core/domain/types.ts";

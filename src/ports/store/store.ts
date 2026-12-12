@@ -1,5 +1,5 @@
 // Durable store (ADR 0002, ADR 0010): the port. The SQLite implementation is
-// `SqliteStore` in src/store/sqlite-store.ts. Each sub-store interface and the
+// `SqliteStore` in src/adapters/sqlite/sqlite-store.ts. Each sub-store interface and the
 // data types it names sit in a file of this folder, one per entity.
 import type {
   AgentId,

@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sdkOptions } from "../src/adapters/claude/sdk-runner.ts";
 import { Agent } from "../src/agent.ts";
-import { sdkOptions } from "../src/claude/sdk-runner.ts";
 import { parseSubagent } from "../src/subagent-files.ts";
 import type { OpenTurn } from "../src/turns.ts";
 

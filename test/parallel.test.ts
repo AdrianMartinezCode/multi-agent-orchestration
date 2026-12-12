@@ -3,13 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeModel } from "../src/adapters/fake/fake-model.ts";
+import { createApp } from "../src/adapters/http/app.ts";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { type Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus } from "../src/events.ts";
-import { FakeModel } from "../src/fake-model.ts";
 import { NativeRunner } from "../src/loop.ts";
-import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 // Parallel turns (ADR 0050) and the instance rule (ADR 0049) with models that wait.

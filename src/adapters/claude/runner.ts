@@ -1,0 +1,203 @@
+import { createHash } from "node:crypto";
+import type { Agent } from "../../agent.ts";
+import { contextText } from "../../agent-code.ts";
+import { commitTurn } from "../../commit.ts";
+import { releaseOrCancelled } from "../../core/app/runners/release.ts";
+import type { Envelope } from "../../core/domain/types.ts";
+import type { EventBus } from "../../events.ts";
+import { withTurnContext } from "../../features/context.ts";
+import type { TurnMetrics } from "../../metrics.ts";
+import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { resumeNote, withNote } from "../../task-timeout.ts";
+import type { OpenTurn, TurnRegistry } from "../../turns.ts";
+import {
+  claudeArgs,
+  claudeEnv,
+  claudePrompt,
+  claudeSystemPrompt,
+} from "./args.ts";
+import { type ProcessExit, runProcess } from "./process.ts";
+import { sampleProcess } from "./sample.ts";
+import { parseLine } from "./stream.ts";
+import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
+import { turnWorkdir } from "./workdir.ts";
+
+export const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
+
+const MISSING_SESSION = "No conversation found with session ID";
+
+export type ClaudeRunnerDeps = {
+  store: Store;
+  turns: TurnRegistry;
+  /** Port of the server that serves `/gate` and `/mcp`. */
+  port: number;
+  /** Where agent worktrees live, e.g. `data/worktrees`. */
+  worktreesDir: string;
+  events?: EventBus;
+  /** Path of the `claude` binary; tests pass a fake. */
+  bin?: string;
+  timeoutMs?: number;
+  env?: NodeJS.ProcessEnv;
+  /** How often the `claude` process is sampled for memory and CPU (ADR 0053). */
+  sampleMs?: number;
+};
+
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
+
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
+
+/**
+ * Runs a `runner: claude-cli` agent's turn as one headless `claude -p` in the
+ * agent's worktree (ADR 0008, 0024–0026). Tool calls reach `/gate` through the
+ * hook; sends reach `/mcp` and are held in the open turn until the run ends
+ * with a successful result, then commit like a native turn.
+ */
+export class ClaudeCodeRunner implements AgentRunner {
+  constructor(private readonly deps: ClaudeRunnerDeps) {}
+
+  async deliver(
+    message: Envelope,
+    agent: Agent,
+    signal?: AbortSignal,
+  ): Promise<TurnResult> {
+    let turn: OpenTurn | undefined;
+    try {
+      // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
+      const loaded = await agent.loadWithCode();
+      const { code } = loaded;
+      // The features' context for this turn, such as its project notes (ADR 0132).
+      const spec = withTurnContext(
+        loaded.spec,
+        this.deps.store,
+        message.thread,
+        agent.memoryRoot,
+      );
+      const context = await contextText(code, spec, message);
+      // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).
+      const workdir = turnWorkdir(
+        this.deps.store,
+        spec,
+        message.thread,
+        this.deps.worktreesDir,
+      );
+      turn = this.deps.turns.open({ agent, message, workdir });
+      const system = claudeSystemPrompt(spec, workdir);
+      const promptHash = sha256(system);
+      const session = this.deps.store.getSession(spec.id, message.thread);
+      const changed = session !== null && session.promptHash !== promptHash;
+      const { exit, result, metrics } = await this.run(turn, {
+        args: claudeArgs({
+          spec,
+          system,
+          port: this.deps.port,
+          session: session?.id ?? null,
+        }),
+        input: withNote(
+          resumeNote(this.deps.store, message),
+          claudePrompt(message, changed ? system : undefined, context),
+        ),
+        promptHash,
+        ...(signal && { signal }),
+      });
+
+      if (exit.code === 0 && !exit.stopped && !exit.error && result?.success) {
+        commitTurn(
+          this.deps.store,
+          {
+            trigger: message,
+            agent: spec.id,
+            output: result.text,
+            toolCalls: turn.toolCalls,
+            outgoing: turn.outgoing,
+            questions: turn.questions,
+            taskOps: turn.taskOps,
+            steps: turn.steps,
+            metrics,
+          },
+          this.deps.events,
+        );
+        return { status: "done", output: result.text };
+      }
+      const error = failure(exit, result);
+      if (session && error.includes(MISSING_SESSION)) {
+        // The transcript is gone; the retry starts a new session.
+        this.deps.store.clearSession(spec.id, message.thread);
+      }
+      return this.release(message, error, exit.timedOut);
+    } catch (err) {
+      return this.release(message, errorMessage(err));
+    } finally {
+      // Drops held sends of a turn that did not commit; the token stops working.
+      if (turn) this.deps.turns.close(turn.token);
+    }
+  }
+
+  private async run(
+    turn: OpenTurn,
+    opts: {
+      args: string[];
+      input: string;
+      promptHash: string;
+      signal?: AbortSignal;
+    },
+  ): Promise<{
+    exit: ProcessExit;
+    result: ClaudeResult | undefined;
+    metrics: TurnMetrics;
+  }> {
+    const stream = new TurnStream(turn, this.deps, opts.promptHash);
+    let stopSampling = () => {};
+    const exit = await runProcess({
+      bin: this.deps.bin ?? "claude",
+      args: opts.args,
+      cwd: turn.workdir,
+      env: claudeEnv(this.deps.env ?? process.env, turn.token),
+      input: opts.input,
+      timeoutMs: this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      ...(opts.signal && { signal: opts.signal }),
+      onSpawn: (pid) => {
+        stopSampling = sampleProcess(pid, this.deps.sampleMs ?? 2000, (s) =>
+          stream.sample(s.rssBytes, s.cpuSeconds),
+        );
+      },
+      onLine: (line, stop) => {
+        const event = parseLine(line);
+        if (event) stream.handle(event, stop);
+      },
+    });
+    stopSampling();
+    return { exit, result: stream.result, metrics: stream.finish() };
+  }
+
+  private release(
+    message: Envelope,
+    error: string,
+    timedOut?: boolean,
+  ): TurnResult {
+    // Cancelled while running (ADR 0058), or back to the queue.
+    return releaseOrCancelled(this.deps.store, message, error, {
+      ...(timedOut && { timedOut }),
+    });
+  }
+}
+
+/** Why a run did not commit, in the most useful words available. */
+export function failure(
+  exit: ProcessExit,
+  result: ClaudeResult | undefined,
+): string {
+  if (exit.stopped) return exit.stopped;
+  if (exit.error) return exit.error;
+  if (result && !result.success) {
+    return (
+      result.errors.join("; ") || result.text || "claude reported an error"
+    );
+  }
+  const tail = exit.stderr ? `: ${exit.stderr.split("\n").at(-1)}` : "";
+  return result
+    ? `claude exited with code ${exit.code}${tail}`
+    : `claude ended without a result (exit ${exit.code})${tail}`;
+}

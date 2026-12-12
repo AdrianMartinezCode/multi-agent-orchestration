@@ -14,11 +14,12 @@ export type { InstanceMetrics } from "../../src/instance-metrics.ts";
 export type { TurnMetrics } from "../../src/metrics.ts";
 export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
 
+import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
 import type { MemoryView } from "../../src/features/memory/view.ts";
-import type { AgentDetails as CoreAgentDetails } from "../../src/server/agent-route.ts";
 
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
+export type { TeamView } from "../../src/adapters/http/teams-route.ts";
 export type { TurnStep } from "../../src/core/domain/steps.ts";
 export type { Attempt, Envelope } from "../../src/core/domain/types.ts";
 export type {
@@ -49,7 +50,6 @@ export type {
 } from "../../src/ports/store/store.ts";
 export type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
 export type { ThreadSummary } from "../../src/ports/store/thread.ts";
-export type { TeamView } from "../../src/server/teams-route.ts";
 export type { SubagentRun, SubagentUse } from "../../src/subagents.ts";
 
 /** One entry of `GET /api/agents`. */

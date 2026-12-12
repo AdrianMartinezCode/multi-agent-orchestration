@@ -11,7 +11,7 @@ import type {
   Options,
   SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { QueryFn } from "../src/claude/sdk-runner.ts";
+import type { QueryFn } from "../src/adapters/claude/sdk-runner.ts";
 
 const WORKERS = [
   ["research-worker", "Sources and evidence for the first part"],

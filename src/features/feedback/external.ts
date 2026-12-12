@@ -1,12 +1,13 @@
 // Feedback on `/mcp/external` (ADR 0066, 0126): the tools, what get_task
 // shows for a finished task, and what the session is told.
-import { subscribe } from "../../notices.ts";
+
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
   RATINGS,
-} from "../../store/feedback.ts";
-import { isFinal } from "../../store/tasks.ts";
+} from "../../adapters/sqlite/feedback.ts";
+import { isFinal } from "../../adapters/sqlite/tasks.ts";
+import { subscribe } from "../../notices.ts";
 import { TaskError } from "../../task-service.ts";
 import { shownTask as shown } from "../../task-views.ts";
 import type { ExternalPart } from "../types.ts";

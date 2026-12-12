@@ -1,5 +1,7 @@
 import type Database from "better-sqlite3";
 import type { Hono } from "hono";
+import type { CommandContext } from "../adapters/cli/commands.ts";
+import type { PlValue, Fact as PrologFact } from "../adapters/swipl/engine.ts";
 import type { Agent } from "../agent.ts";
 import type {
   BaseContext,
@@ -7,7 +9,6 @@ import type {
   ChainState,
   Interceptor,
 } from "../chain/types.ts";
-import type { CommandContext } from "../cli/commands.ts";
 import type {
   AgentSpec,
   FeatureAction,
@@ -18,7 +19,6 @@ import type {
 import type { GateInput } from "../ports/gate.ts";
 import type { Store } from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
-import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */

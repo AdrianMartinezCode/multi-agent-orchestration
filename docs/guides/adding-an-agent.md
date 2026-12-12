@@ -55,7 +55,7 @@ Only these are read. Because the SDK loads the agent folder as a plugin for its 
 
 ### Frontmatter
 
-Parsed by `src/frontmatter.ts` over the field tables in `src/core/domain/agent-config/` ([ADR 0081](../decisions/0081-runner-registry.md)). A key that belongs to another runner kind (`bash:` on a native agent) is an error; keys no runner reads are ignored, so check spelling. Each permission field becomes a Prolog fact (`src/prolog/facts.ts`) that `rules/gate.pl` decides on.
+Parsed by `src/frontmatter.ts` over the field tables in `src/core/domain/agent-config/` ([ADR 0081](../decisions/0081-runner-registry.md)). A key that belongs to another runner kind (`bash:` on a native agent) is an error; keys no runner reads are ignored, so check spelling. Each permission field becomes a Prolog fact (`src/adapters/swipl/facts.ts`) that `rules/gate.pl` decides on.
 
 | Field | For | Default | Meaning | Gate fact / rule |
 | --- | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisio
 - **Messaging edges are directed.** If agent `a` should hand work to the new agent and get a reply, add the new id to `a`'s `can_message:` and `a` to the new agent's. Prefer tasks (below): the agents in `agents/` talk only through tasks. Changing an existing agent's list changes what that agent may do: say so in the commit.
 - **Tasks** are the way for work that needs a result, a budget or an outside caller. Set `accepts_tasks_from:` as narrowly as you can; `"*"` is for service agents like the researcher. Depth, cycles, open tasks and budget are limited for everyone in `rules/limits.pl`.
 - **Schedules and webhooks** that wake it go in its own `events.json`, the shape of `config/events.json` without `to` ([ADR 0085](../decisions/0085-agent-events-shared-code.md)); entry `ci` of agent `debugger` is `POST /hooks/debugger.ci` and messages from `source:debugger.ci`. Read at startup, like `config/events.json`. Bodies from outside are untrusted, and their threads ask the human before risky actions ([ADR 0039](../decisions/0039-tainted-threads.md)).
-- **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (`src/frontmatter.ts`), its fact (`src/prolog/facts.ts`, `:- dynamic` in `rules/gate.pl`), a `decide_rule/4` clause with a named rule placed before `default_deny/0`, and cases in `test/gate.cases.ts`. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts or the agent's own restrict-only `rules/*.pl`, not in `gate.pl` clauses that name an agent.
+- **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (`src/frontmatter.ts`), its fact (`src/adapters/swipl/facts.ts`, `:- dynamic` in `rules/gate.pl`), a `decide_rule/4` clause with a named rule placed before `default_deny/0`, and cases in `test/gate.cases.ts`. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts or the agent's own restrict-only `rules/*.pl`, not in `gate.pl` clauses that name an agent.
 
 ### Joining a team
 

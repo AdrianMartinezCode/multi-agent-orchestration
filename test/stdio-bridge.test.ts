@@ -4,12 +4,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { externalTools } from "../src/agentbus/external.ts";
-import { NOTICE_TOOLS } from "../src/agentbus/external-notices.ts";
-import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
-import { desktopEntry } from "../src/cli/commands.ts";
+import { desktopEntry } from "../src/adapters/cli/commands.ts";
+import { createApp } from "../src/adapters/http/app.ts";
+import { externalTools } from "../src/adapters/mcp/external.ts";
+import { NOTICE_TOOLS } from "../src/adapters/mcp/external-notices.ts";
+import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
 import { APPROVAL_TOOL_DEFS } from "../src/features/approvals/external.ts";
-import { createApp } from "../src/server/app.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 

@@ -2,14 +2,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { models as modelsCommand } from "../src/adapters/cli/models-command.ts";
+import { OpenAICompatibleModel } from "../src/adapters/openai/openai-model.ts";
 import { Agent } from "../src/agent.ts";
-import { models as modelsCommand } from "../src/cli/models-command.ts";
 import type { TurnEvent } from "../src/core/domain/types.ts";
 import { ModelCatalog } from "../src/models/catalog.ts";
 import { ChainModel } from "../src/models/chain.ts";
 import { parseModelsConfig } from "../src/models/config.ts";
 import { RouterModel } from "../src/models/router.ts";
-import { OpenAICompatibleModel } from "../src/openai-model.ts";
 
 const config = parseModelsConfig(
   {

@@ -1,6 +1,10 @@
 // `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import` (ADR 0125).
+
+import {
+  type CommandContext,
+  UsageError,
+} from "../../adapters/cli/commands.ts";
 import { loadAgents } from "../../agent.ts";
-import { type CommandContext, UsageError } from "../../cli/commands.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import { defaultMemoryRoot } from "../../memory-root.ts";
 import type { CliCommand } from "../types.ts";

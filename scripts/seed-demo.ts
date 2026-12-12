@@ -8,11 +8,11 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { commitTurn } from "../src/commit.ts";
 import type { TurnStep } from "../src/core/domain/steps.ts";
 import type { AgentId, Envelope } from "../src/core/domain/types.ts";
 import type { TurnMetrics } from "../src/metrics.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
 import { seedTasks } from "./seed-tasks.ts";

@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type FakeOpenAI, startFakeOpenAI } from "../scripts/fake-openai.ts";
-import { type Stack, startStack } from "../src/cli/stack.ts";
+import type { AgentDetails } from "../src/adapters/http/agent-route.ts";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { type Stack, startStack } from "../src/main/stack.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
-import type { AgentDetails } from "../src/server/agent-route.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { RULES_DIR } from "./prolog.ts";
 
 // The real stack and catalog against an OpenAI-compatible HTTP server (ADR 0062).

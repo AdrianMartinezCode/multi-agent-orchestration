@@ -9,12 +9,16 @@ import {
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { waitNoticesCommand } from "../src/cli/notices-command.ts";
-import { LOG_MAX_BYTES, logFile, logWaiter } from "../src/cli/notices-log.ts";
-import { pidFile } from "../src/cli/notices-pids.ts";
+import { waitNoticesCommand } from "../src/adapters/cli/notices-command.ts";
+import {
+  LOG_MAX_BYTES,
+  logFile,
+  logWaiter,
+} from "../src/adapters/cli/notices-log.ts";
+import { pidFile } from "../src/adapters/cli/notices-pids.ts";
+import { createApp } from "../src/adapters/http/app.ts";
 import { subscribe } from "../src/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
-import { createApp } from "../src/server/app.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 

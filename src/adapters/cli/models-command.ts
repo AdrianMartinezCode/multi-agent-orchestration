@@ -1,0 +1,56 @@
+import { loadSpecs } from "../../agent.ts";
+import { ModelCatalog } from "../../models/catalog.ts";
+import { loadModelsConfig } from "../../models/config.ts";
+import type { CommandContext } from "./commands.ts";
+
+/**
+ * Prints the catalog (ADR 0062): providers and whether their key is set,
+ * models, chains, routers, and what each native agent uses. Never a key.
+ */
+export function models(
+  ctx: CommandContext,
+  file?: string,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  const catalog = new ModelCatalog(loadModelsConfig(file), env);
+  const view = catalog.view();
+  ctx.out("providers:");
+  for (const p of view.providers) {
+    const key = p.keyEnv
+      ? `${p.keyEnv} ${p.keySet ? "set" : "NOT SET"}`
+      : "no key";
+    ctx.out(`  ${p.name}  ${p.baseURL}  (${key})`);
+  }
+  ctx.out("models:");
+  for (const m of view.models) {
+    const extras = [
+      m.context && `context ${m.context}`,
+      m.tools === false && "no tools",
+      m.limits?.rpm && `${m.limits.rpm} rpm`,
+      m.limits?.rpd && `${m.limits.rpd} rpd`,
+      m.price && `$${m.price.input}/$${m.price.output} per M`,
+    ].filter(Boolean);
+    const tail = extras.length > 0 ? `  (${extras.join(", ")})` : "";
+    ctx.out(`  ${m.name}  ${m.provider}/${m.model}${tail}`);
+  }
+  ctx.out("chains:");
+  for (const c of view.chains) {
+    ctx.out(`  ${c.name}  ${c.models.join(" > ")}  [${c.strategy}]`);
+  }
+  ctx.out("routers:");
+  for (const r of view.routers) {
+    ctx.out(`  ${r.name}`);
+    for (const rule of r.rules) {
+      ctx.out(`    ${rule.name}: ${JSON.stringify(rule.when)} → ${rule.use}`);
+    }
+    ctx.out(`    default → ${r.default}`);
+  }
+  ctx.out("agents:");
+  for (const spec of loadSpecs(ctx.agentsDir)) {
+    if (spec.route !== "provider" || !spec.model) continue;
+    const kind = catalog.kind(spec.model) ?? "unknown";
+    ctx.out(
+      `  ${spec.id}  ${spec.model}  (${kind === "model" ? "fixed" : kind})`,
+    );
+  }
+}

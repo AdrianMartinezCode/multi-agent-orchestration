@@ -9,14 +9,14 @@ import {
   devserver,
   freePort,
   RESERVED_PORTS,
-} from "../src/capabilities/devserver.ts";
+} from "../src/adapters/capabilities/devserver.ts";
 import {
   capabilityPrompt,
   capabilityServers,
   parseCapabilities,
-} from "../src/capabilities/registry.ts";
-import { stdioConnector } from "../src/capabilities/session.ts";
-import { actionTerm } from "../src/prolog/facts.ts";
+} from "../src/adapters/capabilities/registry.ts";
+import { stdioConnector } from "../src/adapters/capabilities/session.ts";
+import { actionTerm } from "../src/adapters/swipl/facts.ts";
 
 const fail = (problem: string): never => {
   throw new Error(problem);
@@ -97,7 +97,9 @@ describe("devserver options", () => {
     expect(command).toBe(process.execPath);
     expect(args[0]).toBe("--import");
     expect(args[1]).toMatch(/tsx/);
-    expect(args[2]).toMatch(/src[/\\]capabilities[/\\]devserver\.ts$/);
+    expect(args[2]).toMatch(
+      /src[/\\]adapters[/\\]capabilities[/\\]devserver\.ts$/,
+    );
     expect(JSON.parse(args[3] as string)).toEqual(parsed);
   });
 

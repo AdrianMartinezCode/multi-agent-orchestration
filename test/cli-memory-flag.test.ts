@@ -2,17 +2,17 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { main } from "../src/cli/main.ts";
-import type * as RunModule from "../src/cli/run.ts";
-import { startStack } from "../src/cli/stack.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
+import { main } from "../src/adapters/cli/main.ts";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import type * as RunModule from "../src/main/run.ts";
+import { startStack } from "../src/main/stack.ts";
 
-vi.mock("../src/cli/run.ts", async (importActual) => ({
+vi.mock("../src/main/run.ts", async (importActual) => ({
   ...(await importActual<typeof RunModule>()),
   run: vi.fn(async () => {}),
   serve: vi.fn(async () => {}),
 }));
-vi.mock("../src/cli/stack.ts", () => ({
+vi.mock("../src/main/stack.ts", () => ({
   startStack: vi.fn(async () => ({
     dispatcher: { runUntilIdle: async () => ({ turns: 0, stopped: "idle" }) },
     fireSchedules: () => 0,
@@ -22,7 +22,7 @@ vi.mock("../src/cli/stack.ts", () => ({
   })),
 }));
 
-const mocked = await import("../src/cli/run.ts");
+const mocked = await import("../src/main/run.ts");
 
 let root: string;
 beforeEach(() => {
@@ -67,7 +67,7 @@ describe("--memory", () => {
 
   it("run passes memoryDir on to startStack", async () => {
     const { run } =
-      await vi.importActual<typeof RunModule>("../src/cli/run.ts");
+      await vi.importActual<typeof RunModule>("../src/main/run.ts");
     const db = join(root, "agents.db");
     const store = new SqliteStore(db);
     try {
