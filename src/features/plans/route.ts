@@ -4,7 +4,7 @@ import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
-import type { Store } from "../../store.ts";
+import type { Store } from "../../ports/store/store.ts";
 import { listWorkflows } from "../../workflow-list.ts";
 import { loadWorkflow } from "../../workflow-load.ts";
 

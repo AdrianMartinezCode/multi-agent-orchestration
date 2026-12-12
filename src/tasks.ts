@@ -11,9 +11,9 @@ import {
   endThread,
 } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
-import type { Caller, Task, TaskState } from "./store/tasks.ts";
+import type { Store } from "./ports/store/store.ts";
+import type { Caller, Task, TaskState } from "./ports/store/task.ts";
 import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
-import type { Store } from "./store.ts";
 import { resumedBody, timedOutTwice, timeoutCount } from "./task-timeout.ts";
 
 /** A task change a turn asked for, applied only when the turn commits. */

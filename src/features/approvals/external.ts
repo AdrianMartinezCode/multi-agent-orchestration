@@ -3,9 +3,10 @@
 import { decideApproval, summarize } from "../../approvals.ts";
 import { staleThread } from "../../dismiss.ts";
 import type { EventBus } from "../../events.ts";
-import type { Approval } from "../../store/approvals.ts";
-import { type Caller, taskIdOf } from "../../store/tasks.ts";
-import type { Store } from "../../store.ts";
+import type { Approval } from "../../ports/store/approval.ts";
+import type { Store } from "../../ports/store/store.ts";
+import type { Caller } from "../../ports/store/task.ts";
+import { taskIdOf } from "../../store/tasks.ts";
 import {
   readableTask,
   TaskError,

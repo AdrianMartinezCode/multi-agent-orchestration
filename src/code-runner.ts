@@ -11,8 +11,8 @@ import { releaseOrCancelled } from "./core/app/runners/release.ts";
 import type { Envelope } from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate } from "./gate.ts";
+import type { Store } from "./ports/store/store.ts";
 import type { AgentRunner, TurnResult } from "./runner.ts";
-import type { Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { callTool, newEffects } from "./turn.ts";
 

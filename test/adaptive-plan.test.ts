@@ -18,8 +18,8 @@ import {
   readDraft,
 } from "../src/features/plans/check.ts";
 import type { AgentConfigError } from "../src/frontmatter.ts";
-import type { PlanStep } from "../src/store/plans.ts";
-import { SqliteStore } from "../src/store.ts";
+import type { PlanStep } from "../src/ports/store/plan.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
 import { renderRouter } from "../src/workflow-router.ts";
 

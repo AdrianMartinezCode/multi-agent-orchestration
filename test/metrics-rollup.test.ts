@@ -7,10 +7,10 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Attempt, Envelope } from "../src/core/domain/types.ts";
 import type { TurnMetrics } from "../src/metrics.ts";
+import type { MetricsResult } from "../src/ports/store/metrics.ts";
 import { createApp } from "../src/server/app.ts";
 import { resolveSince } from "../src/server/metrics-route.ts";
-import type { MetricsResult } from "../src/store/metrics-rollup.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 let store: SqliteStore;

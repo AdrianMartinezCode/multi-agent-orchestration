@@ -21,16 +21,15 @@ import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import { registry } from "./features/registry.ts";
 import type { Gate, TaskFacts } from "./gate.ts";
+import type { Store } from "./ports/store/store.ts";
+import type {
+  Caller,
+  Task,
+  TaskEvent,
+  TaskEventType,
+} from "./ports/store/task.ts";
 import { agentExists } from "./post.ts";
-import {
-  type Caller,
-  isFinal,
-  newTaskId,
-  type Task,
-  type TaskEvent,
-  type TaskEventType,
-} from "./store/tasks.ts";
-import type { Store } from "./store.ts";
+import { isFinal, newTaskId } from "./store/tasks.ts";
 import {
   newTaskBudget,
   siblingSpec,

@@ -7,8 +7,8 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { registry } from "../features/registry.ts";
 import type { ExternalTool } from "../features/types.ts";
-import type { Subscriber } from "../store/subscriptions.ts";
-import type { Caller } from "../store/tasks.ts";
+import type { Subscriber } from "../ports/store/subscription.ts";
+import type { Caller } from "../ports/store/task.ts";
 import { TaskError, type TaskServiceDeps } from "../task-service.ts";
 import {
   callNoticeTool,

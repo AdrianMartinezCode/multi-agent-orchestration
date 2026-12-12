@@ -1,46 +1,14 @@
 import type Database from "better-sqlite3";
-import type { TurnStep } from "../core/domain/steps.ts";
 import type { AgentId } from "../core/domain/types.ts";
 import type { TurnMetrics } from "../metrics.ts";
+import type { AgentActivity } from "../ports/store/agent-activity.ts";
+import type { StepStore } from "../ports/store/step.ts";
 import {
   type AuditRow,
   type MessageRow,
   toAuditEntry,
   toStored,
 } from "./rows.ts";
-import type { StepStore } from "./steps.ts";
-import type { AuditEntry, StoredMessage } from "./types.ts";
-
-export type SessionInfo = {
-  thread: string;
-  sessionId: string;
-  promptHash: string | null;
-  updatedAt: string;
-};
-
-/** A committed turn with what started it and what it did. */
-export type TurnDetail = {
-  messageId: string;
-  thread: string;
-  /** Who sent the message the turn delivered. */
-  from: string;
-  trigger: string;
-  output: string;
-  at: string;
-  steps: TurnStep[];
-  audit: AuditEntry[];
-  /** What the turn used (ADR 0053); absent for turns from before metrics were kept. */
-  metrics?: TurnMetrics;
-};
-
-/** What the store knows about one agent (ADR 0045). */
-export type AgentActivity = {
-  sessions: SessionInfo[];
-  /** Messages to the agent still queued or being worked on, oldest first. */
-  pending: StoredMessage[];
-  /** The agent's last turns, newest first. */
-  turns: TurnDetail[];
-};
 
 export function agentActivity(
   db: Database.Database,

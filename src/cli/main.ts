@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { registry } from "../features/registry.ts";
-import { SqliteStore } from "../store.ts";
+import { SqliteStore } from "../store/sqlite-store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
   type CommandContext,

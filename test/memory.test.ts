@@ -25,7 +25,7 @@ import {
 } from "../src/features/memory/names.ts";
 import { renderMemory } from "../src/features/memory/render.ts";
 import { projectOf } from "../src/features/memory/scope.ts";
-import type { Store } from "../src/store.ts";
+import type { Store } from "../src/ports/store/store.ts";
 
 let root: string;
 let agentDir: string;

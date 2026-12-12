@@ -6,8 +6,8 @@ import {
   prunable,
   removeInstance,
 } from "../claude/instances.ts";
+import type { Store } from "../ports/store/store.ts";
 import { postFromHuman } from "../post.ts";
-import type { Store } from "../store.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
 import { hookEntry } from "./notices-hook.ts";

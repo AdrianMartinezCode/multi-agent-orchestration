@@ -7,7 +7,7 @@ import { Agent, loadAgents } from "../src/agent.ts";
 import { CodeRunner } from "../src/code-runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;

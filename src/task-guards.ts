@@ -4,8 +4,9 @@ import { dirname, join, resolve } from "node:path";
 import { Agent } from "./agent.ts";
 import type { Action, AgentSpec } from "./core/domain/types.ts";
 import type { TaskFacts } from "./gate.ts";
-import { type Caller, isFinal, type Task, taskIdOf } from "./store/tasks.ts";
-import type { Store } from "./store.ts";
+import type { Store } from "./ports/store/store.ts";
+import type { Caller, Task } from "./ports/store/task.ts";
+import { isFinal, taskIdOf } from "./store/tasks.ts";
 import { taskWorkspace } from "./workspace.ts";
 
 /** What the parent task still has to give: budget minus cost minus what open children hold. */

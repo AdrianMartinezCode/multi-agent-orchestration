@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { instanceMetrics } from "../src/instance-metrics.ts";
 import type { TurnMetrics } from "../src/metrics.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 const m = (over: Partial<TurnMetrics> = {}): TurnMetrics => ({

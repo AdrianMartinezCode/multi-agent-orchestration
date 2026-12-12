@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import type { DbTable, TablePage } from "../ports/store/browse.ts";
 
 /** Tables the database tab may read (ADR 0046). Nothing else, and no writes. */
 export const DB_TABLES = [
@@ -15,17 +16,7 @@ export const DB_TABLES = [
   "plan_revisions",
   "plan_steps",
   "feedback",
-] as const;
-
-export type DbTable = (typeof DB_TABLES)[number];
-
-export type TablePage = {
-  table: DbTable;
-  /** Newest first; each row has `_rowid`. */
-  rows: Record<string, unknown>[];
-  /** Pass as `before` for the next, older page; null at the end. */
-  next: number | null;
-};
+] as const satisfies readonly DbTable[];
 
 export const isDbTable = (name: string): name is DbTable =>
   (DB_TABLES as readonly string[]).includes(name);

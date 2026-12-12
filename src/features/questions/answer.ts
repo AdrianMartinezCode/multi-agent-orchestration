@@ -4,8 +4,8 @@
 import type { Envelope } from "../../core/domain/types.ts";
 import { dismissIfStale, emitDismissed } from "../../dismiss.ts";
 import type { EventBus } from "../../events.ts";
-import type { Question } from "../../store/questions.ts";
-import type { Store } from "../../store.ts";
+import type { Question } from "../../ports/store/question.ts";
+import type { Store } from "../../ports/store/store.ts";
 
 export type QuestionAnswer = {
   /** Options chosen; each must be one the agent offered. */

@@ -1,9 +1,14 @@
 // The time series, failure list, budgets and per-turn rows behind
 // `GET /api/metrics?bucket=` and `GET /api/metrics/turns` (redesign step 12,
 // ADR 0115 addendum). They read the same facts as the roll-up.
+import type {
+  BudgetRow,
+  FailureRow,
+  MetricsBucket,
+  MetricsTurnRow,
+  SeriesPoint,
+} from "../ports/store/metrics.ts";
 import type { Facts } from "./metrics-facts.ts";
-
-export type MetricsBucket = "30m" | "1h" | "1d";
 
 const SIZES: Record<MetricsBucket, number> = {
   "30m": 30 * 60_000,
@@ -26,46 +31,6 @@ export class TooManyBuckets extends Error {
     );
   }
 }
-
-/** One bucket, `at` being its start (UTC, ISO). Turns include the failed ones. */
-export type SeriesPoint = {
-  at: string;
-  /** What the turns in it cost (turn cost only, never task cost). */
-  costUsd: number;
-  turns: number;
-  failed: number;
-};
-
-export type FailureRow = {
-  at: string;
-  /** `delivery`: the message died. `turn`: the turn went through after a try failed. */
-  kind: "turn" | "delivery";
-  agent: string;
-  thread: string;
-  text: string;
-};
-
-export type BudgetRow = { task: string; costUsd: number; budgetUsd: number };
-
-/** One turn, or one message that died; the fields a source did not report are absent. */
-export type MetricsTurnRow = {
-  message: string;
-  agent: string;
-  thread: string;
-  at: string;
-  failed: boolean;
-  model?: string;
-  attempts: number;
-  fallbacks: number;
-  tokens?: { in: number; cached: number; out: number };
-  costUsd?: number;
-  durationMs?: number;
-  context?: { used: number; window?: number };
-  rssBytes?: number;
-  peakRssBytes?: number;
-  cpuSeconds?: number;
-  error?: string;
-};
 
 /**
  * Cost, turns and failed turns per bucket, every bucket of the range present.

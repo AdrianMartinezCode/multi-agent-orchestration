@@ -4,27 +4,27 @@ import type {
   GateDecision,
   MessageStatus,
   ToolCall,
-} from "../core/domain/types.ts";
-import type { TurnMetrics } from "../metrics.ts";
-import type { AgentActivity } from "./agent-details.ts";
-import type { ApprovalStore } from "./approvals.ts";
+} from "../../core/domain/types.ts";
+import type { TurnMetrics } from "../../metrics.ts";
+import type { AgentActivity } from "./agent-activity.ts";
+import type { ApprovalStore } from "./approval.ts";
 import type { DbTable, TablePage } from "./browse.ts";
-import type { ExternalStore } from "./externals.ts";
+import type { ExternalStore } from "./external.ts";
 import type { FeedbackStore } from "./feedback.ts";
 import type {
   MetricsQuery,
   MetricsResult,
   MetricsTurnRow,
   MetricsTurnsQuery,
-} from "./metrics-rollup.ts";
-import type { PlanStore } from "./plans.ts";
-import type { QuestionStore } from "./questions.ts";
-import type { ScheduleStore } from "./schedules.ts";
-import type { Session } from "./sessions.ts";
-import type { StepStore } from "./steps.ts";
-import type { SubscriptionStore } from "./subscriptions.ts";
-import type { TaskStore } from "./tasks.ts";
-import type { ThreadSummary, ThreadTurnMetrics } from "./threads.ts";
+} from "./metrics.ts";
+import type { PlanStore } from "./plan.ts";
+import type { QuestionStore } from "./question.ts";
+import type { ScheduleStore } from "./schedule.ts";
+import type { Session } from "./session.ts";
+import type { StepStore } from "./step.ts";
+import type { SubscriptionStore } from "./subscription.ts";
+import type { TaskStore } from "./task.ts";
+import type { ThreadSummary, ThreadTurnMetrics } from "./thread.ts";
 
 /** A message as stored, with its delivery state. */
 export type StoredMessage = Envelope & {

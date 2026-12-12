@@ -10,8 +10,9 @@ import type { EventBus } from "../src/events.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
 import type { Gate } from "../src/gate.ts";
 import { NativeRunner } from "../src/loop.ts";
+import type { Store } from "../src/ports/store/store.ts";
 import type { TurnOutcome } from "../src/runner.ts";
-import { SqliteStore, type Store } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 export const { text, toolCall } = FakeModel;

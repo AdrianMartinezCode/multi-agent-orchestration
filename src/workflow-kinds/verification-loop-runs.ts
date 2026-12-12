@@ -8,7 +8,8 @@ import type {
   LoopFile,
   LoopSettings,
 } from "../core/domain/workflows/kinds/verification-loop.ts";
-import { isFinal, type Task, type TaskStore } from "../store/tasks.ts";
+import type { Task, TaskStore } from "../ports/store/task.ts";
+import { isFinal } from "../store/tasks.ts";
 import type { WorkflowRunView } from "../workflow-runs.ts";
 
 export type Verdict = "pass" | "fail" | "unknown";

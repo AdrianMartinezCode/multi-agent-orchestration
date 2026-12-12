@@ -13,8 +13,8 @@ import type {
 } from "./core/domain/types.ts";
 import { registry } from "./features/registry.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
-import type { NewQuestion } from "./store/questions.ts";
-import type { AuditEntry } from "./store.ts";
+import type { NewQuestion } from "./ports/store/question.ts";
+import type { AuditEntry } from "./ports/store/store.ts";
 import type { TaskOp } from "./tasks.ts";
 
 /** A message a turn wants to send; enqueued only when the turn commits. */

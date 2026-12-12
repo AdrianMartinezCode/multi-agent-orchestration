@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Schedule } from "../src/sources/config.ts";
 import { fireDueSchedules, nextDue } from "../src/sources/schedule.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 
 let root: string;
 let store: SqliteStore;

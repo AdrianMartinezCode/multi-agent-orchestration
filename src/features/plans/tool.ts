@@ -16,13 +16,10 @@ import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
-import {
-  STEP_STATUSES,
-  type StepStatus,
-  type StoredPlan,
-} from "../../store/plans.ts";
+import type { StepStatus, StoredPlan } from "../../ports/store/plan.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { STEP_STATUSES } from "../../store/plans.ts";
 import { taskIdOf } from "../../store/tasks.ts";
-import type { Store } from "../../store.ts";
 import { loadWorkflow } from "../../workflow-load.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";

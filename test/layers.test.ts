@@ -147,5 +147,6 @@ it("classifies paths into layers", () => {
   expect(layer("src/features/memory/index.ts")).toBe("feature-index");
   expect(layer("src/features/registry.ts")).toBe("bridge");
   expect(layer("src/features/memory/files.ts")).toBe("unplaced");
-  expect(layer("src/store/types.ts")).toBe("unplaced");
+  expect(layer("src/ports/store/store.ts")).toBe("ports");
+  expect(layer("src/store/rows.ts")).toBe("unplaced");
 });

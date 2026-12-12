@@ -17,7 +17,7 @@ import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/runner.ts";
 import { createApp } from "../src/server/app.ts";
 import { freePort, listenLocal } from "../src/server/start.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";

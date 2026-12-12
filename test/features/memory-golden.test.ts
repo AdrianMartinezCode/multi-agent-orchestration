@@ -22,8 +22,8 @@ import type {
 import { withTurnContext } from "../../src/features/context.ts";
 import { writeTopic } from "../../src/features/memory/files.ts";
 import { projectKey } from "../../src/features/memory/names.ts";
+import type { Store } from "../../src/ports/store/store.ts";
 import { createApp } from "../../src/server/app.ts";
-import type { Store } from "../../src/store.ts";
 import { agentToolSpecs } from "../../src/tools.ts";
 import { TurnRegistry } from "../../src/turns.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";

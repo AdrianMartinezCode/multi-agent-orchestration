@@ -9,7 +9,7 @@ import { EventBus } from "../src/events.ts";
 import { FakeModel } from "../src/fake-model.ts";
 import { NativeRunner } from "../src/loop.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 // Parallel turns (ADR 0050) and the instance rule (ADR 0049) with models that wait.

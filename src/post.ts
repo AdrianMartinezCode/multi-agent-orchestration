@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { resolveTarget } from "./address.ts";
 import type { Envelope } from "./core/domain/types.ts";
-import type { Store } from "./store.ts";
+import type { Store } from "./ports/store/store.ts";
 
 export class UnknownAgentError extends Error {}
 

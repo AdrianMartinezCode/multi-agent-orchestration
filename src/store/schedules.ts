@@ -1,10 +1,5 @@
 import type Database from "better-sqlite3";
-
-/** When each schedule last fired (ADR 0038), so a restart does not fire twice. */
-export interface ScheduleStore {
-  lastFired(name: string): string | null;
-  setFired(name: string, at: string): void;
-}
+import type { ScheduleStore } from "../ports/store/schedule.ts";
 
 export class SqliteSchedules implements ScheduleStore {
   constructor(private readonly db: Database.Database) {}

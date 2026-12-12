@@ -2,7 +2,7 @@
 // await between read and write: turns share one process, so no two interleave.
 
 import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../store.ts";
+import type { Store } from "../../ports/store/store.ts";
 import {
   addNote,
   listTopics,

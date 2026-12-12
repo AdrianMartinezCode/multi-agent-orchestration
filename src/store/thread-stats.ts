@@ -1,21 +1,7 @@
 // What a thread's list row shows beyond its messages: cost, budget, who is
 // working, what waits on the human and whether it failed (ui redesign, step 3).
 import type Database from "better-sqlite3";
-
-export type ThreadStats = {
-  /** Turn costs, or the thread's task cost when that is larger; omitted at 0. */
-  costUsd?: number;
-  /** Sum of the budgets of the thread's tasks; omitted when none has one. */
-  budgetUsd?: number;
-  /** Agents with a queued or running message, in message order. */
-  activeAgents: string[];
-  /** The agent of the newest committed turn. */
-  lastAgent?: string;
-  /** Pending questions and approvals. */
-  needsYou: number;
-  /** A message is dead and nothing later to that agent finished, or the task failed. */
-  failed: boolean;
-};
+import type { ThreadStats } from "../ports/store/thread.ts";
 
 const marks = (ids: readonly string[]) => ids.map(() => "?").join(", ");
 

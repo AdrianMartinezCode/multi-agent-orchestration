@@ -2,7 +2,7 @@
 // in registry order, built at load and again for each turn.
 
 import type { AgentSpec } from "../core/domain/types.ts";
-import type { Store } from "../store.ts";
+import type { Store } from "../ports/store/store.ts";
 import { registry } from "./registry.ts";
 import type { TurnContext } from "./types.ts";
 
