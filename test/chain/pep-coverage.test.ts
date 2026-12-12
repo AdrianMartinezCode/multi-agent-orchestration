@@ -252,7 +252,7 @@ const EFFECT_WRITERS: Record<string, string> = {
     "the capability tool's handler, called by core:execute",
   "src/core/app/task-service.ts":
     "apply, reached only from the gated effect thunk",
-  "src/tasks.ts": "where applyTaskOps is defined",
+  "src/core/app/tasks.ts": "where applyTaskOps is defined",
   "src/core/app/commit.ts": "commits a turn's held effects",
   "src/features/tasks/execute.ts":
     "the task tools' effect, called only by core:execute",

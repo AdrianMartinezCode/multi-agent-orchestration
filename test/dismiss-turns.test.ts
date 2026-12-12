@@ -10,7 +10,7 @@ import { commitTurn, type TurnCommit } from "../src/core/app/commit.ts";
 import { modelTools, TOOL_SPECS } from "../src/core/app/tools.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import type { TaskOp } from "../src/tasks.ts";
+import type { TaskOp } from "../src/core/app/tasks.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";

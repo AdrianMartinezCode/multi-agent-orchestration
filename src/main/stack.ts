@@ -28,7 +28,7 @@ import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { addAgentSources, loadSources } from "../sources/config.ts";
-import { recordTaskToolCalls } from "../tasks.ts";
+import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { newToken } from "../token.ts";
 import { prologDeps } from "./deps.ts";
 

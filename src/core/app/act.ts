@@ -5,7 +5,7 @@ import { registry } from "../../features/registry.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry } from "../../ports/store/store.ts";
-import type { TaskOp } from "../../tasks.ts";
+import type { TaskOp } from "./tasks.ts";
 import type {
   AgentSpec,
   Envelope,

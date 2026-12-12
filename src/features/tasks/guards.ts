@@ -4,7 +4,7 @@ import type { ChainContext } from "../../core/app/chain/types.ts";
 import { taskFacts, withTaskWorkspace } from "../../core/app/task-guards.ts";
 import type { TeamId } from "../../core/domain/types.ts";
 import type { GateInput } from "../../ports/gate.ts";
-import { taskActionError, taskRelation } from "../../tasks.ts";
+import { taskActionError, taskRelation } from "../../core/app/tasks.ts";
 import type { FeatureAction } from "../types.ts";
 import { asTask } from "./action.ts";
 

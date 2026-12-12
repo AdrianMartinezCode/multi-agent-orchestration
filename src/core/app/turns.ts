@@ -1,6 +1,6 @@
 import type { Agent } from "../../agent.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
-import type { TaskOp } from "../../tasks.ts";
+import type { TaskOp } from "./tasks.ts";
 import { newToken, sameToken } from "../../token.ts";
 import type { TurnStep } from "../domain/steps.ts";
 import type { Envelope, ToolCall } from "../domain/types.ts";

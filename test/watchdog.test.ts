@@ -18,7 +18,7 @@ import { checkStalled, startWatchdog } from "../src/core/app/watchdog.ts";
 import { EventBus } from "../src/events.ts";
 import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
-import { settleAfterFailure, taskBody } from "../src/tasks.ts";
+import { settleAfterFailure, taskBody } from "../src/core/app/tasks.ts";
 import { gitRepo } from "./git.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";

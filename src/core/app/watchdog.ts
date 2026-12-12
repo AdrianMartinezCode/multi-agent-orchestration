@@ -6,7 +6,7 @@ import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import type { EventBus } from "../../events.ts";
 import type { ActiveMessage, Store } from "../../ports/store/store.ts";
 import type { Task } from "../../ports/store/task.ts";
-import { endFailedTask, notifyResumed } from "../../tasks.ts";
+import { endFailedTask, notifyResumed } from "./tasks.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { emitCancelled } from "./dismiss.ts";
 

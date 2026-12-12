@@ -17,7 +17,7 @@ import { feedSince } from "../src/core/app/task-feed.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
 import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
-import { taskBody } from "../src/tasks.ts";
+import { taskBody } from "../src/core/app/tasks.ts";
 import { gitRepo } from "./git.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";

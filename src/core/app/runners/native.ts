@@ -11,7 +11,7 @@ import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../../ports/store/store.ts";
-import type { TaskOp } from "../../../tasks.ts";
+import type { TaskOp } from "../tasks.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
   AgentSpec,

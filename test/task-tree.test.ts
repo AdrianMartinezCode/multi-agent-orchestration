@@ -8,7 +8,7 @@ import {
   applyTaskOps,
   settleAfterFailure,
   taskRelation,
-} from "../src/tasks.ts";
+} from "../src/core/app/tasks.ts";
 import { Harness } from "./harness.ts";
 
 let h: Harness;

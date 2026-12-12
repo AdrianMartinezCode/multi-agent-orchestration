@@ -21,7 +21,7 @@ import {
   type TaskOp,
   taskActionError,
   taskRelation,
-} from "../../tasks.ts";
+} from "./tasks.ts";
 import { describeDecision } from "../domain/gate.ts";
 import { MAX_WAIT_SECONDS } from "../domain/task-limits.ts";
 import type {

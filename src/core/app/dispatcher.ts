@@ -9,7 +9,7 @@ import type {
   TurnResult,
 } from "../../ports/runner.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { settleAfterFailure, taskRunStarted } from "../../tasks.ts";
+import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
 import { describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
 import type { CancelRegistry } from "./cancel.ts";

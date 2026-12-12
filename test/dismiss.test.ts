@@ -12,7 +12,7 @@ import { dismissStale } from "../src/core/app/dismiss.ts";
 import { cancelTask } from "../src/core/app/task-service.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { answerQuestion } from "../src/features/questions/answer.ts";
-import { settleAfterFailure } from "../src/tasks.ts";
+import { settleAfterFailure } from "../src/core/app/tasks.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";

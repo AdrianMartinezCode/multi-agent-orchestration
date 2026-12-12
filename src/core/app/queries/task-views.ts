@@ -5,7 +5,7 @@ import { isFinal } from "../../../adapters/sqlite/tasks.ts";
 import { registry } from "../../../features/registry.ts";
 import type { Store } from "../../../ports/store/store.ts";
 import type { Caller, Task } from "../../../ports/store/task.ts";
-import { taskRelation } from "../../../tasks.ts";
+import { taskRelation } from "../tasks.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
 
 /** A task as a caller sees it: no internal thread or reply routing. */

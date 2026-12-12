@@ -6,7 +6,7 @@ import { cancelThread } from "../src/core/app/cancel.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import { EventBus } from "../src/events.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { recordTaskToolCalls } from "../src/tasks.ts";
+import { recordTaskToolCalls } from "../src/core/app/tasks.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 let h: Harness;
