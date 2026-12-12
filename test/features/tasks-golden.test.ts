@@ -9,7 +9,11 @@
 import { join } from "node:path";
 import { describe, it } from "vitest";
 import { Agent } from "../../src/agent.ts";
-import { cancelTask, createTask, replyTask } from "../../src/core/app/task-service.ts";
+import {
+  cancelTask,
+  createTask,
+  replyTask,
+} from "../../src/core/app/task-service.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { golden } from "./golden.ts";
 import {

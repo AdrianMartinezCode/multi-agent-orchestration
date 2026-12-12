@@ -1,8 +1,8 @@
 // Answering an agent's question (ADR 0055). The answer reaches the agent as a
 // message from the human in the same thread, like an approval's wake-up.
 
-import type { Envelope } from "../../core/domain/types.ts";
 import { dismissIfStale, emitDismissed } from "../../core/app/dismiss.ts";
+import type { Envelope } from "../../core/domain/types.ts";
 import type { EventBus } from "../../events.ts";
 import type { Question } from "../../ports/store/question.ts";
 import type { Store } from "../../ports/store/store.ts";

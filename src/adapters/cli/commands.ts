@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import { cancelThread } from "../../core/app/cancel.ts";
-import type { Store } from "../../ports/store/store.ts";
 import { postFromHuman } from "../../core/app/post.ts";
+import type { Store } from "../../ports/store/store.ts";
 import {
   defaultWorktreesDir,
   listInstances,

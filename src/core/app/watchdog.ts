@@ -3,12 +3,12 @@
 // forever (ADR 0117).
 
 import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
-import type { CancelRegistry } from "./cancel.ts";
-import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "../../events.ts";
 import type { ActiveMessage, Store } from "../../ports/store/store.ts";
 import type { Task } from "../../ports/store/task.ts";
 import { endFailedTask, notifyResumed } from "../../tasks.ts";
+import type { CancelRegistry } from "./cancel.ts";
+import { emitCancelled } from "./dismiss.ts";
 
 /** Minutes without progress before a task counts as stalled; above the runners' 15-minute turn timer (ADR 0116). */
 export const STALL_MINUTES_DEFAULT = 20;

@@ -18,10 +18,10 @@ import {
 import { claudeArgs, claudeSystemPrompt } from "../src/adapters/claude/args.ts";
 import { sdkOptions } from "../src/adapters/claude/sdk-runner.ts";
 import { actionTerm } from "../src/adapters/swipl/facts.ts";
+import type { OpenTurn } from "../src/core/app/turns.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { parseAgentConfig } from "../src/frontmatter.ts";
 import type { StdioServer } from "../src/ports/capabilities.ts";
-import type { OpenTurn } from "../src/core/app/turns.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 const fail = (problem: string): never => {

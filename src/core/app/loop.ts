@@ -1,8 +1,8 @@
 import type { Agent } from "../../agent.ts";
-import { releaseOrCancelled } from "./runners/release.ts";
-import type { Envelope } from "../domain/types.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import { runTurn, type TurnDeps } from "../../turn.ts";
+import type { Envelope } from "../domain/types.ts";
+import { releaseOrCancelled } from "./runners/release.ts";
 
 /** Runs a `runner: native` agent's turn: our own loop over a model adapter. */
 export class NativeRunner implements AgentRunner {

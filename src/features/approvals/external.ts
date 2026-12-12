@@ -4,15 +4,15 @@
 import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import { decideApproval, summarize } from "../../core/app/approvals.ts";
 import { staleThread } from "../../core/app/dismiss.ts";
-import type { EventBus } from "../../events.ts";
-import type { Approval } from "../../ports/store/approval.ts";
-import type { Store } from "../../ports/store/store.ts";
-import type { Caller } from "../../ports/store/task.ts";
 import {
   readableTask,
   TaskError,
   type TaskServiceDeps,
 } from "../../core/app/task-service.ts";
+import type { EventBus } from "../../events.ts";
+import type { Approval } from "../../ports/store/approval.ts";
+import type { Store } from "../../ports/store/store.ts";
+import type { Caller } from "../../ports/store/task.ts";
 import type { ExternalPart, ExternalTool } from "../types.ts";
 
 const GRANTED = "Works only if the human granted this to you.";

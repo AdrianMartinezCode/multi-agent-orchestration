@@ -8,8 +8,8 @@ import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { type Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
-import { EventBus } from "../src/events.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
+import { EventBus } from "../src/events.ts";
 import { prolog } from "./prolog.ts";
 
 // Parallel turns (ADR 0050) and the instance rule (ADR 0049) with models that wait.

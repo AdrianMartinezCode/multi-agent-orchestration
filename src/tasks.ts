@@ -3,7 +3,6 @@
 // as turns start, commit and fail, and tells an agent caller what happened.
 
 import { canMove, isFinal, taskIdOf } from "./adapters/sqlite/tasks.ts";
-import type { Action, AgentId, Envelope, TeamId } from "./core/domain/types.ts";
 import {
   type CancelledThread,
   changed,
@@ -11,10 +10,15 @@ import {
   emitCancelled,
   endThread,
 } from "./core/app/dismiss.ts";
+import {
+  resumedBody,
+  timedOutTwice,
+  timeoutCount,
+} from "./core/app/task-timeout.ts";
+import type { Action, AgentId, Envelope, TeamId } from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import type { Store } from "./ports/store/store.ts";
 import type { Caller, Task, TaskState } from "./ports/store/task.ts";
-import { resumedBody, timedOutTwice, timeoutCount } from "./core/app/task-timeout.ts";
 
 /** A task change a turn asked for, applied only when the turn commits. */
 export type TaskOp =

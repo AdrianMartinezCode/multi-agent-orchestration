@@ -1,14 +1,14 @@
 import { dirname } from "node:path";
-import type { ToolOutcome } from "../core/app/act.ts";
 import { resolveAction } from "../address.ts";
+import type { ToolOutcome } from "../core/app/act.ts";
 import { type ApprovalDeps, settle } from "../core/app/approvals.ts";
 import { runCapabilityTool } from "../core/app/capability-tool.ts";
 import { runCodeTool } from "../core/app/code-tool.ts";
+import { toAction } from "../core/app/tools.ts";
 import type { Action, Envelope, GateResult } from "../core/domain/types.ts";
 import { isFeatureAction, registry } from "../features/registry.ts";
 import type { FeatureAction } from "../features/types.ts";
 import type { GateInput } from "../ports/gate.ts";
-import { toAction } from "../core/app/tools.ts";
 import type {
   BaseContext,
   ChainContext,

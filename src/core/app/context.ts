@@ -1,6 +1,6 @@
 import { capabilityPrompt } from "../../adapters/capabilities/registry.ts";
-import type { AgentSpec, ChatMessage, Envelope } from "../domain/types.ts";
 import { promptFileSections } from "../../prompt-files.ts";
+import type { AgentSpec, ChatMessage, Envelope } from "../domain/types.ts";
 
 /** How many earlier thread messages go into the context. */
 export const HISTORY_LIMIT = 20;

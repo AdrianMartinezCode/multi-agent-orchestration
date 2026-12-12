@@ -1,6 +1,6 @@
 // Subscription tools and the contract an outside session is told (ADR 0118).
 // Served by `/mcp/external` and its stdio bridge; agents never get them.
-import { registry } from "../../features/registry.ts";
+
 import {
   deliverNotices,
   LEVELS,
@@ -9,12 +9,16 @@ import {
   subscribe,
   waitingNow,
 } from "../../core/app/notices.ts";
+import {
+  TaskError,
+  type TaskServiceDeps,
+} from "../../core/app/task-service.ts";
+import { registry } from "../../features/registry.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type {
   Subscriber,
   SubscriptionLevel,
 } from "../../ports/store/subscription.ts";
-import { TaskError, type TaskServiceDeps } from "../../core/app/task-service.ts";
 
 const target = {
   type: "string",

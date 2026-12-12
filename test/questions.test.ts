@@ -5,12 +5,12 @@ import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
+import { toAction } from "../src/core/app/tools.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import {
   AnswerError,
   answerQuestion,
 } from "../src/features/questions/answer.ts";
-import { toAction } from "../src/core/app/tools.ts";
 import { runTurn } from "../src/turn.ts";
 import {
   crashOnNextCommit,
