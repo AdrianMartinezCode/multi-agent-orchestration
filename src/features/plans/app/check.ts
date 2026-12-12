@@ -2,17 +2,17 @@
 // arguments, checked against the workflow's library and limits before it is
 // stored, and the approval state a new version starts in. Every problem is
 // reported at once, so the planner can fix them all in one more call.
-import { stepAgent } from "../../core/app/queries/plan-view.ts";
+import { stepAgent } from "../../../core/app/queries/plan-view.ts";
 import {
   type AdaptiveSettings,
   needsApproval,
-} from "../../core/domain/workflows/adaptive-settings.ts";
+} from "../../../core/domain/workflows/adaptive-settings.ts";
 import type {
   ApprovalChange,
   PlanStep,
   StepStatus,
   StoredPlan,
-} from "./ports/store.ts";
+} from "../ports/store.ts";
 
 const STEP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MAX_TEXT = 2000;

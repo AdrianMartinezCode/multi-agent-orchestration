@@ -20,7 +20,7 @@ import {
   findCycle,
   type PlanDraft,
   readDraft,
-} from "../src/features/plans/check.ts";
+} from "../src/features/plans/app/check.ts";
 import type { PlanStep } from "../src/features/plans/ports/store.ts";
 
 let root: string;
