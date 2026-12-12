@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { actionTerm } from "../src/adapters/swipl/facts.ts";
 import {
   type DevserverOptions,
   Devservers,
@@ -16,7 +17,6 @@ import {
   parseCapabilities,
 } from "../src/capabilities/registry.ts";
 import { stdioConnector } from "../src/capabilities/session.ts";
-import { actionTerm } from "../src/prolog/facts.ts";
 
 const fail = (problem: string): never => {
   throw new Error(problem);

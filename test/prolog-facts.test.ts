@@ -1,9 +1,13 @@
 import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
+import {
+  actionTerm,
+  agentFacts,
+  decisionFacts,
+} from "../src/adapters/swipl/facts.ts";
 import { loadAgents } from "../src/agent.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { actionTerm, agentFacts, decisionFacts } from "../src/prolog/facts.ts";
 import { mem } from "./gate.cases.ts";
 
 const REMEMBER = mem({
@@ -306,7 +310,7 @@ describe("actionTerm", () => {
 
 describe("facts and action term in the engine", () => {
   it("assert as facts and turn into a term with =..", async () => {
-    const { PrologEngine } = await import("../src/prolog/engine.ts");
+    const { PrologEngine } = await import("../src/adapters/swipl/engine.ts");
     const engine = await PrologEngine.start();
     engine.assertFacts(
       agentFacts([spec({ id: "coder", bash: ["git status"], web: true })]),

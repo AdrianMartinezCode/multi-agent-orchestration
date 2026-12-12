@@ -18,6 +18,8 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Hono } from "hono";
 import { type ActContext, runTool } from "../../src/act.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
+import type { PlValue } from "../../src/adapters/swipl/engine.ts";
+import { actionTerm } from "../../src/adapters/swipl/facts.ts";
 import { Agent, loadSpecs } from "../../src/agent.ts";
 import { commitTurn } from "../../src/commit.ts";
 import type { Envelope } from "../../src/core/domain/types.ts";
@@ -26,8 +28,6 @@ import type { Gate } from "../../src/ports/gate.ts";
 import type { AgentRunner } from "../../src/ports/runner.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
-import type { PlValue } from "../../src/prolog/engine.ts";
-import { actionTerm } from "../../src/prolog/facts.ts";
 import { createApp } from "../../src/server/app.ts";
 import { TaskError, type TaskServiceDeps } from "../../src/task-service.ts";
 import { type TaskOp, taskRunStarted } from "../../src/tasks.ts";

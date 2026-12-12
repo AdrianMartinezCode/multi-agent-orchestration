@@ -1,6 +1,6 @@
+import { OpenAICompatibleModel } from "../adapters/openai/openai-model.ts";
 import { Health } from "../core/domain/models/health.ts";
 import type { TurnEvent } from "../core/domain/types.ts";
-import { OpenAICompatibleModel } from "../openai-model.ts";
 import type { ModelAdapter } from "../ports/model.ts";
 import { ChainModel, type Member } from "./chain.ts";
 import {

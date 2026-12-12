@@ -1,7 +1,7 @@
 // Who each agent can reach, from rules/reach.pl, shown by GET /api/agents
 // and the page: reachable/2 follows can_message/2 hops (ADR 0033), and
 // hands_task/2 asks the gate which agents it may hand a task to (ADR 0104).
-import type { AgentId, AgentSpec } from "../core/domain/types.ts";
+import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import { agentFacts } from "./facts.ts";
 import { reportRulesError } from "./gate.ts";
 import type { PrologRules } from "./rules.ts";

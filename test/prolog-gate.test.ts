@@ -8,14 +8,17 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { PrologEngine } from "../src/adapters/swipl/engine.ts";
+import { agentFacts } from "../src/adapters/swipl/facts.ts";
+import { createPrologGate } from "../src/adapters/swipl/gate.ts";
+import {
+  createHandsTasks,
+  createReaches,
+} from "../src/adapters/swipl/reach.ts";
+import { PrologRules, readRules } from "../src/adapters/swipl/rules.ts";
 import { loadSpecs } from "../src/agent.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { PrologEngine } from "../src/prolog/engine.ts";
-import { agentFacts } from "../src/prolog/facts.ts";
-import { createPrologGate } from "../src/prolog/gate.ts";
-import { createHandsTasks, createReaches } from "../src/prolog/reach.ts";
-import { PrologRules, readRules } from "../src/prolog/rules.ts";
 import { GATE_CASES, mem } from "./gate.cases.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 

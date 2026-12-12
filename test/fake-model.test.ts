@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import type { TurnEvent, TurnRequest } from "../src/core/domain/types.ts";
-import { FakeModel } from "../src/fake-model.ts";
 
 const request = (content: string): TurnRequest => ({
   model: "default",

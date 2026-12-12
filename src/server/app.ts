@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { Reaches } from "../adapters/swipl/reach.ts";
 import { loadAgents } from "../agent.ts";
 import { handleExternal } from "../agentbus/external.ts";
 import { handleAgentbus } from "../agentbus/server.ts";
@@ -19,7 +20,6 @@ import { isSessionId } from "../notices.ts";
 import type { Gate } from "../ports/gate.ts";
 import type { Store } from "../ports/store/store.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
-import type { Reaches } from "../prolog/reach.ts";
 import type { Webhook } from "../sources/config.ts";
 import { TurnRegistry } from "../turns.ts";
 import { agentSteps, listWorkflows } from "../workflow-list.ts";

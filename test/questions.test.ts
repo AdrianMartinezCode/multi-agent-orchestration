@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import { main } from "../src/cli/main.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import { FakeModel } from "../src/fake-model.ts";
 import {
   AnswerError,
   answerQuestion,

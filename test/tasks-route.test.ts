@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { FakeScript } from "../src/fake-model.ts";
+import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import type { Task } from "../src/ports/store/task.ts";
 import { createApp } from "../src/server/app.ts";
 import { feedSince, milestoneLine } from "../src/task-feed.ts";

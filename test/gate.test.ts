@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createPrologGate } from "../src/adapters/swipl/gate.ts";
+import { PrologRules } from "../src/adapters/swipl/rules.ts";
 import { describeDecision, ruleName } from "../src/core/domain/gate.ts";
-import { createPrologGate } from "../src/prolog/gate.ts";
-import { PrologRules } from "../src/prolog/rules.ts";
 import { CASE_AGENTS, GATE_CASES } from "./gate.cases.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 

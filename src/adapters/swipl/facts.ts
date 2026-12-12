@@ -3,12 +3,15 @@
 // resolved, whitespace squashed. Every decision is made by the rules.
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
-import type { AgentSpec } from "../core/domain/types.ts";
-import { isFeatureAction, registry } from "../features/registry.ts";
-import type { GateInput } from "../ports/gate.ts";
-import { qualifiedSkill } from "../skill-files.ts";
-import { workspaceRoots } from "../workspace.ts";
+import {
+  capabilityFacts,
+  capabilityTool,
+} from "../../capabilities/registry.ts";
+import type { AgentSpec } from "../../core/domain/types.ts";
+import { isFeatureAction, registry } from "../../features/registry.ts";
+import type { GateInput } from "../../ports/gate.ts";
+import { qualifiedSkill } from "../../skill-files.ts";
+import { workspaceRoots } from "../../workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
 
 /** Claude Code tools that write a file, and the input key holding its path. */

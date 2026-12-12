@@ -1,5 +1,7 @@
 import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
+import { agentFacts } from "../adapters/swipl/facts.ts";
+import type { Reaches } from "../adapters/swipl/reach.ts";
 import { loadAgents } from "../agent.ts";
 import {
   defaultWorktreesDir,
@@ -12,8 +14,6 @@ import { registry } from "../features/registry.ts";
 import type { AgentActivity } from "../ports/store/agent-activity.ts";
 import type { Approval } from "../ports/store/approval.ts";
 import type { Store } from "../ports/store/store.ts";
-import { agentFacts } from "../prolog/facts.ts";
-import type { Reaches } from "../prolog/reach.ts";
 import { loadTeams, teamRoles } from "../teams.ts";
 import { attachedNames, listWorkflows } from "../workflow-list.ts";
 

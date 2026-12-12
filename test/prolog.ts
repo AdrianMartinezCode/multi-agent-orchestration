@@ -3,9 +3,9 @@
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { prologDeps } from "../src/prolog/deps.ts";
-import { PrologEngine } from "../src/prolog/engine.ts";
-import type { Granted } from "../src/prolog/gate.ts";
+import { PrologEngine } from "../src/adapters/swipl/engine.ts";
+import type { Granted } from "../src/adapters/swipl/gate.ts";
+import { prologDeps } from "../src/main/deps.ts";
 
 export const RULES_DIR = join(import.meta.dirname, "..", "rules");
 
