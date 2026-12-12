@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
 import { newTaskId, taskIdOf } from "../../adapters/sqlite/tasks.ts";
-import type { ChainContext, ChainState } from "../../chain/types.ts";
+import type { ChainContext, ChainState } from "../../core/app/chain/types.ts";
 import { newTaskBudget, siblingSpec } from "../../core/app/task-guards.ts";
 import { listTasks, shownTask, subtasksOf } from "../../task-views.ts";
 import { replyVia } from "../../tasks.ts";

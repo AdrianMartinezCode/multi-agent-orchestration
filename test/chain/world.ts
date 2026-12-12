@@ -8,12 +8,12 @@ import { join } from "node:path";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../../src/agent.ts";
-import { newEffectSink } from "../../src/chain/run.ts";
 import {
   type ActContext,
   runTool,
   type ToolOutcome,
 } from "../../src/core/app/act.ts";
+import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import type { TaskServiceDeps } from "../../src/core/app/task-service.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";

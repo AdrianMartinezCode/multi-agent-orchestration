@@ -8,7 +8,7 @@ import type {
   ChainContext,
   ChainState,
   Interceptor,
-} from "../chain/types.ts";
+} from "../core/app/chain/types.ts";
 import type { TaskServiceDeps } from "../core/app/task-service.ts";
 import type {
   AgentSpec,

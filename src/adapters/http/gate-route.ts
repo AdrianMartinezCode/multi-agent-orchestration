@@ -1,7 +1,14 @@
 import type { Context } from "hono";
-import { HOOK_STEPS, type HookContext } from "../../chain/hook-steps.ts";
-import { newEffectSink, runChain } from "../../chain/run.ts";
-import type { ChainState, EffectSink, ToolPath } from "../../chain/types.ts";
+import {
+  HOOK_STEPS,
+  type HookContext,
+} from "../../core/app/chain/hook-steps.ts";
+import { newEffectSink, runChain } from "../../core/app/chain/run.ts";
+import type {
+  ChainState,
+  EffectSink,
+  ToolPath,
+} from "../../core/app/chain/types.ts";
 import { threadContext } from "../../core/app/thread-context.ts";
 import {
   type OpenTurn,

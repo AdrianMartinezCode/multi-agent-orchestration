@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
-import { orderSteps, runChain } from "../../src/chain/run.ts";
-import type { ChainState, Interceptor, Stage } from "../../src/chain/types.ts";
+import { orderSteps, runChain } from "../../src/core/app/chain/run.ts";
+import type {
+  ChainState,
+  Interceptor,
+  Stage,
+} from "../../src/core/app/chain/types.ts";
 
 it("runs steps in stage order, core before feature, then registration order", async () => {
   const ran: string[] = [];

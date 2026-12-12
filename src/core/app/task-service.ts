@@ -5,9 +5,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isFinal, newTaskId } from "../../adapters/sqlite/tasks.ts";
 import { resolveTarget } from "../../address.ts";
 import { loadSpecs } from "../../agent.ts";
-import { newEffectSink, runChain } from "../../chain/run.ts";
-import { type TaskContext, taskSteps } from "../../chain/task-steps.ts";
-import type { ChainState, EffectSink } from "../../chain/types.ts";
 import type { EventBus } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
 import type { Gate, TaskFacts } from "../../ports/gate.ts";
@@ -36,6 +33,9 @@ import type {
   TeamRole,
 } from "../domain/types.ts";
 import type { CancelRegistry } from "./cancel.ts";
+import { newEffectSink, runChain } from "./chain/run.ts";
+import { type TaskContext, taskSteps } from "./chain/task-steps.ts";
+import type { ChainState, EffectSink } from "./chain/types.ts";
 import { emitCancelled } from "./dismiss.ts";
 import { agentExists } from "./post.ts";
 import {

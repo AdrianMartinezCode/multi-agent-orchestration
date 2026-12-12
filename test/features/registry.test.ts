@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CORE_STEPS } from "../../src/chain/core-steps.ts";
-import type { ChainState } from "../../src/chain/types.ts";
+import { CORE_STEPS } from "../../src/core/app/chain/core-steps.ts";
+import type { ChainState } from "../../src/core/app/chain/types.ts";
 import {
   buildRegistry,
   FEATURES,

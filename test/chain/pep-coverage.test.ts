@@ -11,8 +11,8 @@ import type { CapabilitySession } from "../../src/adapters/capabilities/session.
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
 import { Agent } from "../../src/agent.ts";
 import type { AgentTool } from "../../src/agent-code.ts";
-import { newEffectSink } from "../../src/chain/run.ts";
 import { runTool } from "../../src/core/app/act.ts";
+import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import {
   cancelTask,
   createTask,
@@ -245,7 +245,7 @@ it.each([
 
 /** Where an effect may be written, each with why (ADR 0128); every entry must still match. */
 const EFFECT_WRITERS: Record<string, string> = {
-  "src/chain/": "the chain's execute steps",
+  "src/core/app/chain/": "the chain's execute steps",
   "src/core/app/code-tool.ts":
     "the code tool's handler, called by core:execute",
   "src/core/app/capability-tool.ts":

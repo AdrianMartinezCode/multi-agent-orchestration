@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
 import { resolveAction } from "../../address.ts";
-import type { ChainContext } from "../../chain/types.ts";
+import type { ChainContext } from "../../core/app/chain/types.ts";
 import { taskFacts, withTaskWorkspace } from "../../core/app/task-guards.ts";
 import type { TeamId } from "../../core/domain/types.ts";
 import type { GateInput } from "../../ports/gate.ts";
