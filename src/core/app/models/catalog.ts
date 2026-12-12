@@ -63,7 +63,7 @@ export class ModelCatalog {
   constructor(
     readonly config: ModelsConfig,
     private readonly clock: Clock,
-    /** Where provider keys are read from; `main/` passes the process environment. */
+    /** Where provider keys are read from; `main/` passes the environment. */
     private readonly env: NodeJS.ProcessEnv,
     /** Builds the client for each model; `main/` passes the OpenAI one. */
     private readonly factory: ModelFactory,

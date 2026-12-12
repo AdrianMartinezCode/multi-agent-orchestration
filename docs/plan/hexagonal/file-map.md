@@ -29,7 +29,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `loop.ts` | `core/app/loop.ts` | 4 | |
 | `memory-root.ts` | `adapters/definitions/memory-root.ts` | 6 | |
 | `metrics.ts` | `core/domain/metrics.ts` | 5 | `Date.now`, `setTimeout` → `Clock` |
-| `model.ts` | `ModelAdapter` → `ports/model.ts`; `createModel` → `main/` | 2, 4 | |
+| `model.ts` | `ModelAdapter` → `ports/model.ts`; `createModel` → `main/create-model.ts` | 2, 5 | done; the file keeps only the `models/config.ts` re-exports until phase 6 |
 | `notices.ts` | `core/app/notices.ts` | 4 | timers → `Clock` (5) |
 | `openai-model.ts` | `adapters/openai/openai-model.ts` | 3 | |
 | `post.ts` | `core/app/post.ts` | 4 | `fs` agent check → `Definitions`, `randomUUID` → `Ids` (5, 6) |
@@ -91,7 +91,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `features/memory/{files,import,view}.ts` | `features/memory/adapters/` behind `MemoryFiles` | 8 | |
 | `features/plans/tool.ts` | split: tools → `app`; file reads → `Definitions` | 8 | 391 lines |
 | `features/<id>/index.ts` | stays | | the feature's one export |
-| `models/{catalog,chain,router}.ts` | `core/app/models/` | 4 | catalog builds adapters through `ModelFactory` (5) |
+| `models/{catalog,chain,router}.ts` | `core/app/models/` | 4 | catalog builds adapters through `ModelFactory` (done, 5b) |
 | `models/{errors,health}.ts` | `core/domain/models/` | 1 | |
 | `models/config.ts` | split: parse → `core/domain/models/config.ts`; read → `adapters/definitions/models.ts` | 6 | |
 | `prolog/*` (6) | `adapters/swipl/` | 3 | `facts.ts` builds Prolog terms, so it is adapter code; `deps.ts` → `main/` |
