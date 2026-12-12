@@ -1,16 +1,16 @@
 import { parse } from "yaml";
-import { commonFields } from "./agent-config/fields.ts";
+import { commonFields } from "./core/domain/agent-config/fields.ts";
 import {
   type Fail,
   kindsReading,
   RUNNER_KINDS,
   resolveRunner,
-} from "./agent-config/runners.ts";
+} from "./core/domain/agent-config/runners.ts";
 import type { CapabilityUse } from "./capabilities/types.ts";
 import { registry } from "./features/registry.ts";
 import type { AgentId, AgentKind, Effort, RunnerName } from "./types.ts";
 
-export { EFFORTS, KINDS } from "./agent-config/fields.ts";
+export { EFFORTS, KINDS } from "./core/domain/agent-config/fields.ts";
 
 /** The `agent.md` frontmatter keys in use (fields in `agent-config/`). Keys no runner kind reads are ignored. */
 export type AgentConfig = {

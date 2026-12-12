@@ -14,7 +14,7 @@ import {
 import {
   type AdaptiveSettings,
   readAdaptive,
-} from "../../adaptive/settings.ts";
+} from "../../core/domain/workflows/adaptive-settings.ts";
 import {
   STEP_STATUSES,
   type StepStatus,

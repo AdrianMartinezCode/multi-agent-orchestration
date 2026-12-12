@@ -3,7 +3,7 @@
 // 0120). The keys and the library are read in src/adaptive/settings.ts; the
 // plan tools, checks, CLI and route are the plans feature (ADR 0136).
 import { type AdaptiveKindView, planView } from "../adaptive/plan-view.ts";
-import { FILE_KEYS, ROOT_KEYS, readAdaptive } from "../adaptive/settings.ts";
+import { FILE_KEYS, ROOT_KEYS, readAdaptive } from "../core/domain/workflows/adaptive-settings.ts";
 import type { WorkflowKindDef } from "./types.ts";
 
 export const adaptive: WorkflowKindDef = {

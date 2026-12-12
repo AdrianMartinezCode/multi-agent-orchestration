@@ -27,7 +27,7 @@ export type {
   WorkflowStepView as WorkflowStep,
 } from "../../src/features/workflows/route.ts";
 export type { TeamView } from "../../src/server/teams-route.ts";
-export type { TurnStep } from "../../src/steps.ts";
+export type { TurnStep } from "../../src/core/domain/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
 export type {

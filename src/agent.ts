@@ -6,7 +6,7 @@ import {
   loadAgentCode,
   toolDefs,
 } from "./agent-code.ts";
-import { RUNNER_KINDS } from "./agent-config/runners.ts";
+import { RUNNER_KINDS } from "./core/domain/agent-config/runners.ts";
 import { featureContext } from "./features/context.ts";
 import {
   AgentConfigError,

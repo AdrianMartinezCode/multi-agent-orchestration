@@ -2,7 +2,7 @@ import { planView } from "../../adaptive/plan-view.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
-} from "../../adaptive/settings.ts";
+} from "../../core/domain/workflows/adaptive-settings.ts";
 import { type CommandContext, UsageError } from "../../cli/commands.ts";
 import { listWorkflows } from "../../workflow-list.ts";
 import { loadWorkflow } from "../../workflow-load.ts";

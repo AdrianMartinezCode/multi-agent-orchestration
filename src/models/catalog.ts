@@ -9,7 +9,7 @@ import {
   type RouterEntry,
   splitInline,
 } from "./config.ts";
-import { Health } from "./health.ts";
+import { Health } from "../core/domain/models/health.ts";
 import { RouterModel } from "./router.ts";
 
 // Names → adapters (ADR 0062): a model, a chain, a router, or an inline chain

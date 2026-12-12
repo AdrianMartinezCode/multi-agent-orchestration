@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import type { TurnStep } from "../steps.ts";
+import type { TurnStep } from "../core/domain/steps.ts";
 
 /** Steps of committed turns (version 7, ADR 0045). */
 export interface StepStore {

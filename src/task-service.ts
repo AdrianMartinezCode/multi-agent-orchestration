@@ -28,7 +28,7 @@ import {
   taskFacts,
   withTaskWorkspace,
 } from "./task-guards.ts";
-import { MAX_WAIT_SECONDS } from "./task-limits.ts";
+import { MAX_WAIT_SECONDS } from "./core/domain/task-limits.ts";
 import { listTasks as listTaskLines } from "./task-views.ts";
 import {
   applyTaskOps,

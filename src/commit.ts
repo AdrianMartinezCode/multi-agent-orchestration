@@ -2,7 +2,7 @@ import type { Outgoing } from "./act.ts";
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import type { TurnMetrics } from "./metrics.ts";
-import type { TurnStep } from "./steps.ts";
+import type { TurnStep } from "./core/domain/steps.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry, Store } from "./store.ts";
 import { applyTaskOps, settleAfterCommit, type TaskOp } from "./tasks.ts";

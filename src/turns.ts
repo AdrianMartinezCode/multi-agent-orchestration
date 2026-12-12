@@ -1,6 +1,6 @@
 import type { Outgoing } from "./act.ts";
 import type { Agent } from "./agent.ts";
-import type { TurnStep } from "./steps.ts";
+import type { TurnStep } from "./core/domain/steps.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import type { TaskOp } from "./tasks.ts";
 import { newToken, sameToken } from "./token.ts";

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FakeModel } from "../src/fake-model.ts";
 import type { ModelAdapter } from "../src/model.ts";
 import { ChainError, ChainModel, estimateTokens } from "../src/models/chain.ts";
-import { Health } from "../src/models/health.ts";
+import { Health } from "../src/core/domain/models/health.ts";
 import { pickRoute, RouterModel, ruleMatches } from "../src/models/router.ts";
 import type { RouteContext, TurnEvent, TurnRequest } from "../src/types.ts";
 

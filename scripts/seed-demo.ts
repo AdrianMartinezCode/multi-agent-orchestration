@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitTurn } from "../src/commit.ts";
 import type { TurnMetrics } from "../src/metrics.ts";
-import type { TurnStep } from "../src/steps.ts";
+import type { TurnStep } from "../src/core/domain/steps.ts";
 import { SqliteStore } from "../src/store.ts";
 import type { AgentId, Envelope } from "../src/types.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";

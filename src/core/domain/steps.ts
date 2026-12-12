@@ -1,4 +1,4 @@
-import type { Attempt, GateResult } from "./types.ts";
+import type { Attempt, GateResult } from "../../types.ts";
 
 /**
  * One step of a turn, stored with it (ADR 0045): a model reply, or a tool call

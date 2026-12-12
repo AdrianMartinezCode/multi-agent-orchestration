@@ -2,7 +2,7 @@
 // runner reads them from stream-json lines, the SDK runner from query().
 import type { EventBus } from "../events.ts";
 import { MetricsTracker, type TurnMetrics, throttle } from "../metrics.ts";
-import type { TurnStep } from "../steps.ts";
+import type { TurnStep } from "../core/domain/steps.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import { type OpenTurn, TASK_PREFIX } from "../turns.ts";

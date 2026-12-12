@@ -10,8 +10,8 @@ import type {
   StoredPlan,
 } from "../store/plans.ts";
 import { isFinal, type Task, type TaskStore } from "../store/tasks.ts";
-import { workflowRequest } from "../workflow-title.ts";
-import type { AdaptiveSettings } from "./settings.ts";
+import { workflowRequest } from "../core/domain/workflows/title.ts";
+import type { AdaptiveSettings } from "../core/domain/workflows/adaptive-settings.ts";
 
 /** The agent a step goes to: its own, else its template's; undefined means the lead does it. */
 export function stepAgent(

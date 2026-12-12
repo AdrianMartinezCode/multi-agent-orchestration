@@ -12,7 +12,7 @@ import {
 } from "./workflow-list.ts";
 import { loadWorkflow, type Workflow } from "./workflow-load.ts";
 
-import { runWorkflowName, workflowRequest } from "./workflow-title.ts";
+import { runWorkflowName, workflowRequest } from "./core/domain/workflows/title.ts";
 
 export { runWorkflowName };
 

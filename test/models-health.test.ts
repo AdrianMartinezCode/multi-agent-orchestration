@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { classify, retryAfterMs } from "../src/models/errors.ts";
+import { classify, retryAfterMs } from "../src/core/domain/models/errors.ts";
 import {
   BACKOFF_BASE_MS,
   BACKOFF_MAX_MS,
   Health,
-} from "../src/models/health.ts";
+} from "../src/core/domain/models/health.ts";
 
 const httpError = (status: number, message = "err", headers = {}) =>
   Object.assign(new Error(message), { status, headers });
