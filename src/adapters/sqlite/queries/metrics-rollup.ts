@@ -1,6 +1,12 @@
 // Rolls turns, chain attempts, dead deliveries and tasks up by agent, thread,
 // task or model, for `GET /api/metrics` (redesign step 11, ADR 0115 addendum).
 import type Database from "better-sqlite3";
+import {
+  metricsBudgets,
+  metricsFailures,
+  metricsSeries,
+  metricsTurnRows,
+} from "../../../core/app/queries/metrics-series.ts";
 import type {
   MetricsBy,
   MetricsCells,
@@ -10,12 +16,6 @@ import type {
   MetricsTurnRow,
   MetricsTurnsQuery,
 } from "../../../ports/store/metrics.ts";
-import {
-  metricsBudgets,
-  metricsFailures,
-  metricsSeries,
-  metricsTurnRows,
-} from "../../../store/metrics-series.ts";
 import {
   type Facts,
   type FailFact,
@@ -30,7 +30,7 @@ import { combinedCost } from "./thread-stats.ts";
 export {
   METRICS_BUCKETS,
   TooManyBuckets,
-} from "../../../store/metrics-series.ts";
+} from "../../../core/app/queries/metrics-series.ts";
 export { type MetricsScope, parseScope };
 
 export const METRICS_BY: readonly MetricsBy[] = [

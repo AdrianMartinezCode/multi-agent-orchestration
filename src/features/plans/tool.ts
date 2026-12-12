@@ -12,7 +12,7 @@ import {
   type PlanView,
   planView,
   stepStatuses,
-} from "../../adaptive/plan-view.ts";
+} from "../../core/app/queries/plan-view.ts";
 import type { AgentSpec, ToolSpec } from "../../core/domain/types.ts";
 import {
   type AdaptiveSettings,

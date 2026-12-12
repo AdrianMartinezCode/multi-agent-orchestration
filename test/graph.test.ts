@@ -5,8 +5,8 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { threadGraph } from "../src/core/app/queries/graph.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
-import { threadGraph } from "../src/graph.ts";
 import { prolog } from "./prolog.ts";
 
 let n = 0;

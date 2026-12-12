@@ -2,6 +2,12 @@
 // the task service as `caller`; core attaches the session's notices.
 import { subscribe } from "../../core/app/notices.ts";
 import {
+  featureTaskView,
+  shownTask as shown,
+  subtasksOf,
+} from "../../core/app/queries/task-views.ts";
+import { listTeams } from "../../core/app/queries/team-list.ts";
+import {
   cancelTask,
   createTask,
   getTask,
@@ -12,12 +18,6 @@ import {
   waitForFinal,
   watchTask,
 } from "../../core/app/task-service.ts";
-import {
-  featureTaskView,
-  shownTask as shown,
-  subtasksOf,
-} from "../../task-views.ts";
-import { listTeams } from "../../team-list.ts";
 import type { ExternalPart, ExternalTool } from "../types.ts";
 import {
   EXTERNAL_TASK_SPECS,

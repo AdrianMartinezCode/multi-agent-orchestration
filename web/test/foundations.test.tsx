@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { threadGraph } from "../../src/graph.ts";
+import { threadGraph } from "../../src/core/app/queries/graph.ts";
 import { FlowTree } from "../src/components/FlowTree.tsx";
 import { TasksView } from "../src/components/TasksView.tsx";
 

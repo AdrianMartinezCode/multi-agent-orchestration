@@ -8,8 +8,8 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { runWorkflowName } from "../src/core/app/queries/workflow-runs.ts";
 import type { Task } from "../src/ports/store/task.ts";
-import { runWorkflowName } from "../src/workflow-runs.ts";
 import { prolog } from "./prolog.ts";
 
 const TOKEN = "test-token";

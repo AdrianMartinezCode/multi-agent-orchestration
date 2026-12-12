@@ -1,4 +1,4 @@
-import type { TurnStep } from "./core/domain/steps.ts";
+import type { TurnStep } from "../../domain/steps.ts";
 
 // Subagents a thread's turns used (ADR 0048), for the conversation tree.
 

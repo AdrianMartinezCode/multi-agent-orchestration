@@ -4,13 +4,13 @@
 // iteration is the line's `iteration: n/N`, else counted from maker tasks.
 // A verifier's verdict is the first line of its result.
 
-import { isFinal } from "../adapters/sqlite/tasks.ts";
+import { isFinal } from "../../../adapters/sqlite/tasks.ts";
+import type { Task, TaskStore } from "../../../ports/store/task.ts";
 import type {
   LoopFile,
   LoopSettings,
-} from "../core/domain/workflows/kinds/verification-loop.ts";
-import type { Task, TaskStore } from "../ports/store/task.ts";
-import type { WorkflowRunView } from "../workflow-runs.ts";
+} from "../../domain/workflows/kinds/verification-loop.ts";
+import type { WorkflowRunView } from "./workflow-runs.ts";
 
 export type Verdict = "pass" | "fail" | "unknown";
 export type Severity = "blocking" | "minor";

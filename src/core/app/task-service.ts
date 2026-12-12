@@ -15,7 +15,6 @@ import type {
   TaskEvent,
   TaskEventType,
 } from "../../ports/store/task.ts";
-import { listTasks as listTaskLines } from "../../task-views.ts";
 import {
   applyTaskOps,
   replyVia,
@@ -38,6 +37,7 @@ import { type TaskContext, taskSteps } from "./chain/task-steps.ts";
 import type { ChainState, EffectSink } from "./chain/types.ts";
 import { emitCancelled } from "./dismiss.ts";
 import { agentExists } from "./post.ts";
+import { listTasks as listTaskLines } from "./queries/task-views.ts";
 import {
   newTaskBudget,
   siblingSpec,

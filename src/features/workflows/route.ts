@@ -1,4 +1,8 @@
 import type { Hono } from "hono";
+import {
+  RunReader,
+  type WorkflowRunView,
+} from "../../core/app/queries/workflow-runs.ts";
 import type { TaskServiceDeps } from "../../core/app/task-service.ts";
 import {
   kindDef,
@@ -12,7 +16,6 @@ import {
   workflowSteps,
 } from "../../workflow-list.ts";
 import { loadWorkflow } from "../../workflow-load.ts";
-import { RunReader, type WorkflowRunView } from "../../workflow-runs.ts";
 
 /** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
 export type WorkflowRowView = {

@@ -5,7 +5,7 @@
 import type { Store } from "../../../../ports/store/store.ts";
 import type { Task } from "../../../../ports/store/task.ts";
 import type { Workflow } from "../../../../workflow-load.ts";
-import type { WorkflowRunView } from "../../../../workflow-runs.ts";
+import type { WorkflowRunView } from "../../../app/queries/workflow-runs.ts";
 
 /** Where an open run is, for the step chip: `verify 2/3`, `build 3/5`. */
 export type KindRunStep = { step: string; stepIndex: number; steps: number };

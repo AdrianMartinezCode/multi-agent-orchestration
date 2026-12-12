@@ -4,11 +4,14 @@ import {
 } from "../../../adapters/capabilities/session.ts";
 import type { Agent } from "../../../agent.ts";
 import { type AgentTool, contextText } from "../../../agent-code.ts";
-import { type Outgoing, runTool } from "../act.ts";
-import { commitTurn } from "../commit.ts";
-import { buildContext, HISTORY_LIMIT } from "../context.ts";
-import { threadContext } from "../thread-context.ts";
-import { agentToolSpecs } from "../tools.ts";
+import type { EventBus } from "../../../events.ts";
+import { withTurnContext } from "../../../features/context.ts";
+import { MetricsTracker } from "../../../metrics.ts";
+import type { Gate, ThreadContext } from "../../../ports/gate.ts";
+import type { ModelAdapter } from "../../../ports/model.ts";
+import type { NewQuestion } from "../../../ports/store/question.ts";
+import type { AuditEntry, Store } from "../../../ports/store/store.ts";
+import type { TaskOp } from "../../../tasks.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
   AgentSpec,
@@ -20,14 +23,11 @@ import type {
   TurnEvent,
   Usage,
 } from "../../domain/types.ts";
-import type { EventBus } from "../../../events.ts";
-import { withTurnContext } from "../../../features/context.ts";
-import { MetricsTracker } from "../../../metrics.ts";
-import type { Gate, ThreadContext } from "../../../ports/gate.ts";
-import type { ModelAdapter } from "../../../ports/model.ts";
-import type { NewQuestion } from "../../../ports/store/question.ts";
-import type { AuditEntry, Store } from "../../../ports/store/store.ts";
-import type { TaskOp } from "../../../tasks.ts";
+import { type Outgoing, runTool } from "../act.ts";
+import { commitTurn } from "../commit.ts";
+import { buildContext, HISTORY_LIMIT } from "../context.ts";
+import { threadContext } from "../thread-context.ts";
+import { agentToolSpecs } from "../tools.ts";
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;

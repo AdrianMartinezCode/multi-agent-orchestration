@@ -3,7 +3,7 @@ import type {
   AdaptiveKindView,
   PlanStepView,
   PlanView,
-} from "../../../../src/adaptive/plan-view.ts";
+} from "../../../../src/core/app/queries/plan-view.ts";
 import { when } from "../../format.ts";
 import type { Route } from "../../route.ts";
 import { RouteLink } from "../RouteLink.tsx";

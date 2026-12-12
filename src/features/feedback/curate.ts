@@ -7,6 +7,7 @@ import {
   RESOLUTIONS,
 } from "../../adapters/sqlite/feedback.ts";
 import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
+import { shownTask, subtasksOf } from "../../core/app/queries/task-views.ts";
 import { siblingSpec } from "../../core/app/task-guards.ts";
 import type { AgentId } from "../../core/domain/types.ts";
 import type {
@@ -15,7 +16,6 @@ import type {
   Resolution,
 } from "../../ports/store/feedback.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { shownTask, subtasksOf } from "../../task-views.ts";
 import { runMemoryTool } from "../memory/act.ts";
 import { listTopics, noteText } from "../memory/files.ts";
 import { memoryDir, scopeDir } from "../memory/names.ts";

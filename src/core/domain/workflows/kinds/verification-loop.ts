@@ -4,13 +4,13 @@
 
 import type { Store } from "../../../../ports/store/store.ts";
 import type { Task } from "../../../../ports/store/task.ts";
+import type { Workflow, WorkflowFile } from "../../../../workflow-load.ts";
 import {
   type LoopRunView,
   loopIterations,
   loopPhase,
   loopRuns,
-} from "../../../../workflow-kinds/verification-loop-runs.ts";
-import type { Workflow, WorkflowFile } from "../../../../workflow-load.ts";
+} from "../../../app/queries/verification-loop-runs.ts";
 import { AgentConfigError } from "../../agent-config/errors.ts";
 import type { KindRunStep, KindViewContext, WorkflowKindDef } from "./types.ts";
 

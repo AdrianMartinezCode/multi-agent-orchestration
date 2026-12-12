@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import { planView } from "../../adaptive/plan-view.ts";
+import { planView } from "../../core/app/queries/plan-view.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,

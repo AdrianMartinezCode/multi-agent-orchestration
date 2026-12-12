@@ -1,10 +1,6 @@
 // The verification-loop `kindView` the server sends (ADR 0119), typed by the
 // server's own types (type-only imports), next to `wire.ts`.
-export type {
-  LoopFile,
-  LoopSettings,
-  VerificationLoopView,
-} from "../../src/core/domain/workflows/kinds/verification-loop.ts";
+
 export type {
   Finding,
   LoopIteration,
@@ -12,4 +8,9 @@ export type {
   LoopRunView,
   Verdict,
   VerifierCheck,
-} from "../../src/workflow-kinds/verification-loop-runs.ts";
+} from "../../src/core/app/queries/verification-loop-runs.ts";
+export type {
+  LoopFile,
+  LoopSettings,
+  VerificationLoopView,
+} from "../../src/core/domain/workflows/kinds/verification-loop.ts";

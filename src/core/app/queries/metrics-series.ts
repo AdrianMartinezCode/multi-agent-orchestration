@@ -2,14 +2,14 @@
 // `GET /api/metrics?bucket=` and `GET /api/metrics/turns` (redesign step 12,
 // ADR 0115 addendum). They read the same facts as the roll-up.
 
-import type { Facts } from "../adapters/sqlite/queries/metrics-facts.ts";
+import type { Facts } from "../../../adapters/sqlite/queries/metrics-facts.ts";
 import type {
   BudgetRow,
   FailureRow,
   MetricsBucket,
   MetricsTurnRow,
   SeriesPoint,
-} from "../ports/store/metrics.ts";
+} from "../../../ports/store/metrics.ts";
 
 const SIZES: Record<MetricsBucket, number> = {
   "30m": 30 * 60_000,

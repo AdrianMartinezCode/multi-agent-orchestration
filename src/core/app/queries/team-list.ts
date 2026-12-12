@@ -1,9 +1,9 @@
 // The teams `list_agents` returns next to the agents (ADR 0096): an outside
 // session picks a team (`team:<id>`) or one agent.
 
-import type { AgentEntry } from "./core/app/task-service.ts";
-import type { AgentId, TeamId } from "./core/domain/types.ts";
-import { loadTeams } from "./teams.ts";
+import { loadTeams } from "../../../teams.ts";
+import type { AgentId, TeamId } from "../../domain/types.ts";
+import type { AgentEntry } from "../task-service.ts";
 
 export type TeamEntry = {
   id: TeamId;

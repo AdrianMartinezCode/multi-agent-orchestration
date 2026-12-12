@@ -5,7 +5,7 @@
 import {
   type AdaptiveKindView,
   planView,
-} from "../../../../adaptive/plan-view.ts";
+} from "../../../app/queries/plan-view.ts";
 import { FILE_KEYS, ROOT_KEYS, readAdaptive } from "../adaptive-settings.ts";
 import type { WorkflowKindDef } from "./types.ts";
 
