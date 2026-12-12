@@ -124,6 +124,7 @@ async function viaAgentbus(
     store: world.store,
     gate,
     events: new EventBus(),
+    actionKey: hostPorts.actionKey,
     workspace: hostPorts.workspace,
     definitions: fsDefinitions(world.agentsDir),
   };

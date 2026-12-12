@@ -13,6 +13,7 @@ import type { Workspace } from "../../../ports/workspace.ts";
 import type { Agent } from "../../domain/agent.ts";
 import { turnInfo } from "../../domain/agent-code.ts";
 import type { Envelope } from "../../domain/types.ts";
+import type { ActionKey } from "../approvals.ts";
 import { commitTurn } from "../commit.ts";
 import { HISTORY_LIMIT } from "../context.ts";
 import { threadContext } from "../thread-context.ts";
@@ -22,6 +23,7 @@ import { releaseOrCancelled } from "./release.ts";
 export type CodeRunnerDeps = {
   store: Store;
   gate: Gate;
+  actionKey: ActionKey;
   ids: Ids;
   workspace: Workspace;
   definitions: Definitions;

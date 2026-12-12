@@ -8,6 +8,7 @@ import {
   type Options,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
+import type { ActionKey } from "../../core/app/approvals.ts";
 import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
@@ -41,6 +42,7 @@ export type SdkRunnerDeps = {
   store: Store;
   turns: TurnRegistry;
   gate: Gate;
+  actionKey: ActionKey;
   /** Port of the server that serves agentbus at `/mcp`. */
   port: number;
   worktreesDir: string;

@@ -40,7 +40,6 @@
     "import: src/adapters/http/teams-route.ts -> src/adapters/definitions/workflow-listing.ts",
     "import: src/adapters/swipl/facts.ts -> src/adapters/capabilities/registry.ts",
     "import: src/adapters/swipl/facts.ts -> src/adapters/git/workspace.ts",
-    "import: src/core/app/approvals.ts -> src/adapters/swipl/facts.ts",
     "import: src/core/app/queries/metrics-series.ts -> src/adapters/sqlite/queries/metrics-facts.ts",
     "import: src/core/domain/agent-config/fields.ts -> src/features/types.ts",
     "import: src/core/domain/events.ts -> src/ports/store/approval.ts",

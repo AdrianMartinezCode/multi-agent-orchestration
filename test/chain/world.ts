@@ -183,7 +183,7 @@ export class World {
       thread: { id: trigger.thread, hops: trigger.hops, turns: 0 },
       workspace: hostPorts.workspace,
       definitions: fsDefinitions(this.agentsDir),
-      approvals: { store: this.store },
+      approvals: { store: this.store, actionKey: hostPorts.actionKey },
       audit: (e) => audit.push(e),
       outgoing: [],
       questions: [],
@@ -245,6 +245,7 @@ export class World {
     const deps = {
       store: this.auditedStore(audit),
       gate,
+      actionKey: hostPorts.actionKey,
       events: {
         emit: (e: unknown) => events.push(e),
       } as unknown as EventPublisher,

@@ -142,7 +142,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
           openaiModelFactory,
         ));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
-  const { gate, reaches, handsTasks } = prologDeps({
+  const { gate, actionKey, reaches, handsTasks } = prologDeps({
     engine: await PrologEngine.start(),
     rulesDir,
     agentsDir,
@@ -162,6 +162,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     workspace,
     definitions,
     gate,
+    actionKey,
     reaches,
     handsTasks,
     rulesDir,
@@ -174,6 +175,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const native = new NativeRunner({
     store,
     gate,
+    actionKey,
     workspace,
     definitions,
     capabilities,
@@ -194,10 +196,19 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
-    code: new CodeRunner({ store, gate, ids, workspace, definitions, events }),
+    code: new CodeRunner({
+      store,
+      gate,
+      actionKey,
+      ids,
+      workspace,
+      definitions,
+      events,
+    }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,
+      actionKey,
       ...(opts.query && { query: opts.query }),
     }),
   };

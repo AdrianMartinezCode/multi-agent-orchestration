@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { ActionKey } from "../../core/app/approvals.ts";
 import {
   HOOK_STEPS,
   type HookContext,
@@ -26,6 +27,7 @@ import { bearer } from "./auth.ts";
 export type HookDeps = {
   store: Store;
   gate: Gate;
+  actionKey: ActionKey;
   events?: EventPublisher;
 };
 

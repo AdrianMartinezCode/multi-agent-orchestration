@@ -6,6 +6,7 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { runTool } from "../../core/app/act.ts";
+import type { ActionKey } from "../../core/app/approvals.ts";
 import { threadContext } from "../../core/app/thread-context.ts";
 import { agentToolSpecs } from "../../core/app/tools.ts";
 import type { OpenTurn } from "../../core/app/turns.ts";
@@ -21,6 +22,7 @@ import type { Workspace } from "../../ports/workspace.ts";
 export type AgentbusDeps = {
   store: Store;
   gate: Gate;
+  actionKey: ActionKey;
   events: EventPublisher;
   workspace: Workspace;
   definitions: Definitions;

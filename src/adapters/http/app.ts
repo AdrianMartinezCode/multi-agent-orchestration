@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { ActionKey } from "../../core/app/approvals.ts";
 import { type CancelRegistry, cancelThread } from "../../core/app/cancel.ts";
 import type { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { isSessionId } from "../../core/app/notices.ts";
@@ -55,6 +56,8 @@ export type AppDeps = {
   /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
   gate: Gate;
+  /** The key a grant matches; `main/` takes it from the Prolog adapter. */
+  actionKey: ActionKey;
   /** Times the task and notice waits. */
   clock: Clock;
   /** Makes thread, task and turn ids, and checks tokens. */
@@ -322,7 +325,9 @@ export function createApp(deps: AppDeps): Hono {
     webhooks: deps.webhooks ?? new Map(),
   });
 
-  app.post("/gate", (c) => gateHook(c, { store, gate, turns, events }));
+  app.post("/gate", (c) =>
+    gateHook(c, { store, gate, actionKey: deps.actionKey, turns, events }),
+  );
 
   app.all("/mcp", async (c) => {
     const turn = turns.get(bearer(c));
@@ -330,6 +335,7 @@ export function createApp(deps: AppDeps): Hono {
     return handleAgentbus(c.req.raw, turn, {
       store,
       gate,
+      actionKey: deps.actionKey,
       events,
       workspace,
       definitions,

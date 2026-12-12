@@ -13,7 +13,7 @@ import type {
   GateResult,
   ToolCall,
 } from "../domain/types.ts";
-import type { ApprovalDeps } from "./approvals.ts";
+import type { SettleDeps } from "./approvals.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
@@ -34,7 +34,7 @@ export type ActContext = {
   /** The trigger's thread, for the limit rules (ADR 0035). */
   thread: ThreadContext;
   /** Where an `ask` is recorded and a grant used (ADR 0037). */
-  approvals: ApprovalDeps;
+  approvals: SettleDeps;
   /** Native turns buffer audit rows for the commit; agentbus writes them at once. */
   audit: (entry: AuditEntry) => void;
   outgoing: Outgoing[];

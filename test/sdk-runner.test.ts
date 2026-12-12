@@ -14,6 +14,7 @@ import {
 } from "../src/adapters/claude/sdk-runner.ts";
 import { loadAgents } from "../src/adapters/definitions/agents.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { actionKey } from "../src/adapters/swipl/facts.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
@@ -119,6 +120,7 @@ function setup(script: Script, opts: { timeoutMs?: number } = {}) {
     store,
     turns: new TurnRegistry(systemIds),
     gate,
+    actionKey,
     port: 7777,
     worktreesDir: join(root, "worktrees"),
     query: fn,

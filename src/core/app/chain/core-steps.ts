@@ -4,7 +4,7 @@ import type { GateInput } from "../../../ports/gate.ts";
 import { resolveAction } from "../../domain/address.ts";
 import type { Action, Envelope, GateResult } from "../../domain/types.ts";
 import type { ToolOutcome } from "../act.ts";
-import { type ApprovalDeps, settle } from "../approvals.ts";
+import { type SettleDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capability-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
 import { toAction } from "../tools.ts";
@@ -135,7 +135,7 @@ export const gate: Interceptor<BaseContext> = {
 
 /** A path whose calls an approval can settle: it has the store and a trigger. */
 export type ApprovalContext = BaseContext & {
-  approvals: ApprovalDeps;
+  approvals: SettleDeps;
   trigger: Envelope;
 };
 
