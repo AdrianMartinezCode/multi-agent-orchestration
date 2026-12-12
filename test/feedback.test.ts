@@ -6,7 +6,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
-import { decideApproval } from "../src/approvals.ts";
+import { decideApproval } from "../src/core/app/approvals.ts";
 import { readTopic } from "../src/features/memory/files.ts";
 import { Harness, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";

@@ -5,16 +5,16 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { runTool } from "../../act.ts";
 import type { LoadedAgent } from "../../agent.ts";
+import { runTool } from "../../core/app/act.ts";
+import { threadContext } from "../../core/app/thread-context.ts";
+import { agentToolSpecs } from "../../core/app/tools.ts";
+import type { OpenTurn } from "../../core/app/turns.ts";
 import type { ToolCall } from "../../core/domain/types.ts";
 import type { EventBus } from "../../events.ts";
 import { AgentConfigError } from "../../frontmatter.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { threadContext } from "../../thread-context.ts";
-import { agentToolSpecs } from "../../tools.ts";
-import type { OpenTurn } from "../../turns.ts";
 
 export type AgentbusDeps = { store: Store; gate: Gate; events: EventBus };
 

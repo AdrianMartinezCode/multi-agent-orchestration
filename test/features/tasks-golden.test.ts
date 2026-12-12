@@ -1,16 +1,20 @@
 // Records how the six agent task tools (create_task, update_task, reply_task,
 // cancel_task, get_task, list_tasks, ADR 0065, 0067, 0090) behave today, before
-// they move out of src/tools.ts, src/chain/core-steps.ts,
+// they move out of src/core/app/tools.ts, src/core/app/chain/core-steps.ts,
 // src/chain/legacy-execute.ts and src/adapters/swipl/facts.ts into a feature module.
 // GOLDEN_RECORD=1 rewrites test/features/tasks-golden.json (then run pnpm
 // format); otherwise any difference fails. Every entry point is reached
 // through what stays: runTool, agentToolSpecs, the MCP endpoint, the
-// dispatcher and src/task-service.ts. Random task ids become `<taskN>`.
+// dispatcher and src/core/app/task-service.ts. Random task ids become `<taskN>`.
 import { join } from "node:path";
 import { describe, it } from "vitest";
 import { Agent } from "../../src/agent.ts";
-import { cancelTask, createTask, replyTask } from "../../src/task-service.ts";
-import { agentToolSpecs } from "../../src/tools.ts";
+import {
+  cancelTask,
+  createTask,
+  replyTask,
+} from "../../src/core/app/task-service.ts";
+import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { golden } from "./golden.ts";
 import {
   type Call,

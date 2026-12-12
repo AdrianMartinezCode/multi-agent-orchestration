@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { applyTaskOps } from "../src/tasks.ts";
+import { applyTaskOps } from "../src/core/app/tasks.ts";
 
 let store: SqliteStore;
 

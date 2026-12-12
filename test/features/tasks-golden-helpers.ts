@@ -16,23 +16,26 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
-import { type ActContext, runTool } from "../../src/act.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import type { PlValue } from "../../src/adapters/swipl/engine.ts";
 import { actionTerm } from "../../src/adapters/swipl/facts.ts";
 import { Agent, loadSpecs } from "../../src/agent.ts";
-import { commitTurn } from "../../src/commit.ts";
+import { type ActContext, runTool } from "../../src/core/app/act.ts";
+import { commitTurn } from "../../src/core/app/commit.ts";
+import { Dispatcher } from "../../src/core/app/dispatcher.ts";
+import {
+  TaskError,
+  type TaskServiceDeps,
+} from "../../src/core/app/task-service.ts";
+import { type TaskOp, taskRunStarted } from "../../src/core/app/tasks.ts";
+import { threadContext } from "../../src/core/app/thread-context.ts";
+import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope } from "../../src/core/domain/types.ts";
-import { Dispatcher } from "../../src/dispatcher.ts";
 import type { Gate } from "../../src/ports/gate.ts";
 import type { AgentRunner } from "../../src/ports/runner.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
-import { TaskError, type TaskServiceDeps } from "../../src/task-service.ts";
-import { type TaskOp, taskRunStarted } from "../../src/tasks.ts";
-import { threadContext } from "../../src/thread-context.ts";
-import { TurnRegistry } from "../../src/turns.ts";
 import { gitRepo } from "../git.ts";
 import { prolog } from "../prolog.ts";
 import { Masker } from "./golden.ts";

@@ -1,9 +1,9 @@
 // The audit row is written before the effect (ADR 0010, 0129): the `audit`
 // stage runs before the `execute` stage applies the effect.
 import { afterAll, expect, it } from "vitest";
-import type { Outgoing } from "../../src/act.ts";
-import { runTool } from "../../src/act.ts";
-import { newEffectSink } from "../../src/chain/run.ts";
+import type { Outgoing } from "../../src/core/app/act.ts";
+import { runTool } from "../../src/core/app/act.ts";
+import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import { ALLOW, T, World } from "./world.ts";
 

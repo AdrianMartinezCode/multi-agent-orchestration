@@ -18,7 +18,7 @@ import {
   subscribe,
   waitingNow,
   waitNotices,
-} from "../src/notices.ts";
+} from "../src/core/app/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";

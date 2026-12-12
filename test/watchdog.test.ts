@@ -11,14 +11,14 @@ import {
 } from "../src/adapters/claude/instances.ts";
 import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
 import { Agent } from "../src/agent.ts";
-import { CancelRegistry } from "../src/cancel.ts";
+import { CancelRegistry } from "../src/core/app/cancel.ts";
+import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
-import { Dispatcher } from "../src/dispatcher.ts";
+import { settleAfterFailure, taskBody } from "../src/core/app/tasks.ts";
+import { checkStalled, startWatchdog } from "../src/core/app/watchdog.ts";
 import { EventBus } from "../src/events.ts";
 import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
-import { settleAfterFailure, taskBody } from "../src/tasks.ts";
-import { checkStalled, startWatchdog } from "../src/watchdog.ts";
 import { gitRepo } from "./git.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";

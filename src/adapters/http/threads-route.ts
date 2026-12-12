@@ -1,9 +1,15 @@
 import type { Hono } from "hono";
-import { conversationMessages, threadGraph } from "../../graph.ts";
-import { instanceMetrics } from "../../instance-metrics.ts";
+import {
+  conversationMessages,
+  threadGraph,
+} from "../../core/app/queries/graph.ts";
+import { instanceMetrics } from "../../core/app/queries/instance-metrics.ts";
+import {
+  subagentRuns,
+  threadSubagents,
+} from "../../core/app/queries/subagents.ts";
+import { RunReader } from "../../core/app/queries/workflow-runs.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { subagentRuns, threadSubagents } from "../../subagents.ts";
-import { RunReader } from "../../workflow-runs.ts";
 
 /**
  * `GET /api/threads`, `GET /api/threads/:id/graph` and

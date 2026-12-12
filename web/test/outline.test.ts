@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { threadGraph } from "../../src/core/app/queries/graph.ts";
 import type { Envelope } from "../../src/core/domain/types.ts";
-import { threadGraph } from "../../src/graph.ts";
 import { initialState, type UiState } from "../src/model.ts";
 import { flowOutline, type OutlineRow } from "../src/outline.ts";
 import {

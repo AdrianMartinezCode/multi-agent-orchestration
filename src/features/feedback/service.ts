@@ -9,8 +9,14 @@ import {
   RATINGS,
   SOURCES,
 } from "../../adapters/sqlite/feedback.ts";
-import { isFinal } from "../../adapters/sqlite/tasks.ts";
 import { loadSpecs } from "../../agent.ts";
+import {
+  createTask,
+  readableTask,
+  TaskError,
+  type TaskServiceDeps,
+} from "../../core/app/task-service.ts";
+import { isFinal } from "../../core/domain/task.ts";
 import type { AgentId } from "../../core/domain/types.ts";
 import type {
   Feedback,
@@ -21,12 +27,6 @@ import type {
 } from "../../ports/store/feedback.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
-import {
-  createTask,
-  readableTask,
-  TaskError,
-  type TaskServiceDeps,
-} from "../../task-service.ts";
 import { handlesFeedback } from "./field.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 

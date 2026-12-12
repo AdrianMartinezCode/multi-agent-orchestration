@@ -1,6 +1,7 @@
 // Tasks with A2A states and their stored event log (ADR 0064).
 import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
+import { canMove, FINAL_STATES, taskThread } from "../../core/domain/task.ts";
 import type { AgentId } from "../../core/domain/types.ts";
 import type {
   Caller,
@@ -11,38 +12,7 @@ import type {
   TaskState,
   TaskStore,
 } from "../../ports/store/task.ts";
-import { allOf, now } from "./rows.ts";
-
-export const TASK_STATES = allOf<TaskState>()([
-  "submitted",
-  "working",
-  "input-required",
-  "completed",
-  "failed",
-  "canceled",
-]);
-
-/** States a task never leaves. */
-export const FINAL_STATES: readonly TaskState[] = [
-  "completed",
-  "failed",
-  "canceled",
-];
-
-const MOVES: Record<TaskState, readonly TaskState[]> = {
-  submitted: ["working", "failed", "canceled"],
-  working: ["input-required", "completed", "failed", "canceled"],
-  "input-required": ["working", "failed", "canceled"],
-  completed: [],
-  failed: [],
-  canceled: [],
-};
-
-export const canMove = (from: TaskState, to: TaskState): boolean =>
-  MOVES[from].includes(to);
-
-export const isFinal = (state: TaskState): boolean =>
-  FINAL_STATES.includes(state);
+import { now } from "./rows.ts";
 
 export const newTaskId = () => `t_${randomBytes(4).toString("hex")}`;
 
@@ -101,15 +71,6 @@ const toEvent = (r: EventRow): TaskEvent => ({
   data: JSON.parse(r.data_json),
   at: r.created_at,
 });
-
-const THREAD_PREFIX = "task:";
-
-/** The thread a task's messages run in. */
-export const taskThread = (id: string) => `${THREAD_PREFIX}${id}`;
-
-/** The task a thread belongs to, or null for any other thread. */
-export const taskIdOf = (thread: string): string | null =>
-  thread.startsWith(THREAD_PREFIX) ? thread.slice(THREAD_PREFIX.length) : null;
 
 /** Guards against a corrupt parent loop when walking the chain. */
 const MAX_CHAIN = 64;

@@ -2,11 +2,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
-import { cancelThread } from "../src/cancel.ts";
+import { cancelThread } from "../src/core/app/cancel.ts";
+import { recordTaskToolCalls } from "../src/core/app/tasks.ts";
+import { toAction } from "../src/core/app/tools.ts";
 import { EventBus } from "../src/events.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { recordTaskToolCalls } from "../src/tasks.ts";
-import { toAction } from "../src/tools.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 let h: Harness;

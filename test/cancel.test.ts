@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { CANCELLED, CancelRegistry, cancelThread } from "../src/cancel.ts";
+import {
+  CANCELLED,
+  CancelRegistry,
+  cancelThread,
+} from "../src/core/app/cancel.ts";
 import { EventBus, type LiveEvent, stateAfter } from "../src/events.ts";
 import { Harness, send, text } from "./harness.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";

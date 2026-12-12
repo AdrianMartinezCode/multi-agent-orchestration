@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { claudeSystemPrompt } from "../src/adapters/claude/args.ts";
 import { Agent } from "../src/agent.ts";
-import { systemMessage } from "../src/context.ts";
+import { systemMessage } from "../src/core/app/context.ts";
 import { teamContext, teamFields } from "../src/team-context.ts";
 import type { Team } from "../src/teams.ts";
 

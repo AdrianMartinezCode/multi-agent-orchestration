@@ -8,13 +8,15 @@ import { join, relative } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, it } from "vitest";
-import { runTool } from "../../src/act.ts";
 import { claudeSystemPrompt } from "../../src/adapters/claude/args.ts";
 import { main } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { Agent } from "../../src/agent.ts";
-import { newEffectSink } from "../../src/chain/run.ts";
-import { systemMessage } from "../../src/context.ts";
+import { runTool } from "../../src/core/app/act.ts";
+import { newEffectSink } from "../../src/core/app/chain/run.ts";
+import { systemMessage } from "../../src/core/app/context.ts";
+import { agentToolSpecs } from "../../src/core/app/tools.ts";
+import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type {
   AgentSpec,
   Envelope,
@@ -24,8 +26,6 @@ import { withTurnContext } from "../../src/features/context.ts";
 import { writeTopic } from "../../src/features/memory/files.ts";
 import { projectKey } from "../../src/features/memory/names.ts";
 import type { Store } from "../../src/ports/store/store.ts";
-import { agentToolSpecs } from "../../src/tools.ts";
-import { TurnRegistry } from "../../src/turns.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";

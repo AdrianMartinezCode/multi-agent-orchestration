@@ -11,7 +11,7 @@ import {
   linesSince,
 } from "../src/adapters/cli/transcript-claims.ts";
 import { createApp } from "../src/adapters/http/app.ts";
-import { claimSubscriptions, subscribe } from "../src/notices.ts";
+import { claimSubscriptions, subscribe } from "../src/core/app/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";

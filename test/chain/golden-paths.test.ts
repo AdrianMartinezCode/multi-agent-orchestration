@@ -6,17 +6,17 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
-import { runTool } from "../../src/act.ts";
 import type { CapabilitySession } from "../../src/adapters/capabilities/session.ts";
 import type { AgentTool } from "../../src/agent-code.ts";
-import type { GateResult } from "../../src/core/domain/types.ts";
-import type { GateInput } from "../../src/ports/gate.ts";
+import { runTool } from "../../src/core/app/act.ts";
 import {
   cancelTask,
   createTask,
   replyTask,
   TaskError,
-} from "../../src/task-service.ts";
+} from "../../src/core/app/task-service.ts";
+import type { GateResult } from "../../src/core/domain/types.ts";
+import type { GateInput } from "../../src/ports/gate.ts";
 import { ALLOW, ASK, DENY, T, World } from "./world.ts";
 
 const world = new World();

@@ -12,15 +12,15 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import Database from "better-sqlite3";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
-import { runTool } from "../../src/act.ts";
 import { main, usage } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../../src/agent.ts";
+import { runTool } from "../../src/core/app/act.ts";
+import { agentToolSpecs } from "../../src/core/app/tools.ts";
+import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
-import { agentToolSpecs } from "../../src/tools.ts";
-import { TurnRegistry } from "../../src/turns.ts";
 import { T, World } from "../chain/world.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";

@@ -9,10 +9,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
+import { agentToolSpecs, toAction } from "../src/core/app/tools.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { type PlanAction, runPlanTool } from "../src/features/plans/tool.ts";
 import type { FeatureAction } from "../src/features/types.ts";
-import { agentToolSpecs, toAction } from "../src/tools.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;

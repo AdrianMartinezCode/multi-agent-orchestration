@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
+import {
+  ChainError,
+  ChainModel,
+  estimateTokens,
+} from "../src/core/app/models/chain.ts";
+import {
+  pickRoute,
+  RouterModel,
+  ruleMatches,
+} from "../src/core/app/models/router.ts";
 import { Health } from "../src/core/domain/models/health.ts";
 import type {
   RouteContext,
   TurnEvent,
   TurnRequest,
 } from "../src/core/domain/types.ts";
-import { ChainError, ChainModel, estimateTokens } from "../src/models/chain.ts";
-import { pickRoute, RouterModel, ruleMatches } from "../src/models/router.ts";
 import type { ModelAdapter } from "../src/ports/model.ts";
 
 const httpError = (status: number, message = `HTTP ${status}`) =>

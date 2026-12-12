@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MAX_TOOL_ROUNDS } from "../src/turn.ts";
+import { MAX_TOOL_ROUNDS } from "../src/core/app/runners/native.ts";
 import {
   crashOnNextCommit,
   Harness,

@@ -150,4 +150,5 @@ it("classifies paths into layers", () => {
   expect(layer("src/ports/store/store.ts")).toBe("ports");
   expect(layer("src/adapters/sqlite/rows.ts")).toBe("adapters");
   expect(layer("src/act.ts")).toBe("unplaced");
+  expect(layer("src/core/app/act.ts")).toBe("app");
 });

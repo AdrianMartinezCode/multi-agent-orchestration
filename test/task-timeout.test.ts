@@ -10,14 +10,14 @@ import {
 } from "../src/adapters/claude/instances.ts";
 import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
 import { Agent } from "../src/agent.ts";
-import { commitTurn } from "../src/commit.ts";
+import { commitTurn } from "../src/core/app/commit.ts";
+import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
+import { feedSince } from "../src/core/app/task-feed.ts";
+import { taskBody } from "../src/core/app/tasks.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
-import { Dispatcher } from "../src/dispatcher.ts";
 import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
-import { feedSince } from "../src/task-feed.ts";
-import { taskBody } from "../src/tasks.ts";
 import { gitRepo } from "./git.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
@@ -32,7 +32,7 @@ const TIMEOUT = "claude timed out after 900000 ms";
 
 /** The runner's resume note, read from the module the feature adds. */
 async function noteFor(message: Envelope) {
-  const { resumeNote } = await import("../src/task-timeout.ts");
+  const { resumeNote } = await import("../src/core/app/task-timeout.ts");
   return resumeNote(h.store, message);
 }
 
