@@ -125,7 +125,11 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     opts.catalog ??
     (opts.models
       ? undefined
-      : new ModelCatalog(loadModelsConfig(opts.modelsConfig), clock, opts.env));
+      : new ModelCatalog(
+          loadModelsConfig(opts.modelsConfig),
+          clock,
+          opts.env ?? process.env,
+        ));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
   const { gate, reaches, handsTasks } = prologDeps({
     engine: await PrologEngine.start(),

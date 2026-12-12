@@ -53,7 +53,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `team-list.ts` | `core/app/queries/team-list.ts` | 4 | |
 | `teams.ts` | split: `Team`, validation → `core/domain/team.ts`; load → `adapters/definitions/teams.ts` | 6 | |
 | `thread-context.ts` | `core/app/thread-context.ts` | 4 | |
-| `token.ts` | `adapters/system/ids.ts` behind `Ids` | 5 | |
+| `token.ts` | `adapters/system/ids.ts` behind `Ids` | 5 | Done (5a): `sameToken` and `newToken` are on `Ids`; `adapters/sqlite/externals.ts` draws its own token with `node:crypto` |
 | `tools.ts` | `core/app/tools.ts` | 4 | |
 | `turn.ts` | `core/app/runners/native.ts` | 4 | |
 | `turns.ts` | `core/app/turns.ts` | 4 | |

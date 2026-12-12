@@ -1,7 +1,6 @@
 {
   "about": "Recorded by `pnpm layers:record`; each phase shrinks it.",
   "entries": [
-    "call: src/core/app/models/catalog.ts -> process.env",
     "external: src/core/app/post.ts -> node:fs",
     "import: src/adapters/claude/args.ts -> src/adapters/capabilities/registry.ts",
     "import: src/adapters/claude/sdk-runner.ts -> src/adapters/capabilities/registry.ts",

@@ -63,7 +63,8 @@ export class ModelCatalog {
   constructor(
     readonly config: ModelsConfig,
     private readonly clock: Clock,
-    private readonly env: NodeJS.ProcessEnv = process.env,
+    /** Where provider keys are read from; `main/` passes the process environment. */
+    private readonly env: NodeJS.ProcessEnv,
   ) {
     this.health = new Health(
       () => clock.now(),
