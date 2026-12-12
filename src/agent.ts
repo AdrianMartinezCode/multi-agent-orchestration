@@ -8,13 +8,13 @@ import {
 } from "./agent-code.ts";
 import { RUNNER_KINDS } from "./agent-config/runners.ts";
 import { featureContext } from "./features/context.ts";
-import { defaultMemoryRoot } from "./features/memory/names.ts";
 import {
   AgentConfigError,
   checkAgentConfig,
   parseAgentConfig,
   splitFrontmatter,
 } from "./frontmatter.ts";
+import { defaultMemoryRoot } from "./memory-root.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
