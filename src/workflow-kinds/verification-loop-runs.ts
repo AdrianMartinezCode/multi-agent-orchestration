@@ -5,7 +5,7 @@
 // A verifier's verdict is the first line of its result.
 import { isFinal, type Task, type TaskStore } from "../store/tasks.ts";
 import type { WorkflowRunView } from "../workflow-runs.ts";
-import type { LoopFile, LoopSettings } from "./verification-loop.ts";
+import type { LoopFile, LoopSettings } from "../core/domain/workflows/kinds/verification-loop.ts";
 
 export type Verdict = "pass" | "fail" | "unknown";
 export type Severity = "blocking" | "minor";

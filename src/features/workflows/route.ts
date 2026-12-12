@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import type { TaskServiceDeps } from "../../task-service.ts";
-import { kindDef, type WorkflowKind } from "../../workflow-kinds/index.ts";
+import { kindDef, type WorkflowKind } from "../../core/domain/workflows/kinds/index.ts";
 import {
   listWorkflows,
   type WorkflowEntry,

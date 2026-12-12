@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { loadAgents } from "./agent.ts";
 import { type AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
 import { loadTeams, teamRoles } from "./teams.ts";
-import type { WorkflowKind } from "./workflow-kinds/index.ts";
+import type { WorkflowKind } from "./core/domain/workflows/kinds/index.ts";
 import { loadWorkflow } from "./workflow-load.ts";
 import {
   resolveWorkflow,

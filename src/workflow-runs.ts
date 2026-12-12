@@ -3,7 +3,7 @@
 // `Workflow: <name>`.
 import type { PlanStore } from "./store/plans.ts";
 import { isFinal, type Task, type TaskStore } from "./store/tasks.ts";
-import { type KindRunStep, kindDef } from "./workflow-kinds/index.ts";
+import { type KindRunStep, kindDef } from "./core/domain/workflows/kinds/index.ts";
 import {
   listWorkflows,
   type WorkflowListing,

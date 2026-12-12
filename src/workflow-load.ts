@@ -10,7 +10,7 @@ import {
   kindDef,
   WORKFLOW_KINDS,
   type WorkflowKind,
-} from "./workflow-kinds/index.ts";
+} from "./core/domain/workflows/kinds/index.ts";
 
 export const MAX_DEPTH = 3;
 const NAME = /^[a-z0-9-]+$/;

@@ -4,7 +4,7 @@ export type {
   LoopFile,
   LoopSettings,
   VerificationLoopView,
-} from "../../src/workflow-kinds/verification-loop.ts";
+} from "../../src/core/domain/workflows/kinds/verification-loop.ts";
 export type {
   Finding,
   LoopIteration,

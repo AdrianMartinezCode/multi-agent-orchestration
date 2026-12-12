@@ -1,17 +1,17 @@
 // A maker, one or more verifiers, repeated until every verifier passes or a
 // limit is hit (ADR 0122, ADR 0119). The lead runs the loop from the router's
 // note; the page derives the loop's state from the run's subtasks.
-import { AgentConfigError } from "../frontmatter.ts";
-import type { Task } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
-import type { Workflow, WorkflowFile } from "../workflow-load.ts";
+import { AgentConfigError } from "../../../../frontmatter.ts";
+import type { Task } from "../../../../store/tasks.ts";
+import type { Store } from "../../../../store.ts";
+import type { Workflow, WorkflowFile } from "../../../../workflow-load.ts";
 import type { KindRunStep, KindViewContext, WorkflowKindDef } from "./types.ts";
 import {
   type LoopRunView,
   loopIterations,
   loopPhase,
   loopRuns,
-} from "./verification-loop-runs.ts";
+} from "../../../../workflow-kinds/verification-loop-runs.ts";
 
 /** Iterations when `max_iterations` is absent (Aider and CrewAI also stop at 3). */
 export const DEFAULT_MAX_ITERATIONS = 3;

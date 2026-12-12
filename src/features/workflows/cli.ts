@@ -1,5 +1,5 @@
 import type { CommandContext } from "../../cli/commands.ts";
-import { DEFAULT_KIND } from "../../workflow-kinds/index.ts";
+import { DEFAULT_KIND } from "../../core/domain/workflows/kinds/index.ts";
 import { listWorkflows } from "../../workflow-list.ts";
 import type { CliCommand } from "../types.ts";
 

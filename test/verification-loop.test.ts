@@ -13,7 +13,7 @@ import {
   loopFiles,
   loopSettings,
   type VerificationLoopView,
-} from "../src/workflow-kinds/verification-loop.ts";
+} from "../src/core/domain/workflows/kinds/verification-loop.ts";
 import {
   isStuck,
   type LoopIteration,

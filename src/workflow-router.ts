@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { splitFrontmatter } from "./frontmatter.ts";
 import type { WorkflowDef } from "./types.ts";
-import { kindDef } from "./workflow-kinds/index.ts";
+import { kindDef } from "./core/domain/workflows/kinds/index.ts";
 import type { Workflow, WorkflowFile } from "./workflow-load.ts";
 
 export const MAX_FILE_BYTES = 64 * 1024;

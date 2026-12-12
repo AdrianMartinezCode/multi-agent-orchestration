@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentConfigError } from "../src/frontmatter.ts";
-import { WORKFLOW_KINDS } from "../src/workflow-kinds/index.ts";
+import { WORKFLOW_KINDS } from "../src/core/domain/workflows/kinds/index.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
 import { renderRouter } from "../src/workflow-router.ts";
 
