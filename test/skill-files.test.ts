@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claudeSystemPrompt } from "../src/adapters/claude/args.ts";
 import { sdkOptions } from "../src/adapters/claude/sdk-runner.ts";
 import { Agent } from "../src/agent.ts";
-import type { OpenTurn } from "../src/turns.ts";
+import type { OpenTurn } from "../src/core/app/turns.ts";
 
 let dir: string;
 beforeEach(() => {

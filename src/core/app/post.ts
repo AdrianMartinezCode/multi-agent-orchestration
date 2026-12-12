@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { resolveTarget } from "./address.ts";
-import type { Envelope } from "./core/domain/types.ts";
-import type { Store } from "./ports/store/store.ts";
+import { resolveTarget } from "../../address.ts";
+import type { Envelope } from "../domain/types.ts";
+import type { Store } from "../../ports/store/store.ts";
 
 export class UnknownAgentError extends Error {}
 

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { Agent } from "../src/agent.ts";
-import { systemMessage } from "../src/context.ts";
+import { systemMessage } from "../src/core/app/context.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import { readWorkflow } from "../src/features/workflows/tool.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";

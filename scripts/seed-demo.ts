@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { commitTurn } from "../src/commit.ts";
+import { commitTurn } from "../src/core/app/commit.ts";
 import type { TurnStep } from "../src/core/domain/steps.ts";
 import type { AgentId, Envelope } from "../src/core/domain/types.ts";
 import type { TurnMetrics } from "../src/metrics.ts";

@@ -5,15 +5,15 @@
 import { randomUUID } from "node:crypto";
 import type { Agent } from "./agent.ts";
 import { turnInfo } from "./agent-code.ts";
-import { commitTurn } from "./commit.ts";
-import { HISTORY_LIMIT } from "./context.ts";
+import { commitTurn } from "./core/app/commit.ts";
+import { HISTORY_LIMIT } from "./core/app/context.ts";
 import { releaseOrCancelled } from "./core/app/runners/release.ts";
 import type { Envelope } from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate } from "./ports/gate.ts";
 import type { AgentRunner, TurnResult } from "./ports/runner.ts";
 import type { Store } from "./ports/store/store.ts";
-import { threadContext } from "./thread-context.ts";
+import { threadContext } from "./core/app/thread-context.ts";
 import { callTool, newEffects } from "./turn.ts";
 
 export type CodeRunnerDeps = { store: Store; gate: Gate; events?: EventBus };

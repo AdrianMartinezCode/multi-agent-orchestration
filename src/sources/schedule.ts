@@ -1,7 +1,7 @@
 // Schedules (ADR 0038): when a schedule is due, and firing it as a message.
 import type { EventBus } from "../events.ts";
 import type { Store } from "../ports/store/store.ts";
-import { agentExists, newThread } from "../post.ts";
+import { agentExists, newThread } from "../core/app/post.ts";
 import type { Schedule } from "./config.ts";
 
 const MINUTE = 60_000;

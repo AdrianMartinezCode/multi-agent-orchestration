@@ -3,9 +3,9 @@ import type {
   AgentSpec,
   ToolCall,
   ToolSpec,
-} from "./core/domain/types.ts";
-import { registry } from "./features/registry.ts";
-import type { FeatureAction } from "./features/types.ts";
+} from "../domain/types.ts";
+import { registry } from "../../features/registry.ts";
+import type { FeatureAction } from "../../features/types.ts";
 
 /**
  * The built-in tools every native agent has; Claude agents get them through

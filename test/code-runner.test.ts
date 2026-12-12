@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent, loadAgents } from "../src/agent.ts";
 import { CodeRunner } from "../src/code-runner.ts";
-import { Dispatcher } from "../src/dispatcher.ts";
+import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { prolog } from "./prolog.ts";
 

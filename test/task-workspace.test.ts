@@ -16,7 +16,7 @@ import { turnWorkdir } from "../src/adapters/claude/workdir.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import { createTask, listAgents } from "../src/task-service.ts";
-import { toAction } from "../src/tools.ts";
+import { toAction } from "../src/core/app/tools.ts";
 import { taskWorkspace } from "../src/workspace.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";

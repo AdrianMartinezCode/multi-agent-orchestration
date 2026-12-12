@@ -21,7 +21,7 @@ import { actionTerm } from "../src/adapters/swipl/facts.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { parseAgentConfig } from "../src/frontmatter.ts";
 import type { StdioServer } from "../src/ports/capabilities.ts";
-import type { OpenTurn } from "../src/turns.ts";
+import type { OpenTurn } from "../src/core/app/turns.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 const fail = (problem: string): never => {

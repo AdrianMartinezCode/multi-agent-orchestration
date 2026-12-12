@@ -1,4 +1,4 @@
-import { incoming, systemMessage } from "../../context.ts";
+import { incoming, systemMessage } from "../../core/app/context.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
 import { qualifiedSkill } from "../../skill-files.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";

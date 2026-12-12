@@ -5,7 +5,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ActContext, runTool, type ToolOutcome } from "../../src/act.ts";
+import { type ActContext, runTool, type ToolOutcome } from "../../src/core/app/act.ts";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../../src/agent.ts";
@@ -16,7 +16,7 @@ import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { TaskServiceDeps } from "../../src/task-service.ts";
-import { TurnRegistry } from "../../src/turns.ts";
+import { TurnRegistry } from "../../src/core/app/turns.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */
 export const T = {

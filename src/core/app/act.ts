@@ -1,21 +1,21 @@
-import type { CapabilitySession } from "./adapters/capabilities/session.ts";
-import type { Agent } from "./agent.ts";
-import type { AgentTool } from "./agent-code.ts";
-import type { ApprovalDeps } from "./approvals.ts";
-import { CORE_STEPS } from "./chain/core-steps.ts";
-import { newEffectSink, runChain } from "./chain/run.ts";
-import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
+import type { CapabilitySession } from "../../adapters/capabilities/session.ts";
+import type { Agent } from "../../agent.ts";
+import type { AgentTool } from "../../agent-code.ts";
+import type { ApprovalDeps } from "../../approvals.ts";
+import { CORE_STEPS } from "../../chain/core-steps.ts";
+import { newEffectSink, runChain } from "../../chain/run.ts";
+import type { ChainState, EffectSink, ToolPath } from "../../chain/types.ts";
 import type {
   AgentSpec,
   Envelope,
   GateResult,
   ToolCall,
-} from "./core/domain/types.ts";
-import { registry } from "./features/registry.ts";
-import type { Gate, ThreadContext } from "./ports/gate.ts";
-import type { NewQuestion } from "./ports/store/question.ts";
-import type { AuditEntry } from "./ports/store/store.ts";
-import type { TaskOp } from "./tasks.ts";
+} from "../domain/types.ts";
+import { registry } from "../../features/registry.ts";
+import type { Gate, ThreadContext } from "../../ports/gate.ts";
+import type { NewQuestion } from "../../ports/store/question.ts";
+import type { AuditEntry } from "../../ports/store/store.ts";
+import type { TaskOp } from "../../tasks.ts";
 
 /** A message a turn wants to send; enqueued only when the turn commits. */
 export type Outgoing = Omit<Envelope, "id" | "createdAt">;

@@ -15,7 +15,7 @@ import type {
 import { registry } from "./features/registry.ts";
 import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./ports/runner.ts";
-import { TOOL_SPECS } from "./tools.ts";
+import { TOOL_SPECS } from "./core/app/tools.ts";
 
 /** What a tool's `run` gets besides its arguments. */
 export type ToolContext = {

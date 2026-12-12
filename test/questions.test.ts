@@ -10,7 +10,7 @@ import {
   AnswerError,
   answerQuestion,
 } from "../src/features/questions/answer.ts";
-import { toAction } from "../src/tools.ts";
+import { toAction } from "../src/core/app/tools.ts";
 import { runTurn } from "../src/turn.ts";
 import {
   crashOnNextCommit,

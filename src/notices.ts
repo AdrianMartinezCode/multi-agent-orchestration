@@ -13,7 +13,7 @@ import type {
   SubscriptionLevel,
 } from "./ports/store/subscription.ts";
 import type { Caller, Task, TaskEvent } from "./ports/store/task.ts";
-import { agentExists } from "./post.ts";
+import { agentExists } from "./core/app/post.ts";
 import { milestoneLine } from "./task-feed.ts";
 import { TaskError } from "./task-service.ts";
 

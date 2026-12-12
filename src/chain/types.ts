@@ -1,4 +1,4 @@
-import type { ActContext, ToolOutcome } from "../act.ts";
+import type { ActContext, ToolOutcome } from "../core/app/act.ts";
 import type { Action, GateResult, ToolCall } from "../core/domain/types.ts";
 import type { FeatureAction } from "../features/types.ts";
 import type { Gate, GateInput } from "../ports/gate.ts";

@@ -16,7 +16,7 @@ import { agentFacts } from "../../src/adapters/swipl/facts.ts";
 import { Agent } from "../../src/agent.ts";
 import { registry } from "../../src/features/registry.ts";
 import { pendingNotices, subscribe } from "../../src/notices.ts";
-import { agentToolSpecs } from "../../src/tools.ts";
+import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { Harness, text } from "../harness.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker, sameNames } from "./golden.ts";

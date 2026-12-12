@@ -6,7 +6,7 @@ import { createApp } from "../src/adapters/http/app.ts";
 import { Agent } from "../src/agent.ts";
 import { decideApproval } from "../src/approvals.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import { TurnRegistry } from "../src/turns.ts";
+import { TurnRegistry } from "../src/core/app/turns.ts";
 import { Harness, lastToolResult, send, text } from "./harness.ts";
 import { prolog, rulesWithFirst } from "./prolog.ts";
 import { readUntil } from "./sse-reader.ts";

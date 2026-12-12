@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, expect, it } from "vitest";
-import { runTool } from "../../src/act.ts";
+import { runTool } from "../../src/core/app/act.ts";
 import type { CapabilitySession } from "../../src/adapters/capabilities/session.ts";
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
 import { Agent } from "../../src/agent.ts";
@@ -22,8 +22,8 @@ import {
   replyTask,
   type TaskServiceDeps,
 } from "../../src/task-service.ts";
-import { agentToolSpecs } from "../../src/tools.ts";
-import { TurnRegistry } from "../../src/turns.ts";
+import { agentToolSpecs } from "../../src/core/app/tools.ts";
+import { TurnRegistry } from "../../src/core/app/turns.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
 
 const world = new World();
@@ -246,12 +246,12 @@ it.each([
 /** Where an effect may be written, each with why (ADR 0128); every entry must still match. */
 const EFFECT_WRITERS: Record<string, string> = {
   "src/chain/": "the chain's execute steps",
-  "src/code-tool.ts": "the code tool's handler, called by core:execute",
-  "src/capabilities/run-tool.ts":
+  "src/core/app/code-tool.ts": "the code tool's handler, called by core:execute",
+  "src/core/app/capability-tool.ts":
     "the capability tool's handler, called by core:execute",
   "src/task-service.ts": "apply, reached only from the gated effect thunk",
   "src/tasks.ts": "where applyTaskOps is defined",
-  "src/commit.ts": "commits a turn's held effects",
+  "src/core/app/commit.ts": "commits a turn's held effects",
   "src/features/tasks/execute.ts":
     "the task tools' effect, called only by core:execute",
 };

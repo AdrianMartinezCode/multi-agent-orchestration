@@ -13,7 +13,7 @@ import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
 import { Agent } from "../src/agent.ts";
 import { CancelRegistry } from "../src/cancel.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
-import { Dispatcher } from "../src/dispatcher.ts";
+import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { EventBus } from "../src/events.ts";
 import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";

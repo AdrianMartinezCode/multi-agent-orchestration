@@ -29,7 +29,7 @@ import type {
   TaskEvent,
   TaskEventType,
 } from "./ports/store/task.ts";
-import { agentExists } from "./post.ts";
+import { agentExists } from "./core/app/post.ts";
 import {
   newTaskBudget,
   siblingSpec,

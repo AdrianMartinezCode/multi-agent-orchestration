@@ -14,9 +14,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
-import { commitTurn } from "../src/commit.ts";
+import { commitTurn } from "../src/core/app/commit.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import { type OpenTurn, TurnRegistry } from "../src/turns.ts";
+import { type OpenTurn, TurnRegistry } from "../src/core/app/turns.ts";
 import { prolog } from "./prolog.ts";
 
 const PORT = 7777;

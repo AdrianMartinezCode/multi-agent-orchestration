@@ -1,12 +1,12 @@
 import type { Outgoing } from "./act.ts";
-import type { TurnStep } from "./core/domain/steps.ts";
-import type { AgentId, Envelope, ToolCall } from "./core/domain/types.ts";
-import { emitCancelled } from "./dismiss.ts";
-import type { EventBus } from "./events.ts";
-import type { TurnMetrics } from "./metrics.ts";
-import type { NewQuestion } from "./ports/store/question.ts";
-import type { AuditEntry, Store } from "./ports/store/store.ts";
-import { applyTaskOps, settleAfterCommit, type TaskOp } from "./tasks.ts";
+import type { TurnStep } from "../domain/steps.ts";
+import type { AgentId, Envelope, ToolCall } from "../domain/types.ts";
+import { emitCancelled } from "../../dismiss.ts";
+import type { EventBus } from "../../events.ts";
+import type { TurnMetrics } from "../../metrics.ts";
+import type { NewQuestion } from "../../ports/store/question.ts";
+import type { AuditEntry, Store } from "../../ports/store/store.ts";
+import { applyTaskOps, settleAfterCommit, type TaskOp } from "../../tasks.ts";
 
 export type TurnCommit = {
   trigger: Envelope;

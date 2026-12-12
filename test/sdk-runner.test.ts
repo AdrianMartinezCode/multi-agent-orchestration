@@ -14,9 +14,9 @@ import {
 } from "../src/adapters/claude/sdk-runner.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { loadAgents } from "../src/agent.ts";
-import { Dispatcher } from "../src/dispatcher.ts";
+import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import type { AgentRunner, TurnOutcome } from "../src/ports/runner.ts";
-import { TurnRegistry } from "../src/turns.ts";
+import { TurnRegistry } from "../src/core/app/turns.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";
 
