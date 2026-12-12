@@ -2,7 +2,7 @@
 // 0136): get_plan, set_plan and update_plan. The plans store is the feature's
 // (`ports/store.ts`, `adapters/sqlite.ts`); the adaptive settings and the plan
 // view stay in core: the workflow library reads them.
-import { defineFeature } from "../types.ts";
+import { defineFeature } from "../adapter-types.ts";
 import { SqlitePlans } from "./adapters/sqlite.ts";
 import { PLANS_CLI } from "./cli.ts";
 import { PLANS_MIGRATION } from "./migration.ts";

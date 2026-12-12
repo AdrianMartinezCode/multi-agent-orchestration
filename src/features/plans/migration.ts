@@ -1,4 +1,4 @@
-import type { Migration } from "../types.ts";
+import type { Migration } from "../adapter-types.ts";
 
 const PLANS_SQL = `
 -- Plans of adaptive workflow runs, one per run task (version 16, ADR 0120).

@@ -1,5 +1,5 @@
 // Feedback on task results (ADR 0126) as a feature module (ADR 0128).
-import { defineFeature } from "../types.ts";
+import { defineFeature } from "../adapter-types.ts";
 import { SqliteFeedback } from "./adapters/sqlite.ts";
 import { FEEDBACK_CLI } from "./cli.ts";
 import { FEEDBACK_EXTERNAL } from "./external.ts";

@@ -1,4 +1,4 @@
-import type { Migration } from "../types.ts";
+import type { Migration } from "../adapter-types.ts";
 
 /** Feedback on a finished task's result, one per giver and task (version 17, ADR 0126). */
 const FEEDBACK_SQL = `

@@ -2,7 +2,7 @@ import {
   type CommandContext,
   UsageError,
 } from "../../adapters/cli/commands.ts";
-import type { CliCommand } from "../types.ts";
+import type { CliCommand } from "../adapter-types.ts";
 import { answerQuestion, fromText } from "./answer.ts";
 
 /** `pnpm cli questions` and `pnpm cli answer <id> "<text>"` (ADR 0055). */

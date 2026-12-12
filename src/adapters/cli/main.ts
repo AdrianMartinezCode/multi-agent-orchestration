@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { registry } from "../../features/registry.ts";
+import { adapterRegistry } from "../../features/adapter-registry.ts";
 import {
   DEFAULT_PARALLEL,
   DEFAULT_PORT,
@@ -27,7 +27,9 @@ import { teams } from "./teams-command.ts";
 
 /** The features' command lines, each on its own line; empty when none. */
 function featureUsage() {
-  return [...registry.cli.values()].map((c) => `\n  ${c.usage}`).join("");
+  return [...adapterRegistry.cli.values()]
+    .map((c) => `\n  ${c.usage}`)
+    .join("");
 }
 
 /** The usage text; a function, so the registry is read on use, not at load (ADR 0130). */
@@ -222,7 +224,7 @@ export async function main(
       }
       default: {
         // A feature's command (ADR 0128).
-        const feature = registry.cli.get(command);
+        const feature = adapterRegistry.cli.get(command);
         if (!feature) throw new UsageError(`unknown command '${command}'`);
         const code = await feature.run(
           { ...ctx, json: values.json, flags: values, err: io.err },

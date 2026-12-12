@@ -1,14 +1,17 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
-import { registry } from "../../features/registry.ts";
+import { adapterRegistry } from "../../features/adapter-registry.ts";
 
 /** The version the core schema below reaches. */
 export const CORE_SCHEMA_VERSION = 15;
 
 /** The highest of the core version and every feature migration's (ADR 0128); read lazily, the registry imports the store. */
 export const schemaVersion = (): number =>
-  Math.max(CORE_SCHEMA_VERSION, ...registry.migrations.map((m) => m.version));
+  Math.max(
+    CORE_SCHEMA_VERSION,
+    ...adapterRegistry.migrations.map((m) => m.version),
+  );
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS messages (
@@ -241,7 +244,7 @@ export function openDatabase(path: string): Database.Database {
   }
   db.exec(SCHEMA);
   // Feature migrations newer than the file, in version order (ADR 0128).
-  for (const m of registry.migrations) {
+  for (const m of adapterRegistry.migrations) {
     if (m.version > version) m.up(db);
   }
   if (version === 2) {

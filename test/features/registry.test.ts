@@ -2,17 +2,24 @@ import { describe, expect, it } from "vitest";
 import { CORE_STEPS } from "../../src/core/app/chain/core-steps.ts";
 import type { ChainState } from "../../src/core/app/chain/types.ts";
 import {
+  adapterRegistry,
+  buildAdapterRegistry,
+} from "../../src/features/adapter-registry.ts";
+import {
+  defineFeature,
+  type FullFeature,
+} from "../../src/features/adapter-types.ts";
+import {
   buildRegistry,
   FEATURES,
   isFeatureAction,
   RegistryError,
   registry,
 } from "../../src/features/registry.ts";
-import {
-  defineFeature,
-  type Feature,
-  type FeatureAction,
-  type FeatureTool,
+import type {
+  Feature,
+  FeatureAction,
+  FeatureTool,
 } from "../../src/features/types.ts";
 
 const tool = (name: string, kind = name): FeatureTool => ({
@@ -65,7 +72,7 @@ describe("registry", () => {
   });
 
   it("sorts migrations by version", () => {
-    const reg = buildRegistry([
+    const reg = buildAdapterRegistry([
       defineFeature({ id: "a", migrations: [{ version: 19, up }] }),
       defineFeature({ id: "b", migrations: [{ version: 18, up }] }),
     ]);
@@ -75,6 +82,18 @@ describe("registry", () => {
     ]);
   });
 
+  it("reads the adapter slots of the real features through the second lookup", () => {
+    expect(adapterRegistry.migrations.map((m) => m.feature).sort()).toEqual(
+      FEATURES.flatMap((f) => (f.migrations ?? []).map(() => f.id)).sort(),
+    );
+    expect(adapterRegistry.stores.map((s) => s.feature)).toEqual([
+      "plans",
+      "feedback",
+    ]);
+    expect(adapterRegistry.routes.length).toBeGreaterThan(0);
+    expect(adapterRegistry.cli.size).toBeGreaterThan(0);
+  });
+
   it.each([
     ["tool", { tools: [tool("give_feedback")] }, /give_feedback/],
     [
@@ -82,15 +101,29 @@ describe("registry", () => {
       { frontmatter: [{ key: "handles_x", type: "boolean" }] },
       /handles_x/,
     ],
-    ["migration", { migrations: [{ version: 18, up }] }, /18/],
     ["fact", { factNames: ["handles_feedback"] }, /handles_feedback/],
     ["external tool", { external: external("give_feedback") }, /give_f/],
-    ["cli command", { cli: [cli("feedback")] }, /feedback/],
   ] as [string, Partial<Feature>, RegExp][])(
     "throws on a duplicate %s",
     (_what, part, name) => {
       const build = () =>
         buildRegistry([
+          defineFeature({ id: "a", ...part }),
+          defineFeature({ id: "b", ...part }),
+        ]);
+      expect(build).toThrow(RegistryError);
+      expect(build).toThrow(name);
+    },
+  );
+
+  it.each([
+    ["migration", { migrations: [{ version: 18, up }] }, /18/],
+    ["cli command", { cli: [cli("feedback")] }, /feedback/],
+  ] as [string, Partial<FullFeature>, RegExp][])(
+    "throws on a duplicate adapter %s",
+    (_what, part, name) => {
+      const build = () =>
+        buildAdapterRegistry([
           defineFeature({ id: "a", ...part }),
           defineFeature({ id: "b", ...part }),
         ]);

@@ -9,7 +9,7 @@ import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
-import type { CliCommand } from "../types.ts";
+import type { CliCommand } from "../adapter-types.ts";
 
 /** `pnpm cli plan <task_id> [--json]` (ADR 0120): exit 1 when the task has no plan. */
 export const PLANS_CLI: CliCommand[] = [

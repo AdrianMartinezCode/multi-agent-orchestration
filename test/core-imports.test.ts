@@ -12,6 +12,8 @@ import { expect, it } from "vitest";
 const ALLOWED: Record<string, string> = {
   "src/features/registry.ts": "the bridge: lookups only, lazy getter inside",
   "src/features/types.ts": "the bridge: contract types only",
+  "src/features/adapter-registry.ts":
+    "the adapter slots (routes, migrations, cli, stores): read by adapters/http, sqlite and cli only, which this test counts as core; test/layers.test.ts bars core/app and core/domain",
   "src/features/context.ts":
     "the context slot: folds registry.features, names no feature",
   "src/features/plans/ports/store.ts":

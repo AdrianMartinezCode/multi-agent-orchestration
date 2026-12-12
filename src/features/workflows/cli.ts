@@ -1,7 +1,7 @@
 import type { CommandContext } from "../../adapters/cli/commands.ts";
 import { listWorkflows } from "../../adapters/definitions/workflow-listing.ts";
 import { DEFAULT_KIND } from "../../core/domain/workflows/kinds/index.ts";
-import type { CliCommand } from "../types.ts";
+import type { CliCommand } from "../adapter-types.ts";
 
 /** `pnpm cli workflows [--json]` (ADR 0108). */
 export const WORKFLOWS_CLI: CliCommand[] = [

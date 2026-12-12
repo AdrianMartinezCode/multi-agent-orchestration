@@ -2,7 +2,7 @@ import {
   type CommandContext,
   UsageError,
 } from "../../adapters/cli/commands.ts";
-import type { CliCommand } from "../types.ts";
+import type { CliCommand } from "../adapter-types.ts";
 import { listFeedback } from "./service.ts";
 import { feedbackLine } from "./view.ts";
 
