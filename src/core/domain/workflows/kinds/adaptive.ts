@@ -1,6 +1,6 @@
 // A planner sizes a plan to the task from the workflow's step library, the
 // plan is stored, approved when the policy says so, run and revised (ADR 0122,
-// 0120). The keys and the library are read in src/adaptive/settings.ts; the
+// 0120). The keys and the library are read in ../adaptive-settings.ts; the
 // plan tools, checks, CLI and route are the plans feature (ADR 0136).
 import {
   type AdaptiveKindView,
