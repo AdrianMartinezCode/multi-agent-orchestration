@@ -5,6 +5,7 @@ import type {
   CapabilitySession,
 } from "../../../ports/capabilities.ts";
 import type { Clock } from "../../../ports/clock.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
@@ -48,6 +49,8 @@ export type TurnDeps = {
   capabilities: CapabilityHost;
   /** Normalises the folder a `create_task` names (ADR 0073). */
   workspace: Workspace;
+  /** Teams for `team:<id>` addresses, read fresh each call (ADR 0096). */
+  definitions: Definitions;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -91,7 +94,10 @@ export async function callTool(
   call: ToolCall,
   fx: Effects,
   scope: ToolScope,
-  deps: Pick<TurnDeps, "store" | "gate" | "events" | "workspace">,
+  deps: Pick<
+    TurnDeps,
+    "store" | "gate" | "events" | "workspace" | "definitions"
+  >,
 ): Promise<string> {
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
   const { content, decision } = await runTool(call, {
@@ -100,6 +106,7 @@ export async function callTool(
     agent,
     gate: deps.gate,
     workspace: deps.workspace,
+    definitions: deps.definitions,
     thread,
     approvals: {
       store: deps.store,

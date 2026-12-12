@@ -3,13 +3,14 @@
 // like a native turn's; their sends, questions and task changes commit with
 // the turn in one transaction.
 
-import { turnInfo } from "../../domain/agent-code.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate } from "../../../ports/gate.ts";
 import type { Ids } from "../../../ports/ids.ts";
 import type { AgentRunner, TurnResult } from "../../../ports/runner.ts";
 import type { Store } from "../../../ports/store/store.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
+import { turnInfo } from "../../domain/agent-code.ts";
 import type { Agent } from "../../domain/agent.ts";
 import type { Envelope } from "../../domain/types.ts";
 import { commitTurn } from "../commit.ts";
@@ -23,6 +24,7 @@ export type CodeRunnerDeps = {
   gate: Gate;
   ids: Ids;
   workspace: Workspace;
+  definitions: Definitions;
   events?: EventPublisher;
 };
 

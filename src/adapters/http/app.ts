@@ -17,6 +17,7 @@ import type { Webhook } from "../../core/domain/sources.ts";
 import { agentSteps } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
@@ -60,6 +61,8 @@ export type AppDeps = {
   ids: Ids;
   /** Normalises the folder a new task names; git on this machine by default. */
   workspace?: Workspace;
+  /** The definition files; `main/` builds it, tests may leave it out for one on `agentsDir`. */
+  definitions?: Definitions;
   /** Which agents each agent can reach, from `reachable/2`. */
   reaches: Reaches;
   /** Which agents each agent may hand a task to, from `hands_task/2` (ADR 0104); none by default. */
@@ -100,7 +103,7 @@ const errorMessage = (e: unknown) =>
 /** The HTTP API. Pure Hono: tests call `app.request()` without opening a port. */
 export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir, memoryRoot } = deps;
-  const definitions = fsDefinitions(agentsDir);
+  const definitions = deps.definitions ?? fsDefinitions(agentsDir);
   const withMemory = memoryRoot !== undefined ? { memoryRoot } : {};
   const events = deps.events ?? new EventBus();
   const turns = deps.turns ?? new TurnRegistry(deps.ids);
@@ -287,11 +290,11 @@ export function createApp(deps: AppDeps): Hono {
       ),
     );
   });
-  threadRoutes(app, { store, agentsDir });
+  threadRoutes(app, { store, definitions });
   metricsRoutes(app, { store, agentsDir, ...withMemory });
   externalRoutes(app, {
     store,
-    agentsDir,
+    definitions,
     clock: deps.clock,
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
   });
@@ -313,7 +316,7 @@ export function createApp(deps: AppDeps): Hono {
   dbRoutes(app, { store });
   hookRoutes(app, {
     store,
-    agentsDir,
+    definitions,
     events,
     ids: deps.ids,
     webhooks: deps.webhooks ?? new Map(),
@@ -329,6 +332,7 @@ export function createApp(deps: AppDeps): Hono {
       gate,
       events,
       workspace,
+      definitions,
     });
   });
 

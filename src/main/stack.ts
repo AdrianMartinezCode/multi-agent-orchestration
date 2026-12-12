@@ -160,6 +160,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     clock,
     ids,
     workspace,
+    definitions,
     gate,
     reaches,
     handsTasks,
@@ -174,6 +175,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     gate,
     workspace,
+    definitions,
     capabilities,
     // Adapters are built on first use and reused, so chains share health.
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
@@ -192,7 +194,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
-    code: new CodeRunner({ store, gate, ids, workspace, events }),
+    code: new CodeRunner({ store, gate, ids, workspace, definitions, events }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,

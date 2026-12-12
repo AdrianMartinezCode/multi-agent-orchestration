@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import type * as RunModule from "../src/main/run.ts";
 import { startStack } from "../src/main/stack.ts";
@@ -72,7 +73,13 @@ describe("--memory", () => {
     const store = new SqliteStore(db);
     try {
       await run(
-        { store, db, agentsDir: root, out: () => {} },
+        {
+          store,
+          db,
+          agentsDir: root,
+          definitions: fsDefinitions(root),
+          out: () => {},
+        },
         { once: true, memoryDir: "/x/mem" },
       );
     } finally {

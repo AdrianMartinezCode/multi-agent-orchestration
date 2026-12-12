@@ -9,6 +9,7 @@ import {
   systemClock,
   systemIds,
 } from "../../main/run.ts";
+import { fsDefinitions } from "../definitions/definitions.ts";
 import { SqliteStore } from "../sqlite/sqlite-store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
@@ -133,6 +134,7 @@ export async function main(
     store,
     db: values.db,
     agentsDir: values.agents,
+    definitions: fsDefinitions(values.agents),
     out: io.out,
   };
   try {

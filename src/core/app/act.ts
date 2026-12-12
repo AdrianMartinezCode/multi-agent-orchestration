@@ -1,10 +1,11 @@
-import type { AgentTool } from "../domain/agent-code.ts";
 import { registry } from "../../features/registry.ts";
 import type { CapabilitySession } from "../../ports/capabilities.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
+import type { AgentTool } from "../domain/agent-code.ts";
 import type { Agent } from "../domain/agent.ts";
 import type {
   AgentSpec,
@@ -28,6 +29,8 @@ export type ActContext = {
   gate: Gate;
   /** Normalises the folder a `create_task` names (ADR 0073). */
   workspace: Workspace;
+  /** Teams, for `team:<id>` addresses (ADR 0096); agents and workflows for the feature tools. */
+  definitions: Definitions;
   /** The trigger's thread, for the limit rules (ADR 0035). */
   thread: ThreadContext;
   /** Where an `ask` is recorded and a grant used (ADR 0037). */

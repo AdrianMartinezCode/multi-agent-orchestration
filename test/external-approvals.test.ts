@@ -5,6 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { external } from "../src/adapters/cli/commands.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
@@ -207,6 +208,7 @@ describe("CLI grant", () => {
     const ctx = {
       store: h.store,
       agentsDir: join(h.root, "agents"),
+      definitions: fsDefinitions(join(h.root, "agents")),
       out: (l: string) => lines.push(l),
     };
     external(ctx, "add", "x", 7777, false, true);

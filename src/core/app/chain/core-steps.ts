@@ -1,5 +1,3 @@
-import { dirname } from "node:path";
-import { teamSource } from "../../../adapters/definitions/teams.ts";
 import { isFeatureAction, registry } from "../../../features/registry.ts";
 import type { FeatureAction } from "../../../features/types.ts";
 import type { GateInput } from "../../../ports/gate.ts";
@@ -67,11 +65,7 @@ const resolve: Interceptor = {
       state.action = parsed.action;
       return next();
     }
-    const { spec } = state.ctx;
-    const addressed = resolveAction(
-      teamSource(dirname(spec.dir)),
-      parsed.action,
-    );
+    const addressed = resolveAction(state.ctx.definitions, parsed.action);
     if ("error" in addressed) return stop(state, addressed.error);
     state.action = addressed.action;
     if (addressed.team) state.team = addressed.team;

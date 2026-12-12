@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
@@ -57,6 +58,7 @@ describe("turn steps", () => {
       store: crashOnNextCommit(h.store),
       gate: prolog(join(h.root, "agents")).gate,
       ...hostPorts,
+      definitions: fsDefinitions(join(h.root, "agents")),
       models: () => new FakeModel([[send("writer", "x")], [text("ok")]]),
     };
     await expect(

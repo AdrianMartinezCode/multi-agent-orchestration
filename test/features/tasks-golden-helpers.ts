@@ -295,6 +295,7 @@ export class TasksWorld {
       gate: this.gate,
       thread: threadContext(this.store, trigger),
       workspace: hostPorts.workspace,
+      definitions: fsDefinitions(this.agentsDir),
       approvals: { store: this.store },
       audit: (e) => audit.push(e),
       outgoing: [],

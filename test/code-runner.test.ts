@@ -7,6 +7,7 @@ import {
   FsAgent as Agent,
   loadAgents,
 } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
@@ -47,6 +48,7 @@ beforeEach(() => {
         store,
         gate,
         workspace: hostPorts.workspace,
+        definitions: fsDefinitions(agentsDir),
         events: bus,
       }),
     },

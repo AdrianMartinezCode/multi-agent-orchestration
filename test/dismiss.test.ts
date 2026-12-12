@@ -103,6 +103,7 @@ describe("dismissal on cancel", () => {
     const ctx = {
       store: h.store,
       agentsDir: join(h.root, "agents"),
+      definitions: fsDefinitions(join(h.root, "agents")),
       out: (l: string) => lines.push(l),
     };
     cancel(ctx, "chat-1");

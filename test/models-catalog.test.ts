@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { models as modelsCommand } from "../src/adapters/cli/models-command.ts";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { ModelCatalog } from "../src/core/app/models/catalog.ts";
 import { ChainModel } from "../src/core/app/models/chain.ts";
 import { RouterModel } from "../src/core/app/models/router.ts";
@@ -211,6 +212,7 @@ describe("pnpm cli models", () => {
         {
           store: undefined as never,
           agentsDir: join(root, "agents"),
+          definitions: fsDefinitions(join(root, "agents")),
           out: (l) => lines.push(l),
         },
         systemClock,

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadAgents } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
@@ -73,6 +74,7 @@ function dispatcher(events?: EventPublisher) {
     runners: {
       native: new NativeRunner({
         ...hostPorts,
+        definitions: fsDefinitions(dir),
         clock: systemClock,
         store,
         gate,

@@ -9,6 +9,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterAll, expect, it } from "vitest";
 import type { CapabilitySession } from "../../src/adapters/capabilities/session.ts";
 import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
 import { EventBus } from "../../src/adapters/memory/event-bus.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
@@ -124,6 +125,7 @@ async function viaAgentbus(
     gate,
     events: new EventBus(),
     workspace: hostPorts.workspace,
+    definitions: fsDefinitions(world.agentsDir),
   };
   const transport = new StreamableHTTPClientTransport(
     new URL("http://127.0.0.1/mcp"),

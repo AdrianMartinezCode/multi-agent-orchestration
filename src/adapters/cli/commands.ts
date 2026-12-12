@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { cancelThread } from "../../core/app/cancel.ts";
 import { postFromHuman } from "../../core/app/post.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import {
@@ -9,7 +10,6 @@ import {
   prunable,
   removeInstance,
 } from "../claude/instances.ts";
-import { fsDefinitions } from "../definitions/definitions.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
 import { hookEntry } from "./notices-hook.ts";
@@ -19,6 +19,8 @@ export type CommandContext = {
   /** The database file, locked by `run` and `serve` (ADR 0099). */
   db?: string;
   agentsDir: string;
+  /** The definition files; `main/` builds it on `agentsDir`. */
+  definitions: Definitions;
   out: (line: string) => void;
 };
 
@@ -35,7 +37,7 @@ export function send(
 ): void {
   const msg = postFromHuman(
     ctx.store,
-    fsDefinitions(ctx.agentsDir),
+    ctx.definitions,
     { to: agent, body, thread },
     ids,
   );
