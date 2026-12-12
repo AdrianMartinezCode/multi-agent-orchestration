@@ -32,7 +32,6 @@
     "import: src/core/app/dispatcher.ts -> src/agent-code.ts",
     "import: src/core/app/dispatcher.ts -> src/agent.ts",
     "import: src/core/app/loop.ts -> src/agent.ts",
-    "import: src/core/app/models/catalog.ts -> src/adapters/openai/openai-model.ts",
     "import: src/core/app/models/catalog.ts -> src/models/config.ts",
     "import: src/core/app/models/chain.ts -> src/models/config.ts",
     "import: src/core/app/models/router.ts -> src/models/config.ts",

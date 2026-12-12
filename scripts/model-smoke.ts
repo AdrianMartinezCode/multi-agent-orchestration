@@ -2,7 +2,8 @@
 // Asks for one send_message tool call and prints the events. Needs .env for OpenRouter.
 import { existsSync } from "node:fs";
 import type { TurnRequest } from "../src/core/domain/types.ts";
-import { createModel, loadModelsConfig } from "../src/model.ts";
+import { createModel } from "../src/main/create-model.ts";
+import { loadModelsConfig } from "../src/model.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 

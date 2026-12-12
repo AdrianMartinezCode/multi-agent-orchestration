@@ -2,7 +2,15 @@ import { loadSpecs } from "../../agent.ts";
 import { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { loadModelsConfig } from "../../models/config.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { ModelFactory } from "../../ports/models.ts";
 import type { CommandContext } from "./commands.ts";
+
+/** The command only reads the catalog's view, so it builds no client. */
+const viewOnly: ModelFactory = {
+  create: () => {
+    throw new Error("the models command builds no model");
+  },
+};
 
 /**
  * Prints the catalog (ADR 0062): providers and whether their key is set,
@@ -14,7 +22,12 @@ export function models(
   file?: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  const catalog = new ModelCatalog(loadModelsConfig(file), clock, env);
+  const catalog = new ModelCatalog(
+    loadModelsConfig(file),
+    clock,
+    env,
+    viewOnly,
+  );
   const view = catalog.view();
   ctx.out("providers:");
   for (const p of view.providers) {

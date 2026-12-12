@@ -13,6 +13,7 @@ import { gitWorkspace } from "../adapters/git/workspace.ts";
 import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
 import { EventBus } from "../adapters/memory/event-bus.ts";
+import { openaiModelFactory } from "../adapters/openai/factory.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { systemClock } from "../adapters/system/clock.ts";
 import { systemIds } from "../adapters/system/ids.ts";
@@ -133,6 +134,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
           loadModelsConfig(opts.modelsConfig),
           clock,
           opts.env ?? process.env,
+          openaiModelFactory,
         ));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
   const { gate, reaches, handsTasks } = prologDeps({

@@ -1,4 +1,3 @@
-import { OpenAICompatibleModel } from "../../../adapters/openai/openai-model.ts";
 import {
   type ChainEntry,
   type ModelEntry,
@@ -8,6 +7,7 @@ import {
 } from "../../../models/config.ts";
 import type { Clock } from "../../../ports/clock.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
+import type { ModelFactory } from "../../../ports/models.ts";
 import { Health } from "../../domain/models/health.ts";
 import type { TurnEvent } from "../../domain/types.ts";
 import { ChainModel, type Member } from "./chain.ts";
@@ -65,6 +65,8 @@ export class ModelCatalog {
     private readonly clock: Clock,
     /** Where provider keys are read from; `main/` passes the process environment. */
     private readonly env: NodeJS.ProcessEnv,
+    /** Builds the client for each model; `main/` passes the OpenAI one. */
+    private readonly factory: ModelFactory,
   ) {
     this.health = new Health(
       () => clock.now(),
@@ -158,7 +160,7 @@ export class ModelCatalog {
     const keyEnv = provider.apiKeyEnv;
     const apiKey = keyEnv ? this.env[keyEnv] : "none"; // keyless servers ignore it
     if (!apiKey) return undefined;
-    return new OpenAICompatibleModel({
+    return this.factory.create({
       id: name,
       provider: entry.provider,
       model: entry.model,

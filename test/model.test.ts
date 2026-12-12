@@ -13,11 +13,8 @@ import {
   toOpenAIMessage,
 } from "../src/adapters/openai/openai-model.ts";
 import type { ToolSpec, TurnEvent } from "../src/core/domain/types.ts";
-import {
-  createModel,
-  loadModelsConfig,
-  parseModelsConfig,
-} from "../src/model.ts";
+import { createModel } from "../src/main/create-model.ts";
+import { loadModelsConfig, parseModelsConfig } from "../src/model.ts";
 
 type ToolCallFixture = { id: string; name: string; arguments: string };
 
