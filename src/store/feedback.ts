@@ -16,20 +16,13 @@ import type {
   Resolution,
 } from "../ports/store/feedback.ts";
 import type { Caller } from "../ports/store/task.ts";
-import { now } from "./rows.ts";
+import { allOf, now } from "./rows.ts";
 
-export const RATINGS = [
-  "good",
-  "mixed",
-  "bad",
-] as const satisfies readonly Rating[];
+export const RATINGS = allOf<Rating>()(["good", "mixed", "bad"]);
 
-export const SOURCES = [
-  "user",
-  "model",
-] as const satisfies readonly FeedbackSource[];
+export const SOURCES = allOf<FeedbackSource>()(["user", "model"]);
 
-export const CATEGORIES = [
+export const CATEGORIES = allOf<FeedbackCategory>()([
   "wrong",
   "incomplete",
   "ignored-instructions",
@@ -40,22 +33,22 @@ export const CATEGORIES = [
   "unsafe",
   "great",
   "other",
-] as const satisfies readonly FeedbackCategory[];
+]);
 
-export const FEEDBACK_STATUSES = [
+export const FEEDBACK_STATUSES = allOf<FeedbackStatus>()([
   "noted",
   "new",
   "triaging",
   "applied",
   "handed-off",
   "dismissed",
-] as const satisfies readonly FeedbackStatus[];
+]);
 
-export const RESOLUTIONS = [
+export const RESOLUTIONS = allOf<Resolution>()([
   "applied",
   "handed-off",
   "dismissed",
-] as const satisfies readonly Resolution[];
+]);
 
 type FeedbackRow = {
   id: string;

@@ -14,22 +14,22 @@ import type {
   StepStatus,
   StoredPlan,
 } from "../ports/store/plan.ts";
-import { now } from "./rows.ts";
+import { allOf, now } from "./rows.ts";
 
-export const STEP_STATUSES = [
+export const STEP_STATUSES = allOf<StepStatus>()([
   "pending",
   "running",
   "done",
   "failed",
   "skipped",
-] as const satisfies readonly StepStatus[];
+]);
 
-export const PLAN_APPROVALS = [
+export const PLAN_APPROVALS = allOf<PlanApproval>()([
   "pending",
   "approved",
   "rejected",
   "not-required",
-] as const satisfies readonly PlanApproval[];
+]);
 
 type PlanRow = {
   task_id: string;

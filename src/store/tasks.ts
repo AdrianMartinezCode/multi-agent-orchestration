@@ -11,16 +11,16 @@ import type {
   TaskState,
   TaskStore,
 } from "../ports/store/task.ts";
-import { now } from "./rows.ts";
+import { allOf, now } from "./rows.ts";
 
-export const TASK_STATES = [
+export const TASK_STATES = allOf<TaskState>()([
   "submitted",
   "working",
   "input-required",
   "completed",
   "failed",
   "canceled",
-] as const satisfies readonly TaskState[];
+]);
 
 /** States a task never leaves. */
 export const FINAL_STATES: readonly TaskState[] = [
