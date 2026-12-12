@@ -11,6 +11,7 @@ import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { CodeRunner } from "../src/core/app/runners/code.ts";
 import type { LiveEvent } from "../src/core/domain/events.ts";
 import { systemClock } from "./clock.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -38,7 +39,13 @@ beforeEach(() => {
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     runners: {
-      code: new CodeRunner({ ids: systemIds, store, gate, events: bus }),
+      code: new CodeRunner({
+        ids: systemIds,
+        store,
+        gate,
+        workspace: hostPorts.workspace,
+        events: bus,
+      }),
     },
     gate,
     events: bus,

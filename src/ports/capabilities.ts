@@ -4,7 +4,12 @@
 // Claude agents get the server in their MCP config, native agents through an
 // MCP client in the turn. Every call goes through the gate as the Claude tool
 // `mcp__<name>__<tool>`, with the action info `capability(Name, Tool, Target)`.
-import type { AgentId, CapabilityUse } from "../core/domain/types.ts";
+import type {
+  AgentId,
+  AgentSpec,
+  CapabilityUse,
+  ToolSpec,
+} from "../core/domain/types.ts";
 
 // Defined in the domain, where `AgentSpec` needs it; reused here (ADR 0100).
 export type { CapabilityUse };
@@ -45,4 +50,27 @@ export type Capability<O = unknown> = {
   risky: readonly string[];
   /** What a call reaches (a URL, a path), for agents' own rules; undefined for none. */
   target?(tool: string, input: Record<string, unknown>): string | undefined;
+};
+
+/** The capability tools open for one native turn (ADR 0100). */
+export type CapabilitySession = {
+  /** The tools offered to the model, named `mcp__<capability>__<tool>`. */
+  readonly specs: ToolSpec[];
+  has(name: string): boolean;
+  /** Calls a tool the gate already allowed; a failure becomes `error: …`. */
+  call(name: string, args: Record<string, unknown>): Promise<string>;
+  close(): Promise<void>;
+};
+
+/** What core asks of the capabilities an agent names in `agent.md`. */
+export type CapabilityHost = {
+  /**
+   * Starts every capability server of `spec` for one native turn. Fails the
+   * turn when one does not start.
+   */
+  open(
+    spec: Pick<AgentSpec, "id" | "dir" | "capabilities">,
+  ): Promise<CapabilitySession>;
+  /** The system prompt section for the agent's capabilities; "" for none. */
+  prompt(spec: Pick<AgentSpec, "capabilities">): string;
 };

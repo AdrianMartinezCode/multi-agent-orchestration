@@ -20,8 +20,10 @@ import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
+import type { Workspace } from "../../ports/workspace.ts";
 import type { Webhook } from "../../sources/config.ts";
 import { agentSteps, listWorkflows } from "../../workflow-list.ts";
+import { gitWorkspace } from "../git/workspace.ts";
 import { handleExternal } from "../mcp/external.ts";
 import { handleAgentbus } from "../mcp/server.ts";
 import { EventBus } from "../memory/event-bus.ts";
@@ -53,6 +55,8 @@ export type AppDeps = {
   clock: Clock;
   /** Makes thread, task and turn ids, and checks tokens. */
   ids: Ids;
+  /** Normalises the folder a new task names; git on this machine by default. */
+  workspace?: Workspace;
   /** Which agents each agent can reach, from `reachable/2`. */
   reaches: Reaches;
   /** Which agents each agent may hand a task to, from `hands_task/2` (ADR 0104); none by default. */
@@ -97,6 +101,7 @@ export function createApp(deps: AppDeps): Hono {
   const events = deps.events ?? new EventBus();
   const turns = deps.turns ?? new TurnRegistry(deps.ids);
   const { gate } = deps;
+  const workspace = deps.workspace ?? gitWorkspace;
   // The server's view of each agent, kept current from live events.
   const runs = new Map<string, AgentRun>();
   const liveTurns = new Map<string, LiveTurn>();
@@ -288,6 +293,7 @@ export function createApp(deps: AppDeps): Hono {
       store,
       gate,
       agentsDir,
+      workspace,
       clock: deps.clock,
       ids: deps.ids,
       events,
@@ -309,7 +315,12 @@ export function createApp(deps: AppDeps): Hono {
   app.all("/mcp", async (c) => {
     const turn = turns.get(bearer(c));
     if (!turn) return c.json({ error: "missing or bad turn token" }, 401);
-    return handleAgentbus(c.req.raw, turn, { store, gate, events });
+    return handleAgentbus(c.req.raw, turn, {
+      store,
+      gate,
+      events,
+      workspace,
+    });
   });
 
   app.all("/mcp/external", async (c) => {
@@ -327,6 +338,7 @@ export function createApp(deps: AppDeps): Hono {
         store,
         gate,
         agentsDir,
+        workspace,
         clock: deps.clock,
         ids: deps.ids,
         events,

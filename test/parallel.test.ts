@@ -13,6 +13,7 @@ import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
 import type { EventPublisher } from "../src/ports/events.ts";
 import { systemClock } from "./clock.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 // Parallel turns (ADR 0050) and the instance rule (ADR 0049) with models that wait.
@@ -70,6 +71,7 @@ function dispatcher(events?: EventPublisher) {
       ),
     runners: {
       native: new NativeRunner({
+        ...hostPorts,
         clock: systemClock,
         store,
         gate,

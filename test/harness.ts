@@ -1,7 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CapabilityConnector } from "../src/adapters/capabilities/session.ts";
+import {
+  type CapabilityConnector,
+  capabilityHost,
+} from "../src/adapters/capabilities/session.ts";
 import { FakeModel, type FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
@@ -14,6 +17,7 @@ import type { Gate } from "../src/ports/gate.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import type { Store } from "../src/ports/store/store.ts";
 import { systemClock } from "./clock.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 export const { text, toolCall } = FakeModel;
@@ -98,7 +102,8 @@ export class Harness {
         return fake;
       },
       ...(opts.events && { events: opts.events }),
-      ...(opts.connect && { connect: opts.connect }),
+      ...hostPorts,
+      ...(opts.connect && { capabilities: capabilityHost(opts.connect) }),
     });
     const runner = new Dispatcher({
       clock: systemClock,

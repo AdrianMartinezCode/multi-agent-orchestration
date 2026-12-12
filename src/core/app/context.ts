@@ -1,4 +1,3 @@
-import { capabilityPrompt } from "../../adapters/capabilities/registry.ts";
 import { promptFileSections } from "../../prompt-files.ts";
 import type { AgentSpec, ChatMessage, Envelope } from "../domain/types.ts";
 
@@ -8,8 +7,13 @@ export const HISTORY_LIMIT = 20;
 /**
  * The system message: the agent's own prompt, its soul and the human's
  * preferences (ADR 0097), who it is, whom it can reach, its memory.
+ * `capabilities` is the host's prompt section for the agent (ADR 0100).
  */
-export function systemMessage(spec: AgentSpec, context = ""): string {
+export function systemMessage(
+  spec: AgentSpec,
+  context = "",
+  capabilities = "",
+): string {
   const reachable = spec.canMessage.length
     ? spec.canMessage.map((id) => `\`${id}\``).join(", ")
     : "nobody";
@@ -25,7 +29,6 @@ export function systemMessage(spec: AgentSpec, context = ""): string {
     ].join("\n"),
   ];
   // What each capability adds and how to use it (ADR 0100).
-  const capabilities = capabilityPrompt(spec);
   if (capabilities) parts.push(capabilities);
   // The team block, built from the team files on every load (ADR 0096).
   if (spec.teamContext) parts.push(spec.teamContext);
@@ -65,12 +68,13 @@ export function buildContext(
   history: Envelope[],
   trigger: Envelope,
   context = "",
+  capabilities = "",
 ): ChatMessage[] {
   const earlier = history.filter(
     (m) => m.id !== trigger.id && m.createdAt <= trigger.createdAt,
   );
   return [
-    { role: "system", content: systemMessage(spec, context) },
+    { role: "system", content: systemMessage(spec, context, capabilities) },
     ...earlier.map((m) => render(m, spec.id)),
     render(trigger, spec.id),
   ];

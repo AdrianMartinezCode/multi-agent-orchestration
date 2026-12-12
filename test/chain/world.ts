@@ -23,6 +23,7 @@ import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import { systemClock } from "../clock.ts";
+import { hostPorts } from "../ports.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */
 export const T = {
@@ -179,6 +180,7 @@ export class World {
       agent,
       gate,
       thread: { id: trigger.thread, hops: trigger.hops, turns: 0 },
+      workspace: hostPorts.workspace,
       approvals: { store: this.store },
       audit: (e) => audit.push(e),
       outgoing: [],
@@ -265,6 +267,7 @@ export class World {
       ids: systemIds,
       store: this.auditedStore(audit),
       gate,
+      workspace: hostPorts.workspace,
       agentsDir: this.agentsDir,
     };
     return { deps, gateInputs, audit };

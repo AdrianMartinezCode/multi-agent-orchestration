@@ -1,4 +1,5 @@
 import { dirname, join, resolve } from "node:path";
+import { capabilityHost } from "../adapters/capabilities/session.ts";
 import { defaultWorktreesDir } from "../adapters/claude/instances.ts";
 import {
   ClaudeCodeRunner,
@@ -8,6 +9,7 @@ import {
   ClaudeSdkRunner,
   type QueryFn,
 } from "../adapters/claude/sdk-runner.ts";
+import { gitWorkspace } from "../adapters/git/workspace.ts";
 import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
 import { EventBus } from "../adapters/memory/event-bus.ts";
@@ -94,6 +96,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
   const clock = opts.clock ?? systemClock;
   const ids = opts.ids ?? systemIds;
+  const workspace = gitWorkspace;
+  const capabilities = capabilityHost();
   const port = opts.port === 0 ? await freePort() : opts.port;
   const events = new EventBus();
   recordTaskToolCalls(store, events);
@@ -148,6 +152,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     cancels,
     clock,
     ids,
+    workspace,
     gate,
     reaches,
     handsTasks,
@@ -161,6 +166,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const native = new NativeRunner({
     store,
     gate,
+    workspace,
+    capabilities,
     // Adapters are built on first use and reused, so chains share health.
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
     clock,
@@ -178,7 +185,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
-    code: new CodeRunner({ store, gate, ids, events }),
+    code: new CodeRunner({ store, gate, ids, workspace, events }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,

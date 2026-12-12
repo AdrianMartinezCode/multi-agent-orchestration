@@ -23,6 +23,7 @@ import {
   text,
   toolCall,
 } from "./harness.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 
 let h: Harness;
@@ -123,6 +124,7 @@ describe("a native agent asks", () => {
       clock: systemClock,
       store: crashOnNextCommit(h.store),
       gate: prolog(join(h.root, "agents")).gate,
+      ...hostPorts,
       models: () => new FakeModel([[ask({ question: "Q?" })], [text("ok")]]),
     };
     await expect(

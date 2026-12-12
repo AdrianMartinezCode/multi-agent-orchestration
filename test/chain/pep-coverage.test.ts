@@ -25,6 +25,7 @@ import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { FeedbackSpec } from "../../src/features/feedback/field.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
+import { hostPorts } from "../ports.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
 
 const world = new World();
@@ -118,7 +119,12 @@ async function viaAgentbus(
     message: world.trigger(thread),
     workdir: world.root,
   });
-  const deps = { store: world.store, gate, events: new EventBus() };
+  const deps = {
+    store: world.store,
+    gate,
+    events: new EventBus(),
+    workspace: hostPorts.workspace,
+  };
   const transport = new StreamableHTTPClientTransport(
     new URL("http://127.0.0.1/mcp"),
     {

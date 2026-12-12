@@ -17,6 +17,7 @@ import type { LiveEvent } from "../src/core/domain/events.ts";
 import { answerQuestion } from "../src/features/questions/answer.ts";
 import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";
 
@@ -54,6 +55,7 @@ describe("dismissal on cancel", () => {
         clock: systemClock,
         store: h.store,
         agentsDir,
+        workspace: hostPorts.workspace,
         events: bus,
         ...prolog(agentsDir),
       },

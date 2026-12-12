@@ -39,6 +39,7 @@ import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
 import { systemClock } from "../clock.ts";
 import { gitRepo } from "../git.ts";
+import { hostPorts } from "../ports.ts";
 import { prolog } from "../prolog.ts";
 import { Masker } from "./golden.ts";
 
@@ -289,6 +290,7 @@ export class TasksWorld {
       agent: a,
       gate: this.gate,
       thread: threadContext(this.store, trigger),
+      workspace: hostPorts.workspace,
       approvals: { store: this.store },
       audit: (e) => audit.push(e),
       outgoing: [],
@@ -411,6 +413,7 @@ export class TasksWorld {
       ids: systemIds,
       store: this.auditedStore(),
       gate: this.gate,
+      workspace: hostPorts.workspace,
       agentsDir: this.agentsDir,
     };
   }

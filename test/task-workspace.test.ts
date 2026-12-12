@@ -21,6 +21,7 @@ import { createTask, listAgents } from "../src/core/app/task-service.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -84,6 +85,7 @@ const deps = () => ({
   ids: systemIds,
   store,
   agentsDir,
+  workspace: hostPorts.workspace,
   ...prolog(agentsDir),
 });
 const term = "external:term" as const;

@@ -15,6 +15,7 @@ import type {
   TaskEvent,
   TaskEventType,
 } from "../../ports/store/task.ts";
+import type { Workspace } from "../../ports/workspace.ts";
 import { describeDecision } from "../domain/gate.ts";
 import { isFinal } from "../domain/task.ts";
 import { MAX_WAIT_SECONDS } from "../domain/task-limits.ts";
@@ -50,6 +51,8 @@ export type TaskServiceDeps = {
   store: Store;
   gate: Gate;
   agentsDir: string;
+  /** Normalises the folder a new task names (ADR 0073). */
+  workspace: Workspace;
   /** Times the waits in `watchTask` and `waitForFinal`. */
   clock: Clock;
   /** Makes the id of a task created here. */
@@ -210,7 +213,7 @@ export async function createTask(
     throw new TaskError(`unknown agent '${agent}'`, "not_found");
   }
   checkTask(deps, caller, { kind: "create_task", agent, input: req.input });
-  const ws = withTaskWorkspace(deps.agentsDir, {
+  const ws = withTaskWorkspace(deps.workspace, deps.agentsDir, {
     kind: "create_task",
     agent,
     input: req.input,

@@ -9,6 +9,7 @@ import type { Gate } from "../../../ports/gate.ts";
 import type { Ids } from "../../../ports/ids.ts";
 import type { AgentRunner, TurnResult } from "../../../ports/runner.ts";
 import type { Store } from "../../../ports/store/store.ts";
+import type { Workspace } from "../../../ports/workspace.ts";
 import type { Envelope } from "../../domain/types.ts";
 import { commitTurn } from "../commit.ts";
 import { HISTORY_LIMIT } from "../context.ts";
@@ -20,6 +21,7 @@ export type CodeRunnerDeps = {
   store: Store;
   gate: Gate;
   ids: Ids;
+  workspace: Workspace;
   events?: EventPublisher;
 };
 

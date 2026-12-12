@@ -8,6 +8,7 @@ import { Agent } from "../src/agent.ts";
 import { runTurn } from "../src/core/app/runners/native.ts";
 import { systemClock } from "./clock.ts";
 import { crashOnNextCommit, Harness, send, text } from "./harness.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 
 let h: Harness;
@@ -55,6 +56,7 @@ describe("turn steps", () => {
       clock: systemClock,
       store: crashOnNextCommit(h.store),
       gate: prolog(join(h.root, "agents")).gate,
+      ...hostPorts,
       models: () => new FakeModel([[send("writer", "x")], [text("ok")]]),
     };
     await expect(

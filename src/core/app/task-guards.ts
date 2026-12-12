@@ -1,11 +1,11 @@
 // What the delegation guards (ADR 0067) need from the store, computed before
 // a decision: the parent chain, open tasks and budget left. Prolog decides.
 import { dirname, join, resolve } from "node:path";
-import { taskWorkspace } from "../../adapters/git/workspace.ts";
 import { Agent } from "../../agent.ts";
 import type { TaskFacts } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
+import type { Workspace } from "../../ports/workspace.ts";
 import { isFinal, taskIdOf } from "../domain/task.ts";
 import type { Action, AgentSpec } from "../domain/types.ts";
 
@@ -71,13 +71,14 @@ type CreateTask = Extract<Action, { kind: "create_task" }>;
  * or why it cannot be. An agent that does not load is left to the gate.
  */
 export function withTaskWorkspace(
+  workspace: Workspace,
   agentsDir: string,
   action: CreateTask,
 ): { action: CreateTask } | { error: string } {
   const target = siblingSpec(agentsDir, action.agent);
   if (!target) return { action };
   const root = dirname(resolve(agentsDir));
-  const ws = taskWorkspace(root, target, action.workspace);
+  const ws = workspace.taskWorkspace(root, target, action.workspace);
   if ("error" in ws) return ws;
   const { workspace: _, ...rest } = action;
   return { action: { ...rest, ...ws } };
