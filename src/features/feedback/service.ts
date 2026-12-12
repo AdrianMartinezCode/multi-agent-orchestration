@@ -25,7 +25,7 @@ import type {
   FeedbackStatus,
   Rating,
 } from "../../ports/store/feedback.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
 import { handlesFeedback } from "./field.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
@@ -188,7 +188,7 @@ export async function giveFeedback(
 
 /** Feedback the caller gave (the human sees all), newest first. */
 export function listFeedback(
-  store: Store,
+  store: Pick<Repositories, "feedback" | "tasks">,
   caller: Caller,
   q: { taskId?: string; agent?: string; status?: unknown; limit?: number } = {},
 ): FeedbackView[] {

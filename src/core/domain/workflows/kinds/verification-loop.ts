@@ -2,7 +2,7 @@
 // limit is hit (ADR 0122, ADR 0119). The lead runs the loop from the router's
 // note; the page derives the loop's state from the run's subtasks.
 
-import type { Store } from "../../../../ports/store/store.ts";
+import type { Repositories } from "../../../../ports/store/store.ts";
 import type { Task } from "../../../../ports/store/task.ts";
 import {
   type LoopRunView,
@@ -253,7 +253,7 @@ function view(wf: Workflow, ctx: KindViewContext): VerificationLoopView {
 function runStep(
   wf: Workflow,
   task: Task,
-  store: Pick<Store, "tasks">,
+  store: Pick<Repositories, "tasks">,
 ): KindRunStep | undefined {
   const iterations = loopIterations(
     store.tasks.children(task.id),

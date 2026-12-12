@@ -7,7 +7,7 @@ import { createApp } from "../src/adapters/http/app.ts";
 import { listenLocal } from "../src/adapters/http/start.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
-import type { LogRow } from "../src/ports/store/store.ts";
+import type { LogRow } from "../src/ports/store/log.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 

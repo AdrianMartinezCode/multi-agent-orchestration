@@ -3,8 +3,10 @@
 // as turns start, commit and fail, and tells an agent caller what happened.
 
 import type { EventPublisher } from "../../ports/events.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import type { Caller, Task, TaskState } from "../../ports/store/task.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { canMove, isFinal, taskIdOf } from "../domain/task.ts";
 import type { Action, AgentId, Envelope, TeamId } from "../domain/types.ts";
 import {
@@ -52,8 +54,17 @@ export type TaskOp =
     }
   | { op: "cancel"; taskId: string; by: Caller };
 
+/** What the task operations read and write: the queue, tasks, and what waits on the human. */
+export type TaskOpsStore = Pick<
+  MessageQueue,
+  "maxAttempts" | "enqueue" | "get" | "fail" | "cancelThread"
+> &
+  Transactional &
+  Pick<ThreadQueries, "threadMessages"> &
+  Pick<Repositories, "tasks" | "questions" | "approvals">;
+
 /** The task a message belongs to, if its thread is a task's. */
-export function taskOf(store: Store, message: Envelope): Task | null {
+export function taskOf(store: TaskOpsStore, message: Envelope): Task | null {
   const id = taskIdOf(message.thread);
   return id ? store.tasks.get(id) : null;
 }
@@ -69,7 +80,7 @@ const hasInbox = (caller: Caller) =>
  * names goes to the gate as a relation (ADR 0090, 0114).
  */
 export function taskActionError(
-  store: Store,
+  store: TaskOpsStore,
   action: Action,
   actor: Caller,
   /** The thread the actor acts from; outside callers have none. */
@@ -111,7 +122,7 @@ export type TaskRelation = "own" | "below" | "other";
  * there is no such task.
  */
 export function taskRelation(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   taskId: string,
   caller: Caller,
 ): TaskRelation | null {
@@ -123,7 +134,7 @@ export function taskRelation(
 
 /** How a reply reached a task its caller did not create (ADR 0114); undefined for its own caller or the human. */
 export function replyVia(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   taskId: string,
   caller: Caller,
 ): string | undefined {
@@ -165,7 +176,7 @@ function callerBody(task: Task, question?: string): string {
  * `body` replaces the usual text (the first-timeout notice, ADR 0116).
  */
 function notifyCaller(
-  store: Store,
+  store: TaskOpsStore,
   task: Task,
   question?: string,
   body?: string,
@@ -184,7 +195,7 @@ function notifyCaller(
 
 /** Moves a task if the machine allows it; a stale op (the task ended meanwhile) is skipped. */
 function move(
-  store: Store,
+  store: TaskOpsStore,
   id: string,
   state: TaskState,
   opts?: { result?: string; error?: string; question?: string },
@@ -199,7 +210,7 @@ function move(
  * returns the messages it queued and the threads it cancelled.
  */
 export function applyTaskOps(
-  store: Store,
+  store: TaskOpsStore,
   ops: TaskOp[],
 ): { queued: Envelope[]; cancelled: CancelledThread[] } {
   const queued: Envelope[] = [];
@@ -302,7 +313,7 @@ export function applyTaskOps(
  * waits and grants, and the tasks below. Runs inside the caller's transaction.
  */
 function dismissFailed(
-  store: Store,
+  store: TaskOpsStore,
   task: Task,
   why: string,
 ): CancelledThread[] {
@@ -318,7 +329,7 @@ function dismissFailed(
  * the threads it cancelled, for the running turns to be aborted.
  */
 export function cancelSubtasks(
-  store: Store,
+  store: TaskOpsStore,
   taskId: string,
 ): CancelledThread[] {
   const out: CancelledThread[] = [];
@@ -338,13 +349,13 @@ export function cancelSubtasks(
 }
 
 /** Whether the thread still has work queued or running. */
-const busy = (store: Store, thread: string) =>
+const busy = (store: TaskOpsStore, thread: string) =>
   store
     .threadMessages(thread)
     .some((m) => m.status === "queued" || m.status === "claimed");
 
 /** Whether something in the thread waits on the human: a question or an approval. */
-const waitsOnHuman = (store: Store, thread: string) =>
+const waitsOnHuman = (store: TaskOpsStore, thread: string) =>
   store.questions.pending().some((q) => q.thread === thread) ||
   store.approvals.pending().some((a) => a.thread === thread);
 
@@ -352,7 +363,7 @@ const waitsOnHuman = (store: Store, thread: string) =>
  * Whether the task waits on a task it created that is not final: its notice
  * will come back into the thread (ADR 0076).
  */
-const waitsOnSubtask = (store: Store, task: Task) =>
+const waitsOnSubtask = (store: TaskOpsStore, task: Task) =>
   store.tasks.children(task.id).some((c) => !isFinal(c.state));
 
 /**
@@ -363,7 +374,7 @@ const waitsOnSubtask = (store: Store, task: Task) =>
  * and what the failure dismissed, to announce after the commit.
  */
 export function settleAfterCommit(
-  store: Store,
+  store: TaskOpsStore,
   trigger: Envelope,
   agent: AgentId,
   output: string,
@@ -404,7 +415,7 @@ export function settleAfterCommit(
 }
 
 /** When a turn in a task's thread starts: the task is working, the run is recorded. */
-export function taskRunStarted(store: Store, message: Envelope): void {
+export function taskRunStarted(store: TaskOpsStore, message: Envelope): void {
   const task = taskOf(store, message);
   if (!task) return;
   if (message.to === task.agent) move(store, task.id, "working");
@@ -421,7 +432,7 @@ export function taskRunStarted(store: Store, message: Envelope): void {
  * commits. Nothing happens when the task cannot fail (it ended meanwhile).
  */
 export function endFailedTask(
-  store: Store,
+  store: TaskOpsStore,
   task: Task,
   error: string,
 ): { notice: Envelope | null; ended: CancelledThread[] } {
@@ -440,7 +451,7 @@ export function endFailedTask(
  * the returned message once it commits.
  */
 export function notifyResumed(
-  store: Store,
+  store: TaskOpsStore,
   task: Task,
   body: string,
 ): Envelope | null {
@@ -457,7 +468,7 @@ export function notifyResumed(
  * one fails the task even with attempts left (ADR 0116).
  */
 export function settleAfterFailure(
-  store: Store,
+  store: TaskOpsStore,
   message: Envelope,
   status: "released" | "failed" | "cancelled",
   error: string,
@@ -523,7 +534,7 @@ export function settleAfterFailure(
  * the subtasks' threads it cancelled.
  */
 export function taskThreadCancelled(
-  store: Store,
+  store: TaskOpsStore,
   thread: string,
   events?: EventPublisher,
 ): CancelledThread[] {
@@ -544,7 +555,7 @@ export function taskThreadCancelled(
 
 /** Stores each tool call made in a task's thread as a `tool.called` event. */
 export function recordTaskToolCalls(
-  store: Store,
+  store: TaskOpsStore,
   events: EventPublisher,
 ): () => void {
   return events.subscribe((e) => {

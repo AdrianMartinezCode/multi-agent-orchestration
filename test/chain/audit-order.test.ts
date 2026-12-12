@@ -4,7 +4,7 @@ import { afterAll, expect, it } from "vitest";
 import type { Outgoing } from "../../src/core/app/act.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
-import type { AuditEntry } from "../../src/ports/store/store.ts";
+import type { AuditEntry } from "../../src/ports/store/audit.ts";
 import { ALLOW, T, World } from "./world.ts";
 
 const world = new World();

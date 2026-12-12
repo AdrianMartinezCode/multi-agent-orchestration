@@ -39,7 +39,7 @@ import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope } from "../../src/core/domain/types.ts";
 import type { Gate } from "../../src/ports/gate.ts";
 import type { AgentRunner } from "../../src/ports/runner.ts";
-import type { AuditEntry } from "../../src/ports/store/store.ts";
+import type { AuditEntry } from "../../src/ports/store/audit.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
 import { systemClock } from "../clock.ts";
 import { gitRepo } from "../git.ts";

@@ -1,6 +1,6 @@
 import type { Definitions } from "../../ports/definitions.ts";
 import type { Ids } from "../../ports/ids.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
 import { resolveTarget } from "../domain/address.ts";
 import type { Envelope } from "../domain/types.ts";
 
@@ -16,7 +16,7 @@ export const newThread = (ids: Ids) => `t-${ids.shortId()}`;
  * `defs.agentsDir`) or team.
  */
 export function postFromHuman(
-  store: Store,
+  store: Pick<MessageQueue, "enqueue">,
   defs: Definitions,
   msg: { to: string; body: string; thread?: string | undefined },
   ids: Ids,

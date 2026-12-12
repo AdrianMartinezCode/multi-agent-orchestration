@@ -1,6 +1,8 @@
 import type { TurnMetrics } from "../../core/domain/metrics.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
-import type { AuditEntry, StoredMessage } from "./store.ts";
+import type { AgentId } from "../../core/domain/types.ts";
+import type { AuditEntry } from "./audit.ts";
+import type { StoredMessage } from "./queue.ts";
 
 export type SessionInfo = {
   thread: string;
@@ -32,3 +34,8 @@ export type AgentActivity = {
   /** The agent's last turns, newest first. */
   turns: TurnDetail[];
 };
+
+export interface AgentDetailsQueries {
+  /** Sessions, pending messages and recent turns of one agent (ADR 0045). */
+  activity(agent: AgentId, turnLimit?: number): AgentActivity;
+}

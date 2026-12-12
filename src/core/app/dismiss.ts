@@ -4,7 +4,8 @@
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Approval } from "../../ports/store/approval.ts";
 import type { Question } from "../../ports/store/question.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import { taskIdOf } from "../domain/task.ts";
 import type { CancelRegistry } from "./cancel.ts";
 
@@ -15,7 +16,7 @@ export type CancelledThread = Dismissed & { thread: string; ids: string[] };
 
 /** Dismisses the thread's waits. Runs inside the caller's transaction. */
 export function dismissThread(
-  store: Store,
+  store: Pick<Repositories, "approvals" | "questions">,
   thread: string,
   why: string,
 ): Dismissed {
@@ -27,7 +28,8 @@ export function dismissThread(
 
 /** Cancels the thread's messages and dismisses its waits, in the caller's transaction. */
 export function endThread(
-  store: Store,
+  store: Pick<MessageQueue, "cancelThread"> &
+    Pick<Repositories, "approvals" | "questions">,
   thread: string,
   why: string,
 ): CancelledThread {
@@ -71,7 +73,10 @@ export function emitCancelled(
 }
 
 /** Why nothing in the thread can be decided any more: its task ended badly. */
-export function staleThread(store: Store, thread: string): string | null {
+export function staleThread(
+  store: Pick<Repositories, "tasks">,
+  thread: string,
+): string | null {
   const id = taskIdOf(thread);
   const state = id ? store.tasks.get(id)?.state : undefined;
   return state === "canceled" || state === "failed"
@@ -81,7 +86,7 @@ export function staleThread(store: Store, thread: string): string | null {
 
 /** Dismisses a stale thread's waits, in the caller's transaction; null if live. */
 export function dismissIfStale(
-  store: Store,
+  store: Pick<Repositories, "tasks" | "approvals" | "questions">,
   thread: string,
 ): (Dismissed & { why: string }) | null {
   const why = staleThread(store, thread);
@@ -89,7 +94,10 @@ export function dismissIfStale(
 }
 
 /** Dismisses what ended tasks left behind; run once when the server starts. */
-export function dismissStale(store: Store): Dismissed {
+export function dismissStale(
+  store: Transactional &
+    Pick<Repositories, "tasks" | "approvals" | "questions">,
+): Dismissed {
   return store.transaction(() => {
     const threads = new Set(
       [...store.approvals.open(), ...store.questions.pending()].map(

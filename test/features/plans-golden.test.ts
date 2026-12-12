@@ -21,7 +21,7 @@ import { runTool } from "../../src/core/app/act.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
-import type { AuditEntry } from "../../src/ports/store/store.ts";
+import type { AuditEntry } from "../../src/ports/store/audit.ts";
 import { T, World } from "../chain/world.ts";
 import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";

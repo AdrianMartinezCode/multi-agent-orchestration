@@ -4,20 +4,24 @@
 
 import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
-import type { ActiveMessage, Store } from "../../ports/store/store.ts";
+import type { ActiveMessage, MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { Task } from "../../ports/store/task.ts";
 import { taskIdOf } from "../domain/task.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { emitCancelled } from "./dismiss.ts";
-import { endFailedTask, notifyResumed } from "./tasks.ts";
+import { endFailedTask, notifyResumed, type TaskOpsStore } from "./tasks.ts";
 
 /** Minutes without progress before a task counts as stalled; above the runners' 15-minute turn timer (ADR 0116). */
 export const STALL_MINUTES_DEFAULT = 20;
 
 const MINUTE = 60_000;
 
+type WatchdogStore = TaskOpsStore &
+  Pick<MessageQueue, "activeBefore" | "release">;
+
 export type WatchdogDeps = {
-  store: Store;
+  store: WatchdogStore;
   cancels: CancelRegistry;
   events?: EventPublisher;
   /** The limit in ms; 0 turns the watchdog off. */
@@ -51,7 +55,10 @@ export const stalledResumedBody = (task: Task, error: string): string =>
   `Task ${task.id} (${task.agent}) stalled (${error}) and was resumed once. Nothing to do; it fails if it stalls again.`;
 
 /** Resumes the task has used: timeouts and stalls that put the message back in the queue. */
-function resumesUsed(store: Store, taskId: string): number {
+function resumesUsed(
+  store: Pick<Repositories, "tasks">,
+  taskId: string,
+): number {
   const timeouts = store.tasks
     .eventsOfType(taskId, "run.timeout")
     // Events written before `resumed` existed have no flag: they were resumes.

@@ -2,7 +2,7 @@
 // await between read and write: turns share one process, so no two interleave.
 
 import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import {
   addNote,
   listTopics,
@@ -17,7 +17,7 @@ import { projectOf } from "./scope.ts";
 
 export type MemoryToolContext = {
   spec: Pick<AgentSpec, "id" | "workspace">;
-  store: Store;
+  store: Pick<Repositories, "tasks">;
   /** The trigger's thread: it decides the project. */
   thread: string;
   /** The trigger's message id, kept on new notes. */

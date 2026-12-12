@@ -22,7 +22,7 @@ import { withTurnContext } from "../../features/context.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { decideToolUse } from "../http/gate-route.ts";
 import {
@@ -31,7 +31,7 @@ import {
   claudePrompt,
   claudeSystemPrompt,
 } from "./args.ts";
-import { DEFAULT_TIMEOUT_MS } from "./runner.ts";
+import { type ClaudeStore, DEFAULT_TIMEOUT_MS } from "./runner.ts";
 import { parseMessage } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
 import { turnWorkdir } from "./workdir.ts";
@@ -39,7 +39,7 @@ import { turnWorkdir } from "./workdir.ts";
 export type QueryFn = typeof query;
 
 export type SdkRunnerDeps = {
-  store: Store;
+  store: ClaudeStore;
   turns: TurnRegistry;
   gate: Gate;
   actionKey: ActionKey;
@@ -83,7 +83,10 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** What the turn's task has left to spend, when it has a budget (ADR 0067). */
-function budgetLeft(store: Store, thread: string): number | undefined {
+function budgetLeft(
+  store: Pick<Repositories, "tasks">,
+  thread: string,
+): number | undefined {
   const id = taskIdOf(thread);
   const task = id ? store.tasks.get(id) : null;
   if (task?.budgetUsd === undefined) return undefined;

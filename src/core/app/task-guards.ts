@@ -3,14 +3,17 @@
 import { dirname, resolve } from "node:path";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { TaskFacts } from "../../ports/gate.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 import { isFinal, taskIdOf } from "../domain/task.ts";
 import type { Action, AgentSpec } from "../domain/types.ts";
 
 /** What the parent task still has to give: budget minus cost minus what open children hold. */
-export function budgetLeft(store: Store, parent: Task): number | undefined {
+export function budgetLeft(
+  store: Pick<Repositories, "tasks">,
+  parent: Task,
+): number | undefined {
   if (parent.budgetUsd === undefined) return undefined;
   const held = store.tasks
     .children(parent.id)
@@ -21,7 +24,7 @@ export function budgetLeft(store: Store, parent: Task): number | undefined {
 
 /** Facts for a `create_task` by `caller`, acting from `thread` (none for outside callers). */
 export function taskFacts(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   caller: Caller,
   thread?: string,
 ): TaskFacts {
@@ -54,7 +57,10 @@ export function newTaskBudget(
 }
 
 /** Whether the task a message belongs to has spent its budget. */
-export function overBudget(store: Store, thread: string): boolean {
+export function overBudget(
+  store: Pick<Repositories, "tasks">,
+  thread: string,
+): boolean {
   const id = taskIdOf(thread);
   const task = id ? store.tasks.get(id) : null;
   return task?.budgetUsd !== undefined && task.costUsd >= task.budgetUsd;

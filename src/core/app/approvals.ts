@@ -5,7 +5,8 @@
 import type { EventPublisher } from "../../ports/events.ts";
 import type { GateInput } from "../../ports/gate.ts";
 import type { Approval } from "../../ports/store/approval.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import type { Caller } from "../../ports/store/task.ts";
 import { describeDecision } from "../domain/gate.ts";
 import type { Envelope, GateResult } from "../domain/types.ts";
@@ -16,7 +17,12 @@ export const APPROVED_RULE = "approved/0";
 export const staleApproval = (id: string, why: string) =>
   `approval ${id} belongs to an ended task (${why}); dismissed`;
 
-export type ApprovalDeps = { store: Store; events?: EventPublisher };
+/** What deciding an approval writes to: the approval, and the wake-up message. */
+export type ApprovalPorts = Pick<MessageQueue, "get" | "enqueue"> &
+  Transactional &
+  Pick<Repositories, "approvals" | "questions" | "tasks">;
+
+export type ApprovalDeps = { store: ApprovalPorts; events?: EventPublisher };
 
 /**
  * What a grant matches (ADR 0037): the agent and the action list. It is built

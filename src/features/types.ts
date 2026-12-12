@@ -18,7 +18,7 @@ import type {
   ToolCall,
 } from "../core/domain/types.ts";
 import type { GateInput } from "../ports/gate.ts";
-import type { Store } from "../ports/store/store.ts";
+import type { Repositories } from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
@@ -136,7 +136,7 @@ export type ExternalPart = {
  */
 export type TurnContext = {
   memoryRoot: string;
-  store: Store | null;
+  store: Pick<Repositories, "tasks"> | null;
   thread: string | null;
 };
 

@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import type { Store } from "../../ports/store/store.ts";
+import type { DbBrowser } from "../../ports/store/browse.ts";
 import { isDbTable } from "../sqlite/queries/browse.ts";
 
 const MAX_LIMIT = 200;
@@ -9,7 +9,7 @@ const MAX_LIMIT = 200;
  * `GET /api/db/:table?before=<rowid>&limit=<n>`: rows newest first, with
  * `next` as the cursor for older rows (ADR 0046). Read-only.
  */
-export function dbRoutes(app: Hono, deps: { store: Store }): void {
+export function dbRoutes(app: Hono, deps: { store: DbBrowser }): void {
   app.get("/api/db", (c) => c.json(deps.store.tableCounts()));
 
   app.get("/api/db/:table", (c) => {

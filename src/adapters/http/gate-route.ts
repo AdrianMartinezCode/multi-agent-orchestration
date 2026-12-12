@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { ActionKey } from "../../core/app/approvals.ts";
+import type { ActionKey, ApprovalPorts } from "../../core/app/approvals.ts";
 import {
   HOOK_STEPS,
   type HookContext,
@@ -21,11 +21,14 @@ import type { GateResult } from "../../core/domain/types.ts";
 import { registry } from "../../features/registry.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { AuditLog } from "../../ports/store/audit.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { bearer } from "./auth.ts";
 
 export type HookDeps = {
-  store: Store;
+  store: AuditLog &
+    ApprovalPorts &
+    Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   gate: Gate;
   actionKey: ActionKey;
   events?: EventPublisher;

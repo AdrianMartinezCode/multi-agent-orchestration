@@ -111,10 +111,12 @@
     "web: web/src/wire.ts -> src/features/memory/view.ts",
     "web: web/src/wire.ts -> src/features/workflows/route.ts",
     "web: web/src/wire.ts -> src/ports/store/approval.ts",
+    "web: web/src/wire.ts -> src/ports/store/audit.ts",
     "web: web/src/wire.ts -> src/ports/store/browse.ts",
+    "web: web/src/wire.ts -> src/ports/store/log.ts",
     "web: web/src/wire.ts -> src/ports/store/metrics.ts",
     "web: web/src/wire.ts -> src/ports/store/question.ts",
-    "web: web/src/wire.ts -> src/ports/store/store.ts",
+    "web: web/src/wire.ts -> src/ports/store/queue.ts",
     "web: web/src/wire.ts -> src/ports/store/task.ts",
     "web: web/src/wire.ts -> src/ports/store/thread.ts"
   ]

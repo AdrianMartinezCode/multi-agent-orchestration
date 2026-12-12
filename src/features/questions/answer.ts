@@ -5,7 +5,13 @@ import { dismissIfStale, emitDismissed } from "../../core/app/dismiss.ts";
 import type { Envelope } from "../../core/domain/types.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Question } from "../../ports/store/question.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
+
+/** What answering a question writes to: the question, its wake-up message, and what ends with a thread. */
+export type AnswerPorts = Pick<MessageQueue, "get" | "enqueue"> &
+  Transactional &
+  Pick<Repositories, "questions" | "approvals" | "tasks">;
 
 export type QuestionAnswer = {
   /** Options chosen; each must be one the agent offered. */
@@ -49,7 +55,10 @@ export function answerText(q: Question, a: QuestionAnswer): string {
  * transaction; events follow the commit.
  */
 export function answerQuestion(
-  deps: { store: Store; events?: EventPublisher },
+  deps: {
+    store: AnswerPorts;
+    events?: EventPublisher;
+  },
   id: string,
   a: QuestionAnswer,
 ): { question: Question; message: Envelope } {

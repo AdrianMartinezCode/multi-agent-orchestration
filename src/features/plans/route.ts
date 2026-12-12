@@ -5,7 +5,7 @@ import {
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
 import type { Definitions } from "../../ports/definitions.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 
 /**
  * `GET /api/tasks/:id/plan` (ADR 0120): the plan of an adaptive workflow run,
@@ -16,7 +16,7 @@ export function planRoutes(
   app: Hono,
   deps: {
     definitions: Definitions;
-    store: Pick<Store, "tasks" | "plans">;
+    store: Pick<Repositories, "tasks" | "plans">;
   },
 ): void {
   app.get("/api/tasks/:id/plan", (c) => {

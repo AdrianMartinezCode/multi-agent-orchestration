@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { commitTurn } from "../../core/app/commit.ts";
+import type { ActStore } from "../../core/app/act.ts";
+import { type CommitStore, commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
@@ -10,7 +11,9 @@ import type { Envelope } from "../../core/domain/types.ts";
 import { withTurnContext } from "../../features/context.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { SessionRepo } from "../../ports/store/session.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import {
   claudeArgs,
   claudeEnv,
@@ -27,8 +30,15 @@ export const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
 
 const MISSING_SESSION = "No conversation found with session ID";
 
+/** What the Claude runners read and write: sessions, the turn's commit, task state and the thread's counts. */
+export type ClaudeStore = CommitStore &
+  ActStore &
+  SessionRepo &
+  Pick<MessageQueue, "release" | "history"> &
+  Pick<ThreadQueries, "threadTurns" | "threadTainted">;
+
 export type ClaudeRunnerDeps = {
-  store: Store;
+  store: ClaudeStore;
   turns: TurnRegistry;
   /** Port of the server that serves `/gate` and `/mcp`. */
   port: number;

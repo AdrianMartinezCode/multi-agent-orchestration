@@ -21,8 +21,8 @@ import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
 import type { EventPublisher } from "../../src/ports/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
+import type { AuditEntry } from "../../src/ports/store/audit.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
-import type { AuditEntry } from "../../src/ports/store/store.ts";
 import { systemClock } from "../clock.ts";
 import { hostPorts } from "../ports.ts";
 

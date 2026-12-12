@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import {
   legacyLines,
   readLegacy,
@@ -36,7 +36,7 @@ const MANY_TASKS = 1_000_000;
  * stands for two paths is left out, so its notes stay in role memory.
  */
 export function knownKeys(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   specs: AgentSpec[],
 ): Map<string, string> {
   const paths = new Set<string>();

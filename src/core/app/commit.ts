@@ -1,12 +1,20 @@
 import type { EventPublisher } from "../../ports/events.ts";
+import type { AuditEntry, AuditLog } from "../../ports/store/audit.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
-import type { AuditEntry, Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories } from "../../ports/store/store.ts";
+import type { TurnRepo } from "../../ports/store/turn.ts";
 import type { TurnMetrics } from "../domain/metrics.ts";
 import type { TurnStep } from "../domain/steps.ts";
 import type { AgentId, Envelope, ToolCall } from "../domain/types.ts";
 import type { Outgoing } from "./act.ts";
 import { emitCancelled } from "./dismiss.ts";
-import { applyTaskOps, settleAfterCommit, type TaskOp } from "./tasks.ts";
+import {
+  applyTaskOps,
+  settleAfterCommit,
+  type TaskOp,
+  type TaskOpsStore,
+} from "./tasks.ts";
 
 export type TurnCommit = {
   trigger: Envelope;
@@ -26,13 +34,20 @@ export type TurnCommit = {
   taskOps?: TaskOp[];
 };
 
+/** What a turn's commit writes to. */
+export type CommitStore = TaskOpsStore &
+  Pick<MessageQueue, "complete"> &
+  AuditLog &
+  TurnRepo &
+  Pick<Repositories, "steps">;
+
 /**
  * Ends a turn in one transaction (ADR 0014): audit rows, outgoing messages, the
  * turn record and `complete` commit or roll back together. `message_queued` is
  * emitted only after the commit, so a rolled-back message is never announced.
  */
 export function commitTurn(
-  store: Store,
+  store: CommitStore,
   turn: TurnCommit,
   events?: EventPublisher,
 ): Envelope[] {

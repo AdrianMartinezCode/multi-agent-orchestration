@@ -15,6 +15,7 @@ import { formatLogRow } from "./format.ts";
 import { hookEntry } from "./notices-hook.ts";
 
 export type CommandContext = {
+  /** All the ports: `run` and `serve` hand them to the stack (`main/run.ts`). */
   store: Store;
   /** The database file, locked by `run` and `serve` (ADR 0099). */
   db?: string;

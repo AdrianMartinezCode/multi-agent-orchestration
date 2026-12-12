@@ -38,7 +38,9 @@ export type {
   WorkflowStepView as WorkflowStep,
 } from "../../src/features/workflows/route.ts";
 export type { Approval } from "../../src/ports/store/approval.ts";
+export type { AuditEntry } from "../../src/ports/store/audit.ts";
 export type { DbTable, TablePage } from "../../src/ports/store/browse.ts";
+export type { LogRow } from "../../src/ports/store/log.ts";
 export type {
   BudgetRow,
   FailureRow,
@@ -51,11 +53,7 @@ export type {
   SeriesPoint,
 } from "../../src/ports/store/metrics.ts";
 export type { Question } from "../../src/ports/store/question.ts";
-export type {
-  AuditEntry,
-  LogRow,
-  StoredMessage,
-} from "../../src/ports/store/store.ts";
+export type { StoredMessage } from "../../src/ports/store/queue.ts";
 export type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
 export type { ThreadSummary } from "../../src/ports/store/thread.ts";
 
