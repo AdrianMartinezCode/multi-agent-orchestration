@@ -7,7 +7,7 @@ import { runCodeTool } from "../code-tool.ts";
 import type { Action, Envelope, GateResult } from "../core/domain/types.ts";
 import { isFeatureAction, registry } from "../features/registry.ts";
 import type { FeatureAction } from "../features/types.ts";
-import type { GateInput } from "../gate.ts";
+import type { GateInput } from "../ports/gate.ts";
 import { toAction } from "../tools.ts";
 import type {
   BaseContext,

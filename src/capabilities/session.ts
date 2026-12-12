@@ -6,8 +6,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import type { AgentSpec, ToolSpec } from "../core/domain/types.ts";
+import type { StdioServer } from "../ports/capabilities.ts";
 import { capabilityServers } from "./registry.ts";
-import type { StdioServer } from "./types.ts";
 
 /** Longest tool result handed to a native model; the rest is cut. */
 export const MAX_RESULT_CHARS = 30_000;

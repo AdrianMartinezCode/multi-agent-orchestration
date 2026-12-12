@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { loadSpecs } from "../src/agent.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
-import type { GateInput } from "../src/gate.ts";
+import type { GateInput } from "../src/ports/gate.ts";
 import { PrologEngine } from "../src/prolog/engine.ts";
 import { agentFacts } from "../src/prolog/facts.ts";
 import { createPrologGate } from "../src/prolog/gate.ts";

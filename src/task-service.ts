@@ -20,7 +20,7 @@ import type {
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import { registry } from "./features/registry.ts";
-import type { Gate, TaskFacts } from "./gate.ts";
+import type { Gate, TaskFacts } from "./ports/gate.ts";
 import type { Store } from "./ports/store/store.ts";
 import type {
   Caller,

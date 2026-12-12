@@ -3,15 +3,15 @@
 // lines, the gate's view of a capability tool call and its static facts.
 import { dirname, join } from "node:path";
 import type { AgentSpec } from "../core/domain/types.ts";
-import { browser } from "./browser.ts";
-import { devserver } from "./devserver.ts";
 import type {
   Capability,
   CapabilityContext,
   CapabilityUse,
   OptionProblem,
   StdioServer,
-} from "./types.ts";
+} from "../ports/capabilities.ts";
+import { browser } from "./browser.ts";
+import { devserver } from "./devserver.ts";
 
 /** Every capability, by name. Adding one is a file in this folder and a line here. */
 export const CAPABILITIES: Record<string, Capability> = {

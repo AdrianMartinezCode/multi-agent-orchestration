@@ -1,5 +1,5 @@
 import type { Envelope } from "./core/domain/types.ts";
-import type { ThreadContext } from "./gate.ts";
+import type { ThreadContext } from "./ports/gate.ts";
 import type { Store } from "./ports/store/store.ts";
 
 /** The gate's view of the thread a message belongs to (ADR 0035). */

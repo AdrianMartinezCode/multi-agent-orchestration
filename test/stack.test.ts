@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type Stack, startStack } from "../src/cli/stack.ts";
 import { FakeModel, type FakeScript } from "../src/fake-model.ts";
-import type { TurnOutcome } from "../src/runner.ts";
+import type { TurnOutcome } from "../src/ports/runner.ts";
 import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { gitRepo } from "./git.ts";
 import { lastToolResult } from "./harness.ts";

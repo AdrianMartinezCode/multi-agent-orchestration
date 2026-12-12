@@ -6,7 +6,7 @@ import { describeDecision } from "../core/domain/gate.ts";
 import type { GateResult } from "../core/domain/types.ts";
 import type { EventBus } from "../events.ts";
 import { registry } from "../features/registry.ts";
-import type { Gate } from "../gate.ts";
+import type { Gate } from "../ports/gate.ts";
 import type { Store } from "../ports/store/store.ts";
 import { threadContext } from "../thread-context.ts";
 import { type OpenTurn, TASK_PREFIX, type TurnRegistry } from "../turns.ts";

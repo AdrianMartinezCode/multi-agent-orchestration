@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cancelThread } from "../src/cancel.ts";
 import { EventBus } from "../src/events.ts";
 import type { FakeScript } from "../src/fake-model.ts";
-import type { GateInput } from "../src/gate.ts";
+import type { GateInput } from "../src/ports/gate.ts";
 import { recordTaskToolCalls } from "../src/tasks.ts";
 import { toAction } from "../src/tools.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";

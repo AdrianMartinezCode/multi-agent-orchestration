@@ -15,11 +15,11 @@ import {
   contentText,
   MAX_RESULT_CHARS,
 } from "../src/capabilities/session.ts";
-import type { StdioServer } from "../src/capabilities/types.ts";
 import { claudeArgs, claudeSystemPrompt } from "../src/claude/args.ts";
 import { sdkOptions } from "../src/claude/sdk-runner.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { parseAgentConfig } from "../src/frontmatter.ts";
+import type { StdioServer } from "../src/ports/capabilities.ts";
 import { actionTerm } from "../src/prolog/facts.ts";
 import type { OpenTurn } from "../src/turns.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";

@@ -15,7 +15,7 @@ import type {
   TeamId,
   ToolCall,
 } from "../core/domain/types.ts";
-import type { GateInput } from "../gate.ts";
+import type { GateInput } from "../ports/gate.ts";
 import type { Store } from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
 import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";

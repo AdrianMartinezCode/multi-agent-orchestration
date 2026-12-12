@@ -1,5 +1,5 @@
 import type { Action, ToolCall } from "../../core/domain/types.ts";
-import type { GateInput } from "../../gate.ts";
+import type { GateInput } from "../../ports/gate.ts";
 import type { PlValue } from "../../prolog/engine.ts";
 import type { FeatureAction } from "../types.ts";
 

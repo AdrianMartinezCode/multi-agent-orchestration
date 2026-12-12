@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, it } from "vitest";
 import { runTool } from "../../src/act.ts";
 import { Agent } from "../../src/agent.ts";
 import { main, usage } from "../../src/cli/main.ts";
-import type { GateInput } from "../../src/gate.ts";
+import type { GateInput } from "../../src/ports/gate.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import { createApp } from "../../src/server/app.ts";
 import { SqliteStore } from "../../src/store/sqlite-store.ts";

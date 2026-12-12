@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
-import type { GateInput } from "../src/gate.ts";
+import type { GateInput } from "../src/ports/gate.ts";
 import { actionTerm, agentFacts, decisionFacts } from "../src/prolog/facts.ts";
 import { mem } from "./gate.cases.ts";
 

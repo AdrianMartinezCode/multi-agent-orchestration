@@ -10,7 +10,7 @@ import { runTool } from "../../src/act.ts";
 import type { AgentTool } from "../../src/agent-code.ts";
 import type { CapabilitySession } from "../../src/capabilities/session.ts";
 import type { GateResult } from "../../src/core/domain/types.ts";
-import type { GateInput } from "../../src/gate.ts";
+import type { GateInput } from "../../src/ports/gate.ts";
 import {
   cancelTask,
   createTask,

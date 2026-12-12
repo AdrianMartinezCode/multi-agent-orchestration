@@ -16,7 +16,7 @@ import type {
   AgentSpec,
   GateResult,
 } from "../src/core/domain/types.ts";
-import type { GateInput } from "../src/gate.ts";
+import type { GateInput } from "../src/ports/gate.ts";
 
 const spec = (
   id: string,
