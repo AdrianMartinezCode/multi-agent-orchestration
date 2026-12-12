@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ensureWorktree,
   instanceWorktrees,
-} from "../src/adapters/claude/worktree.ts";
+} from "../src/adapters/git/worktree.ts";
 import { gitRepo } from "./git.ts";
 
 let root: string;

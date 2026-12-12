@@ -1,11 +1,11 @@
 // What the delegation guards (ADR 0067) need from the store, computed before
 // a decision: the parent chain, open tasks and budget left. Prolog decides.
 import { dirname, join, resolve } from "node:path";
+import { taskWorkspace } from "../../adapters/git/workspace.ts";
 import { Agent } from "../../agent.ts";
 import type { TaskFacts } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
-import { taskWorkspace } from "../../workspace.ts";
 import { isFinal, taskIdOf } from "../domain/task.ts";
 import type { Action, AgentSpec } from "../domain/types.ts";
 

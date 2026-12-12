@@ -8,7 +8,7 @@ import {
   prunable,
   removeInstance,
 } from "../src/adapters/claude/instances.ts";
-import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
+import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/core/app/commit.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";

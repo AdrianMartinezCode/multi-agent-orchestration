@@ -4,7 +4,7 @@
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { ensureWorktree } from "./worktree.ts";
+import { ensureWorktree } from "../git/worktree.ts";
 
 /** The repo a turn of `spec` in `thread` works on, or null when it has none. */
 export function workspaceOf(

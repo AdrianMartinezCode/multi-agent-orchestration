@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { projectPath } from "./adapters/git/workspace.ts";
 import {
   type AgentCode,
   type AgentTool,
@@ -21,7 +22,6 @@ import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
 import { teamFields } from "./team-context.ts";
 import { workflowFields } from "./workflow-resolve.ts";
-import { projectPath } from "./workspace.ts";
 
 export type AgentOptions = {
   dir: string;

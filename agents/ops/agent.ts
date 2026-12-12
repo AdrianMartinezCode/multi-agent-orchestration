@@ -2,8 +2,8 @@
 // into the server's checkout and asks for a restart, which waits for every
 // running turn, its own included, to end.
 import { dirname } from "node:path";
+import { pullUpdate, restart } from "../../src/adapters/system/self-update.ts";
 import { defineAgent } from "../../src/agent-code.ts";
-import { pullUpdate, restart } from "../../src/self-update.ts";
 
 export default defineAgent({
   tools: [

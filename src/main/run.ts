@@ -4,8 +4,13 @@ import type { CommandContext } from "../adapters/cli/commands.ts";
 import { formatOutcome } from "../adapters/cli/format.ts";
 import { systemClock } from "../adapters/system/clock.ts";
 import { systemIds } from "../adapters/system/ids.ts";
-import { closeWithin, DRAIN_MS, respawn, restart } from "../self-update.ts";
-import { lockDatabase } from "../server-lock.ts";
+import {
+  closeWithin,
+  DRAIN_MS,
+  respawn,
+  restart,
+} from "../adapters/system/self-update.ts";
+import { lockDatabase } from "../adapters/system/server-lock.ts";
 import { type Stack, startStack } from "./stack.ts";
 
 /** The CLI adapter takes its clock and ids from here until `main/` builds them (phase 6). */

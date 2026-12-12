@@ -4,8 +4,8 @@ import { loadAgents } from "../../agent.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import type { Store } from "../../ports/store/store.ts";
+import { git, instanceWorktrees } from "../git/worktree.ts";
 import { workspaceOf } from "./workdir.ts";
-import { git, instanceWorktrees } from "./worktree.ts";
 
 /** `data/worktrees` next to the agents folder, as the runner uses it. */
 export const defaultWorktreesDir = (agentsDir: string) =>

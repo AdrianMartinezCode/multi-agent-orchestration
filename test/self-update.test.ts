@@ -10,7 +10,7 @@ import {
   pullUpdate,
   RestartRequest,
   supervised,
-} from "../src/self-update.ts";
+} from "../src/adapters/system/self-update.ts";
 import { Harness, text } from "./harness.ts";
 
 const git = (cwd: string, ...args: string[]) =>
