@@ -4,7 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { bridgeToolDefs } from "../src/agentbus/external.ts";
+import { externalTools } from "../src/agentbus/external.ts";
 import { NOTICE_TOOLS } from "../src/agentbus/external-notices.ts";
 import { runStdioBridge } from "../src/agentbus/stdio-bridge.ts";
 import { desktopEntry } from "../src/cli/commands.ts";
@@ -16,6 +16,7 @@ import { prolog } from "./prolog.ts";
 const BASE = "http://127.0.0.1:7777";
 let h: Harness;
 let app: Hono;
+let runner: { runOnce(): Promise<unknown> };
 beforeEach(() => {
   h = new Harness();
 });
@@ -47,7 +48,7 @@ const body = (res: unknown) =>
 
 describe("stdio bridge (ADR 0072)", () => {
   beforeEach(() => {
-    h.setup({ planner: [], writer: [[text("Drafted.")]] });
+    ({ runner } = h.setup({ planner: [], writer: [[text("Drafted.")]] }));
     const file = join(h.root, "agents", "writer", "agent.md");
     writeFileSync(
       file,
@@ -71,9 +72,13 @@ describe("stdio bridge (ADR 0072)", () => {
     const client = await bridged(token);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      [...bridgeToolDefs(), ...NOTICE_TOOLS, ...APPROVAL_TOOL_DEFS].map(
+      [...externalTools(), ...NOTICE_TOOLS, ...APPROVAL_TOOL_DEFS].map(
         (t) => t.name,
       ),
+    );
+    // Every feature's tools, not the tasks part only (ADR 0141).
+    expect(tools.map((t) => t.name)).toEqual(
+      expect.arrayContaining(["give_feedback", "list_feedback"]),
     );
     const created = JSON.parse(
       body(
@@ -86,6 +91,38 @@ describe("stdio bridge (ADR 0072)", () => {
     expect(h.store.tasks.get(created.task_id)).toMatchObject({
       requestedBy: "external:desk",
       agent: "writer",
+    });
+  });
+
+  it("forwards give_feedback and list_feedback, which the task tools did not cover (ADR 0141)", async () => {
+    const { token } = h.store.externals.add("desk");
+    const client = await bridged(token);
+    const created = JSON.parse(
+      body(
+        await client.callTool({
+          name: "create_task",
+          arguments: { agent: "writer", input: "Draft it." },
+        }),
+      ),
+    );
+    await runner.runOnce();
+    expect(h.store.tasks.get(created.task_id)?.state).toBe("completed");
+
+    const given = await client.callTool({
+      name: "give_feedback",
+      arguments: { task_id: created.task_id, rating: "good" },
+    });
+    expect(given.isError).toBeFalsy();
+    expect(JSON.parse(body(given))).toMatchObject({
+      feedback: { taskId: created.task_id, givenBy: "external:desk" },
+    });
+    const listed = await client.callTool({
+      name: "list_feedback",
+      arguments: {},
+    });
+    expect(listed.isError).toBeFalsy();
+    expect(JSON.parse(body(listed))).toMatchObject({
+      feedback: [{ taskId: created.task_id, rating: "good" }],
     });
   });
 

@@ -628,6 +628,81 @@
         }
       },
       {
+        "name": "give_feedback",
+        "description": "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the human approves each note) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "description": "The id create_task returned"
+            },
+            "rating": {
+              "type": "string",
+              "enum": ["good", "mixed", "bad"],
+              "description": "good, mixed or bad"
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "wrong",
+                  "incomplete",
+                  "ignored-instructions",
+                  "off-scope",
+                  "quality",
+                  "too-slow",
+                  "too-costly",
+                  "unsafe",
+                  "great",
+                  "other"
+                ]
+              },
+              "description": "Optional labels for what went well or wrong"
+            },
+            "comment": {
+              "type": "string",
+              "description": "What was good or wrong and what should change, in the user's words where you have them"
+            },
+            "expected": {
+              "type": "string",
+              "description": "Optional: what the right result would have been"
+            },
+            "source": {
+              "type": "string",
+              "enum": ["user", "model"],
+              "description": "user (default): the person using you judged it; model: you judged it yourself"
+            }
+          },
+          "required": ["task_id", "rating"]
+        }
+      },
+      {
+        "name": "list_feedback",
+        "description": "Feedback you gave, newest first, with its status (noted, new, triaging, applied, handed-off, dismissed), what was done about it and its triage task.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "description": "Only feedback on this task"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "noted",
+                "new",
+                "triaging",
+                "applied",
+                "handed-off",
+                "dismissed"
+              ]
+            }
+          }
+        }
+      },
+      {
         "name": "subscribe",
         "description": "Follow a task, an agent or a thread in this session: what needs you (a question, the end of a task, an approval) arrives as [agentbus] notices, waking the session if its Stop hook is installed. Tasks you create are followed already. Only tasks in your own task trees are ever told.",
         "inputSchema": {
@@ -821,6 +896,81 @@
             }
           },
           "required": ["task_id"]
+        }
+      },
+      {
+        "name": "give_feedback",
+        "description": "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the human approves each note) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "description": "The id create_task returned"
+            },
+            "rating": {
+              "type": "string",
+              "enum": ["good", "mixed", "bad"],
+              "description": "good, mixed or bad"
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "wrong",
+                  "incomplete",
+                  "ignored-instructions",
+                  "off-scope",
+                  "quality",
+                  "too-slow",
+                  "too-costly",
+                  "unsafe",
+                  "great",
+                  "other"
+                ]
+              },
+              "description": "Optional labels for what went well or wrong"
+            },
+            "comment": {
+              "type": "string",
+              "description": "What was good or wrong and what should change, in the user's words where you have them"
+            },
+            "expected": {
+              "type": "string",
+              "description": "Optional: what the right result would have been"
+            },
+            "source": {
+              "type": "string",
+              "enum": ["user", "model"],
+              "description": "user (default): the person using you judged it; model: you judged it yourself"
+            }
+          },
+          "required": ["task_id", "rating"]
+        }
+      },
+      {
+        "name": "list_feedback",
+        "description": "Feedback you gave, newest first, with its status (noted, new, triaging, applied, handed-off, dismissed), what was done about it and its triage task.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "description": "Only feedback on this task"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "noted",
+                "new",
+                "triaging",
+                "applied",
+                "handed-off",
+                "dismissed"
+              ]
+            }
+          }
         }
       },
       {

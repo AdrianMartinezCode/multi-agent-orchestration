@@ -29,21 +29,11 @@ const featureTools = (): ExternalTool[] =>
 
 /**
  * Each feature's tools offered to every caller, in load order: the task tools
- * first (ADR 0128, 0138).
+ * first (ADR 0128, 0138). `/mcp/external` and the stdio bridge's list both
+ * start with these (ADR 0141).
  */
 export const externalTools = () =>
   featureTools()
-    .filter((t) => !t.offered)
-    .map(def);
-
-/**
- * The tasks feature's tools offered to every caller, for the stdio bridge's
- * list (ADR 0072, 0138); it does not show other features' tools yet.
- */
-export const bridgeToolDefs = () =>
-  registry.externalParts
-    .filter((p) => p.feature === "tasks")
-    .flatMap((p) => p.tools)
     .filter((t) => !t.offered)
     .map(def);
 

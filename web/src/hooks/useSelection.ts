@@ -1,6 +1,6 @@
 import { type Dispatch, useCallback, useEffect } from "react";
 import type { Action, UiState } from "../model.ts";
-import type { Route } from "../route.ts";
+import { parseRoute, type Route } from "../route.ts";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -34,6 +34,11 @@ export function useSelection(d: {
       onChange();
       dispatch({ type: "select", thread: route.id });
     } else if (route.id === null && state.selected !== null && !narrow) {
+      // `route` may be one render behind: after a click that pushed another
+      // address this effect still runs with the old route. Redirect only while
+      // the address itself is still the bare thread list.
+      const now = parseRoute(window.location.pathname, window.location.search);
+      if (now.view !== "threads" || now.id !== null) return;
       navigate({ view: "threads", id: state.selected }, { replace: true });
     }
   }, [view, route.id, state.selected, dispatch, navigate, onChange, narrow]);

@@ -8,7 +8,7 @@ workspace: .
 workspaces: ["~"]
 kind: instantiated
 accepts_tasks_from: ["*"]
-max_budget_usd: 2
+max_budget_usd: 3
 max_concurrent_tasks: 2
 skills: [shared:architecture-fit, shared:follow-conventions, shared:incremental-restructure, shared:architecture-guardrails]
 can_message: []
