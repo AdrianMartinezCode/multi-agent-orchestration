@@ -2,9 +2,9 @@ import type { Hono } from "hono";
 import type {
   MetricsBucket,
   MetricsBy,
+  MetricsQueries,
   MetricsResult,
 } from "../../ports/store/metrics.ts";
-import type { Store } from "../../ports/store/store.ts";
 import { loadAgents } from "../definitions/agents.ts";
 import {
   METRICS_BUCKETS,
@@ -45,7 +45,7 @@ export function resolveSince(
  */
 export function metricsRoutes(
   app: Hono,
-  deps: { store: Store; agentsDir: string; memoryRoot?: string },
+  deps: { store: MetricsQueries; agentsDir: string; memoryRoot?: string },
 ): void {
   app.get("/api/metrics", (c) => {
     const by = c.req.query("by") ?? "agent";

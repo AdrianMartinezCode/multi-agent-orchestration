@@ -1,7 +1,6 @@
 import type { Hono } from "hono";
 import type { EventPublisher } from "../../ports/events.ts";
-import type { Store } from "../../ports/store/store.ts";
-import { AnswerError, answerQuestion } from "./answer.ts";
+import { AnswerError, type AnswerPorts, answerQuestion } from "./answer.ts";
 
 const strings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === "string");
@@ -12,7 +11,7 @@ const strings = (v: unknown): v is string[] =>
  */
 export function questionRoutes(
   app: Hono,
-  deps: { store: Store; events?: EventPublisher },
+  deps: { store: AnswerPorts; events?: EventPublisher },
 ): void {
   app.get("/api/questions", (c) => c.json(deps.store.questions.pending()));
 

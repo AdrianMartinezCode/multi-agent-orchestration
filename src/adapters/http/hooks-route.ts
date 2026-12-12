@@ -4,7 +4,7 @@ import type { Webhook } from "../../core/domain/sources.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Ids } from "../../ports/ids.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
 import { bearer } from "./auth.ts";
 
 /** Webhook bodies above this many bytes are refused. */
@@ -19,7 +19,7 @@ export const MAX_HOOK_BYTES = 64 * 1024;
 export function hookRoutes(
   app: Hono,
   deps: {
-    store: Store;
+    store: Pick<MessageQueue, "enqueue">;
     definitions: Definitions;
     events: EventPublisher;
     ids: Ids;

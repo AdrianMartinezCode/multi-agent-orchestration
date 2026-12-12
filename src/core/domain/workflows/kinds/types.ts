@@ -2,7 +2,7 @@
 // frontmatter keys, a check at load, a note in the router, and extra data for
 // the page. Each kind is one file in this folder plus a line in `index.ts`.
 
-import type { Store } from "../../../../ports/store/store.ts";
+import type { Repositories } from "../../../../ports/store/store.ts";
 import type { Task } from "../../../../ports/store/task.ts";
 import type { WorkflowRunView } from "../../../app/queries/workflow-runs.ts";
 import type { Workflow } from "../workflow.ts";
@@ -13,7 +13,7 @@ export type KindRunStep = { step: string; stepIndex: number; steps: number };
 /** What a kind's `view` may read to describe the workflow and its runs. */
 export type KindViewContext = {
   agentsDir: string;
-  store: Pick<Store, "tasks" | "plans">;
+  store: Pick<Repositories, "tasks" | "plans">;
   /** The workflow's runs as `GET /api/workflows/:name` lists them. */
   runs: WorkflowRunView[];
 };
@@ -39,6 +39,6 @@ export type WorkflowKindDef = {
   runStep?(
     wf: Workflow,
     task: Task,
-    store: Pick<Store, "tasks" | "plans">,
+    store: Pick<Repositories, "tasks" | "plans">,
   ): KindRunStep | undefined;
 };

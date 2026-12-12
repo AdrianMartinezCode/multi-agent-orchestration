@@ -6,18 +6,27 @@ import type {
   TurnOutcome,
   TurnResult,
 } from "../../ports/runner.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { AuditLog } from "../../ports/store/audit.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Agent, LoadedAgent } from "../domain/agent.ts";
 import { turnInfo } from "../domain/agent-code.ts";
 import { describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { overBudget } from "./task-guards.ts";
-import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
+import {
+  settleAfterFailure,
+  type TaskOpsStore,
+  taskRunStarted,
+} from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
 
 export type DispatcherDeps = {
-  store: Store;
+  store: TaskOpsStore &
+    Pick<MessageQueue, "claimNext" | "release" | "unclaim"> &
+    AuditLog &
+    Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   /** Looked up on every claim, so an agent folder added while running is found. */
   agents: (id: AgentId) => Agent | undefined;
   /** Agents with `kind: instantiated`, read on every claim (ADR 0049). Default: none. */

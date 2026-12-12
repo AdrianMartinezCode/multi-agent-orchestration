@@ -4,6 +4,7 @@ import { type CancelRegistry, cancelThread } from "../../core/app/cancel.ts";
 import type { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { isSessionId } from "../../core/app/notices.ts";
 import { postFromHuman, UnknownAgentError } from "../../core/app/post.ts";
+import type { ServiceStore } from "../../core/app/task-service.ts";
 import { TurnRegistry } from "../../core/app/turns.ts";
 import {
   type AgentRun,
@@ -22,7 +23,11 @@ import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { AgentDetailsQueries } from "../../ports/store/agent-activity.ts";
+import type { DbBrowser } from "../../ports/store/browse.ts";
+import type { LogQueries } from "../../ports/store/log.ts";
+import type { MetricsQueries } from "../../ports/store/metrics.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 import { loadAgents } from "../definitions/agents.ts";
 import { fsDefinitions } from "../definitions/definitions.ts";
@@ -45,8 +50,16 @@ import { teamsRoutes } from "./teams-route.ts";
 import { threadRoutes } from "./threads-route.ts";
 import { webRoutes } from "./web.ts";
 
+/** Every port the page and the API read: the service's, and the query ports. */
+export type AppStore = ServiceStore &
+  ThreadQueries &
+  MetricsQueries &
+  AgentDetailsQueries &
+  DbBrowser &
+  LogQueries;
+
 export type AppDeps = {
-  store: Store;
+  store: AppStore;
   agentsDir: string;
   token: string;
   port: number;

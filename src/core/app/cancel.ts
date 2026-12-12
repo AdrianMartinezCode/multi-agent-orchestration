@@ -3,9 +3,8 @@
 
 import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
-import type { Store } from "../../ports/store/store.ts";
 import { emitCancelled, endThread } from "./dismiss.ts";
-import { taskThreadCancelled } from "./tasks.ts";
+import { type TaskOpsStore, taskThreadCancelled } from "./tasks.ts";
 
 export const CANCELLED = "cancelled by the human";
 
@@ -86,7 +85,11 @@ export class CancelRegistry {
  * completing needs the message to be claimed (ADR 0014).
  */
 export function cancelThread(
-  deps: { store: Store; cancels?: CancelRegistry; events?: EventPublisher },
+  deps: {
+    store: TaskOpsStore;
+    cancels?: CancelRegistry;
+    events?: EventPublisher;
+  },
   thread: string,
 ): { messageIds: string[]; stopped: number; dismissed: number } {
   const own = deps.store.transaction(() =>

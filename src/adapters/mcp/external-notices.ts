@@ -5,6 +5,7 @@ import {
   deliverNotices,
   LEVELS,
   NOTICE_PREFIX,
+  type NoticeStore,
   parseTarget,
   subscribe,
   waitingNow,
@@ -14,7 +15,6 @@ import {
   type TaskServiceDeps,
 } from "../../core/app/task-service.ts";
 import { registry } from "../../features/registry.ts";
-import type { Store } from "../../ports/store/store.ts";
 import type {
   Subscriber,
   SubscriptionLevel,
@@ -126,7 +126,7 @@ export function callNoticeTool(
 }
 
 /** Adds the session's unseen notices to a tool result that is an object. */
-export function withNotices(store: Store, who: Subscriber, out: unknown) {
+export function withNotices(store: NoticeStore, who: Subscriber, out: unknown) {
   if (typeof out !== "object" || out === null || Array.isArray(out)) return out;
   if ("notices" in out) return out;
   const notices = deliverNotices(store, who);

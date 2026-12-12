@@ -8,8 +8,10 @@ import type { Definitions } from "../../../ports/definitions.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
+import type { AuditEntry } from "../../../ports/store/audit.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
-import type { AuditEntry, Store } from "../../../ports/store/store.ts";
+import type { MessageQueue } from "../../../ports/store/queue.ts";
+import type { ThreadQueries } from "../../../ports/store/thread.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
 import type { Agent } from "../../domain/agent.ts";
 import { type AgentTool, contextText } from "../../domain/agent-code.ts";
@@ -25,9 +27,9 @@ import type {
   TurnEvent,
   Usage,
 } from "../../domain/types.ts";
-import { type Outgoing, runTool } from "../act.ts";
+import { type ActStore, type Outgoing, runTool } from "../act.ts";
 import type { ActionKey } from "../approvals.ts";
-import { commitTurn } from "../commit.ts";
+import { type CommitStore, commitTurn } from "../commit.ts";
 import { buildContext, HISTORY_LIMIT } from "../context.ts";
 import type { TaskOp } from "../tasks.ts";
 import { threadContext } from "../thread-context.ts";
@@ -39,7 +41,10 @@ export const MAX_TOOL_ROUNDS = 5;
 export const MAX_CAPABILITY_TOOL_ROUNDS = 25;
 
 export type TurnDeps = {
-  store: Store;
+  store: CommitStore &
+    ActStore &
+    Pick<MessageQueue, "release" | "history"> &
+    Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   gate: Gate;
   /** The key a grant matches, from the Prolog action term (ADR 0037). */
   actionKey: ActionKey;

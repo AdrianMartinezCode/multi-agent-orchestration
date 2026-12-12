@@ -2,6 +2,12 @@
 // dead deliveries, and tasks (redesign step 11, ADR 0115 addendum).
 import type Database from "better-sqlite3";
 import type { TurnMetrics } from "../../../core/domain/metrics.ts";
+import type {
+  Facts,
+  FailFact,
+  TaskFact,
+  TurnFact,
+} from "../../../ports/store/metrics-facts.ts";
 
 /** What a roll-up covers: everything, or one thread, agent or task. */
 export type MetricsScope =
@@ -20,45 +26,6 @@ export function parseScope(raw: string | undefined): MetricsScope | null {
   }
   return null;
 }
-
-/** One committed turn, with the model calls the chain made for it. */
-export type TurnFact = {
-  /** The message the turn answered. */
-  message: string;
-  agent: string;
-  thread: string;
-  at: string;
-  metrics?: TurnMetrics;
-  /** Chain candidates tried or skipped, or 1 for a call with no chain. */
-  attempts: number;
-  /** Candidates after the first that answered. */
-  fallbacks: number;
-  /** The error of an earlier try of the message, which then went through. */
-  error?: string;
-};
-
-/** A message that died after at least one try; it never committed a turn. */
-export type FailFact = {
-  message: string;
-  agent: string;
-  thread: string;
-  at: string;
-  /** Tries it got (`messages.attempts`). */
-  attempts: number;
-  error?: string;
-};
-
-export type TaskFact = {
-  id: string;
-  agent: string;
-  thread: string;
-  budgetUsd: number | null;
-  costUsd: number;
-  /** Updated at or after `since`: its cost and budget count in the range. */
-  inRange: boolean;
-};
-
-export type Facts = { turns: TurnFact[]; fails: FailFact[]; tasks: TaskFact[] };
 
 // Per message: model calls, each worth its chain's candidates (one with none),
 // and the candidates after the first that answered.

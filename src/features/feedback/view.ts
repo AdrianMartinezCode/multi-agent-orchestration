@@ -1,6 +1,6 @@
 // How feedback reads in tool results, the API and the CLI (ADR 0126).
 import type { Feedback } from "../../ports/store/feedback.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { TaskState } from "../../ports/store/task.ts";
 
 export type FeedbackView = Feedback & {
@@ -8,7 +8,10 @@ export type FeedbackView = Feedback & {
   triageState?: TaskState;
 };
 
-export function feedbackView(store: Store, f: Feedback): FeedbackView {
+export function feedbackView(
+  store: Pick<Repositories, "tasks">,
+  f: Feedback,
+): FeedbackView {
   const triage = f.triageTaskId ? store.tasks.get(f.triageTaskId) : null;
   return { ...f, ...(triage && { triageState: triage.state }) };
 }

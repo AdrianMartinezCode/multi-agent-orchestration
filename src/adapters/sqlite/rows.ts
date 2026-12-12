@@ -5,11 +5,9 @@ import type {
   MessageStatus,
   ToolCall,
 } from "../../core/domain/types.ts";
-import type {
-  AuditEntry,
-  StoredMessage,
-  TurnRecord,
-} from "../../ports/store/store.ts";
+import type { AuditEntry } from "../../ports/store/audit.ts";
+import type { StoredMessage } from "../../ports/store/queue.ts";
+import type { TurnRecord } from "../../ports/store/turn.ts";
 
 // SQLite row shapes and their mapping to domain types.
 

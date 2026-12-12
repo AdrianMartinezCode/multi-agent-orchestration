@@ -1,7 +1,7 @@
 // Task milestones as one-line text for watchers that cost context: an outside
 // Claude Code session's monitor reads them as notifications (ADR 0070).
 
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { Caller, Task, TaskEvent } from "../../ports/store/task.ts";
 
 const clip = (text: string, max: number) => {
@@ -59,13 +59,17 @@ export function milestoneLine(task: Task, e: TaskEvent): string | null {
 }
 
 /** Whether `caller` created the task or one above it. */
-export function concerns(store: Store, caller: Caller, task: Task): boolean {
+export function concerns(
+  store: Pick<Repositories, "tasks">,
+  caller: Caller,
+  task: Task,
+): boolean {
   return store.tasks.chain(task.id).some((t) => t.requestedBy === caller);
 }
 
 /** Milestone lines for `caller` after a store-wide cursor, and the next cursor. */
 export function feedSince(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   caller: Caller,
   cursor: number,
 ): { lines: string[]; cursor: number } {

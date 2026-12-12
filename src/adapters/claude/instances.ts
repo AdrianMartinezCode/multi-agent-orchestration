@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { loadAgents } from "../definitions/agents.ts";
 import { git, instanceWorktrees } from "../git/worktree.ts";
 import { workspaceOf } from "./workdir.ts";
@@ -38,7 +39,10 @@ export type InstanceInfo = {
 };
 
 /** Whether the thread's task is failed and has a `run.timeout` or `run.stalled` event. */
-function keptAfterTimeout(store: Store, thread: string): boolean {
+function keptAfterTimeout(
+  store: Pick<Repositories, "tasks">,
+  thread: string,
+): boolean {
   const id = taskIdOf(thread);
   const task = id ? store.tasks.get(id) : null;
   return (
@@ -58,7 +62,7 @@ const tryGit = (cwd: string, args: string[]): string | null => {
 
 /** Every instance worktree, with what it holds and whether its thread has work. */
 export function listInstances(deps: {
-  store: Store;
+  store: Pick<Repositories, "tasks"> & Pick<ThreadQueries, "threadMessages">;
   agentsDir: string;
   worktreesDir: string;
   /** Only this agent's instances. */

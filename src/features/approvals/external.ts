@@ -1,7 +1,11 @@
 // The two tools a granted outside session decides approvals with (ADR 0093).
 // Only `/mcp/external` and its stdio bridge serve them: agents never get them.
 
-import { decideApproval, summarize } from "../../core/app/approvals.ts";
+import {
+  type ApprovalPorts,
+  decideApproval,
+  summarize,
+} from "../../core/app/approvals.ts";
 import { staleThread } from "../../core/app/dismiss.ts";
 import {
   readableTask,
@@ -11,20 +15,26 @@ import {
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Approval } from "../../ports/store/approval.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { Caller } from "../../ports/store/task.ts";
 import type { ExternalPart, ExternalTool } from "../types.ts";
 
 const GRANTED = "Works only if the human granted this to you.";
 
 /** Whether the human granted `caller` approvals; read on every call. */
-export function mayApprove(store: Store, caller: Caller): boolean {
+export function mayApprove(
+  store: Pick<Repositories, "externals">,
+  caller: Caller,
+): boolean {
   if (!caller.startsWith("external:")) return false;
   const name = caller.slice("external:".length);
   return store.externals.get(name)?.canApprove === true;
 }
 
-function requireGrant(store: Store, caller: Caller): void {
+function requireGrant(
+  store: Pick<Repositories, "externals">,
+  caller: Caller,
+): void {
   if (mayApprove(store, caller)) return;
   const name = caller.replace(/^external:/, "");
   throw new TaskError(
@@ -34,7 +44,11 @@ function requireGrant(store: Store, caller: Caller): void {
 }
 
 /** Whether the task is the caller's, or below one of the caller's. */
-function inTreeOf(store: Store, caller: Caller, taskId: string): boolean {
+function inTreeOf(
+  store: Pick<Repositories, "tasks">,
+  caller: Caller,
+  taskId: string,
+): boolean {
   try {
     readableTask(store, caller, taskId);
     return true;
@@ -56,7 +70,10 @@ const shown = (a: Approval, taskId: string) => ({
 });
 
 /** Pending approvals of live tasks in the caller's trees, oldest first. */
-export function approvalsOf(store: Store, caller: Caller) {
+export function approvalsOf(
+  store: Pick<Repositories, "approvals" | "tasks">,
+  caller: Caller,
+) {
   return store.approvals.pending().flatMap((a) => {
     const id = taskIdOf(a.thread);
     return id && !staleThread(store, a.thread) && inTreeOf(store, caller, id)
@@ -66,7 +83,10 @@ export function approvalsOf(store: Store, caller: Caller) {
 }
 
 export function callApprovalTool(
-  deps: { store: Store; events?: EventPublisher },
+  deps: {
+    store: ApprovalPorts & Pick<Repositories, "externals" | "tasks">;
+    events?: EventPublisher;
+  },
   caller: Caller,
   name: string,
   args: Record<string, unknown>,

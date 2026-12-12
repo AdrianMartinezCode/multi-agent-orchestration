@@ -20,7 +20,7 @@ import {
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
 import type { StepStatus, StoredPlan } from "../../ports/store/plan.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";
 
@@ -193,7 +193,7 @@ export const PLAN_TOOLS: FeatureTool[] = PLAN_TOOL_SPECS.map(
 );
 
 export type PlanToolContext = {
-  store: Pick<Store, "tasks" | "plans">;
+  store: Pick<Repositories, "tasks" | "plans">;
   spec: AgentSpec;
   /** The thread the call comes from: a task's thread. */
   thread: string;

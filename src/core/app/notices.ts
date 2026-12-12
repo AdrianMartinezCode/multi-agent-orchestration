@@ -4,7 +4,7 @@
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import type {
   Subscriber,
   SubscriberState,
@@ -29,6 +29,10 @@ export const MAX_NOTICE_WAIT_SECONDS = 25;
 const SCAN_LIMIT = 2000;
 const PAGE = 500;
 
+/** What notices read: tasks, subscriptions and what waits on the human. */
+export type NoticeStore = Transactional &
+  Pick<Repositories, "tasks" | "subscriptions" | "approvals" | "questions">;
+
 /** A session id as Claude Code writes it; anything else is refused. */
 export const isSessionId = (s: string): boolean =>
   /^[A-Za-z0-9_-]{1,64}$/.test(s);
@@ -40,7 +44,7 @@ const clip = (text: string, max: number) => {
 
 /** The chain above the task, if `caller` created it or one above it. */
 function readableChain(
-  store: Store,
+  store: NoticeStore,
   caller: Caller,
   task: Task,
 ): Task[] | null {
@@ -61,7 +65,7 @@ function covers(target: string, chain: Task[]): boolean {
 
 /** The subscriptions covering a task the caller may read; empty otherwise. */
 function matching(
-  store: Store,
+  store: NoticeStore,
   caller: Caller,
   subs: Subscription[],
   task: Task,
@@ -86,7 +90,7 @@ function actionable(e: TaskEvent): boolean {
  * may read, `agent:<id>` that exists, or `thread:task:<id>` of such a task.
  */
 export function parseTarget(
-  store: Store,
+  store: NoticeStore,
   defs: Definitions,
   caller: Caller,
   raw: string,
@@ -133,7 +137,7 @@ export const LEVELS: readonly SubscriptionLevel[] = ["actionable", "all"];
 
 /** Subscribes, starting a new subscriber at the latest task event. */
 export function subscribe(
-  store: Store,
+  store: NoticeStore,
   who: Subscriber,
   target: string,
   level: SubscriptionLevel = "actionable",
@@ -159,7 +163,7 @@ export type Claim = {
  * skipped. Returns the targets now followed and dropped.
  */
 export function claimSubscriptions(
-  store: Store,
+  store: NoticeStore,
   defs: Definitions,
   who: Subscriber,
   claim: Claim,
@@ -226,7 +230,10 @@ function featureHint(caller: string, task: Task, e: TaskEvent): string {
 }
 
 /** What the session has not been told yet; null when it follows nothing. */
-export function pendingNotices(store: Store, who: Subscriber): Pending | null {
+export function pendingNotices(
+  store: NoticeStore,
+  who: Subscriber,
+): Pending | null {
   const subs = store.subscriptions.list(who);
   const state = store.subscriptions.state(who);
   if (subs.length === 0 || !state) return null;
@@ -315,7 +322,7 @@ export function pendingNotices(store: Store, who: Subscriber): Pending | null {
  * Marks everything pending as told and returns its lines. A followed task
  * that has ended is dropped once its last notice went out.
  */
-export function deliverNotices(store: Store, who: Subscriber): string[] {
+export function deliverNotices(store: NoticeStore, who: Subscriber): string[] {
   return store.transaction(() => {
     const pending = pendingNotices(store, who);
     if (!pending) return [];
@@ -334,7 +341,7 @@ export function deliverNotices(store: Store, who: Subscriber): string[] {
 }
 
 /** What waits on the session now in what it follows, regardless of what it was told. */
-export function waitingNow(store: Store, who: Subscriber): string[] {
+export function waitingNow(store: NoticeStore, who: Subscriber): string[] {
   const subs = store.subscriptions.list(who);
   if (subs.length === 0) return [];
   const out: string[] = [];
@@ -373,7 +380,7 @@ export type WaitResult = { subscribed: boolean; notices: string[] };
  * pending one. Returns at once for a session that follows nothing.
  */
 export async function waitNotices(
-  store: Store,
+  store: NoticeStore,
   who: Subscriber,
   opts: {
     waitSeconds: number;

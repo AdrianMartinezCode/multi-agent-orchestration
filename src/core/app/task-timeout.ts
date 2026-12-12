@@ -1,7 +1,7 @@
 // A task whose turn hit the runner's turn timer is resumed once, then fails
 // (ADR 0116). The pieces tasks.ts and the Claude runners share.
 
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { Task } from "../../ports/store/task.ts";
 import { taskIdOf } from "../domain/task.ts";
 import type { Envelope } from "../domain/types.ts";
@@ -11,8 +11,10 @@ export const RESUME_NOTE =
   "[runtime] Your last turn was stopped because it ran too long. Finish in short turns: commit your work first, then continue in small steps.";
 
 /** How many turns of the task the timer has stopped (the count is per task). */
-export const timeoutCount = (store: Store, taskId: string): number =>
-  store.tasks.eventsOfType(taskId, "run.timeout").length;
+export const timeoutCount = (
+  store: Pick<Repositories, "tasks">,
+  taskId: string,
+): number => store.tasks.eventsOfType(taskId, "run.timeout").length;
 
 /**
  * The note for a turn that resumes after a timeout: the task has exactly one
@@ -20,7 +22,7 @@ export const timeoutCount = (store: Store, taskId: string): number =>
  * so no later turn needs one.
  */
 export function resumeNote(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   message: Envelope,
 ): string | undefined {
   const id = taskIdOf(message.thread);

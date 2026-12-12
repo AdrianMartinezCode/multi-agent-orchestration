@@ -8,20 +8,25 @@ import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate } from "../../../ports/gate.ts";
 import type { Ids } from "../../../ports/ids.ts";
 import type { AgentRunner, TurnResult } from "../../../ports/runner.ts";
-import type { Store } from "../../../ports/store/store.ts";
+import type { MessageQueue } from "../../../ports/store/queue.ts";
+import type { ThreadQueries } from "../../../ports/store/thread.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
 import type { Agent } from "../../domain/agent.ts";
 import { turnInfo } from "../../domain/agent-code.ts";
 import type { Envelope } from "../../domain/types.ts";
+import type { ActStore } from "../act.ts";
 import type { ActionKey } from "../approvals.ts";
-import { commitTurn } from "../commit.ts";
+import { type CommitStore, commitTurn } from "../commit.ts";
 import { HISTORY_LIMIT } from "../context.ts";
 import { threadContext } from "../thread-context.ts";
 import { callTool, newEffects } from "./native.ts";
 import { releaseOrCancelled } from "./release.ts";
 
 export type CodeRunnerDeps = {
-  store: Store;
+  store: CommitStore &
+    ActStore &
+    Pick<MessageQueue, "release" | "history"> &
+    Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   gate: Gate;
   actionKey: ActionKey;
   ids: Ids;

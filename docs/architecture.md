@@ -31,7 +31,7 @@ Scope:
 - **Agent from a folder.** `agent.md` frontmatter has `name`, `model`, `can_message`; the body is the system prompt. Re-read every turn, so edits apply on the next turn with no file watcher.
 - **One loop.** Claim a message, build context (prompt + `memory/MEMORY.md` + last N messages + trigger), call the model, run its tools, save, mark done.
 - **Two tools.** `send_message(to, body)` and `remember(note)`.
-- **Store.** SQLite `messages` table (`queued`, `claimed`, `done`) behind a `Store` interface: `enqueue`, `claimNext`, `complete`.
+- **Store.** SQLite `messages` table (`queued`, `claimed`, `done`) behind the `MessageQueue` port: `enqueue`, `claimNext`, `complete`.
 - **Gate.** `gate(action) -> { decision, rule }`, a TypeScript function that checks `can_message`, with the same shape as the future `/gate` and Prolog.
 - **Model.** One OpenAI-compatible client (OpenRouter or Ollama) plus a `FakeModel` for tests.
 - **CLI.** `send`, `run [--once]`, `log`.
@@ -216,7 +216,7 @@ status: queued -> claimed -> done   (or failed after N attempts)
 - Delivery is at-least-once; the message id makes handling idempotent.
 - **One writer:** only the server process writes the database. Claude Code, the agentbus MCP server and other processes go through the server API.
 - **Leases** are deferred: one process owns the queue and `recover()` re-queues claims on start ([ADR 0036](decisions/0036-lease-renewal-deferred.md)); `run` and `serve` lock the database (`<db>.server.pid`) before that, so a second server exits instead of re-queuing the first one's turns ([ADR 0099](decisions/0099-one-server-per-database.md)). Parallel turns in that one process do not change this ([ADR 0050](decisions/0050-parallel-turns.md)).
-- **`Store` interface** for all storage, so Postgres would be a new implementation, not a rewrite.
+- **Repository and query ports** (`src/ports/store/`) for all storage, so Postgres would be a new implementation, not a rewrite: `MessageQueue`, `SessionRepo`, `AuditLog`, `TurnRepo`, one repository per entity (`TaskStore`, `ApprovalStore`, ...), and the read ports `ThreadQueries`, `MetricsQueries`, `AgentDetailsQueries`, `DbBrowser`, `LogQueries`. Code takes only the ports it uses (`Pick<Repositories, "tasks">` and the like); `Store` is all of them at once, named only by `main/`, the SQLite adapter, scripts and tests. `SqliteStore` is the one adapter object that implements them all, built in `main/`.
 - Claude Code session ids are stored; on restart, agents resume with `claude --resume <id>` in the same worktree.
 
 ## Model routing

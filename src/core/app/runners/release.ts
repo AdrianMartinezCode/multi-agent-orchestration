@@ -1,5 +1,5 @@
 import type { TurnResult } from "../../../ports/runner.ts";
-import type { Store } from "../../../ports/store/store.ts";
+import type { MessageQueue } from "../../../ports/store/queue.ts";
 import type { Envelope } from "../../domain/types.ts";
 
 /**
@@ -8,7 +8,7 @@ import type { Envelope } from "../../domain/types.ts";
  * back to the queue with `error`.
  */
 export function releaseOrCancelled(
-  store: Store,
+  store: Pick<MessageQueue, "get" | "release">,
   message: Envelope,
   error: string,
   opts: { timedOut?: boolean } = {},

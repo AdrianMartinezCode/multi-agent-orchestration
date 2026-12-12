@@ -8,13 +8,16 @@ import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate, TaskFacts } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { AuditLog } from "../../ports/store/audit.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import type {
   Caller,
   Task,
   TaskEvent,
   TaskEventType,
 } from "../../ports/store/task.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 import { resolveTarget } from "../domain/address.ts";
 import { describeDecision } from "../domain/gate.ts";
@@ -47,8 +50,18 @@ import {
   taskRelation,
 } from "./tasks.ts";
 
+/**
+ * What task actions, and the feature routes and tools built on them, use: the
+ * queue, the audit log, transactions and every entity repository.
+ */
+export type ServiceStore = MessageQueue &
+  Transactional &
+  AuditLog &
+  Pick<ThreadQueries, "threadMessages"> &
+  Repositories;
+
 export type TaskServiceDeps = {
-  store: Store;
+  store: ServiceStore;
   gate: Gate;
   definitions: Definitions;
   /** Normalises the folder a new task names (ADR 0073). */
@@ -151,7 +164,11 @@ function checkTask(deps: TaskServiceDeps, caller: Caller, action: Action) {
 }
 
 /** The task, if `caller` created it or a task above it. */
-export function readableTask(store: Store, caller: Caller, id: string): Task {
+export function readableTask(
+  store: Pick<Repositories, "tasks">,
+  caller: Caller,
+  id: string,
+): Task {
   const chain = store.tasks.chain(id);
   if (!chain[0] || !chain.some((t) => t.requestedBy === caller)) {
     throw new TaskError(`no task ${id} of yours`, "not_found");

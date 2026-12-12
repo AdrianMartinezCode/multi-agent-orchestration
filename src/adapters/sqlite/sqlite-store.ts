@@ -7,9 +7,11 @@ import type {
 } from "../../core/domain/types.ts";
 import type { AgentActivity } from "../../ports/store/agent-activity.ts";
 import type { ApprovalStore } from "../../ports/store/approval.ts";
+import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { DbTable, TablePage } from "../../ports/store/browse.ts";
 import type { ExternalStore } from "../../ports/store/external.ts";
 import type { FeedbackStore } from "../../ports/store/feedback.ts";
+import type { LogRow } from "../../ports/store/log.ts";
 import type {
   MetricsQuery,
   MetricsResult,
@@ -18,23 +20,18 @@ import type {
 } from "../../ports/store/metrics.ts";
 import type { PlanStore } from "../../ports/store/plan.ts";
 import type { QuestionStore } from "../../ports/store/question.ts";
+import type { ActiveMessage, StoredMessage } from "../../ports/store/queue.ts";
 import type { ScheduleStore } from "../../ports/store/schedule.ts";
 import type { Session } from "../../ports/store/session.ts";
 import type { StepStore } from "../../ports/store/step.ts";
-import type {
-  ActiveMessage,
-  AuditEntry,
-  LogRow,
-  Store,
-  StoredMessage,
-  TurnRecord,
-} from "../../ports/store/store.ts";
+import type { Store } from "../../ports/store/store.ts";
 import type { SubscriptionStore } from "../../ports/store/subscription.ts";
 import type { TaskStore } from "../../ports/store/task.ts";
 import type {
   ThreadSummary,
   ThreadTurnMetrics,
 } from "../../ports/store/thread.ts";
+import type { TurnRecord } from "../../ports/store/turn.ts";
 import { SqliteApprovals } from "./approvals.ts";
 import { SqliteExternals } from "./externals.ts";
 import { SqliteFeedback } from "./feedback.ts";

@@ -6,7 +6,8 @@ import { MetricsTracker, type TurnMetrics } from "../../core/domain/metrics.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventPublisher } from "../../ports/events.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { SessionRepo } from "../../ports/store/session.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { ClaudeEvent } from "./stream.ts";
 import { throttle } from "./throttle.ts";
 
@@ -34,7 +35,10 @@ export class TurnStream {
 
   constructor(
     private readonly turn: OpenTurn,
-    private readonly deps: { store: Store; events?: EventPublisher },
+    private readonly deps: {
+      store: Pick<SessionRepo, "saveSession"> & Pick<Repositories, "tasks">;
+      events?: EventPublisher;
+    },
     private readonly promptHash: string,
   ) {
     const { message } = turn;

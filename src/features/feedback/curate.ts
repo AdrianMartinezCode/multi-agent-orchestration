@@ -16,7 +16,7 @@ import type {
   FeedbackStatus,
   Resolution,
 } from "../../ports/store/feedback.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import { runMemoryTool } from "../memory/act.ts";
 import { listTopics, noteText } from "../memory/files.ts";
 import { memoryDir, scopeDir } from "../memory/names.ts";
@@ -25,7 +25,7 @@ import type { FeedbackAction } from "./tools.ts";
 import { feedbackView } from "./view.ts";
 
 export type CurateContext = {
-  store: Store;
+  store: Transactional & Pick<Repositories, "feedback" | "tasks">;
   /** The curator. */
   agent: AgentId;
   /** The trigger's thread: its task is the triage task. */
@@ -38,7 +38,7 @@ const LIST_MAX = 50;
 
 /** The feedback this turn's task triages, or an error. */
 function triaged(
-  store: Store,
+  store: Pick<Repositories, "feedback">,
   id: string,
   thread: string,
 ): { feedback: Feedback } | { error: string } {
@@ -60,7 +60,7 @@ function triaged(
  * decides on the real target. Reads pass unchanged.
  */
 export function prepareFeedbackAction(
-  store: Store,
+  store: Pick<Repositories, "feedback">,
   action: FeedbackAction,
   thread: string,
 ): { action: FeedbackAction } | { error: string } {

@@ -4,7 +4,8 @@ import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Ids } from "../../ports/ids.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import type { Schedule } from "../domain/sources.ts";
 import { newThread } from "./post.ts";
 
@@ -27,7 +28,9 @@ export function nextDue(schedule: Schedule, last: Date): Date {
 }
 
 export type FireDeps = {
-  store: Store;
+  store: Pick<MessageQueue, "enqueue"> &
+    Transactional &
+    Pick<Repositories, "schedules">;
   definitions: Definitions;
   events?: EventPublisher;
   warn: (line: string) => void;

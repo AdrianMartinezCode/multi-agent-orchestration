@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import type { TurnRequest } from "../src/core/domain/types.ts";
 import { createModel } from "../src/main/create-model.ts";
-import { loadModelsConfig } from "../src/model.ts";
+import { loadModelsConfig } from "../src/main/models-config.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 

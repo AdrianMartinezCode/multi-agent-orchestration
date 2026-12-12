@@ -5,9 +5,13 @@ import { teamRoles } from "../../core/domain/team.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import { attachedNames } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
-import type { AgentActivity } from "../../ports/store/agent-activity.ts";
+import type {
+  AgentActivity,
+  AgentDetailsQueries,
+} from "../../ports/store/agent-activity.ts";
 import type { Approval } from "../../ports/store/approval.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
+import type { ThreadQueries } from "../../ports/store/thread.ts";
 import {
   defaultWorktreesDir,
   type InstanceInfo,
@@ -47,7 +51,9 @@ export type AgentDetails = AgentActivity & {
 };
 
 type Deps = {
-  store: Store;
+  store: AgentDetailsQueries &
+    Pick<ThreadQueries, "threadMessages"> &
+    Pick<Repositories, "approvals" | "tasks">;
   agentsDir: string;
   reaches: Reaches;
   /** The gate's rules folder, to list the files every decision consults. */

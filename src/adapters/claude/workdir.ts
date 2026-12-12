@@ -3,12 +3,12 @@
 
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import { ensureWorktree } from "../git/worktree.ts";
 
 /** The repo a turn of `spec` in `thread` works on, or null when it has none. */
 export function workspaceOf(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   spec: Pick<AgentSpec, "id" | "workspace">,
   thread: string,
 ): { repo: string; ownWorktree: boolean } | null {
@@ -25,7 +25,7 @@ export function workspaceOf(
  * always gets a worktree per thread; otherwise only instantiated agents do.
  */
 export function turnWorkdir(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   spec: AgentSpec,
   thread: string,
   worktreesDir: string,

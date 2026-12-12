@@ -21,3 +21,13 @@ export type TablePage = {
   /** Pass as `before` for the next, older page; null at the end. */
   next: number | null;
 };
+
+export interface DbBrowser {
+  /** Row counts of the tables the database tab may read (ADR 0046). */
+  tableCounts(): { name: DbTable; rows: number }[];
+  /** One page of an allow-listed table, newest first (ADR 0046). */
+  readTable(
+    table: DbTable,
+    opts: { before: number | null; limit: number },
+  ): TablePage;
+}

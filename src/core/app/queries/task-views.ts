@@ -2,7 +2,7 @@
 // (`/mcp/external`) and agents (their `get_task` and `list_tasks` tools).
 
 import { registry } from "../../../features/registry.ts";
-import type { Store } from "../../../ports/store/store.ts";
+import type { Repositories } from "../../../ports/store/store.ts";
 import type { Caller, Task } from "../../../ports/store/task.ts";
 import { isFinal } from "../../domain/task.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
@@ -36,7 +36,7 @@ export const taskLine = (t: Task) => ({
 });
 
 /** The tasks a task created, oldest first. */
-export const subtasksOf = (store: Store, id: string) =>
+export const subtasksOf = (store: Pick<Repositories, "tasks">, id: string) =>
   store.tasks.children(id).map(taskLine);
 
 /** What features show for a task in `get_task` (ADR 0128), merged in load order. */
@@ -60,7 +60,7 @@ const LIST_LIMIT = 500;
  * `all` every task. `open` (the default) leaves out final ones.
  */
 export function listTasks(
-  store: Store,
+  store: Pick<Repositories, "tasks">,
   caller: Caller,
   opts: { all?: boolean; open?: boolean } = {},
 ) {

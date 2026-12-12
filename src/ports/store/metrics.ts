@@ -108,3 +108,10 @@ export type MetricsTurnsQuery = {
   /** Default 50. */
   limit?: number;
 };
+
+export interface MetricsQueries {
+  /** Turns, attempts, failures and cost rolled up by agent, thread, task or model. */
+  metrics(query: MetricsQuery): MetricsResult;
+  /** Per-turn rows for an agent or thread, newest first. */
+  metricsTurns(query: MetricsTurnsQuery): { rows: MetricsTurnRow[] };
+}
