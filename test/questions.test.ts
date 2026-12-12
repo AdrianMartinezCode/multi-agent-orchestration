@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { main } from "../src/adapters/cli/main.ts";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
@@ -15,6 +14,7 @@ import {
   AnswerError,
   answerQuestion,
 } from "../src/features/questions/app/answer.ts";
+import { main } from "../src/main/cli-main.ts";
 import type { EventPublisher } from "../src/ports/events.ts";
 import { systemClock } from "./clock.ts";
 import {

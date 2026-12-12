@@ -9,7 +9,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import Database from "better-sqlite3";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
-import { main, usage } from "../../src/adapters/cli/main.ts";
 import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { noticeInstructions } from "../../src/adapters/mcp/external-notices.ts";
@@ -18,6 +17,7 @@ import { systemIds } from "../../src/adapters/system/ids.ts";
 import { pendingNotices, subscribe } from "../../src/core/app/notices.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { registry } from "../../src/features/registry.ts";
+import { main, usage } from "../../src/main/cli-main.ts";
 import { systemClock } from "../clock.ts";
 import { Harness, text } from "../harness.ts";
 import { prolog } from "../prolog.ts";

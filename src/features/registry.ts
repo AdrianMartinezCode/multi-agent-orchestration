@@ -1,4 +1,5 @@
 import type { BaseContext, Interceptor } from "../core/app/chain/types.ts";
+import type { KindRuntime } from "../core/app/workflows/kind-runtime.ts";
 import type { Action } from "../core/domain/types.ts";
 import { FEATURES } from "./list.ts";
 import type {
@@ -31,6 +32,8 @@ export type Registry = {
   external: Map<string, ExternalTool & { feature: string }>;
   /** Each feature's external part, in load order. */
   externalParts: (ExternalPart & { feature: string })[];
+  /** Workflow kind runtimes by kind name (ADR 0122). */
+  workflowKinds: Map<string, KindRuntime & { feature: string }>;
 };
 
 /** Adds `value` under `key`, or throws when another feature already has it. */
@@ -66,6 +69,7 @@ export function buildRegistry(features: Feature[]): Registry {
     interceptors: [],
     external: new Map(),
     externalParts: [],
+    workflowKinds: new Map(),
   };
   for (const f of features) {
     const feature = f.id;
@@ -101,6 +105,15 @@ export function buildRegistry(features: Feature[]): Registry {
       claim(reg.factNames, name, feature, "fact name", (v) => v);
     }
     reg.interceptors.push(...(f.interceptors ?? []));
+    for (const [kind, rt] of Object.entries(f.workflowKinds ?? {})) {
+      claim(
+        reg.workflowKinds,
+        kind,
+        { ...rt, feature },
+        "workflow kind",
+        byFeature,
+      );
+    }
   }
   return reg;
 }

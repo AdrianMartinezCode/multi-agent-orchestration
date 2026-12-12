@@ -1,11 +1,8 @@
 // A planner sizes a plan to the task from the workflow's step library, the
 // plan is stored, approved when the policy says so, run and revised (ADR 0122,
 // 0120). The keys and the library are read in ../adaptive-settings.ts; the
-// plan tools, checks, CLI and route are the plans feature (ADR 0136).
-import {
-  type AdaptiveKindView,
-  planView,
-} from "../../../app/queries/plan-view.ts";
+// plan tools, checks, CLI, route, page view and run step are the plans feature
+// (ADR 0136; features/plans/app/adaptive-kind.ts).
 import { FILE_KEYS, ROOT_KEYS, readAdaptive } from "../adaptive-settings.ts";
 import type { WorkflowKindDef } from "./types.ts";
 
@@ -56,29 +53,5 @@ export const adaptive: WorkflowKindDef = {
       "4. Re-plan with set_plan and a reason when a step fails twice, a check rejects the work twice, or a result changes what later steps need. Steps that are done or running stay.",
       "5. When every step is done or skipped, end your turn with the report.",
     ].join("\n");
-  },
-  view(wf, ctx): AdaptiveKindView {
-    const st = readAdaptive(wf);
-    const { library, ...settings } = st;
-    return {
-      settings,
-      library,
-      plans: ctx.store.plans
-        .byWorkflow(wf.name)
-        .map((p) => planView(p, st, ctx.store.tasks)),
-    };
-  },
-  // An open run's chip: the first step that runs now, and how far the plan is.
-  runStep(wf, task, store) {
-    const plan = store.plans.get(task.id);
-    if (!plan) return undefined;
-    const v = planView(plan, readAdaptive(wf), store.tasks);
-    const step = v.current[0];
-    if (step === undefined || v.total === 0) return undefined;
-    return {
-      step,
-      stepIndex: Math.min(v.done + 1, v.total),
-      steps: v.total,
-    };
   },
 };

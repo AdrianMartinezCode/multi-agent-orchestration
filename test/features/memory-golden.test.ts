@@ -9,7 +9,6 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { claudeSystemPrompt } from "../../src/adapters/claude/args.ts";
-import { main } from "../../src/adapters/cli/main.ts";
 import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
@@ -26,6 +25,7 @@ import type {
 import { withTurnContext } from "../../src/features/context.ts";
 import { writeTopic } from "../../src/features/memory/app/files.ts";
 import { projectKey } from "../../src/features/memory/app/names.ts";
+import { main } from "../../src/main/cli-main.ts";
 import type { Store } from "../../src/ports/store/store.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
 import { systemClock } from "../clock.ts";

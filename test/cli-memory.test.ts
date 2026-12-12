@@ -8,9 +8,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { main } from "../src/adapters/cli/main.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { writeTopic } from "../src/features/memory/app/files.ts";
+import { main } from "../src/main/cli-main.ts";
 
 let root: string;
 let db: string;

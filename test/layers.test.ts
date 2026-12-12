@@ -1,21 +1,16 @@
-// The layer rules of docs/plan/hexagonal/README.md, as a ratchet. Every
+// The layer rules of docs/plan/hexagonal/README.md (ADR 0142). Every
 // `src/**/*.ts` is classified by its path (core/domain, ports, core/app,
 // features/<id>/{domain,ports,app,adapters}, adapters/<tech>, contract, sdk,
-// main); a file in none is "unplaced". Violations, unplaced files included,
-// are listed in test/layers-baseline.json. The test fails on a violation the
-// baseline does not list and on a baseline entry that no longer occurs, so
-// each phase can only shrink the file. Re-record it after a move with
-// `pnpm layers:record` (LAYERS_RECORD=1) and read the diff.
+// main) and `web/src` may import only `src/contract/`. Any violation fails,
+// an unplaced file included.
 // Scan limits: static specifiers only (scripts/lib/specifiers.ts), banned
 // calls by text with comments removed; computed imports need review.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { classify, diffBaseline, findViolations } from "./layers/rules.ts";
+import { classify, findViolations } from "./layers/rules.ts";
 
 const root = join(import.meta.dirname, "..");
-const BASELINE = join(root, "test", "layers-baseline.json");
-const HOW = "Recorded by `pnpm layers:record`; each phase shrinks it.";
 
 /** `src/**\/*.ts` and `web/src/**\/*.{ts,tsx}` as repo-relative path to source. */
 function sources(): Record<string, string> {
@@ -32,29 +27,8 @@ function sources(): Record<string, string> {
   return out;
 }
 
-const found = findViolations(sources());
-if (process.env.LAYERS_RECORD) {
-  const text = JSON.stringify({ about: HOW, entries: found }, null, 2);
-  writeFileSync(BASELINE, `${text}\n`);
-}
-const baseline: string[] = JSON.parse(readFileSync(BASELINE, "utf8")).entries;
-
-it("no layer violation is missing from the baseline", () => {
-  expect(
-    diffBaseline(found, baseline).added,
-    "new violations: fix them, or (for a move) run pnpm layers:record",
-  ).toEqual([]);
-});
-
-it("every baseline entry still occurs", () => {
-  expect(
-    diffBaseline(found, baseline).stale,
-    "stale baseline entries: run pnpm layers:record",
-  ).toEqual([]);
-});
-
-it("the baseline is sorted and has no duplicates", () => {
-  expect(baseline).toEqual([...new Set(baseline)].sort());
+it("no file breaks a layer rule", () => {
+  expect(findViolations(sources()), "layer violations").toEqual([]);
 });
 
 it("the scanner applies the rules table, comments and externals", () => {
@@ -85,10 +59,11 @@ it("the scanner applies the rules table, comments and externals", () => {
     "src/adapters/sql/s.ts": [
       'import Database from "better-sqlite3";',
       'import { a } from "../../core/app/p.ts";',
-      'import { h } from "../http/h.ts";', // another group
+      'import { h } from "../http/h.ts";', // another adapter: fine
       'import { s } from "./other.ts";',
       'import { r } from "../../features/adapter-registry.ts";', // fine
       'import { z } from "../../main/z.ts";', // adapters never import main
+      'import { t } from "../../features/plans/app/t.ts";', // not the bridge
     ].join("\n"),
     "src/features/plans/app/t.ts": [
       'import { d } from "../domain/d.ts";',
@@ -119,7 +94,7 @@ it("the scanner applies the rules table, comments and externals", () => {
     "external: src/contract/c.ts -> node:path",
     "external: src/core/domain/a.ts -> node:fs",
     "external: src/ports/r.ts -> hono",
-    "import: src/adapters/sql/s.ts -> src/adapters/http/h.ts",
+    "import: src/adapters/sql/s.ts -> src/features/plans/app/t.ts",
     "import: src/adapters/sql/s.ts -> src/main/z.ts",
     "import: src/core/app/p.ts -> src/features/adapter-types.ts",
     "import: src/core/app/p.ts -> src/features/memory/app/m.ts",
@@ -131,16 +106,6 @@ it("the scanner applies the rules table, comments and externals", () => {
     "unplaced: src/loose.ts",
     "web: web/src/w.ts -> src/types.ts",
   ]);
-});
-
-it("a new violation and a stale entry both show in the diff", () => {
-  const baseline = ["unplaced: src/a.ts", "unplaced: src/gone.ts"];
-  expect(
-    diffBaseline(["unplaced: src/a.ts", "unplaced: src/new.ts"], baseline),
-  ).toEqual({
-    added: ["unplaced: src/new.ts"],
-    stale: ["unplaced: src/gone.ts"],
-  });
 });
 
 it("classifies paths into layers", () => {

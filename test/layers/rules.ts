@@ -58,13 +58,12 @@ export function classify(file: string): Place {
   if (index?.[1]) return { layer: "feature-index", feature: index[1] };
   const tech = /^src\/adapters\/([^/]+)\//.exec(file);
   if (tech?.[1]) return { layer: "adapters", tech: tech[1] };
+  // The one-line entry `tsx src/cli.ts` runs (package.json, the systemd unit).
+  if (file === "src/cli.ts") return { layer: "main" };
   const top = /^src\/(contract|sdk|main)\//.exec(file);
   if (top?.[1]) return { layer: top[1] as Layer };
   return { layer: "unplaced" };
 }
-
-/** The adapter group a place belongs to: one `adapters/<tech>` or one feature's `adapters`. */
-const group = (p: Place) => (p.feature ? `feature:${p.feature}` : p.tech);
 
 /** `node:` modules a domain or app file may use: pure string work. */
 // node:util for isDeepStrictEqual, a pure comparison (the plans tool uses it).
@@ -98,6 +97,16 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
     to.feature !== undefined &&
     deps.includes(to.feature) &&
     layers.includes(to.layer);
+  // Outside src/features/, only main (it wires the features) and contract (it
+  // re-exports their page types) reach a feature's own files; everything else
+  // goes through the bridge (ADR 0139, folded in from core-imports.test.ts).
+  if (
+    to.feature !== undefined &&
+    from.feature === undefined &&
+    !["main", "contract", "feature-index"].includes(from.layer)
+  ) {
+    return false;
+  }
   if (to.layer === "adapter-bridge") {
     return ["adapters", "main", "feature-index", "adapter-bridge"].includes(
       from.layer,
@@ -128,8 +137,10 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
         coreDomain || corePorts || to.layer === "contract" || to.layer === "sdk"
       );
     case "adapters":
-      if (to.layer === "main") return false;
-      return to.layer !== "adapters" || group(from) === group(to);
+      // Adapters may use each other (the HTTP app reads definitions, a feature's
+      // CLI command extends the CLI's): that coupling stays outside the core.
+      // Only main, the composition root, is out of reach (ADR 0142).
+      return to.layer !== "main";
     default:
       return true; // main, bridge, feature index, unplaced
   }
@@ -210,14 +221,4 @@ export function findViolations(files: Record<string, string>): string[] {
     for (const v of found) out.add(v);
   }
   return [...out].sort();
-}
-
-/** What is new and what is stale, comparing found violations to the baseline. */
-export function diffBaseline(found: string[], baseline: string[]) {
-  const known = new Set(baseline);
-  const seen = new Set(found);
-  return {
-    added: found.filter((v) => !known.has(v)),
-    stale: baseline.filter((v) => !seen.has(v)),
-  };
 }

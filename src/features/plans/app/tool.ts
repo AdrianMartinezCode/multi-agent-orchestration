@@ -4,11 +4,6 @@
 // the planner hears what is wrong with it in the same turn; storing the same
 // version twice (a replayed turn) changes nothing.
 import { isDeepStrictEqual } from "node:util";
-import {
-  type PlanView,
-  planView,
-  stepStatuses,
-} from "../../../core/app/queries/plan-view.ts";
 import { taskIdOf } from "../../../core/domain/task.ts";
 import type { AgentSpec, ToolSpec } from "../../../core/domain/types.ts";
 import {
@@ -25,6 +20,7 @@ import {
   type StoredPlan,
 } from "../ports/store.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";
+import { type PlanView, planView, stepStatuses } from "./plan-view.ts";
 
 /** A read, set or update of the plan of an adaptive workflow run. */
 export type PlanAction = {

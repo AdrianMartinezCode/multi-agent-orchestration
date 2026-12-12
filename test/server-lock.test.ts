@@ -9,13 +9,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { main } from "../src/adapters/cli/main.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import {
   lockDatabase,
   lockPath,
   processAlive,
 } from "../src/adapters/system/server-lock.ts";
+import { main } from "../src/main/cli-main.ts";
 
 let root: string;
 let db: string;

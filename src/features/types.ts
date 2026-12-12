@@ -5,7 +5,9 @@ import type {
   Interceptor,
 } from "../core/app/chain/types.ts";
 import type { TaskServiceDeps } from "../core/app/task-service.ts";
+import type { KindRuntime } from "../core/app/workflows/kind-runtime.ts";
 import type { Agent } from "../core/domain/agent.ts";
+import type { FieldSpec } from "../core/domain/agent-config/field-spec.ts";
 import type { PlValue, Fact as PrologFact } from "../core/domain/gate.ts";
 import type {
   AgentSpec,
@@ -18,13 +20,7 @@ import type { GateInput } from "../ports/gate.ts";
 import type { Repositories } from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
 
-/** A frontmatter key a feature adds to `agent.md`. */
-export type FieldSpec = {
-  key: string;
-  type: "string" | "boolean" | "number" | "string[]";
-  /** The `AgentSpec` key its value goes in; absent when false or unset. */
-  specKey: string;
-};
+export type { FieldSpec };
 
 /** One Prolog fact, `{ name, args }`, as the gate asserts it. */
 export type Fact = PrologFact;
@@ -132,5 +128,7 @@ export type Feature = {
   /** The predicate names `facts` may assert; unique across features. */
   factNames?: string[];
   external?: ExternalPart;
+  /** What a workflow kind reads from the store, by kind name (ADR 0122). */
+  workflowKinds?: Record<string, KindRuntime>;
   dependsOn?: string[];
 };

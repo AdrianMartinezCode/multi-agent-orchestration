@@ -2,14 +2,9 @@
 // nothing is stored (ADR 0115). A task is about a workflow when its input starts
 // `Workflow: <name>`.
 
-import type { PlanStore } from "../../../features/plans/ports/store.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
 import type { Task, TaskStore } from "../../../ports/store/task.ts";
 import { isFinal } from "../../domain/task.ts";
-import {
-  type KindRunStep,
-  kindDef,
-} from "../../domain/workflows/kinds/index.ts";
 import type {
   WorkflowListing,
   WorkflowStep,
@@ -19,6 +14,11 @@ import {
   workflowRequest,
 } from "../../domain/workflows/title.ts";
 import type { Workflow } from "../../domain/workflows/workflow.ts";
+import {
+  type KindRunStep,
+  type KindStore,
+  kindRuntime,
+} from "../workflows/kind-runtime.ts";
 
 export { runWorkflowName };
 
@@ -49,7 +49,7 @@ export class RunReader {
   private readonly wfByName = new Map<string, Workflow | null>();
 
   constructor(
-    private readonly store: { tasks: TaskStore; plans?: PlanStore },
+    private readonly store: KindStore & { tasks: TaskStore },
     private readonly defs: Definitions,
     listing?: WorkflowListing,
   ) {
@@ -98,14 +98,8 @@ export class RunReader {
   private runStepOf(name: string, task: Task): KindRunStep | undefined {
     if (isFinal(task.state)) return undefined;
     const wf = this.workflowOf(name);
-    const own = wf ? kindDef(wf.kind).runStep : undefined;
-    if (wf && own) {
-      if (!this.store.plans) return undefined;
-      return own(wf, task, {
-        tasks: this.store.tasks,
-        plans: this.store.plans,
-      });
-    }
+    const own = wf ? kindRuntime(wf.kind)?.runStep : undefined;
+    if (wf && own) return own(wf, task, this.store);
     const steps = this.stepsOf(name);
     const step = this.stepOf(task, steps);
     return step

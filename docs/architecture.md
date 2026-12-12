@@ -14,9 +14,43 @@ Requirements:
 4. **No native app.** A web UI on localhost.
 5. **Logic programming** decides permissions, routing and delegation.
 
+## Layers
+
+[ADR 0142](decisions/0142-full-hexagonal.md), [plan](plan/hexagonal/README.md). `src/` is hexagonal; a file's folder is its layer, and `test/layers.test.ts` fails on any import that breaks the rules below.
+
+```
+                 web/src (the page)
+                        │ types only
+                        ▼
+                  src/contract ───────────────┐
+                                              │ re-exports
+  src/main ──builds──► src/adapters/<tech>    ▼
+  (composition root)    sqlite swipl openai  src/core/app ──► src/ports ◄── implemented by adapters
+        │               claude http mcp cli   (engine, use      (interfaces)
+        │               definitions git        cases, queries)       │
+        │               system memory fake          │                 │
+        │               capabilities                ▼                 ▼
+        │                                     src/core/domain (pure: no I/O, no clock, no ids)
+        └──wires──► src/features/<id>/{domain,app,ports,adapters} (same rules, through the registry)
+```
+
+| Layer | May import | Externals |
+| --- | --- | --- |
+| `core/domain`, `features/*/domain` | `core/domain`, own feature's `domain` | `node:path` |
+| `ports`, `features/*/ports` | `core/domain`, `ports`, own feature's `domain`/`ports` | none |
+| `core/app` | `core/domain`, `ports`, `core/app`, the feature bridge (`features/{registry,types,context}.ts`) | `node:path`, `node:util` |
+| `features/*/app` | the above, its own feature's layers, and the `domain`/`ports`/`app` of features in its `dependsOn` | `node:path`, `node:util` |
+| `adapters/<tech>`, `features/*/adapters` | anything but `main` | their libraries |
+| `contract` | `core/domain`, `ports`, `app` layers, `contract` | none |
+| `sdk` | `core/domain`, `ports`, `contract`, `sdk` | none |
+| `main`, `src/cli.ts` | everything | everything |
+| `web/src` | `src/contract/` only | |
+
+Domain and app read no clock (`Clock`), make no ids (`Ids`), read no environment (`main` passes values in) and touch no disk (`Definitions`, `Workspace`, the store ports). Outside `src/features/`, only `main` and `contract` reach a feature's own files.
+
 ## Tool-call chain and feature registry
 
-[ADR 0128](decisions/0128-feature-modules-tool-call-chain.md), [plan](plan/feature-modules/README.md). A bus tool call runs through one ordered interceptor chain (`src/core/app/chain/`): resolve → guards → gate → approvals → limits → budget → execute → audit → metrics. Within a stage, core steps run before feature steps; a step that does not call `next()` ends the chain (a guard error never reaches the gate). The core steps (`core/app/chain/core-steps.ts`) are the old `act.ts` code (now `core/app/act.ts`): the gate is the policy decision point, the chain is an enforcement point, and the audit row is written as soon as the decision is known, before any effect. The effect of an allowed call is applied by the `execute` step (a handler, a feature tool's `execute`, or core's own `send_message`); only that step gets the `EffectSink`. `test/core-imports.test.ts` keeps core files from importing `src/features/` beyond the bridge ([ADR 0139](decisions/0139-feature-modules-contract.md)). Phase 1a puts `runTool` on the chain, so the native runner and agentbus internal use it; code tools, capabilities, `core/app/task-service.ts` and the hook and SDK path follow in 1b.
+[ADR 0128](decisions/0128-feature-modules-tool-call-chain.md), [plan](plan/feature-modules/README.md). A bus tool call runs through one ordered interceptor chain (`src/core/app/chain/`): resolve → guards → gate → approvals → limits → budget → execute → audit → metrics. Within a stage, core steps run before feature steps; a step that does not call `next()` ends the chain (a guard error never reaches the gate). The core steps (`core/app/chain/core-steps.ts`) are the old `act.ts` code (now `core/app/act.ts`): the gate is the policy decision point, the chain is an enforcement point, and the audit row is written as soon as the decision is known, before any effect. The effect of an allowed call is applied by the `execute` step (a handler, a feature tool's `execute`, or core's own `send_message`); only that step gets the `EffectSink`. `test/layers.test.ts` keeps files outside `src/features/` (but `main` and `contract`) from importing a feature beyond the bridge ([ADR 0139](decisions/0139-feature-modules-contract.md), [0142](decisions/0142-full-hexagonal.md)). Phase 1a puts `runTool` on the chain, so the native runner and agentbus internal use it; code tools, capabilities, `core/app/task-service.ts` and the hook and SDK path follow in 1b.
 
 Features will each be one `defineFeature({...})` listed in `src/features/registry.ts`. The registry is empty for now; it builds the lookup maps (tools, frontmatter fields, fact names, migrations, routes, CLI, external tools) and throws `RegistryError` on a duplicate or a missing `dependsOn`. Core code reads the registry and never imports a feature. `test/chain/golden.json` pins `runTool`'s texts, decisions and audit rows across every phase.
 
