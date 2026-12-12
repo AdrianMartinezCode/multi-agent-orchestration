@@ -48,7 +48,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `task-service.ts` | `core/app/task-service.ts` | 4 | timers → `Clock` (5) |
 | `task-timeout.ts` | `core/app/task-timeout.ts` | 4 | |
 | `task-views.ts` | `core/app/queries/task-views.ts` | 4 | |
-| `tasks.ts` | split: task states, `task:<id>` thread ids → `core/domain/task.ts`; operations → `core/app/tasks.ts` | 4 | 564 lines, 60 importers |
+| `tasks.ts` | split: task states, `task:<id>` thread ids → `core/domain/task.ts`; operations → `core/app/tasks.ts` | 4 | 564 lines, 60 importers. Done in phase 4; the pure helpers from `store/tasks.ts` (`canMove`, `isFinal`, `taskThread`, `taskIdOf`) are in `core/domain/task.ts` too |
 | `team-context.ts` | split: render → `core/app/team-context.ts`; file read → `Definitions` | 6 | |
 | `team-list.ts` | `core/app/queries/team-list.ts` | 4 | |
 | `teams.ts` | split: `Team`, validation → `core/domain/team.ts`; load → `adapters/definitions/teams.ts` | 6 | |
@@ -99,7 +99,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `sources/config.ts` | split: parse → `core/domain/sources.ts`; read → `adapters/definitions/sources.ts` | 6 | |
 | `sources/schedule.ts` | `core/app/schedules.ts` | 4 | |
 | `store/types.ts`, sub-store interfaces in `store/*.ts` | `ports/store/` | 2, 7 | one file per entity since 2; the `Store` itself splits into repositories in 7 |
-| `store/{sqlite-store,schema,rows,sessions,steps,tasks,approvals,questions,schedules,externals,subscriptions}.ts` | `adapters/sqlite/` | 3 | |
+| `store/{sqlite-store,schema,rows,sessions,steps,tasks,approvals,questions,schedules,externals,subscriptions}.ts` | `adapters/sqlite/` | 3 | `newTaskId` stays in `adapters/sqlite/tasks.ts` (`node:crypto`) until `Ids` (5) |
 | `store/{browse,log,agent-details,threads,thread-stats,metrics-facts,metrics-rollup}.ts` | `adapters/sqlite/queries/` behind query ports | 3, 7 | |
 | `store/metrics-series.ts` | `core/app/queries/metrics-series.ts` | 4 | no SQL |
 | `store/feedback.ts` | `features/feedback/{ports,adapters}` | 7 | |
