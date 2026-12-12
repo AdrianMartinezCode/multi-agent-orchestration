@@ -11,7 +11,7 @@ import {
   AnswerError,
   answerQuestion,
 } from "../src/features/questions/answer.ts";
-import { runTurn } from "../src/turn.ts";
+import { runTurn } from "../src/core/app/runners/native.ts";
 import {
   crashOnNextCommit,
   Harness,

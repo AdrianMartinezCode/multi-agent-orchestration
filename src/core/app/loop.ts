@@ -1,6 +1,6 @@
 import type { Agent } from "../../agent.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
-import { runTurn, type TurnDeps } from "../../turn.ts";
+import { runTurn, type TurnDeps } from "./runners/native.ts";
 import type { Envelope } from "../domain/types.ts";
 import { releaseOrCancelled } from "./runners/release.ts";
 

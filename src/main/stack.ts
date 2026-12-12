@@ -12,7 +12,7 @@ import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { loadAgents, loadSpecs } from "../agent.ts";
-import { CodeRunner } from "../code-runner.ts";
+import { CodeRunner } from "../core/app/runners/code.ts";
 import { CancelRegistry } from "../core/app/cancel.ts";
 import { dismissStale } from "../core/app/dismiss.ts";
 import { Dispatcher } from "../core/app/dispatcher.ts";

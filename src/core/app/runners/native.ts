@@ -1,15 +1,15 @@
 import {
   type CapabilityConnector,
   CapabilitySession,
-} from "./adapters/capabilities/session.ts";
-import type { Agent } from "./agent.ts";
-import { type AgentTool, contextText } from "./agent-code.ts";
-import { type Outgoing, runTool } from "./core/app/act.ts";
-import { commitTurn } from "./core/app/commit.ts";
-import { buildContext, HISTORY_LIMIT } from "./core/app/context.ts";
-import { threadContext } from "./core/app/thread-context.ts";
-import { agentToolSpecs } from "./core/app/tools.ts";
-import type { TurnStep } from "./core/domain/steps.ts";
+} from "../../../adapters/capabilities/session.ts";
+import type { Agent } from "../../../agent.ts";
+import { type AgentTool, contextText } from "../../../agent-code.ts";
+import { type Outgoing, runTool } from "../act.ts";
+import { commitTurn } from "../commit.ts";
+import { buildContext, HISTORY_LIMIT } from "../context.ts";
+import { threadContext } from "../thread-context.ts";
+import { agentToolSpecs } from "../tools.ts";
+import type { TurnStep } from "../../domain/steps.ts";
 import type {
   AgentSpec,
   Attempt,
@@ -19,15 +19,15 @@ import type {
   ToolCall,
   TurnEvent,
   Usage,
-} from "./core/domain/types.ts";
-import type { EventBus } from "./events.ts";
-import { withTurnContext } from "./features/context.ts";
-import { MetricsTracker } from "./metrics.ts";
-import type { Gate, ThreadContext } from "./ports/gate.ts";
-import type { ModelAdapter } from "./ports/model.ts";
-import type { NewQuestion } from "./ports/store/question.ts";
-import type { AuditEntry, Store } from "./ports/store/store.ts";
-import type { TaskOp } from "./tasks.ts";
+} from "../../domain/types.ts";
+import type { EventBus } from "../../../events.ts";
+import { withTurnContext } from "../../../features/context.ts";
+import { MetricsTracker } from "../../../metrics.ts";
+import type { Gate, ThreadContext } from "../../../ports/gate.ts";
+import type { ModelAdapter } from "../../../ports/model.ts";
+import type { NewQuestion } from "../../../ports/store/question.ts";
+import type { AuditEntry, Store } from "../../../ports/store/store.ts";
+import type { TaskOp } from "../../../tasks.ts";
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;
