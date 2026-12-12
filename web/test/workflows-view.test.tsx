@@ -256,7 +256,10 @@ describe("the detail pane", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "dev-change" }),
     ).toBeTruthy();
-    expect(screen.getByText(/Take a change from a request/)).toBeTruthy();
+    // The heading shows from the name at once; the rest comes with the fetch.
+    expect(
+      await screen.findByText(/Take a change from a request/),
+    ).toBeTruthy();
     // The folder's absolute host path is not shown, only its file count.
     expect(screen.getByText("6 files")).toBeTruthy();
     expect(screen.queryByText(/\/root\/teams/)).toBeNull();
