@@ -1,14 +1,16 @@
-import { newTaskId } from "../../adapters/sqlite/tasks.ts";
-import type { ChainContext, ChainState } from "../../core/app/chain/types.ts";
+import type {
+  ChainContext,
+  ChainState,
+} from "../../../core/app/chain/types.ts";
 import {
   listTasks,
   shownTask,
   subtasksOf,
-} from "../../core/app/queries/task-views.ts";
-import { newTaskBudget, siblingSpec } from "../../core/app/task-guards.ts";
-import { replyVia } from "../../core/app/tasks.ts";
-import { taskIdOf } from "../../core/domain/task.ts";
-import type { FeatureAction } from "../types.ts";
+} from "../../../core/app/queries/task-views.ts";
+import { newTaskBudget, siblingSpec } from "../../../core/app/task-guards.ts";
+import { replyVia } from "../../../core/app/tasks.ts";
+import { taskIdOf } from "../../../core/domain/task.ts";
+import type { FeatureAction } from "../../types.ts";
 import { asTask } from "./action.ts";
 
 /**
@@ -26,7 +28,7 @@ export function executeTask(
   const task = asTask(action);
   switch (task.kind) {
     case "create_task": {
-      const id = newTaskId();
+      const id = ctx.ids.taskId();
       const parent = taskIdOf(trigger.thread);
       const budgetUsd = newTaskBudget(
         siblingSpec(ctx.definitions, task.agent),

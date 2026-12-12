@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 
 /** Most options an `ask_human` question may offer. */
@@ -74,7 +73,7 @@ export const ASK_HUMAN: FeatureTool = {
   // Held on the turn; `commit.ts` stores it with the turn (ADR 0055).
   execute(action, ctx) {
     const a = asAsk(action);
-    const id = randomBytes(4).toString("hex");
+    const id = ctx.ids.shortId();
     ctx.questions.push({
       id,
       agent: ctx.spec.id,

@@ -4,7 +4,12 @@ import type { Definitions } from "../../ports/definitions.ts";
 import { FsAgent, loadSpecs } from "./agents.ts";
 import { teamSource } from "./teams.ts";
 import { listWorkflows } from "./workflow-listing.ts";
-import { loadWorkflow, workflowSteps } from "./workflows.ts";
+import {
+  loadWorkflow,
+  readWorkflowFile,
+  workflowAt,
+  workflowSteps,
+} from "./workflows.ts";
 
 /** The definitions of the project whose agents are in `agentsDir`, read from its folders. */
 export function fsDefinitions(agentsDir: string): Definitions {
@@ -24,5 +29,7 @@ export function fsDefinitions(agentsDir: string): Definitions {
     workflows: () => listWorkflows(agentsDir),
     workflow: (dir) => loadWorkflow(dir, 1, agentsDir),
     workflowSteps: (dir) => workflowSteps(dir, agentsDir),
+    workflowAt: (dir, path, root) => workflowAt({ dir }, path, root),
+    workflowFile: (wf, file) => readWorkflowFile(wf, file),
   };
 }

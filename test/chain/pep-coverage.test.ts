@@ -23,9 +23,10 @@ import {
 } from "../../src/core/app/task-service.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
-import type { FeedbackSpec } from "../../src/features/feedback/field.ts";
+import type { FeedbackSpec } from "../../src/features/feedback/app/field.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { AgentTool } from "../../src/sdk/agent.ts";
+import { systemClock } from "../clock.ts";
 import { hostPorts } from "../ports.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
 
@@ -127,6 +128,8 @@ async function viaAgentbus(
     actionKey: hostPorts.actionKey,
     workspace: hostPorts.workspace,
     definitions: fsDefinitions(world.agentsDir),
+    ids: hostPorts.ids,
+    clock: systemClock,
   };
   const transport = new StreamableHTTPClientTransport(
     new URL("http://127.0.0.1/mcp"),
@@ -264,7 +267,7 @@ const EFFECT_WRITERS: Record<string, string> = {
     "apply, reached only from the gated effect thunk",
   "src/core/app/tasks.ts": "where applyTaskOps is defined",
   "src/core/app/commit.ts": "commits a turn's held effects",
-  "src/features/tasks/execute.ts":
+  "src/features/tasks/app/execute.ts":
     "the task tools' effect, called only by core:execute",
 };
 const EFFECT_WRITE =

@@ -14,8 +14,8 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { stringify } from "yaml";
 import { splitFrontmatter } from "../../../adapters/definitions/frontmatter.ts";
-import { legacyLines } from "../files.ts";
-import { LEGACY_TOPIC, sanitizeKey } from "../names.ts";
+import { legacyLines } from "../app/files.ts";
+import { LEGACY_TOPIC, sanitizeKey } from "../app/names.ts";
 import type { MemoryFiles, ProjectFolder, Topic } from "../ports/files.ts";
 
 const noteLines = (body: string) =>

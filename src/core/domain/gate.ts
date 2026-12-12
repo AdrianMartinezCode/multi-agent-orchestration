@@ -17,3 +17,9 @@ export function describeDecision(result: GateResult): string {
   }[result.decision];
   return `${verb} by ${ruleName(result.rule)}`;
 }
+
+/** A value the gate's rules see: strings become atoms, arrays become lists. */
+export type PlValue = string | number | PlValue[];
+
+/** A fact the gate's rules see: `name(args...)`. */
+export type Fact = { name: string; args: PlValue[] };

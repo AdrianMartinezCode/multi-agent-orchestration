@@ -2,10 +2,10 @@
 // feedback on task results, propose memory notes for the agent it rated, and
 // record the outcome. Gated as `feedback(Op)` and `amend_memory(...)`.
 
-import type { AgentId, ToolSpec } from "../../core/domain/types.ts";
-import type { MemoryScope } from "../memory/act.ts";
-import type { FeatureAction, FeatureTool } from "../types.ts";
-import { FEEDBACK_STATUSES, RESOLUTIONS } from "./adapters/sqlite.ts";
+import type { AgentId, ToolSpec } from "../../../core/domain/types.ts";
+import type { MemoryScope } from "../../memory/app/act.ts";
+import type { FeatureAction, FeatureTool } from "../../types.ts";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "../domain/values.ts";
 import { prepareFeedbackAction, runFeedbackTool } from "./curate.ts";
 import { handlesFeedback } from "./field.ts";
 
@@ -167,6 +167,7 @@ export const FEEDBACK_TOOLS: FeatureTool[] = FEEDBACK_TOOL_SPECS.map((t) => ({
       thread: ctx.trigger.thread,
       definitions: ctx.definitions,
       memoryRoot: ctx.agent.memoryRoot,
+      clock: ctx.clock,
     }),
 }));
 

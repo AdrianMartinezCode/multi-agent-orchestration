@@ -3,14 +3,14 @@
 import {
   type CommandContext,
   UsageError,
-} from "../../adapters/cli/commands.ts";
-import { loadAgents } from "../../adapters/definitions/agents.ts";
-import { defaultMemoryRoot } from "../../adapters/definitions/memory-root.ts";
-import type { AgentSpec } from "../../core/domain/types.ts";
-import type { CliCommand } from "../adapter-types.ts";
-import { applyImport, knownKeys, planImport } from "./import.ts";
-import { memoryDir } from "./names.ts";
-import { type MemoryTopicView, memoryView } from "./view.ts";
+} from "../../../adapters/cli/commands.ts";
+import { loadAgents } from "../../../adapters/definitions/agents.ts";
+import { defaultMemoryRoot } from "../../../adapters/definitions/memory-root.ts";
+import type { AgentSpec } from "../../../core/domain/types.ts";
+import type { CliCommand } from "../../adapter-types.ts";
+import { applyImport, knownKeys, planImport } from "../app/import.ts";
+import { memoryDir } from "../app/names.ts";
+import { type MemoryTopicView, memoryView } from "../app/view.ts";
 
 const optional = (v: string | boolean | undefined) =>
   typeof v === "string" ? v : undefined;

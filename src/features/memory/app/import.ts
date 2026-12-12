@@ -1,7 +1,7 @@
 // `pnpm cli memory import`: moves the old MEMORY.md into scoped topics (ADR 0125).
 import { join, resolve } from "node:path";
-import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+import type { AgentSpec } from "../../../core/domain/types.ts";
+import type { Repositories } from "../../../ports/store/store.ts";
 import {
   legacyLines,
   memoryFiles,

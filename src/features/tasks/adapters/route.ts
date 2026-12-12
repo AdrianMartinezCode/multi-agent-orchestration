@@ -2,16 +2,20 @@
 // as the human.
 import type { Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { HEARTBEAT_MS, pause, TASK_POLL_MS } from "../../adapters/http/sse.ts";
-import { cancelThread } from "../../core/app/cancel.ts";
-import { RunReader } from "../../core/app/queries/workflow-runs.ts";
+import {
+  HEARTBEAT_MS,
+  pause,
+  TASK_POLL_MS,
+} from "../../../adapters/http/sse.ts";
+import { cancelThread } from "../../../core/app/cancel.ts";
+import { RunReader } from "../../../core/app/queries/workflow-runs.ts";
 import {
   createTask,
   replyTask,
   TaskError,
   type TaskServiceDeps,
-} from "../../core/app/task-service.ts";
-import { isFinal } from "../../core/domain/task.ts";
+} from "../../../core/app/task-service.ts";
+import { isFinal } from "../../../core/domain/task.ts";
 
 const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
 

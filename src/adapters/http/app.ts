@@ -356,6 +356,8 @@ export function createApp(deps: AppDeps): Hono {
       events,
       workspace,
       definitions,
+      ids: deps.ids,
+      clock: deps.clock,
     });
   });
 

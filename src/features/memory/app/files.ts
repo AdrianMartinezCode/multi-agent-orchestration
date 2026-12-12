@@ -2,7 +2,7 @@
 // `load: always` and `modified`, then one `- note <!-- msg:id -->` per line.
 // The disk access is behind the `MemoryFiles` port (`ports/files.ts`); the
 // functions here are the note rules and the calls the feature code makes.
-import type { MemoryFiles, Topic } from "./ports/files.ts";
+import type { MemoryFiles, Topic } from "../ports/files.ts";
 
 export type { Topic };
 

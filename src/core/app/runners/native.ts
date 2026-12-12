@@ -7,6 +7,7 @@ import type { Clock } from "../../../ports/clock.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
+import type { Ids } from "../../../ports/ids.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { AuditEntry } from "../../../ports/store/audit.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
@@ -59,6 +60,8 @@ export type TurnDeps = {
   workspace: Workspace;
   /** Teams for `team:<id>` addresses, read fresh each call (ADR 0096). */
   definitions: Definitions;
+  /** Fresh ids for what a tool call creates, such as a task. */
+  ids: Ids;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -104,7 +107,14 @@ export async function callTool(
   scope: ToolScope,
   deps: Pick<
     TurnDeps,
-    "store" | "gate" | "actionKey" | "events" | "workspace" | "definitions"
+    | "store"
+    | "gate"
+    | "actionKey"
+    | "events"
+    | "workspace"
+    | "definitions"
+    | "ids"
+    | "clock"
   >,
 ): Promise<string> {
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
@@ -115,6 +125,8 @@ export async function callTool(
     gate: deps.gate,
     workspace: deps.workspace,
     definitions: deps.definitions,
+    ids: deps.ids,
+    clock: deps.clock,
     thread,
     approvals: {
       store: deps.store,

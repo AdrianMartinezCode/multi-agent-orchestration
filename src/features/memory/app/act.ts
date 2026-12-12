@@ -1,8 +1,8 @@
 // remember, recall and forget (ADR 0125). Every write is synchronous, with no
 // await between read and write: turns share one process, so no two interleave.
 
-import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+import type { AgentSpec } from "../../../core/domain/types.ts";
+import type { Repositories } from "../../../ports/store/store.ts";
 import {
   addNote,
   listTopics,

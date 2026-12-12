@@ -3,24 +3,23 @@
 // something (not a plain good rating) becomes a triage task for the agent
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
 
-import { loadSpecs } from "../../adapters/definitions/agents.ts";
 import {
   createTask,
   readableTask,
   TaskError,
   type TaskServiceDeps,
-} from "../../core/app/task-service.ts";
-import { isFinal } from "../../core/domain/task.ts";
-import type { AgentId } from "../../core/domain/types.ts";
-import type { Repositories } from "../../ports/store/store.ts";
-import type { Caller, Task } from "../../ports/store/task.ts";
+} from "../../../core/app/task-service.ts";
+import { isFinal } from "../../../core/domain/task.ts";
+import type { AgentId } from "../../../core/domain/types.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
+import type { Repositories } from "../../../ports/store/store.ts";
+import type { Caller, Task } from "../../../ports/store/task.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
   RATINGS,
   SOURCES,
-} from "./adapters/sqlite.ts";
-import { handlesFeedback } from "./field.ts";
+} from "../domain/values.ts";
 import type {
   Feedback,
   FeedbackCategory,
@@ -28,7 +27,8 @@ import type {
   FeedbackSource,
   FeedbackStatus,
   Rating,
-} from "./ports/store.ts";
+} from "../ports/store.ts";
+import { handlesFeedback } from "./field.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 
 /** Longest comment or expected result, in characters. */
@@ -75,8 +75,10 @@ function categoriesOf(v: unknown): FeedbackCategory[] {
 }
 
 /** The agent that triages feedback: the first with handles_feedback, by id. */
-export function feedbackAgent(agentsDir: string): AgentId | null {
-  return loadSpecs(agentsDir).find(handlesFeedback)?.id ?? null;
+export function feedbackAgent(
+  definitions: Pick<Definitions, "specs">,
+): AgentId | null {
+  return definitions.specs().find(handlesFeedback)?.id ?? null;
 }
 
 /** The task, if `caller` may rate it: its own tree, or any task for the human. */
@@ -160,7 +162,7 @@ export async function giveFeedback(
       next: "Noted; a plain good rating changes nothing. Add a comment if something should change.",
     };
   }
-  const curator = feedbackAgent(deps.definitions.agentsDir);
+  const curator = feedbackAgent(deps.definitions);
   if (!curator) {
     return {
       feedback: feedbackView(store, fb),

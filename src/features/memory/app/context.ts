@@ -1,7 +1,7 @@
 // The `## Memory` section of an agent's context (ADR 0125, 0132): role notes,
 // plus the turn's project notes when the turn has a workspace.
-import type { AgentSpec } from "../../core/domain/types.ts";
-import type { TurnContext } from "../types.ts";
+import type { AgentSpec } from "../../../core/domain/types.ts";
+import type { TurnContext } from "../../types.ts";
 import { memoryDir } from "./names.ts";
 import { renderMemory } from "./render.ts";
 import { projectOf } from "./scope.ts";

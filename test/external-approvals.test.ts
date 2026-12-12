@@ -15,7 +15,7 @@ import {
   APPROVAL_TOOL_DEFS,
   callApprovalTool,
 } from "../src/features/approvals/adapters/mcp.ts";
-import { TASKS_EXTERNAL } from "../src/features/tasks/external.ts";
+import { TASKS_EXTERNAL } from "../src/features/tasks/app/external.ts";
 import type { Caller } from "../src/ports/store/task.ts";
 import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";

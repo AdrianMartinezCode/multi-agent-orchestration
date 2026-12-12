@@ -1,4 +1,3 @@
-import type { PlValue, Fact as PrologFact } from "../adapters/swipl/engine.ts";
 import type {
   BaseContext,
   ChainContext,
@@ -7,6 +6,7 @@ import type {
 } from "../core/app/chain/types.ts";
 import type { TaskServiceDeps } from "../core/app/task-service.ts";
 import type { Agent } from "../core/domain/agent.ts";
+import type { PlValue, Fact as PrologFact } from "../core/domain/gate.ts";
 import type {
   AgentSpec,
   FeatureAction,

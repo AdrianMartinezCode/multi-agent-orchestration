@@ -16,7 +16,7 @@ const ALLOWED: Record<string, string> = {
     "the adapter slots (routes, migrations, cli, stores): read by adapters/http, sqlite and cli only, which this test counts as core; test/layers.test.ts bars core/app and core/domain",
   "src/features/memory/adapters/fs.ts":
     "the memory file adapter, built by main/features.ts (test/layers.test.ts keeps core/app and core/domain out of feature files)",
-  "src/features/memory/files.ts":
+  "src/features/memory/app/files.ts":
     "binds the memory file port, called by main/features.ts (same note)",
   "src/features/context.ts":
     "the context slot: folds registry.features, names no feature",

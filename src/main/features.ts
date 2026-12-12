@@ -1,5 +1,5 @@
 import { fsMemoryFiles } from "../features/memory/adapters/fs.ts";
-import { bindMemoryFiles } from "../features/memory/files.ts";
+import { bindMemoryFiles } from "../features/memory/app/files.ts";
 
 /**
  * Binds the feature ports that code reads without a deps object to their

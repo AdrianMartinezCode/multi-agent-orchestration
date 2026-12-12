@@ -2,23 +2,27 @@
 // A memory note and a resolution touch only the feedback the turn's own task
 // triages, so every change traces back to one feedback; reads see any.
 
-import { shownTask, subtasksOf } from "../../core/app/queries/task-views.ts";
-import { siblingSpec } from "../../core/app/task-guards.ts";
-import { taskIdOf } from "../../core/domain/task.ts";
-import type { AgentId } from "../../core/domain/types.ts";
-import type { Definitions } from "../../ports/definitions.ts";
-import type { Repositories, Transactional } from "../../ports/store/store.ts";
-import { runMemoryTool } from "../memory/act.ts";
-import { listTopics, noteText } from "../memory/files.ts";
-import { memoryDir, scopeDir } from "../memory/names.ts";
-import { projectOf } from "../memory/scope.ts";
-import { FEEDBACK_STATUSES, RESOLUTIONS } from "./adapters/sqlite.ts";
+import { shownTask, subtasksOf } from "../../../core/app/queries/task-views.ts";
+import { siblingSpec } from "../../../core/app/task-guards.ts";
+import { taskIdOf } from "../../../core/domain/task.ts";
+import type { AgentId } from "../../../core/domain/types.ts";
+import type { Clock } from "../../../ports/clock.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
+import type {
+  Repositories,
+  Transactional,
+} from "../../../ports/store/store.ts";
+import { runMemoryTool } from "../../memory/app/act.ts";
+import { listTopics, noteText } from "../../memory/app/files.ts";
+import { memoryDir, scopeDir } from "../../memory/app/names.ts";
+import { projectOf } from "../../memory/app/scope.ts";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "../domain/values.ts";
 import type {
   Feedback,
   FeedbackRepos,
   FeedbackStatus,
   Resolution,
-} from "./ports/store.ts";
+} from "../ports/store.ts";
 import type { FeedbackAction } from "./tools.ts";
 import { feedbackView } from "./view.ts";
 
@@ -30,6 +34,8 @@ export type CurateContext = {
   thread: string;
   definitions: Definitions;
   memoryRoot: string;
+  /** The time each recorded action carries. */
+  clock: Pick<Clock, "now">;
 };
 
 const LIST_MAX = 50;
@@ -186,7 +192,7 @@ function amend(
     topic: action.topic,
     note: action.note,
     by: ctx.agent,
-    at: new Date().toISOString(),
+    at: new Date(ctx.clock.now()).toISOString(),
   });
   return `${text} (agent ${f.agent}, from feedback ${f.id})`;
 }
@@ -209,7 +215,7 @@ function resolve(
   const linked = Array.isArray(tasks)
     ? tasks.filter((t) => typeof t === "string")
     : [];
-  const at = new Date().toISOString();
+  const at = new Date(ctx.clock.now()).toISOString();
   return store.transaction(() => {
     for (const taskId of linked) {
       const t = store.tasks.get(taskId);

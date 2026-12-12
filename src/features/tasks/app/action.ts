@@ -1,7 +1,7 @@
-import type { PlValue } from "../../adapters/swipl/engine.ts";
-import type { Action, ToolCall } from "../../core/domain/types.ts";
-import type { GateInput } from "../../ports/gate.ts";
-import type { FeatureAction } from "../types.ts";
+import type { PlValue } from "../../../core/domain/gate.ts";
+import type { Action, ToolCall } from "../../../core/domain/types.ts";
+import type { GateInput } from "../../../ports/gate.ts";
+import type { FeatureAction } from "../../types.ts";
 
 /** The task variants of the core `Action`; they stay core (ADR 0137). */
 export type TaskAction = Extract<

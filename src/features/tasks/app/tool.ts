@@ -1,8 +1,8 @@
-import type { FeatureTool } from "../types.ts";
+import type { FeatureTool } from "../../types.ts";
+import { TASK_TOOL_SPECS } from "../domain/specs.ts";
 import { taskTerm, toTaskAction } from "./action.ts";
 import { executeTask } from "./execute.ts";
 import { prepareTask, taskGateFacts } from "./guards.ts";
-import { TASK_TOOL_SPECS } from "./specs.ts";
 
 /** The tools the gate gets task facts for (ADR 0067, 0090). */
 const WITH_FACTS = new Set([

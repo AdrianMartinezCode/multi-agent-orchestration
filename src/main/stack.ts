@@ -180,6 +180,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     actionKey,
     workspace,
     definitions,
+    ids,
     capabilities,
     // Adapters are built on first use and reused, so chains share health.
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
@@ -203,6 +204,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       gate,
       actionKey,
       ids,
+      clock,
       workspace,
       definitions,
       events,

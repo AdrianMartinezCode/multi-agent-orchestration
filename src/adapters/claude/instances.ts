@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { workspaceOf } from "../../core/app/task-workspace.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { loadAgents } from "../definitions/agents.ts";
 import { git, instanceWorktrees } from "../git/worktree.ts";
-import { workspaceOf } from "./workdir.ts";
 
 /** `data/worktrees` next to the agents folder, as the runner uses it. */
 export const defaultWorktreesDir = (agentsDir: string) =>

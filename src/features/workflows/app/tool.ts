@@ -2,12 +2,9 @@
 // agent may read, or one of its files. The folder is reloaded on every call, so
 // an edit shows at once. The gate has already allowed the path.
 import { dirname } from "node:path";
-import {
-  readWorkflowFile,
-  workflowAt,
-} from "../../../adapters/definitions/workflows.ts";
 import type { AgentSpec } from "../../../core/domain/types.ts";
 import { renderRouter } from "../../../core/domain/workflows/router.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 
 /** A read of a workflow's router, or of one of its files. */
@@ -24,16 +21,24 @@ const nonEmpty = (v: unknown): v is string =>
   typeof v === "string" && v.trim() !== "";
 
 /** The router or file text, or `error: ...`. */
-export function readWorkflow(spec: AgentSpec, action: ReadWorkflow): string {
+export function readWorkflow(
+  definitions: Pick<Definitions, "workflowAt" | "workflowFile">,
+  spec: AgentSpec,
+  action: ReadWorkflow,
+): string {
   const root = action.workflow.split("/")[0];
   const def = spec.workflows?.find((w) => w.name === root);
   if (!def) return `error: no workflow '${action.workflow}'`;
   try {
-    const wf = workflowAt(def, action.workflow, dirname(spec.dir));
+    const wf = definitions.workflowAt(
+      def.dir,
+      action.workflow,
+      dirname(spec.dir),
+    );
     if (!wf) return `error: no workflow '${action.workflow}'`;
     return action.file === undefined
       ? renderRouter(wf, action.workflow)
-      : readWorkflowFile(wf, action.file);
+      : definitions.workflowFile(wf, action.file);
   } catch (err) {
     return `error: ${(err as Error).message}`;
   }
@@ -77,7 +82,8 @@ export const READ_WORKFLOW: FeatureTool = {
     };
   },
   term: (action) => ["read_workflow", asRead(action).workflow],
-  execute: (action, ctx) => readWorkflow(ctx.spec, asRead(action)),
+  execute: (action, ctx) =>
+    readWorkflow(ctx.definitions, ctx.spec, asRead(action)),
 };
 
 export const WORKFLOWS_TOOLS: FeatureTool[] = [READ_WORKFLOW];

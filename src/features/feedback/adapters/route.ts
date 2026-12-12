@@ -4,9 +4,9 @@ import type { Context, Hono } from "hono";
 import {
   TaskError,
   type TaskServiceDeps,
-} from "../../core/app/task-service.ts";
-import { giveFeedback, listFeedback } from "./service.ts";
-import { feedbackView } from "./view.ts";
+} from "../../../core/app/task-service.ts";
+import { giveFeedback, listFeedback } from "../app/service.ts";
+import { feedbackView } from "../app/view.ts";
 
 const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
 

@@ -1,10 +1,10 @@
 import {
   type CommandContext,
   UsageError,
-} from "../../adapters/cli/commands.ts";
-import type { CliCommand } from "../adapter-types.ts";
-import { listFeedback } from "./service.ts";
-import { feedbackLine } from "./view.ts";
+} from "../../../adapters/cli/commands.ts";
+import type { CliCommand } from "../../adapter-types.ts";
+import { listFeedback } from "../app/service.ts";
+import { feedbackLine } from "../app/view.ts";
 
 /** `pnpm cli feedback [<task_id>] [--json]`. */
 export const FEEDBACK_CLI: CliCommand = {

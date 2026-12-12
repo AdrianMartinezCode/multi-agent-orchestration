@@ -1,43 +1,25 @@
 // Feedback on a finished task's result (ADR 0126): one record per giver and
 // task, updated when the giver sends it again, with what the feedback agent
 // did about it. Deciding what to do is not done here (src/features/feedback/).
-// The lists of allowed values (`RATINGS`, ...) stay in src/features/feedback/adapters/sqlite.ts.
+// The allowed values and their lists (`RATINGS`, ...) are in ../domain/values.ts.
 import type { AgentId } from "../../../core/domain/types.ts";
 import type { Caller } from "../../../ports/store/task.ts";
 
-export type Rating = "good" | "mixed" | "bad";
+import type {
+  FeedbackCategory,
+  FeedbackSource,
+  FeedbackStatus,
+  Rating,
+  Resolution,
+} from "../domain/values.ts";
 
-/** Who judged: the person using the client, or the client's own model. */
-export type FeedbackSource = "user" | "model";
-
-/** Fixed labels, so feedback can be counted and grouped, not only read. */
-export type FeedbackCategory =
-  | "wrong"
-  | "incomplete"
-  | "ignored-instructions"
-  | "off-scope"
-  | "quality"
-  | "too-slow"
-  | "too-costly"
-  | "unsafe"
-  | "great"
-  | "other";
-
-/**
- * noted: stored, nothing to triage (a plain good rating); new: needs triage
- * but no triage task runs; triaging: the feedback agent works on it; the rest
- * are its outcomes.
- */
-export type FeedbackStatus =
-  | "noted"
-  | "new"
-  | "triaging"
-  | "applied"
-  | "handed-off"
-  | "dismissed";
-
-/** The outcomes `resolve` may set. */
-export type Resolution = "applied" | "handed-off" | "dismissed";
+export type {
+  FeedbackCategory,
+  FeedbackSource,
+  FeedbackStatus,
+  Rating,
+  Resolution,
+};
 
 /** Something done about a feedback, kept as its provenance. */
 export type FeedbackAction =

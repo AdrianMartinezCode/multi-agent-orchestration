@@ -183,6 +183,8 @@ export class World {
       thread: { id: trigger.thread, hops: trigger.hops, turns: 0 },
       workspace: hostPorts.workspace,
       definitions: fsDefinitions(this.agentsDir),
+      ids: systemIds,
+      clock: systemClock,
       approvals: { store: this.store, actionKey: hostPorts.actionKey },
       audit: (e) => audit.push(e),
       outgoing: [],

@@ -19,7 +19,7 @@ export type {
 export type { TurnMetrics } from "../../src/core/domain/metrics.ts";
 
 import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
-import type { MemoryView } from "../../src/features/memory/view.ts";
+import type { MemoryView } from "../../src/features/memory/app/view.ts";
 
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };

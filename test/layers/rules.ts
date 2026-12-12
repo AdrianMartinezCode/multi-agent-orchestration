@@ -67,7 +67,8 @@ export function classify(file: string): Place {
 const group = (p: Place) => (p.feature ? `feature:${p.feature}` : p.tech);
 
 /** `node:` modules a domain or app file may use: pure string work. */
-const PURE_EXTERNALS = new Set(["node:path", "node:path/posix"]);
+// node:util for isDeepStrictEqual, a pure comparison (the plans tool uses it).
+const PURE_EXTERNALS = new Set(["node:path", "node:path/posix", "node:util"]);
 
 /** Features each feature names in `dependsOn`, read from its `index.ts`. */
 export function featureDeps(files: Record<string, string>) {
@@ -114,7 +115,9 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
         (to.layer === "app" && !to.feature) ||
         to.layer === "bridge" ||
         own("domain", "ports", "app") ||
-        dep("domain", "ports")
+        // A feature's app may use the app of a feature it names in dependsOn,
+        // as core/app files use each other (feedback uses memory's notes).
+        dep("domain", "ports", "app")
       );
     case "contract":
       return coreDomain || to.layer === "contract";

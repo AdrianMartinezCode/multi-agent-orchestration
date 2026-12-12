@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { loadTeams } from "../src/adapters/definitions/teams.ts";
 import {
   loadWorkflow,
@@ -414,7 +415,10 @@ describe("gate", () => {
           })
         ).decision;
       const tool = (workflow: string) =>
-        readWorkflow(spec, { kind: "read_workflow", workflow });
+        readWorkflow(fsDefinitions(agents), spec, {
+          kind: "read_workflow",
+          workflow,
+        });
       return { read, tool };
     };
 

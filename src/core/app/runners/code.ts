@@ -3,6 +3,7 @@
 // like a native turn's; their sends, questions and task changes commit with
 // the turn in one transaction.
 
+import type { Clock } from "../../../ports/clock.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate } from "../../../ports/gate.ts";
@@ -30,6 +31,7 @@ export type CodeRunnerDeps = {
   gate: Gate;
   actionKey: ActionKey;
   ids: Ids;
+  clock: Clock;
   workspace: Workspace;
   definitions: Definitions;
   events?: EventPublisher;
