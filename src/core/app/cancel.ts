@@ -1,8 +1,8 @@
 // Stopping a thread's flow (ADR 0058): queued messages never run, running
 // turns stop and commit nothing.
 
-import type { EventBus } from "../../events.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { emitCancelled, endThread } from "./dismiss.ts";
 import { taskThreadCancelled } from "./tasks.ts";
@@ -53,7 +53,7 @@ export class CancelRegistry {
    * model call or tool result is a beat of its turn (ADR 0117). Returns the
    * unsubscribe function.
    */
-  follow(events: EventBus): () => void {
+  follow(events: EventPublisher): () => void {
     return events.subscribe((e) => {
       if (e.type === "thread_cancelled") this.abort(e.messageIds);
       else if (
@@ -86,7 +86,7 @@ export class CancelRegistry {
  * completing needs the message to be claimed (ADR 0014).
  */
 export function cancelThread(
-  deps: { store: Store; cancels?: CancelRegistry; events?: EventBus },
+  deps: { store: Store; cancels?: CancelRegistry; events?: EventPublisher },
   thread: string,
 ): { messageIds: string[]; stopped: number; dismissed: number } {
   const own = deps.store.transaction(() =>

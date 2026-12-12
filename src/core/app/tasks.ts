@@ -2,7 +2,7 @@
 // in its own thread `task:<id>`. This module moves tasks through their states
 // as turns start, commit and fail, and tells an agent caller what happened.
 
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller, Task, TaskState } from "../../ports/store/task.ts";
 import { canMove, isFinal, taskIdOf } from "../domain/task.ts";
@@ -461,7 +461,7 @@ export function settleAfterFailure(
   message: Envelope,
   status: "released" | "failed" | "cancelled",
   error: string,
-  events?: EventBus,
+  events?: EventPublisher,
   timedOut = false,
 ): void {
   const task = taskOf(store, message);
@@ -525,7 +525,7 @@ export function settleAfterFailure(
 export function taskThreadCancelled(
   store: Store,
   thread: string,
-  events?: EventBus,
+  events?: EventPublisher,
 ): CancelledThread[] {
   const id = taskIdOf(thread);
   if (!id) return [];
@@ -545,7 +545,7 @@ export function taskThreadCancelled(
 /** Stores each tool call made in a task's thread as a `tool.called` event. */
 export function recordTaskToolCalls(
   store: Store,
-  events: EventBus,
+  events: EventPublisher,
 ): () => void {
   return events.subscribe((e) => {
     if (e.type !== "tool_result") return;

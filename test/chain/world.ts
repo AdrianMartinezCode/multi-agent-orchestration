@@ -18,7 +18,7 @@ import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import type { TaskServiceDeps } from "../../src/core/app/task-service.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
-import type { EventBus } from "../../src/events.ts";
+import type { EventPublisher } from "../../src/ports/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
@@ -241,7 +241,9 @@ export class World {
     const deps = {
       store: this.auditedStore(audit),
       gate,
-      events: { emit: (e: unknown) => events.push(e) } as unknown as EventBus,
+      events: {
+        emit: (e: unknown) => events.push(e),
+      } as unknown as EventPublisher,
     };
     const effects = newEffectSink();
     const reply = await decideToolUse(

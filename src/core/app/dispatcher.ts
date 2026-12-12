@@ -1,7 +1,7 @@
 import type { Agent, LoadedAgent } from "../../agent.ts";
 import { turnInfo } from "../../agent-code.ts";
-import type { EventBus } from "../../events.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type {
   AgentRunner,
@@ -30,7 +30,7 @@ export type DispatcherDeps = {
   gate: Gate;
   /** Paces the queue poll in `runUntilIdle`. */
   clock: Clock;
-  events?: EventBus;
+  events?: EventPublisher;
   onTurn?: (outcome: TurnOutcome) => void;
   /** Running turns the human can cancel (ADR 0058). */
   cancels?: CancelRegistry;

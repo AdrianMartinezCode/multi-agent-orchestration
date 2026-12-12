@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ClaudeCodeRunner } from "../src/adapters/claude/runner.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { freePort, listenLocal } from "../src/adapters/http/start.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { loadAgents } from "../src/agent.ts";
@@ -22,7 +23,7 @@ import {
 } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";

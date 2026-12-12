@@ -4,9 +4,9 @@ import {
 } from "../../../adapters/capabilities/session.ts";
 import type { Agent } from "../../../agent.ts";
 import { type AgentTool, contextText } from "../../../agent-code.ts";
-import type { EventBus } from "../../../events.ts";
 import { withTurnContext } from "../../../features/context.ts";
 import type { Clock } from "../../../ports/clock.ts";
+import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
@@ -42,7 +42,7 @@ export type TurnDeps = {
   /** Times the turn for its metrics. */
   clock: Clock;
   /** Optional live events for a UI; the turn works the same without them. */
-  events?: EventBus;
+  events?: EventPublisher;
   /** Starts capability servers (ADR 0100); stdio child processes by default. */
   connect?: CapabilityConnector;
 };

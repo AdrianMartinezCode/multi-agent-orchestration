@@ -4,7 +4,7 @@
 // the turn in one transaction.
 import type { Agent } from "../../../agent.ts";
 import { turnInfo } from "../../../agent-code.ts";
-import type { EventBus } from "../../../events.ts";
+import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate } from "../../../ports/gate.ts";
 import type { Ids } from "../../../ports/ids.ts";
 import type { AgentRunner, TurnResult } from "../../../ports/runner.ts";
@@ -20,7 +20,7 @@ export type CodeRunnerDeps = {
   store: Store;
   gate: Gate;
   ids: Ids;
-  events?: EventBus;
+  events?: EventPublisher;
 };
 
 export class CodeRunner implements AgentRunner {

@@ -1,4 +1,4 @@
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../ports/store/store.ts";
 import type { TurnMetrics } from "../domain/metrics.ts";
@@ -34,7 +34,7 @@ export type TurnCommit = {
 export function commitTurn(
   store: Store,
   turn: TurnCommit,
-  events?: EventBus,
+  events?: EventPublisher,
 ): Envelope[] {
   const queued = store.transaction(() => {
     for (const entry of turn.audit ?? []) store.audit(entry);

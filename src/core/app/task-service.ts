@@ -3,9 +3,9 @@
 // through their tools (src/act.ts); both end in `applyTaskOps`.
 import { resolveTarget } from "../../address.ts";
 import { loadSpecs } from "../../agent.ts";
-import type { EventBus } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate, TaskFacts } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
@@ -54,7 +54,7 @@ export type TaskServiceDeps = {
   clock: Clock;
   /** Makes the id of a task created here. */
   ids: Ids;
-  events?: EventBus;
+  events?: EventPublisher;
   /** Running turns, so a cancel stops them (ADR 0058). */
   cancels?: CancelRegistry;
   /** How often a wait looks at the store; 250 ms by default. */

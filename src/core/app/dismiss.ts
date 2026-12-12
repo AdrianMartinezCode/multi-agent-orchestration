@@ -1,7 +1,7 @@
 // What waits on the human in a thread that ended is dismissed (ADR 0093): no
 // agent is woken, and approved but unused grants stop working.
 
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Approval } from "../../ports/store/approval.ts";
 import type { Question } from "../../ports/store/question.ts";
 import type { Store } from "../../ports/store/store.ts";
@@ -41,7 +41,7 @@ export const changed = (c: CancelledThread): boolean =>
 
 /** Announces dismissed items, so the page drops them. Call after the commit. */
 export function emitDismissed(
-  events: EventBus | undefined,
+  events: EventPublisher | undefined,
   { approvals, questions }: Dismissed,
 ): void {
   for (const approval of approvals) {
@@ -54,7 +54,7 @@ export function emitDismissed(
 
 /** Stops the running turns and announces what a cancel did. Call after the commit. */
 export function emitCancelled(
-  deps: { events?: EventBus; cancels?: CancelRegistry },
+  deps: { events?: EventPublisher; cancels?: CancelRegistry },
   list: CancelledThread[],
 ): void {
   for (const c of list) {

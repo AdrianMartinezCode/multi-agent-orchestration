@@ -11,12 +11,12 @@ import { threadContext } from "../../core/app/thread-context.ts";
 import { agentToolSpecs } from "../../core/app/tools.ts";
 import type { OpenTurn } from "../../core/app/turns.ts";
 import type { ToolCall } from "../../core/domain/types.ts";
-import type { EventBus } from "../../events.ts";
 import { AgentConfigError } from "../../frontmatter.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 
-export type AgentbusDeps = { store: Store; gate: Gate; events: EventBus };
+export type AgentbusDeps = { store: Store; gate: Gate; events: EventPublisher };
 
 /**
  * The agent with its code tools (ADR 0082). A broken `agent.ts` leaves only

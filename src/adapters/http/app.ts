@@ -8,15 +8,15 @@ import { TurnRegistry } from "../../core/app/turns.ts";
 import {
   type AgentRun,
   type AgentState,
-  EventBus,
   type LiveTurn,
   runState,
   shownState,
   stateAfter,
   trackLiveTurns,
-} from "../../events.ts";
+} from "../../core/domain/events.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
@@ -24,6 +24,7 @@ import type { Webhook } from "../../sources/config.ts";
 import { agentSteps, listWorkflows } from "../../workflow-list.ts";
 import { handleExternal } from "../mcp/external.ts";
 import { handleAgentbus } from "../mcp/server.ts";
+import { EventBus } from "../memory/event-bus.ts";
 import type { Reaches } from "../swipl/reach.ts";
 import { agentRoutes } from "./agent-route.ts";
 import { bearer, localAccess } from "./auth.ts";
@@ -44,7 +45,7 @@ export type AppDeps = {
   port: number;
   /** The page and the API need no token from local requests (ADR 0083). */
   noAuth?: boolean;
-  events?: EventBus;
+  events?: EventPublisher;
   /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
   gate: Gate;

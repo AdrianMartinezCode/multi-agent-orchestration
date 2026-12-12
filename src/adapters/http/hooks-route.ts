@@ -1,6 +1,6 @@
 import type { Context, Hono } from "hono";
 import { agentExists, newThread } from "../../core/app/post.ts";
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Webhook } from "../../sources/config.ts";
@@ -20,7 +20,7 @@ export function hookRoutes(
   deps: {
     store: Store;
     agentsDir: string;
-    events: EventBus;
+    events: EventPublisher;
     ids: Ids;
     webhooks: Map<string, Webhook>;
   },

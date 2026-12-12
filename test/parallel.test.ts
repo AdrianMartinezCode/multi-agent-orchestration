@@ -5,12 +5,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { type Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
-import { EventBus } from "../src/events.ts";
+import type { EventPublisher } from "../src/ports/events.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
@@ -56,7 +57,7 @@ const slow = new FakeModel(async (req) => {
 /** The model every agent uses; a test may swap it. */
 let model: FakeModel = slow;
 
-function dispatcher(events?: EventBus) {
+function dispatcher(events?: EventPublisher) {
   const dir = join(root, "agents");
   const { gate } = prolog(dir);
   return new Dispatcher({

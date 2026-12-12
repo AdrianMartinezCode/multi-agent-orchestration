@@ -6,11 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claudePrompt } from "../src/adapters/claude/args.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { MAX_HOOK_BYTES } from "../src/adapters/http/hooks-route.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { buildContext } from "../src/core/app/context.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import type { AgentSpec, Envelope } from "../src/core/domain/types.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 

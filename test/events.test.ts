@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import {
   type AgentRun,
-  EventBus,
   type LiveEvent,
   runState,
   stateAfter,
-} from "../src/events.ts";
+} from "../src/core/domain/events.ts";
 import { crashOnNextCommit, Harness, send, text, toolCall } from "./harness.ts";
 
 let h: Harness;

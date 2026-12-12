@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import {
@@ -9,7 +10,7 @@ import {
   CancelRegistry,
   cancelThread,
 } from "../src/core/app/cancel.ts";
-import { EventBus, type LiveEvent, stateAfter } from "../src/events.ts";
+import { type LiveEvent, stateAfter } from "../src/core/domain/events.ts";
 import { systemClock } from "./clock.ts";
 import { Harness, send, text } from "./harness.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";

@@ -10,6 +10,7 @@ import {
 } from "../adapters/claude/sdk-runner.ts";
 import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
+import { EventBus } from "../adapters/memory/event-bus.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { systemClock } from "../adapters/system/clock.ts";
 import { systemIds } from "../adapters/system/ids.ts";
@@ -25,7 +26,6 @@ import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import type { RunnerName } from "../core/domain/types.ts";
-import { EventBus } from "../events.ts";
 import { loadModelsConfig } from "../models/config.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Ids } from "../ports/ids.ts";

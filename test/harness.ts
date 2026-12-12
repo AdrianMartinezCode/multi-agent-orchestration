@@ -9,7 +9,7 @@ import type { CancelRegistry } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
 import type { AgentId, ChatMessage } from "../src/core/domain/types.ts";
-import type { EventBus } from "../src/events.ts";
+import type { EventPublisher } from "../src/ports/events.ts";
 import type { Gate } from "../src/ports/gate.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import type { Store } from "../src/ports/store/store.ts";
@@ -50,7 +50,7 @@ export class Harness {
     opts: {
       plannerCanMessage?: string[];
       store?: Store;
-      events?: EventBus;
+      events?: EventPublisher;
       /** Wraps the Prolog gate, e.g. to force a turn decision. */
       gate?: (gate: Gate) => Gate;
       /** Rules other than rules/ (one folder per test file, see prolog.ts). */

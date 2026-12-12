@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { AnswerError, answerQuestion } from "./answer.ts";
 
@@ -12,7 +12,7 @@ const strings = (v: unknown): v is string[] =>
  */
 export function questionRoutes(
   app: Hono,
-  deps: { store: Store; events?: EventBus },
+  deps: { store: Store; events?: EventPublisher },
 ): void {
   app.get("/api/questions", (c) => c.json(deps.store.questions.pending()));
 

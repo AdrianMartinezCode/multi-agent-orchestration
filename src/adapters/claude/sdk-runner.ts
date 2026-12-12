@@ -16,8 +16,8 @@ import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
-import type { EventBus } from "../../events.ts";
 import { withTurnContext } from "../../features/context.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import type { Store } from "../../ports/store/store.ts";
@@ -44,7 +44,7 @@ export type SdkRunnerDeps = {
   /** Port of the server that serves agentbus at `/mcp`. */
   port: number;
   worktreesDir: string;
-  events?: EventBus;
+  events?: EventPublisher;
   /** The `claude` executable the SDK starts; its bundled one by default. */
   bin?: string;
   timeoutMs?: number;

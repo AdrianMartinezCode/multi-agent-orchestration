@@ -3,16 +3,18 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { runTurn } from "../src/core/app/runners/native.ts";
 import { toAction } from "../src/core/app/tools.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import {
   AnswerError,
   answerQuestion,
 } from "../src/features/questions/answer.ts";
+import type { EventPublisher } from "../src/ports/events.ts";
 import { systemClock } from "./clock.ts";
 import {
   crashOnNextCommit,
@@ -32,7 +34,7 @@ afterEach(() => h.cleanup());
 const ask = (args: Record<string, unknown>) => toolCall("ask_human", args);
 
 /** A planner turn that asks one question; returns the trigger and the question. */
-async function asked(args: Record<string, unknown>, events?: EventBus) {
+async function asked(args: Record<string, unknown>, events?: EventPublisher) {
   const { runner, fake } = h.setup(
     { planner: [[ask(args)], [text("Asked.")]] },
     events ? { events } : {},

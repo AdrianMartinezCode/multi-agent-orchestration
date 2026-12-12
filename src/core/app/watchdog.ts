@@ -2,8 +2,8 @@
 // for too long is resumed once or failed, so it is never left `working`
 // forever (ADR 0117).
 
-import type { EventBus } from "../../events.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { ActiveMessage, Store } from "../../ports/store/store.ts";
 import type { Task } from "../../ports/store/task.ts";
 import { taskIdOf } from "../domain/task.ts";
@@ -19,7 +19,7 @@ const MINUTE = 60_000;
 export type WatchdogDeps = {
   store: Store;
   cancels: CancelRegistry;
-  events?: EventBus;
+  events?: EventPublisher;
   /** The limit in ms; 0 turns the watchdog off. */
   stallMs: number;
   /** Turns the dispatcher runs at once: a full house is a fair wait. */

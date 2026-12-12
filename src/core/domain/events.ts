@@ -1,13 +1,8 @@
-import type { TurnMetrics } from "./core/domain/metrics.ts";
-import type {
-  AgentId,
-  Envelope,
-  GateResult,
-  ToolCall,
-} from "./core/domain/types.ts";
-import type { TurnStatus } from "./ports/runner.ts";
-import type { Approval } from "./ports/store/approval.ts";
-import type { Question } from "./ports/store/question.ts";
+import type { TurnStatus } from "../../ports/runner.ts";
+import type { Approval } from "../../ports/store/approval.ts";
+import type { Question } from "../../ports/store/question.ts";
+import type { TurnMetrics } from "./metrics.ts";
+import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
 
 /**
  * What the loop is doing right now. Not stored: the store keeps the durable record
@@ -136,31 +131,3 @@ export function trackLiveTurns(
 /** The state an agent shows from its run: thinking while any turn runs. */
 export const runState = (r: AgentRun | undefined): AgentState =>
   !r ? "idle" : r.running > 0 ? "thinking" : r.last;
-
-type Listener = (e: LiveEvent) => void;
-
-/** In-process fan-out of live events. A throwing listener never breaks the emitter. */
-export class EventBus {
-  private readonly listeners = new Set<Listener>();
-
-  emit(body: LiveEventBody): void {
-    const event = { ...body, at: new Date().toISOString() } as LiveEvent;
-    for (const listener of this.listeners) {
-      try {
-        listener(event);
-      } catch {
-        // A broken subscriber (e.g. a closed SSE stream) must not fail a turn.
-      }
-    }
-  }
-
-  /** Returns the unsubscribe function. */
-  subscribe(listener: Listener): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-
-  get size(): number {
-    return this.listeners.size;
-  }
-}
