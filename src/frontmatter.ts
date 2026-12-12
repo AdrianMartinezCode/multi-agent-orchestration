@@ -1,4 +1,5 @@
 import { parse } from "yaml";
+import type { CapabilityUse } from "./capabilities/types.ts";
 import { commonFields } from "./core/domain/agent-config/fields.ts";
 import {
   type Fail,
@@ -6,7 +7,6 @@ import {
   RUNNER_KINDS,
   resolveRunner,
 } from "./core/domain/agent-config/runners.ts";
-import type { CapabilityUse } from "./capabilities/types.ts";
 import { registry } from "./features/registry.ts";
 import type { AgentId, AgentKind, Effort, RunnerName } from "./types.ts";
 

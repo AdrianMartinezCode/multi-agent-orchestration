@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
-import type { TurnMetrics } from "../metrics.ts";
 import type { TurnStep } from "../core/domain/steps.ts";
+import type { TurnMetrics } from "../metrics.ts";
 import type { AgentId } from "../types.ts";
 import {
   type AuditRow,

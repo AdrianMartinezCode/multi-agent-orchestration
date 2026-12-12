@@ -1,9 +1,17 @@
 // Workflow runs and their current step, derived from tasks when the page asks;
 // nothing is stored (ADR 0115). A task is about a workflow when its input starts
 // `Workflow: <name>`.
+
+import {
+  type KindRunStep,
+  kindDef,
+} from "./core/domain/workflows/kinds/index.ts";
+import {
+  runWorkflowName,
+  workflowRequest,
+} from "./core/domain/workflows/title.ts";
 import type { PlanStore } from "./store/plans.ts";
 import { isFinal, type Task, type TaskStore } from "./store/tasks.ts";
-import { type KindRunStep, kindDef } from "./core/domain/workflows/kinds/index.ts";
 import {
   listWorkflows,
   type WorkflowListing,
@@ -11,8 +19,6 @@ import {
   workflowSteps,
 } from "./workflow-list.ts";
 import { loadWorkflow, type Workflow } from "./workflow-load.ts";
-
-import { runWorkflowName, workflowRequest } from "./core/domain/workflows/title.ts";
 
 export { runWorkflowName };
 

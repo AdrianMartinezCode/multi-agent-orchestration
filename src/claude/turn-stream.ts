@@ -1,8 +1,9 @@
 // What a Claude turn's events do, for both runners (ADR 0068): the CLI
 // runner reads them from stream-json lines, the SDK runner from query().
+
+import type { TurnStep } from "../core/domain/steps.ts";
 import type { EventBus } from "../events.ts";
 import { MetricsTracker, type TurnMetrics, throttle } from "../metrics.ts";
-import type { TurnStep } from "../core/domain/steps.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import { type OpenTurn, TASK_PREFIX } from "../turns.ts";
