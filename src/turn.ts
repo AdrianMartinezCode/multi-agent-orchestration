@@ -22,7 +22,7 @@ import type { EventBus } from "./events.ts";
 import { withTurnContext } from "./features/context.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
 import { MetricsTracker } from "./metrics.ts";
-import type { ModelAdapter } from "./model.ts";
+import type { ModelAdapter } from "./ports/model.ts";
 import type { NewQuestion } from "./ports/store/question.ts";
 import type { AuditEntry, Store } from "./ports/store/store.ts";
 import type { TaskOp } from "./tasks.ts";

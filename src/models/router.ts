@@ -3,7 +3,7 @@ import type {
   TurnEvent,
   TurnRequest,
 } from "../core/domain/types.ts";
-import type { ModelAdapter } from "../model.ts";
+import type { ModelAdapter } from "../ports/model.ts";
 import { estimateTokens } from "./chain.ts";
 import type { RouterEntry, RuleWhen } from "./config.ts";
 
