@@ -97,7 +97,9 @@ describe("devserver options", () => {
     expect(command).toBe(process.execPath);
     expect(args[0]).toBe("--import");
     expect(args[1]).toMatch(/tsx/);
-    expect(args[2]).toMatch(/src[/\\]capabilities[/\\]devserver\.ts$/);
+    expect(args[2]).toMatch(
+      /src[/\\]adapters[/\\]capabilities[/\\]devserver\.ts$/,
+    );
     expect(JSON.parse(args[3] as string)).toEqual(parsed);
   });
 
