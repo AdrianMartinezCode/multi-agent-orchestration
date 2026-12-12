@@ -3,10 +3,10 @@
 // (`ports/store.ts`, `adapters/sqlite.ts`); the adaptive settings and the plan
 // view stay in core: the workflow library reads them.
 import { defineFeature } from "../adapter-types.ts";
-import { SqlitePlans } from "./adapters/sqlite.ts";
 import { PLANS_CLI } from "./adapters/cli.ts";
 import { PLANS_MIGRATION } from "./adapters/migration.ts";
 import { planRoutes } from "./adapters/route.ts";
+import { SqlitePlans } from "./adapters/sqlite.ts";
 import { PLAN_TOOLS } from "./app/tool.ts";
 
 export const plans = defineFeature({

@@ -7,12 +7,16 @@ import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { agentToolSpecs, toAction } from "../src/core/app/tools.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
-import { type PlanAction, runPlanTool } from "../src/features/plans/app/tool.ts";
+import {
+  type PlanAction,
+  runPlanTool,
+} from "../src/features/plans/app/tool.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
@@ -92,6 +96,7 @@ const call = (
   if ("error" in parsed) return `error: ${parsed.error}`;
   return runPlanTool(parsed.action as unknown as PlanAction, {
     store,
+    definitions: fsDefinitions(agentsDir),
     spec: spec(who),
     thread,
   });

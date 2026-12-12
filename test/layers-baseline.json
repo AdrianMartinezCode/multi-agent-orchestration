@@ -1,7 +1,6 @@
 {
   "about": "Recorded by `pnpm layers:record`; each phase shrinks it.",
   "entries": [
-    "external: src/features/plans/app/tool.ts -> node:fs",
     "external: src/features/plans/app/tool.ts -> node:util",
     "external: src/features/questions/app/tools.ts -> node:crypto",
     "import: src/adapters/claude/args.ts -> src/adapters/capabilities/registry.ts",
@@ -63,8 +62,6 @@
     "import: src/features/plans/adapters/cli.ts -> src/adapters/definitions/workflow-listing.ts",
     "import: src/features/plans/adapters/cli.ts -> src/adapters/definitions/workflows.ts",
     "import: src/features/plans/adapters/sqlite.ts -> src/adapters/sqlite/rows.ts",
-    "import: src/features/plans/app/tool.ts -> src/adapters/definitions/workflows.ts",
-    "import: src/features/plans/app/tool.ts -> src/features/plans/adapters/sqlite.ts",
     "import: src/features/questions/adapters/cli.ts -> src/adapters/cli/commands.ts",
     "import: src/features/workflows/adapters/cli.ts -> src/adapters/cli/commands.ts",
     "import: src/features/workflows/adapters/cli.ts -> src/adapters/definitions/workflow-listing.ts",

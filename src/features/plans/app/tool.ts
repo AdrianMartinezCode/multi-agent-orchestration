@@ -3,10 +3,7 @@
 // `plan(Op, Workflow)`. A plan is written at once, not at the turn's commit, so
 // the planner hears what is wrong with it in the same turn; storing the same
 // version twice (a replayed turn) changes nothing.
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { loadWorkflow } from "../../../adapters/definitions/workflows.ts";
 import {
   type PlanView,
   planView,
@@ -18,11 +15,16 @@ import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../../core/domain/workflows/adaptive-settings.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { Repositories } from "../../../ports/store/store.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
-import { STEP_STATUSES } from "../adapters/sqlite.ts";
+import {
+  type PlanRepos,
+  STEP_STATUSES,
+  type StepStatus,
+  type StoredPlan,
+} from "../ports/store.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";
-import type { PlanRepos, StepStatus, StoredPlan } from "../ports/store.ts";
 
 /** A read, set or update of the plan of an adaptive workflow run. */
 export type PlanAction = {
@@ -186,6 +188,7 @@ export const PLAN_TOOLS: FeatureTool[] = PLAN_TOOL_SPECS.map(
     execute: (action, ctx) =>
       runPlanTool(asPlan(action), {
         store: ctx.approvals.store,
+        definitions: ctx.definitions,
         spec: ctx.spec,
         thread: ctx.trigger.thread,
       }),
@@ -194,6 +197,8 @@ export const PLAN_TOOLS: FeatureTool[] = PLAN_TOOL_SPECS.map(
 
 export type PlanToolContext = {
   store: Pick<Repositories, "tasks"> & PlanRepos;
+  /** Loads the workflow and tells whether a step's agent exists. */
+  definitions: Pick<Definitions, "workflow" | "hasAgent">;
   spec: AgentSpec;
   /** The thread the call comes from: a task's thread. */
   thread: string;
@@ -226,11 +231,10 @@ export function runPlanTool(action: PlanAction, ctx: PlanToolContext): string {
 }
 
 function run(action: PlanAction, ctx: PlanToolContext): string {
-  const { spec, store } = ctx;
+  const { spec, store, definitions } = ctx;
   const def = spec.workflows?.find((w) => w.name === action.workflow);
   if (!def) return `error: no workflow '${action.workflow}'`;
-  const agentsDir = dirname(spec.dir);
-  const wf = loadWorkflow(def.dir, 1, agentsDir);
+  const wf = definitions.workflow(def.dir);
   if (wf.kind !== "adaptive") {
     return `error: workflow ${wf.name} is ${wf.kind}, not adaptive`;
   }
@@ -278,7 +282,7 @@ function run(action: PlanAction, ctx: PlanToolContext): string {
     }
     const errors = checkPlan(draft, {
       settings: st,
-      agentExists: (id) => existsSync(join(agentsDir, id, "agent.md")),
+      agentExists: (id) => definitions.hasAgent(id),
       ...(plan && { previous: plan }),
       statuses,
     });

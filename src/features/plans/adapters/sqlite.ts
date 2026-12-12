@@ -16,14 +16,6 @@ import type {
   StoredPlan,
 } from "../ports/store.ts";
 
-export const STEP_STATUSES = allOf<StepStatus>()([
-  "pending",
-  "running",
-  "done",
-  "failed",
-  "skipped",
-]);
-
 export const PLAN_APPROVALS = allOf<PlanApproval>()([
   "pending",
   "approved",

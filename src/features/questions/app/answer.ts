@@ -6,7 +6,10 @@ import type { Envelope } from "../../../core/domain/types.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Question } from "../../../ports/store/question.ts";
 import type { MessageQueue } from "../../../ports/store/queue.ts";
-import type { Repositories, Transactional } from "../../../ports/store/store.ts";
+import type {
+  Repositories,
+  Transactional,
+} from "../../../ports/store/store.ts";
 
 /** What answering a question writes to: the question, its wake-up message, and what ends with a thread. */
 export type AnswerPorts = Pick<MessageQueue, "get" | "enqueue"> &
