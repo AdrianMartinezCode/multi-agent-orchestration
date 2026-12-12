@@ -1,15 +1,15 @@
-import { OpenAICompatibleModel } from "../adapters/openai/openai-model.ts";
-import { Health } from "../core/domain/models/health.ts";
-import type { TurnEvent } from "../core/domain/types.ts";
-import type { ModelAdapter } from "../ports/model.ts";
-import { ChainModel, type Member } from "./chain.ts";
+import { OpenAICompatibleModel } from "../../../adapters/openai/openai-model.ts";
 import {
   type ChainEntry,
   type ModelEntry,
   type ModelsConfig,
   type RouterEntry,
   splitInline,
-} from "./config.ts";
+} from "../../../models/config.ts";
+import type { ModelAdapter } from "../../../ports/model.ts";
+import { Health } from "../../domain/models/health.ts";
+import type { TurnEvent } from "../../domain/types.ts";
+import { ChainModel, type Member } from "./chain.ts";
 import { RouterModel } from "./router.ts";
 
 // Names → adapters (ADR 0062): a model, a chain, a router, or an inline chain

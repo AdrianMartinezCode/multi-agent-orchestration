@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { loadAgents } from "../../agent.ts";
 import { type CancelRegistry, cancelThread } from "../../core/app/cancel.ts";
+import type { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { isSessionId } from "../../core/app/notices.ts";
 import { postFromHuman, UnknownAgentError } from "../../core/app/post.ts";
 import { TurnRegistry } from "../../core/app/turns.ts";
@@ -15,7 +16,6 @@ import {
   trackLiveTurns,
 } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
-import type { ModelCatalog } from "../../models/catalog.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Webhook } from "../../sources/config.ts";

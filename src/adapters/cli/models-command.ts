@@ -1,5 +1,5 @@
 import { loadSpecs } from "../../agent.ts";
-import { ModelCatalog } from "../../models/catalog.ts";
+import { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { loadModelsConfig } from "../../models/config.ts";
 import type { CommandContext } from "./commands.ts";
 

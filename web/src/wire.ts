@@ -1,4 +1,9 @@
 // The JSON the server sends, typed by the server's own types (type-only imports).
+
+export type {
+  CatalogView,
+  NameKind,
+} from "../../src/core/app/models/catalog.ts";
 export type {
   LiveEvent,
   LiveEventBody,
@@ -12,7 +17,6 @@ export type {
 } from "../../src/graph.ts";
 export type { InstanceMetrics } from "../../src/instance-metrics.ts";
 export type { TurnMetrics } from "../../src/metrics.ts";
-export type { CatalogView, NameKind } from "../../src/models/catalog.ts";
 
 import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
 import type { MemoryView } from "../../src/features/memory/view.ts";

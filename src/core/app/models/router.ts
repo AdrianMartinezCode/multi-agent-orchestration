@@ -1,11 +1,11 @@
+import type { RouterEntry, RuleWhen } from "../../../models/config.ts";
+import type { ModelAdapter } from "../../../ports/model.ts";
 import type {
   RouteContext,
   TurnEvent,
   TurnRequest,
-} from "../core/domain/types.ts";
-import type { ModelAdapter } from "../ports/model.ts";
+} from "../../domain/types.ts";
 import { estimateTokens } from "./chain.ts";
-import type { RouterEntry, RuleWhen } from "./config.ts";
 
 // A task router (ADR 0062): the first rule whose conditions all hold picks the
 // target, else the default. Rules are evaluated on every model call.

@@ -1,4 +1,4 @@
-import { ModelCatalog } from "./models/catalog.ts";
+import { ModelCatalog } from "./core/app/models/catalog.ts";
 import type { ModelsConfig } from "./models/config.ts";
 import type { ModelAdapter } from "./ports/model.ts";
 
