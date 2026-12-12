@@ -1,0 +1,195 @@
+// The layer rules of docs/plan/hexagonal/README.md ("Layer rules"), as pure
+// functions over file paths and sources. Used by test/layers.test.ts.
+import { posix } from "node:path";
+import { findSpecifiers, maskComments } from "../../scripts/lib/specifiers.ts";
+
+export type Layer =
+  | "domain"
+  | "ports"
+  | "app"
+  | "adapters"
+  | "contract"
+  | "sdk"
+  | "main"
+  | "bridge"
+  | "feature-index"
+  | "unplaced";
+
+export interface Place {
+  layer: Layer;
+  /** The feature id, for files under `src/features/<id>/`. */
+  feature?: string;
+  /** The adapter technology, for `src/adapters/<tech>/`. */
+  tech?: string;
+}
+
+/** The feature bridge: core may import these (ADR 0128, 0130, 0132). */
+const BRIDGE = new Set([
+  "src/features/registry.ts",
+  "src/features/types.ts",
+  "src/features/context.ts",
+]);
+
+/** Where `file` (repo-relative, posix) sits; "unplaced" while it is in no layer. */
+export function classify(file: string): Place {
+  if (BRIDGE.has(file)) return { layer: "bridge" };
+  if (file.startsWith("src/core/domain/")) return { layer: "domain" };
+  if (file.startsWith("src/core/app/")) return { layer: "app" };
+  if (file.startsWith("src/ports/")) return { layer: "ports" };
+  const inFeature = /^src\/features\/([^/]+)\/(domain|ports|app|adapters)\//;
+  const f = inFeature.exec(file);
+  if (f?.[1] && f[2]) {
+    return { layer: f[2] as Layer, feature: f[1] };
+  }
+  const index = /^src\/features\/([^/]+)\/index\.ts$/.exec(file);
+  if (index?.[1]) return { layer: "feature-index", feature: index[1] };
+  const tech = /^src\/adapters\/([^/]+)\//.exec(file);
+  if (tech?.[1]) return { layer: "adapters", tech: tech[1] };
+  const top = /^src\/(contract|sdk|main)\//.exec(file);
+  if (top?.[1]) return { layer: top[1] as Layer };
+  return { layer: "unplaced" };
+}
+
+/** The adapter group a place belongs to: one `adapters/<tech>` or one feature's `adapters`. */
+const group = (p: Place) => (p.feature ? `feature:${p.feature}` : p.tech);
+
+/** `node:` modules a domain or app file may use: pure string work. */
+const PURE_EXTERNALS = new Set(["node:path", "node:path/posix"]);
+
+/** Features each feature names in `dependsOn`, read from its `index.ts`. */
+export function featureDeps(files: Record<string, string>) {
+  const deps = new Map<string, string[]>();
+  for (const [file, source] of Object.entries(files)) {
+    const id = /^src\/features\/([^/]+)\/index\.ts$/.exec(file)?.[1];
+    const list = /\bdependsOn\s*:\s*\[([^\]]*)\]/.exec(source)?.[1];
+    if (id && list) {
+      deps.set(
+        id,
+        [...list.matchAll(/["']([^"']+)["']/g)].flatMap((m) => m[1] ?? []),
+      );
+    }
+  }
+  return deps;
+}
+
+/** Whether a file at `from` may import one at `to`, by the plan's table. */
+function mayImport(from: Place, to: Place, deps: string[]): boolean {
+  const coreDomain = to.layer === "domain" && !to.feature;
+  const corePorts = to.layer === "ports" && !to.feature;
+  const own = (...layers: Layer[]) =>
+    from.feature !== undefined &&
+    to.feature === from.feature &&
+    layers.includes(to.layer);
+  const dep = (...layers: Layer[]) =>
+    to.feature !== undefined &&
+    deps.includes(to.feature) &&
+    layers.includes(to.layer);
+  switch (from.layer) {
+    case "domain":
+      return coreDomain || own("domain");
+    case "ports":
+      return coreDomain || corePorts || own("domain", "ports");
+    case "app":
+      return (
+        coreDomain ||
+        corePorts ||
+        (to.layer === "app" && !to.feature) ||
+        to.layer === "bridge" ||
+        own("domain", "ports", "app") ||
+        dep("domain", "ports")
+      );
+    case "contract":
+      return coreDomain || to.layer === "contract";
+    case "sdk":
+      return (
+        coreDomain || corePorts || to.layer === "contract" || to.layer === "sdk"
+      );
+    case "adapters":
+      if (to.layer === "main") return false;
+      return to.layer !== "adapters" || group(from) === group(to);
+    default:
+      return true; // main, bridge, feature index, unplaced
+  }
+}
+
+/** Whether a file in `layer` may import the package or `node:` module `spec`. */
+function externalAllowed(layer: Layer, spec: string): boolean {
+  if (layer === "domain" || layer === "app") return PURE_EXTERNALS.has(spec);
+  return ["adapters", "main", "bridge", "feature-index", "unplaced"].includes(
+    layer,
+  );
+}
+
+/** Calls and reads that make domain and app code impure. */
+const BANNED: [name: string, pattern: RegExp][] = [
+  ["process.env", /\bprocess\.env\b/],
+  ["Date.now()", /\bDate\.now\s*\(/],
+  ["new Date()", /\bnew Date\(\s*\)/],
+  ["setTimeout()", /\bsetTimeout\s*\(/],
+  ["setInterval()", /\bsetInterval\s*\(/],
+  ["Math.random()", /\bMath\.random\s*\(/],
+];
+
+function srcViolations(
+  file: string,
+  source: string,
+  deps: Map<string, string[]>,
+): string[] {
+  const from = classify(file);
+  if (from.layer === "unplaced") return [`unplaced: ${file}`];
+  const out: string[] = [];
+  const mine = (from.feature && deps.get(from.feature)) || [];
+  for (const { spec } of findSpecifiers(source)) {
+    if (spec.startsWith(".")) {
+      const target = posix.join(posix.dirname(file), spec);
+      if (!mayImport(from, classify(target), mine)) {
+        out.push(`import: ${file} -> ${target}`);
+      }
+    } else if (!externalAllowed(from.layer, spec)) {
+      out.push(`external: ${file} -> ${spec}`);
+    }
+  }
+  if (from.layer === "domain" || from.layer === "app") {
+    const code = maskComments(source);
+    for (const [name, pattern] of BANNED) {
+      if (pattern.test(code)) out.push(`call: ${file} -> ${name}`);
+    }
+  }
+  return out;
+}
+
+/** The page imports only `src/contract/` from the server tree. */
+function webViolations(file: string, source: string): string[] {
+  const out: string[] = [];
+  for (const { spec } of findSpecifiers(source)) {
+    if (!spec.startsWith(".")) continue;
+    const target = posix.join(posix.dirname(file), spec);
+    if (target.startsWith("src/") && !target.startsWith("src/contract/")) {
+      out.push(`web: ${file} -> ${target}`);
+    }
+  }
+  return out;
+}
+
+/** Every violation in `files` (repo-relative path to source), sorted, one line each. */
+export function findViolations(files: Record<string, string>): string[] {
+  const deps = featureDeps(files);
+  const out = new Set<string>();
+  for (const [file, source] of Object.entries(files)) {
+    const found = file.startsWith("web/src/")
+      ? webViolations(file, source)
+      : srcViolations(file, source, deps);
+    for (const v of found) out.add(v);
+  }
+  return [...out].sort();
+}
+
+/** What is new and what is stale, comparing found violations to the baseline. */
+export function diffBaseline(found: string[], baseline: string[]) {
+  const known = new Set(baseline);
+  const seen = new Set(found);
+  return {
+    added: found.filter((v) => !known.has(v)),
+    stale: baseline.filter((v) => !seen.has(v)),
+  };
+}

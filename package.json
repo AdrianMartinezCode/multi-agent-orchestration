@@ -9,6 +9,8 @@
     "build:web": "vite build --config web/vite.config.ts --logLevel warn",
     "test": "vitest run",
     "golden:record": "tsx scripts/golden-record.ts",
+    "move-files": "tsx scripts/move-files.ts",
+    "layers:record": "LAYERS_RECORD=1 vitest run test/layers.test.ts && biome format --write test/layers-baseline.json",
     "test:e2e": "pnpm build:web && vitest run --config vitest.e2e.config.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm build:web && pnpm test",
     "cli": "tsx src/cli.ts",
