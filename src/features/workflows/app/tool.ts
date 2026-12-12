@@ -5,10 +5,10 @@ import { dirname } from "node:path";
 import {
   readWorkflowFile,
   workflowAt,
-} from "../../adapters/definitions/workflows.ts";
-import type { AgentSpec } from "../../core/domain/types.ts";
-import { renderRouter } from "../../core/domain/workflows/router.ts";
-import type { FeatureAction, FeatureTool } from "../types.ts";
+} from "../../../adapters/definitions/workflows.ts";
+import type { AgentSpec } from "../../../core/domain/types.ts";
+import { renderRouter } from "../../../core/domain/workflows/router.ts";
+import type { FeatureAction, FeatureTool } from "../../types.ts";
 
 /** A read of a workflow's router, or of one of its files. */
 export type ReadWorkflow = {

@@ -2,17 +2,17 @@ import type { Hono } from "hono";
 import {
   RunReader,
   type WorkflowRunView,
-} from "../../core/app/queries/workflow-runs.ts";
-import type { TaskServiceDeps } from "../../core/app/task-service.ts";
+} from "../../../core/app/queries/workflow-runs.ts";
+import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import {
   kindDef,
   type WorkflowKind,
-} from "../../core/domain/workflows/kinds/index.ts";
+} from "../../../core/domain/workflows/kinds/index.ts";
 import type {
   WorkflowEntry,
   WorkflowListing,
   WorkflowStep,
-} from "../../core/domain/workflows/listing.ts";
+} from "../../../core/domain/workflows/listing.ts";
 
 /** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
 export type WorkflowRowView = {

@@ -36,7 +36,7 @@ export type {
   WorkflowRowView as WorkflowRow,
   WorkflowRunView as WorkflowRun,
   WorkflowStepView as WorkflowStep,
-} from "../../src/features/workflows/route.ts";
+} from "../../src/features/workflows/adapters/route.ts";
 export type { Approval } from "../../src/ports/store/approval.ts";
 export type { AuditEntry } from "../../src/ports/store/audit.ts";
 export type { DbTable, TablePage } from "../../src/ports/store/browse.ts";

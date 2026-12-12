@@ -16,7 +16,7 @@ import { systemMessage } from "../src/core/app/context.ts";
 import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 import { renderRouter } from "../src/core/domain/workflows/router.ts";
 import type { FeatureAction } from "../src/features/types.ts";
-import { readWorkflow } from "../src/features/workflows/tool.ts";
+import { readWorkflow } from "../src/features/workflows/app/tool.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
