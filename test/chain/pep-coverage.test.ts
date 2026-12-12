@@ -9,6 +9,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterAll, expect, it } from "vitest";
 import type { CapabilitySession } from "../../src/adapters/capabilities/session.ts";
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import type { AgentTool } from "../../src/agent-code.ts";
 import { runTool } from "../../src/core/app/act.ts";
@@ -109,7 +110,7 @@ async function viaAgentbus(
     gateInputs.push(input);
     return DENY;
   };
-  const turn = new TurnRegistry().open({
+  const turn = new TurnRegistry(systemIds).open({
     agent: new Agent({
       dir: join(world.agentsDir, "lead"),
       memoryRoot: world.memoryRoot,

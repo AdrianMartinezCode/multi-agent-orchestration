@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import {
   isStuck,
   type LoopIteration,
@@ -477,6 +478,7 @@ describe("GET /api/workflows/:name for a loop", () => {
   it("carries the settings, files and each run's iterations and chip", async () => {
     const agentsDir = join(root, "agents");
     const app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir,

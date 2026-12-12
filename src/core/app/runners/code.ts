@@ -2,11 +2,11 @@
 // the whole turn. Tools it calls through `turn.tool` go through the gate
 // like a native turn's; their sends, questions and task changes commit with
 // the turn in one transaction.
-import { randomUUID } from "node:crypto";
 import type { Agent } from "../../../agent.ts";
 import { turnInfo } from "../../../agent-code.ts";
 import type { EventBus } from "../../../events.ts";
 import type { Gate } from "../../../ports/gate.ts";
+import type { Ids } from "../../../ports/ids.ts";
 import type { AgentRunner, TurnResult } from "../../../ports/runner.ts";
 import type { Store } from "../../../ports/store/store.ts";
 import type { Envelope } from "../../domain/types.ts";
@@ -16,7 +16,12 @@ import { threadContext } from "../thread-context.ts";
 import { callTool, newEffects } from "./native.ts";
 import { releaseOrCancelled } from "./release.ts";
 
-export type CodeRunnerDeps = { store: Store; gate: Gate; events?: EventBus };
+export type CodeRunnerDeps = {
+  store: Store;
+  gate: Gate;
+  ids: Ids;
+  events?: EventBus;
+};
 
 export class CodeRunner implements AgentRunner {
   constructor(private readonly deps: CodeRunnerDeps) {}
@@ -53,7 +58,7 @@ export class CodeRunner implements AgentRunner {
         ...(signal && { signal }),
         tool: async (name, args) => {
           signal?.throwIfAborted();
-          return callTool({ id: randomUUID(), name, args }, fx, scope, {
+          return callTool({ id: this.deps.ids.uuid(), name, args }, fx, scope, {
             ...this.deps,
           });
         },

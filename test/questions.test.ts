@@ -4,6 +4,7 @@ import { main } from "../src/adapters/cli/main.ts";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { runTurn } from "../src/core/app/runners/native.ts";
 import { toAction } from "../src/core/app/tools.ts";
@@ -205,6 +206,7 @@ describe("answering", () => {
 describe("GET and POST /api/questions", () => {
   const app = () =>
     createApp({
+      ids: systemIds,
       clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),

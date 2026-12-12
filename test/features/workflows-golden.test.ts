@@ -11,6 +11,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { main, usage } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { systemMessage } from "../../src/core/app/context.ts";
@@ -120,6 +121,7 @@ async function cli(...args: string[]) {
 
 function app(): Hono {
   return createApp({
+    ids: systemIds,
     clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,

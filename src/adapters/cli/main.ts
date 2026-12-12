@@ -7,6 +7,7 @@ import {
   run,
   serve,
   systemClock,
+  systemIds,
 } from "../../main/run.ts";
 import { SqliteStore } from "../sqlite/sqlite-store.ts";
 import { mcpStdio } from "./bridge-command.ts";
@@ -141,7 +142,7 @@ export async function main(
         if (!agent || body === undefined || rest.length > 2) {
           throw new UsageError('send needs <agent> "<body>"');
         }
-        send(ctx, agent, body, values.thread);
+        send(ctx, systemIds, agent, body, values.thread);
         break;
       }
       case "run":

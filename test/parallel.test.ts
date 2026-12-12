@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { type Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
@@ -149,6 +150,7 @@ describe("running turns on the page API", () => {
     const bus = new EventBus();
     const dir = join(root, "agents");
     const app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir: dir,

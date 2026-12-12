@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { fireDueSchedules, nextDue } from "../src/core/app/schedules.ts";
 import type { Schedule } from "../src/sources/config.ts";
 import { systemClock } from "./clock.ts";
@@ -46,6 +47,7 @@ const hourly: Schedule = {
 const fire = (schedules: Schedule[], now: Date) =>
   fireDueSchedules(
     {
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir: join(root, "agents"),

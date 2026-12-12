@@ -13,6 +13,7 @@ import {
   WRAP_UP_PROMPT,
 } from "../src/adapters/claude/sdk-runner.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
@@ -116,7 +117,7 @@ function setup(script: Script, opts: { timeoutMs?: number } = {}) {
   const { gate } = prolog(agentsDir);
   const runner = new ClaudeSdkRunner({
     store,
-    turns: new TurnRegistry(),
+    turns: new TurnRegistry(systemIds),
     gate,
     port: 7777,
     worktreesDir: join(root, "worktrees"),

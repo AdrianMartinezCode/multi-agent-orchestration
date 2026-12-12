@@ -7,6 +7,7 @@ import { claudePrompt } from "../src/adapters/claude/args.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { MAX_HOOK_BYTES } from "../src/adapters/http/hooks-route.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { buildContext } from "../src/core/app/context.ts";
 import type { AgentSpec, Envelope } from "../src/core/domain/types.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
@@ -31,6 +32,7 @@ beforeEach(() => {
   events = [];
   bus.subscribe((e) => events.push(e));
   app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store,
     agentsDir: join(root, "agents"),

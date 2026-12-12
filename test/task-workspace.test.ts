@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { listInstances } from "../src/adapters/claude/instances.ts";
 import { turnWorkdir } from "../src/adapters/claude/workdir.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { createTask, listAgents } from "../src/core/app/task-service.ts";
 import { toAction } from "../src/core/app/tools.ts";
@@ -80,6 +81,7 @@ afterEach(() => {
 
 const deps = () => ({
   clock: systemClock,
+  ids: systemIds,
   store,
   agentsDir,
   ...prolog(agentsDir),

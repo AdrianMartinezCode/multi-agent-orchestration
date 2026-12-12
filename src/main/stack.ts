@@ -12,6 +12,7 @@ import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { systemClock } from "../adapters/system/clock.ts";
+import { systemIds } from "../adapters/system/ids.ts";
 import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../core/app/cancel.ts";
 import { dismissStale } from "../core/app/dismiss.ts";
@@ -27,11 +28,11 @@ import type { RunnerName } from "../core/domain/types.ts";
 import { EventBus } from "../events.ts";
 import { loadModelsConfig } from "../models/config.ts";
 import type { Clock } from "../ports/clock.ts";
+import type { Ids } from "../ports/ids.ts";
 import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { addAgentSources, loadSources } from "../sources/config.ts";
-import { newToken } from "../token.ts";
 import { prologDeps } from "./deps.ts";
 
 export type StackOptions = {
@@ -70,6 +71,8 @@ export type StackOptions = {
   memoryDir?: string;
   /** Time and timers for the engine; defaults to the system clock. */
   clock?: Clock;
+  /** Ids and tokens for the engine; defaults to the system ones. */
+  ids?: Ids;
 };
 
 export type Stack = {
@@ -90,13 +93,14 @@ export type Stack = {
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
   const clock = opts.clock ?? systemClock;
+  const ids = opts.ids ?? systemIds;
   const port = opts.port === 0 ? await freePort() : opts.port;
   const events = new EventBus();
   recordTaskToolCalls(store, events);
-  const turns = new TurnRegistry();
+  const turns = new TurnRegistry(ids);
   const cancels = new CancelRegistry(clock);
   cancels.follow(events);
-  const token = newToken();
+  const token = ids.token();
   const root = dirname(resolve(agentsDir));
   const warn =
     opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
@@ -139,6 +143,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     turns,
     cancels,
     clock,
+    ids,
     gate,
     reaches,
     handsTasks,
@@ -169,7 +174,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
-    code: new CodeRunner({ store, gate, events }),
+    code: new CodeRunner({ store, gate, ids, events }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,
@@ -207,7 +212,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     dispatcher,
     fireSchedules: (now) =>
       fireDueSchedules(
-        { store, agentsDir, events, warn, clock },
+        { store, agentsDir, events, warn, clock, ids },
         sources.schedules,
         now,
       ),

@@ -11,6 +11,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, it } from "vitest";
 import { createApp } from "../../src/adapters/http/app.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { recordTaskToolCalls } from "../../src/core/app/tasks.ts";
 import { EventBus, type LiveEvent } from "../../src/events.ts";
 import type { LogRow } from "../../src/ports/store/store.ts";
@@ -120,6 +121,7 @@ describe("ports golden (before phase 5)", () => {
     w = new TasksWorld();
     const world = w;
     const app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: world.auditedStore(),
       agentsDir: world.agentsDir,

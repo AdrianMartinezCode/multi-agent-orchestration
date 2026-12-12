@@ -13,6 +13,7 @@ import { ClaudeCodeRunner } from "../src/adapters/claude/runner.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { freePort, listenLocal } from "../src/adapters/http/start.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { loadAgents } from "../src/agent.ts";
 import {
   CANCELLED,
@@ -56,12 +57,13 @@ beforeEach(async () => {
     );
   }
   store = new SqliteStore(join(root, "agents.db"));
-  turns = new TurnRegistry();
+  turns = new TurnRegistry(systemIds);
   bus = new EventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
   port = await freePort();
   const app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store,
     agentsDir: agents,

@@ -11,6 +11,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { main } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import { type ActContext, runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
@@ -107,6 +108,7 @@ async function cli(...args: string[]) {
 
 function app(extra: object = {}): Hono {
   return createApp({
+    ids: systemIds,
     clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
@@ -180,7 +182,7 @@ describe("questions golden (before feature modules phase 4)", () => {
     const audit: Parameters<World["auditedStore"]>[0] = [];
     let result: GateResult = ALLOW;
     const gateActions: unknown[] = [];
-    const turns = new TurnRegistry();
+    const turns = new TurnRegistry(systemIds);
     const hono = app({
       store: w.auditedStore(audit),
       turns,

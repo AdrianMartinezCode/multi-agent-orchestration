@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, it } from "vitest";
 import { main, usage } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
@@ -233,6 +234,7 @@ async function cli(...args: string[]) {
 
 function app(): Hono {
   return createApp({
+    ids: systemIds,
     clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
@@ -327,9 +329,10 @@ describe("plans golden (before plans become a feature module)", () => {
   it("4. the plan tools on the agentbus path", async () => {
     const audit: AuditEntry[] = [];
     const gateActions: unknown[] = [];
-    const turns = new TurnRegistry();
+    const turns = new TurnRegistry(systemIds);
     const rules = prolog(w.agentsDir);
     const hono = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: w.auditedStore(audit),
       agentsDir: w.agentsDir,

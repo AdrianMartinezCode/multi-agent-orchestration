@@ -17,6 +17,7 @@ import {
 } from "../src/adapters/cli/notices-log.ts";
 import { pidFile } from "../src/adapters/cli/notices-pids.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { subscribe } from "../src/core/app/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
 import { systemClock } from "./clock.ts";
@@ -36,6 +37,7 @@ beforeEach(() => {
   h.setup({ planner: [], writer: [[text("Drafted.")]] });
   agentsDir = join(h.root, "agents");
   app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store: h.store,
     agentsDir,

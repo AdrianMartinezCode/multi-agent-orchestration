@@ -13,6 +13,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/core/app/commit.ts";
 import { type OpenTurn, TurnRegistry } from "../src/core/app/turns.ts";
@@ -41,11 +42,12 @@ beforeEach(() => {
     join(agentDir, "agent.md"),
     "---\nroute: claude-code\nworkspace: repo\ncan_message: [planner]\n---\nCode.\n",
   );
-  turns = new TurnRegistry();
+  turns = new TurnRegistry(systemIds);
   bus = new EventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
   app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store,
     agentsDir: join(root, "agents"),

@@ -3,12 +3,13 @@ import { dirname } from "node:path";
 import type { CommandContext } from "../adapters/cli/commands.ts";
 import { formatOutcome } from "../adapters/cli/format.ts";
 import { systemClock } from "../adapters/system/clock.ts";
+import { systemIds } from "../adapters/system/ids.ts";
 import { closeWithin, DRAIN_MS, respawn, restart } from "../self-update.ts";
 import { lockDatabase } from "../server-lock.ts";
 import { type Stack, startStack } from "./stack.ts";
 
-/** The CLI adapter takes its clock from here until `main/` builds it (phase 6). */
-export { systemClock };
+/** The CLI adapter takes its clock and ids from here until `main/` builds them (phase 6). */
+export { systemClock, systemIds };
 
 const POLL_MS = 1000;
 export const DEFAULT_PORT = 7777;

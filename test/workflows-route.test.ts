@@ -8,6 +8,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
@@ -46,6 +47,7 @@ const file = (path: string, name: string, title: string, extra = "") =>
 const appFor = (dir: string): Hono => {
   const agentsDir = join(dir, "agents");
   return createApp({
+    ids: systemIds,
     clock: systemClock,
     store,
     agentsDir,

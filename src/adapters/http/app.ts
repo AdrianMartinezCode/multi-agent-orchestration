@@ -18,6 +18,7 @@ import {
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Gate } from "../../ports/gate.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Webhook } from "../../sources/config.ts";
 import { agentSteps, listWorkflows } from "../../workflow-list.ts";
@@ -49,6 +50,8 @@ export type AppDeps = {
   gate: Gate;
   /** Times the task and notice waits. */
   clock: Clock;
+  /** Makes thread, task and turn ids, and checks tokens. */
+  ids: Ids;
   /** Which agents each agent can reach, from `reachable/2`. */
   reaches: Reaches;
   /** Which agents each agent may hand a task to, from `hands_task/2` (ADR 0104); none by default. */
@@ -91,7 +94,7 @@ export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir, memoryRoot } = deps;
   const withMemory = memoryRoot !== undefined ? { memoryRoot } : {};
   const events = deps.events ?? new EventBus();
-  const turns = deps.turns ?? new TurnRegistry();
+  const turns = deps.turns ?? new TurnRegistry(deps.ids);
   const { gate } = deps;
   // The server's view of each agent, kept current from live events.
   const runs = new Map<string, AgentRun>();
@@ -238,7 +241,12 @@ export function createApp(deps: AppDeps): Hono {
       );
     }
     try {
-      const msg = postFromHuman(store, agentsDir, { to, body, thread });
+      const msg = postFromHuman(
+        store,
+        agentsDir,
+        { to, body, thread },
+        deps.ids,
+      );
       events.emit({ type: "message_queued", message: msg });
       return c.json({ id: msg.id, thread: msg.thread }, 201);
     } catch (e) {
@@ -280,6 +288,7 @@ export function createApp(deps: AppDeps): Hono {
       gate,
       agentsDir,
       clock: deps.clock,
+      ids: deps.ids,
       events,
       ...(deps.cancels && { cancels: deps.cancels }),
       ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
@@ -290,6 +299,7 @@ export function createApp(deps: AppDeps): Hono {
     store,
     agentsDir,
     events,
+    ids: deps.ids,
     webhooks: deps.webhooks ?? new Map(),
   });
 
@@ -317,6 +327,7 @@ export function createApp(deps: AppDeps): Hono {
         gate,
         agentsDir,
         clock: deps.clock,
+        ids: deps.ids,
         events,
         ...(deps.cancels && { cancels: deps.cancels }),
       },

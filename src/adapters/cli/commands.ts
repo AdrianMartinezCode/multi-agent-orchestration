@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { cancelThread } from "../../core/app/cancel.ts";
 import { postFromHuman } from "../../core/app/post.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import {
   defaultWorktreesDir,
@@ -26,15 +27,17 @@ export class UsageError extends Error {}
 /** Enqueues a message from the human and prints its id and thread. */
 export function send(
   ctx: CommandContext,
+  ids: Ids,
   agent: string,
   body: string,
   thread?: string,
 ): void {
-  const msg = postFromHuman(ctx.store, ctx.agentsDir, {
-    to: agent,
-    body,
-    thread,
-  });
+  const msg = postFromHuman(
+    ctx.store,
+    ctx.agentsDir,
+    { to: agent, body, thread },
+    ids,
+  );
   ctx.out(`${msg.id}  thread ${msg.thread}`);
 }
 

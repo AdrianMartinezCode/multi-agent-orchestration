@@ -5,6 +5,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
@@ -17,6 +18,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "db-route-"));
   store = new SqliteStore(join(root, "agents.db"));
   app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store,
     agentsDir: root,

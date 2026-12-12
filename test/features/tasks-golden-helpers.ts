@@ -20,6 +20,7 @@ import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import type { PlValue } from "../../src/adapters/swipl/engine.ts";
 import { actionTerm } from "../../src/adapters/swipl/facts.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent, loadSpecs } from "../../src/agent.ts";
 import { type ActContext, runTool } from "../../src/core/app/act.ts";
 import { commitTurn } from "../../src/core/app/commit.ts";
@@ -96,7 +97,7 @@ export class TasksWorld {
   readonly gateLog: GateRecord[] = [];
   /** Audit rows written straight to the store (agentbus, task service). */
   readonly storeAudit: AuditEntry[] = [];
-  private readonly turns = new TurnRegistry();
+  private readonly turns = new TurnRegistry(systemIds);
   private readonly seen = new Map<string, number>();
   private app?: Hono;
 
@@ -329,6 +330,7 @@ export class TasksWorld {
 
   private async connect(token: string): Promise<Client> {
     this.app ??= createApp({
+      ids: systemIds,
       clock: systemClock,
       store: this.auditedStore(),
       agentsDir: this.agentsDir,
@@ -406,6 +408,7 @@ export class TasksWorld {
   serviceDeps(): TaskServiceDeps {
     return {
       clock: systemClock,
+      ids: systemIds,
       store: this.auditedStore(),
       gate: this.gate,
       agentsDir: this.agentsDir,

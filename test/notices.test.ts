@@ -11,6 +11,7 @@ import {
 import { hookEntry } from "../src/adapters/cli/notices-hook.ts";
 import { pidFile } from "../src/adapters/cli/notices-pids.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import {
   deliverNotices,
   parseTarget,
@@ -46,6 +47,7 @@ beforeEach(() => {
   );
   agentsDir = join(h.root, "agents");
   app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store: h.store,
     agentsDir,

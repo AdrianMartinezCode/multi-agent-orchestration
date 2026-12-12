@@ -1,13 +1,13 @@
 // Task actions for callers outside a turn: outside Claude sessions through
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
-import { newTaskId } from "../../adapters/sqlite/tasks.ts";
 import { resolveTarget } from "../../address.ts";
 import { loadSpecs } from "../../agent.ts";
 import type { EventBus } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Gate, TaskFacts } from "../../ports/gate.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type {
   Caller,
@@ -52,6 +52,8 @@ export type TaskServiceDeps = {
   agentsDir: string;
   /** Times the waits in `watchTask` and `waitForFinal`. */
   clock: Clock;
+  /** Makes the id of a task created here. */
+  ids: Ids;
   events?: EventBus;
   /** Running turns, so a cancel stops them (ADR 0058). */
   cancels?: CancelRegistry;
@@ -219,7 +221,7 @@ export async function createTask(
   const facts = taskFacts(deps.store, caller);
   let id = "";
   await gated(deps, caller, action, facts, team, () => {
-    id = newTaskId();
+    id = deps.ids.taskId();
     const budgetUsd = newTaskBudget(siblingSpec(deps.agentsDir, agent), facts);
     apply(deps, [
       {

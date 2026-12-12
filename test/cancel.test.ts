@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import {
   CANCELLED,
   CancelRegistry,
@@ -135,6 +136,7 @@ describe("POST /api/threads/:id/cancel and cli cancel", () => {
     h.setup({});
     const msg = h.fromHuman("planner", "oops");
     const app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),

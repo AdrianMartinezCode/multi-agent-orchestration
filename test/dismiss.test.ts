@@ -6,6 +6,7 @@ import { cancel } from "../src/adapters/cli/commands.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { openDatabase } from "../src/adapters/sqlite/schema.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
 import { cancelThread } from "../src/core/app/cancel.ts";
 import { dismissStale } from "../src/core/app/dismiss.ts";
@@ -48,6 +49,7 @@ describe("dismissal on cancel", () => {
     h.setup({ planner: [] });
     await cancelTask(
       {
+        ids: systemIds,
         clock: systemClock,
         store: h.store,
         agentsDir,
@@ -171,6 +173,7 @@ describe("stale waits of ended tasks", () => {
     h.setup({ planner: [] });
     const agentsDir = join(h.root, "agents");
     const app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: h.store,
       agentsDir,

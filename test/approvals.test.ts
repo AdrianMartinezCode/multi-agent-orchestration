@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
@@ -137,8 +138,9 @@ describe("approvals through POST /gate", () => {
       join(dir, "agent.md"),
       "---\nroute: claude-code\nworkspace: repo\nbash: [ls, git status]\n---\nCode.\n",
     );
-    const turns = new TurnRegistry();
+    const turns = new TurnRegistry(systemIds);
     app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
@@ -285,6 +287,7 @@ describe("approvals on the page API", () => {
       { rulesDir: RULES, events: bus },
     );
     const app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),

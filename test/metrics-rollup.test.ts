@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { resolveSince } from "../src/adapters/http/metrics-route.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import type { TurnMetrics } from "../src/core/domain/metrics.ts";
 import type { Attempt, Envelope } from "../src/core/domain/types.ts";
 import type { MetricsResult } from "../src/ports/store/metrics.ts";
@@ -387,6 +388,7 @@ describe("GET /api/metrics", () => {
       );
     }
     app = createApp({
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir,

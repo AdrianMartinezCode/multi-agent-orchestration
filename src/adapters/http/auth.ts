@@ -1,6 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { sameToken } from "../../token.ts";
+import type { Ids } from "../../ports/ids.ts";
 
 export const TOKEN_COOKIE = "token";
 
@@ -25,6 +25,7 @@ export function bearer(c: Context): string | undefined {
  */
 export function localAccess(opts: {
   token: string;
+  ids: Pick<Ids, "sameToken">;
   port: number;
   turnPaths?: readonly string[];
   ownAuthPrefixes?: readonly string[];
@@ -55,7 +56,7 @@ export function localAccess(opts: {
 
     const query = url.searchParams.get("token");
     if (c.req.method === "GET" && url.pathname === "/" && query !== null) {
-      if (!sameToken(query, opts.token))
+      if (!opts.ids.sameToken(query, opts.token))
         return c.json({ error: "bad token" }, 401);
       setCookie(c, TOKEN_COOKIE, opts.token, {
         httpOnly: true,
@@ -65,7 +66,9 @@ export function localAccess(opts: {
       return c.redirect("/", 303);
     }
 
-    if (!sameToken(bearer(c) ?? getCookie(c, TOKEN_COOKIE), opts.token)) {
+    if (
+      !opts.ids.sameToken(bearer(c) ?? getCookie(c, TOKEN_COOKIE), opts.token)
+    ) {
       return c.json({ error: "missing or bad token" }, 401);
     }
     await next();

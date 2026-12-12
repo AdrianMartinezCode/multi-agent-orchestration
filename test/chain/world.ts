@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import {
   type ActContext,
@@ -229,7 +230,7 @@ export class World {
     const { gate, gateInputs } = this.scriptedGate(result);
     const audit: AuditEntry[] = [];
     const events: unknown[] = [];
-    const turn = new TurnRegistry().open({
+    const turn = new TurnRegistry(systemIds).open({
       agent: new Agent({
         dir: join(this.agentsDir, "lead"),
         memoryRoot: this.memoryRoot,
@@ -259,6 +260,7 @@ export class World {
     const audit: AuditEntry[] = [];
     const deps: TaskServiceDeps = {
       clock: systemClock,
+      ids: systemIds,
       store: this.auditedStore(audit),
       gate,
       agentsDir: this.agentsDir,

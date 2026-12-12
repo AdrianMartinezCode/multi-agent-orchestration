@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { external } from "../src/adapters/cli/commands.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import {
   APPROVAL_TOOL_DEFS,
@@ -137,6 +138,7 @@ describe("approval tools", () => {
     h.setup({ planner: [] });
     const agentsDir = join(h.root, "agents");
     const app: Hono = createApp({
+      ids: systemIds,
       clock: systemClock,
       store: h.store,
       agentsDir,

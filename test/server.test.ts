@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { listenLocal } from "../src/adapters/http/start.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import type { LogRow } from "../src/ports/store/store.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
@@ -35,6 +36,7 @@ beforeEach(() => {
     );
   }
   app = createApp({
+    ids: systemIds,
     clock: systemClock,
     store,
     agentsDir,
@@ -120,6 +122,7 @@ describe("access", () => {
 
   it("with noAuth, lets local reads and same-origin writes in without a token", async () => {
     const open = createApp({
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir: join(root, "agents"),
@@ -259,6 +262,7 @@ describe("listenLocal", () => {
   it("serves on 127.0.0.1 over a real socket", async () => {
     const port = 7000 + Math.floor(Math.random() * 1000);
     const real = createApp({
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir: join(root, "agents"),
@@ -282,6 +286,7 @@ describe("listenLocal", () => {
   it("closes while a client holds the live event stream open (restart, ADR 0091)", async () => {
     const port = 7000 + Math.floor(Math.random() * 1000);
     const real = createApp({
+      ids: systemIds,
       clock: systemClock,
       store,
       agentsDir: join(root, "agents"),
