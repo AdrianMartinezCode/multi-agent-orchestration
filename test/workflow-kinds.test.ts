@@ -4,10 +4,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
+import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 import { WORKFLOW_KINDS } from "../src/core/domain/workflows/kinds/index.ts";
-import { AgentConfigError } from "../src/frontmatter.ts";
-import { loadWorkflow } from "../src/workflow-load.ts";
-import { renderRouter } from "../src/workflow-router.ts";
+import { renderRouter } from "../src/core/domain/workflows/router.ts";
 
 let root: string;
 beforeEach(() => {

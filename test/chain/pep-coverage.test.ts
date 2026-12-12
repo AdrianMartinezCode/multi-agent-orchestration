@@ -8,11 +8,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, expect, it } from "vitest";
 import type { CapabilitySession } from "../../src/adapters/capabilities/session.ts";
+import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
 import { EventBus } from "../../src/adapters/memory/event-bus.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import { Agent } from "../../src/agent.ts";
-import type { AgentTool } from "../../src/agent-code.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import {
@@ -25,6 +25,7 @@ import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { FeedbackSpec } from "../../src/features/feedback/field.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
+import type { AgentTool } from "../../src/sdk/agent.ts";
 import { hostPorts } from "../ports.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
 
@@ -123,7 +124,9 @@ async function viaAgentbus(
     store: world.store,
     gate,
     events: new EventBus(),
+    actionKey: hostPorts.actionKey,
     workspace: hostPorts.workspace,
+    definitions: fsDefinitions(world.agentsDir),
   };
   const transport = new StreamableHTTPClientTransport(
     new URL("http://127.0.0.1/mcp"),

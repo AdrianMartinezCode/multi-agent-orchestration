@@ -3,6 +3,7 @@
 // restart loses nothing. Actionable ones wake the session's Stop hook.
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type {
   Subscriber,
@@ -13,7 +14,6 @@ import type {
 import type { Caller, Task, TaskEvent } from "../../ports/store/task.ts";
 import { isFinal, taskIdOf } from "../domain/task.ts";
 import { summarize } from "./approvals.ts";
-import { agentExists } from "./post.ts";
 import { milestoneLine } from "./task-feed.ts";
 import { TaskError } from "./task-service.ts";
 
@@ -87,7 +87,7 @@ function actionable(e: TaskEvent): boolean {
  */
 export function parseTarget(
   store: Store,
-  agentsDir: string,
+  defs: Definitions,
   caller: Caller,
   raw: string,
 ): string {
@@ -107,7 +107,7 @@ export function parseTarget(
     return target;
   }
   if (kind === "agent" && id) {
-    if (!agentExists(agentsDir, id)) {
+    if (!defs.hasAgent(id)) {
       throw new TaskError(`no agent ${id}`, "not_found");
     }
     return target;
@@ -160,7 +160,7 @@ export type Claim = {
  */
 export function claimSubscriptions(
   store: Store,
-  agentsDir: string,
+  defs: Definitions,
   who: Subscriber,
   claim: Claim,
 ): { subscribed: string[]; unsubscribed: string[]; skipped: string[] } {
@@ -177,7 +177,7 @@ export function claimSubscriptions(
     for (const { target: raw, level } of claim.subscribe) {
       let target: string;
       try {
-        target = parseTarget(store, agentsDir, who.caller, raw);
+        target = parseTarget(store, defs, who.caller, raw);
       } catch (e) {
         if (!(e instanceof TaskError)) throw e;
         out.skipped.push(raw);

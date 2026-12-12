@@ -1,13 +1,13 @@
+import type { Clock } from "../../../ports/clock.ts";
+import type { ModelAdapter } from "../../../ports/model.ts";
+import type { ModelFactory } from "../../../ports/models.ts";
 import {
   type ChainEntry,
   type ModelEntry,
   type ModelsConfig,
   type RouterEntry,
   splitInline,
-} from "../../../models/config.ts";
-import type { Clock } from "../../../ports/clock.ts";
-import type { ModelAdapter } from "../../../ports/model.ts";
-import type { ModelFactory } from "../../../ports/models.ts";
+} from "../../domain/models/config.ts";
 import { Health } from "../../domain/models/health.ts";
 import type { TurnEvent } from "../../domain/types.ts";
 import { ChainModel, type Member } from "./chain.ts";

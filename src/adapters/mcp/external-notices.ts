@@ -89,7 +89,7 @@ export function callNoticeTool(
     if (typeof raw !== "string" || raw.trim() === "") {
       throw new TaskError("'target' must be a non-empty string", "bad_request");
     }
-    return parseTarget(deps.store, deps.agentsDir, who.caller, raw);
+    return parseTarget(deps.store, deps.definitions, who.caller, raw);
   };
   switch (name) {
     case "subscribe": {

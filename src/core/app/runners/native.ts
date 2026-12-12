@@ -1,17 +1,18 @@
-import type { Agent } from "../../../agent.ts";
-import { type AgentTool, contextText } from "../../../agent-code.ts";
 import { withTurnContext } from "../../../features/context.ts";
 import type {
   CapabilityHost,
   CapabilitySession,
 } from "../../../ports/capabilities.ts";
 import type { Clock } from "../../../ports/clock.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../../ports/store/store.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
+import type { Agent } from "../../domain/agent.ts";
+import { type AgentTool, contextText } from "../../domain/agent-code.ts";
 import { MetricsTracker } from "../../domain/metrics.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
@@ -25,6 +26,7 @@ import type {
   Usage,
 } from "../../domain/types.ts";
 import { type Outgoing, runTool } from "../act.ts";
+import type { ActionKey } from "../approvals.ts";
 import { commitTurn } from "../commit.ts";
 import { buildContext, HISTORY_LIMIT } from "../context.ts";
 import type { TaskOp } from "../tasks.ts";
@@ -39,6 +41,8 @@ export const MAX_CAPABILITY_TOOL_ROUNDS = 25;
 export type TurnDeps = {
   store: Store;
   gate: Gate;
+  /** The key a grant matches, from the Prolog action term (ADR 0037). */
+  actionKey: ActionKey;
   models: (alias: string) => ModelAdapter;
   /** Times the turn for its metrics. */
   clock: Clock;
@@ -48,6 +52,8 @@ export type TurnDeps = {
   capabilities: CapabilityHost;
   /** Normalises the folder a `create_task` names (ADR 0073). */
   workspace: Workspace;
+  /** Teams for `team:<id>` addresses, read fresh each call (ADR 0096). */
+  definitions: Definitions;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -91,7 +97,10 @@ export async function callTool(
   call: ToolCall,
   fx: Effects,
   scope: ToolScope,
-  deps: Pick<TurnDeps, "store" | "gate" | "events" | "workspace">,
+  deps: Pick<
+    TurnDeps,
+    "store" | "gate" | "actionKey" | "events" | "workspace" | "definitions"
+  >,
 ): Promise<string> {
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
   const { content, decision } = await runTool(call, {
@@ -100,9 +109,11 @@ export async function callTool(
     agent,
     gate: deps.gate,
     workspace: deps.workspace,
+    definitions: deps.definitions,
     thread,
     approvals: {
       store: deps.store,
+      actionKey: deps.actionKey,
       ...(deps.events && { events: deps.events }),
     },
     audit: (entry) => fx.audit.push(entry),

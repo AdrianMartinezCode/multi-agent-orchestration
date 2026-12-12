@@ -13,10 +13,11 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { listInstances } from "../src/adapters/claude/instances.ts";
 import { turnWorkdir } from "../src/adapters/claude/workdir.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { taskWorkspace } from "../src/adapters/git/workspace.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
-import { Agent } from "../src/agent.ts";
 import { createTask, listAgents } from "../src/core/app/task-service.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import { systemClock } from "./clock.ts";
@@ -84,7 +85,7 @@ const deps = () => ({
   clock: systemClock,
   ids: systemIds,
   store,
-  agentsDir,
+  definitions: fsDefinitions(agentsDir),
   workspace: hostPorts.workspace,
   ...prolog(agentsDir),
 });

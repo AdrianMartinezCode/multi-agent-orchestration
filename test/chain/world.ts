@@ -5,10 +5,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import { Agent } from "../../src/agent.ts";
 import {
   type ActContext,
   runTool,
@@ -181,7 +182,8 @@ export class World {
       gate,
       thread: { id: trigger.thread, hops: trigger.hops, turns: 0 },
       workspace: hostPorts.workspace,
-      approvals: { store: this.store },
+      definitions: fsDefinitions(this.agentsDir),
+      approvals: { store: this.store, actionKey: hostPorts.actionKey },
       audit: (e) => audit.push(e),
       outgoing: [],
       questions: [],
@@ -243,6 +245,7 @@ export class World {
     const deps = {
       store: this.auditedStore(audit),
       gate,
+      actionKey: hostPorts.actionKey,
       events: {
         emit: (e: unknown) => events.push(e),
       } as unknown as EventPublisher,
@@ -268,7 +271,7 @@ export class World {
       store: this.auditedStore(audit),
       gate,
       workspace: hostPorts.workspace,
-      agentsDir: this.agentsDir,
+      definitions: fsDefinitions(this.agentsDir),
     };
     return { deps, gateInputs, audit };
   }

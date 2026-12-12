@@ -3,13 +3,13 @@
 // something (not a plain good rating) becomes a triage task for the agent
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
 
+import { loadSpecs } from "../../adapters/definitions/agents.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
   RATINGS,
   SOURCES,
 } from "../../adapters/sqlite/feedback.ts";
-import { loadSpecs } from "../../agent.ts";
 import {
   createTask,
   readableTask,
@@ -159,7 +159,7 @@ export async function giveFeedback(
       next: "Noted; a plain good rating changes nothing. Add a comment if something should change.",
     };
   }
-  const curator = feedbackAgent(deps.agentsDir);
+  const curator = feedbackAgent(deps.definitions.agentsDir);
   if (!curator) {
     return {
       feedback: feedbackView(store, fb),

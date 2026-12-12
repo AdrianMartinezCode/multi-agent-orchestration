@@ -1,6 +1,6 @@
 // Code tools several agents offer (ADR 0086), built on shared/repo.ts.
 // Both only read, so a retried turn running them again is harmless.
-import type { AgentTool } from "../src/agent-code.ts";
+import type { AgentTool } from "../src/sdk/agent.ts";
 import { repoCommands, repoDir, repoOutline } from "./repo.ts";
 
 const PATH = {

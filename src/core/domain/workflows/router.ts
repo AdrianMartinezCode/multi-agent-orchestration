@@ -1,12 +1,10 @@
 // The router of a workflow, built from frontmatter on every call and never
 // stored (ADR 0108), the prompt block listing an agent's workflows, and the
-// reading of one file.
-import { readFileSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
-import type { WorkflowDef } from "./core/domain/types.ts";
-import { kindDef } from "./core/domain/workflows/kinds/index.ts";
-import { splitFrontmatter } from "./frontmatter.ts";
-import type { Workflow, WorkflowFile } from "./workflow-load.ts";
+// checks on reading one file (the reading is in adapters/definitions/workflows.ts).
+import { isAbsolute } from "node:path";
+import type { WorkflowDef } from "../types.ts";
+import { kindDef } from "./kinds/index.ts";
+import type { Workflow, WorkflowFile } from "./workflow.ts";
 
 export const MAX_FILE_BYTES = 64 * 1024;
 
@@ -66,11 +64,11 @@ export function workflowBlock(defs: WorkflowDef[]): string | undefined {
 }
 
 /**
- * The body, without frontmatter, of one file of `wf` (not of a sub-workflow).
- * Throws on a path that is absolute, goes up, is not `.md` or is not one of the
- * workflow's files, before reading anything.
+ * The entry of `wf` that `file` names (not of a sub-workflow). Throws on a path
+ * that is absolute, goes up, is not `.md` or is not one of the workflow's
+ * files, before anything is read.
  */
-export function readWorkflowFile(wf: Workflow, file: string): string {
+export function workflowFileEntry(wf: Workflow, file: string): WorkflowFile {
   const parts = file.split(/[\\/]/);
   if (
     isAbsolute(file) ||
@@ -86,8 +84,11 @@ export function readWorkflowFile(wf: Workflow, file: string): string {
   if (!entry) {
     throw new Error(`workflow ${wf.name} has no file '${file}'`);
   }
-  const path = join(wf.dir, entry.path);
-  const { body } = splitFrontmatter(readFileSync(path, "utf8"), path);
+  return entry;
+}
+
+/** The body as the model reads it: cut at `MAX_FILE_BYTES`. */
+export function cutFileBody(body: string): string {
   if (Buffer.byteLength(body) <= MAX_FILE_BYTES) return body;
   return `${Buffer.from(body).subarray(0, MAX_FILE_BYTES).toString("utf8")}\n\n[cut: the file is longer than ${MAX_FILE_BYTES / 1024} KB]`;
 }

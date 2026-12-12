@@ -1,8 +1,7 @@
-import { dirname } from "node:path";
-import { resolveAction } from "../../address.ts";
 import type { ChainContext } from "../../core/app/chain/types.ts";
 import { taskFacts, withTaskWorkspace } from "../../core/app/task-guards.ts";
 import { taskActionError, taskRelation } from "../../core/app/tasks.ts";
+import { resolveAction } from "../../core/domain/address.ts";
 import type { TeamId } from "../../core/domain/types.ts";
 import type { GateInput } from "../../ports/gate.ts";
 import type { FeatureAction } from "../types.ts";
@@ -19,8 +18,8 @@ export function prepareTask(
 ): { action: FeatureAction; team?: TeamId } | { error: string } {
   const { spec, trigger } = ctx;
   const store = ctx.approvals.store;
-  const agentsDir = dirname(spec.dir);
-  const addressed = resolveAction(agentsDir, asTask(action));
+  const defs = ctx.definitions;
+  const addressed = resolveAction(defs, asTask(action));
   if ("error" in addressed) return addressed;
   let ready = addressed.action;
   const team = addressed.team;
@@ -30,7 +29,7 @@ export function prepareTask(
     return { error: `no task ${ready.taskId}` };
   }
   if (ready.kind === "create_task") {
-    const ws = withTaskWorkspace(ctx.workspace, agentsDir, ready);
+    const ws = withTaskWorkspace(ctx.workspace, defs, ready);
     if ("error" in ws) return ws;
     ready = ws.action;
   }

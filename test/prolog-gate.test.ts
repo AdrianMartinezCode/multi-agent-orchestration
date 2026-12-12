@@ -8,6 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { loadSpecs } from "../src/adapters/definitions/agents.ts";
 import { PrologEngine } from "../src/adapters/swipl/engine.ts";
 import { agentFacts } from "../src/adapters/swipl/facts.ts";
 import { createPrologGate } from "../src/adapters/swipl/gate.ts";
@@ -16,7 +17,6 @@ import {
   createReaches,
 } from "../src/adapters/swipl/reach.ts";
 import { PrologRules, readRules } from "../src/adapters/swipl/rules.ts";
-import { loadSpecs } from "../src/agent.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { GATE_CASES, mem } from "./gate.cases.ts";

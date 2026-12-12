@@ -1,12 +1,13 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
-import { Agent } from "../src/agent.ts";
 import { runTurn } from "../src/core/app/runners/native.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import type { LiveEvent } from "../src/core/domain/events.ts";
@@ -125,6 +126,7 @@ describe("a native agent asks", () => {
       store: crashOnNextCommit(h.store),
       gate: prolog(join(h.root, "agents")).gate,
       ...hostPorts,
+      definitions: fsDefinitions(join(h.root, "agents")),
       models: () => new FakeModel([[ask({ question: "Q?" })], [text("ok")]]),
     };
     await expect(

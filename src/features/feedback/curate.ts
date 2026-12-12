@@ -10,6 +10,7 @@ import { shownTask, subtasksOf } from "../../core/app/queries/task-views.ts";
 import { siblingSpec } from "../../core/app/task-guards.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId } from "../../core/domain/types.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type {
   Feedback,
   FeedbackStatus,
@@ -29,7 +30,7 @@ export type CurateContext = {
   agent: AgentId;
   /** The trigger's thread: its task is the triage task. */
   thread: string;
-  agentsDir: string;
+  definitions: Definitions;
   memoryRoot: string;
 };
 
@@ -115,7 +116,7 @@ function details(f: Feedback, ctx: CurateContext) {
   const { store } = ctx;
   const task = store.tasks.get(f.taskId);
   const events = task ? store.tasks.events(task.id, 0, 100_000).slice(-15) : [];
-  const spec = siblingSpec(ctx.agentsDir, f.agent);
+  const spec = siblingSpec(ctx.definitions, f.agent);
   const mem = memoryDir(ctx.memoryRoot, f.agent);
   const repo = spec
     ? projectOf(store, spec, task?.thread ?? `task:${f.taskId}`)
@@ -162,7 +163,7 @@ function amend(
   const { store } = ctx;
   const f = store.feedback.get(action.feedbackId);
   if (!f) return `error: no feedback ${action.feedbackId}`;
-  const spec = siblingSpec(ctx.agentsDir, f.agent);
+  const spec = siblingSpec(ctx.definitions, f.agent);
   if (!spec) return `error: agent ${f.agent} no longer exists`;
   const thread = store.tasks.get(f.taskId)?.thread ?? `task:${f.taskId}`;
   const base = { scope: action.scope, topic: action.topic, note: action.note };

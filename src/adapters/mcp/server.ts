@@ -5,13 +5,15 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import type { LoadedAgent } from "../../agent.ts";
 import { runTool } from "../../core/app/act.ts";
+import type { ActionKey } from "../../core/app/approvals.ts";
 import { threadContext } from "../../core/app/thread-context.ts";
 import { agentToolSpecs } from "../../core/app/tools.ts";
 import type { OpenTurn } from "../../core/app/turns.ts";
+import type { LoadedAgent } from "../../core/domain/agent.ts";
+import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import type { ToolCall } from "../../core/domain/types.ts";
-import { AgentConfigError } from "../../frontmatter.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
@@ -20,8 +22,10 @@ import type { Workspace } from "../../ports/workspace.ts";
 export type AgentbusDeps = {
   store: Store;
   gate: Gate;
+  actionKey: ActionKey;
   events: EventPublisher;
   workspace: Workspace;
+  definitions: Definitions;
 };
 
 /**
@@ -73,6 +77,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       agent: turn.agent,
       gate: deps.gate,
       workspace: deps.workspace,
+      definitions: deps.definitions,
       thread: threadContext(deps.store, turn.message),
       approvals: deps,
       // The call already happened; write its decision now, like the hook does.

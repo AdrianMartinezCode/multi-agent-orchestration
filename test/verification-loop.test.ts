@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
@@ -15,15 +16,14 @@ import {
   loopOutcome,
   parseVerdict,
 } from "../src/core/app/queries/verification-loop-runs.ts";
+import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 import {
   loopFiles,
   loopSettings,
   type VerificationLoopView,
 } from "../src/core/domain/workflows/kinds/verification-loop.ts";
-import { AgentConfigError } from "../src/frontmatter.ts";
+import { renderRouter } from "../src/core/domain/workflows/router.ts";
 import type { Task } from "../src/ports/store/task.ts";
-import { loadWorkflow } from "../src/workflow-load.ts";
-import { renderRouter } from "../src/workflow-router.ts";
 import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 

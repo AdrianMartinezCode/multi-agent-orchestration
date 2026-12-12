@@ -1,4 +1,4 @@
-import type { Limits } from "../../../models/config.ts";
+import type { Limits } from "./config.ts";
 import type { Classified, ErrorClass } from "./errors.ts";
 
 // Per-model health in memory, shared by every chain in the process (ADR 0062):

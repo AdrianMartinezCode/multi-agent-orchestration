@@ -5,15 +5,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
-import { Agent } from "../src/agent.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { loadTeams } from "../src/adapters/definitions/teams.ts";
+import {
+  loadWorkflow,
+  readWorkflowFile,
+  resolveWorkflow,
+} from "../src/adapters/definitions/workflows.ts";
 import { systemMessage } from "../src/core/app/context.ts";
+import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
+import { renderRouter } from "../src/core/domain/workflows/router.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import { readWorkflow } from "../src/features/workflows/tool.ts";
-import { AgentConfigError } from "../src/frontmatter.ts";
-import { loadTeams } from "../src/teams.ts";
-import { loadWorkflow } from "../src/workflow-load.ts";
-import { resolveWorkflow } from "../src/workflow-resolve.ts";
-import { readWorkflowFile, renderRouter } from "../src/workflow-router.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 

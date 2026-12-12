@@ -9,9 +9,9 @@ import {
   prunable,
   removeInstance,
 } from "../src/adapters/claude/instances.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
-import { Agent } from "../src/agent.ts";
 import { CancelRegistry } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";

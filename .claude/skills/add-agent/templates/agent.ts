@@ -3,7 +3,7 @@
 // Each call is gated as custom_tool: only this agent may call its tools, and
 // a risky one asks in a tainted thread. A tool runs at once, so a retried turn
 // may run it again: keep tools read-only or safe to repeat.
-import { defineAgent } from "../../src/agent-code.ts";
+import { defineAgent } from "../../src/sdk/agent.ts";
 
 export default defineAgent({
   tools: [

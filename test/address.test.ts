@@ -4,7 +4,12 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveAction, resolveTarget, TEAM_PREFIX } from "../src/address.ts";
+import { teamSource } from "../src/adapters/definitions/teams.ts";
+import {
+  resolveAction,
+  resolveTarget,
+  TEAM_PREFIX,
+} from "../src/core/domain/address.ts";
 import type { Action } from "../src/core/domain/types.ts";
 
 const AGENT_MD = "---\nrunner: native\nmodel: fake\n---\nYou are an agent.\n";
@@ -37,7 +42,7 @@ describe("TEAM_PREFIX", () => {
 
 describe("resolveTarget", () => {
   it("resolves team:<id> to the team's lead and keeps the team", () => {
-    expect(resolveTarget(project(), "team:dev")).toEqual({
+    expect(resolveTarget(teamSource(project()), "team:dev")).toEqual({
       agent: "a",
       team: "dev",
     });
@@ -45,22 +50,24 @@ describe("resolveTarget", () => {
 
   it("returns a plain id as it is, even when it is not an agent", () => {
     const agents = project();
-    expect(resolveTarget(agents, "b")).toEqual({ agent: "b" });
-    expect(resolveTarget(agents, "ghost")).toEqual({ agent: "ghost" });
+    expect(resolveTarget(teamSource(agents), "b")).toEqual({ agent: "b" });
+    expect(resolveTarget(teamSource(agents), "ghost")).toEqual({
+      agent: "ghost",
+    });
   });
 
   it("errors on an unknown team and on an empty team id", () => {
     const agents = project();
-    expect(resolveTarget(agents, "team:nope")).toEqual({
+    expect(resolveTarget(teamSource(agents), "team:nope")).toEqual({
       error: "unknown team 'nope'",
     });
-    expect(resolveTarget(agents, "team:")).toEqual({
+    expect(resolveTarget(teamSource(agents), "team:")).toEqual({
       error: "unknown team ''",
     });
   });
 
   it("shows why a broken team cannot be addressed", () => {
-    const result = resolveTarget(project(), "team:bad");
+    const result = resolveTarget(teamSource(project()), "team:bad");
     expect(result).toHaveProperty("error");
     const { error } = result as { error: string };
     expect(error.startsWith("unknown team 'bad' (")).toBe(true);
@@ -71,7 +78,7 @@ describe("resolveTarget", () => {
 describe("resolveAction", () => {
   it("rewrites send_message.to to the lead and keeps the team", () => {
     const action: Action = { kind: "send_message", to: "team:dev", body: "hi" };
-    expect(resolveAction(project(), action)).toEqual({
+    expect(resolveAction(teamSource(project()), action)).toEqual({
       action: { kind: "send_message", to: "a", body: "hi" },
       team: "dev",
     });
@@ -83,7 +90,7 @@ describe("resolveAction", () => {
       agent: "team:dev",
       input: "do it",
     };
-    expect(resolveAction(project(), action)).toEqual({
+    expect(resolveAction(teamSource(project()), action)).toEqual({
       action: { kind: "create_task", agent: "a", input: "do it" },
       team: "dev",
     });
@@ -91,28 +98,28 @@ describe("resolveAction", () => {
 
   it("passes other actions through with no team", () => {
     const action: Action = { kind: "turn" };
-    const result = resolveAction(project(), action);
+    const result = resolveAction(teamSource(project()), action);
     expect(result).toEqual({ action });
     expect(result).not.toHaveProperty("team");
   });
 
   it("passes a plain target through with no team", () => {
     const action: Action = { kind: "send_message", to: "b", body: "hi" };
-    const result = resolveAction(project(), action);
+    const result = resolveAction(teamSource(project()), action);
     expect(result).toEqual({ action });
     expect(result).not.toHaveProperty("team");
   });
 
   it("errors on an unknown team", () => {
     expect(
-      resolveAction(project(), {
+      resolveAction(teamSource(project()), {
         kind: "create_task",
         agent: "team:nope",
         input: "x",
       }),
     ).toEqual({ error: "unknown team 'nope'" });
     expect(
-      resolveAction(project(), {
+      resolveAction(teamSource(project()), {
         kind: "send_message",
         to: "team:nope",
         body: "x",

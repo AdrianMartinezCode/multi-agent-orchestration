@@ -34,7 +34,7 @@ export function taskRoutes(app: Hono, deps: TaskServiceDeps): void {
   const http: TaskServiceDeps = { ...deps, path: "http" };
   const pollMs = deps.pollMs ?? TASK_POLL_MS;
   // `workflow` and `step` are derived on the way out, never stored (ADR 0115).
-  const reader = () => new RunReader(store, deps.agentsDir);
+  const reader = () => new RunReader(store, deps.definitions);
 
   app.get("/api/tasks", (c) => {
     const limit = Number(c.req.query("limit") ?? 100);

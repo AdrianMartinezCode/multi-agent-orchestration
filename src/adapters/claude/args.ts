@@ -1,6 +1,6 @@
 import { incoming, systemMessage } from "../../core/app/context.ts";
+import { qualifiedSkill } from "../../core/domain/skills.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
-import { qualifiedSkill } from "../../skill-files.ts";
 import {
   capabilityPrompt,
   claudeCapabilityServers,

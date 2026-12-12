@@ -10,6 +10,7 @@ import {
 } from "../src/adapters/cli/notices-command.ts";
 import { hookEntry } from "../src/adapters/cli/notices-hook.ts";
 import { pidFile } from "../src/adapters/cli/notices-pids.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import {
@@ -109,22 +110,27 @@ describe("session subscriptions (ADR 0118)", () => {
     task("t_mine");
     task("t_theirs", "external:other" as "external:term");
     expect(() =>
-      parseTarget(h.store, agentsDir, A.caller, "task:t_theirs"),
+      parseTarget(h.store, fsDefinitions(agentsDir), A.caller, "task:t_theirs"),
     ).toThrow(/no task t_theirs of yours/);
     expect(() =>
-      parseTarget(h.store, agentsDir, A.caller, "agent:nope"),
+      parseTarget(h.store, fsDefinitions(agentsDir), A.caller, "agent:nope"),
     ).toThrow(/no agent/);
     expect(() =>
-      parseTarget(h.store, agentsDir, A.caller, "thread:main"),
+      parseTarget(h.store, fsDefinitions(agentsDir), A.caller, "thread:main"),
     ).toThrow(/threads of your tasks/);
     expect(
-      parseTarget(h.store, agentsDir, A.caller, "thread:task:t_mine"),
+      parseTarget(
+        h.store,
+        fsDefinitions(agentsDir),
+        A.caller,
+        "thread:task:t_mine",
+      ),
     ).toBe("thread:task:t_mine");
 
     subscribe(
       h.store,
       A,
-      parseTarget(h.store, agentsDir, A.caller, "agent:writer"),
+      parseTarget(h.store, fsDefinitions(agentsDir), A.caller, "agent:writer"),
     );
     h.store.tasks.setState("t_theirs", "working");
     h.store.tasks.setState("t_mine", "working");

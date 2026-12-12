@@ -2,7 +2,6 @@
 // and how the human's decision reaches the agent. Shared by native turns,
 // agentbus, the /gate hook, the API and the CLI.
 
-import { actionKey } from "../../adapters/swipl/facts.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { GateInput } from "../../ports/gate.ts";
 import type { Approval } from "../../ports/store/approval.ts";
@@ -19,6 +18,15 @@ export const staleApproval = (id: string, why: string) =>
 
 export type ApprovalDeps = { store: Store; events?: EventPublisher };
 
+/**
+ * What a grant matches (ADR 0037): the agent and the action list. It is built
+ * from the action's Prolog term, so `main/` injects the adapter's function.
+ */
+export type ActionKey = (input: GateInput) => string;
+
+/** What `settle` needs: the stores and the key of the action it settles. */
+export type SettleDeps = ApprovalDeps & { actionKey: ActionKey };
+
 /** The audit-style name and args of a gated action (`tool:Bash`, `send_message`). */
 export type Audited = { action: string; args: Record<string, unknown> };
 
@@ -34,13 +42,13 @@ export type Settled = {
  * request behind an `ask`. Synchronous, so no other call can use the same grant.
  */
 export function settle(
-  deps: ApprovalDeps,
+  deps: SettleDeps,
   input: GateInput,
   result: GateResult,
   ctx: Audited & { trigger: Envelope },
 ): Settled {
   const { store } = deps;
-  const key = actionKey(input);
+  const key = deps.actionKey(input);
   let current = result;
   if (current.rule === APPROVED_RULE) {
     const grant = store.approvals.grantFor(input.agent, key);

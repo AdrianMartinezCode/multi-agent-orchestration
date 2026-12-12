@@ -10,12 +10,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ClaudeCodeRunner } from "../src/adapters/claude/runner.ts";
+import { loadAgents } from "../src/adapters/definitions/agents.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { freePort, listenLocal } from "../src/adapters/http/start.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
-import { loadAgents } from "../src/agent.ts";
 import {
   CANCELLED,
   CancelRegistry,

@@ -5,11 +5,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Agent } from "../src/agent.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import {
+  addAgentSources,
+  loadSources,
+} from "../src/adapters/definitions/sources.ts";
 import type { Action } from "../src/core/domain/types.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { addAgentSources, loadSources } from "../src/sources/config.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");

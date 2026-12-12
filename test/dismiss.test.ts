@@ -3,6 +3,7 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cancel } from "../src/adapters/cli/commands.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { openDatabase } from "../src/adapters/sqlite/schema.ts";
@@ -54,7 +55,7 @@ describe("dismissal on cancel", () => {
         ids: systemIds,
         clock: systemClock,
         store: h.store,
-        agentsDir,
+        definitions: fsDefinitions(agentsDir),
         workspace: hostPorts.workspace,
         events: bus,
         ...prolog(agentsDir),
@@ -102,6 +103,7 @@ describe("dismissal on cancel", () => {
     const ctx = {
       store: h.store,
       agentsDir: join(h.root, "agents"),
+      definitions: fsDefinitions(join(h.root, "agents")),
       out: (l: string) => lines.push(l),
     };
     cancel(ctx, "chat-1");

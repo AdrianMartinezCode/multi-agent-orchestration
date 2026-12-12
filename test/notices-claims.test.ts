@@ -10,6 +10,7 @@ import {
   claimsFrom,
   linesSince,
 } from "../src/adapters/cli/transcript-claims.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { claimSubscriptions, subscribe } from "../src/core/app/notices.ts";
@@ -126,7 +127,7 @@ describe("claims from the session's transcript (ADR 0124)", () => {
     h.store.tasks.setState("t_1", "working");
     h.store.tasks.setState("t_1", "input-required", { question: "Tone?" });
 
-    const out = claimSubscriptions(h.store, agentsDir, A, {
+    const out = claimSubscriptions(h.store, fsDefinitions(agentsDir), A, {
       subscribe: [{ target: "task:t_1" }, { target: "task:t_theirs" }],
       unsubscribe: [],
     });

@@ -3,16 +3,14 @@
 // at the project root (ADR 0127), in the Agent Skills format. Only their name and description are read here;
 // Claude loads a skill's body when it uses the skill.
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import type { SkillDef } from "./core/domain/types.ts";
-import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
-
-/** The prefix of a shared skill's name in `skills:` (ADR 0127). */
-const SHARED = "shared:";
-
-/** The folder shared skills live in, loaded as plugin `shared`: `<root>/shared`. */
-export const sharedSkillsPlugin = (agentDir: string) =>
-  join(dirname(dirname(agentDir)), "shared");
+import { join } from "node:path";
+import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import {
+  SHARED_SKILL_PREFIX as SHARED,
+  sharedSkillsPlugin,
+} from "../../core/domain/skills.ts";
+import type { SkillDef } from "../../core/domain/types.ts";
+import { splitFrontmatter } from "./frontmatter.ts";
 
 /** The agent's named skills in `dir`, in the order listed; throws `AgentConfigError` on a bad one. */
 export function loadSkills(dir: string, names: string[]): SkillDef[] {
@@ -67,20 +65,4 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
       ...(shared && { shared: true as const }),
     };
   });
-}
-
-/**
- * A skill's name as Claude Code knows it: the agent's folder is loaded as a
- * local plugin named after the folder, so its skills are `<agent>:<skill>`;
- * a shared skill is already `shared:<skill>`, the plugin `shared/` (ADR 0127).
- */
-export const qualifiedSkill = (agentId: string, skill: string) =>
-  skill.startsWith(SHARED) ? skill : `${agentId}:${skill}`;
-
-/** The plugin folders to load: the agent's own folder if it has an own skill, then `shared/` if it has a shared one. */
-export function skillPlugins(agentDir: string, skills: SkillDef[]): string[] {
-  return [
-    ...(skills.some((s) => !s.shared) ? [agentDir] : []),
-    ...(skills.some((s) => s.shared) ? [sharedSkillsPlugin(agentDir)] : []),
-  ];
 }

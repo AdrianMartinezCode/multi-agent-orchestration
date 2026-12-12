@@ -2,8 +2,8 @@
 // `WORKFLOW.md` with their defaults, and the step library (files with `when:`).
 // `readAdaptive` throws an AgentConfigError naming file and field.
 import { join } from "node:path";
-import type { Workflow, WorkflowFile } from "../../../workflow-load.ts";
 import { AgentConfigError } from "../agent-config/errors.ts";
+import type { Workflow, WorkflowFile } from "./workflow.ts";
 
 export const APPROVAL_POLICIES = ["always", "above-size", "never"] as const;
 export type ApprovalPolicy = (typeof APPROVAL_POLICIES)[number];

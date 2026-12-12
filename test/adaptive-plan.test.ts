@@ -5,12 +5,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { planView, stepStatuses } from "../src/core/app/queries/plan-view.ts";
+import type { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../src/core/domain/workflows/adaptive-settings.ts";
+import { renderRouter } from "../src/core/domain/workflows/router.ts";
 import {
   approvalFor,
   checkPlan,
@@ -18,10 +21,7 @@ import {
   type PlanDraft,
   readDraft,
 } from "../src/features/plans/check.ts";
-import type { AgentConfigError } from "../src/frontmatter.ts";
 import type { PlanStep } from "../src/ports/store/plan.ts";
-import { loadWorkflow } from "../src/workflow-load.ts";
-import { renderRouter } from "../src/workflow-router.ts";
 
 let root: string;
 beforeEach(() => {

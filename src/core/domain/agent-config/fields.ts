@@ -1,10 +1,9 @@
 // The `agent.md` frontmatter fields, declared once (ADR 0081). Each field
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
-import { parseCapabilities } from "../../../adapters/capabilities/registry.ts";
 import type { FieldSpec } from "../../../features/types.ts";
-import type { AgentConfig } from "../../../frontmatter.ts";
-import type { AgentKind, Effort } from "../types.ts";
+import type { AgentKind, CapabilityUse, Effort } from "../types.ts";
+import type { AgentConfig } from "./config.ts";
 
 export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
 export const EFFORTS: readonly Effort[] = [
@@ -18,10 +17,23 @@ export const EFFORTS: readonly Effort[] = [
 /** Stops parsing with a problem for the field being read. */
 export type Problem = (problem: string) => never;
 
+/**
+ * Checks `capabilities:` and reads each one's options. The capabilities live
+ * in an adapter (`adapters/capabilities/registry.ts`), so the caller passes
+ * the parser in.
+ */
+export type ParseCapabilities = (
+  value: unknown,
+  fail: Problem,
+) => CapabilityUse[];
+
+/** What a field may need from outside the domain. */
+export type FieldEnv = { parseCapabilities: ParseCapabilities };
+
 /** One frontmatter key. `read` gets every value but `undefined`. */
 export type Field = {
   key: string;
-  read(value: unknown, config: AgentConfig, fail: Problem): void;
+  read(value: unknown, config: AgentConfig, fail: Problem, env: FieldEnv): void;
 };
 
 export const isStringList = (v: unknown): v is string[] =>
@@ -261,11 +273,11 @@ export const SKILLS: Field = list(
   { nonEmpty: true },
 );
 
-/** Capabilities from `src/capabilities/` with their options (ADR 0100). */
+/** Capabilities from `src/adapters/capabilities/` with their options (ADR 0100). */
 export const CAPABILITIES: Field = {
   key: "capabilities",
-  read(value, config, fail) {
+  read(value, config, fail, env) {
     if (value === null) return;
-    config.capabilities = parseCapabilities(value, fail);
+    config.capabilities = env.parseCapabilities(value, fail);
   },
 };

@@ -1,18 +1,19 @@
-import type { Agent } from "../../agent.ts";
-import type { AgentTool } from "../../agent-code.ts";
 import { registry } from "../../features/registry.ts";
 import type { CapabilitySession } from "../../ports/capabilities.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
+import type { Agent } from "../domain/agent.ts";
+import type { AgentTool } from "../domain/agent-code.ts";
 import type {
   AgentSpec,
   Envelope,
   GateResult,
   ToolCall,
 } from "../domain/types.ts";
-import type { ApprovalDeps } from "./approvals.ts";
+import type { SettleDeps } from "./approvals.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
@@ -28,10 +29,12 @@ export type ActContext = {
   gate: Gate;
   /** Normalises the folder a `create_task` names (ADR 0073). */
   workspace: Workspace;
+  /** Teams, for `team:<id>` addresses (ADR 0096); agents and workflows for the feature tools. */
+  definitions: Definitions;
   /** The trigger's thread, for the limit rules (ADR 0035). */
   thread: ThreadContext;
   /** Where an `ask` is recorded and a grant used (ADR 0037). */
-  approvals: ApprovalDeps;
+  approvals: SettleDeps;
   /** Native turns buffer audit rows for the commit; agentbus writes them at once. */
   audit: (entry: AuditEntry) => void;
   outgoing: Outgoing[];

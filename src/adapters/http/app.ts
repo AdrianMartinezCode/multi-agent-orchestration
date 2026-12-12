@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { loadAgents } from "../../agent.ts";
+import type { ActionKey } from "../../core/app/approvals.ts";
 import { type CancelRegistry, cancelThread } from "../../core/app/cancel.ts";
 import type { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { isSessionId } from "../../core/app/notices.ts";
@@ -14,15 +14,20 @@ import {
   stateAfter,
   trackLiveTurns,
 } from "../../core/domain/events.ts";
+import type { Webhook } from "../../core/domain/sources.ts";
+import { agentSteps } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
-import type { Webhook } from "../../sources/config.ts";
-import { agentSteps, listWorkflows } from "../../workflow-list.ts";
+import { loadAgents } from "../definitions/agents.ts";
+import { fsDefinitions } from "../definitions/definitions.ts";
+import { listWorkflows } from "../definitions/workflow-listing.ts";
+import { loadWorkflow } from "../definitions/workflows.ts";
 import { gitWorkspace } from "../git/workspace.ts";
 import { handleExternal } from "../mcp/external.ts";
 import { handleAgentbus } from "../mcp/server.ts";
@@ -51,12 +56,16 @@ export type AppDeps = {
   /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
   gate: Gate;
+  /** The key a grant matches; `main/` takes it from the Prolog adapter. */
+  actionKey: ActionKey;
   /** Times the task and notice waits. */
   clock: Clock;
   /** Makes thread, task and turn ids, and checks tokens. */
   ids: Ids;
   /** Normalises the folder a new task names; git on this machine by default. */
   workspace?: Workspace;
+  /** The definition files; `main/` builds it, tests may leave it out for one on `agentsDir`. */
+  definitions?: Definitions;
   /** Which agents each agent can reach, from `reachable/2`. */
   reaches: Reaches;
   /** Which agents each agent may hand a task to, from `hands_task/2` (ADR 0104); none by default. */
@@ -97,6 +106,7 @@ const errorMessage = (e: unknown) =>
 /** The HTTP API. Pure Hono: tests call `app.request()` without opening a port. */
 export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir, memoryRoot } = deps;
+  const definitions = deps.definitions ?? fsDefinitions(agentsDir);
   const withMemory = memoryRoot !== undefined ? { memoryRoot } : {};
   const events = deps.events ?? new EventBus();
   const turns = deps.turns ?? new TurnRegistry(deps.ids);
@@ -159,7 +169,12 @@ export function createApp(deps: AppDeps): Hono {
             route === "provider" && model
               ? deps.models?.kind(model)
               : undefined;
-          const workflows = agentSteps(listing, agentsDir, id, team);
+          const workflows = agentSteps(
+            listing,
+            (dir) => loadWorkflow(dir, 1, agentsDir),
+            id,
+            team,
+          );
           return {
             id,
             name,
@@ -249,7 +264,7 @@ export function createApp(deps: AppDeps): Hono {
     try {
       const msg = postFromHuman(
         store,
-        agentsDir,
+        definitions,
         { to, body, thread },
         deps.ids,
       );
@@ -278,11 +293,11 @@ export function createApp(deps: AppDeps): Hono {
       ),
     );
   });
-  threadRoutes(app, { store, agentsDir });
+  threadRoutes(app, { store, definitions });
   metricsRoutes(app, { store, agentsDir, ...withMemory });
   externalRoutes(app, {
     store,
-    agentsDir,
+    definitions,
     clock: deps.clock,
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
   });
@@ -292,7 +307,7 @@ export function createApp(deps: AppDeps): Hono {
     mount(app, {
       store,
       gate,
-      agentsDir,
+      definitions,
       workspace,
       clock: deps.clock,
       ids: deps.ids,
@@ -304,13 +319,15 @@ export function createApp(deps: AppDeps): Hono {
   dbRoutes(app, { store });
   hookRoutes(app, {
     store,
-    agentsDir,
+    definitions,
     events,
     ids: deps.ids,
     webhooks: deps.webhooks ?? new Map(),
   });
 
-  app.post("/gate", (c) => gateHook(c, { store, gate, turns, events }));
+  app.post("/gate", (c) =>
+    gateHook(c, { store, gate, actionKey: deps.actionKey, turns, events }),
+  );
 
   app.all("/mcp", async (c) => {
     const turn = turns.get(bearer(c));
@@ -318,8 +335,10 @@ export function createApp(deps: AppDeps): Hono {
     return handleAgentbus(c.req.raw, turn, {
       store,
       gate,
+      actionKey: deps.actionKey,
       events,
       workspace,
+      definitions,
     });
   });
 
@@ -337,7 +356,7 @@ export function createApp(deps: AppDeps): Hono {
       {
         store,
         gate,
-        agentsDir,
+        definitions,
         workspace,
         clock: deps.clock,
         ids: deps.ids,

@@ -1,10 +1,10 @@
 // Teams: `teams/<id>/team.md` names a lead and members from `agents/`, with the
 // charter as its body (ADR 0096). Parsing follows ADR 0011: hand-written checks,
 // every problem an AgentConfigError. One team's error never stops another.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+// The folders are read in adapters/definitions/teams.ts.
 import { dirname, join, resolve } from "node:path";
-import type { AgentId, TeamId, TeamRole } from "./core/domain/types.ts";
-import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
+import { AgentConfigError } from "./agent-config/errors.ts";
+import type { AgentId, TeamId, TeamRole } from "./types.ts";
 
 export type Team = {
   id: TeamId;
@@ -31,64 +31,6 @@ export function teamsDirFor(agentsDir: string): string {
   return join(dirname(resolve(agentsDir)), "teams");
 }
 
-/** Ids of the agent folders: subfolders with an `agent.md`, even a broken one. */
-function agentIds(agentsDir: string): Set<AgentId> {
-  if (!existsSync(agentsDir)) return new Set();
-  return new Set(
-    readdirSync(agentsDir, { withFileTypes: true })
-      .filter(
-        (e) =>
-          e.isDirectory() && existsSync(join(agentsDir, e.name, "agent.md")),
-      )
-      .map((e) => e.name),
-  );
-}
-
-/** Every valid team, and an error for each folder that is not (missing `teams/` = none). */
-export function loadTeams(agentsDir: string, teamsDir?: string): TeamLoad {
-  const root = teamsDir ?? teamsDirFor(agentsDir);
-  const load: TeamLoad = { teams: [], errors: [] };
-  if (!existsSync(root)) return load;
-  const agents = agentIds(agentsDir);
-  const claimed = new Map<AgentId, TeamId>();
-  let folders: string[];
-  try {
-    folders = readdirSync(root, { withFileTypes: true })
-      .filter(
-        (e) => e.isDirectory() && existsSync(join(root, e.name, "team.md")),
-      )
-      .map((e) => e.name)
-      .sort();
-  } catch (err) {
-    load.errors.push(
-      new AgentConfigError(
-        root,
-        null,
-        `cannot read teams folder: ${(err as Error).message}`,
-      ),
-    );
-    return load;
-  }
-  for (const folder of folders) {
-    try {
-      const team = parseTeam(join(root, folder), agents, claimed);
-      for (const m of team.members) claimed.set(m, team.id);
-      load.teams.push(team);
-    } catch (err) {
-      load.errors.push(
-        err instanceof AgentConfigError
-          ? err
-          : new AgentConfigError(
-              join(root, folder, "team.md"),
-              null,
-              (err as Error).message,
-            ),
-      );
-    }
-  }
-  return load;
-}
-
 /** Each agent's team and role. */
 export function teamRoles(
   teams: Team[],
@@ -102,8 +44,13 @@ export function teamRoles(
   return roles;
 }
 
-function parseTeam(
+/**
+ * The team in folder `dir`. `read` gives the frontmatter and body of its
+ * `team.md`; it runs after the folder name is checked.
+ */
+export function parseTeam(
   dir: string,
+  read: () => { data: unknown; body: string },
   agents: Set<AgentId>,
   claimed: Map<AgentId, TeamId>,
 ): Team {
@@ -115,7 +62,7 @@ function parseTeam(
   if (!PLAIN.test(id)) {
     fail(null, "folder name must be lowercase letters, digits, - or _");
   }
-  const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
+  const { data, body } = read();
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     fail(null, "frontmatter must be a YAML mapping");
   }

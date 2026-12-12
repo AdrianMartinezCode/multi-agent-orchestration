@@ -1,5 +1,5 @@
-import type { RouterEntry, RuleWhen } from "../../../models/config.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
+import type { RouterEntry, RuleWhen } from "../../domain/models/config.ts";
 import type {
   RouteContext,
   TurnEvent,

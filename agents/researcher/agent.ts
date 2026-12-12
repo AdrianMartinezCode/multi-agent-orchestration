@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 // Types only, so the folder still loads when copied elsewhere (the tasks
 // sandbox copies it): type imports are erased at run time.
-import type { AgentDefinition } from "../../src/agent-code.ts";
+import type { AgentDefinition } from "../../src/sdk/agent.ts";
 
 /** Every .md file under `dir`, as paths. */
 function notes(dir: string): string[] {

@@ -1,9 +1,10 @@
 import type { Context, Hono } from "hono";
-import { agentExists, newThread } from "../../core/app/post.ts";
+import { newThread } from "../../core/app/post.ts";
+import type { Webhook } from "../../core/domain/sources.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
-import type { Webhook } from "../../sources/config.ts";
 import { bearer } from "./auth.ts";
 
 /** Webhook bodies above this many bytes are refused. */
@@ -19,7 +20,7 @@ export function hookRoutes(
   app: Hono,
   deps: {
     store: Store;
-    agentsDir: string;
+    definitions: Definitions;
     events: EventPublisher;
     ids: Ids;
     webhooks: Map<string, Webhook>;
@@ -34,7 +35,7 @@ export function hookRoutes(
     if (declared > MAX_HOOK_BYTES) return tooLarge(c);
     const bytes = await c.req.arrayBuffer();
     if (bytes.byteLength > MAX_HOOK_BYTES) return tooLarge(c);
-    if (!agentExists(deps.agentsDir, hook.to)) {
+    if (!deps.definitions.hasAgent(hook.to)) {
       return c.json({ error: `unknown agent '${hook.to}'` }, 404);
     }
     const message = deps.store.enqueue({

@@ -1,6 +1,8 @@
 // The gate and reachability over one rules folder and one agents folder.
 
+import { loadSpecs } from "../adapters/definitions/agents.ts";
 import type { PrologEngine } from "../adapters/swipl/engine.ts";
+import { actionKey } from "../adapters/swipl/facts.ts";
 import { createPrologGate, type Granted } from "../adapters/swipl/gate.ts";
 import {
   createHandsTasks,
@@ -8,10 +10,16 @@ import {
   type Reaches,
 } from "../adapters/swipl/reach.ts";
 import { PrologRules } from "../adapters/swipl/rules.ts";
-import { loadSpecs } from "../agent.ts";
+import type { ActionKey } from "../core/app/approvals.ts";
 import type { Gate } from "../ports/gate.ts";
 
-export type PrologDeps = { gate: Gate; reaches: Reaches; handsTasks: Reaches };
+export type PrologDeps = {
+  gate: Gate;
+  /** The key a grant matches, for the approvals in core (ADR 0037). */
+  actionKey: ActionKey;
+  reaches: Reaches;
+  handsTasks: Reaches;
+};
 
 /** Agent specs are read from `agentsDir` on every call. */
 export function prologDeps(opts: {
@@ -28,6 +36,7 @@ export function prologDeps(opts: {
       agents,
       ...(opts.granted && { granted: opts.granted }),
     }),
+    actionKey,
     reaches: createReaches({ rules, agents }),
     handsTasks: createHandsTasks({ rules, agents }),
   };

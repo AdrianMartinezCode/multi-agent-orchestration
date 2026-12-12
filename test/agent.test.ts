@@ -2,8 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Agent, loadAgents } from "../src/agent.ts";
-import { AgentConfigError } from "../src/frontmatter.ts";
+import {
+  FsAgent as Agent,
+  loadAgents,
+} from "../src/adapters/definitions/agents.ts";
+import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 
 let root: string;
 

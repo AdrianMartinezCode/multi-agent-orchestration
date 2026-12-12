@@ -4,12 +4,12 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { loadTeams, teamFields } from "../src/adapters/definitions/teams.ts";
 import { agentFacts } from "../src/adapters/swipl/facts.ts";
-import { Agent } from "../src/agent.ts";
+import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
+import { teamRoles, teamsDirFor } from "../src/core/domain/team.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
-import { AgentConfigError } from "../src/frontmatter.ts";
-import { teamFields } from "../src/team-context.ts";
-import { loadTeams, teamRoles, teamsDirFor } from "../src/teams.ts";
 import { prolog } from "./prolog.ts";
 
 const AGENT_MD = "---\nrunner: native\nmodel: fake\n---\nYou are an agent.\n";

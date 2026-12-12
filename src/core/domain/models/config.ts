@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 // `config/models.json` (ADR 0062): providers, models, chains and routers in
 // one name space. The old flat format (alias → { provider, model }) still loads.
 
@@ -93,10 +91,6 @@ const isPosInt = (v: unknown): v is number =>
   Number.isInteger(v) && (v as number) > 0;
 const isStrings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === "string" && x.trim() !== "");
-
-export function loadModelsConfig(path = "config/models.json"): ModelsConfig {
-  return parseModelsConfig(JSON.parse(readFileSync(path, "utf8")), path);
-}
 
 /** Checks every entry and every reference; errors name the entry and field. */
 export function parseModelsConfig(raw: unknown, file: string): ModelsConfig {

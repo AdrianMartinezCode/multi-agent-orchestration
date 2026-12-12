@@ -9,6 +9,7 @@ import {
   threadSubagents,
 } from "../../core/app/queries/subagents.ts";
 import { RunReader } from "../../core/app/queries/workflow-runs.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { Store } from "../../ports/store/store.ts";
 
 /**
@@ -17,7 +18,7 @@ import type { Store } from "../../ports/store/store.ts";
  */
 export function threadRoutes(
   app: Hono,
-  deps: { store: Store; agentsDir: string },
+  deps: { store: Store; definitions: Definitions },
 ): void {
   const { store } = deps;
 
@@ -29,7 +30,7 @@ export function threadRoutes(
     }
     // Workflow and step come from the tasks of each thread (ADR 0115).
     const threads = store.threads(limit);
-    const fields = new RunReader(store, deps.agentsDir).threadFields(
+    const fields = new RunReader(store, deps.definitions).threadFields(
       threads.map((t) => t.id),
     );
     return c.json(

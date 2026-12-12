@@ -1,19 +1,21 @@
 import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
-import { loadAgents } from "../../agent.ts";
 import type { LiveTurn } from "../../core/domain/events.ts";
+import { teamRoles } from "../../core/domain/team.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
+import { attachedNames } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
 import type { AgentActivity } from "../../ports/store/agent-activity.ts";
 import type { Approval } from "../../ports/store/approval.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { loadTeams, teamRoles } from "../../teams.ts";
-import { attachedNames, listWorkflows } from "../../workflow-list.ts";
 import {
   defaultWorktreesDir,
   type InstanceInfo,
   listInstances,
 } from "../claude/instances.ts";
+import { loadAgents } from "../definitions/agents.ts";
+import { loadTeams } from "../definitions/teams.ts";
+import { listWorkflows } from "../definitions/workflow-listing.ts";
 import { agentFacts } from "../swipl/facts.ts";
 import type { Reaches } from "../swipl/reach.ts";
 

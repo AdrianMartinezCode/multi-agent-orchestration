@@ -5,9 +5,10 @@ import {
   type CapabilityConnector,
   capabilityHost,
 } from "../src/adapters/capabilities/session.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { FakeModel, type FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { Agent } from "../src/agent.ts";
 import type { CancelRegistry } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
@@ -103,6 +104,7 @@ export class Harness {
       },
       ...(opts.events && { events: opts.events }),
       ...hostPorts,
+      definitions: fsDefinitions(join(this.root, "agents")),
       ...(opts.connect && { capabilities: capabilityHost(opts.connect) }),
     });
     const runner = new Dispatcher({
