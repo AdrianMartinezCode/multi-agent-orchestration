@@ -20,7 +20,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `context.ts` | `core/app/context.ts` | 4 | capability registry via `CapabilityHost` (5) |
 | `dismiss.ts` | `core/app/dismiss.ts` | 4 | |
 | `dispatcher.ts` | `core/app/dispatcher.ts` | 4 | timers → `Clock` (5) |
-| `events.ts` | split: event types → `core/domain/events.ts`; `EventPublisher` → `ports/events.ts`; `EventBus` → `adapters/memory/event-bus.ts` | 5 | |
+| `events.ts` | split: event types → `core/domain/events.ts`; `EventPublisher` → `ports/events.ts`; `EventBus` → `adapters/memory/event-bus.ts` | 5 | done (5b): core and adapters take `EventPublisher` |
 | `fake-model.ts` | `adapters/fake/fake-model.ts` | 3 | tests and scripts |
 | `frontmatter.ts` | `adapters/definitions/frontmatter.ts` | 6 | `yaml` |
 | `gate.ts` | `Gate`, `GateInput` → `ports/gate.ts`; `describeDecision` → `core/domain/gate.ts` | 1, 2 | drop import of `features/types.ts` |
