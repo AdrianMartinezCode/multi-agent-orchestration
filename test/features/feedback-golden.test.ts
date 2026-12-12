@@ -271,10 +271,18 @@ describe("feedback golden (before feature modules phase 2)", () => {
     }).load();
     // Recorded before ADR 0132 renamed `memory` to `featureContext`, which
     // holds the same block under its `## Memory` heading.
-    const { featureContext, ...rest } = spec;
+    // `memory` takes the place of `featureContext`, keeping the saved key order.
     check(
       "agent.spec",
-      m.mask({ ...rest, memory: featureContext.replace(/^## Memory\n/, "") }),
+      m.mask(
+        Object.fromEntries(
+          Object.entries(spec).map(([k, v]) =>
+            k === "featureContext"
+              ? ["memory", (v as string).replace(/^## Memory\n/, "")]
+              : [k, v],
+          ),
+        ),
+      ),
     );
     check(
       "agent.facts",

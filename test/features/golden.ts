@@ -1,8 +1,10 @@
 // Golden records for the feature-module refactor, recorded like
 // test/chain/golden.test.ts: GOLDEN_RECORD=1 rewrites a key, otherwise a
-// missing key or a different value fails.
+// missing key or a different value fails. Record with
+// `pnpm golden:record <golden test file>...` (ADR 0141).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
 
 /** Replaces what changes between runs: temp paths, generated ids, times. */
@@ -55,8 +57,13 @@ export function golden(file: string) {
     : {};
   return (key: string, actual: unknown) => {
     if (process.env.GOLDEN_RECORD === "1") {
-      saved[key] = actual;
-      writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
+      // A key is rewritten only when its value changed, so recording leaves
+      // untouched keys (and their key order) as saved.
+      const value = JSON.parse(JSON.stringify(actual));
+      if (!isDeepStrictEqual(saved[key], value)) {
+        saved[key] = value;
+        writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
+      }
     }
     expect(
       key in saved,
