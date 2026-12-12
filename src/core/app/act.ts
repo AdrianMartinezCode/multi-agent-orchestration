@@ -5,8 +5,8 @@ import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
-import type { AgentTool } from "../domain/agent-code.ts";
 import type { Agent } from "../domain/agent.ts";
+import type { AgentTool } from "../domain/agent-code.ts";
 import type {
   AgentSpec,
   Envelope,

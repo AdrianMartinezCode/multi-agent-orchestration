@@ -8,12 +8,13 @@ import {
   type Options,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
-import { contextText } from "../../core/domain/agent-code.ts";
 import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
 import type { Agent } from "../../core/domain/agent.ts";
+import { contextText } from "../../core/domain/agent-code.ts";
+import { qualifiedSkill, skillPlugins } from "../../core/domain/skills.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
 import { withTurnContext } from "../../features/context.ts";
@@ -22,7 +23,6 @@ import type { Gate } from "../../ports/gate.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
-import { qualifiedSkill, skillPlugins } from "../definitions/skills.ts";
 import { decideToolUse } from "../http/gate-route.ts";
 import {
   claudeDeny,

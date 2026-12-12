@@ -1,10 +1,10 @@
 import { incoming, systemMessage } from "../../core/app/context.ts";
+import { qualifiedSkill } from "../../core/domain/skills.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
 import {
   capabilityPrompt,
   claudeCapabilityServers,
 } from "../capabilities/registry.ts";
-import { qualifiedSkill } from "../definitions/skills.ts";
 
 /** Env var that carries the per-turn token to the hook and MCP headers. */
 export const TOKEN_ENV = "AGENT_TURN_TOKEN";

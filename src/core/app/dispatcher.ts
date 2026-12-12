@@ -1,4 +1,3 @@
-import { turnInfo } from "../domain/agent-code.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
@@ -9,6 +8,7 @@ import type {
 } from "../../ports/runner.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Agent, LoadedAgent } from "../domain/agent.ts";
+import { turnInfo } from "../domain/agent-code.ts";
 import { describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
 import type { CancelRegistry } from "./cancel.ts";

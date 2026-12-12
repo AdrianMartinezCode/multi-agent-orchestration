@@ -1,5 +1,3 @@
-import { dirname } from "node:path";
-import { fsDefinitions } from "../../adapters/definitions/definitions.ts";
 import type { ChainContext } from "../../core/app/chain/types.ts";
 import { taskFacts, withTaskWorkspace } from "../../core/app/task-guards.ts";
 import { taskActionError, taskRelation } from "../../core/app/tasks.ts";
@@ -20,8 +18,7 @@ export function prepareTask(
 ): { action: FeatureAction; team?: TeamId } | { error: string } {
   const { spec, trigger } = ctx;
   const store = ctx.approvals.store;
-  const agentsDir = dirname(spec.dir);
-  const defs = fsDefinitions(agentsDir);
+  const defs = ctx.definitions;
   const addressed = resolveAction(defs, asTask(action));
   if ("error" in addressed) return addressed;
   let ready = addressed.action;

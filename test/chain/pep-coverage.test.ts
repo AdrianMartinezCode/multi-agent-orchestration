@@ -13,7 +13,6 @@ import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
 import { handleAgentbus } from "../../src/adapters/mcp/server.ts";
 import { EventBus } from "../../src/adapters/memory/event-bus.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import type { AgentTool } from "../../src/sdk/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import {
@@ -26,6 +25,7 @@ import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { FeedbackSpec } from "../../src/features/feedback/field.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
+import type { AgentTool } from "../../src/sdk/agent.ts";
 import { hostPorts } from "../ports.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
 

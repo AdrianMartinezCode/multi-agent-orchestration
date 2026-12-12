@@ -1,7 +1,6 @@
 // The tools of an agent with `handles_feedback: true` (ADR 0126): read
 // feedback on task results, propose memory notes for the agent it rated, and
 // record the outcome. Gated as `feedback(Op)` and `amend_memory(...)`.
-import { dirname } from "node:path";
 import {
   FEEDBACK_STATUSES,
   RESOLUTIONS,
@@ -168,7 +167,7 @@ export const FEEDBACK_TOOLS: FeatureTool[] = FEEDBACK_TOOL_SPECS.map((t) => ({
       store: ctx.approvals.store,
       agent: ctx.spec.id,
       thread: ctx.trigger.thread,
-      agentsDir: dirname(ctx.spec.dir),
+      definitions: ctx.definitions,
       memoryRoot: ctx.agent.memoryRoot,
     }),
 }));

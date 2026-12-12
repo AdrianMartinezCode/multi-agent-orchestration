@@ -4,8 +4,8 @@ import {
   checkAgentConfig,
   parseAgentConfig,
 } from "../../core/app/agent-config.ts";
-import { toolDefs } from "../../core/domain/agent-code.ts";
 import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
+import { toolDefs } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";

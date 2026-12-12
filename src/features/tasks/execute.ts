@@ -1,5 +1,3 @@
-import { dirname } from "node:path";
-import { fsDefinitions } from "../../adapters/definitions/definitions.ts";
 import { newTaskId } from "../../adapters/sqlite/tasks.ts";
 import type { ChainContext, ChainState } from "../../core/app/chain/types.ts";
 import {
@@ -31,7 +29,7 @@ export function executeTask(
       const id = newTaskId();
       const parent = taskIdOf(trigger.thread);
       const budgetUsd = newTaskBudget(
-        siblingSpec(fsDefinitions(dirname(spec.dir)), task.agent),
+        siblingSpec(ctx.definitions, task.agent),
         facts ?? {},
       );
       ctx.taskOps.push({
