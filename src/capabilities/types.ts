@@ -4,7 +4,10 @@
 // Claude agents get the server in their MCP config, native agents through an
 // MCP client in the turn. Every call goes through the gate as the Claude tool
 // `mcp__<name>__<tool>`, with the action info `capability(Name, Tool, Target)`.
-import type { AgentId } from "../types.ts";
+import type { AgentId, CapabilityUse } from "../core/domain/types.ts";
+
+// Defined in the domain, where `AgentSpec` needs it; reused here (ADR 0100).
+export type { CapabilityUse };
 
 /** Stops parsing an option with a problem. */
 export type OptionProblem = (problem: string) => never;
@@ -43,6 +46,3 @@ export type Capability<O = unknown> = {
   /** What a call reaches (a URL, a path), for agents' own rules; undefined for none. */
   target?(tool: string, input: Record<string, unknown>): string | undefined;
 };
-
-/** One capability an agent uses, with its parsed options. */
-export type CapabilityUse = { name: string; options: unknown };

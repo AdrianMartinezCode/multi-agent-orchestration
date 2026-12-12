@@ -1,9 +1,9 @@
 // A task whose turn hit the runner's turn timer is resumed once, then fails
 // (ADR 0116). The pieces tasks.ts and the Claude runners share.
 
+import type { Envelope } from "./core/domain/types.ts";
 import { type Task, taskIdOf } from "./store/tasks.ts";
 import type { Store } from "./store.ts";
-import type { Envelope } from "./types.ts";
 
 /** Told to the agent on the one resumed turn after a timeout. */
 export const RESUME_NOTE =

@@ -7,6 +7,7 @@ import type { Agent } from "./agent.ts";
 import { turnInfo } from "./agent-code.ts";
 import { commitTurn } from "./commit.ts";
 import { HISTORY_LIMIT } from "./context.ts";
+import type { Envelope } from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate } from "./gate.ts";
 import {
@@ -17,7 +18,6 @@ import {
 import type { Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { callTool, newEffects } from "./turn.ts";
-import type { Envelope } from "./types.ts";
 
 export type CodeRunnerDeps = { store: Store; gate: Gate; events?: EventBus };
 

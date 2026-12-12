@@ -11,6 +11,7 @@ import {
 } from "../src/claude/instances.ts";
 import { ensureWorktree } from "../src/claude/worktree.ts";
 import { commitTurn } from "../src/commit.ts";
+import type { Envelope } from "../src/core/domain/types.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import {
   type AgentRunner,
@@ -20,7 +21,6 @@ import {
 import type { Caller } from "../src/store/tasks.ts";
 import { feedSince } from "../src/task-feed.ts";
 import { taskBody } from "../src/tasks.ts";
-import type { Envelope } from "../src/types.ts";
 import { gitRepo } from "./git.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";

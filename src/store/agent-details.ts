@@ -1,7 +1,7 @@
 import type Database from "better-sqlite3";
 import type { TurnStep } from "../core/domain/steps.ts";
+import type { AgentId } from "../core/domain/types.ts";
 import type { TurnMetrics } from "../metrics.ts";
-import type { AgentId } from "../types.ts";
 import {
   type AuditRow,
   type MessageRow,

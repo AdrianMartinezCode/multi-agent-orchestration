@@ -2,13 +2,13 @@ import type { Context } from "hono";
 import { HOOK_STEPS, type HookContext } from "../chain/hook-steps.ts";
 import { newEffectSink, runChain } from "../chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "../chain/types.ts";
+import type { GateResult } from "../core/domain/types.ts";
 import type { EventBus } from "../events.ts";
 import { registry } from "../features/registry.ts";
 import { describeDecision, type Gate } from "../gate.ts";
 import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
 import { type OpenTurn, TASK_PREFIX, type TurnRegistry } from "../turns.ts";
-import type { GateResult } from "../types.ts";
 import { bearer } from "./auth.ts";
 
 export type HookDeps = {

@@ -1,5 +1,5 @@
+import type { Action, TeamId } from "../core/domain/types.ts";
 import { describeDecision, type TaskFacts } from "../gate.ts";
-import type { Action, TeamId } from "../types.ts";
 import { audit, gate } from "./core-steps.ts";
 import type { BaseContext, ChainState, Interceptor } from "./types.ts";
 

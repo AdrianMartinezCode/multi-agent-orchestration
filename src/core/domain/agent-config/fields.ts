@@ -4,7 +4,7 @@
 import { parseCapabilities } from "../../../capabilities/registry.ts";
 import type { FieldSpec } from "../../../features/types.ts";
 import type { AgentConfig } from "../../../frontmatter.ts";
-import type { AgentKind, Effort } from "../../../types.ts";
+import type { AgentKind, Effort } from "../types.ts";
 
 export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
 export const EFFORTS: readonly Effort[] = [

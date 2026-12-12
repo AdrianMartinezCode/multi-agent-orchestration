@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
 import { decideApproval } from "../../src/approvals.ts";
-import type { GateResult } from "../../src/types.ts";
+import type { GateResult } from "../../src/core/domain/types.ts";
 import { ALLOW, ASK, DENY, GRANTED, T, World } from "./world.ts";
 
 type Case = [

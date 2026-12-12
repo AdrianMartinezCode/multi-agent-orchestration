@@ -5,7 +5,7 @@
 // rule serves both.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import type { AgentSpec, ToolSpec } from "../types.ts";
+import type { AgentSpec, ToolSpec } from "../core/domain/types.ts";
 import { capabilityServers } from "./registry.ts";
 import type { StdioServer } from "./types.ts";
 

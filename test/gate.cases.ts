@@ -11,8 +11,12 @@ export const mem = (a: MemoryAction) => a as unknown as FeatureAction;
 /** An `ask_human` action as the questions feature makes it (ADR 0133). */
 const question = (a: AskHuman) => a as unknown as FeatureAction;
 
+import type {
+  Action,
+  AgentSpec,
+  GateResult,
+} from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/gate.ts";
-import type { Action, AgentSpec, GateResult } from "../src/types.ts";
 
 const spec = (
   id: string,

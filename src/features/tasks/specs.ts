@@ -1,4 +1,4 @@
-import type { ToolSpec } from "../../types.ts";
+import type { ToolSpec } from "../../core/domain/types.ts";
 
 /** The six agent task tools (ADR 0065, 0090), in the order agents see them. */
 export const TASK_TOOL_SPECS: ToolSpec[] = [

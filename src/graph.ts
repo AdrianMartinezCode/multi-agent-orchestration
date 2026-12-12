@@ -1,5 +1,5 @@
+import type { Envelope } from "./core/domain/types.ts";
 import type { SubagentUse } from "./subagents.ts";
-import type { Envelope } from "./types.ts";
 
 // The subconversation graph of one thread (ADR 0040, 0043), derived on read.
 

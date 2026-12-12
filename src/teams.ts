@@ -3,8 +3,8 @@
 // every problem an AgentConfigError. One team's error never stops another.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import type { AgentId, TeamId, TeamRole } from "./core/domain/types.ts";
 import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
-import type { AgentId, TeamId, TeamRole } from "./types.ts";
 
 export type Team = {
   id: TeamId;

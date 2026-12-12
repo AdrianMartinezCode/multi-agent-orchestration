@@ -1,4 +1,4 @@
-import type { AgentSpec } from "../../types.ts";
+import type { AgentSpec } from "../../core/domain/types.ts";
 import type { Fact, FieldSpec } from "../types.ts";
 
 /** Gets the feedback tools and may propose memory notes for other agents (ADR 0126). */

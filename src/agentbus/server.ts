@@ -7,6 +7,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { runTool } from "../act.ts";
 import type { LoadedAgent } from "../agent.ts";
+import type { ToolCall } from "../core/domain/types.ts";
 import type { EventBus } from "../events.ts";
 import { AgentConfigError } from "../frontmatter.ts";
 import type { Gate } from "../gate.ts";
@@ -14,7 +15,6 @@ import type { Store } from "../store.ts";
 import { threadContext } from "../thread-context.ts";
 import { agentToolSpecs } from "../tools.ts";
 import type { OpenTurn } from "../turns.ts";
-import type { ToolCall } from "../types.ts";
 
 export type AgentbusDeps = { store: Store; gate: Gate; events: EventBus };
 

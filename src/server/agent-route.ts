@@ -6,6 +6,7 @@ import {
   type InstanceInfo,
   listInstances,
 } from "../claude/instances.ts";
+import type { AgentSpec } from "../core/domain/types.ts";
 import type { LiveTurn } from "../events.ts";
 import { registry } from "../features/registry.ts";
 import { agentFacts } from "../prolog/facts.ts";
@@ -14,7 +15,6 @@ import type { AgentActivity } from "../store/agent-details.ts";
 import type { Approval } from "../store/approvals.ts";
 import type { Store } from "../store.ts";
 import { loadTeams, teamRoles } from "../teams.ts";
-import type { AgentSpec } from "../types.ts";
 import { attachedNames, listWorkflows } from "../workflow-list.ts";
 
 /** The body of `GET /api/agents/:id`. */

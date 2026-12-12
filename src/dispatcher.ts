@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent, LoadedAgent } from "./agent.ts";
 import { turnInfo } from "./agent-code.ts";
 import type { CancelRegistry } from "./cancel.ts";
+import type { AgentId, Envelope, RunnerName } from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import { describeDecision, type Gate } from "./gate.ts";
 import type { AgentRunner, TurnOutcome, TurnResult } from "./runner.ts";
@@ -9,7 +10,6 @@ import type { Store } from "./store.ts";
 import { overBudget } from "./task-guards.ts";
 import { settleAfterFailure, taskRunStarted } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
-import type { AgentId, Envelope, RunnerName } from "./types.ts";
 
 export type DispatcherDeps = {
   store: Store;

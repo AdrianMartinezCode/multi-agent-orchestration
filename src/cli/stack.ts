@@ -5,6 +5,7 @@ import { defaultWorktreesDir } from "../claude/instances.ts";
 import { ClaudeCodeRunner, type ClaudeRunnerDeps } from "../claude/runner.ts";
 import { ClaudeSdkRunner, type QueryFn } from "../claude/sdk-runner.ts";
 import { CodeRunner } from "../code-runner.ts";
+import type { RunnerName } from "../core/domain/types.ts";
 import { dismissStale } from "../dismiss.ts";
 import { Dispatcher } from "../dispatcher.ts";
 import { EventBus } from "../events.ts";
@@ -23,7 +24,6 @@ import type { Store } from "../store.ts";
 import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../turns.ts";
-import type { RunnerName } from "../types.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../watchdog.ts";
 
 export type StackOptions = {

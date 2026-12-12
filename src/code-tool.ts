@@ -3,7 +3,7 @@
 // for the commit, so a retried turn may run it again.
 import type { ActContext } from "./act.ts";
 import type { AgentTool } from "./agent-code.ts";
-import type { ToolCall } from "./types.ts";
+import type { ToolCall } from "./core/domain/types.ts";
 
 /** The tool's result as text; a throw becomes `error: <message>`. */
 export async function runCodeTool(

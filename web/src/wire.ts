@@ -20,6 +20,7 @@ import type { AgentDetails as CoreAgentDetails } from "../../src/server/agent-ro
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
 export type { TurnStep } from "../../src/core/domain/steps.ts";
+export type { Attempt, Envelope } from "../../src/core/domain/types.ts";
 export type {
   WorkflowDetailView as WorkflowDetail,
   WorkflowListingView as WorkflowListing,
@@ -54,7 +55,6 @@ export type {
   StoredMessage,
 } from "../../src/store/types.ts";
 export type { SubagentRun, SubagentUse } from "../../src/subagents.ts";
-export type { Attempt, Envelope } from "../../src/types.ts";
 
 /** One entry of `GET /api/agents`. */
 export type AgentCard = {

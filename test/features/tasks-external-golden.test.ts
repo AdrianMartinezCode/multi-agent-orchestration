@@ -10,9 +10,9 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { runStdioBridge } from "../../src/agentbus/stdio-bridge.ts";
+import type { GateResult } from "../../src/core/domain/types.ts";
 import type { GateInput } from "../../src/gate.ts";
 import { createApp } from "../../src/server/app.ts";
-import type { GateResult } from "../../src/types.ts";
 import { golden } from "./golden.ts";
 import { TasksWorld } from "./tasks-golden-helpers.ts";
 

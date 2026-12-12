@@ -7,12 +7,12 @@ import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import { type PlanAction, runPlanTool } from "../src/features/plans/tool.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import { createApp } from "../src/server/app.ts";
 import { SqliteStore } from "../src/store.ts";
 import { agentToolSpecs, toAction } from "../src/tools.ts";
-import type { AgentSpec } from "../src/types.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;

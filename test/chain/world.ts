@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { type ActContext, runTool, type ToolOutcome } from "../../src/act.ts";
 import { Agent } from "../../src/agent.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
+import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
 import type { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/gate.ts";
 import { decideToolUse } from "../../src/server/gate-route.ts";
@@ -15,7 +16,6 @@ import type { Feedback } from "../../src/store/feedback.ts";
 import { type AuditEntry, SqliteStore } from "../../src/store.ts";
 import type { TaskServiceDeps } from "../../src/task-service.ts";
 import { TurnRegistry } from "../../src/turns.ts";
-import type { Envelope, GateResult } from "../../src/types.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */
 export const T = {

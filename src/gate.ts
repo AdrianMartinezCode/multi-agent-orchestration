@@ -1,11 +1,11 @@
-import type { FeatureAction } from "./features/types.ts";
 import type {
   Action,
   AgentId,
   AgentSpec,
+  FeatureAction,
   GateResult,
   TeamId,
-} from "./types.ts";
+} from "./core/domain/types.ts";
 
 export type GateInput = {
   agent: AgentId | "human";

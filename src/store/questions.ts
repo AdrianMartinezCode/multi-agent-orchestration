@@ -1,6 +1,6 @@
 // Questions an agent asks the human (ADR 0055): pending until answered.
 import type Database from "better-sqlite3";
-import type { AgentId } from "../types.ts";
+import type { AgentId } from "../core/domain/types.ts";
 import { now } from "./rows.ts";
 
 export type Question = {

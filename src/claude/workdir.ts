@@ -1,8 +1,9 @@
 // Where a Claude agent's turn runs: the worktree of the repo its task names
 // (ADR 0073), else of its default workspace (ADR 0024, 0051).
+
+import type { AgentSpec } from "../core/domain/types.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
-import type { AgentSpec } from "../types.ts";
 import { ensureWorktree } from "./worktree.ts";
 
 /** The repo a turn of `spec` in `thread` works on, or null when it has none. */

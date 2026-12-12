@@ -7,8 +7,13 @@ import {
   RUNNER_KINDS,
   resolveRunner,
 } from "./core/domain/agent-config/runners.ts";
+import type {
+  AgentId,
+  AgentKind,
+  Effort,
+  RunnerName,
+} from "./core/domain/types.ts";
 import { registry } from "./features/registry.ts";
-import type { AgentId, AgentKind, Effort, RunnerName } from "./types.ts";
 
 export { EFFORTS, KINDS } from "./core/domain/agent-config/fields.ts";
 

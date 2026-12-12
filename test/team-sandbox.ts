@@ -10,8 +10,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { QueryFn } from "../src/claude/sdk-runner.ts";
 import { startStack } from "../src/cli/stack.ts";
+import type { AgentId } from "../src/core/domain/types.ts";
 import { SqliteStore } from "../src/store.ts";
-import type { AgentId } from "../src/types.ts";
 
 export type TeamSandbox = {
   port: number;

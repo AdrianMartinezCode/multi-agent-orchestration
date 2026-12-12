@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import type { AgentSpec } from "./types.ts";
+import type { AgentSpec } from "./core/domain/types.ts";
 
 /** `~/x` from the home folder, an absolute path as is, anything else from `root`. */
 export function projectPath(root: string, path: string): string {

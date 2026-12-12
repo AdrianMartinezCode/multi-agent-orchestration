@@ -6,10 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
+import type { Action } from "../src/core/domain/types.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import type { GateInput } from "../src/gate.ts";
 import { addAgentSources, loadSources } from "../src/sources/config.ts";
-import type { Action } from "../src/types.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");

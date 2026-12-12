@@ -4,10 +4,10 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
+import type { AgentSpec } from "../core/domain/types.ts";
 import { isFeatureAction, registry } from "../features/registry.ts";
 import type { GateInput } from "../gate.ts";
 import { qualifiedSkill } from "../skill-files.ts";
-import type { AgentSpec } from "../types.ts";
 import { workspaceRoots } from "../workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
 

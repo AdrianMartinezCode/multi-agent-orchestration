@@ -8,6 +8,16 @@ import {
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
 import type { TurnStep } from "./core/domain/steps.ts";
+import type {
+  AgentSpec,
+  Attempt,
+  ChatMessage,
+  Envelope,
+  Served,
+  ToolCall,
+  TurnEvent,
+  Usage,
+} from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import { withTurnContext } from "./features/context.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
@@ -18,16 +28,6 @@ import type { AuditEntry, Store } from "./store.ts";
 import type { TaskOp } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
 import { agentToolSpecs } from "./tools.ts";
-import type {
-  AgentSpec,
-  Attempt,
-  ChatMessage,
-  Envelope,
-  Served,
-  ToolCall,
-  TurnEvent,
-  Usage,
-} from "./types.ts";
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;

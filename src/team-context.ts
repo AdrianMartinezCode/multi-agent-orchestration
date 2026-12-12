@@ -3,9 +3,9 @@
 // folders on every turn, so an edit to `team.md` applies on the next turn.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AgentId, TeamId, TeamRole } from "./core/domain/types.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { loadTeams, type Team, teamRoles } from "./teams.ts";
-import type { AgentId, TeamId, TeamRole } from "./types.ts";
 
 /** The block for `self`, a member of `team`; `describe` gives a member's description. */
 export function teamContext(

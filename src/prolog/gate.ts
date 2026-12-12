@@ -1,7 +1,8 @@
 // The gate in Prolog (ADR 0033): rules/*.pl decide, this file only feeds
 // them facts and maps the answer. Any error fails closed with rules_error/0.
+
+import type { AgentSpec, GateResult } from "../core/domain/types.ts";
 import type { Gate } from "../gate.ts";
-import type { AgentSpec, GateResult } from "../types.ts";
 import type { Fact } from "./engine.ts";
 import { actionKey, actionTerm, decisionFacts } from "./facts.ts";
 import { type PrologRules, RulesLoadError } from "./rules.ts";
