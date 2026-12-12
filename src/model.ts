@@ -1,3 +1,4 @@
+import { systemClock } from "./adapters/system/clock.ts";
 import { ModelCatalog } from "./core/app/models/catalog.ts";
 import type { ModelsConfig } from "./models/config.ts";
 import type { ModelAdapter } from "./ports/model.ts";
@@ -19,5 +20,5 @@ export function createModel(
   config: ModelsConfig,
   env: NodeJS.ProcessEnv = process.env,
 ): ModelAdapter {
-  return new ModelCatalog(config, env).get(name);
+  return new ModelCatalog(config, systemClock, env).get(name);
 }

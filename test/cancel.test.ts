@@ -9,6 +9,7 @@ import {
   cancelThread,
 } from "../src/core/app/cancel.ts";
 import { EventBus, type LiveEvent, stateAfter } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, send, text } from "./harness.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 
@@ -66,7 +67,7 @@ describe("store.cancelThread (ADR 0058)", () => {
 
 describe("cancelling a native turn", () => {
   it("stops before the next round and commits nothing", async () => {
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const events = new EventBus();
     const seen: LiveEvent[] = [];
     events.subscribe((e) => seen.push(e));
@@ -134,6 +135,7 @@ describe("POST /api/threads/:id/cancel and cli cancel", () => {
     h.setup({});
     const msg = h.fromHuman("planner", "oops");
     const app = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "t",

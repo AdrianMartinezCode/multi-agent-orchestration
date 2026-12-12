@@ -45,10 +45,7 @@ function headerOf(err: unknown, name: string): string | undefined {
  * Milliseconds to wait, from `Retry-After` (seconds or an HTTP date) or
  * `retry-after-ms`; capped at a day. Undefined when absent or unreadable.
  */
-export function retryAfterMs(
-  err: unknown,
-  now = Date.now(),
-): number | undefined {
+export function retryAfterMs(err: unknown, now: number): number | undefined {
   const ms = headerOf(err, "retry-after-ms");
   if (ms && Number.isFinite(Number(ms))) {
     return Math.min(Math.max(0, Number(ms)), DAY);
@@ -68,7 +65,7 @@ const isAbort = (err: unknown): boolean =>
   (err as { name?: string })?.name === "APIUserAbortError";
 
 /** The table in ADR 0062. */
-export function classify(err: unknown, now = Date.now()): Classified {
+export function classify(err: unknown, now: number): Classified {
   const message = (err as Error)?.message ?? String(err);
   const status = statusOf(err);
   const base = { message: message.slice(0, 300), ...(status && { status }) };

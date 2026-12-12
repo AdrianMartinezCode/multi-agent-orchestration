@@ -36,6 +36,7 @@ import type { Gate } from "../../src/ports/gate.ts";
 import type { AgentRunner } from "../../src/ports/runner.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
+import { systemClock } from "../clock.ts";
 import { gitRepo } from "../git.ts";
 import { prolog } from "../prolog.ts";
 import { Masker } from "./golden.ts";
@@ -328,6 +329,7 @@ export class TasksWorld {
 
   private async connect(token: string): Promise<Client> {
     this.app ??= createApp({
+      clock: systemClock,
       store: this.auditedStore(),
       agentsDir: this.agentsDir,
       token: "page-token",
@@ -403,6 +405,7 @@ export class TasksWorld {
   /** Task-service deps with the recording gate and audit (ADR 0066). */
   serviceDeps(): TaskServiceDeps {
     return {
+      clock: systemClock,
       store: this.auditedStore(),
       gate: this.gate,
       agentsDir: this.agentsDir,
@@ -463,6 +466,7 @@ export class TasksWorld {
     };
     const specs = () => loadSpecs(this.agentsDir, this.memoryRoot);
     const dispatcher = new Dispatcher({
+      clock: systemClock,
       store,
       agents: (id) =>
         existsSync(join(this.agentsDir, id)) ? this.loadAgent(id) : undefined,

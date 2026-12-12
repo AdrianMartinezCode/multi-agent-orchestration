@@ -13,6 +13,7 @@ import type { EventBus } from "../src/events.ts";
 import type { Gate } from "../src/ports/gate.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import type { Store } from "../src/ports/store/store.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 export const { text, toolCall } = FakeModel;
@@ -88,6 +89,7 @@ export class Harness {
     }).gate;
     const gate = opts.gate ? opts.gate(real) : real;
     const native = new NativeRunner({
+      clock: systemClock,
       store,
       gate,
       models: (alias) => {
@@ -99,6 +101,7 @@ export class Harness {
       ...(opts.connect && { connect: opts.connect }),
     });
     const runner = new Dispatcher({
+      clock: systemClock,
       store,
       agents: (id) => agents.get(id),
       runners: { native },

@@ -7,6 +7,7 @@ import { Agent } from "../src/agent.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, lastToolResult, send, text } from "./harness.ts";
 import { prolog, rulesWithFirst } from "./prolog.ts";
 import { readUntil } from "./sse-reader.ts";
@@ -138,6 +139,7 @@ describe("approvals through POST /gate", () => {
     );
     const turns = new TurnRegistry();
     app = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "page",
@@ -283,6 +285,7 @@ describe("approvals on the page API", () => {
       { rulesDir: RULES, events: bus },
     );
     const app = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "page",

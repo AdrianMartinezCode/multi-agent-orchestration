@@ -23,6 +23,7 @@ import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
+import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";
 
@@ -61,6 +62,7 @@ beforeEach(async () => {
   bus.subscribe((e) => events.push(e));
   port = await freePort();
   const app = createApp({
+    clock: systemClock,
     store,
     agentsDir: agents,
     token: "page",
@@ -108,6 +110,7 @@ function setup(
   });
   const outcomes: TurnOutcome[] = [];
   const dispatcher = new Dispatcher({
+    clock: systemClock,
     store,
     agents: (id) =>
       loadAgents(join(root, "agents"), opts.memoryRoot).find(
@@ -595,7 +598,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
   });
 
   it("stops a running turn when the human cancels its thread; its send never commits (ADR 0058)", async () => {
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const { dispatcher, outcomes } = setup(
       {
         steps: [
@@ -654,7 +657,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     // The released message is queued again; drop it so the next claim is t2's.
     store.fail(slow.id, "dropped");
 
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const stopped = setup(
       {
         steps: [

@@ -1,7 +1,13 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { registry } from "../../features/registry.ts";
-import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "../../main/run.ts";
+import {
+  DEFAULT_PARALLEL,
+  DEFAULT_PORT,
+  run,
+  serve,
+  systemClock,
+} from "../../main/run.ts";
 import { SqliteStore } from "../sqlite/sqlite-store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
@@ -172,7 +178,7 @@ export async function main(
         });
         break;
       case "models":
-        models(ctx, values.models);
+        models(ctx, systemClock, values.models);
         break;
       case "teams":
         teams(ctx, values.json);

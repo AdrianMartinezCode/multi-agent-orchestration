@@ -12,6 +12,7 @@ import {
   AnswerError,
   answerQuestion,
 } from "../src/features/questions/answer.ts";
+import { systemClock } from "./clock.ts";
 import {
   crashOnNextCommit,
   Harness,
@@ -116,6 +117,7 @@ describe("a native agent asks", () => {
     h.writeAgent("planner", []);
     const trigger = h.fromHuman("planner", "go");
     const deps = {
+      clock: systemClock,
       store: crashOnNextCommit(h.store),
       gate: prolog(join(h.root, "agents")).gate,
       models: () => new FakeModel([[ask({ question: "Q?" })], [text("ok")]]),
@@ -203,6 +205,7 @@ describe("answering", () => {
 describe("GET and POST /api/questions", () => {
   const app = () =>
     createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "t",

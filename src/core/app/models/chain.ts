@@ -1,4 +1,5 @@
 import type { Strategy } from "../../../models/config.ts";
+import type { Clock } from "../../../ports/clock.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import { classify } from "../../domain/models/errors.ts";
 import type { Health, Unavailable } from "../../domain/models/health.ts";
@@ -50,6 +51,7 @@ export class ChainModel implements ModelAdapter {
     readonly id: string,
     private readonly members: Member[],
     private readonly health: Health,
+    private readonly clock: Clock,
     private readonly strategy: Strategy = "priority",
   ) {}
 
@@ -102,25 +104,29 @@ export class ChainModel implements ModelAdapter {
 
     for (const m of queue) {
       const id = m.adapter.id;
-      const started = Date.now();
+      const started = this.clock.now();
       this.health.started(id);
       try {
         const events = await collectAll(m.adapter.complete(req));
         this.health.succeeded(id);
-        attempts.push({ model: id, outcome: "ok", ms: Date.now() - started });
+        attempts.push({
+          model: id,
+          outcome: "ok",
+          ms: this.clock.now() - started,
+        });
         const done =
           events.at(-1)?.type === "done" ? (events.pop() as Done) : undefined;
         yield* events;
         yield { ...done, type: "done", attempts };
         return;
       } catch (err) {
-        const c = classify(err);
+        const c = classify(err, this.clock.now());
         if (c.cls !== "aborted") this.health.failed(id, c);
         attempts.push({
           model: id,
           outcome: "failed",
           reason: c.cls,
-          ms: Date.now() - started,
+          ms: this.clock.now() - started,
           ...(c.status && { status: c.status }),
           error: c.message,
         });

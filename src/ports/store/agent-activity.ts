@@ -1,5 +1,5 @@
+import type { TurnMetrics } from "../../core/domain/metrics.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
-import type { TurnMetrics } from "../../metrics.ts";
 import type { AuditEntry, StoredMessage } from "./store.ts";
 
 export type SessionInfo = {

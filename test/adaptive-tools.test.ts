@@ -13,6 +13,7 @@ import { agentToolSpecs, toAction } from "../src/core/app/tools.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { type PlanAction, runPlanTool } from "../src/features/plans/tool.ts";
 import type { FeatureAction } from "../src/features/types.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -291,6 +292,7 @@ describe("plan routes", () => {
   const auth = { authorization: "Bearer t" };
   beforeEach(() => {
     app = createApp({
+      clock: systemClock,
       store,
       agentsDir,
       token: "t",

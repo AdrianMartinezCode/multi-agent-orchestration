@@ -8,6 +8,7 @@ import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 const PAGE_TOKEN = "page-token";
@@ -36,6 +37,7 @@ beforeEach(() => {
   events = [];
   bus.subscribe((e) => events.push(e));
   app = createApp({
+    clock: systemClock,
     store,
     agentsDir: join(root, "agents"),
     token: PAGE_TOKEN,

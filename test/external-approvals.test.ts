@@ -14,6 +14,7 @@ import {
 } from "../src/features/approvals/external.ts";
 import { TASKS_EXTERNAL } from "../src/features/tasks/external.ts";
 import type { Caller } from "../src/ports/store/task.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, waitingTask } from "./waits.ts";
@@ -136,6 +137,7 @@ describe("approval tools", () => {
     h.setup({ planner: [] });
     const agentsDir = join(h.root, "agents");
     const app: Hono = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

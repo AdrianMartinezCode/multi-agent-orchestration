@@ -35,7 +35,7 @@ export type ReplyUsage = {
 
 /** Collects a turn's metrics as replies, samples and the end arrive. */
 export class MetricsTracker {
-  private readonly started = Date.now();
+  private readonly started: number;
   private readonly replies = new Map<string, ReplyUsage>();
   private context: number | undefined;
   private window: number | undefined;
@@ -47,7 +47,12 @@ export class MetricsTracker {
   private cpu: number | undefined;
   private model: string | undefined;
 
-  constructor(window?: number) {
+  /** `now` reads the time: at the start, and for a snapshot taken before the end. */
+  constructor(
+    private readonly now: () => number,
+    window?: number,
+  ) {
+    this.started = now();
     this.window = window;
   }
 
@@ -112,38 +117,10 @@ export class MetricsTracker {
       cachedTokens: t.cacheRead,
       outputTokens: t.output,
       ...(this.cost !== undefined && { costUsd: this.cost }),
-      durationMs: this.duration ?? Date.now() - this.started,
+      durationMs: this.duration ?? this.now() - this.started,
       ...(this.peakRss !== undefined && { peakRssBytes: this.peakRss }),
       ...(this.rss !== undefined && { rssBytes: this.rss }),
       ...(this.cpu !== undefined && { cpuSeconds: this.cpu }),
     };
   }
-}
-
-/** Calls `fn` at most once per `ms`; `flush` sends what is still waiting. */
-export function throttle(
-  fn: () => void,
-  ms: number,
-): { call: () => void; flush: () => void } {
-  let last = 0;
-  let timer: NodeJS.Timeout | undefined;
-  const run = () => {
-    timer = undefined;
-    last = Date.now();
-    fn();
-  };
-  return {
-    call: () => {
-      if (timer) return;
-      const wait = last + ms - Date.now();
-      if (wait <= 0) run();
-      else timer = setTimeout(run, wait);
-    },
-    flush: () => {
-      if (timer) {
-        clearTimeout(timer);
-        run();
-      }
-    },
-  };
 }

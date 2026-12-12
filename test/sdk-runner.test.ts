@@ -17,6 +17,7 @@ import { loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import type { AgentRunner, TurnOutcome } from "../src/ports/runner.ts";
+import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";
 
@@ -124,6 +125,7 @@ function setup(script: Script, opts: { timeoutMs?: number } = {}) {
   });
   const outcomes: TurnOutcome[] = [];
   const dispatcher = new Dispatcher({
+    clock: systemClock,
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     runners: { "claude-sdk": runner },
@@ -428,6 +430,7 @@ describe("runner kinds", () => {
       },
     });
     const dispatcher = new Dispatcher({
+      clock: systemClock,
       store,
       agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
       runners: { "claude-cli": fake("cli"), "claude-sdk": fake("sdk") },

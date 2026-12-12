@@ -1,11 +1,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import type { CommandContext } from "../adapters/cli/commands.ts";
 import { formatOutcome } from "../adapters/cli/format.ts";
+import { systemClock } from "../adapters/system/clock.ts";
 import { closeWithin, DRAIN_MS, respawn, restart } from "../self-update.ts";
 import { lockDatabase } from "../server-lock.ts";
 import { type Stack, startStack } from "./stack.ts";
+
+/** The CLI adapter takes its clock from here until `main/` builds it (phase 6). */
+export { systemClock };
 
 const POLL_MS = 1000;
 export const DEFAULT_PORT = 7777;
@@ -91,7 +94,7 @@ async function pollForever(
       ...(onHeld && { hold: () => restart.pending !== null }),
     });
     if (stopped === "held" && onHeld) await onHeld();
-    if (turns === 0) await sleep(POLL_MS);
+    if (turns === 0) await systemClock.sleep(POLL_MS);
   }
 }
 
@@ -125,15 +128,15 @@ function restartWhenAsked(
     process.exit(0);
   };
   let since: number | null = null;
-  const timer = setInterval(() => {
+  // The interval is not cleared: the process exits through `go` (ADR 0091).
+  systemClock.every(POLL_MS, () => {
     if (restart.pending === null) return;
-    since ??= Date.now();
-    if (Date.now() - since >= drainMs) {
+    since ??= systemClock.now();
+    if (systemClock.now() - since >= drainMs) {
       ctx.out("restart: running turns did not end in time; restarting anyway");
       void go();
     }
-  }, POLL_MS);
-  timer.unref();
+  });
   return go;
 }
 

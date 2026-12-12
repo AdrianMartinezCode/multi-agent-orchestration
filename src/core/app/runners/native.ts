@@ -6,11 +6,12 @@ import type { Agent } from "../../../agent.ts";
 import { type AgentTool, contextText } from "../../../agent-code.ts";
 import type { EventBus } from "../../../events.ts";
 import { withTurnContext } from "../../../features/context.ts";
-import { MetricsTracker } from "../../../metrics.ts";
+import type { Clock } from "../../../ports/clock.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../../ports/store/store.ts";
+import { MetricsTracker } from "../../domain/metrics.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
   AgentSpec,
@@ -38,6 +39,8 @@ export type TurnDeps = {
   store: Store;
   gate: Gate;
   models: (alias: string) => ModelAdapter;
+  /** Times the turn for its metrics. */
+  clock: Clock;
   /** Optional live events for a UI; the turn works the same without them. */
   events?: EventBus;
   /** Starts capability servers (ADR 0100); stdio child processes by default. */
@@ -202,7 +205,10 @@ export async function runTurn(
   const maxRounds = capabilities ? MAX_CAPABILITY_TOOL_ROUNDS : MAX_TOOL_ROUNDS;
   let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
-  const tracker = new MetricsTracker(model.contextWindow);
+  const tracker = new MetricsTracker(
+    () => deps.clock.now(),
+    model.contextWindow,
+  );
   const emitMetrics = () =>
     deps.events?.emit({
       type: "turn_metrics",

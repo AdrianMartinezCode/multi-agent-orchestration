@@ -17,6 +17,7 @@ import { Agent } from "../../src/agent.ts";
 import { pendingNotices, subscribe } from "../../src/core/app/notices.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { registry } from "../../src/features/registry.ts";
+import { systemClock } from "../clock.ts";
 import { Harness, text } from "../harness.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker, sameNames } from "./golden.ts";
@@ -49,6 +50,7 @@ beforeEach(() => {
   );
   const agentsDir = join(h.root, "agents");
   app = createApp({
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",

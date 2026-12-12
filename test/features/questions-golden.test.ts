@@ -19,6 +19,7 @@ import { type OpenTurn, TurnRegistry } from "../../src/core/app/turns.ts";
 import type { GateResult } from "../../src/core/domain/types.ts";
 import type { Store } from "../../src/ports/store/store.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -106,6 +107,7 @@ async function cli(...args: string[]) {
 
 function app(extra: object = {}): Hono {
   return createApp({
+    clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
     token: "page-token",

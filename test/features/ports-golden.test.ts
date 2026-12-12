@@ -14,6 +14,7 @@ import { createApp } from "../../src/adapters/http/app.ts";
 import { recordTaskToolCalls } from "../../src/core/app/tasks.ts";
 import { EventBus, type LiveEvent } from "../../src/events.ts";
 import type { LogRow } from "../../src/ports/store/store.ts";
+import { systemClock } from "../clock.ts";
 import { Harness, text, toolCall } from "../harness.ts";
 import { golden, Masker } from "./golden.ts";
 import { TasksWorld } from "./tasks-golden-helpers.ts";
@@ -119,6 +120,7 @@ describe("ports golden (before phase 5)", () => {
     w = new TasksWorld();
     const world = w;
     const app = createApp({
+      clock: systemClock,
       store: world.auditedStore(),
       agentsDir: world.agentsDir,
       token: "page-token",

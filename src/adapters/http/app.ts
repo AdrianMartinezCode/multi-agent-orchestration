@@ -16,6 +16,7 @@ import {
   trackLiveTurns,
 } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Webhook } from "../../sources/config.ts";
@@ -46,6 +47,8 @@ export type AppDeps = {
   /** Claude Code turns in progress; `/gate` and `/mcp` accept only their tokens. */
   turns?: TurnRegistry;
   gate: Gate;
+  /** Times the task and notice waits. */
+  clock: Clock;
   /** Which agents each agent can reach, from `reachable/2`. */
   reaches: Reaches;
   /** Which agents each agent may hand a task to, from `hands_task/2` (ADR 0104); none by default. */
@@ -266,6 +269,7 @@ export function createApp(deps: AppDeps): Hono {
   externalRoutes(app, {
     store,
     agentsDir,
+    clock: deps.clock,
     ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
   });
   // Each feature's routes, with the task service's deps (ADR 0128); the
@@ -275,6 +279,7 @@ export function createApp(deps: AppDeps): Hono {
       store,
       gate,
       agentsDir,
+      clock: deps.clock,
       events,
       ...(deps.cancels && { cancels: deps.cancels }),
       ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
@@ -311,6 +316,7 @@ export function createApp(deps: AppDeps): Hono {
         store,
         gate,
         agentsDir,
+        clock: deps.clock,
         events,
         ...(deps.cancels && { cancels: deps.cancels }),
       },

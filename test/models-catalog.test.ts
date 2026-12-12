@@ -10,6 +10,7 @@ import { ChainModel } from "../src/core/app/models/chain.ts";
 import { RouterModel } from "../src/core/app/models/router.ts";
 import type { TurnEvent } from "../src/core/domain/types.ts";
 import { parseModelsConfig } from "../src/models/config.ts";
+import { systemClock } from "./clock.ts";
 
 const config = parseModelsConfig(
   {
@@ -36,7 +37,7 @@ const config = parseModelsConfig(
 
 describe("ModelCatalog", () => {
   it("builds the right adapter for each kind of name, once", () => {
-    const c = new ModelCatalog(config, { GROQ_API_KEY: "k" });
+    const c = new ModelCatalog(config, systemClock, { GROQ_API_KEY: "k" });
     expect(c.get("g")).toBeInstanceOf(OpenAICompatibleModel);
     expect(c.get("free")).toBeInstanceOf(ChainModel);
     expect(c.get("r")).toBeInstanceOf(RouterModel);
@@ -50,7 +51,7 @@ describe("ModelCatalog", () => {
   });
 
   it("a fixed model needs its key; a chain skips the model without one", async () => {
-    const c = new ModelCatalog(config, {});
+    const c = new ModelCatalog(config, systemClock, {});
     expect(() => c.get("g")).toThrow(/GROQ_API_KEY is not set/);
     // The chain tries g (no key: 401, cooled down) then o, which refuses connections.
     const chain = c.get("g > o");
@@ -67,7 +68,7 @@ describe("ModelCatalog", () => {
   });
 
   it("views the catalog without keys", () => {
-    const view = new ModelCatalog(config, {
+    const view = new ModelCatalog(config, systemClock, {
       GROQ_API_KEY: "secret-key",
     }).view();
     expect(JSON.stringify(view)).not.toContain("secret-key");
@@ -155,6 +156,7 @@ describe("pnpm cli models", () => {
           agentsDir: join(root, "agents"),
           out: (l) => lines.push(l),
         },
+        systemClock,
         file,
         { GROQ_API_KEY: "secret" },
       );

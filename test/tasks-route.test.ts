@@ -6,6 +6,7 @@ import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { feedSince, milestoneLine } from "../src/core/app/task-feed.ts";
 import type { Task } from "../src/ports/store/task.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { readUntil } from "./sse-reader.ts";
@@ -35,6 +36,7 @@ function setup(writer: FakeScript = [[text("The answer.")]]) {
   );
   const agentsDir = join(h.root, "agents");
   app = createApp({
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",

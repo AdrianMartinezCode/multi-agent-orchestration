@@ -1,8 +1,8 @@
 // Notices for outside sessions that follow tasks, agents and threads
 // (ADR 0118): read from the stored logs after each subscriber's cursor, so a
 // restart loses nothing. Actionable ones wake the session's Stop hook.
-import { setTimeout as sleep } from "node:timers/promises";
 import { registry } from "../../features/registry.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type {
   Subscriber,
@@ -375,10 +375,16 @@ export type WaitResult = { subscribed: boolean; notices: string[] };
 export async function waitNotices(
   store: Store,
   who: Subscriber,
-  opts: { waitSeconds: number; pollMs?: number; signal?: AbortSignal },
+  opts: {
+    waitSeconds: number;
+    pollMs?: number;
+    signal?: AbortSignal;
+    clock: Clock;
+  },
 ): Promise<WaitResult> {
+  const { clock } = opts;
   const until =
-    Date.now() + Math.min(opts.waitSeconds, MAX_NOTICE_WAIT_SECONDS) * 1000;
+    clock.now() + Math.min(opts.waitSeconds, MAX_NOTICE_WAIT_SECONDS) * 1000;
   for (;;) {
     const pending = pendingNotices(store, who);
     if (!pending) return { subscribed: false, notices: [] };
@@ -386,11 +392,9 @@ export async function waitNotices(
     if (pending.notices.some((n) => n.wakes) || !pending.complete) {
       return { subscribed: true, notices: deliverNotices(store, who) };
     }
-    if (Date.now() >= until || opts.signal?.aborted) {
+    if (clock.now() >= until || opts.signal?.aborted) {
       return { subscribed: true, notices: [] };
     }
-    await sleep(opts.pollMs ?? 1000, undefined, { signal: opts.signal }).catch(
-      () => {},
-    );
+    await clock.sleep(opts.pollMs ?? 1000, opts.signal).catch(() => {});
   }
 }

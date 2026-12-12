@@ -27,6 +27,7 @@ import { writeTopic } from "../../src/features/memory/files.ts";
 import { projectKey } from "../../src/features/memory/names.ts";
 import type { Store } from "../../src/ports/store/store.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -206,6 +207,7 @@ describe("memory golden (before feature modules phase 3)", () => {
 
   it("3. GET /api/agents/:id", async () => {
     const app = createApp({
+      clock: systemClock,
       store: w.store,
       agentsDir: w.agentsDir,
       token: "t",
@@ -250,6 +252,7 @@ describe("memory golden (before feature modules phase 3)", () => {
     const gateActions: unknown[] = [];
     const turns = new TurnRegistry();
     const app = createApp({
+      clock: systemClock,
       store: w.auditedStore(audit),
       agentsDir: w.agentsDir,
       token: "page-token",

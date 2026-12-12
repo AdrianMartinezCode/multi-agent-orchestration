@@ -21,6 +21,7 @@ import type { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
+import { systemClock } from "../clock.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */
 export const T = {
@@ -257,6 +258,7 @@ export class World {
     const { gate, gateInputs } = this.scriptedGate(result);
     const audit: AuditEntry[] = [];
     const deps: TaskServiceDeps = {
+      clock: systemClock,
       store: this.auditedStore(audit),
       gate,
       agentsDir: this.agentsDir,

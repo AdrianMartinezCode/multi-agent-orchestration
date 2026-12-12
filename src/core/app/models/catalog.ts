@@ -6,6 +6,7 @@ import {
   type RouterEntry,
   splitInline,
 } from "../../../models/config.ts";
+import type { Clock } from "../../../ports/clock.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import { Health } from "../../domain/models/health.ts";
 import type { TurnEvent } from "../../domain/types.ts";
@@ -61,10 +62,13 @@ export class ModelCatalog {
 
   constructor(
     readonly config: ModelsConfig,
+    private readonly clock: Clock,
     private readonly env: NodeJS.ProcessEnv = process.env,
-    now: () => number = Date.now,
   ) {
-    this.health = new Health((m) => config.models[m]?.limits, now);
+    this.health = new Health(
+      () => clock.now(),
+      (m) => config.models[m]?.limits,
+    );
   }
 
   kind(name: string): NameKind | undefined {
@@ -117,7 +121,13 @@ export class ModelCatalog {
         ...(entry.context !== undefined && { context: entry.context }),
       };
     });
-    return new ChainModel(name, members, this.health, chain.strategy);
+    return new ChainModel(
+      name,
+      members,
+      this.health,
+      this.clock,
+      chain.strategy,
+    );
   }
 
   /** A fixed model: one client retry, as before chains existed. */

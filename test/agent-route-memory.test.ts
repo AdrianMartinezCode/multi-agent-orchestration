@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { writeTopic } from "../src/features/memory/files.ts";
+import { systemClock } from "./clock.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 
 let root: string;
@@ -38,6 +39,7 @@ describe("GET /api/agents/:id memory", () => {
       notes: ["use pnpm"],
     });
     const app = createApp({
+      clock: systemClock,
       store,
       agentsDir: agents,
       token: "t",

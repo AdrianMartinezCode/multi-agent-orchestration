@@ -11,6 +11,7 @@ import type { TaskOp } from "../src/core/app/tasks.ts";
 import { modelTools, TOOL_SPECS } from "../src/core/app/tools.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";
@@ -174,6 +175,7 @@ describe("agents' own tools", () => {
     );
     const turns = new TurnRegistry();
     const app = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

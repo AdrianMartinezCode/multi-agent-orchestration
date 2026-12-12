@@ -7,6 +7,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 const TOKEN = "test-token";
@@ -37,6 +38,7 @@ beforeEach(() => {
     "---\nname: Software development\ndescription: Builds things\nlead: lead\nmembers: [scout]\n---\nRoute to scout first.\n",
   );
   app = createApp({
+    clock: systemClock,
     store,
     agentsDir,
     token: TOKEN,

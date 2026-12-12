@@ -22,6 +22,7 @@ import { EventBus, type LiveEvent } from "../../src/events.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
 import type { Caller } from "../../src/ports/store/task.ts";
 import { ASK, GRANTED, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -142,6 +143,7 @@ async function cli(...args: string[]) {
 
 function app(extra: object = {}): Hono {
   return createApp({
+    clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
     token: "page-token",

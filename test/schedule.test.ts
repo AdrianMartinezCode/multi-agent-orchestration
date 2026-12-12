@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { fireDueSchedules, nextDue } from "../src/core/app/schedules.ts";
 import type { Schedule } from "../src/sources/config.ts";
+import { systemClock } from "./clock.ts";
 
 let root: string;
 let store: SqliteStore;
@@ -44,7 +45,12 @@ const hourly: Schedule = {
 
 const fire = (schedules: Schedule[], now: Date) =>
   fireDueSchedules(
-    { store, agentsDir: join(root, "agents"), warn: (l) => warnings.push(l) },
+    {
+      clock: systemClock,
+      store,
+      agentsDir: join(root, "agents"),
+      warn: (l) => warnings.push(l),
+    },
     schedules,
     now,
   );

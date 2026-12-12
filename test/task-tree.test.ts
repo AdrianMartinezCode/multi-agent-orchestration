@@ -9,6 +9,7 @@ import {
 } from "../src/core/app/tasks.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { Caller } from "../src/ports/store/task.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 
 let h: Harness;
@@ -86,7 +87,7 @@ describe("cancelling a task tree (ADR 0090)", () => {
 
   it("the human cancelling a thread stops the tasks below and aborts their turns", () => {
     tree();
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const [running] = h.store.threadMessages("task:t_aa");
     const signal = cancels.start(running?.id as string);
     const events = new EventBus();
@@ -117,7 +118,7 @@ describe("cancelling a task tree (ADR 0090)", () => {
   });
 
   it("the registry aborts turns of every thread_cancelled event", () => {
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const events = new EventBus();
     cancels.follow(events);
     const signal = cancels.start("m1");

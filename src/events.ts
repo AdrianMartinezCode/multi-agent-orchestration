@@ -1,10 +1,10 @@
+import type { TurnMetrics } from "./core/domain/metrics.ts";
 import type {
   AgentId,
   Envelope,
   GateResult,
   ToolCall,
 } from "./core/domain/types.ts";
-import type { TurnMetrics } from "./metrics.ts";
 import type { TurnStatus } from "./ports/runner.ts";
 import type { Approval } from "./ports/store/approval.ts";
 import type { Question } from "./ports/store/question.ts";

@@ -1,5 +1,6 @@
 // Schedules (ADR 0038): when a schedule is due, and firing it as a message.
 import type { EventBus } from "../../events.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Schedule } from "../../sources/config.ts";
 import { agentExists, newThread } from "./post.ts";
@@ -27,6 +28,7 @@ export type FireDeps = {
   agentsDir: string;
   events?: EventBus;
   warn: (line: string) => void;
+  clock: Clock;
 };
 
 /**
@@ -37,7 +39,7 @@ export type FireDeps = {
 export function fireDueSchedules(
   deps: FireDeps,
   schedules: Schedule[],
-  now: Date = new Date(),
+  now: Date = new Date(deps.clock.now()),
 ): number {
   const { store } = deps;
   let fired = 0;

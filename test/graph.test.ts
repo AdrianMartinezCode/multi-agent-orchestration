@@ -7,6 +7,7 @@ import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { threadGraph } from "../src/core/app/queries/graph.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 let n = 0;
@@ -130,6 +131,7 @@ describe("thread API", () => {
     root = mkdtempSync(join(tmpdir(), "graph-test-"));
     store = new SqliteStore(join(root, "agents.db"));
     app = createApp({
+      clock: systemClock,
       store,
       agentsDir: root,
       token: "t",

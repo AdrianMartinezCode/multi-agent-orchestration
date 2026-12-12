@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, text, toolCall } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
@@ -35,6 +36,7 @@ function setup(writer: FakeScript = [[text("The answer.")]]) {
   );
   const agentsDir = join(h.root, "agents");
   app = createApp({
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",

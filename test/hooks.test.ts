@@ -10,6 +10,7 @@ import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { buildContext } from "../src/core/app/context.ts";
 import type { AgentSpec, Envelope } from "../src/core/domain/types.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 const PORT = 7777;
@@ -30,6 +31,7 @@ beforeEach(() => {
   events = [];
   bus.subscribe((e) => events.push(e));
   app = createApp({
+    clock: systemClock,
     store,
     agentsDir: join(root, "agents"),
     token: "page",

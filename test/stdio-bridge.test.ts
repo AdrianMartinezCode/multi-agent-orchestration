@@ -10,6 +10,7 @@ import { externalTools } from "../src/adapters/mcp/external.ts";
 import { NOTICE_TOOLS } from "../src/adapters/mcp/external-notices.ts";
 import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
 import { APPROVAL_TOOL_DEFS } from "../src/features/approvals/external.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
@@ -59,6 +60,7 @@ describe("stdio bridge (ADR 0072)", () => {
     );
     const agentsDir = join(h.root, "agents");
     app = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

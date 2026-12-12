@@ -5,6 +5,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 const BASE = "http://127.0.0.1:7777";
@@ -18,6 +19,7 @@ let app: Hono;
 
 const appWith = (webDir: string) =>
   createApp({
+    clock: systemClock,
     store,
     agentsDir: root,
     token: "t",

@@ -8,6 +8,7 @@ import { Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { CodeRunner } from "../src/core/app/runners/code.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -31,6 +32,7 @@ beforeEach(() => {
   bus.subscribe((e) => events.push(e));
   const { gate } = prolog(agentsDir);
   dispatcher = new Dispatcher({
+    clock: systemClock,
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
     runners: { code: new CodeRunner({ store, gate, events: bus }) },

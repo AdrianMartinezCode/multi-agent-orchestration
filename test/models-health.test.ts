@@ -12,7 +12,7 @@ const httpError = (status: number, message = "err", headers = {}) =>
 describe("classify", () => {
   it("follows the table in ADR 0062", () => {
     const row = (e: unknown) => {
-      const c = classify(e);
+      const c = classify(e, Date.now());
       return [c.cls, c.action, c.cooldown];
     };
     expect(row(httpError(429))).toEqual(["rate_limited", "next", "backoff"]);
@@ -45,7 +45,10 @@ describe("classify", () => {
   });
 
   it("uses Retry-After for a 429's cooldown", () => {
-    const c = classify(httpError(429, "slow down", { "retry-after": "7" }));
+    const c = classify(
+      httpError(429, "slow down", { "retry-after": "7" }),
+      Date.now(),
+    );
     expect(c.cooldown).toBe(7000);
   });
 });
@@ -88,8 +91,8 @@ describe("Health", () => {
 
   it("backs off 30 s × 2^(n−1), capped, and a success resets it", () => {
     const c = clock();
-    const h = new Health(undefined, c.now);
-    const fail = () => h.failed("m", classify(httpError(503)));
+    const h = new Health(c.now);
+    const fail = () => h.failed("m", classify(httpError(503), c.now()));
     fail();
     expect(h.unavailable("m")).toEqual({
       reason: "cooling",
@@ -107,18 +110,21 @@ describe("Health", () => {
 
   it("uses a fixed cooldown when the error gives one, and none for context errors", () => {
     const c = clock();
-    const h = new Health(undefined, c.now);
-    h.failed("m", classify(httpError(429, "", { "retry-after": "5" })));
+    const h = new Health(c.now);
+    h.failed(
+      "m",
+      classify(httpError(429, "", { "retry-after": "5" }), c.now()),
+    );
     expect(h.unavailable("m")?.until).toBe(c.now() + 5000);
     c.advance(5001);
     expect(h.unavailable("m")).toBeUndefined();
-    h.failed("n", classify(httpError(413)));
+    h.failed("n", classify(httpError(413), c.now()));
     expect(h.unavailable("n")).toBeUndefined();
   });
 
   it("holds rpm and rpd over sliding windows", () => {
     const c = clock();
-    const h = new Health(() => ({ rpm: 2, rpd: 3 }), c.now);
+    const h = new Health(c.now, () => ({ rpm: 2, rpd: 3 }));
     h.started("m");
     c.advance(1000);
     h.started("m");
@@ -136,9 +142,9 @@ describe("Health", () => {
 
   it("snapshots without call times and drops past cooldowns", () => {
     const c = clock();
-    const h = new Health(undefined, c.now);
+    const h = new Health(c.now);
     h.started("m");
-    h.failed("m", classify(httpError(503, "down")));
+    h.failed("m", classify(httpError(503, "down"), c.now()));
     expect(h.snapshot().m).toEqual({
       coolUntil: c.now() + BACKOFF_BASE_MS,
       failures: 1,

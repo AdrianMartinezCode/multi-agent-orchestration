@@ -1,7 +1,7 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import type { Agent, LoadedAgent } from "../../agent.ts";
 import { turnInfo } from "../../agent-code.ts";
 import type { EventBus } from "../../events.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type {
   AgentRunner,
@@ -28,6 +28,8 @@ export type DispatcherDeps = {
   runners: Partial<Record<RunnerName, AgentRunner>>;
   /** Checks each turn before it runs (`turn_limit/1`, ADR 0035). */
   gate: Gate;
+  /** Paces the queue poll in `runUntilIdle`. */
+  clock: Clock;
   events?: EventBus;
   onTurn?: (outcome: TurnOutcome) => void;
   /** Running turns the human can cancel (ADR 0058). */
@@ -123,7 +125,9 @@ export class Dispatcher {
         return { turns, stopped };
       }
       const poll = !paused && room();
-      await Promise.race(poll ? [...running, sleep(pollMs)] : running);
+      await Promise.race(
+        poll ? [...running, this.deps.clock.sleep(pollMs)] : running,
+      );
     }
   }
 

@@ -18,6 +18,7 @@ import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { withTurnContext } from "../../src/features/context.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
 import { ALLOW, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -119,6 +120,7 @@ async function cli(...args: string[]) {
 
 function app(): Hono {
   return createApp({
+    clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
     token: "page-token",

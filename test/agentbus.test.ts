@@ -17,6 +17,7 @@ import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/core/app/commit.ts";
 import { type OpenTurn, TurnRegistry } from "../src/core/app/turns.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 const PORT = 7777;
@@ -45,6 +46,7 @@ beforeEach(() => {
   events = [];
   bus.subscribe((e) => events.push(e));
   app = createApp({
+    clock: systemClock,
     store,
     agentsDir: join(root, "agents"),
     token: "page-token",

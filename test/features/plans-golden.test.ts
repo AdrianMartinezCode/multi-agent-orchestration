@@ -22,6 +22,7 @@ import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import { T, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -232,6 +233,7 @@ async function cli(...args: string[]) {
 
 function app(): Hono {
   return createApp({
+    clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
     token: "page-token",
@@ -328,6 +330,7 @@ describe("plans golden (before plans become a feature module)", () => {
     const turns = new TurnRegistry();
     const rules = prolog(w.agentsDir);
     const hono = createApp({
+      clock: systemClock,
       store: w.auditedStore(audit),
       agentsDir: w.agentsDir,
       token: "page-token",

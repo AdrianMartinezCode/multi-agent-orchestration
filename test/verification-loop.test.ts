@@ -23,6 +23,7 @@ import { AgentConfigError } from "../src/frontmatter.ts";
 import type { Task } from "../src/ports/store/task.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
 import { renderRouter } from "../src/workflow-router.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -476,6 +477,7 @@ describe("GET /api/workflows/:name for a loop", () => {
   it("carries the settings, files and each run's iterations and chip", async () => {
     const agentsDir = join(root, "agents");
     const app = createApp({
+      clock: systemClock,
       store,
       agentsDir,
       token: TOKEN,

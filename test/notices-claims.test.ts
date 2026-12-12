@@ -13,6 +13,7 @@ import {
 import { createApp } from "../src/adapters/http/app.ts";
 import { claimSubscriptions, subscribe } from "../src/core/app/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
@@ -29,6 +30,7 @@ beforeEach(() => {
   h.setup({ planner: [], writer: [[text("Drafted.")]] });
   agentsDir = join(h.root, "agents");
   app = createApp({
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",

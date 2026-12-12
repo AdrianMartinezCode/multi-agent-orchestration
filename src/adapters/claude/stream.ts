@@ -1,4 +1,4 @@
-import type { ReplyUsage } from "../../metrics.ts";
+import type { ReplyUsage } from "../../core/domain/metrics.ts";
 
 /** The parts of Claude Code's stream-json output the runner uses (ADR 0026). */
 export type ClaudeEvent =

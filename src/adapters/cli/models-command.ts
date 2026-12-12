@@ -1,6 +1,7 @@
 import { loadSpecs } from "../../agent.ts";
 import { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { loadModelsConfig } from "../../models/config.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { CommandContext } from "./commands.ts";
 
 /**
@@ -9,10 +10,11 @@ import type { CommandContext } from "./commands.ts";
  */
 export function models(
   ctx: CommandContext,
+  clock: Clock,
   file?: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  const catalog = new ModelCatalog(loadModelsConfig(file), env);
+  const catalog = new ModelCatalog(loadModelsConfig(file), clock, env);
   const view = catalog.view();
   ctx.out("providers:");
   for (const p of view.providers) {

@@ -2,6 +2,7 @@
 // turns stop and commit nothing.
 
 import type { EventBus } from "../../events.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { emitCancelled, endThread } from "./dismiss.ts";
 import { taskThreadCancelled } from "./tasks.ts";
@@ -16,13 +17,13 @@ export class CancelRegistry {
   private readonly running = new Map<string, AbortController>();
   private readonly beats = new Map<string, number>();
 
-  constructor(private readonly clock: () => number = Date.now) {}
+  constructor(private readonly clock: Clock) {}
 
   /** Called by the dispatcher when a turn starts; `done` when it ends. */
   start(messageId: string): AbortSignal {
     const controller = new AbortController();
     this.running.set(messageId, controller);
-    this.beats.set(messageId, this.clock());
+    this.beats.set(messageId, this.clock.now());
     return controller.signal;
   }
 
@@ -59,7 +60,7 @@ export class CancelRegistry {
         (e.type === "model_call" || e.type === "tool_result") &&
         this.beats.has(e.messageId)
       ) {
-        this.beats.set(e.messageId, this.clock());
+        this.beats.set(e.messageId, this.clock.now());
       }
     });
   }

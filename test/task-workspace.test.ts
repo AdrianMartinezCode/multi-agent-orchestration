@@ -18,6 +18,7 @@ import { Agent } from "../src/agent.ts";
 import { createTask, listAgents } from "../src/core/app/task-service.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import { taskWorkspace } from "../src/workspace.ts";
+import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";
 
@@ -77,7 +78,12 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const deps = () => ({ store, agentsDir, ...prolog(agentsDir) });
+const deps = () => ({
+  clock: systemClock,
+  store,
+  agentsDir,
+  ...prolog(agentsDir),
+});
 const term = "external:term" as const;
 
 describe("taskWorkspace", () => {

@@ -11,12 +11,12 @@ export type {
   ThreadGraph,
 } from "../../src/core/app/queries/graph.ts";
 export type { InstanceMetrics } from "../../src/core/app/queries/instance-metrics.ts";
+export type { TurnMetrics } from "../../src/core/domain/metrics.ts";
 export type {
   LiveEvent,
   LiveEventBody,
   LiveTurn,
 } from "../../src/events.ts";
-export type { TurnMetrics } from "../../src/metrics.ts";
 
 import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
 import type { MemoryView } from "../../src/features/memory/view.ts";

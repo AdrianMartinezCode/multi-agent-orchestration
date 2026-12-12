@@ -20,6 +20,7 @@ import {
   waitNotices,
 } from "../src/core/app/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
@@ -45,6 +46,7 @@ beforeEach(() => {
   );
   agentsDir = join(h.root, "agents");
   app = createApp({
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",
@@ -148,7 +150,9 @@ describe("session subscriptions (ADR 0118)", () => {
   });
 
   it("waits for a waking notice and returns at once when following nothing", async () => {
-    expect(await waitNotices(h.store, A, { waitSeconds: 1 })).toEqual({
+    expect(
+      await waitNotices(h.store, A, { waitSeconds: 1, clock: systemClock }),
+    ).toEqual({
       subscribed: false,
       notices: [],
     });
@@ -159,7 +163,11 @@ describe("session subscriptions (ADR 0118)", () => {
       () => h.store.tasks.setState("t_1", "failed", { error: "x" }),
       20,
     );
-    const got = await waitNotices(h.store, A, { waitSeconds: 2, pollMs: 5 });
+    const got = await waitNotices(h.store, A, {
+      waitSeconds: 2,
+      pollMs: 5,
+      clock: systemClock,
+    });
     expect(got.notices.at(-1)).toMatch(/failed: x/);
   });
 });

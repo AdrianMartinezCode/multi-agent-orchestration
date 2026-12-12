@@ -13,6 +13,7 @@ import { cancelTask } from "../src/core/app/task-service.ts";
 import { settleAfterFailure } from "../src/core/app/tasks.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { answerQuestion } from "../src/features/questions/answer.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";
@@ -46,7 +47,13 @@ describe("dismissal on cancel", () => {
     const agentsDir = join(h.root, "agents");
     h.setup({ planner: [] });
     await cancelTask(
-      { store: h.store, agentsDir, events: bus, ...prolog(agentsDir) },
+      {
+        clock: systemClock,
+        store: h.store,
+        agentsDir,
+        events: bus,
+        ...prolog(agentsDir),
+      },
       "external:term",
       "t_a",
     );
@@ -164,6 +171,7 @@ describe("stale waits of ended tasks", () => {
     h.setup({ planner: [] });
     const agentsDir = join(h.root, "agents");
     const app = createApp({
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

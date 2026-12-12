@@ -10,6 +10,7 @@ import { type Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../src/core/app/loop.ts";
 import { EventBus } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 // Parallel turns (ADR 0050) and the instance rule (ADR 0049) with models that wait.
@@ -58,6 +59,7 @@ function dispatcher(events?: EventBus) {
   const dir = join(root, "agents");
   const { gate } = prolog(dir);
   return new Dispatcher({
+    clock: systemClock,
     store,
     agents: (id) => loadAgents(dir).find((a) => a.id === id),
     instantiated: () =>
@@ -66,6 +68,7 @@ function dispatcher(events?: EventBus) {
       ),
     runners: {
       native: new NativeRunner({
+        clock: systemClock,
         store,
         gate,
         models: () => model,
@@ -146,6 +149,7 @@ describe("running turns on the page API", () => {
     const bus = new EventBus();
     const dir = join(root, "agents");
     const app = createApp({
+      clock: systemClock,
       store,
       agentsDir: dir,
       token: "t",
