@@ -9,13 +9,6 @@ export const LEGACY_TOPIC = "legacy";
 const TOPIC = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOPIC_MAX = 48;
 
-/**
- * `data/memory` under the process root, like the default `data/agents.db`.
- * Never worked out from `--agents`, so a sandbox's agents folder cannot
- * move notes; sandboxes pass their own root.
- */
-export const defaultMemoryRoot = () => resolve("data", "memory");
-
 /** One agent's memory folder under the root. */
 export const memoryDir = (memoryRoot: string, agentId: string) =>
   join(resolve(memoryRoot), agentId);
