@@ -9,7 +9,13 @@ import type {
   MetricsRow,
   MetricsTurnRow,
   MetricsTurnsQuery,
-} from "../ports/store/metrics.ts";
+} from "../../../ports/store/metrics.ts";
+import {
+  metricsBudgets,
+  metricsFailures,
+  metricsSeries,
+  metricsTurnRows,
+} from "../../../store/metrics-series.ts";
 import {
   type Facts,
   type FailFact,
@@ -19,15 +25,12 @@ import {
   type TaskFact,
   type TurnFact,
 } from "./metrics-facts.ts";
-import {
-  metricsBudgets,
-  metricsFailures,
-  metricsSeries,
-  metricsTurnRows,
-} from "./metrics-series.ts";
 import { combinedCost } from "./thread-stats.ts";
 
-export { METRICS_BUCKETS, TooManyBuckets } from "./metrics-series.ts";
+export {
+  METRICS_BUCKETS,
+  TooManyBuckets,
+} from "../../../store/metrics-series.ts";
 export { type MetricsScope, parseScope };
 
 export const METRICS_BY: readonly MetricsBy[] = [

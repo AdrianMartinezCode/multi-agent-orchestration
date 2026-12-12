@@ -14,8 +14,8 @@ import type {
   NewFeedback,
   Rating,
   Resolution,
-} from "../ports/store/feedback.ts";
-import type { Caller } from "../ports/store/task.ts";
+} from "../../ports/store/feedback.ts";
+import type { Caller } from "../../ports/store/task.ts";
 import { allOf, now } from "./rows.ts";
 
 export const RATINGS = allOf<Rating>()(["good", "mixed", "bad"]);

@@ -2,6 +2,7 @@
 // in its own thread `task:<id>`. This module moves tasks through their states
 // as turns start, commit and fail, and tells an agent caller what happened.
 
+import { canMove, isFinal, taskIdOf } from "./adapters/sqlite/tasks.ts";
 import type { Action, AgentId, Envelope, TeamId } from "./core/domain/types.ts";
 import {
   type CancelledThread,
@@ -13,7 +14,6 @@ import {
 import type { EventBus } from "./events.ts";
 import type { Store } from "./ports/store/store.ts";
 import type { Caller, Task, TaskState } from "./ports/store/task.ts";
-import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
 import { resumedBody, timedOutTwice, timeoutCount } from "./task-timeout.ts";
 
 /** A task change a turn asked for, applied only when the turn commits. */

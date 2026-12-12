@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import {
   loopFiles,
   loopSettings,
@@ -13,7 +14,6 @@ import {
 import { AgentConfigError } from "../src/frontmatter.ts";
 import type { Task } from "../src/ports/store/task.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import {
   isStuck,
   type LoopIteration,

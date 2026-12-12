@@ -1,14 +1,14 @@
 import type Database from "better-sqlite3";
-import type { AgentId } from "../core/domain/types.ts";
-import type { TurnMetrics } from "../metrics.ts";
-import type { AgentActivity } from "../ports/store/agent-activity.ts";
-import type { StepStore } from "../ports/store/step.ts";
+import type { AgentId } from "../../../core/domain/types.ts";
+import type { TurnMetrics } from "../../../metrics.ts";
+import type { AgentActivity } from "../../../ports/store/agent-activity.ts";
+import type { StepStore } from "../../../ports/store/step.ts";
 import {
   type AuditRow,
   type MessageRow,
   toAuditEntry,
   toStored,
-} from "./rows.ts";
+} from "../rows.ts";
 
 export function agentActivity(
   db: Database.Database,

@@ -11,11 +11,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/commit.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { type OpenTurn, TurnRegistry } from "../src/turns.ts";
 import { prolog } from "./prolog.ts";
 

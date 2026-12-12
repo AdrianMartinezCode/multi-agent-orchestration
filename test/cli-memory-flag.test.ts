@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { main } from "../src/cli/main.ts";
 import type * as RunModule from "../src/cli/run.ts";
 import { startStack } from "../src/cli/stack.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 
 vi.mock("../src/cli/run.ts", async (importActual) => ({
   ...(await importActual<typeof RunModule>()),

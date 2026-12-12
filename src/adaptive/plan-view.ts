@@ -3,6 +3,7 @@
 // (whichever is newer), its dependency level, the steps running or next, and
 // what each revision added or dropped.
 
+import { isFinal } from "../adapters/sqlite/tasks.ts";
 import type { AdaptiveSettings } from "../core/domain/workflows/adaptive-settings.ts";
 import { workflowRequest } from "../core/domain/workflows/title.ts";
 import type {
@@ -12,7 +13,6 @@ import type {
   StoredPlan,
 } from "../ports/store/plan.ts";
 import type { Task, TaskStore } from "../ports/store/task.ts";
-import { isFinal } from "../store/tasks.ts";
 
 /** The agent a step goes to: its own, else its template's; undefined means the lead does it. */
 export function stepAgent(

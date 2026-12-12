@@ -7,6 +7,7 @@ import type {
   SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { loadAgents } from "../src/agent.ts";
 import {
   ClaudeSdkRunner,
@@ -15,7 +16,6 @@ import {
 } from "../src/claude/sdk-runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import type { AgentRunner, TurnOutcome } from "../src/ports/runner.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";

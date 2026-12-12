@@ -2,14 +2,14 @@
 // human approves (a one-shot grant) or rejects it.
 import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { AgentId } from "../core/domain/types.ts";
+import type { AgentId } from "../../core/domain/types.ts";
 import type {
   Approval,
   ApprovalRequest,
   ApprovalStatus,
   ApprovalStore,
-} from "../ports/store/approval.ts";
-import type { Caller } from "../ports/store/task.ts";
+} from "../../ports/store/approval.ts";
+import type { Caller } from "../../ports/store/task.ts";
 import { now } from "./rows.ts";
 
 type Row = {

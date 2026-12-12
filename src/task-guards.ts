@@ -1,12 +1,12 @@
 // What the delegation guards (ADR 0067) need from the store, computed before
 // a decision: the parent chain, open tasks and budget left. Prolog decides.
 import { dirname, join, resolve } from "node:path";
+import { isFinal, taskIdOf } from "./adapters/sqlite/tasks.ts";
 import { Agent } from "./agent.ts";
 import type { Action, AgentSpec } from "./core/domain/types.ts";
 import type { TaskFacts } from "./ports/gate.ts";
 import type { Store } from "./ports/store/store.ts";
 import type { Caller, Task } from "./ports/store/task.ts";
-import { isFinal, taskIdOf } from "./store/tasks.ts";
 import { taskWorkspace } from "./workspace.ts";
 
 /** What the parent task still has to give: budget minus cost minus what open children hold. */

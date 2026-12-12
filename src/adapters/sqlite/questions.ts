@@ -4,7 +4,7 @@ import type {
   NewQuestion,
   Question,
   QuestionStore,
-} from "../ports/store/question.ts";
+} from "../../ports/store/question.ts";
 import { now } from "./rows.ts";
 
 type Row = {

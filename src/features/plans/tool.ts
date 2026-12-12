@@ -6,6 +6,8 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { STEP_STATUSES } from "../../adapters/sqlite/plans.ts";
+import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import {
   type PlanView,
   planView,
@@ -18,8 +20,6 @@ import {
 } from "../../core/domain/workflows/adaptive-settings.ts";
 import type { StepStatus, StoredPlan } from "../../ports/store/plan.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { STEP_STATUSES } from "../../store/plans.ts";
-import { taskIdOf } from "../../store/tasks.ts";
 import { loadWorkflow } from "../../workflow-load.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";

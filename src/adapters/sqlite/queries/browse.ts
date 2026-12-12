@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
-import type { DbTable, TablePage } from "../ports/store/browse.ts";
-import { allOf } from "./rows.ts";
+import type { DbTable, TablePage } from "../../../ports/store/browse.ts";
+import { allOf } from "../rows.ts";
 
 /** Tables the database tab may read (ADR 0046). Nothing else, and no writes. */
 export const DB_TABLES = allOf<DbTable>()([

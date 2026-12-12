@@ -8,6 +8,7 @@ import {
   type Options,
   query,
 } from "@anthropic-ai/claude-agent-sdk";
+import { taskIdOf } from "../adapters/sqlite/tasks.ts";
 import type { Agent } from "../agent.ts";
 import { contextText } from "../agent-code.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
@@ -21,7 +22,6 @@ import type { AgentRunner, TurnResult } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { decideToolUse } from "../server/gate-route.ts";
 import { qualifiedSkill, skillPlugins } from "../skill-files.ts";
-import { taskIdOf } from "../store/tasks.ts";
 import { resumeNote, withNote } from "../task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
 import {

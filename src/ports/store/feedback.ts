@@ -1,7 +1,7 @@
 // Feedback on a finished task's result (ADR 0126): one record per giver and
 // task, updated when the giver sends it again, with what the feedback agent
 // did about it. Deciding what to do is not done here (src/features/feedback/).
-// The lists of allowed values (`RATINGS`, ...) stay in src/store/feedback.ts.
+// The lists of allowed values (`RATINGS`, ...) stay in src/adapters/sqlite/feedback.ts.
 import type { AgentId } from "../../core/domain/types.ts";
 import type { Caller } from "./task.ts";
 

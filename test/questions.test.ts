@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import { main } from "../src/cli/main.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
@@ -9,7 +10,6 @@ import {
   answerQuestion,
 } from "../src/features/questions/answer.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { toAction } from "../src/tools.ts";
 import { runTurn } from "../src/turn.ts";
 import {

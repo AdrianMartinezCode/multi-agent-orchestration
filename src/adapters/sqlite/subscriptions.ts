@@ -6,7 +6,7 @@ import type {
   Subscription,
   SubscriptionLevel,
   SubscriptionStore,
-} from "../ports/store/subscription.ts";
+} from "../../ports/store/subscription.ts";
 import { now } from "./rows.ts";
 
 type Row = { target: string; level: SubscriptionLevel; created_at: string };

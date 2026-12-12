@@ -11,10 +11,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
 import { listInstances } from "../src/claude/instances.ts";
 import { turnWorkdir } from "../src/claude/workdir.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { createTask, listAgents } from "../src/task-service.ts";
 import { toAction } from "../src/tools.ts";
 import { taskWorkspace } from "../src/workspace.ts";

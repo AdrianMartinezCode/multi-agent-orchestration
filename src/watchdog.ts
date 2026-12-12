@@ -1,12 +1,13 @@
 // A task whose message sits queued and unclaimed, or claimed with no progress,
 // for too long is resumed once or failed, so it is never left `working`
 // forever (ADR 0117).
+
+import { taskIdOf } from "./adapters/sqlite/tasks.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
 import type { ActiveMessage, Store } from "./ports/store/store.ts";
 import type { Task } from "./ports/store/task.ts";
-import { taskIdOf } from "./store/tasks.ts";
 import { endFailedTask, notifyResumed } from "./tasks.ts";
 
 /** Minutes without progress before a task counts as stalled; above the runners' 15-minute turn timer (ADR 0116). */

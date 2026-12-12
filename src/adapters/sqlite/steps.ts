@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
-import type { TurnStep } from "../core/domain/steps.ts";
-import type { StepStore } from "../ports/store/step.ts";
+import type { TurnStep } from "../../core/domain/steps.ts";
+import type { StepStore } from "../../ports/store/step.ts";
 
 export class SqliteSteps implements StepStore {
   constructor(private readonly db: Database.Database) {}

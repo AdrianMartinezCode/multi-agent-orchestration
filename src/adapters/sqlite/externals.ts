@@ -1,8 +1,8 @@
 // Named outside callers `external:<name>` with lasting tokens (ADR 0066).
 import { createHash } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { External, ExternalStore } from "../ports/store/external.ts";
-import { newToken } from "../token.ts";
+import type { External, ExternalStore } from "../../ports/store/external.ts";
+import { newToken } from "../../token.ts";
 import { now } from "./rows.ts";
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;

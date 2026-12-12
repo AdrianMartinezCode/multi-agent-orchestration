@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { CANCELLED, CancelRegistry, cancelThread } from "../src/cancel.ts";
 import { main } from "../src/cli/main.ts";
 import { EventBus, type LiveEvent, stateAfter } from "../src/events.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { Harness, send, text } from "./harness.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 

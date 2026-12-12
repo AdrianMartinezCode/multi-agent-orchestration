@@ -2,7 +2,7 @@
 // every revision kept with its reason, the approval state, and the explicit
 // status of each step. Checking a plan is not done here: the plans feature
 // does it (src/features/plans/check.ts, ADR 0136). The lists of allowed
-// values (`STEP_STATUSES`, ...) stay in src/store/plans.ts.
+// values (`STEP_STATUSES`, ...) stay in src/adapters/sqlite/plans.ts.
 
 export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
 

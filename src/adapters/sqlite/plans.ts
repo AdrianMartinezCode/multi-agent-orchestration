@@ -13,7 +13,7 @@ import type {
   StepMark,
   StepStatus,
   StoredPlan,
-} from "../ports/store/plan.ts";
+} from "../../ports/store/plan.ts";
 import { allOf, now } from "./rows.ts";
 
 export const STEP_STATUSES = allOf<StepStatus>()([

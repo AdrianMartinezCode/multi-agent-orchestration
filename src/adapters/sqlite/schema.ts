@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
-import { registry } from "../features/registry.ts";
+import { registry } from "../../features/registry.ts";
 
 /** The version the core schema below reaches. */
 export const CORE_SCHEMA_VERSION = 15;

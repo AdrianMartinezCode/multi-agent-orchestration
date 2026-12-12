@@ -9,8 +9,8 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { startStack } from "../src/cli/stack.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { startFakeOpenAI } from "./fake-openai.ts";
 
 const AGENTS: Record<string, string> = {

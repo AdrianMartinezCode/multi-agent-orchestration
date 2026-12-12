@@ -1,7 +1,7 @@
 // The rows a metrics roll-up reads: committed turns with their chain attempts,
 // dead deliveries, and tasks (redesign step 11, ADR 0115 addendum).
 import type Database from "better-sqlite3";
-import type { TurnMetrics } from "../metrics.ts";
+import type { TurnMetrics } from "../../../metrics.ts";
 
 /** What a roll-up covers: everything, or one thread, agent or task. */
 export type MetricsScope =

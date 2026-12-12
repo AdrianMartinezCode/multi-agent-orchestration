@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { loadAgents } from "../src/agent.ts";
 import { CANCELLED, CancelRegistry, cancelThread } from "../src/cancel.ts";
 import { ClaudeCodeRunner } from "../src/claude/runner.ts";
@@ -17,7 +18,6 @@ import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import { createApp } from "../src/server/app.ts";
 import { freePort, listenLocal } from "../src/server/start.ts";
-import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";

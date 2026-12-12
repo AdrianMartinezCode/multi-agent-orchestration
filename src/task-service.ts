@@ -2,6 +2,7 @@
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
 import { setTimeout as sleep } from "node:timers/promises";
+import { isFinal, newTaskId } from "./adapters/sqlite/tasks.ts";
 import { resolveTarget } from "./address.ts";
 import { loadSpecs } from "./agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
@@ -29,7 +30,6 @@ import type {
   TaskEventType,
 } from "./ports/store/task.ts";
 import { agentExists } from "./post.ts";
-import { isFinal, newTaskId } from "./store/tasks.ts";
 import {
   newTaskBudget,
   siblingSpec,

@@ -2,6 +2,7 @@
 // nothing is stored (ADR 0115). A task is about a workflow when its input starts
 // `Workflow: <name>`.
 
+import { isFinal } from "./adapters/sqlite/tasks.ts";
 import {
   type KindRunStep,
   kindDef,
@@ -12,7 +13,6 @@ import {
 } from "./core/domain/workflows/title.ts";
 import type { PlanStore } from "./ports/store/plan.ts";
 import type { Task, TaskStore } from "./ports/store/task.ts";
-import { isFinal } from "./store/tasks.ts";
 import {
   listWorkflows,
   type WorkflowListing,

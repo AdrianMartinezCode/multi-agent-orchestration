@@ -2,13 +2,13 @@ import type Database from "better-sqlite3";
 import {
   runWorkflowName,
   workflowRequest,
-} from "../core/domain/workflows/title.ts";
-import type { TurnMetrics } from "../metrics.ts";
+} from "../../../core/domain/workflows/title.ts";
+import type { TurnMetrics } from "../../../metrics.ts";
 import type {
   ThreadStats,
   ThreadSummary,
   ThreadTurnMetrics,
-} from "../ports/store/thread.ts";
+} from "../../../ports/store/thread.ts";
 import { threadStats } from "./thread-stats.ts";
 
 /** True when the thread holds a message from an outside source (ADR 0039). */
