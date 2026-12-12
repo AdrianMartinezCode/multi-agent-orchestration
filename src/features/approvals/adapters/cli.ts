@@ -1,9 +1,9 @@
 import {
   type CommandContext,
   UsageError,
-} from "../../adapters/cli/commands.ts";
-import { decideApproval, summarize } from "../../core/app/approvals.ts";
-import type { CliCommand } from "../adapter-types.ts";
+} from "../../../adapters/cli/commands.ts";
+import { decideApproval, summarize } from "../../../core/app/approvals.ts";
+import type { CliCommand } from "../../adapter-types.ts";
 
 /** `pnpm cli approvals`, `approve <id>` and `reject <id>` (ADR 0037). */
 export const APPROVALS_CLI: CliCommand[] = [

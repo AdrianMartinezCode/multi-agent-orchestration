@@ -5,19 +5,19 @@ import {
   type ApprovalPorts,
   decideApproval,
   summarize,
-} from "../../core/app/approvals.ts";
-import { staleThread } from "../../core/app/dismiss.ts";
+} from "../../../core/app/approvals.ts";
+import { staleThread } from "../../../core/app/dismiss.ts";
 import {
   readableTask,
   TaskError,
   type TaskServiceDeps,
-} from "../../core/app/task-service.ts";
-import { taskIdOf } from "../../core/domain/task.ts";
-import type { EventPublisher } from "../../ports/events.ts";
-import type { Approval } from "../../ports/store/approval.ts";
-import type { Repositories } from "../../ports/store/store.ts";
-import type { Caller } from "../../ports/store/task.ts";
-import type { ExternalPart, ExternalTool } from "../types.ts";
+} from "../../../core/app/task-service.ts";
+import { taskIdOf } from "../../../core/domain/task.ts";
+import type { EventPublisher } from "../../../ports/events.ts";
+import type { Approval } from "../../../ports/store/approval.ts";
+import type { Repositories } from "../../../ports/store/store.ts";
+import type { Caller } from "../../../ports/store/task.ts";
+import type { ExternalPart, ExternalTool } from "../../types.ts";
 
 const GRANTED = "Works only if the human granted this to you.";
 
