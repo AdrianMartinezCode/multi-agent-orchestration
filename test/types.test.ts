@@ -1,5 +1,10 @@
 import { describe, expectTypeOf, it } from "vitest";
-import type { Action, Envelope, GateResult, TurnEvent } from "../src/types.ts";
+import type {
+  Action,
+  Envelope,
+  GateResult,
+  TurnEvent,
+} from "../src/core/domain/types.ts";
 
 describe("shared types", () => {
   it("narrow on their discriminants", () => {

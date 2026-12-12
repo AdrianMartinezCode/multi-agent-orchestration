@@ -1,8 +1,8 @@
+import { classify } from "../core/domain/models/errors.ts";
+import type { Health, Unavailable } from "../core/domain/models/health.ts";
+import type { Attempt, TurnEvent, TurnRequest } from "../core/domain/types.ts";
 import type { ModelAdapter } from "../model.ts";
-import type { Attempt, TurnEvent, TurnRequest } from "../types.ts";
 import type { Strategy } from "./config.ts";
-import { classify } from "./errors.ts";
-import type { Health, Unavailable } from "./health.ts";
 
 // A fallback chain (ADR 0062): walk the candidates in order, skip the ones that
 // cannot take the call, classify each failure, record every attempt.

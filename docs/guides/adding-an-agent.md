@@ -55,7 +55,7 @@ Only these are read. Because the SDK loads the agent folder as a plugin for its 
 
 ### Frontmatter
 
-Parsed by `src/frontmatter.ts` over the field tables in `src/agent-config/` ([ADR 0081](../decisions/0081-runner-registry.md)). A key that belongs to another runner kind (`bash:` on a native agent) is an error; keys no runner reads are ignored, so check spelling. Each permission field becomes a Prolog fact (`src/prolog/facts.ts`) that `rules/gate.pl` decides on.
+Parsed by `src/frontmatter.ts` over the field tables in `src/core/domain/agent-config/` ([ADR 0081](../decisions/0081-runner-registry.md)). A key that belongs to another runner kind (`bash:` on a native agent) is an error; keys no runner reads are ignored, so check spelling. Each permission field becomes a Prolog fact (`src/prolog/facts.ts`) that `rules/gate.pl` decides on.
 
 | Field | For | Default | Meaning | Gate fact / rule |
 | --- | --- | --- | --- | --- |

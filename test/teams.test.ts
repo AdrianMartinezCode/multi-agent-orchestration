@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Agent } from "../src/agent.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
 import { agentFacts } from "../src/prolog/facts.ts";
 import { teamFields } from "../src/team-context.ts";
 import { loadTeams, teamRoles, teamsDirFor } from "../src/teams.ts";
-import type { AgentSpec } from "../src/types.ts";
 import { prolog } from "./prolog.ts";
 
 const AGENT_MD = "---\nrunner: native\nmodel: fake\n---\nYou are an agent.\n";

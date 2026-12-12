@@ -5,15 +5,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AgentConfigError } from "../src/frontmatter.ts";
-import { createApp } from "../src/server/app.ts";
-import type { Task } from "../src/store/tasks.ts";
-import { SqliteStore } from "../src/store.ts";
 import {
   loopFiles,
   loopSettings,
   type VerificationLoopView,
-} from "../src/workflow-kinds/verification-loop.ts";
+} from "../src/core/domain/workflows/kinds/verification-loop.ts";
+import { AgentConfigError } from "../src/frontmatter.ts";
+import { createApp } from "../src/server/app.ts";
+import type { Task } from "../src/store/tasks.ts";
+import { SqliteStore } from "../src/store.ts";
 import {
   isStuck,
   type LoopIteration,

@@ -1,6 +1,6 @@
+import type { Action, ToolCall } from "../../core/domain/types.ts";
 import type { GateInput } from "../../gate.ts";
 import type { PlValue } from "../../prolog/engine.ts";
-import type { Action, ToolCall } from "../../types.ts";
 import type { FeatureAction } from "../types.ts";
 
 /** The task variants of the core `Action`; they stay core (ADR 0137). */

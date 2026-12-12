@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { loadAgents } from "../agent.ts";
+import type { AgentId, AgentSpec } from "../core/domain/types.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
-import type { AgentId, AgentSpec } from "../types.ts";
 import { workspaceOf } from "./workdir.ts";
 import { git, instanceWorktrees } from "./worktree.ts";
 

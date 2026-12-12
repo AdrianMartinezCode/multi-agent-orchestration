@@ -1,16 +1,23 @@
 import { parse } from "yaml";
-import { commonFields } from "./agent-config/fields.ts";
+import { AgentConfigError } from "./core/domain/agent-config/errors.ts";
+import { commonFields } from "./core/domain/agent-config/fields.ts";
 import {
   type Fail,
   kindsReading,
   RUNNER_KINDS,
   resolveRunner,
-} from "./agent-config/runners.ts";
-import type { CapabilityUse } from "./capabilities/types.ts";
+} from "./core/domain/agent-config/runners.ts";
+import type {
+  AgentId,
+  AgentKind,
+  CapabilityUse,
+  Effort,
+  RunnerName,
+} from "./core/domain/types.ts";
 import { registry } from "./features/registry.ts";
-import type { AgentId, AgentKind, Effort, RunnerName } from "./types.ts";
 
-export { EFFORTS, KINDS } from "./agent-config/fields.ts";
+export { EFFORTS, KINDS } from "./core/domain/agent-config/fields.ts";
+export { AgentConfigError };
 
 /** The `agent.md` frontmatter keys in use (fields in `agent-config/`). Keys no runner kind reads are ignored. */
 export type AgentConfig = {
@@ -50,17 +57,6 @@ export type AgentConfig = {
   /** Capabilities with their options (ADR 0100). */
   capabilities: CapabilityUse[];
 };
-
-export class AgentConfigError extends Error {
-  constructor(
-    readonly file: string,
-    readonly field: string | null,
-    problem: string,
-  ) {
-    super(`${file}: ${field ? `"${field}" ` : ""}${problem}`);
-    this.name = "AgentConfigError";
-  }
-}
 
 /** Splits `---\n<yaml>\n---\n<body>` into its parts. */
 export function splitFrontmatter(

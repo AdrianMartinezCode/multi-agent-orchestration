@@ -1,6 +1,8 @@
 // Tasks ride on the message queue (ADR 0065): a task's work runs as messages
 // in its own thread `task:<id>`. This module moves tasks through their states
 // as turns start, commit and fail, and tells an agent caller what happened.
+
+import type { Action, AgentId, Envelope, TeamId } from "./core/domain/types.ts";
 import {
   type CancelledThread,
   changed,
@@ -13,7 +15,6 @@ import type { Caller, Task, TaskState } from "./store/tasks.ts";
 import { canMove, isFinal, taskIdOf } from "./store/tasks.ts";
 import type { Store } from "./store.ts";
 import { resumedBody, timedOutTwice, timeoutCount } from "./task-timeout.ts";
-import type { Action, AgentId, Envelope, TeamId } from "./types.ts";
 
 /** A task change a turn asked for, applied only when the turn commits. */
 export type TaskOp =

@@ -2,7 +2,7 @@
 // allowed it as the Claude tool `mcp__<capability>__<tool>` (ADR 0128), the
 // same action a Claude agent's call is. Called on the turn's server at once
 // (not held for the commit); a throw propagates.
-import type { ToolCall } from "../types.ts";
+import type { ToolCall } from "../core/domain/types.ts";
 import type { CapabilitySession } from "./session.ts";
 
 export function runCapabilityTool(

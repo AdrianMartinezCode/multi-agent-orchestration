@@ -6,11 +6,16 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import type {
+  AgentId,
+  AgentSpec,
+  CodeToolDef,
+  Envelope,
+} from "./core/domain/types.ts";
 import { registry } from "./features/registry.ts";
 import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./runner.ts";
 import { TOOL_SPECS } from "./tools.ts";
-import type { AgentId, AgentSpec, CodeToolDef, Envelope } from "./types.ts";
 
 /** What a tool's `run` gets besides its arguments. */
 export type ToolContext = {

@@ -1,10 +1,10 @@
-import type { TurnMetrics } from "../metrics.ts";
 import type {
   Envelope,
   GateDecision,
   MessageStatus,
   ToolCall,
-} from "../types.ts";
+} from "../core/domain/types.ts";
+import type { TurnMetrics } from "../metrics.ts";
 import type { AuditEntry, StoredMessage, TurnRecord } from "./types.ts";
 
 // SQLite row shapes and their mapping to domain types.

@@ -1,11 +1,11 @@
-import type { TurnMetrics } from "../metrics.ts";
 import type {
   AgentId,
   Envelope,
   GateDecision,
   MessageStatus,
   ToolCall,
-} from "../types.ts";
+} from "../core/domain/types.ts";
+import type { TurnMetrics } from "../metrics.ts";
 import type { AgentActivity } from "./agent-details.ts";
 import type { ApprovalStore } from "./approvals.ts";
 import type { DbTable, TablePage } from "./browse.ts";

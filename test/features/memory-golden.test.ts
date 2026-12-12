@@ -14,6 +14,11 @@ import { newEffectSink } from "../../src/chain/run.ts";
 import { claudeSystemPrompt } from "../../src/claude/args.ts";
 import { main } from "../../src/cli/main.ts";
 import { systemMessage } from "../../src/context.ts";
+import type {
+  AgentSpec,
+  Envelope,
+  GateResult,
+} from "../../src/core/domain/types.ts";
 import { withTurnContext } from "../../src/features/context.ts";
 import { writeTopic } from "../../src/features/memory/files.ts";
 import { projectKey } from "../../src/features/memory/names.ts";
@@ -21,7 +26,6 @@ import { createApp } from "../../src/server/app.ts";
 import type { Store } from "../../src/store.ts";
 import { agentToolSpecs } from "../../src/tools.ts";
 import { TurnRegistry } from "../../src/turns.ts";
-import type { AgentSpec, Envelope, GateResult } from "../../src/types.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";

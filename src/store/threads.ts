@@ -1,6 +1,9 @@
 import type Database from "better-sqlite3";
+import {
+  runWorkflowName,
+  workflowRequest,
+} from "../core/domain/workflows/title.ts";
 import type { TurnMetrics } from "../metrics.ts";
-import { runWorkflowName, workflowRequest } from "../workflow-title.ts";
 import { type ThreadStats, threadStats } from "./thread-stats.ts";
 
 /** True when the thread holds a message from an outside source (ADR 0039). */

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { AgentId, Envelope, MessageStatus } from "../types.ts";
+import type { AgentId, Envelope, MessageStatus } from "../core/domain/types.ts";
 import { type AgentActivity, agentActivity } from "./agent-details.ts";
 import { type ApprovalStore, SqliteApprovals } from "./approvals.ts";
 import {

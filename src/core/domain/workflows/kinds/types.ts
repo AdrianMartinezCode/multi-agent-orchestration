@@ -2,10 +2,10 @@
 // frontmatter keys, a check at load, a note in the router, and extra data for
 // the page. Each kind is one file in this folder plus a line in `index.ts`.
 
-import type { Task } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
-import type { Workflow } from "../workflow-load.ts";
-import type { WorkflowRunView } from "../workflow-runs.ts";
+import type { Task } from "../../../../store/tasks.ts";
+import type { Store } from "../../../../store.ts";
+import type { Workflow } from "../../../../workflow-load.ts";
+import type { WorkflowRunView } from "../../../../workflow-runs.ts";
 
 /** Where an open run is, for the step chip: `verify 2/3`, `build 3/5`. */
 export type KindRunStep = { step: string; stepIndex: number; steps: number };

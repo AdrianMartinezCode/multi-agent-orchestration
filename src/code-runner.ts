@@ -7,17 +7,14 @@ import type { Agent } from "./agent.ts";
 import { turnInfo } from "./agent-code.ts";
 import { commitTurn } from "./commit.ts";
 import { HISTORY_LIMIT } from "./context.ts";
+import { releaseOrCancelled } from "./core/app/runners/release.ts";
+import type { Envelope } from "./core/domain/types.ts";
 import type { EventBus } from "./events.ts";
 import type { Gate } from "./gate.ts";
-import {
-  type AgentRunner,
-  releaseOrCancelled,
-  type TurnResult,
-} from "./runner.ts";
+import type { AgentRunner, TurnResult } from "./runner.ts";
 import type { Store } from "./store.ts";
 import { threadContext } from "./thread-context.ts";
 import { callTool, newEffects } from "./turn.ts";
-import type { Envelope } from "./types.ts";
 
 export type CodeRunnerDeps = { store: Store; gate: Gate; events?: EventBus };
 

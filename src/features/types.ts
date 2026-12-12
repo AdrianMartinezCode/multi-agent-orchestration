@@ -8,12 +8,18 @@ import type {
   Interceptor,
 } from "../chain/types.ts";
 import type { CommandContext } from "../cli/commands.ts";
+import type {
+  AgentSpec,
+  FeatureAction,
+  GateResult,
+  TeamId,
+  ToolCall,
+} from "../core/domain/types.ts";
 import type { GateInput } from "../gate.ts";
 import type { PlValue, Fact as PrologFact } from "../prolog/engine.ts";
 import type { Caller } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
-import type { AgentSpec, GateResult, TeamId, ToolCall } from "../types.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
 export type FieldSpec = {
@@ -50,16 +56,8 @@ export type CliCommand = {
   ) => Promise<number | undefined> | Promise<void> | number | undefined | void;
 };
 
-declare const featureBrand: unique symbol;
-
-/**
- * An action a feature tool makes. The type-only brand keeps it apart from
- * core `Action`s, so `isFeatureAction` narrows core switches back to `Action`.
- */
-export type FeatureAction = {
-  kind: string;
-  readonly [featureBrand]: true;
-} & Record<string, unknown>;
+/** Defined in `core/domain/action.ts`, so the gate's input type needs no feature file. */
+export type { FeatureAction };
 
 /** A tool a feature offers agents; `execute` runs only after the chain allows it. */
 export type FeatureTool = {

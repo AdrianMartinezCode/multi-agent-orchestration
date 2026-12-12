@@ -12,21 +12,18 @@ import type { Agent } from "../agent.ts";
 import { contextText } from "../agent-code.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { commitTurn } from "../commit.ts";
+import { releaseOrCancelled } from "../core/app/runners/release.ts";
+import type { AgentSpec, Envelope } from "../core/domain/types.ts";
 import type { EventBus } from "../events.ts";
 import { withTurnContext } from "../features/context.ts";
 import type { Gate } from "../gate.ts";
-import {
-  type AgentRunner,
-  releaseOrCancelled,
-  type TurnResult,
-} from "../runner.ts";
+import type { AgentRunner, TurnResult } from "../runner.ts";
 import { decideToolUse } from "../server/gate-route.ts";
 import { qualifiedSkill, skillPlugins } from "../skill-files.ts";
 import { taskIdOf } from "../store/tasks.ts";
 import type { Store } from "../store.ts";
 import { resumeNote, withNote } from "../task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
-import type { AgentSpec, Envelope } from "../types.ts";
 import {
   claudeDeny,
   claudeEnv,

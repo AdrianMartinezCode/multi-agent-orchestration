@@ -1,4 +1,4 @@
-import { describeDecision } from "../gate.ts";
+import { describeDecision } from "../core/domain/gate.ts";
 import type { TurnOutcome } from "../runner.ts";
 import type { AuditEntry, LogRow } from "../store.ts";
 

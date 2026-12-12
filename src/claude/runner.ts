@@ -2,18 +2,15 @@ import { createHash } from "node:crypto";
 import type { Agent } from "../agent.ts";
 import { contextText } from "../agent-code.ts";
 import { commitTurn } from "../commit.ts";
+import { releaseOrCancelled } from "../core/app/runners/release.ts";
+import type { Envelope } from "../core/domain/types.ts";
 import type { EventBus } from "../events.ts";
 import { withTurnContext } from "../features/context.ts";
 import type { TurnMetrics } from "../metrics.ts";
-import {
-  type AgentRunner,
-  releaseOrCancelled,
-  type TurnResult,
-} from "../runner.ts";
+import type { AgentRunner, TurnResult } from "../runner.ts";
 import type { Store } from "../store.ts";
 import { resumeNote, withNote } from "../task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../turns.ts";
-import type { Envelope } from "../types.ts";
 import {
   claudeArgs,
   claudeEnv,

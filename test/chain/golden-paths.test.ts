@@ -9,6 +9,7 @@ import { afterAll, expect, it } from "vitest";
 import { runTool } from "../../src/act.ts";
 import type { AgentTool } from "../../src/agent-code.ts";
 import type { CapabilitySession } from "../../src/capabilities/session.ts";
+import type { GateResult } from "../../src/core/domain/types.ts";
 import type { GateInput } from "../../src/gate.ts";
 import {
   cancelTask,
@@ -16,7 +17,6 @@ import {
   replyTask,
   TaskError,
 } from "../../src/task-service.ts";
-import type { GateResult } from "../../src/types.ts";
 import { ALLOW, ASK, DENY, T, World } from "./world.ts";
 
 const world = new World();

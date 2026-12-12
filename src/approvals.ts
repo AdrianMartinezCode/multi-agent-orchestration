@@ -1,13 +1,15 @@
 // What callers do with a gate decision that involves approvals (ADR 0037),
 // and how the human's decision reaches the agent. Shared by native turns,
 // agentbus, the /gate hook, the API and the CLI.
+
+import { describeDecision } from "./core/domain/gate.ts";
+import type { Envelope, GateResult } from "./core/domain/types.ts";
 import { dismissIfStale, emitDismissed } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
-import { describeDecision, type GateInput } from "./gate.ts";
+import type { GateInput } from "./gate.ts";
 import { actionKey } from "./prolog/facts.ts";
 import type { Caller } from "./store/tasks.ts";
 import type { Approval, Store } from "./store.ts";
-import type { Envelope, GateResult } from "./types.ts";
 
 export const APPROVED_RULE = "approved/0";
 

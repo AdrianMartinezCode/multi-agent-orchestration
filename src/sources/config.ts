@@ -3,7 +3,7 @@
 // and skipped; the rest still load.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentId } from "../types.ts";
+import type { AgentId } from "../core/domain/types.ts";
 
 export type Webhook = { name: string; to: AgentId; secret: string };
 

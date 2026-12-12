@@ -6,7 +6,7 @@ import { stepAgent } from "../../adaptive/plan-view.ts";
 import {
   type AdaptiveSettings,
   needsApproval,
-} from "../../adaptive/settings.ts";
+} from "../../core/domain/workflows/adaptive-settings.ts";
 import type {
   ApprovalChange,
   PlanStep,

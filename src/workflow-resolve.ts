@@ -3,8 +3,13 @@
 // shared one; a team's name is the team's folder, else the shared one.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type {
+  AgentId,
+  TeamId,
+  TeamRole,
+  WorkflowDef,
+} from "./core/domain/types.ts";
 import { AgentConfigError } from "./frontmatter.ts";
-import type { AgentId, TeamId, TeamRole, WorkflowDef } from "./types.ts";
 import { findSub, loadWorkflow, type Workflow } from "./workflow-load.ts";
 import { workflowBlock } from "./workflow-router.ts";
 

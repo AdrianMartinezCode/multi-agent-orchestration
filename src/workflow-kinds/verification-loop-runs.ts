@@ -3,9 +3,13 @@
 // verifier's by the `file:` of its `Workflow:` line, else by its agent; its
 // iteration is the line's `iteration: n/N`, else counted from maker tasks.
 // A verifier's verdict is the first line of its result.
+
+import type {
+  LoopFile,
+  LoopSettings,
+} from "../core/domain/workflows/kinds/verification-loop.ts";
 import { isFinal, type Task, type TaskStore } from "../store/tasks.ts";
 import type { WorkflowRunView } from "../workflow-runs.ts";
-import type { LoopFile, LoopSettings } from "./verification-loop.ts";
 
 export type Verdict = "pass" | "fail" | "unknown";
 export type Severity = "blocking" | "minor";

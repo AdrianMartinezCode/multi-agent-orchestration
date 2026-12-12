@@ -1,6 +1,6 @@
+import type { TurnEvent, TurnRequest, Usage } from "./core/domain/types.ts";
 import { ModelCatalog } from "./models/catalog.ts";
 import type { ModelsConfig } from "./models/config.ts";
-import type { TurnEvent, TurnRequest, Usage } from "./types.ts";
 
 export {
   loadModelsConfig,

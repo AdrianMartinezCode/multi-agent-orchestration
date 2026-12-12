@@ -3,14 +3,14 @@
 // Read fresh on every call; every problem is an AgentConfigError naming file and field.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
 import {
   DEFAULT_KIND,
   isWorkflowKind,
   kindDef,
   WORKFLOW_KINDS,
   type WorkflowKind,
-} from "./workflow-kinds/index.ts";
+} from "./core/domain/workflows/kinds/index.ts";
+import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
 
 export const MAX_DEPTH = 3;
 const NAME = /^[a-z0-9-]+$/;

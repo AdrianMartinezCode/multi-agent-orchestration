@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Envelope } from "../src/core/domain/types.ts";
 import { threadGraph } from "../src/graph.ts";
 import { createApp } from "../src/server/app.ts";
 import { SqliteStore } from "../src/store.ts";
-import type { Envelope } from "../src/types.ts";
 import { prolog } from "./prolog.ts";
 
 let n = 0;

@@ -2,6 +2,7 @@
 // A memory note and a resolution touch only the feedback the turn's own task
 // triages, so every change traces back to one feedback; reads see any.
 
+import type { AgentId } from "../../core/domain/types.ts";
 import {
   FEEDBACK_STATUSES,
   type Feedback,
@@ -13,7 +14,6 @@ import { taskIdOf } from "../../store/tasks.ts";
 import type { Store } from "../../store.ts";
 import { siblingSpec } from "../../task-guards.ts";
 import { shownTask, subtasksOf } from "../../task-views.ts";
-import type { AgentId } from "../../types.ts";
 import { runMemoryTool } from "../memory/act.ts";
 import { listTopics, noteText } from "../memory/files.ts";
 import { memoryDir, scopeDir } from "../memory/names.ts";

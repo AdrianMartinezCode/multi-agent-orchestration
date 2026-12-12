@@ -1,9 +1,9 @@
 import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/gate.ts";
 import { actionTerm, agentFacts, decisionFacts } from "../src/prolog/facts.ts";
-import type { AgentSpec } from "../src/types.ts";
 import { mem } from "./gate.cases.ts";
 
 const REMEMBER = mem({

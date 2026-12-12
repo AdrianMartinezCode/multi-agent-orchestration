@@ -19,6 +19,8 @@ import type { AgentDetails as CoreAgentDetails } from "../../src/server/agent-ro
 
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
 export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
+export type { TurnStep } from "../../src/core/domain/steps.ts";
+export type { Attempt, Envelope } from "../../src/core/domain/types.ts";
 export type {
   WorkflowDetailView as WorkflowDetail,
   WorkflowListingView as WorkflowListing,
@@ -27,7 +29,6 @@ export type {
   WorkflowStepView as WorkflowStep,
 } from "../../src/features/workflows/route.ts";
 export type { TeamView } from "../../src/server/teams-route.ts";
-export type { TurnStep } from "../../src/steps.ts";
 export type { Approval } from "../../src/store/approvals.ts";
 export type { DbTable, TablePage } from "../../src/store/browse.ts";
 export type {
@@ -54,7 +55,6 @@ export type {
   StoredMessage,
 } from "../../src/store/types.ts";
 export type { SubagentRun, SubagentUse } from "../../src/subagents.ts";
-export type { Attempt, Envelope } from "../../src/types.ts";
 
 /** One entry of `GET /api/agents`. */
 export type AgentCard = {

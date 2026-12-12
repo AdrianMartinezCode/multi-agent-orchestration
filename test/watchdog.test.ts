@@ -12,13 +12,10 @@ import {
   removeInstance,
 } from "../src/claude/instances.ts";
 import { ensureWorktree } from "../src/claude/worktree.ts";
+import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
 import { EventBus } from "../src/events.ts";
-import {
-  type AgentRunner,
-  releaseOrCancelled,
-  type TurnResult,
-} from "../src/runner.ts";
+import type { AgentRunner, TurnResult } from "../src/runner.ts";
 import type { Caller } from "../src/store/tasks.ts";
 import { settleAfterFailure, taskBody } from "../src/tasks.ts";
 import { checkStalled, startWatchdog } from "../src/watchdog.ts";

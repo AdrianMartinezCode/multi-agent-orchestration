@@ -5,8 +5,6 @@ import type {
   ChatCompletionMessageParam,
   ChatCompletionTool,
 } from "openai/resources/chat/completions";
-import type { ModelAdapter } from "./model.ts";
-import type { Price } from "./models/config.ts";
 import type {
   ChatMessage,
   Served,
@@ -14,7 +12,9 @@ import type {
   TurnEvent,
   TurnRequest,
   Usage,
-} from "./types.ts";
+} from "./core/domain/types.ts";
+import type { ModelAdapter } from "./model.ts";
+import type { Price } from "./models/config.ts";
 
 /** The part of the OpenAI client this adapter uses; tests pass a stub. */
 export type ChatClient = {

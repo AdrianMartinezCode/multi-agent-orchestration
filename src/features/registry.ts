@@ -1,5 +1,5 @@
 import type { BaseContext, Interceptor } from "../chain/types.ts";
-import type { Action } from "../types.ts";
+import type { Action } from "../core/domain/types.ts";
 import { approvals } from "./approvals/index.ts";
 import { feedback } from "./feedback/index.ts";
 import { memory } from "./memory/index.ts";

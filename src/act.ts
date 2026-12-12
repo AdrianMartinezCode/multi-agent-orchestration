@@ -5,12 +5,17 @@ import type { CapabilitySession } from "./capabilities/session.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
+import type {
+  AgentSpec,
+  Envelope,
+  GateResult,
+  ToolCall,
+} from "./core/domain/types.ts";
 import { registry } from "./features/registry.ts";
 import type { Gate, ThreadContext } from "./gate.ts";
 import type { NewQuestion } from "./store/questions.ts";
 import type { AuditEntry } from "./store.ts";
 import type { TaskOp } from "./tasks.ts";
-import type { AgentSpec, Envelope, GateResult, ToolCall } from "./types.ts";
 
 /** A message a turn wants to send; enqueued only when the turn commits. */
 export type Outgoing = Omit<Envelope, "id" | "createdAt">;

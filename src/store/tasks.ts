@@ -1,7 +1,7 @@
 // Tasks with A2A states and their stored event log (ADR 0064).
 import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { AgentId, TeamId } from "../types.ts";
+import type { AgentId, TeamId } from "../core/domain/types.ts";
 import { now } from "./rows.ts";
 
 export const TASK_STATES = [

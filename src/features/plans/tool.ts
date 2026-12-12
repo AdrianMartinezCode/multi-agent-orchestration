@@ -11,10 +11,11 @@ import {
   planView,
   stepStatuses,
 } from "../../adaptive/plan-view.ts";
+import type { AgentSpec, ToolSpec } from "../../core/domain/types.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
-} from "../../adaptive/settings.ts";
+} from "../../core/domain/workflows/adaptive-settings.ts";
 import {
   STEP_STATUSES,
   type StepStatus,
@@ -22,7 +23,6 @@ import {
 } from "../../store/plans.ts";
 import { taskIdOf } from "../../store/tasks.ts";
 import type { Store } from "../../store.ts";
-import type { AgentSpec, ToolSpec } from "../../types.ts";
 import { loadWorkflow } from "../../workflow-load.ts";
 import type { FeatureAction, FeatureTool } from "../types.ts";
 import { approvalFor, checkPlan, readDraft } from "./check.ts";

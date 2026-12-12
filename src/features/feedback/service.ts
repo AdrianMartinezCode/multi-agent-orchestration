@@ -3,6 +3,7 @@
 // something (not a plain good rating) becomes a triage task for the agent
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
 import { loadSpecs } from "../../agent.ts";
+import type { AgentId } from "../../core/domain/types.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
@@ -22,7 +23,6 @@ import {
   TaskError,
   type TaskServiceDeps,
 } from "../../task-service.ts";
-import type { AgentId } from "../../types.ts";
 import { handlesFeedback } from "./field.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 

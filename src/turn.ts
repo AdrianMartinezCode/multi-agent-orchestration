@@ -7,17 +7,7 @@ import {
 } from "./capabilities/session.ts";
 import { commitTurn } from "./commit.ts";
 import { buildContext, HISTORY_LIMIT } from "./context.ts";
-import type { EventBus } from "./events.ts";
-import { withTurnContext } from "./features/context.ts";
-import type { Gate, ThreadContext } from "./gate.ts";
-import { MetricsTracker } from "./metrics.ts";
-import type { ModelAdapter } from "./model.ts";
-import type { TurnStep } from "./steps.ts";
-import type { NewQuestion } from "./store/questions.ts";
-import type { AuditEntry, Store } from "./store.ts";
-import type { TaskOp } from "./tasks.ts";
-import { threadContext } from "./thread-context.ts";
-import { agentToolSpecs } from "./tools.ts";
+import type { TurnStep } from "./core/domain/steps.ts";
 import type {
   AgentSpec,
   Attempt,
@@ -27,7 +17,17 @@ import type {
   ToolCall,
   TurnEvent,
   Usage,
-} from "./types.ts";
+} from "./core/domain/types.ts";
+import type { EventBus } from "./events.ts";
+import { withTurnContext } from "./features/context.ts";
+import type { Gate, ThreadContext } from "./gate.ts";
+import { MetricsTracker } from "./metrics.ts";
+import type { ModelAdapter } from "./model.ts";
+import type { NewQuestion } from "./store/questions.ts";
+import type { AuditEntry, Store } from "./store.ts";
+import type { TaskOp } from "./tasks.ts";
+import { threadContext } from "./thread-context.ts";
+import { agentToolSpecs } from "./tools.ts";
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;

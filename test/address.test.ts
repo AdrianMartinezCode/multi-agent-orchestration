@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveAction, resolveTarget, TEAM_PREFIX } from "../src/address.ts";
-import type { Action } from "../src/types.ts";
+import type { Action } from "../src/core/domain/types.ts";
 
 const AGENT_MD = "---\nrunner: native\nmodel: fake\n---\nYou are an agent.\n";
 

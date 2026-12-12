@@ -18,10 +18,10 @@ import {
 import type { StdioServer } from "../src/capabilities/types.ts";
 import { claudeArgs, claudeSystemPrompt } from "../src/claude/args.ts";
 import { sdkOptions } from "../src/claude/sdk-runner.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import { parseAgentConfig } from "../src/frontmatter.ts";
 import { actionTerm } from "../src/prolog/facts.ts";
 import type { OpenTurn } from "../src/turns.ts";
-import type { AgentSpec } from "../src/types.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 const fail = (problem: string): never => {

@@ -9,7 +9,7 @@ import { planView, stepStatuses } from "../src/adaptive/plan-view.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
-} from "../src/adaptive/settings.ts";
+} from "../src/core/domain/workflows/adaptive-settings.ts";
 import {
   approvalFor,
   checkPlan,

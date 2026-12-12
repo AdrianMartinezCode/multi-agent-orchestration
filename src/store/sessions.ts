@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import type { AgentId } from "../types.ts";
+import type { AgentId } from "../core/domain/types.ts";
 import { now } from "./rows.ts";
 
 /** A Claude Code session and the hash of the system prompt it started with. */

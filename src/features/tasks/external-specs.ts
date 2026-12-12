@@ -1,6 +1,6 @@
 // The task tools outside callers see on `/mcp/external` (ADR 0066), as they
 // are listed: name, description and input schema (ADR 0138).
-import { MAX_WAIT_SECONDS } from "../../task-limits.ts";
+import { MAX_WAIT_SECONDS } from "../../core/domain/task-limits.ts";
 
 const taskId = { type: "string", description: "The id create_task returned" };
 const wait = {

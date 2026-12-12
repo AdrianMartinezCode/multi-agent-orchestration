@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadAgents } from "../src/agent.ts";
 import { systemMessage } from "../src/context.ts";
-import type { AgentSpec } from "../src/types.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import { loadWorkflow } from "../src/workflow-load.ts";
 import { renderRouter } from "../src/workflow-router.ts";
 import { prolog } from "./prolog.ts";

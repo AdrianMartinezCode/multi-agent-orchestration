@@ -6,7 +6,8 @@ import {
   loadAgentCode,
   toolDefs,
 } from "./agent-code.ts";
-import { RUNNER_KINDS } from "./agent-config/runners.ts";
+import { RUNNER_KINDS } from "./core/domain/agent-config/runners.ts";
+import type { AgentId, AgentSpec } from "./core/domain/types.ts";
 import { featureContext } from "./features/context.ts";
 import {
   AgentConfigError,
@@ -19,7 +20,6 @@ import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skill-files.ts";
 import { loadSubagents } from "./subagent-files.ts";
 import { teamFields } from "./team-context.ts";
-import type { AgentId, AgentSpec } from "./types.ts";
 import { workflowFields } from "./workflow-resolve.ts";
 import { projectPath } from "./workspace.ts";
 
