@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { Capability, OptionProblem } from "./types.ts";
+import type { Capability, OptionProblem } from "../ports/capabilities.ts";
 
 export type DevCommand = {
   /** The program and its arguments, split on spaces; `{port}` is replaced. No shell. */

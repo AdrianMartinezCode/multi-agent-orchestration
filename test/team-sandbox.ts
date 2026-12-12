@@ -11,7 +11,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { QueryFn } from "../src/claude/sdk-runner.ts";
 import { startStack } from "../src/cli/stack.ts";
 import type { AgentId } from "../src/core/domain/types.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 
 export type TeamSandbox = {
   port: number;

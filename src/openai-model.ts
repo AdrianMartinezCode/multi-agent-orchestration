@@ -13,8 +13,8 @@ import type {
   TurnRequest,
   Usage,
 } from "./core/domain/types.ts";
-import type { ModelAdapter } from "./model.ts";
 import type { Price } from "./models/config.ts";
+import type { ModelAdapter } from "./ports/model.ts";
 
 /** The part of the OpenAI client this adapter uses; tests pass a stub. */
 export type ChatClient = {

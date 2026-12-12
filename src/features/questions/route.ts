@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import type { EventBus } from "../../events.ts";
-import type { Store } from "../../store.ts";
+import type { Store } from "../../ports/store/store.ts";
 import { AnswerError, answerQuestion } from "./answer.ts";
 
 const strings = (v: unknown): v is string[] =>

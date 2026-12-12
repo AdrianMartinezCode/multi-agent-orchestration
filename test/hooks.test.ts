@@ -9,7 +9,7 @@ import type { AgentSpec, Envelope } from "../src/core/domain/types.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { createApp } from "../src/server/app.ts";
 import { MAX_HOOK_BYTES } from "../src/server/hooks-route.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 const PORT = 7777;

@@ -5,9 +5,9 @@ import type {
   ToolCall,
 } from "./core/domain/types.ts";
 import type { TurnMetrics } from "./metrics.ts";
-import type { TurnStatus } from "./runner.ts";
-import type { Approval } from "./store/approvals.ts";
-import type { Question } from "./store/questions.ts";
+import type { TurnStatus } from "./ports/runner.ts";
+import type { Approval } from "./ports/store/approval.ts";
+import type { Question } from "./ports/store/question.ts";
 
 /**
  * What the loop is doing right now. Not stored: the store keeps the durable record

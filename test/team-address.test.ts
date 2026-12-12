@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { postFromHuman, UnknownAgentError } from "../src/post.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 
 const AGENTS = join(import.meta.dirname, "..", "agents");
 

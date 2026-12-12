@@ -6,10 +6,11 @@ import { describeDecision } from "./core/domain/gate.ts";
 import type { Envelope, GateResult } from "./core/domain/types.ts";
 import { dismissIfStale, emitDismissed } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
-import type { GateInput } from "./gate.ts";
+import type { GateInput } from "./ports/gate.ts";
+import type { Approval } from "./ports/store/approval.ts";
+import type { Store } from "./ports/store/store.ts";
+import type { Caller } from "./ports/store/task.ts";
 import { actionKey } from "./prolog/facts.ts";
-import type { Caller } from "./store/tasks.ts";
-import type { Approval, Store } from "./store.ts";
 
 export const APPROVED_RULE = "approved/0";
 

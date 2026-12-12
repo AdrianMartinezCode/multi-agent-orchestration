@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import type { LogRow } from "../ports/store/store.ts";
 import {
   type AuditRow,
   type MessageRow,
@@ -7,7 +8,6 @@ import {
   toStored,
   toTurn,
 } from "./rows.ts";
-import type { LogRow } from "./types.ts";
 
 /** Messages, gate decisions and turns, oldest first (the last `limit` rows). */
 export function readLog(

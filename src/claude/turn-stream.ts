@@ -4,8 +4,8 @@
 import type { TurnStep } from "../core/domain/steps.ts";
 import type { EventBus } from "../events.ts";
 import { MetricsTracker, type TurnMetrics, throttle } from "../metrics.ts";
+import type { Store } from "../ports/store/store.ts";
 import { taskIdOf } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
 import { type OpenTurn, TASK_PREFIX } from "../turns.ts";
 import type { ClaudeEvent } from "./stream.ts";
 

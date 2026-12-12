@@ -14,7 +14,7 @@ import { Agent } from "../../src/agent.ts";
 import { main, usage } from "../../src/cli/main.ts";
 import { systemMessage } from "../../src/context.ts";
 import { withTurnContext } from "../../src/features/context.ts";
-import type { GateInput } from "../../src/gate.ts";
+import type { GateInput } from "../../src/ports/gate.ts";
 import { createApp } from "../../src/server/app.ts";
 import { agentToolSpecs } from "../../src/tools.ts";
 import { ALLOW, World } from "../chain/world.ts";

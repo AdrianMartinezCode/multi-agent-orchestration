@@ -4,7 +4,12 @@ import {
   workflowRequest,
 } from "../core/domain/workflows/title.ts";
 import type { TurnMetrics } from "../metrics.ts";
-import { type ThreadStats, threadStats } from "./thread-stats.ts";
+import type {
+  ThreadStats,
+  ThreadSummary,
+  ThreadTurnMetrics,
+} from "../ports/store/thread.ts";
+import { threadStats } from "./thread-stats.ts";
 
 /** True when the thread holds a message from an outside source (ADR 0039). */
 export function threadTainted(db: Database.Database, thread: string): boolean {
@@ -28,22 +33,6 @@ export function threadTurns(db: Database.Database, thread: string): number {
     .get(thread) as { n: number };
   return row.n;
 }
-
-/** One thread in `GET /api/threads`. */
-export type ThreadSummary = {
-  id: string;
-  /** Sender of the first message: `human` or `source:<name>`. */
-  root: string;
-  /** First line of the first message. */
-  title: string;
-  messages: number;
-  lastAt: string;
-  /** Messages still queued or running: what Stop would cancel (ADR 0058). */
-  active: number;
-  /** The workflow of the thread's newest workflow task, and its step; added by the route (ADR 0115). */
-  workflow?: string;
-  step?: string;
-} & ThreadStats;
 
 const TASK_HEADER = /^Task t_\w+ from \S+:\n\n/;
 
@@ -89,13 +78,6 @@ export function listThreads(
             .split("\n", 1)[0] ?? ""),
   }));
 }
-
-/** One committed turn in a thread with its metrics, oldest first (ADR 0057). */
-export type ThreadTurnMetrics = {
-  agent: string;
-  at: string;
-  metrics?: TurnMetrics;
-};
 
 export function threadTurnMetrics(
   db: Database.Database,

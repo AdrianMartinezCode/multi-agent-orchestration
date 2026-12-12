@@ -1,6 +1,7 @@
 // Shared setup for tests about pending approvals and questions in task trees.
-import type { Caller } from "../src/store/tasks.ts";
-import type { Store } from "../src/store.ts";
+
+import type { Store } from "../src/ports/store/store.ts";
+import type { Caller } from "../src/ports/store/task.ts";
 
 /** A working task, with no message queued: it waits on the human. */
 export function waitingTask(

@@ -89,7 +89,7 @@ restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_
 
 ## Adding a capability
 
-1. Write `src/capabilities/<name>.ts` exporting a `Capability` (`src/capabilities/types.ts`):
+1. Write `src/capabilities/<name>.ts` exporting a `Capability` (`src/ports/capabilities.ts`):
    - `name`: lowercase, also the MCP server name.
    - `description`: one line.
    - `parseOptions(raw, fail)`: read the agent's options (`null` when it gave none); call `fail("…")` on a bad value.

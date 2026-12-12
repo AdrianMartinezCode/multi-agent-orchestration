@@ -2,7 +2,7 @@
 // works on, so the prompt and the tools always agree.
 import { workspaceOf } from "../../claude/workdir.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../store.ts";
+import type { Store } from "../../ports/store/store.ts";
 
 /** The repo of this turn's project notes, or null when it has none. */
 export function projectOf(

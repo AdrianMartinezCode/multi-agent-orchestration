@@ -12,8 +12,8 @@ import {
   callApprovalTool,
 } from "../src/features/approvals/external.ts";
 import { TASKS_EXTERNAL } from "../src/features/tasks/external.ts";
+import type { Caller } from "../src/ports/store/task.ts";
 import { createApp } from "../src/server/app.ts";
-import type { Caller } from "../src/store/tasks.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, waitingTask } from "./waits.ts";

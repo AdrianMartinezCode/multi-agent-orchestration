@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Envelope } from "../src/core/domain/types.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 let store: SqliteStore;

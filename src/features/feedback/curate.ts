@@ -3,15 +3,14 @@
 // triages, so every change traces back to one feedback; reads see any.
 
 import type { AgentId } from "../../core/domain/types.ts";
-import {
-  FEEDBACK_STATUSES,
-  type Feedback,
-  type FeedbackStatus,
-  RESOLUTIONS,
-  type Resolution,
-} from "../../store/feedback.ts";
+import type {
+  Feedback,
+  FeedbackStatus,
+  Resolution,
+} from "../../ports/store/feedback.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { FEEDBACK_STATUSES, RESOLUTIONS } from "../../store/feedback.ts";
 import { taskIdOf } from "../../store/tasks.ts";
-import type { Store } from "../../store.ts";
 import { siblingSpec } from "../../task-guards.ts";
 import { shownTask, subtasksOf } from "../../task-views.ts";
 import { runMemoryTool } from "../memory/act.ts";

@@ -17,7 +17,7 @@ import {
   planImport,
 } from "../src/features/memory/import.ts";
 import { memoryDir } from "../src/features/memory/names.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 
 let root: string;
 let agentDir: string;

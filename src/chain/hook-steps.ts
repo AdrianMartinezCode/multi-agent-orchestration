@@ -1,4 +1,4 @@
-import type { GateInput } from "../gate.ts";
+import type { GateInput } from "../ports/gate.ts";
 import { type ApprovalContext, approvals, audit, gate } from "./core-steps.ts";
 import type { ChainState, Interceptor } from "./types.ts";
 

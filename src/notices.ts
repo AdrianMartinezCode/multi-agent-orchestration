@@ -4,21 +4,16 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { summarize } from "./approvals.ts";
 import { registry } from "./features/registry.ts";
-import { agentExists } from "./post.ts";
+import type { Store } from "./ports/store/store.ts";
 import type {
   Subscriber,
   SubscriberState,
   Subscription,
   SubscriptionLevel,
-} from "./store/subscriptions.ts";
-import {
-  type Caller,
-  isFinal,
-  type Task,
-  type TaskEvent,
-  taskIdOf,
-} from "./store/tasks.ts";
-import type { Store } from "./store.ts";
+} from "./ports/store/subscription.ts";
+import type { Caller, Task, TaskEvent } from "./ports/store/task.ts";
+import { agentExists } from "./post.ts";
+import { isFinal, taskIdOf } from "./store/tasks.ts";
 import { milestoneLine } from "./task-feed.ts";
 import { TaskError } from "./task-service.ts";
 

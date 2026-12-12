@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { offsetFile, waitNoticesCommand } from "../src/cli/notices-command.ts";
 import { claimsFrom, linesSince } from "../src/cli/transcript-claims.ts";
 import { claimSubscriptions, subscribe } from "../src/notices.ts";
+import type { Subscriber } from "../src/ports/store/subscription.ts";
 import { createApp } from "../src/server/app.ts";
-import type { Subscriber } from "../src/store/subscriptions.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 

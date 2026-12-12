@@ -2,8 +2,9 @@
 // two iterations, one verifying its second iteration, one that ran out and
 // asks the human. Tasks and results only; their threads hold no messages, so
 // nothing runs.
-import type { Task } from "../src/store/tasks.ts";
-import type { Store } from "../src/store.ts";
+
+import type { Store } from "../src/ports/store/store.ts";
+import type { Task } from "../src/ports/store/task.ts";
 
 const W = "verify-change";
 

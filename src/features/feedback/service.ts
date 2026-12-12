@@ -4,19 +4,22 @@
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
 import { loadSpecs } from "../../agent.ts";
 import type { AgentId } from "../../core/domain/types.ts";
+import type {
+  Feedback,
+  FeedbackCategory,
+  FeedbackSource,
+  FeedbackStatus,
+  Rating,
+} from "../../ports/store/feedback.ts";
+import type { Store } from "../../ports/store/store.ts";
+import type { Caller, Task } from "../../ports/store/task.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
-  type Feedback,
-  type FeedbackCategory,
-  type FeedbackSource,
-  type FeedbackStatus,
   RATINGS,
-  type Rating,
   SOURCES,
 } from "../../store/feedback.ts";
-import { type Caller, isFinal, type Task } from "../../store/tasks.ts";
-import type { Store } from "../../store.ts";
+import { isFinal } from "../../store/tasks.ts";
 import {
   createTask,
   readableTask,

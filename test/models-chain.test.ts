@@ -6,9 +6,9 @@ import type {
   TurnRequest,
 } from "../src/core/domain/types.ts";
 import { FakeModel } from "../src/fake-model.ts";
-import type { ModelAdapter } from "../src/model.ts";
 import { ChainError, ChainModel, estimateTokens } from "../src/models/chain.ts";
 import { pickRoute, RouterModel, ruleMatches } from "../src/models/router.ts";
+import type { ModelAdapter } from "../src/ports/model.ts";
 
 const httpError = (status: number, message = `HTTP ${status}`) =>
   Object.assign(new Error(message), { status, headers: {} });

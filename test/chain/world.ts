@@ -10,10 +10,11 @@ import { Agent } from "../../src/agent.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
 import type { EventBus } from "../../src/events.ts";
-import type { Gate, GateInput } from "../../src/gate.ts";
+import type { Gate, GateInput } from "../../src/ports/gate.ts";
+import type { Feedback } from "../../src/ports/store/feedback.ts";
+import type { AuditEntry } from "../../src/ports/store/store.ts";
 import { decideToolUse } from "../../src/server/gate-route.ts";
-import type { Feedback } from "../../src/store/feedback.ts";
-import { type AuditEntry, SqliteStore } from "../../src/store.ts";
+import { SqliteStore } from "../../src/store/sqlite-store.ts";
 import type { TaskServiceDeps } from "../../src/task-service.ts";
 import { TurnRegistry } from "../../src/turns.ts";
 

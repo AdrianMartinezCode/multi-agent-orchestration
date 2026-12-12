@@ -1,5 +1,5 @@
-import type { TurnResult } from "../../../runner.ts";
-import type { Store } from "../../../store.ts";
+import type { TurnResult } from "../../../ports/runner.ts";
+import type { Store } from "../../../ports/store/store.ts";
 import type { Envelope } from "../../domain/types.ts";
 
 /**

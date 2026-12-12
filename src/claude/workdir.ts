@@ -2,8 +2,8 @@
 // (ADR 0073), else of its default workspace (ADR 0024, 0051).
 
 import type { AgentSpec } from "../core/domain/types.ts";
+import type { Store } from "../ports/store/store.ts";
 import { taskIdOf } from "../store/tasks.ts";
-import type { Store } from "../store.ts";
 import { ensureWorktree } from "./worktree.ts";
 
 /** The repo a turn of `spec` in `thread` works on, or null when it has none. */

@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { AgentSpec } from "../../core/domain/types.ts";
-import type { Store } from "../../store.ts";
+import type { Store } from "../../ports/store/store.ts";
 import {
   legacyLines,
   readLegacy,

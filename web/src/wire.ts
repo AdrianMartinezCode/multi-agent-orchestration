@@ -28,9 +28,8 @@ export type {
   WorkflowRunView as WorkflowRun,
   WorkflowStepView as WorkflowStep,
 } from "../../src/features/workflows/route.ts";
-export type { TeamView } from "../../src/server/teams-route.ts";
-export type { Approval } from "../../src/store/approvals.ts";
-export type { DbTable, TablePage } from "../../src/store/browse.ts";
+export type { Approval } from "../../src/ports/store/approval.ts";
+export type { DbTable, TablePage } from "../../src/ports/store/browse.ts";
 export type {
   BudgetRow,
   FailureRow,
@@ -41,19 +40,16 @@ export type {
   MetricsRow,
   MetricsTurnRow,
   SeriesPoint,
-} from "../../src/store/metrics-rollup.ts";
-export type { Question } from "../../src/store/questions.ts";
-export type {
-  Task,
-  TaskEvent,
-  TaskState,
-} from "../../src/store/tasks.ts";
-export type { ThreadSummary } from "../../src/store/threads.ts";
+} from "../../src/ports/store/metrics.ts";
+export type { Question } from "../../src/ports/store/question.ts";
 export type {
   AuditEntry,
   LogRow,
   StoredMessage,
-} from "../../src/store/types.ts";
+} from "../../src/ports/store/store.ts";
+export type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
+export type { ThreadSummary } from "../../src/ports/store/thread.ts";
+export type { TeamView } from "../../src/server/teams-route.ts";
 export type { SubagentRun, SubagentUse } from "../../src/subagents.ts";
 
 /** One entry of `GET /api/agents`. */

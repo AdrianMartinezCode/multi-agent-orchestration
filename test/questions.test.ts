@@ -9,7 +9,7 @@ import {
   answerQuestion,
 } from "../src/features/questions/answer.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { toAction } from "../src/tools.ts";
 import { runTurn } from "../src/turn.ts";
 import {

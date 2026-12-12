@@ -14,8 +14,8 @@ import {
   WRAP_UP_PROMPT,
 } from "../src/claude/sdk-runner.ts";
 import { Dispatcher } from "../src/dispatcher.ts";
-import type { AgentRunner, TurnOutcome } from "../src/runner.ts";
-import { SqliteStore } from "../src/store.ts";
+import type { AgentRunner, TurnOutcome } from "../src/ports/runner.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { TurnRegistry } from "../src/turns.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";

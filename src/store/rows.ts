@@ -5,7 +5,11 @@ import type {
   ToolCall,
 } from "../core/domain/types.ts";
 import type { TurnMetrics } from "../metrics.ts";
-import type { AuditEntry, StoredMessage, TurnRecord } from "./types.ts";
+import type {
+  AuditEntry,
+  StoredMessage,
+  TurnRecord,
+} from "../ports/store/store.ts";
 
 // SQLite row shapes and their mapping to domain types.
 
@@ -99,3 +103,14 @@ export function toTurn(row: TurnRow): TurnRecord {
 }
 
 export const now = () => new Date().toISOString();
+
+/**
+ * A runtime list of every member of the union `T`: a member missing from the
+ * list, or one `T` does not have, fails the typecheck. Compile-time only.
+ */
+export const allOf =
+  <T extends string>() =>
+  <const L extends readonly T[]>(
+    list: L & ([Exclude<T, L[number]>] extends [never] ? unknown : never),
+  ): L =>
+    list;

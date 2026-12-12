@@ -1,6 +1,6 @@
 // The gate and reachability over one rules folder and one agents folder.
 import { loadSpecs } from "../agent.ts";
-import type { Gate } from "../gate.ts";
+import type { Gate } from "../ports/gate.ts";
 import type { PrologEngine } from "./engine.ts";
 import { createPrologGate, type Granted } from "./gate.ts";
 import { createHandsTasks, createReaches, type Reaches } from "./reach.ts";

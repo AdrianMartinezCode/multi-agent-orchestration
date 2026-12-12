@@ -4,9 +4,9 @@
 import type { CancelRegistry } from "./cancel.ts";
 import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "./events.ts";
-import { type Task, taskIdOf } from "./store/tasks.ts";
-import type { ActiveMessage } from "./store/types.ts";
-import type { Store } from "./store.ts";
+import type { ActiveMessage, Store } from "./ports/store/store.ts";
+import type { Task } from "./ports/store/task.ts";
+import { taskIdOf } from "./store/tasks.ts";
 import { endFailedTask, notifyResumed } from "./tasks.ts";
 
 /** Minutes without progress before a task counts as stalled; above the runners' 15-minute turn timer (ADR 0116). */

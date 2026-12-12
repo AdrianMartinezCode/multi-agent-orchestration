@@ -2,8 +2,8 @@
 // frontmatter keys, a check at load, a note in the router, and extra data for
 // the page. Each kind is one file in this folder plus a line in `index.ts`.
 
-import type { Task } from "../../../../store/tasks.ts";
-import type { Store } from "../../../../store.ts";
+import type { Store } from "../../../../ports/store/store.ts";
+import type { Task } from "../../../../ports/store/task.ts";
 import type { Workflow } from "../../../../workflow-load.ts";
 import type { WorkflowRunView } from "../../../../workflow-runs.ts";
 

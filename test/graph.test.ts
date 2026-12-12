@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Envelope } from "../src/core/domain/types.ts";
 import { threadGraph } from "../src/graph.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 let n = 0;

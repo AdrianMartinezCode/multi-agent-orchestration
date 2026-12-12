@@ -15,7 +15,7 @@ import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/commit.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { createApp } from "../src/server/app.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { type OpenTurn, TurnRegistry } from "../src/turns.ts";
 import { prolog } from "./prolog.ts";
 

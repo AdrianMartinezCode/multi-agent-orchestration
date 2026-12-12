@@ -1,9 +1,7 @@
 import type Database from "better-sqlite3";
 import type { AgentId } from "../core/domain/types.ts";
+import type { Session } from "../ports/store/session.ts";
 import { now } from "./rows.ts";
-
-/** A Claude Code session and the hash of the system prompt it started with. */
-export type Session = { id: string; promptHash: string | null };
 
 /** Claude Code session ids per agent and thread (ADR 0025, 0029). */
 export function getSession(

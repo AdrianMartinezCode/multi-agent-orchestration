@@ -10,8 +10,9 @@ import {
   runWorkflowName,
   workflowRequest,
 } from "./core/domain/workflows/title.ts";
-import type { PlanStore } from "./store/plans.ts";
-import { isFinal, type Task, type TaskStore } from "./store/tasks.ts";
+import type { PlanStore } from "./ports/store/plan.ts";
+import type { Task, TaskStore } from "./ports/store/task.ts";
+import { isFinal } from "./store/tasks.ts";
 import {
   listWorkflows,
   type WorkflowListing,

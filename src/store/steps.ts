@@ -1,13 +1,6 @@
 import type Database from "better-sqlite3";
 import type { TurnStep } from "../core/domain/steps.ts";
-
-/** Steps of committed turns (version 7, ADR 0045). */
-export interface StepStore {
-  /** Writes a turn's steps; called inside the turn's commit. */
-  save(messageId: string, steps: TurnStep[]): void;
-  /** The steps of the turn that delivered `messageId`, in order. */
-  forMessage(messageId: string): TurnStep[];
-}
+import type { StepStore } from "../ports/store/step.ts";
 
 export class SqliteSteps implements StepStore {
   constructor(private readonly db: Database.Database) {}

@@ -1,15 +1,17 @@
 import type { Hono } from "hono";
 import { loadAgents } from "../agent.ts";
+import type {
+  MetricsBucket,
+  MetricsBy,
+  MetricsResult,
+} from "../ports/store/metrics.ts";
+import type { Store } from "../ports/store/store.ts";
 import {
   METRICS_BUCKETS,
   METRICS_BY,
-  type MetricsBucket,
-  type MetricsBy,
-  type MetricsResult,
   parseScope,
   TooManyBuckets,
 } from "../store/metrics-rollup.ts";
-import type { Store } from "../store.ts";
 
 const RANGES: Record<string, number> = {
   "1h": 3_600_000,

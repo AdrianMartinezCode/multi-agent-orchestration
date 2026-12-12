@@ -1,50 +1,22 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { AgentId, Envelope, MessageStatus } from "../core/domain/types.ts";
-import { type AgentActivity, agentActivity } from "./agent-details.ts";
-import { type ApprovalStore, SqliteApprovals } from "./approvals.ts";
-import {
-  type DbTable,
-  readTable,
-  type TablePage,
-  tableCounts,
-} from "./browse.ts";
-import { type ExternalStore, SqliteExternals } from "./externals.ts";
-import { type FeedbackStore, SqliteFeedback } from "./feedback.ts";
-import { readLog } from "./log.ts";
-import {
-  type MetricsQuery,
-  type MetricsResult,
-  type MetricsTurnRow,
-  type MetricsTurnsQuery,
-  metricsRollup,
-  metricsTurns,
-} from "./metrics-rollup.ts";
-import { type PlanStore, SqlitePlans } from "./plans.ts";
-import { type QuestionStore, SqliteQuestions } from "./questions.ts";
-import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
-import { type ScheduleStore, SqliteSchedules } from "./schedules.ts";
-import { openDatabase } from "./schema.ts";
-import {
-  clearSession,
-  getSession,
-  type Session,
-  saveSession,
-} from "./sessions.ts";
-import { SqliteSteps, type StepStore } from "./steps.ts";
-import {
-  SqliteSubscriptions,
-  type SubscriptionStore,
-} from "./subscriptions.ts";
-import { SqliteTasks, type TaskStore } from "./tasks.ts";
-import {
-  listThreads,
-  type ThreadSummary,
-  type ThreadTurnMetrics,
-  threadTainted,
-  threadTurnMetrics,
-  threadTurns,
-} from "./threads.ts";
+import type { AgentActivity } from "../ports/store/agent-activity.ts";
+import type { ApprovalStore } from "../ports/store/approval.ts";
+import type { DbTable, TablePage } from "../ports/store/browse.ts";
+import type { ExternalStore } from "../ports/store/external.ts";
+import type { FeedbackStore } from "../ports/store/feedback.ts";
+import type {
+  MetricsQuery,
+  MetricsResult,
+  MetricsTurnRow,
+  MetricsTurnsQuery,
+} from "../ports/store/metrics.ts";
+import type { PlanStore } from "../ports/store/plan.ts";
+import type { QuestionStore } from "../ports/store/question.ts";
+import type { ScheduleStore } from "../ports/store/schedule.ts";
+import type { Session } from "../ports/store/session.ts";
+import type { StepStore } from "../ports/store/step.ts";
 import type {
   ActiveMessage,
   AuditEntry,
@@ -52,7 +24,35 @@ import type {
   Store,
   StoredMessage,
   TurnRecord,
-} from "./types.ts";
+} from "../ports/store/store.ts";
+import type { SubscriptionStore } from "../ports/store/subscription.ts";
+import type { TaskStore } from "../ports/store/task.ts";
+import type {
+  ThreadSummary,
+  ThreadTurnMetrics,
+} from "../ports/store/thread.ts";
+import { agentActivity } from "./agent-details.ts";
+import { SqliteApprovals } from "./approvals.ts";
+import { readTable, tableCounts } from "./browse.ts";
+import { SqliteExternals } from "./externals.ts";
+import { SqliteFeedback } from "./feedback.ts";
+import { readLog } from "./log.ts";
+import { metricsRollup, metricsTurns } from "./metrics-rollup.ts";
+import { SqlitePlans } from "./plans.ts";
+import { SqliteQuestions } from "./questions.ts";
+import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
+import { SqliteSchedules } from "./schedules.ts";
+import { openDatabase } from "./schema.ts";
+import { clearSession, getSession, saveSession } from "./sessions.ts";
+import { SqliteSteps } from "./steps.ts";
+import { SqliteSubscriptions } from "./subscriptions.ts";
+import { SqliteTasks } from "./tasks.ts";
+import {
+  listThreads,
+  threadTainted,
+  threadTurnMetrics,
+  threadTurns,
+} from "./threads.ts";
 
 export const DEFAULT_MAX_ATTEMPTS = 3;
 

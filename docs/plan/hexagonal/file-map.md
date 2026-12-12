@@ -98,7 +98,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `server/*` (13) | `adapters/http/` | 3 | |
 | `sources/config.ts` | split: parse → `core/domain/sources.ts`; read → `adapters/definitions/sources.ts` | 6 | |
 | `sources/schedule.ts` | `core/app/schedules.ts` | 4 | |
-| `store/types.ts`, sub-store interfaces in `store/*.ts` | `ports/store/` | 2, 7 | split per entity in 7 |
+| `store/types.ts`, sub-store interfaces in `store/*.ts` | `ports/store/` | 2, 7 | one file per entity since 2; the `Store` itself splits into repositories in 7 |
 | `store/{sqlite-store,schema,rows,sessions,steps,tasks,approvals,questions,schedules,externals,subscriptions}.ts` | `adapters/sqlite/` | 3 | |
 | `store/{browse,log,agent-details,threads,thread-stats,metrics-facts,metrics-rollup}.ts` | `adapters/sqlite/queries/` behind query ports | 3, 7 | |
 | `store/metrics-series.ts` | `core/app/queries/metrics-series.ts` | 4 | no SQL |

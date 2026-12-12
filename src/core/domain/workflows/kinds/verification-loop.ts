@@ -1,8 +1,9 @@
 // A maker, one or more verifiers, repeated until every verifier passes or a
 // limit is hit (ADR 0122, ADR 0119). The lead runs the loop from the router's
 // note; the page derives the loop's state from the run's subtasks.
-import type { Task } from "../../../../store/tasks.ts";
-import type { Store } from "../../../../store.ts";
+
+import type { Store } from "../../../../ports/store/store.ts";
+import type { Task } from "../../../../ports/store/task.ts";
 import {
   type LoopRunView,
   loopIterations,

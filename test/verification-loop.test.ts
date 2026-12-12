@@ -11,9 +11,9 @@ import {
   type VerificationLoopView,
 } from "../src/core/domain/workflows/kinds/verification-loop.ts";
 import { AgentConfigError } from "../src/frontmatter.ts";
+import type { Task } from "../src/ports/store/task.ts";
 import { createApp } from "../src/server/app.ts";
-import type { Task } from "../src/store/tasks.ts";
-import { SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import {
   isStuck,
   type LoopIteration,

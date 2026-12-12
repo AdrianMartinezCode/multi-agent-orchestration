@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { LogRow } from "../src/ports/store/store.ts";
 import { createApp } from "../src/server/app.ts";
 import { listenLocal } from "../src/server/start.ts";
-import { type LogRow, SqliteStore } from "../src/store.ts";
+import { SqliteStore } from "../src/store/sqlite-store.ts";
 import { prolog } from "./prolog.ts";
 
 const TOKEN = "test-token";

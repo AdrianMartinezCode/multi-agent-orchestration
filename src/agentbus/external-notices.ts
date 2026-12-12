@@ -9,8 +9,11 @@ import {
   subscribe,
   waitingNow,
 } from "../notices.ts";
-import type { Subscriber, SubscriptionLevel } from "../store/subscriptions.ts";
-import type { Store } from "../store.ts";
+import type { Store } from "../ports/store/store.ts";
+import type {
+  Subscriber,
+  SubscriptionLevel,
+} from "../ports/store/subscription.ts";
 import { TaskError, type TaskServiceDeps } from "../task-service.ts";
 
 const target = {

@@ -14,13 +14,13 @@ import {
   trackLiveTurns,
 } from "../events.ts";
 import { registry } from "../features/registry.ts";
-import type { Gate } from "../gate.ts";
 import type { ModelCatalog } from "../models/catalog.ts";
 import { isSessionId } from "../notices.ts";
+import type { Gate } from "../ports/gate.ts";
+import type { Store } from "../ports/store/store.ts";
 import { postFromHuman, UnknownAgentError } from "../post.ts";
 import type { Reaches } from "../prolog/reach.ts";
 import type { Webhook } from "../sources/config.ts";
-import type { Store } from "../store.ts";
 import { TurnRegistry } from "../turns.ts";
 import { agentSteps, listWorkflows } from "../workflow-list.ts";
 import { agentRoutes } from "./agent-route.ts";

@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
+import type { Store } from "../ports/store/store.ts";
 import { isDbTable } from "../store/browse.ts";
-import type { Store } from "../store.ts";
 
 const MAX_LIMIT = 200;
 

@@ -10,8 +10,9 @@ import type {
   PlanStep,
   StepStatus,
   StoredPlan,
-} from "../store/plans.ts";
-import { isFinal, type Task, type TaskStore } from "../store/tasks.ts";
+} from "../ports/store/plan.ts";
+import type { Task, TaskStore } from "../ports/store/task.ts";
+import { isFinal } from "../store/tasks.ts";
 
 /** The agent a step goes to: its own, else its template's; undefined means the lead does it. */
 export function stepAgent(

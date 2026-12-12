@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CancelRegistry, cancelThread } from "../src/cancel.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
-import type { Caller } from "../src/store/tasks.ts";
+import type { Caller } from "../src/ports/store/task.ts";
 import { listTasks } from "../src/task-views.ts";
 import {
   applyTaskOps,

@@ -15,7 +15,7 @@ import type { CapabilitySession } from "../../src/capabilities/session.ts";
 import { newEffectSink } from "../../src/chain/run.ts";
 import { EventBus } from "../../src/events.ts";
 import type { FeedbackSpec } from "../../src/features/feedback/field.ts";
-import type { Gate, GateInput } from "../../src/gate.ts";
+import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import {
   cancelTask,
   createTask,
