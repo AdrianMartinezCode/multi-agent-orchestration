@@ -14,7 +14,7 @@ import { main, usage } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { runStdioBridge } from "../../src/adapters/mcp/stdio-bridge.ts";
 import { Agent } from "../../src/agent.ts";
-import { decideApproval } from "../../src/approvals.ts";
+import { decideApproval } from "../../src/core/app/approvals.ts";
 import type { GateResult } from "../../src/core/domain/types.ts";
 import { EventBus, type LiveEvent } from "../../src/events.ts";
 import type { GateInput } from "../../src/ports/gate.ts";

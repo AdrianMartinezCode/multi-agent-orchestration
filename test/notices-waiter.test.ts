@@ -17,7 +17,7 @@ import {
 } from "../src/adapters/cli/notices-log.ts";
 import { pidFile } from "../src/adapters/cli/notices-pids.ts";
 import { createApp } from "../src/adapters/http/app.ts";
-import { subscribe } from "../src/notices.ts";
+import { subscribe } from "../src/core/app/notices.ts";
 import type { Subscriber } from "../src/ports/store/subscription.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";

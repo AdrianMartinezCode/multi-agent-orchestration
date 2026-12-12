@@ -14,7 +14,7 @@ import { createApp } from "../src/adapters/http/app.ts";
 import { freePort, listenLocal } from "../src/adapters/http/start.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { loadAgents } from "../src/agent.ts";
-import { CANCELLED, CancelRegistry, cancelThread } from "../src/cancel.ts";
+import { CANCELLED, CancelRegistry, cancelThread } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";

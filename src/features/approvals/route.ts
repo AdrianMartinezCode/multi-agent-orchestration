@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
-import { decideApproval, staleApproval } from "../../approvals.ts";
-import { dismissIfStale, emitDismissed } from "../../dismiss.ts";
-import type { TaskServiceDeps } from "../../task-service.ts";
+import { decideApproval, staleApproval } from "../../core/app/approvals.ts";
+import { dismissIfStale, emitDismissed } from "../../core/app/dismiss.ts";
+import type { TaskServiceDeps } from "../../core/app/task-service.ts";
 
 /**
  * `GET /api/approvals` lists pending requests; `POST /api/approvals/:id`

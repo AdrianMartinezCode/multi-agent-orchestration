@@ -9,7 +9,7 @@ import { withTurnContext } from "../../features/context.ts";
 import type { TurnMetrics } from "../../metrics.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { resumeNote, withNote } from "../../task-timeout.ts";
+import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
 import {
   claudeArgs,

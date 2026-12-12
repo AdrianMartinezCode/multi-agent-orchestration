@@ -1,7 +1,7 @@
 import type { Outgoing } from "./act.ts";
 import type { TurnStep } from "../domain/steps.ts";
 import type { AgentId, Envelope, ToolCall } from "../domain/types.ts";
-import { emitCancelled } from "../../dismiss.ts";
+import { emitCancelled } from "./dismiss.ts";
 import type { EventBus } from "../../events.ts";
 import type { TurnMetrics } from "../../metrics.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";

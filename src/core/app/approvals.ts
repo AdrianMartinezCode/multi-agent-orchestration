@@ -2,15 +2,15 @@
 // and how the human's decision reaches the agent. Shared by native turns,
 // agentbus, the /gate hook, the API and the CLI.
 
-import { actionKey } from "./adapters/swipl/facts.ts";
-import { describeDecision } from "./core/domain/gate.ts";
-import type { Envelope, GateResult } from "./core/domain/types.ts";
+import { actionKey } from "../../adapters/swipl/facts.ts";
+import { describeDecision } from "../domain/gate.ts";
+import type { Envelope, GateResult } from "../domain/types.ts";
 import { dismissIfStale, emitDismissed } from "./dismiss.ts";
-import type { EventBus } from "./events.ts";
-import type { GateInput } from "./ports/gate.ts";
-import type { Approval } from "./ports/store/approval.ts";
-import type { Store } from "./ports/store/store.ts";
-import type { Caller } from "./ports/store/task.ts";
+import type { EventBus } from "../../events.ts";
+import type { GateInput } from "../../ports/gate.ts";
+import type { Approval } from "../../ports/store/approval.ts";
+import type { Store } from "../../ports/store/store.ts";
+import type { Caller } from "../../ports/store/task.ts";
 
 export const APPROVED_RULE = "approved/0";
 

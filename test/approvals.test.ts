@@ -4,7 +4,7 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { Agent } from "../src/agent.ts";
-import { decideApproval } from "../src/approvals.ts";
+import { decideApproval } from "../src/core/app/approvals.ts";
 import { EventBus, type LiveEvent } from "../src/events.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import { Harness, lastToolResult, send, text } from "./harness.ts";

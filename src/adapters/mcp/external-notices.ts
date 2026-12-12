@@ -8,13 +8,13 @@ import {
   parseTarget,
   subscribe,
   waitingNow,
-} from "../../notices.ts";
+} from "../../core/app/notices.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type {
   Subscriber,
   SubscriptionLevel,
 } from "../../ports/store/subscription.ts";
-import { TaskError, type TaskServiceDeps } from "../../task-service.ts";
+import { TaskError, type TaskServiceDeps } from "../../core/app/task-service.ts";
 
 const target = {
   type: "string",

@@ -16,7 +16,7 @@ import {
   createTask,
   replyTask,
   TaskError,
-} from "../../src/task-service.ts";
+} from "../../src/core/app/task-service.ts";
 import { ALLOW, ASK, DENY, T, World } from "./world.ts";
 
 const world = new World();

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { milestoneLine } from "../src/task-feed.ts";
-import { MILESTONES } from "../src/task-service.ts";
+import { milestoneLine } from "../src/core/app/task-feed.ts";
+import { MILESTONES } from "../src/core/app/task-service.ts";
 import { Harness } from "./harness.ts";
 
 let h: Harness;

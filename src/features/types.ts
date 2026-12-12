@@ -19,7 +19,7 @@ import type {
 import type { GateInput } from "../ports/gate.ts";
 import type { Store } from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
-import type { TaskServiceDeps } from "../task-service.ts";
+import type { TaskServiceDeps } from "../core/app/task-service.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
 export type FieldSpec = {

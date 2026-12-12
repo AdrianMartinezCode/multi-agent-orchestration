@@ -1,6 +1,6 @@
 // Outside callers' task tools on `/mcp/external` (ADR 0066, 0138): each runs
 // the task service as `caller`; core attaches the session's notices.
-import { subscribe } from "../../notices.ts";
+import { subscribe } from "../../core/app/notices.ts";
 import {
   cancelTask,
   createTask,
@@ -11,7 +11,7 @@ import {
   TaskError,
   waitForFinal,
   watchTask,
-} from "../../task-service.ts";
+} from "../../core/app/task-service.ts";
 import {
   featureTaskView,
   shownTask as shown,

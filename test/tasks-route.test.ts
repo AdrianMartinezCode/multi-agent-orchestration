@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import type { Task } from "../src/ports/store/task.ts";
-import { feedSince, milestoneLine } from "../src/task-feed.ts";
+import { feedSince, milestoneLine } from "../src/core/app/task-feed.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { readUntil } from "./sse-reader.ts";

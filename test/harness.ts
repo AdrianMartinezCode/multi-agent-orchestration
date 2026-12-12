@@ -5,7 +5,7 @@ import type { CapabilityConnector } from "../src/adapters/capabilities/session.t
 import { FakeModel, type FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { Agent } from "../src/agent.ts";
-import type { CancelRegistry } from "../src/cancel.ts";
+import type { CancelRegistry } from "../src/core/app/cancel.ts";
 import type { AgentId, ChatMessage } from "../src/core/domain/types.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import type { EventBus } from "../src/events.ts";

@@ -1,8 +1,8 @@
 // Task milestones as one-line text for watchers that cost context: an outside
 // Claude Code session's monitor reads them as notifications (ADR 0070).
 
-import type { Store } from "./ports/store/store.ts";
-import type { Caller, Task, TaskEvent } from "./ports/store/task.ts";
+import type { Store } from "../../ports/store/store.ts";
+import type { Caller, Task, TaskEvent } from "../../ports/store/task.ts";
 
 const clip = (text: string, max: number) => {
   const line = text.replace(/\s+/g, " ").trim();

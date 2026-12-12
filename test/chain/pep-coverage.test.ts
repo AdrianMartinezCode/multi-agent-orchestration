@@ -21,7 +21,7 @@ import {
   createTask,
   replyTask,
   type TaskServiceDeps,
-} from "../../src/task-service.ts";
+} from "../../src/core/app/task-service.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import { ALLOW, DENY, T, World } from "./world.ts";
@@ -249,7 +249,7 @@ const EFFECT_WRITERS: Record<string, string> = {
   "src/core/app/code-tool.ts": "the code tool's handler, called by core:execute",
   "src/core/app/capability-tool.ts":
     "the capability tool's handler, called by core:execute",
-  "src/task-service.ts": "apply, reached only from the gated effect thunk",
+  "src/core/app/task-service.ts": "apply, reached only from the gated effect thunk",
   "src/tasks.ts": "where applyTaskOps is defined",
   "src/core/app/commit.ts": "commits a turn's held effects",
   "src/features/tasks/execute.ts":

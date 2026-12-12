@@ -7,8 +7,8 @@ import {
   RATINGS,
 } from "../../adapters/sqlite/feedback.ts";
 import { isFinal } from "../../adapters/sqlite/tasks.ts";
-import { subscribe } from "../../notices.ts";
-import { TaskError } from "../../task-service.ts";
+import { subscribe } from "../../core/app/notices.ts";
+import { TaskError } from "../../core/app/task-service.ts";
 import { shownTask as shown } from "../../task-views.ts";
 import type { ExternalPart } from "../types.ts";
 import { giveFeedback, listFeedback } from "./service.ts";

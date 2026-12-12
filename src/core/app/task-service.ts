@@ -2,48 +2,48 @@
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
 import { setTimeout as sleep } from "node:timers/promises";
-import { isFinal, newTaskId } from "./adapters/sqlite/tasks.ts";
-import { resolveTarget } from "./address.ts";
-import { loadSpecs } from "./agent.ts";
+import { isFinal, newTaskId } from "../../adapters/sqlite/tasks.ts";
+import { resolveTarget } from "../../address.ts";
+import { loadSpecs } from "../../agent.ts";
 import type { CancelRegistry } from "./cancel.ts";
-import { newEffectSink, runChain } from "./chain/run.ts";
-import { type TaskContext, taskSteps } from "./chain/task-steps.ts";
-import type { ChainState, EffectSink } from "./chain/types.ts";
-import { describeDecision } from "./core/domain/gate.ts";
-import { MAX_WAIT_SECONDS } from "./core/domain/task-limits.ts";
+import { newEffectSink, runChain } from "../../chain/run.ts";
+import { type TaskContext, taskSteps } from "../../chain/task-steps.ts";
+import type { ChainState, EffectSink } from "../../chain/types.ts";
+import { describeDecision } from "../domain/gate.ts";
+import { MAX_WAIT_SECONDS } from "../domain/task-limits.ts";
 import type {
   Action,
   AgentId,
   AgentSpec,
   TeamId,
   TeamRole,
-} from "./core/domain/types.ts";
+} from "../domain/types.ts";
 import { emitCancelled } from "./dismiss.ts";
-import type { EventBus } from "./events.ts";
-import { registry } from "./features/registry.ts";
-import type { Gate, TaskFacts } from "./ports/gate.ts";
-import type { Store } from "./ports/store/store.ts";
+import type { EventBus } from "../../events.ts";
+import { registry } from "../../features/registry.ts";
+import type { Gate, TaskFacts } from "../../ports/gate.ts";
+import type { Store } from "../../ports/store/store.ts";
 import type {
   Caller,
   Task,
   TaskEvent,
   TaskEventType,
-} from "./ports/store/task.ts";
-import { agentExists } from "./core/app/post.ts";
+} from "../../ports/store/task.ts";
+import { agentExists } from "./post.ts";
 import {
   newTaskBudget,
   siblingSpec,
   taskFacts,
   withTaskWorkspace,
 } from "./task-guards.ts";
-import { listTasks as listTaskLines } from "./task-views.ts";
+import { listTasks as listTaskLines } from "../../task-views.ts";
 import {
   applyTaskOps,
   replyVia,
   type TaskOp,
   taskActionError,
   taskRelation,
-} from "./tasks.ts";
+} from "../../tasks.ts";
 
 export type TaskServiceDeps = {
   store: Store;

@@ -12,10 +12,10 @@ import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { loadAgents, loadSpecs } from "../agent.ts";
-import { CancelRegistry } from "../cancel.ts";
+import { CancelRegistry } from "../core/app/cancel.ts";
 import { CodeRunner } from "../code-runner.ts";
 import type { RunnerName } from "../core/domain/types.ts";
-import { dismissStale } from "../dismiss.ts";
+import { dismissStale } from "../core/app/dismiss.ts";
 import { Dispatcher } from "../core/app/dispatcher.ts";
 import { EventBus } from "../events.ts";
 import { NativeRunner } from "../core/app/loop.ts";
@@ -25,11 +25,11 @@ import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { addAgentSources, loadSources } from "../sources/config.ts";
-import { fireDueSchedules } from "../sources/schedule.ts";
+import { fireDueSchedules } from "../core/app/schedules.ts";
 import { recordTaskToolCalls } from "../tasks.ts";
 import { newToken } from "../token.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
-import { STALL_MINUTES_DEFAULT, startWatchdog } from "../watchdog.ts";
+import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import { prologDeps } from "./deps.ts";
 
 export type StackOptions = {

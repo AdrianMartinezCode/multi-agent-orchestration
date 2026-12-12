@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from "vitest";
-import { settle } from "../../src/approvals.ts";
+import { settle } from "../../src/core/app/approvals.ts";
 import { DENY, World } from "./world.ts";
 
 const world = new World();

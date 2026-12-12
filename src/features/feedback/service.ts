@@ -26,7 +26,7 @@ import {
   readableTask,
   TaskError,
   type TaskServiceDeps,
-} from "../../task-service.ts";
+} from "../../core/app/task-service.ts";
 import { handlesFeedback } from "./field.ts";
 import { type FeedbackView, feedbackView } from "./view.ts";
 

@@ -15,7 +15,7 @@ import type { EventBus } from "../../src/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
-import type { TaskServiceDeps } from "../../src/task-service.ts";
+import type { TaskServiceDeps } from "../../src/core/app/task-service.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */

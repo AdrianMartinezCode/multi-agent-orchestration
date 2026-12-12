@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { ToolOutcome } from "../core/app/act.ts";
 import { resolveAction } from "../address.ts";
-import { type ApprovalDeps, settle } from "../approvals.ts";
+import { type ApprovalDeps, settle } from "../core/app/approvals.ts";
 import { runCapabilityTool } from "../core/app/capability-tool.ts";
 import { runCodeTool } from "../core/app/code-tool.ts";
 import type { Action, Envelope, GateResult } from "../core/domain/types.ts";

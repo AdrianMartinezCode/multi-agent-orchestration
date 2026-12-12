@@ -2,18 +2,18 @@
 // (ADR 0118): read from the stored logs after each subscriber's cursor, so a
 // restart loses nothing. Actionable ones wake the session's Stop hook.
 import { setTimeout as sleep } from "node:timers/promises";
-import { isFinal, taskIdOf } from "./adapters/sqlite/tasks.ts";
+import { isFinal, taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import { summarize } from "./approvals.ts";
-import { registry } from "./features/registry.ts";
-import type { Store } from "./ports/store/store.ts";
+import { registry } from "../../features/registry.ts";
+import type { Store } from "../../ports/store/store.ts";
 import type {
   Subscriber,
   SubscriberState,
   Subscription,
   SubscriptionLevel,
-} from "./ports/store/subscription.ts";
-import type { Caller, Task, TaskEvent } from "./ports/store/task.ts";
-import { agentExists } from "./core/app/post.ts";
+} from "../../ports/store/subscription.ts";
+import type { Caller, Task, TaskEvent } from "../../ports/store/task.ts";
+import { agentExists } from "./post.ts";
 import { milestoneLine } from "./task-feed.ts";
 import { TaskError } from "./task-service.ts";
 

@@ -1,12 +1,12 @@
 // What waits on the human in a thread that ended is dismissed (ADR 0093): no
 // agent is woken, and approved but unused grants stop working.
 
-import { taskIdOf } from "./adapters/sqlite/tasks.ts";
+import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import type { CancelRegistry } from "./cancel.ts";
-import type { EventBus } from "./events.ts";
-import type { Approval } from "./ports/store/approval.ts";
-import type { Question } from "./ports/store/question.ts";
-import type { Store } from "./ports/store/store.ts";
+import type { EventBus } from "../../events.ts";
+import type { Approval } from "../../ports/store/approval.ts";
+import type { Question } from "../../ports/store/question.ts";
+import type { Store } from "../../ports/store/store.ts";
 
 export type Dismissed = { approvals: Approval[]; questions: Question[] };
 

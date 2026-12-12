@@ -14,7 +14,7 @@ import type {
   Resolution,
 } from "../../ports/store/feedback.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { siblingSpec } from "../../task-guards.ts";
+import { siblingSpec } from "../../core/app/task-guards.ts";
 import { shownTask, subtasksOf } from "../../task-views.ts";
 import { runMemoryTool } from "../memory/act.ts";
 import { listTopics, noteText } from "../memory/files.ts";

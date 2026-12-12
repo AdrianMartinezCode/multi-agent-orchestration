@@ -1,9 +1,9 @@
 // Stopping a thread's flow (ADR 0058): queued messages never run, running
 // turns stop and commit nothing.
 import { emitCancelled, endThread } from "./dismiss.ts";
-import type { EventBus } from "./events.ts";
-import type { Store } from "./ports/store/store.ts";
-import { taskThreadCancelled } from "./tasks.ts";
+import type { EventBus } from "../../events.ts";
+import type { Store } from "../../ports/store/store.ts";
+import { taskThreadCancelled } from "../../tasks.ts";
 
 export const CANCELLED = "cancelled by the human";
 
