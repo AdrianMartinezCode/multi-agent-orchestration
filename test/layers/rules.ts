@@ -141,8 +141,19 @@ function mayImport(from: Place, to: Place, deps: string[]): boolean {
       // CLI command extends the CLI's): that coupling stays outside the core.
       // Only main, the composition root, is out of reach (ADR 0142).
       return to.layer !== "main";
+    case "bridge":
+      // Core imports these, so they may reach only what core may, plus the
+      // feature list: never hono, SQLite or a feature's own files (ADR 0142
+      // Decision 4; adapter slots live in adapter-types.ts).
+      return (
+        coreDomain ||
+        corePorts ||
+        (to.layer === "app" && !to.feature) ||
+        to.layer === "bridge" ||
+        to.layer === "feature-index"
+      );
     default:
-      return true; // main, bridge, feature index, unplaced
+      return true; // main, feature index, unplaced
   }
 }
 
@@ -152,7 +163,6 @@ function externalAllowed(layer: Layer, spec: string): boolean {
   return [
     "adapters",
     "main",
-    "bridge",
     "adapter-bridge",
     "feature-index",
     "unplaced",
