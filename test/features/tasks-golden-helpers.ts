@@ -28,6 +28,7 @@ import {
   TaskError,
   type TaskServiceDeps,
 } from "../../src/core/app/task-service.ts";
+import { type TaskOp, taskRunStarted } from "../../src/core/app/tasks.ts";
 import { threadContext } from "../../src/core/app/thread-context.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope } from "../../src/core/domain/types.ts";
@@ -35,7 +36,6 @@ import type { Gate } from "../../src/ports/gate.ts";
 import type { AgentRunner } from "../../src/ports/runner.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
-import { type TaskOp, taskRunStarted } from "../../src/core/app/tasks.ts";
 import { gitRepo } from "../git.ts";
 import { prolog } from "../prolog.ts";
 import { Masker } from "./golden.ts";

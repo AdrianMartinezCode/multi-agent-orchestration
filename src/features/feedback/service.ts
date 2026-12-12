@@ -9,7 +9,6 @@ import {
   RATINGS,
   SOURCES,
 } from "../../adapters/sqlite/feedback.ts";
-import { isFinal } from "../../adapters/sqlite/tasks.ts";
 import { loadSpecs } from "../../agent.ts";
 import {
   createTask,
@@ -17,6 +16,7 @@ import {
   TaskError,
   type TaskServiceDeps,
 } from "../../core/app/task-service.ts";
+import { isFinal } from "../../core/domain/task.ts";
 import type { AgentId } from "../../core/domain/types.ts";
 import type {
   Feedback,

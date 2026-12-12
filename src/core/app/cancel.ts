@@ -3,8 +3,8 @@
 
 import type { EventBus } from "../../events.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { taskThreadCancelled } from "./tasks.ts";
 import { emitCancelled, endThread } from "./dismiss.ts";
+import { taskThreadCancelled } from "./tasks.ts";
 
 export const CANCELLED = "cancelled by the human";
 

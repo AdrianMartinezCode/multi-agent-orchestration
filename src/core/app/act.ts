@@ -5,7 +5,6 @@ import { registry } from "../../features/registry.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry } from "../../ports/store/store.ts";
-import type { TaskOp } from "./tasks.ts";
 import type {
   AgentSpec,
   Envelope,
@@ -16,6 +15,7 @@ import type { ApprovalDeps } from "./approvals.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
+import type { TaskOp } from "./tasks.ts";
 
 /** A message a turn wants to send; enqueued only when the turn commits. */
 export type Outgoing = Omit<Envelope, "id" | "createdAt">;

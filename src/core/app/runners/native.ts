@@ -11,7 +11,6 @@ import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../../ports/store/store.ts";
-import type { TaskOp } from "../tasks.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
   AgentSpec,
@@ -26,6 +25,7 @@ import type {
 import { type Outgoing, runTool } from "../act.ts";
 import { commitTurn } from "../commit.ts";
 import { buildContext, HISTORY_LIMIT } from "../context.ts";
+import type { TaskOp } from "../tasks.ts";
 import { threadContext } from "../thread-context.ts";
 import { agentToolSpecs } from "../tools.ts";
 

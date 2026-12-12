@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import { newTaskId, taskIdOf } from "../../adapters/sqlite/tasks.ts";
+import { newTaskId } from "../../adapters/sqlite/tasks.ts";
 import type { ChainContext, ChainState } from "../../core/app/chain/types.ts";
 import {
   listTasks,
@@ -8,6 +8,7 @@ import {
 } from "../../core/app/queries/task-views.ts";
 import { newTaskBudget, siblingSpec } from "../../core/app/task-guards.ts";
 import { replyVia } from "../../core/app/tasks.ts";
+import { taskIdOf } from "../../core/domain/task.ts";
 import type { FeatureAction } from "../types.ts";
 import { asTask } from "./action.ts";
 

@@ -2,9 +2,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
-import { taskThread } from "../src/adapters/sqlite/tasks.ts";
 import { budgetLeft, taskFacts } from "../src/core/app/task-guards.ts";
 import { settleAfterCommit } from "../src/core/app/tasks.ts";
+import { taskThread } from "../src/core/domain/task.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 let h: Harness;

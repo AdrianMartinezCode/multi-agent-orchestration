@@ -1,12 +1,12 @@
 // What callers read of tasks (ADR 0090): one shape for outside sessions
 // (`/mcp/external`) and agents (their `get_task` and `list_tasks` tools).
 
-import { isFinal } from "../../../adapters/sqlite/tasks.ts";
 import { registry } from "../../../features/registry.ts";
 import type { Store } from "../../../ports/store/store.ts";
 import type { Caller, Task } from "../../../ports/store/task.ts";
-import { taskRelation } from "../tasks.ts";
+import { isFinal } from "../../domain/task.ts";
 import type { TaskServiceDeps } from "../task-service.ts";
+import { taskRelation } from "../tasks.ts";
 
 /** A task as a caller sees it: no internal thread or reply routing. */
 export const shownTask = (t: Task) => ({

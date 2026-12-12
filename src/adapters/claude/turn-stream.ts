@@ -3,10 +3,10 @@
 
 import { type OpenTurn, TASK_PREFIX } from "../../core/app/turns.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
+import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventBus } from "../../events.ts";
 import { MetricsTracker, type TurnMetrics, throttle } from "../../metrics.ts";
 import type { Store } from "../../ports/store/store.ts";
-import { taskIdOf } from "../sqlite/tasks.ts";
 import type { ClaudeEvent } from "./stream.ts";
 
 export type ClaudeResult = Extract<ClaudeEvent, { kind: "result" }>;

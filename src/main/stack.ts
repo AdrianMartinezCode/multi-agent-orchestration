@@ -19,6 +19,7 @@ import { NativeRunner } from "../core/app/loop.ts";
 import { ModelCatalog } from "../core/app/models/catalog.ts";
 import { CodeRunner } from "../core/app/runners/code.ts";
 import { fireDueSchedules } from "../core/app/schedules.ts";
+import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import type { RunnerName } from "../core/domain/types.ts";
@@ -28,7 +29,6 @@ import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { addAgentSources, loadSources } from "../sources/config.ts";
-import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { newToken } from "../token.ts";
 import { prologDeps } from "./deps.ts";
 

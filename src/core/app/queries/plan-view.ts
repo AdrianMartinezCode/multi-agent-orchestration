@@ -3,7 +3,6 @@
 // (whichever is newer), its dependency level, the steps running or next, and
 // what each revision added or dropped.
 
-import { isFinal } from "../../../adapters/sqlite/tasks.ts";
 import type {
   PlanApproval,
   PlanStep,
@@ -11,6 +10,7 @@ import type {
   StoredPlan,
 } from "../../../ports/store/plan.ts";
 import type { Task, TaskStore } from "../../../ports/store/task.ts";
+import { isFinal } from "../../domain/task.ts";
 import type { AdaptiveSettings } from "../../domain/workflows/adaptive-settings.ts";
 import { workflowRequest } from "../../domain/workflows/title.ts";
 

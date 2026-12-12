@@ -2,7 +2,7 @@
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
 import { setTimeout as sleep } from "node:timers/promises";
-import { isFinal, newTaskId } from "../../adapters/sqlite/tasks.ts";
+import { newTaskId } from "../../adapters/sqlite/tasks.ts";
 import { resolveTarget } from "../../address.ts";
 import { loadSpecs } from "../../agent.ts";
 import type { EventBus } from "../../events.ts";
@@ -15,14 +15,8 @@ import type {
   TaskEvent,
   TaskEventType,
 } from "../../ports/store/task.ts";
-import {
-  applyTaskOps,
-  replyVia,
-  type TaskOp,
-  taskActionError,
-  taskRelation,
-} from "./tasks.ts";
 import { describeDecision } from "../domain/gate.ts";
+import { isFinal } from "../domain/task.ts";
 import { MAX_WAIT_SECONDS } from "../domain/task-limits.ts";
 import type {
   Action,
@@ -44,6 +38,13 @@ import {
   taskFacts,
   withTaskWorkspace,
 } from "./task-guards.ts";
+import {
+  applyTaskOps,
+  replyVia,
+  type TaskOp,
+  taskActionError,
+  taskRelation,
+} from "./tasks.ts";
 
 export type TaskServiceDeps = {
   store: Store;

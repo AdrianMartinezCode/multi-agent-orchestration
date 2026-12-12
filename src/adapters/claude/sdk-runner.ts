@@ -14,6 +14,7 @@ import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
+import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
 import type { EventBus } from "../../events.ts";
 import { withTurnContext } from "../../features/context.ts";
@@ -23,7 +24,6 @@ import type { Store } from "../../ports/store/store.ts";
 import { qualifiedSkill, skillPlugins } from "../../skill-files.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { decideToolUse } from "../http/gate-route.ts";
-import { taskIdOf } from "../sqlite/tasks.ts";
 import {
   claudeDeny,
   claudeEnv,

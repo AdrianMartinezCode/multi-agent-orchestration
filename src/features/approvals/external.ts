@@ -1,7 +1,6 @@
 // The two tools a granted outside session decides approvals with (ADR 0093).
 // Only `/mcp/external` and its stdio bridge serve them: agents never get them.
 
-import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import { decideApproval, summarize } from "../../core/app/approvals.ts";
 import { staleThread } from "../../core/app/dismiss.ts";
 import {
@@ -9,6 +8,7 @@ import {
   TaskError,
   type TaskServiceDeps,
 } from "../../core/app/task-service.ts";
+import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventBus } from "../../events.ts";
 import type { Approval } from "../../ports/store/approval.ts";
 import type { Store } from "../../ports/store/store.ts";

@@ -4,8 +4,8 @@
 // iteration is the line's `iteration: n/N`, else counted from maker tasks.
 // A verifier's verdict is the first line of its result.
 
-import { isFinal } from "../../../adapters/sqlite/tasks.ts";
 import type { Task, TaskStore } from "../../../ports/store/task.ts";
+import { isFinal } from "../../domain/task.ts";
 import type {
   LoopFile,
   LoopSettings,

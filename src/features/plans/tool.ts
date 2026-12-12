@@ -7,12 +7,12 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { STEP_STATUSES } from "../../adapters/sqlite/plans.ts";
-import { taskIdOf } from "../../adapters/sqlite/tasks.ts";
 import {
   type PlanView,
   planView,
   stepStatuses,
 } from "../../core/app/queries/plan-view.ts";
+import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec, ToolSpec } from "../../core/domain/types.ts";
 import {
   type AdaptiveSettings,
