@@ -10,6 +10,7 @@ import {
   waitNotices,
 } from "../../core/app/notices.ts";
 import { feedSince } from "../../core/app/task-feed.ts";
+import type { Clock } from "../../ports/clock.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { bearer } from "./auth.ts";
 import { pause, TASK_POLL_MS } from "./sse.ts";
@@ -23,7 +24,7 @@ async function body(c: Context): Promise<Record<string, unknown>> {
 
 export function externalRoutes(
   app: Hono,
-  deps: { store: Store; agentsDir: string; pollMs?: number },
+  deps: { store: Store; agentsDir: string; clock: Clock; pollMs?: number },
 ): void {
   const { store } = deps;
   const pollMs = deps.pollMs ?? TASK_POLL_MS;
@@ -78,6 +79,7 @@ export function externalRoutes(
         waitSeconds: wait,
         pollMs: Math.max(pollMs, 250),
         signal: c.req.raw.signal,
+        clock: deps.clock,
       },
     );
     return c.json(result);

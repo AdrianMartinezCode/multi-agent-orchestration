@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, it } from "vitest";
 import { claudeSystemPrompt } from "../../src/adapters/claude/args.ts";
 import { main } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
@@ -27,6 +28,7 @@ import { writeTopic } from "../../src/features/memory/files.ts";
 import { projectKey } from "../../src/features/memory/names.ts";
 import type { Store } from "../../src/ports/store/store.ts";
 import { ALLOW, ASK, DENY, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -206,6 +208,8 @@ describe("memory golden (before feature modules phase 3)", () => {
 
   it("3. GET /api/agents/:id", async () => {
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: w.store,
       agentsDir: w.agentsDir,
       token: "t",
@@ -248,8 +252,10 @@ describe("memory golden (before feature modules phase 3)", () => {
     const audit: Parameters<World["auditedStore"]>[0] = [];
     let result: GateResult = ALLOW;
     const gateActions: unknown[] = [];
-    const turns = new TurnRegistry();
+    const turns = new TurnRegistry(systemIds);
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: w.auditedStore(audit),
       agentsDir: w.agentsDir,
       token: "page-token",

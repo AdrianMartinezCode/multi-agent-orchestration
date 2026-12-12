@@ -4,16 +4,20 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cancel } from "../src/adapters/cli/commands.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { openDatabase } from "../src/adapters/sqlite/schema.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
 import { cancelThread } from "../src/core/app/cancel.ts";
 import { dismissStale } from "../src/core/app/dismiss.ts";
 import { cancelTask } from "../src/core/app/task-service.ts";
 import { settleAfterFailure } from "../src/core/app/tasks.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import { answerQuestion } from "../src/features/questions/answer.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";
 
@@ -46,7 +50,15 @@ describe("dismissal on cancel", () => {
     const agentsDir = join(h.root, "agents");
     h.setup({ planner: [] });
     await cancelTask(
-      { store: h.store, agentsDir, events: bus, ...prolog(agentsDir) },
+      {
+        ids: systemIds,
+        clock: systemClock,
+        store: h.store,
+        agentsDir,
+        workspace: hostPorts.workspace,
+        events: bus,
+        ...prolog(agentsDir),
+      },
       "external:term",
       "t_a",
     );
@@ -164,6 +176,8 @@ describe("stale waits of ended tasks", () => {
     h.setup({ planner: [] });
     const agentsDir = join(h.root, "agents");
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

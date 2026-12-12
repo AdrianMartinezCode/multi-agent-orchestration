@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
-import { EventBus } from "../src/events.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, send, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { readUntil } from "./sse-reader.ts";
@@ -23,6 +25,8 @@ afterEach(() => h.cleanup());
 
 const appFor = () =>
   createApp({
+    ids: systemIds,
+    clock: systemClock,
     store: h.store,
     agentsDir: join(h.root, "agents"),
     token: TOKEN,

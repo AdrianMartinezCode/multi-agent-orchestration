@@ -1,10 +1,10 @@
+import type { TurnMetrics } from "../../core/domain/metrics.ts";
 import type {
   Envelope,
   GateDecision,
   MessageStatus,
   ToolCall,
 } from "../../core/domain/types.ts";
-import type { TurnMetrics } from "../../metrics.ts";
 import type {
   AuditEntry,
   StoredMessage,

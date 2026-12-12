@@ -2,13 +2,16 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import {
   CANCELLED,
   CancelRegistry,
   cancelThread,
 } from "../src/core/app/cancel.ts";
-import { EventBus, type LiveEvent, stateAfter } from "../src/events.ts";
+import { type LiveEvent, stateAfter } from "../src/core/domain/events.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, send, text } from "./harness.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 
@@ -66,7 +69,7 @@ describe("store.cancelThread (ADR 0058)", () => {
 
 describe("cancelling a native turn", () => {
   it("stops before the next round and commits nothing", async () => {
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const events = new EventBus();
     const seen: LiveEvent[] = [];
     events.subscribe((e) => seen.push(e));
@@ -134,6 +137,8 @@ describe("POST /api/threads/:id/cancel and cli cancel", () => {
     h.setup({});
     const msg = h.fromHuman("planner", "oops");
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "t",

@@ -30,7 +30,7 @@ export function prepareTask(
     return { error: `no task ${ready.taskId}` };
   }
   if (ready.kind === "create_task") {
-    const ws = withTaskWorkspace(agentsDir, ready);
+    const ws = withTaskWorkspace(ctx.workspace, agentsDir, ready);
     if ("error" in ws) return ws;
     ready = ws.action;
   }

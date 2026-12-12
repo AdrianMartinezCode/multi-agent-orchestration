@@ -2,10 +2,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeModel } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { runTurn } from "../src/core/app/runners/native.ts";
-import { EventBus } from "../src/events.ts";
+import { systemClock } from "./clock.ts";
 import { crashOnNextCommit, Harness, send, text } from "./harness.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog, RULES_DIR } from "./prolog.ts";
 
 let h: Harness;
@@ -50,8 +53,10 @@ describe("turn steps", () => {
     h.writeAgent("writer", []);
     const trigger = h.fromHuman("planner", "hi");
     const deps = {
+      clock: systemClock,
       store: crashOnNextCommit(h.store),
       gate: prolog(join(h.root, "agents")).gate,
+      ...hostPorts,
       models: () => new FakeModel([[send("writer", "x")], [text("ok")]]),
     };
     await expect(
@@ -68,6 +73,8 @@ describe("turn steps", () => {
 describe("GET /api/agents/:id", () => {
   const get = async (id: string) => {
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "t",
@@ -83,6 +90,8 @@ describe("GET /api/agents/:id", () => {
   it("shows a running turn's latest metrics and drops it when it finishes (ADR 0053)", async () => {
     const events = new EventBus();
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: h.store,
       agentsDir: join(h.root, "agents"),
       token: "t",

@@ -4,10 +4,13 @@ import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 const PAGE_TOKEN = "page-token";
@@ -31,11 +34,13 @@ beforeEach(() => {
     join(dir, "agent.md"),
     "---\nroute: claude-code\nworkspace: repo\ncan_message: [planner]\nbash: [ls, git status]\n---\nCode.\n",
   );
-  turns = new TurnRegistry();
+  turns = new TurnRegistry(systemIds);
   const bus = new EventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
   app = createApp({
+    ids: systemIds,
+    clock: systemClock,
     store,
     agentsDir: join(root, "agents"),
     token: PAGE_TOKEN,

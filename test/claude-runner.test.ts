@@ -12,7 +12,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ClaudeCodeRunner } from "../src/adapters/claude/runner.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { freePort, listenLocal } from "../src/adapters/http/start.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { loadAgents } from "../src/agent.ts";
 import {
   CANCELLED,
@@ -21,8 +23,9 @@ import {
 } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
+import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";
 
@@ -55,12 +58,14 @@ beforeEach(async () => {
     );
   }
   store = new SqliteStore(join(root, "agents.db"));
-  turns = new TurnRegistry();
+  turns = new TurnRegistry(systemIds);
   bus = new EventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
   port = await freePort();
   const app = createApp({
+    ids: systemIds,
+    clock: systemClock,
     store,
     agentsDir: agents,
     token: "page",
@@ -108,6 +113,7 @@ function setup(
   });
   const outcomes: TurnOutcome[] = [];
   const dispatcher = new Dispatcher({
+    clock: systemClock,
     store,
     agents: (id) =>
       loadAgents(join(root, "agents"), opts.memoryRoot).find(
@@ -595,7 +601,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
   });
 
   it("stops a running turn when the human cancels its thread; its send never commits (ADR 0058)", async () => {
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const { dispatcher, outcomes } = setup(
       {
         steps: [
@@ -654,7 +660,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     // The released message is queued again; drop it so the next claim is t2's.
     store.fail(slow.id, "dropped");
 
-    const cancels = new CancelRegistry();
+    const cancels = new CancelRegistry(systemClock);
     const stopped = setup(
       {
         steps: [

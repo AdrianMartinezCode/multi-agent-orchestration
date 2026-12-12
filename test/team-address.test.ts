@@ -3,6 +3,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { postFromHuman, UnknownAgentError } from "../src/core/app/post.ts";
 
 const AGENTS = join(import.meta.dirname, "..", "agents");
@@ -10,7 +11,12 @@ const AGENTS = join(import.meta.dirname, "..", "agents");
 describe("postFromHuman to a team", () => {
   it("queues the message for the team's lead and keeps the team", () => {
     const store = new SqliteStore(":memory:");
-    postFromHuman(store, AGENTS, { to: "team:ml", body: "train a model" });
+    postFromHuman(
+      store,
+      AGENTS,
+      { to: "team:ml", body: "train a model" },
+      systemIds,
+    );
     expect(store.claimNext()).toMatchObject({
       from: "human",
       to: "ml-planner",
@@ -23,7 +29,7 @@ describe("postFromHuman to a team", () => {
   it("throws UnknownAgentError for an unknown team", () => {
     const store = new SqliteStore(":memory:");
     const post = () =>
-      postFromHuman(store, AGENTS, { to: "team:nope", body: "hi" });
+      postFromHuman(store, AGENTS, { to: "team:nope", body: "hi" }, systemIds);
     expect(post).toThrow(UnknownAgentError);
     expect(post).toThrow("unknown team 'nope'");
     expect(store.claimNext()).toBeNull();

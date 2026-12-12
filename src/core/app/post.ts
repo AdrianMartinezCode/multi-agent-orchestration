@@ -1,14 +1,14 @@
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { resolveTarget } from "../../address.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Envelope } from "../domain/types.ts";
 
 export class UnknownAgentError extends Error {}
 
 /** A short id for a new thread. */
-export const newThread = () => `t-${randomUUID().slice(0, 8)}`;
+export const newThread = (ids: Ids) => `t-${ids.shortId()}`;
 
 /** True when `agentsDir` has `<id>/agent.md` and `id` is a plain name. */
 export function agentExists(agentsDir: string, id: string): boolean {
@@ -25,6 +25,7 @@ export function postFromHuman(
   store: Store,
   agentsDir: string,
   msg: { to: string; body: string; thread?: string | undefined },
+  ids: Ids,
 ): Envelope {
   const target = resolveTarget(agentsDir, msg.to);
   if ("error" in target) throw new UnknownAgentError(target.error);
@@ -36,7 +37,7 @@ export function postFromHuman(
   }
   if (!msg.body.trim()) throw new Error("message body is empty");
   return store.enqueue({
-    thread: msg.thread || newThread(),
+    thread: msg.thread || newThread(ids),
     from: "human",
     to: agent,
     kind: "tell",

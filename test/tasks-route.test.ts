@@ -4,8 +4,10 @@ import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { feedSince, milestoneLine } from "../src/core/app/task-feed.ts";
 import type { Task } from "../src/ports/store/task.ts";
+import { systemClock } from "./clock.ts";
 import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { readUntil } from "./sse-reader.ts";
@@ -35,6 +37,8 @@ function setup(writer: FakeScript = [[text("The answer.")]]) {
   );
   const agentsDir = join(h.root, "agents");
   app = createApp({
+    ids: systemIds,
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",

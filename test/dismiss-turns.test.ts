@@ -5,12 +5,15 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent } from "../src/agent.ts";
 import { commitTurn, type TurnCommit } from "../src/core/app/commit.ts";
 import type { TaskOp } from "../src/core/app/tasks.ts";
 import { modelTools, TOOL_SPECS } from "../src/core/app/tools.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, pendingQuestion, waitingTask } from "./waits.ts";
@@ -172,8 +175,10 @@ describe("agents' own tools", () => {
       join(dir, "agent.md"),
       "---\nroute: claude-code\nworkspace: repo\n---\nCode.\n",
     );
-    const turns = new TurnRegistry();
+    const turns = new TurnRegistry(systemIds);
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

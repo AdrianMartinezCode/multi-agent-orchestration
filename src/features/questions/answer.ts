@@ -3,7 +3,7 @@
 
 import { dismissIfStale, emitDismissed } from "../../core/app/dismiss.ts";
 import type { Envelope } from "../../core/domain/types.ts";
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Question } from "../../ports/store/question.ts";
 import type { Store } from "../../ports/store/store.ts";
 
@@ -49,7 +49,7 @@ export function answerText(q: Question, a: QuestionAnswer): string {
  * transaction; events follow the commit.
  */
 export function answerQuestion(
-  deps: { store: Store; events?: EventBus },
+  deps: { store: Store; events?: EventPublisher },
   id: string,
   a: QuestionAnswer,
 ): { question: Question; message: Envelope } {

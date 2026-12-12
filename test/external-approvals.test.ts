@@ -7,13 +7,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { external } from "../src/adapters/cli/commands.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { runStdioBridge } from "../src/adapters/mcp/stdio-bridge.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import {
   APPROVAL_TOOL_DEFS,
   callApprovalTool,
 } from "../src/features/approvals/external.ts";
 import { TASKS_EXTERNAL } from "../src/features/tasks/external.ts";
 import type { Caller } from "../src/ports/store/task.ts";
+import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 import { pendingApproval, waitingTask } from "./waits.ts";
@@ -136,6 +139,8 @@ describe("approval tools", () => {
     h.setup({ planner: [] });
     const agentsDir = join(h.root, "agents");
     const app: Hono = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: h.store,
       agentsDir,
       token: "page-token",

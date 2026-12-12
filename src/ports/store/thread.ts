@@ -1,4 +1,4 @@
-import type { TurnMetrics } from "../../metrics.ts";
+import type { TurnMetrics } from "../../core/domain/metrics.ts";
 
 // What a thread's list row shows beyond its messages: cost, budget, who is
 // working, what waits on the human and whether it failed (ui redesign, step 3).

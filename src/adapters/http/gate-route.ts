@@ -17,8 +17,8 @@ import {
 } from "../../core/app/turns.ts";
 import { describeDecision } from "../../core/domain/gate.ts";
 import type { GateResult } from "../../core/domain/types.ts";
-import type { EventBus } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { bearer } from "./auth.ts";
@@ -26,7 +26,7 @@ import { bearer } from "./auth.ts";
 export type HookDeps = {
   store: Store;
   gate: Gate;
-  events?: EventBus;
+  events?: EventPublisher;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>

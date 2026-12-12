@@ -8,7 +8,7 @@ import {
   prunable,
   removeInstance,
 } from "../src/adapters/claude/instances.ts";
-import { ensureWorktree } from "../src/adapters/claude/worktree.ts";
+import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/core/app/commit.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
@@ -18,6 +18,7 @@ import { taskBody } from "../src/core/app/tasks.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
 import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
+import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
@@ -81,6 +82,7 @@ function setup(steps: Step[], taskLimits: Record<string, number> = {}) {
     },
   };
   const dispatcher = new Dispatcher({
+    clock: systemClock,
     store: h.store,
     agents: (id) => agents.get(id),
     runners: { native },

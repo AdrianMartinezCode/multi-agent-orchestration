@@ -1,0 +1,671 @@
+{
+  "native.dispatcher": {
+    "run": {
+      "turns": 4,
+      "stopped": "idle"
+    },
+    "outcomes": [
+      {
+        "message": {
+          "id": "<uuid0>",
+          "thread": "t1",
+          "from": "human",
+          "to": "planner",
+          "kind": "tell",
+          "body": "plan the post",
+          "hops": 0,
+          "createdAt": "<time>"
+        },
+        "status": "done"
+      },
+      {
+        "message": {
+          "id": "<uuid1>",
+          "thread": "t1",
+          "from": "planner",
+          "to": "writer",
+          "kind": "tell",
+          "body": "FYI: casual tone",
+          "hops": 1,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>"
+        },
+        "status": "done"
+      },
+      {
+        "message": {
+          "id": "<uuid2>",
+          "thread": "task:<task0>",
+          "from": "planner",
+          "to": "writer",
+          "kind": "task",
+          "body": "Task <task0> from planner:\n\nDraft the intro.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "cause": "<uuid0>"
+        },
+        "status": "done"
+      },
+      {
+        "message": {
+          "id": "<uuid3>",
+          "thread": "t1",
+          "from": "writer",
+          "to": "planner",
+          "kind": "reply",
+          "body": "Task <task0> (writer) completed:\n\nNoted.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>"
+        },
+        "status": "done"
+      }
+    ],
+    "live": [
+      {
+        "type": "turn_started",
+        "agent": "planner",
+        "message": {
+          "id": "<uuid0>",
+          "thread": "t1",
+          "from": "human",
+          "to": "planner",
+          "kind": "tell",
+          "body": "plan the post",
+          "hops": 0,
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "model_call",
+        "agent": "planner",
+        "messageId": "<uuid0>",
+        "round": 1,
+        "at": "<time>"
+      },
+      {
+        "type": "tool_result",
+        "agent": "planner",
+        "messageId": "<uuid0>",
+        "call": {
+          "id": "<call0>",
+          "name": "create_task",
+          "args": {
+            "agent": "writer",
+            "input": "Draft the intro."
+          }
+        },
+        "result": "created task <task0> for writer; end your turn, the result arrives as a message",
+        "decision": {
+          "decision": "allow",
+          "rule": "accepts_tasks/2"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "tool_result",
+        "agent": "planner",
+        "messageId": "<uuid0>",
+        "call": {
+          "id": "<call1>",
+          "name": "send_message",
+          "args": {
+            "to": "writer",
+            "body": "FYI: casual tone"
+          }
+        },
+        "result": "sent to writer",
+        "decision": {
+          "decision": "allow",
+          "rule": "can_message/2"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "model_call",
+        "agent": "planner",
+        "messageId": "<uuid0>",
+        "round": 2,
+        "at": "<time>"
+      },
+      {
+        "type": "message_queued",
+        "message": {
+          "thread": "t1",
+          "from": "planner",
+          "to": "writer",
+          "kind": "tell",
+          "replyTo": "<uuid0>",
+          "body": "FYI: casual tone",
+          "hops": 1,
+          "cause": "<uuid0>",
+          "id": "<uuid1>",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "message_queued",
+        "message": {
+          "thread": "task:<task0>",
+          "from": "planner",
+          "to": "writer",
+          "kind": "task",
+          "cause": "<uuid0>",
+          "body": "Task <task0> from planner:\n\nDraft the intro.",
+          "hops": 0,
+          "id": "<uuid2>",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "turn_finished",
+        "agent": "planner",
+        "messageId": "<uuid0>",
+        "status": "done",
+        "output": "Asked writer.",
+        "at": "<time>"
+      },
+      {
+        "type": "turn_started",
+        "agent": "writer",
+        "message": {
+          "id": "<uuid1>",
+          "thread": "t1",
+          "from": "planner",
+          "to": "writer",
+          "kind": "tell",
+          "body": "FYI: casual tone",
+          "hops": 1,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "model_call",
+        "agent": "writer",
+        "messageId": "<uuid1>",
+        "round": 1,
+        "at": "<time>"
+      },
+      {
+        "type": "turn_finished",
+        "agent": "writer",
+        "messageId": "<uuid1>",
+        "status": "done",
+        "output": "Here is the intro.",
+        "at": "<time>"
+      },
+      {
+        "type": "turn_started",
+        "agent": "writer",
+        "message": {
+          "id": "<uuid2>",
+          "thread": "task:<task0>",
+          "from": "planner",
+          "to": "writer",
+          "kind": "task",
+          "body": "Task <task0> from planner:\n\nDraft the intro.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "cause": "<uuid0>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "model_call",
+        "agent": "writer",
+        "messageId": "<uuid2>",
+        "round": 1,
+        "at": "<time>"
+      },
+      {
+        "type": "message_queued",
+        "message": {
+          "thread": "t1",
+          "from": "writer",
+          "to": "planner",
+          "kind": "reply",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>",
+          "body": "Task <task0> (writer) completed:\n\nNoted.",
+          "hops": 0,
+          "id": "<uuid3>",
+          "createdAt": "<time>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "turn_finished",
+        "agent": "writer",
+        "messageId": "<uuid2>",
+        "status": "done",
+        "output": "Noted.",
+        "at": "<time>"
+      },
+      {
+        "type": "turn_started",
+        "agent": "planner",
+        "message": {
+          "id": "<uuid3>",
+          "thread": "t1",
+          "from": "writer",
+          "to": "planner",
+          "kind": "reply",
+          "body": "Task <task0> (writer) completed:\n\nNoted.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "replyTo": "<uuid0>",
+          "cause": "<uuid0>"
+        },
+        "at": "<time>"
+      },
+      {
+        "type": "model_call",
+        "agent": "planner",
+        "messageId": "<uuid3>",
+        "round": 1,
+        "at": "<time>"
+      },
+      {
+        "type": "turn_finished",
+        "agent": "planner",
+        "messageId": "<uuid3>",
+        "status": "done",
+        "output": "Got it.",
+        "at": "<time>"
+      }
+    ],
+    "log": {
+      "messages": [
+        {
+          "type": "message",
+          "at": "<time>",
+          "message": {
+            "id": "<uuid0>",
+            "thread": "t1",
+            "from": "human",
+            "to": "planner",
+            "kind": "tell",
+            "body": "plan the post",
+            "hops": 0,
+            "createdAt": "<time>",
+            "status": "done",
+            "attempts": 1
+          }
+        },
+        {
+          "type": "message",
+          "at": "<time>",
+          "message": {
+            "id": "<uuid1>",
+            "thread": "t1",
+            "from": "planner",
+            "to": "writer",
+            "kind": "tell",
+            "body": "FYI: casual tone",
+            "hops": 1,
+            "createdAt": "<time>",
+            "replyTo": "<uuid0>",
+            "cause": "<uuid0>",
+            "status": "done",
+            "attempts": 1
+          }
+        },
+        {
+          "type": "message",
+          "at": "<time>",
+          "message": {
+            "id": "<uuid2>",
+            "thread": "task:<task0>",
+            "from": "planner",
+            "to": "writer",
+            "kind": "task",
+            "body": "Task <task0> from planner:\n\nDraft the intro.",
+            "hops": 0,
+            "createdAt": "<time>",
+            "cause": "<uuid0>",
+            "status": "done",
+            "attempts": 1
+          }
+        },
+        {
+          "type": "message",
+          "at": "<time>",
+          "message": {
+            "id": "<uuid3>",
+            "thread": "t1",
+            "from": "writer",
+            "to": "planner",
+            "kind": "reply",
+            "body": "Task <task0> (writer) completed:\n\nNoted.",
+            "hops": 0,
+            "createdAt": "<time>",
+            "replyTo": "<uuid0>",
+            "cause": "<uuid0>",
+            "status": "done",
+            "attempts": 1
+          }
+        }
+      ],
+      "audit": [
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "planner",
+            "action": "create_task",
+            "args": {
+              "agent": "writer",
+              "input": "Draft the intro."
+            },
+            "decision": "allow",
+            "rule": "accepts_tasks/2",
+            "messageId": "<uuid0>"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "planner",
+            "action": "send_message",
+            "args": {
+              "to": "writer",
+              "body": "FYI: casual tone"
+            },
+            "decision": "allow",
+            "rule": "can_message/2",
+            "messageId": "<uuid0>"
+          }
+        }
+      ],
+      "turns": [
+        {
+          "type": "turn",
+          "at": "<time>",
+          "turn": {
+            "messageId": "<uuid0>",
+            "agent": "planner",
+            "outputText": "Asked writer.",
+            "toolCalls": [
+              {
+                "id": "<call0>",
+                "name": "create_task",
+                "args": {
+                  "agent": "writer",
+                  "input": "Draft the intro."
+                }
+              },
+              {
+                "id": "<call1>",
+                "name": "send_message",
+                "args": {
+                  "to": "writer",
+                  "body": "FYI: casual tone"
+                }
+              }
+            ],
+            "metrics": {
+              "inputTokens": 0,
+              "cachedTokens": 0,
+              "outputTokens": 0,
+              "durationMs": "<ms>"
+            }
+          }
+        },
+        {
+          "type": "turn",
+          "at": "<time>",
+          "turn": {
+            "messageId": "<uuid1>",
+            "agent": "writer",
+            "outputText": "Here is the intro.",
+            "toolCalls": [],
+            "metrics": {
+              "inputTokens": 0,
+              "cachedTokens": 0,
+              "outputTokens": 0,
+              "durationMs": "<ms>"
+            }
+          }
+        },
+        {
+          "type": "turn",
+          "at": "<time>",
+          "turn": {
+            "messageId": "<uuid2>",
+            "agent": "writer",
+            "outputText": "Noted.",
+            "toolCalls": [],
+            "metrics": {
+              "inputTokens": 0,
+              "cachedTokens": 0,
+              "outputTokens": 0,
+              "durationMs": "<ms>"
+            }
+          }
+        },
+        {
+          "type": "turn",
+          "at": "<time>",
+          "turn": {
+            "messageId": "<uuid3>",
+            "agent": "planner",
+            "outputText": "Got it.",
+            "toolCalls": [],
+            "metrics": {
+              "inputTokens": 0,
+              "cachedTokens": 0,
+              "outputTokens": 0,
+              "durationMs": "<ms>"
+            }
+          }
+        }
+      ]
+    },
+    "threads": [
+      {
+        "id": "t1",
+        "root": "human",
+        "messages": 3,
+        "lastAt": "<time>",
+        "active": 0,
+        "activeAgents": [],
+        "needsYou": 0,
+        "failed": false,
+        "lastAgent": "planner",
+        "title": "plan the post"
+      },
+      {
+        "id": "task:<task0>",
+        "root": "planner",
+        "messages": 1,
+        "lastAt": "<time>",
+        "active": 0,
+        "activeAgents": [],
+        "needsYou": 0,
+        "failed": false,
+        "lastAgent": "writer",
+        "title": "Draft the intro."
+      }
+    ],
+    "tasks": [
+      {
+        "task": {
+          "id": "<task0>",
+          "agent": "writer",
+          "requestedBy": "planner",
+          "thread": "task:<task0>",
+          "replyThread": "t1",
+          "cause": "<uuid0>",
+          "input": "Draft the intro.",
+          "state": "completed",
+          "result": "Noted.",
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task0>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task0>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task0>",
+            "seq": 3,
+            "type": "run.started",
+            "data": {
+              "messageId": "<uuid2>",
+              "agent": "writer"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task0>",
+            "seq": 4,
+            "type": "run.done",
+            "data": {
+              "messageId": "<uuid2>",
+              "agent": "writer",
+              "status": "done"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task0>",
+            "seq": 5,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Noted."
+            },
+            "at": "<time>"
+          }
+        ]
+      }
+    ],
+    "queued": {}
+  },
+  "external.create_task": {
+    "isError": false,
+    "result": {
+      "task_id": "<task0>",
+      "agent": "single",
+      "state": "submitted",
+      "requested_by": "external:term",
+      "cost_usd": 0,
+      "created_at": "<time>",
+      "updated_at": "<time>"
+    },
+    "gate": [
+      {
+        "term": ["create_task", "single", "none"],
+        "task": {
+          "depth": 0,
+          "chainAgents": [],
+          "openTasks": 0
+        },
+        "decision": "allow",
+        "rule": "accepts_tasks/2"
+      }
+    ],
+    "audit": [
+      {
+        "agent": "external:term",
+        "action": "create_task",
+        "args": {
+          "agent": "single",
+          "input": "Do one thing"
+        },
+        "decision": "allow",
+        "rule": "accepts_tasks/2"
+      }
+    ],
+    "tasks": [
+      {
+        "task": {
+          "id": "<task0>",
+          "agent": "single",
+          "requestedBy": "external:term",
+          "thread": "task:<task0>",
+          "input": "Do one thing",
+          "state": "submitted",
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task0>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          }
+        ]
+      }
+    ],
+    "log": {
+      "messages": [
+        {
+          "type": "message",
+          "at": "<time>",
+          "message": {
+            "id": "<uuid0>",
+            "thread": "task:<task0>",
+            "from": "external:term",
+            "to": "single",
+            "kind": "task",
+            "body": "Task <task0> from external:term:\n\nDo one thing",
+            "hops": 0,
+            "createdAt": "<time>",
+            "status": "queued",
+            "attempts": 0
+          }
+        }
+      ],
+      "audit": [
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "external:term",
+            "action": "create_task",
+            "args": {
+              "agent": "single",
+              "input": "Do one thing"
+            },
+            "decision": "allow",
+            "rule": "accepts_tasks/2"
+          }
+        }
+      ],
+      "turns": []
+    }
+  }
+}

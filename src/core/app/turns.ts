@@ -1,6 +1,6 @@
 import type { Agent } from "../../agent.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
-import { newToken, sameToken } from "../../token.ts";
 import type { TurnStep } from "../domain/steps.ts";
 import type { Envelope, ToolCall } from "../domain/types.ts";
 import type { Outgoing } from "./act.ts";
@@ -38,10 +38,12 @@ export type OpenTurn = {
 export class TurnRegistry {
   private readonly turns = new Map<string, OpenTurn>();
 
+  constructor(private readonly ids: Ids) {}
+
   open(turn: Pick<OpenTurn, "agent" | "message" | "workdir">): OpenTurn {
     const open = {
       ...turn,
-      token: newToken(),
+      token: this.ids.token(),
       outgoing: [],
       questions: [],
       taskOps: [],
@@ -57,7 +59,7 @@ export class TurnRegistry {
   get(token: string | undefined): OpenTurn | undefined {
     if (token === undefined) return undefined;
     for (const [key, turn] of this.turns) {
-      if (sameToken(token, key)) return turn;
+      if (this.ids.sameToken(token, key)) return turn;
     }
     return undefined;
   }

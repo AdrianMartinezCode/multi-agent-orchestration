@@ -1,7 +1,8 @@
 // Stopping a thread's flow (ADR 0058): queued messages never run, running
 // turns stop and commit nothing.
 
-import type { EventBus } from "../../events.ts";
+import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Store } from "../../ports/store/store.ts";
 import { emitCancelled, endThread } from "./dismiss.ts";
 import { taskThreadCancelled } from "./tasks.ts";
@@ -16,13 +17,13 @@ export class CancelRegistry {
   private readonly running = new Map<string, AbortController>();
   private readonly beats = new Map<string, number>();
 
-  constructor(private readonly clock: () => number = Date.now) {}
+  constructor(private readonly clock: Clock) {}
 
   /** Called by the dispatcher when a turn starts; `done` when it ends. */
   start(messageId: string): AbortSignal {
     const controller = new AbortController();
     this.running.set(messageId, controller);
-    this.beats.set(messageId, this.clock());
+    this.beats.set(messageId, this.clock.now());
     return controller.signal;
   }
 
@@ -52,14 +53,14 @@ export class CancelRegistry {
    * model call or tool result is a beat of its turn (ADR 0117). Returns the
    * unsubscribe function.
    */
-  follow(events: EventBus): () => void {
+  follow(events: EventPublisher): () => void {
     return events.subscribe((e) => {
       if (e.type === "thread_cancelled") this.abort(e.messageIds);
       else if (
         (e.type === "model_call" || e.type === "tool_result") &&
         this.beats.has(e.messageId)
       ) {
-        this.beats.set(e.messageId, this.clock());
+        this.beats.set(e.messageId, this.clock.now());
       }
     });
   }
@@ -85,7 +86,7 @@ export class CancelRegistry {
  * completing needs the message to be claimed (ADR 0014).
  */
 export function cancelThread(
-  deps: { store: Store; cancels?: CancelRegistry; events?: EventBus },
+  deps: { store: Store; cancels?: CancelRegistry; events?: EventPublisher },
   thread: string,
 ): { messageIds: string[]; stopped: number; dismissed: number } {
   const own = deps.store.transaction(() =>

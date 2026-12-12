@@ -28,9 +28,9 @@ export class Health {
   private readonly state = new Map<string, ModelHealth>();
 
   constructor(
+    private readonly now: () => number,
     private readonly limits: (model: string) => Limits | undefined = () =>
       undefined,
-    private readonly now: () => number = Date.now,
   ) {}
 
   private get(model: string): ModelHealth {

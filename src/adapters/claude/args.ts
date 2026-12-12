@@ -1,7 +1,10 @@
 import { incoming, systemMessage } from "../../core/app/context.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
 import { qualifiedSkill } from "../../skill-files.ts";
-import { claudeCapabilityServers } from "../capabilities/registry.ts";
+import {
+  capabilityPrompt,
+  claudeCapabilityServers,
+} from "../capabilities/registry.ts";
 
 /** Env var that carries the per-turn token to the hook and MCP headers. */
 export const TOKEN_ENV = "AGENT_TURN_TOKEN";
@@ -80,7 +83,7 @@ export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
     ? spec.bash.map((b) => `\`${b}\``).join(", ")
     : "none";
   return [
-    systemMessage(spec),
+    systemMessage(spec, "", capabilityPrompt(spec)),
     [
       "## Workspace",
       `You work in the git worktree ${workdir}. Edits outside it are denied.`,

@@ -1,9 +1,9 @@
 import type { Context, Hono } from "hono";
 import { agentExists, newThread } from "../../core/app/post.ts";
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Webhook } from "../../sources/config.ts";
-import { sameToken } from "../../token.ts";
 import { bearer } from "./auth.ts";
 
 /** Webhook bodies above this many bytes are refused. */
@@ -20,13 +20,14 @@ export function hookRoutes(
   deps: {
     store: Store;
     agentsDir: string;
-    events: EventBus;
+    events: EventPublisher;
+    ids: Ids;
     webhooks: Map<string, Webhook>;
   },
 ): void {
   app.post("/hooks/:name", async (c) => {
     const hook = deps.webhooks.get(c.req.param("name"));
-    if (!hook || !sameToken(bearer(c), hook.secret)) {
+    if (!hook || !deps.ids.sameToken(bearer(c), hook.secret)) {
       return c.json({ error: "unknown source or bad secret" }, 401);
     }
     const declared = Number(c.req.header("content-length") ?? 0);
@@ -37,7 +38,7 @@ export function hookRoutes(
       return c.json({ error: `unknown agent '${hook.to}'` }, 404);
     }
     const message = deps.store.enqueue({
-      thread: newThread(),
+      thread: newThread(deps.ids),
       from: `source:${hook.name}`,
       to: hook.to,
       kind: "event",

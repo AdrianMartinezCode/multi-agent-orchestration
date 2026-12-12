@@ -2,12 +2,13 @@
 // runner reads them from stream-json lines, the SDK runner from query().
 
 import { type OpenTurn, TASK_PREFIX } from "../../core/app/turns.ts";
+import { MetricsTracker, type TurnMetrics } from "../../core/domain/metrics.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
-import type { EventBus } from "../../events.ts";
-import { MetricsTracker, type TurnMetrics, throttle } from "../../metrics.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { ClaudeEvent } from "./stream.ts";
+import { throttle } from "./throttle.ts";
 
 export type ClaudeResult = Extract<ClaudeEvent, { kind: "result" }>;
 
@@ -21,7 +22,7 @@ const knownWindows = new Map<string, number>();
  * events (ADR 0064).
  */
 export class TurnStream {
-  readonly tracker = new MetricsTracker();
+  readonly tracker = new MetricsTracker(Date.now);
   result: ClaudeResult | undefined;
   private mainModel: string | undefined;
   private readonly live: ReturnType<typeof throttle>;
@@ -33,7 +34,7 @@ export class TurnStream {
 
   constructor(
     private readonly turn: OpenTurn,
-    private readonly deps: { store: Store; events?: EventBus },
+    private readonly deps: { store: Store; events?: EventPublisher },
     private readonly promptHash: string,
   ) {
     const { message } = turn;
@@ -104,7 +105,7 @@ export class TurnStream {
 
   private assistant(
     event: Extract<ClaudeEvent, { kind: "assistant" }>,
-    events: EventBus | undefined,
+    events: EventPublisher | undefined,
   ): void {
     const { turn, tracker } = this;
     const { parent } = event;

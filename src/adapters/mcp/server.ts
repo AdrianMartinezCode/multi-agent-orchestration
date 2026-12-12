@@ -11,12 +11,18 @@ import { threadContext } from "../../core/app/thread-context.ts";
 import { agentToolSpecs } from "../../core/app/tools.ts";
 import type { OpenTurn } from "../../core/app/turns.ts";
 import type { ToolCall } from "../../core/domain/types.ts";
-import type { EventBus } from "../../events.ts";
 import { AgentConfigError } from "../../frontmatter.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
+import type { Workspace } from "../../ports/workspace.ts";
 
-export type AgentbusDeps = { store: Store; gate: Gate; events: EventBus };
+export type AgentbusDeps = {
+  store: Store;
+  gate: Gate;
+  events: EventPublisher;
+  workspace: Workspace;
+};
 
 /**
  * The agent with its code tools (ADR 0082). A broken `agent.ts` leaves only
@@ -66,6 +72,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       spec,
       agent: turn.agent,
       gate: deps.gate,
+      workspace: deps.workspace,
       thread: threadContext(deps.store, turn.message),
       approvals: deps,
       // The call already happened; write its decision now, like the hook does.

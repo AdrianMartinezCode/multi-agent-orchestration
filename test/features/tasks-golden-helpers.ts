@@ -20,6 +20,7 @@ import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import type { PlValue } from "../../src/adapters/swipl/engine.ts";
 import { actionTerm } from "../../src/adapters/swipl/facts.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent, loadSpecs } from "../../src/agent.ts";
 import { type ActContext, runTool } from "../../src/core/app/act.ts";
 import { commitTurn } from "../../src/core/app/commit.ts";
@@ -36,7 +37,9 @@ import type { Gate } from "../../src/ports/gate.ts";
 import type { AgentRunner } from "../../src/ports/runner.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
 import type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
+import { systemClock } from "../clock.ts";
 import { gitRepo } from "../git.ts";
+import { hostPorts } from "../ports.ts";
 import { prolog } from "../prolog.ts";
 import { Masker } from "./golden.ts";
 
@@ -95,7 +98,7 @@ export class TasksWorld {
   readonly gateLog: GateRecord[] = [];
   /** Audit rows written straight to the store (agentbus, task service). */
   readonly storeAudit: AuditEntry[] = [];
-  private readonly turns = new TurnRegistry();
+  private readonly turns = new TurnRegistry(systemIds);
   private readonly seen = new Map<string, number>();
   private app?: Hono;
 
@@ -287,6 +290,7 @@ export class TasksWorld {
       agent: a,
       gate: this.gate,
       thread: threadContext(this.store, trigger),
+      workspace: hostPorts.workspace,
       approvals: { store: this.store },
       audit: (e) => audit.push(e),
       outgoing: [],
@@ -328,6 +332,8 @@ export class TasksWorld {
 
   private async connect(token: string): Promise<Client> {
     this.app ??= createApp({
+      ids: systemIds,
+      clock: systemClock,
       store: this.auditedStore(),
       agentsDir: this.agentsDir,
       token: "page-token",
@@ -403,8 +409,11 @@ export class TasksWorld {
   /** Task-service deps with the recording gate and audit (ADR 0066). */
   serviceDeps(): TaskServiceDeps {
     return {
+      clock: systemClock,
+      ids: systemIds,
       store: this.auditedStore(),
       gate: this.gate,
+      workspace: hostPorts.workspace,
       agentsDir: this.agentsDir,
     };
   }
@@ -463,6 +472,7 @@ export class TasksWorld {
     };
     const specs = () => loadSpecs(this.agentsDir, this.memoryRoot);
     const dispatcher = new Dispatcher({
+      clock: systemClock,
       store,
       agents: (id) =>
         existsSync(join(this.agentsDir, id)) ? this.loadAgent(id) : undefined,

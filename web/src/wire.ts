@@ -15,8 +15,8 @@ export type {
   LiveEvent,
   LiveEventBody,
   LiveTurn,
-} from "../../src/events.ts";
-export type { TurnMetrics } from "../../src/metrics.ts";
+} from "../../src/core/domain/events.ts";
+export type { TurnMetrics } from "../../src/core/domain/metrics.ts";
 
 import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
 import type { MemoryView } from "../../src/features/memory/view.ts";

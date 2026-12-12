@@ -5,10 +5,10 @@ import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
+import type { TurnMetrics } from "../../core/domain/metrics.ts";
 import type { Envelope } from "../../core/domain/types.ts";
-import type { EventBus } from "../../events.ts";
 import { withTurnContext } from "../../features/context.ts";
-import type { TurnMetrics } from "../../metrics.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import type { Store } from "../../ports/store/store.ts";
 import {
@@ -34,7 +34,7 @@ export type ClaudeRunnerDeps = {
   port: number;
   /** Where agent worktrees live, e.g. `data/worktrees`. */
   worktreesDir: string;
-  events?: EventBus;
+  events?: EventPublisher;
   /** Path of the `claude` binary; tests pass a fake. */
   bin?: string;
   timeoutMs?: number;

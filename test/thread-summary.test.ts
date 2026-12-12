@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
+import { systemClock } from "./clock.ts";
 import { prolog } from "./prolog.ts";
 
 let store: SqliteStore;
@@ -315,6 +317,8 @@ describe("GET /api/threads", () => {
       "---\nmodel: default\n---\nPrompt.\n",
     );
     const app = createApp({
+      ids: systemIds,
+      clock: systemClock,
       store,
       agentsDir,
       token: "test-token",

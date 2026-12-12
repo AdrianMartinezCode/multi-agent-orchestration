@@ -1,4 +1,5 @@
 import { dirname, join, resolve } from "node:path";
+import { capabilityHost } from "../adapters/capabilities/session.ts";
 import { defaultWorktreesDir } from "../adapters/claude/instances.ts";
 import {
   ClaudeCodeRunner,
@@ -8,9 +9,14 @@ import {
   ClaudeSdkRunner,
   type QueryFn,
 } from "../adapters/claude/sdk-runner.ts";
+import { gitWorkspace } from "../adapters/git/workspace.ts";
 import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
+import { EventBus } from "../adapters/memory/event-bus.ts";
+import { openaiModelFactory } from "../adapters/openai/factory.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
+import { systemClock } from "../adapters/system/clock.ts";
+import { systemIds } from "../adapters/system/ids.ts";
 import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../core/app/cancel.ts";
 import { dismissStale } from "../core/app/dismiss.ts";
@@ -23,13 +29,13 @@ import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import type { RunnerName } from "../core/domain/types.ts";
-import { EventBus } from "../events.ts";
 import { loadModelsConfig } from "../models/config.ts";
+import type { Clock } from "../ports/clock.ts";
+import type { Ids } from "../ports/ids.ts";
 import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { addAgentSources, loadSources } from "../sources/config.ts";
-import { newToken } from "../token.ts";
 import { prologDeps } from "./deps.ts";
 
 export type StackOptions = {
@@ -66,6 +72,10 @@ export type StackOptions = {
   parallel?: number;
   /** Where agents' notes live; defaults to `data/memory` under the process root (ADR 0125). */
   memoryDir?: string;
+  /** Time and timers for the engine; defaults to the system clock. */
+  clock?: Clock;
+  /** Ids and tokens for the engine; defaults to the system ones. */
+  ids?: Ids;
 };
 
 export type Stack = {
@@ -85,13 +95,17 @@ export type Stack = {
  */
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
+  const clock = opts.clock ?? systemClock;
+  const ids = opts.ids ?? systemIds;
+  const workspace = gitWorkspace;
+  const capabilities = capabilityHost();
   const port = opts.port === 0 ? await freePort() : opts.port;
   const events = new EventBus();
   recordTaskToolCalls(store, events);
-  const turns = new TurnRegistry();
-  const cancels = new CancelRegistry();
+  const turns = new TurnRegistry(ids);
+  const cancels = new CancelRegistry(clock);
   cancels.follow(events);
-  const token = newToken();
+  const token = ids.token();
   const root = dirname(resolve(agentsDir));
   const warn =
     opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
@@ -116,7 +130,12 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     opts.catalog ??
     (opts.models
       ? undefined
-      : new ModelCatalog(loadModelsConfig(opts.modelsConfig), opts.env));
+      : new ModelCatalog(
+          loadModelsConfig(opts.modelsConfig),
+          clock,
+          opts.env ?? process.env,
+          openaiModelFactory,
+        ));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
   const { gate, reaches, handsTasks } = prologDeps({
     engine: await PrologEngine.start(),
@@ -133,6 +152,9 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     events,
     turns,
     cancels,
+    clock,
+    ids,
+    workspace,
     gate,
     reaches,
     handsTasks,
@@ -146,8 +168,11 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const native = new NativeRunner({
     store,
     gate,
+    workspace,
+    capabilities,
     // Adapters are built on first use and reused, so chains share health.
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
+    clock,
     events,
   });
   const claudeDeps = {
@@ -162,7 +187,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
-    code: new CodeRunner({ store, gate, events }),
+    code: new CodeRunner({ store, gate, ids, workspace, events }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,
       gate,
@@ -182,6 +207,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       ),
     runners,
     gate,
+    clock,
     events,
     cancels,
     ...(opts.onTurn && { onTurn: opts.onTurn }),
@@ -190,6 +216,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const stopWatchdog = startWatchdog({
     store,
     cancels,
+    clock,
     events,
     stallMs: (opts.stallMinutes ?? STALL_MINUTES_DEFAULT) * 60_000,
     parallel: opts.parallel ?? Number.POSITIVE_INFINITY,
@@ -198,7 +225,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     dispatcher,
     fireSchedules: (now) =>
       fireDueSchedules(
-        { store, agentsDir, events, warn },
+        { store, agentsDir, events, warn, clock, ids },
         sources.schedules,
         now,
       ),

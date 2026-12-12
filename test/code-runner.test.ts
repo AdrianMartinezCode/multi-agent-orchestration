@@ -3,11 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
 import { Agent, loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { CodeRunner } from "../src/core/app/runners/code.ts";
-import { EventBus, type LiveEvent } from "../src/events.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
+import { systemClock } from "./clock.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 let root: string;
@@ -31,9 +35,18 @@ beforeEach(() => {
   bus.subscribe((e) => events.push(e));
   const { gate } = prolog(agentsDir);
   dispatcher = new Dispatcher({
+    clock: systemClock,
     store,
     agents: (id) => loadAgents(agentsDir).find((a) => a.id === id),
-    runners: { code: new CodeRunner({ store, gate, events: bus }) },
+    runners: {
+      code: new CodeRunner({
+        ids: systemIds,
+        store,
+        gate,
+        workspace: hostPorts.workspace,
+        events: bus,
+      }),
+    },
     gate,
     events: bus,
   });

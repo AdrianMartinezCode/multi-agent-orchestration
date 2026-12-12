@@ -1,10 +1,11 @@
-import type { CapabilitySession } from "../../adapters/capabilities/session.ts";
 import type { Agent } from "../../agent.ts";
 import type { AgentTool } from "../../agent-code.ts";
 import { registry } from "../../features/registry.ts";
+import type { CapabilitySession } from "../../ports/capabilities.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { AuditEntry } from "../../ports/store/store.ts";
+import type { Workspace } from "../../ports/workspace.ts";
 import type {
   AgentSpec,
   Envelope,
@@ -25,6 +26,8 @@ export type ActContext = {
   spec: AgentSpec;
   agent: Agent;
   gate: Gate;
+  /** Normalises the folder a `create_task` names (ADR 0073). */
+  workspace: Workspace;
   /** The trigger's thread, for the limit rules (ADR 0035). */
   thread: ThreadContext;
   /** Where an `ask` is recorded and a grant used (ADR 0037). */

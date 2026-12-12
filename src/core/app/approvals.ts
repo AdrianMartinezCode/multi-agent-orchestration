@@ -3,7 +3,7 @@
 // agentbus, the /gate hook, the API and the CLI.
 
 import { actionKey } from "../../adapters/swipl/facts.ts";
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { GateInput } from "../../ports/gate.ts";
 import type { Approval } from "../../ports/store/approval.ts";
 import type { Store } from "../../ports/store/store.ts";
@@ -17,7 +17,7 @@ export const APPROVED_RULE = "approved/0";
 export const staleApproval = (id: string, why: string) =>
   `approval ${id} belongs to an ended task (${why}); dismissed`;
 
-export type ApprovalDeps = { store: Store; events?: EventBus };
+export type ApprovalDeps = { store: Store; events?: EventPublisher };
 
 /** The audit-style name and args of a gated action (`tool:Bash`, `send_message`). */
 export type Audited = { action: string; args: Record<string, unknown> };

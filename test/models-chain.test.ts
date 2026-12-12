@@ -17,6 +17,7 @@ import type {
   TurnRequest,
 } from "../src/core/domain/types.ts";
 import type { ModelAdapter } from "../src/ports/model.ts";
+import { systemClock, testClock } from "./clock.ts";
 
 const httpError = (status: number, message = `HTTP ${status}`) =>
   Object.assign(new Error(message), { status, headers: {} });
@@ -50,11 +51,12 @@ const done = (events: TurnEvent[]) =>
 
 describe("ChainModel", () => {
   it("answers from the first model that works and records every attempt", async () => {
-    const health = new Health();
+    const health = new Health(Date.now);
     const chain = new ChainModel(
       "free",
       [{ adapter: model("a", httpError(429)) }, { adapter: model("b") }],
       health,
+      systemClock,
     );
     const events = await run(chain);
     expect(events[0]).toEqual({ type: "text", text: "from b" });
@@ -70,12 +72,13 @@ describe("ChainModel", () => {
   });
 
   it("skips a cooling model on the next call", async () => {
-    const health = new Health();
+    const health = new Health(Date.now);
     const a = model("a", httpError(503));
     const chain = new ChainModel(
       "c",
       [{ adapter: a }, { adapter: model("b") }],
       health,
+      systemClock,
     );
     await run(chain);
     const d = done(await run(chain));
@@ -95,7 +98,8 @@ describe("ChainModel", () => {
         { adapter: model("small"), context: 1 },
         { adapter: model("big") },
       ],
-      new Health(),
+      new Health(Date.now),
+      systemClock,
     );
     const tools = [{ name: "t", description: "d", parameters: {} }];
     const d = done(await run(chain, req({ tools })));
@@ -106,7 +110,8 @@ describe("ChainModel", () => {
 
   it("fails open: with every model cooling, tries the soonest available", async () => {
     let t = 0;
-    const health = new Health(undefined, () => t);
+    const clock = testClock(() => t);
+    const health = new Health(clock.now);
     health.failed("a", {
       cls: "rate_limited",
       action: "next",
@@ -123,6 +128,7 @@ describe("ChainModel", () => {
       "c",
       [{ adapter: model("a") }, { adapter: model("b") }],
       health,
+      clock,
     );
     t = 1;
     const d = done(await run(chain));
@@ -139,7 +145,8 @@ describe("ChainModel", () => {
     const chain = new ChainModel(
       "c",
       [{ adapter: model("a", httpError(400, "invalid role")) }, { adapter: b }],
-      new Health(),
+      new Health(Date.now),
+      systemClock,
     );
     await expect(run(chain)).rejects.toThrow(ChainError);
     expect(b.requests).toHaveLength(0);
@@ -152,7 +159,8 @@ describe("ChainModel", () => {
         { adapter: model("a", httpError(429)) },
         { adapter: model("b", httpError(502)) },
       ],
-      new Health(),
+      new Health(Date.now),
+      systemClock,
     );
     await expect(run(chain)).rejects.toThrow(
       "chain c: no model answered [a: failed (rate_limited); b: failed (upstream)]",
@@ -161,8 +169,13 @@ describe("ChainModel", () => {
 
   it("rethrows an abort as is and does not cool the model down", async () => {
     const abort = Object.assign(new Error("aborted"), { name: "AbortError" });
-    const health = new Health();
-    const chain = new ChainModel("c", [{ adapter: model("a", abort) }], health);
+    const health = new Health(Date.now);
+    const chain = new ChainModel(
+      "c",
+      [{ adapter: model("a", abort) }],
+      health,
+      systemClock,
+    );
     await expect(run(chain)).rejects.toBe(abort);
     expect(health.unavailable("a")).toBeUndefined();
   });
@@ -175,7 +188,8 @@ describe("ChainModel", () => {
         { adapter: model("b") },
         { adapter: model("c") },
       ],
-      new Health(),
+      new Health(Date.now),
+      systemClock,
       "round-robin",
     );
     const served = [];

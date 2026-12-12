@@ -9,7 +9,7 @@ import {
   type TaskServiceDeps,
 } from "../../core/app/task-service.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
-import type { EventBus } from "../../events.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Approval } from "../../ports/store/approval.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller } from "../../ports/store/task.ts";
@@ -66,7 +66,7 @@ export function approvalsOf(store: Store, caller: Caller) {
 }
 
 export function callApprovalTool(
-  deps: { store: Store; events?: EventBus },
+  deps: { store: Store; events?: EventPublisher },
   caller: Caller,
   name: string,
   args: Record<string, unknown>,

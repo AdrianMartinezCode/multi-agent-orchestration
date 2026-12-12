@@ -11,7 +11,11 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main } from "../src/adapters/cli/main.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
-import { lockDatabase, lockPath, processAlive } from "../src/server-lock.ts";
+import {
+  lockDatabase,
+  lockPath,
+  processAlive,
+} from "../src/adapters/system/server-lock.ts";
 
 let root: string;
 let db: string;

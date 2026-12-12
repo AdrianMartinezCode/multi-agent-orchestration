@@ -12,16 +12,19 @@ import { afterEach, beforeEach, describe, it } from "vitest";
 import { main, usage } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { runStdioBridge } from "../../src/adapters/mcp/stdio-bridge.ts";
+import { EventBus } from "../../src/adapters/memory/event-bus.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import { runTool } from "../../src/core/app/act.ts";
 import { decideApproval } from "../../src/core/app/approvals.ts";
 import { threadContext } from "../../src/core/app/thread-context.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
+import type { LiveEvent } from "../../src/core/domain/events.ts";
 import type { GateResult } from "../../src/core/domain/types.ts";
-import { EventBus, type LiveEvent } from "../../src/events.ts";
 import type { GateInput } from "../../src/ports/gate.ts";
 import type { Caller } from "../../src/ports/store/task.ts";
 import { ASK, GRANTED, World } from "../chain/world.ts";
+import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
 
@@ -142,6 +145,8 @@ async function cli(...args: string[]) {
 
 function app(extra: object = {}): Hono {
   return createApp({
+    ids: systemIds,
+    clock: systemClock,
     store: w.store,
     agentsDir: w.agentsDir,
     token: "page-token",
@@ -294,7 +299,7 @@ async function agentbusCall(thread = "t1"): Promise<PathCall> {
   const audit: Parameters<World["auditedStore"]>[0] = [];
   let result: GateResult = ASK;
   const gateInputs: GateInput[] = [];
-  const turns = new TurnRegistry();
+  const turns = new TurnRegistry(systemIds);
   const hono = app({
     store: w.auditedStore(audit),
     turns,
@@ -411,7 +416,7 @@ describe("approvals golden (before approvals become a feature module)", () => {
     {
       const audit: Parameters<World["auditedStore"]>[0] = [];
       const inputs: GateInput[] = [];
-      const turns = new TurnRegistry();
+      const turns = new TurnRegistry(systemIds);
       const hono = app({
         store: w.auditedStore(audit),
         turns,

@@ -1,16 +1,18 @@
-import {
-  type CapabilityConnector,
-  CapabilitySession,
-} from "../../../adapters/capabilities/session.ts";
 import type { Agent } from "../../../agent.ts";
 import { type AgentTool, contextText } from "../../../agent-code.ts";
-import type { EventBus } from "../../../events.ts";
 import { withTurnContext } from "../../../features/context.ts";
-import { MetricsTracker } from "../../../metrics.ts";
+import type {
+  CapabilityHost,
+  CapabilitySession,
+} from "../../../ports/capabilities.ts";
+import type { Clock } from "../../../ports/clock.ts";
+import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../../ports/gate.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../../ports/store/store.ts";
+import type { Workspace } from "../../../ports/workspace.ts";
+import { MetricsTracker } from "../../domain/metrics.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
   AgentSpec,
@@ -38,10 +40,14 @@ export type TurnDeps = {
   store: Store;
   gate: Gate;
   models: (alias: string) => ModelAdapter;
+  /** Times the turn for its metrics. */
+  clock: Clock;
   /** Optional live events for a UI; the turn works the same without them. */
-  events?: EventBus;
-  /** Starts capability servers (ADR 0100); stdio child processes by default. */
-  connect?: CapabilityConnector;
+  events?: EventPublisher;
+  /** Starts capability servers and writes their prompt (ADR 0100). */
+  capabilities: CapabilityHost;
+  /** Normalises the folder a `create_task` names (ADR 0073). */
+  workspace: Workspace;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -85,7 +91,7 @@ export async function callTool(
   call: ToolCall,
   fx: Effects,
   scope: ToolScope,
-  deps: Pick<TurnDeps, "store" | "gate" | "events">,
+  deps: Pick<TurnDeps, "store" | "gate" | "events" | "workspace">,
 ): Promise<string> {
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
   const { content, decision } = await runTool(call, {
@@ -93,6 +99,7 @@ export async function callTool(
     spec,
     agent,
     gate: deps.gate,
+    workspace: deps.workspace,
     thread,
     approvals: {
       store: deps.store,
@@ -184,6 +191,7 @@ export async function runTurn(
     history,
     trigger,
     await contextText(code, spec, trigger),
+    deps.capabilities.prompt(spec),
   );
   const fx = newEffects();
   const thread = threadContext(deps.store, trigger);
@@ -196,13 +204,16 @@ export async function runTurn(
   };
   // The agent's capability servers, open for this turn only (ADR 0100).
   const capabilities = spec.capabilities
-    ? await CapabilitySession.open(spec, deps.connect)
+    ? await deps.capabilities.open(spec)
     : undefined;
   const toolSpecs = [...agentToolSpecs(spec), ...(capabilities?.specs ?? [])];
   const maxRounds = capabilities ? MAX_CAPABILITY_TOOL_ROUNDS : MAX_TOOL_ROUNDS;
   let lastRoute: string | undefined;
   // Tokens, context and time (ADR 0053); a native turn has no process of its own.
-  const tracker = new MetricsTracker(model.contextWindow);
+  const tracker = new MetricsTracker(
+    () => deps.clock.now(),
+    model.contextWindow,
+  );
   const emitMetrics = () =>
     deps.events?.emit({
       type: "turn_metrics",

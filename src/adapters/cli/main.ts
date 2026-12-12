@@ -1,7 +1,14 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { registry } from "../../features/registry.ts";
-import { DEFAULT_PARALLEL, DEFAULT_PORT, run, serve } from "../../main/run.ts";
+import {
+  DEFAULT_PARALLEL,
+  DEFAULT_PORT,
+  run,
+  serve,
+  systemClock,
+  systemIds,
+} from "../../main/run.ts";
 import { SqliteStore } from "../sqlite/sqlite-store.ts";
 import { mcpStdio } from "./bridge-command.ts";
 import {
@@ -135,7 +142,7 @@ export async function main(
         if (!agent || body === undefined || rest.length > 2) {
           throw new UsageError('send needs <agent> "<body>"');
         }
-        send(ctx, agent, body, values.thread);
+        send(ctx, systemIds, agent, body, values.thread);
         break;
       }
       case "run":
@@ -172,7 +179,7 @@ export async function main(
         });
         break;
       case "models":
-        models(ctx, values.models);
+        models(ctx, systemClock, values.models);
         break;
       case "teams":
         teams(ctx, values.json);

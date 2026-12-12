@@ -17,10 +17,10 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `code-runner.ts` | `core/app/runners/code.ts` | 4 | `crypto` → `Ids` (5) |
 | `code-tool.ts` | `core/app/code-tool.ts` | 4 | |
 | `commit.ts` | `core/app/commit.ts` | 4 | |
-| `context.ts` | `core/app/context.ts` | 4 | capability registry via `CapabilityHost` (5) |
+| `context.ts` | `core/app/context.ts` | 4 | done (5b): the capability prompt comes in as a text argument from `CapabilityHost.prompt` |
 | `dismiss.ts` | `core/app/dismiss.ts` | 4 | |
 | `dispatcher.ts` | `core/app/dispatcher.ts` | 4 | timers → `Clock` (5) |
-| `events.ts` | split: event types → `core/domain/events.ts`; `EventPublisher` → `ports/events.ts`; `EventBus` → `adapters/memory/event-bus.ts` | 5 | |
+| `events.ts` | split: event types → `core/domain/events.ts`; `EventPublisher` → `ports/events.ts`; `EventBus` → `adapters/memory/event-bus.ts` | 5 | done (5b): core and adapters take `EventPublisher` |
 | `fake-model.ts` | `adapters/fake/fake-model.ts` | 3 | tests and scripts |
 | `frontmatter.ts` | `adapters/definitions/frontmatter.ts` | 6 | `yaml` |
 | `gate.ts` | `Gate`, `GateInput` → `ports/gate.ts`; `describeDecision` → `core/domain/gate.ts` | 1, 2 | drop import of `features/types.ts` |
@@ -29,14 +29,14 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `loop.ts` | `core/app/loop.ts` | 4 | |
 | `memory-root.ts` | `adapters/definitions/memory-root.ts` | 6 | |
 | `metrics.ts` | `core/domain/metrics.ts` | 5 | `Date.now`, `setTimeout` → `Clock` |
-| `model.ts` | `ModelAdapter` → `ports/model.ts`; `createModel` → `main/` | 2, 4 | |
+| `model.ts` | `ModelAdapter` → `ports/model.ts`; `createModel` → `main/create-model.ts` | 2, 5 | done; the file keeps only the `models/config.ts` re-exports until phase 6 |
 | `notices.ts` | `core/app/notices.ts` | 4 | timers → `Clock` (5) |
 | `openai-model.ts` | `adapters/openai/openai-model.ts` | 3 | |
 | `post.ts` | `core/app/post.ts` | 4 | `fs` agent check → `Definitions`, `randomUUID` → `Ids` (5, 6) |
 | `prompt-files.ts` | `adapters/definitions/prompt-files.ts` | 6 | |
 | `runner.ts` | `AgentRunner` → `ports/runner.ts`; `releaseOrCancelled` → `core/app/runners/release.ts` | 1 | |
-| `self-update.ts` | `adapters/system/self-update.ts` behind `ProcessHost` | 5 | |
-| `server-lock.ts` | `adapters/system/server-lock.ts` | 5 | |
+| `self-update.ts` | `adapters/system/self-update.ts` | 5 | done (5b); core never called it, only `main/run.ts` and `agents/ops`, so no `ProcessHost` port yet |
+| `server-lock.ts` | `adapters/system/server-lock.ts` | 5 | done (5b); only `main/run.ts` calls it |
 | `skill-files.ts` | `adapters/definitions/skills.ts` | 6 | |
 | `steps.ts` | `core/domain/steps.ts` | 1 | |
 | `store.ts` | deleted (barrel); importers name the port | 2 | 104 importers |
@@ -53,7 +53,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `team-list.ts` | `core/app/queries/team-list.ts` | 4 | |
 | `teams.ts` | split: `Team`, validation → `core/domain/team.ts`; load → `adapters/definitions/teams.ts` | 6 | |
 | `thread-context.ts` | `core/app/thread-context.ts` | 4 | |
-| `token.ts` | `adapters/system/ids.ts` behind `Ids` | 5 | |
+| `token.ts` | `adapters/system/ids.ts` behind `Ids` | 5 | Done (5a): `sameToken` and `newToken` are on `Ids`; `adapters/sqlite/externals.ts` draws its own token with `node:crypto` |
 | `tools.ts` | `core/app/tools.ts` | 4 | |
 | `turn.ts` | `core/app/runners/native.ts` | 4 | |
 | `turns.ts` | `core/app/turns.ts` | 4 | |
@@ -65,7 +65,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `workflow-router.ts` | split: router text → `core/domain/workflows/router.ts`; reads → `Definitions` | 6 | |
 | `workflow-runs.ts` | `core/app/queries/workflow-runs.ts` | 4 | |
 | `workflow-title.ts` | `core/domain/workflows/title.ts` | 1 | |
-| `workspace.ts` | `adapters/git/workspace.ts` behind `Workspace` | 5 | |
+| `workspace.ts` | `adapters/git/workspace.ts` behind `Workspace` | 5 | done (5b): `ports/workspace.ts` has `taskWorkspace`; `projectPath` and `workspaceRoots` stay adapter functions for `agent.ts` and `swipl/facts.ts` |
 
 ## Folders
 
@@ -77,9 +77,9 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `agentbus/*` (4) | `adapters/mcp/` | 3 | |
 | `capabilities/types.ts` | `ports/capabilities.ts` | 2 | |
 | `capabilities/run-tool.ts` | `core/app/capability-tool.ts` | 4 | |
-| `capabilities/{registry,session,browser,devserver}.ts` | `adapters/capabilities/` behind `CapabilityHost` | 3, 5 | `devserver` uses `ProcessHost` |
+| `capabilities/{registry,session,browser,devserver}.ts` | `adapters/capabilities/` behind `CapabilityHost` | 3, 5 | done (5b): `ports/capabilities.ts` has `CapabilityHost` (`open`, `prompt`) and `CapabilitySession`; `capabilityHost()` in `session.ts`. Open: `core/domain/agent-config/fields.ts` still imports `parseCapabilities` from `registry.ts` (phase 6, with the agent-config split) |
 | `chain/*` (5) | `core/app/chain/` | 4 | |
-| `claude/*` (10) | `adapters/claude/` | 3 | `worktree.ts` → `adapters/git/` (5) |
+| `claude/*` (10) | `adapters/claude/` | 3 | `worktree.ts` → `adapters/git/` (done, 5b) |
 | `cli/stack.ts`, `cli/run.ts` | `main/` | 3 | the composition root |
 | `cli/*` (other 11) | `adapters/cli/` | 3 | |
 | `features/registry.ts`, `features/context.ts` | stay | | bridge |
@@ -91,7 +91,7 @@ From the code on 2026-12-12 (`bbff6ee`, 209 files). **Split** means the file hol
 | `features/memory/{files,import,view}.ts` | `features/memory/adapters/` behind `MemoryFiles` | 8 | |
 | `features/plans/tool.ts` | split: tools → `app`; file reads → `Definitions` | 8 | 391 lines |
 | `features/<id>/index.ts` | stays | | the feature's one export |
-| `models/{catalog,chain,router}.ts` | `core/app/models/` | 4 | catalog builds adapters through `ModelFactory` (5) |
+| `models/{catalog,chain,router}.ts` | `core/app/models/` | 4 | catalog builds adapters through `ModelFactory` (done, 5b) |
 | `models/{errors,health}.ts` | `core/domain/models/` | 1 | |
 | `models/config.ts` | split: parse → `core/domain/models/config.ts`; read → `adapters/definitions/models.ts` | 6 | |
 | `prolog/*` (6) | `adapters/swipl/` | 3 | `facts.ts` builds Prolog terms, so it is adapter code; `deps.ts` → `main/` |

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import {
   type ActContext,
@@ -17,10 +18,12 @@ import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import type { TaskServiceDeps } from "../../src/core/app/task-service.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
-import type { EventBus } from "../../src/events.ts";
+import type { EventPublisher } from "../../src/ports/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { Feedback } from "../../src/ports/store/feedback.ts";
 import type { AuditEntry } from "../../src/ports/store/store.ts";
+import { systemClock } from "../clock.ts";
+import { hostPorts } from "../ports.ts";
 
 /** Seeded task ids: not 8 hex, so they never look like generated ones. */
 export const T = {
@@ -177,6 +180,7 @@ export class World {
       agent,
       gate,
       thread: { id: trigger.thread, hops: trigger.hops, turns: 0 },
+      workspace: hostPorts.workspace,
       approvals: { store: this.store },
       audit: (e) => audit.push(e),
       outgoing: [],
@@ -228,7 +232,7 @@ export class World {
     const { gate, gateInputs } = this.scriptedGate(result);
     const audit: AuditEntry[] = [];
     const events: unknown[] = [];
-    const turn = new TurnRegistry().open({
+    const turn = new TurnRegistry(systemIds).open({
       agent: new Agent({
         dir: join(this.agentsDir, "lead"),
         memoryRoot: this.memoryRoot,
@@ -239,7 +243,9 @@ export class World {
     const deps = {
       store: this.auditedStore(audit),
       gate,
-      events: { emit: (e: unknown) => events.push(e) } as unknown as EventBus,
+      events: {
+        emit: (e: unknown) => events.push(e),
+      } as unknown as EventPublisher,
     };
     const effects = newEffectSink();
     const reply = await decideToolUse(
@@ -257,8 +263,11 @@ export class World {
     const { gate, gateInputs } = this.scriptedGate(result);
     const audit: AuditEntry[] = [];
     const deps: TaskServiceDeps = {
+      clock: systemClock,
+      ids: systemIds,
       store: this.auditedStore(audit),
       gate,
+      workspace: hostPorts.workspace,
       agentsDir: this.agentsDir,
     };
     return { deps, gateInputs, audit };

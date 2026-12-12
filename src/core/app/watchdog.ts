@@ -2,7 +2,8 @@
 // for too long is resumed once or failed, so it is never left `working`
 // forever (ADR 0117).
 
-import type { EventBus } from "../../events.ts";
+import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { ActiveMessage, Store } from "../../ports/store/store.ts";
 import type { Task } from "../../ports/store/task.ts";
 import { taskIdOf } from "../domain/task.ts";
@@ -18,12 +19,12 @@ const MINUTE = 60_000;
 export type WatchdogDeps = {
   store: Store;
   cancels: CancelRegistry;
-  events?: EventBus;
+  events?: EventPublisher;
   /** The limit in ms; 0 turns the watchdog off. */
   stallMs: number;
   /** Turns the dispatcher runs at once: a full house is a fair wait. */
   parallel: number;
-  now?: () => number;
+  clock: Clock;
 };
 
 /**
@@ -167,7 +168,7 @@ export function actOnStalled(deps: WatchdogDeps, stalled: Stalled[]): void {
 /** Finds and acts on what stalled at `nowMs`; returns what it found. */
 export function checkStalled(
   deps: WatchdogDeps,
-  nowMs: number = (deps.now ?? Date.now)(),
+  nowMs: number = deps.clock.now(),
 ): Stalled[] {
   const stalled = findStalled(deps, nowMs);
   actOnStalled(deps, stalled);
@@ -175,21 +176,17 @@ export function checkStalled(
 }
 
 /**
- * Checks on an unref'd interval of the shorter of a minute and a quarter of
- * the limit. Returns the stop function; with `stallMs` 0 nothing starts.
+ * Checks on the clock's interval (it does not keep the process alive) of the
+ * shorter of a minute and a quarter of the limit. Returns the stop function;
+ * with `stallMs` 0 nothing starts.
  */
 export function startWatchdog(deps: WatchdogDeps): () => void {
   if (deps.stallMs <= 0) return () => {};
-  const timer = setInterval(
-    () => {
-      try {
-        checkStalled(deps);
-      } catch (err) {
-        process.stderr.write(`watchdog: ${String(err)}\n`);
-      }
-    },
-    Math.min(MINUTE, deps.stallMs / 4),
-  );
-  timer.unref();
-  return () => clearInterval(timer);
+  return deps.clock.every(Math.min(MINUTE, deps.stallMs / 4), () => {
+    try {
+      checkStalled(deps);
+    } catch (err) {
+      process.stderr.write(`watchdog: ${String(err)}\n`);
+    }
+  });
 }

@@ -13,10 +13,12 @@ import { main, usage } from "../../src/adapters/cli/main.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { noticeInstructions } from "../../src/adapters/mcp/external-notices.ts";
 import { agentFacts } from "../../src/adapters/swipl/facts.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
 import { Agent } from "../../src/agent.ts";
 import { pendingNotices, subscribe } from "../../src/core/app/notices.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
 import { registry } from "../../src/features/registry.ts";
+import { systemClock } from "../clock.ts";
 import { Harness, text } from "../harness.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker, sameNames } from "./golden.ts";
@@ -49,6 +51,8 @@ beforeEach(() => {
   );
   const agentsDir = join(h.root, "agents");
   app = createApp({
+    ids: systemIds,
+    clock: systemClock,
     store: h.store,
     agentsDir,
     token: "page-token",

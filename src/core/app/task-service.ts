@@ -1,13 +1,13 @@
 // Task actions for callers outside a turn: outside Claude sessions through
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
-import { setTimeout as sleep } from "node:timers/promises";
-import { newTaskId } from "../../adapters/sqlite/tasks.ts";
 import { resolveTarget } from "../../address.ts";
 import { loadSpecs } from "../../agent.ts";
-import type { EventBus } from "../../events.ts";
 import { registry } from "../../features/registry.ts";
+import type { Clock } from "../../ports/clock.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate, TaskFacts } from "../../ports/gate.ts";
+import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type {
   Caller,
@@ -15,6 +15,7 @@ import type {
   TaskEvent,
   TaskEventType,
 } from "../../ports/store/task.ts";
+import type { Workspace } from "../../ports/workspace.ts";
 import { describeDecision } from "../domain/gate.ts";
 import { isFinal } from "../domain/task.ts";
 import { MAX_WAIT_SECONDS } from "../domain/task-limits.ts";
@@ -50,7 +51,13 @@ export type TaskServiceDeps = {
   store: Store;
   gate: Gate;
   agentsDir: string;
-  events?: EventBus;
+  /** Normalises the folder a new task names (ADR 0073). */
+  workspace: Workspace;
+  /** Times the waits in `watchTask` and `waitForFinal`. */
+  clock: Clock;
+  /** Makes the id of a task created here. */
+  ids: Ids;
+  events?: EventPublisher;
   /** Running turns, so a cancel stops them (ADR 0058). */
   cancels?: CancelRegistry;
   /** How often a wait looks at the store; 250 ms by default. */
@@ -206,7 +213,7 @@ export async function createTask(
     throw new TaskError(`unknown agent '${agent}'`, "not_found");
   }
   checkTask(deps, caller, { kind: "create_task", agent, input: req.input });
-  const ws = withTaskWorkspace(deps.agentsDir, {
+  const ws = withTaskWorkspace(deps.workspace, deps.agentsDir, {
     kind: "create_task",
     agent,
     input: req.input,
@@ -217,7 +224,7 @@ export async function createTask(
   const facts = taskFacts(deps.store, caller);
   let id = "";
   await gated(deps, caller, action, facts, team, () => {
-    id = newTaskId();
+    id = deps.ids.taskId();
     const budgetUsd = newTaskBudget(siblingSpec(deps.agentsDir, agent), facts);
     apply(deps, [
       {
@@ -301,7 +308,7 @@ export async function watchTask(
   opts: { afterSeq?: number; waitSeconds?: number; signal?: AbortSignal } = {},
 ): Promise<{ events: TaskEvent[]; cursor: number; task: Task }> {
   readableTask(deps.store, caller, id);
-  const deadline = Date.now() + clampWait(opts.waitSeconds, 20) * 1000;
+  const deadline = deps.clock.now() + clampWait(opts.waitSeconds, 20) * 1000;
   let cursor = opts.afterSeq ?? 0;
   for (;;) {
     const fresh = deps.store.tasks.events(id, cursor);
@@ -309,11 +316,15 @@ export async function watchTask(
     if (last) cursor = last.seq;
     const events = fresh.filter((e) => MILESTONES.includes(e.type));
     const task = deps.store.tasks.get(id) as Task;
-    if (events.length > 0 || isFinal(task.state) || Date.now() >= deadline) {
+    if (
+      events.length > 0 ||
+      isFinal(task.state) ||
+      deps.clock.now() >= deadline
+    ) {
       return { events, cursor, task };
     }
     if (opts.signal?.aborted) return { events, cursor, task };
-    await sleep(deps.pollMs ?? 250);
+    await deps.clock.sleep(deps.pollMs ?? 250);
   }
 }
 
@@ -324,10 +335,10 @@ export async function waitForFinal(
   id: string,
   waitSeconds: number,
 ): Promise<Task> {
-  const deadline = Date.now() + clampWait(waitSeconds, 0) * 1000;
+  const deadline = deps.clock.now() + clampWait(waitSeconds, 0) * 1000;
   for (;;) {
     const task = readableTask(deps.store, caller, id);
-    if (isFinal(task.state) || Date.now() >= deadline) return task;
-    await sleep(deps.pollMs ?? 250);
+    if (isFinal(task.state) || deps.clock.now() >= deadline) return task;
+    await deps.clock.sleep(deps.pollMs ?? 250);
   }
 }
