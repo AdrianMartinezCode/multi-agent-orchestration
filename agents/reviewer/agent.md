@@ -10,7 +10,7 @@ kind: instantiated
 subagents: [bug-hunter, finding-validator]
 skills: [shared:architecture-fit, shared:follow-conventions]
 accepts_tasks_from: ["*"]
-max_budget_usd: 2
+max_budget_usd: 4
 max_concurrent_tasks: 2
 can_message: []
 bash:
