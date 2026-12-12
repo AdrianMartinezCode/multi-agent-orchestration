@@ -1,40 +1,15 @@
 // Topic files of agent memory (ADR 0125): frontmatter with `description`,
 // `load: always` and `modified`, then one `- note <!-- msg:id -->` per line.
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
-import { stringify } from "yaml";
-import { splitFrontmatter } from "../../adapters/definitions/frontmatter.ts";
-import { LEGACY_TOPIC } from "./names.ts";
+// The disk access is behind the `MemoryFiles` port (`ports/files.ts`); the
+// functions here are the note rules and the calls the feature code makes.
+import type { MemoryFiles, Topic } from "./ports/files.ts";
 
-export type Topic = {
-  name: string;
-  description: string;
-  always: boolean;
-  /** ISO time of the last write, or null when unknown. */
-  modified: string | null;
-  /** Note lines without the leading `- `, msg tags kept. */
-  notes: string[];
-  readOnly?: boolean;
-};
+export type { Topic };
 
 const TAG = /\s*<!-- msg:[^>]*-->\s*$/;
 
 /** A note without its msg tag. */
 export const noteText = (note: string) => note.replace(TAG, "").trim();
-
-const noteLines = (body: string) =>
-  body
-    .split(/\r?\n/)
-    .filter((l) => l.startsWith("- "))
-    .map((l) => l.slice(2).trim());
 
 /**
  * Every non-empty line of the old MEMORY.md, headings and prose included,
@@ -47,53 +22,36 @@ export const legacyLines = (text: string) =>
     .filter((l) => l !== "")
     .map((l) => l.replace(/^[-*]\s+/, ""));
 
-/** One topic file, or null when it does not exist. */
-export function readTopic(dir: string, name: string): Topic | null {
-  const file = join(dir, `${name}.md`);
-  if (!existsSync(file)) return null;
-  const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
-  const d = (data ?? {}) as Record<string, unknown>;
-  return {
-    name,
-    description: typeof d.description === "string" ? d.description : "",
-    always: d.load === "always",
-    modified: typeof d.modified === "string" ? d.modified : null,
-    notes: noteLines(body),
-  };
+let current: MemoryFiles | undefined;
+
+/** Binds the disk access; `main/` calls it once with the file adapter. */
+export function bindMemoryFiles(files: MemoryFiles): void {
+  current = files;
 }
+
+/** The bound disk access; throws when `main/` has not wired it. */
+export function memoryFiles(): MemoryFiles {
+  if (!current) {
+    throw new Error("memory files are not wired: call wireFeatures() first");
+  }
+  return current;
+}
+
+/** One topic file, or null when it does not exist. */
+export const readTopic = (dir: string, name: string): Topic | null =>
+  memoryFiles().readTopic(dir, name);
 
 /** Every topic in a scope folder, sorted by name; a broken file is left out. */
-export function listTopics(dir: string | null): Topic[] {
-  if (dir === null || !existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".md"))
-    .sort()
-    .flatMap((f) => {
-      try {
-        const t = readTopic(dir, f.slice(0, -3));
-        return t ? [t] : [];
-      } catch {
-        return [];
-      }
-    });
-}
+export const listTopics = (dir: string | null): Topic[] =>
+  memoryFiles().listTopics(dir);
 
 /** Writes a topic and sets `modified`; with no notes left the file is deleted. */
-export function writeTopic(dir: string, topic: Topic, now = new Date()): void {
-  const file = join(dir, `${topic.name}.md`);
-  if (topic.notes.length === 0) {
-    rmSync(file, { force: true });
-    return;
-  }
-  mkdirSync(dir, { recursive: true });
-  const front = stringify({
-    description: topic.description,
-    ...(topic.always && { load: "always" }),
-    modified: now.toISOString(),
-  });
-  const notes = topic.notes.map((n) => `- ${n}\n`).join("");
-  writeFileSync(file, `---\n${front}---\n${notes}`);
-}
+export const writeTopic = (dir: string, topic: Topic, now?: Date): void =>
+  memoryFiles().writeTopic(dir, topic, now);
+
+/** `agents/<id>/memory/MEMORY.md` as the read-only, always-loaded `legacy` topic. */
+export const readLegacy = (agentDir: string): Topic | null =>
+  memoryFiles().readLegacy(agentDir);
 
 /** Adds a note unless one with the same text is there; false when it was. */
 export function addNote(topic: Topic, note: string, tag?: string): boolean {
@@ -108,20 +66,4 @@ export function removeNote(topic: Topic, part: string): string[] {
   const hits = topic.notes.filter((n) => noteText(n).includes(part));
   if (hits.length === 1) topic.notes = topic.notes.filter((n) => n !== hits[0]);
   return hits.map(noteText);
-}
-
-/** `agents/<id>/memory/MEMORY.md` as the read-only, always-loaded `legacy` topic. */
-export function readLegacy(agentDir: string): Topic | null {
-  const file = join(agentDir, "memory", "MEMORY.md");
-  if (!existsSync(file)) return null;
-  const notes = legacyLines(readFileSync(file, "utf8"));
-  if (notes.length === 0) return null;
-  return {
-    name: LEGACY_TOPIC,
-    description: "notes from the old MEMORY.md",
-    always: true,
-    modified: statSync(file).mtime.toISOString(),
-    notes,
-    readOnly: true,
-  };
 }

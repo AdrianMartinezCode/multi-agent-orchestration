@@ -1,7 +1,12 @@
 // One agent's memory in every scope, for the CLI and the API (ADR 0125).
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { listTopics, noteText, readLegacy, type Topic } from "./files.ts";
+import {
+  listTopics,
+  memoryFiles,
+  noteText,
+  readLegacy,
+  type Topic,
+} from "./files.ts";
 
 export type MemoryTopicView = {
   name: string;
@@ -29,31 +34,20 @@ const topicView = (t: Topic): MemoryTopicView => ({
   notes: t.notes.map(noteText),
 });
 
-function projectPath(dir: string): string | null {
-  const file = join(dir, ".path");
-  return existsSync(file) ? readFileSync(file, "utf8").trim() || null : null;
-}
-
 /** Role topics (legacy first, then by name) and every project's, by key. */
 export function memoryView(agentMemDir: string, agentDir: string): MemoryView {
   const legacy = readLegacy(agentDir);
-  const projectsDir = join(agentMemDir, "projects");
-  const keys = existsSync(projectsDir)
-    ? readdirSync(projectsDir, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name)
-        .sort()
-    : [];
   return {
     dir: agentMemDir,
     role: [
       ...(legacy ? [legacy] : []),
       ...listTopics(join(agentMemDir, "role")),
     ].map(topicView),
-    projects: keys.flatMap((key) => {
-      const dir = join(projectsDir, key);
-      const topics = listTopics(dir).map(topicView);
-      return topics.length > 0 ? [{ key, path: projectPath(dir), topics }] : [];
-    }),
+    projects: memoryFiles()
+      .projects(agentMemDir)
+      .flatMap(({ key, dir, path }) => {
+        const topics = listTopics(dir).map(topicView);
+        return topics.length > 0 ? [{ key, path, topics }] : [];
+      }),
   };
 }

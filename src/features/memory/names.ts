@@ -1,8 +1,7 @@
 // Topic names, project keys and folders of agent memory (ADR 0125). Every
 // name is checked before it is joined into a path, so nothing escapes.
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { memoryFiles } from "./files.ts";
 
 /** The legacy MEMORY.md shows as this read-only topic. */
 export const LEGACY_TOPIC = "legacy";
@@ -32,34 +31,18 @@ export function sanitizeKey(repo: string): string {
   return key === "" ? "repo" : key;
 }
 
-const pathFile = (dir: string) => join(dir, ".path");
-
 /**
  * The key of `repo` under `<agentMemDir>/projects`: the sanitised basename,
  * or `<base>-<6 hex>` when another repo already holds that folder. A read
- * creates nothing; with `create` the folder and its `.path` are written.
+ * creates nothing; with `create` the folder and its `.path` are written (the
+ * `MemoryFiles` port does the disk work).
  */
 export function projectKey(
   agentMemDir: string,
   repo: string,
   opts: { create?: boolean } = {},
 ): string {
-  const path = resolve(repo);
-  const base = sanitizeKey(path);
-  const own = join(agentMemDir, "projects", base);
-  const holder = existsSync(pathFile(own))
-    ? readFileSync(pathFile(own), "utf8").trim()
-    : null;
-  const free = !existsSync(own) || holder === null || holder === path;
-  const key = free
-    ? base
-    : `${base}-${createHash("sha256").update(path).digest("hex").slice(0, 6)}`;
-  if (opts.create) {
-    const dir = join(agentMemDir, "projects", key);
-    mkdirSync(dir, { recursive: true });
-    if (!existsSync(pathFile(dir))) writeFileSync(pathFile(dir), `${path}\n`);
-  }
-  return key;
+  return memoryFiles().projectKey(agentMemDir, repo, opts);
 }
 
 /** The folder of one scope's topics, or null for a project scope with no project. */

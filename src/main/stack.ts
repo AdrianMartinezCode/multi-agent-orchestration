@@ -41,6 +41,7 @@ import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
 import { prologDeps } from "./deps.ts";
+import { wireFeatures } from "./features.ts";
 
 export type StackOptions = {
   store: Store;
@@ -99,6 +100,7 @@ export type Stack = {
  */
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
+  wireFeatures();
   const definitions = fsDefinitions(agentsDir);
   const clock = opts.clock ?? systemClock;
   const ids = opts.ids ?? systemIds;

@@ -1,16 +1,10 @@
 // `pnpm cli memory import`: moves the old MEMORY.md into scoped topics (ADR 0125).
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  rmdirSync,
-  rmSync,
-} from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import {
   legacyLines,
+  memoryFiles,
   readLegacy,
   readTopic,
   type Topic,
@@ -120,17 +114,12 @@ export function applyImport(agentMemDir: string, plan: ImportPlan): void {
     const key = projectKey(agentMemDir, p.path, { create: true });
     written += addImported(join(agentMemDir, "projects", key), p.notes);
   }
-  const read = existsSync(plan.file)
-    ? legacyLines(readFileSync(plan.file, "utf8")).length
-    : 0;
+  const text = memoryFiles().readLegacyText(plan.file);
+  const read = text === null ? 0 : legacyLines(text).length;
   if (written < read) {
     throw new Error(
       `kept ${plan.file}: wrote ${written} of its ${read} lines; nothing deleted`,
     );
   }
-  rmSync(plan.file, { force: true });
-  const folder = dirname(plan.file);
-  if (existsSync(folder) && readdirSync(folder).length === 0) {
-    rmdirSync(folder);
-  }
+  memoryFiles().removeLegacy(plan.file);
 }

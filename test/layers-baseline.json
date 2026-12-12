@@ -54,6 +54,7 @@
     "import: src/core/domain/workflows/kinds/verification-loop.ts -> src/ports/store/store.ts",
     "import: src/core/domain/workflows/kinds/verification-loop.ts -> src/ports/store/task.ts",
     "import: src/features/feedback/adapters/sqlite.ts -> src/adapters/sqlite/rows.ts",
+    "import: src/features/memory/adapters/fs.ts -> src/adapters/definitions/frontmatter.ts",
     "import: src/features/plans/adapters/sqlite.ts -> src/adapters/sqlite/rows.ts",
     "unplaced: src/cli.ts",
     "unplaced: src/features/approvals/cli.ts",
