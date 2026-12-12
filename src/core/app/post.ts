@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { resolveTarget } from "../../address.ts";
+import { teamSource } from "../../adapters/definitions/teams.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
+import { resolveTarget } from "../domain/address.ts";
 import type { Envelope } from "../domain/types.ts";
 
 export class UnknownAgentError extends Error {}
@@ -27,7 +28,7 @@ export function postFromHuman(
   msg: { to: string; body: string; thread?: string | undefined },
   ids: Ids,
 ): Envelope {
-  const target = resolveTarget(agentsDir, msg.to);
+  const target = resolveTarget(teamSource(agentsDir), msg.to);
   if ("error" in target) throw new UnknownAgentError(target.error);
   const { agent, team } = target;
   if (!agentExists(agentsDir, agent)) {

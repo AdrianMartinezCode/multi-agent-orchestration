@@ -1,8 +1,9 @@
 // Task actions for callers outside a turn: outside Claude sessions through
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
-import { resolveTarget } from "../../address.ts";
-import { loadSpecs } from "../../agent.ts";
+
+import { loadSpecs } from "../../adapters/definitions/agents.ts";
+import { teamSource } from "../../adapters/definitions/teams.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
@@ -16,6 +17,7 @@ import type {
   TaskEventType,
 } from "../../ports/store/task.ts";
 import type { Workspace } from "../../ports/workspace.ts";
+import { resolveTarget } from "../domain/address.ts";
 import { describeDecision } from "../domain/gate.ts";
 import { isFinal } from "../domain/task.ts";
 import { MAX_WAIT_SECONDS } from "../domain/task-limits.ts";
@@ -206,7 +208,7 @@ export async function createTask(
 ): Promise<Task> {
   if (!req.input.trim()) throw new TaskError("input is empty", "bad_request");
   // `team:<id>` becomes the team's lead before anything looks at the target (ADR 0096).
-  const target = resolveTarget(deps.agentsDir, req.agent);
+  const target = resolveTarget(teamSource(deps.agentsDir), req.agent);
   if ("error" in target) throw new TaskError(target.error, "not_found");
   const { agent, team } = target;
   if (!agentExists(deps.agentsDir, agent)) {

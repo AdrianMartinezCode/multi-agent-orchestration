@@ -1,0 +1,127 @@
+// Reads `teams/<id>/team.md` (ADR 0096); the rules are in core/domain/team.ts.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { teamContext } from "../../core/app/team-context.ts";
+import type { TeamSource } from "../../core/domain/address.ts";
+import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import {
+  parseTeam,
+  type TeamLoad,
+  teamRoles,
+  teamsDirFor,
+} from "../../core/domain/team.ts";
+import type { AgentId, TeamId, TeamRole } from "../../core/domain/types.ts";
+import { splitFrontmatter } from "./frontmatter.ts";
+
+/** Ids of the agent folders: subfolders with an `agent.md`, even a broken one. */
+function agentIds(agentsDir: string): Set<AgentId> {
+  if (!existsSync(agentsDir)) return new Set();
+  return new Set(
+    readdirSync(agentsDir, { withFileTypes: true })
+      .filter(
+        (e) =>
+          e.isDirectory() && existsSync(join(agentsDir, e.name, "agent.md")),
+      )
+      .map((e) => e.name),
+  );
+}
+
+/** Every valid team, and an error for each folder that is not (missing `teams/` = none). */
+export function loadTeams(agentsDir: string, teamsDir?: string): TeamLoad {
+  const root = teamsDir ?? teamsDirFor(agentsDir);
+  const load: TeamLoad = { teams: [], errors: [] };
+  if (!existsSync(root)) return load;
+  const agents = agentIds(agentsDir);
+  const claimed = new Map<AgentId, TeamId>();
+  let folders: string[];
+  try {
+    folders = readdirSync(root, { withFileTypes: true })
+      .filter(
+        (e) => e.isDirectory() && existsSync(join(root, e.name, "team.md")),
+      )
+      .map((e) => e.name)
+      .sort();
+  } catch (err) {
+    load.errors.push(
+      new AgentConfigError(
+        root,
+        null,
+        `cannot read teams folder: ${(err as Error).message}`,
+      ),
+    );
+    return load;
+  }
+  for (const folder of folders) {
+    try {
+      const dir = join(root, folder);
+      const file = join(dir, "team.md");
+      const team = parseTeam(
+        dir,
+        () => splitFrontmatter(readFileSync(file, "utf8"), file),
+        agents,
+        claimed,
+      );
+      for (const m of team.members) claimed.set(m, team.id);
+      load.teams.push(team);
+    } catch (err) {
+      load.errors.push(
+        err instanceof AgentConfigError
+          ? err
+          : new AgentConfigError(
+              join(root, folder, "team.md"),
+              null,
+              (err as Error).message,
+            ),
+      );
+    }
+  }
+  return load;
+}
+
+/** The teams of the project that owns `agentsDir`, as the address rules read them. */
+export function teamSource(agentsDir: string): TeamSource {
+  return {
+    teamsDir: teamsDirFor(agentsDir),
+    teams: () => loadTeams(agentsDir),
+  };
+}
+
+/** A member's `description` from its `agent.md`; none when missing or broken. */
+function describeFromFile(agentsDir: string, id: AgentId): string | undefined {
+  const file = join(agentsDir, id, "agent.md");
+  try {
+    if (!existsSync(file)) return undefined;
+    const { data } = splitFrontmatter(readFileSync(file, "utf8"), file);
+    const text = (data as { description?: unknown } | null)?.description;
+    return typeof text === "string" && text.trim() ? text.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The team, role and block of one agent, or undefined: in no team, or its team
+ * file is broken. Reads the members' frontmatter only, never their whole spec.
+ */
+export function teamFields(
+  agentsDir: string,
+  id: AgentId,
+):
+  | {
+      team: TeamId;
+      teamRole: TeamRole;
+      teamContext: string;
+      workflowNames: string[];
+    }
+  | undefined {
+  const { teams } = loadTeams(agentsDir);
+  const role = teamRoles(teams).get(id);
+  const team = teams.find((t) => t.id === role?.team);
+  if (!role || !team) return undefined;
+  return {
+    team: role.team,
+    teamRole: role.role,
+    teamContext: teamContext(team, id, (m) => describeFromFile(agentsDir, m)),
+    workflowNames: team.workflowNames,
+  };
+}

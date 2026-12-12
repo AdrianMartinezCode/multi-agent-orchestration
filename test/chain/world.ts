@@ -5,10 +5,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import { Agent } from "../../src/agent.ts";
 import {
   type ActContext,
   runTool,

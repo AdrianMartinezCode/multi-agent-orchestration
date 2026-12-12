@@ -12,9 +12,9 @@ import {
   type QueryFn,
   WRAP_UP_PROMPT,
 } from "../src/adapters/claude/sdk-runner.ts";
+import { loadAgents } from "../src/adapters/definitions/agents.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
-import { loadAgents } from "../src/agent.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import type { AgentRunner, TurnOutcome } from "../src/ports/runner.ts";

@@ -2,13 +2,13 @@ import {
   type CommandContext,
   UsageError,
 } from "../../adapters/cli/commands.ts";
+import { listWorkflows } from "../../adapters/definitions/workflow-listing.ts";
+import { loadWorkflow } from "../../adapters/definitions/workflows.ts";
 import { planView } from "../../core/app/queries/plan-view.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
 } from "../../core/domain/workflows/adaptive-settings.ts";
-import { listWorkflows } from "../../workflow-list.ts";
-import { loadWorkflow } from "../../workflow-load.ts";
 import type { CliCommand } from "../types.ts";
 
 /** `pnpm cli plan <task_id> [--json]` (ADR 0120): exit 1 when the task has no plan. */

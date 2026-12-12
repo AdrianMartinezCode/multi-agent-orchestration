@@ -1,4 +1,3 @@
-import type { Agent } from "../../../agent.ts";
 import { type AgentTool, contextText } from "../../../agent-code.ts";
 import { withTurnContext } from "../../../features/context.ts";
 import type {
@@ -12,6 +11,7 @@ import type { ModelAdapter } from "../../../ports/model.ts";
 import type { NewQuestion } from "../../../ports/store/question.ts";
 import type { AuditEntry, Store } from "../../../ports/store/store.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
+import type { Agent } from "../../domain/agent.ts";
 import { MetricsTracker } from "../../domain/metrics.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {

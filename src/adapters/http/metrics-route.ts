@@ -1,11 +1,11 @@
 import type { Hono } from "hono";
-import { loadAgents } from "../../agent.ts";
 import type {
   MetricsBucket,
   MetricsBy,
   MetricsResult,
 } from "../../ports/store/metrics.ts";
 import type { Store } from "../../ports/store/store.ts";
+import { loadAgents } from "../definitions/agents.ts";
 import {
   METRICS_BUCKETS,
   METRICS_BY,

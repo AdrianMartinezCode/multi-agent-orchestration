@@ -1,4 +1,4 @@
-import type { Agent } from "../agent.ts";
+import type { Agent } from "../core/domain/agent.ts";
 import type { Envelope } from "../core/domain/types.ts";
 
 /** `cancelled`: the human stopped the thread while the turn ran (ADR 0058). */

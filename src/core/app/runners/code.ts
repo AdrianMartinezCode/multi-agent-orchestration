@@ -2,7 +2,7 @@
 // the whole turn. Tools it calls through `turn.tool` go through the gate
 // like a native turn's; their sends, questions and task changes commit with
 // the turn in one transaction.
-import type { Agent } from "../../../agent.ts";
+
 import { turnInfo } from "../../../agent-code.ts";
 import type { EventPublisher } from "../../../ports/events.ts";
 import type { Gate } from "../../../ports/gate.ts";
@@ -10,6 +10,7 @@ import type { Ids } from "../../../ports/ids.ts";
 import type { AgentRunner, TurnResult } from "../../../ports/runner.ts";
 import type { Store } from "../../../ports/store/store.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
+import type { Agent } from "../../domain/agent.ts";
 import type { Envelope } from "../../domain/types.ts";
 import { commitTurn } from "../commit.ts";
 import { HISTORY_LIMIT } from "../context.ts";

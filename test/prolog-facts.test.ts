@@ -1,11 +1,11 @@
 import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
+import { loadAgents } from "../src/adapters/definitions/agents.ts";
 import {
   actionTerm,
   agentFacts,
   decisionFacts,
 } from "../src/adapters/swipl/facts.ts";
-import { loadAgents } from "../src/agent.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { mem } from "./gate.cases.ts";

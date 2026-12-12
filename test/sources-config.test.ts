@@ -2,7 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addAgentSources, loadSources } from "../src/sources/config.ts";
+import {
+  addAgentSources,
+  loadSources,
+} from "../src/adapters/definitions/sources.ts";
 
 let dir: string;
 let path: string;

@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { claudeSystemPrompt } from "../src/adapters/claude/args.ts";
-import { Agent } from "../src/agent.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { systemMessage } from "../src/core/app/context.ts";
-import { promptText, USER_MAX_CHARS } from "../src/prompt-files.ts";
+import { promptText, USER_MAX_CHARS } from "../src/core/domain/prompt-files.ts";
 
 function project(files: { user?: string; soul?: string } = {}) {
   const root = mkdtempSync(join(tmpdir(), "prompt-files-"));

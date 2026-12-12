@@ -2,8 +2,8 @@
 // names agents that exist.
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { Agent } from "../src/agent.ts";
-import { loadTeams } from "../src/teams.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { loadTeams } from "../src/adapters/definitions/teams.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const AGENTS = join(ROOT, "agents");

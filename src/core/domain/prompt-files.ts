@@ -1,7 +1,7 @@
 // The human's shared preferences (`user/USER.md`) and an agent's own voice
-// (`agents/<id>/SOUL.md`), read on every load and put into the system
-// message after the role (ADR 0097). Agents never write either file.
-import { existsSync, readFileSync } from "node:fs";
+// (`agents/<id>/SOUL.md`) as they reach the system message after the role
+// (ADR 0097). Agents never write either file. The files are read in
+// adapters/definitions/prompt-files.ts.
 import { join } from "node:path";
 
 /** Most characters of `user/USER.md` that reach a prompt. */
@@ -22,20 +22,11 @@ export function promptText(raw: string): string {
   return content ? text : "";
 }
 
-function readText(file: string): string {
-  return existsSync(file) ? promptText(readFileSync(file, "utf8")) : "";
-}
-
-/** `user/USER.md` under `root`, cut to `USER_MAX_CHARS` with a line saying so. */
-export function readUser(root: string): string {
-  const text = readText(join(root, USER_FILE));
+/** The user file's text cut to `USER_MAX_CHARS` with a line saying so. */
+export function cutUser(text: string): string {
   if (text.length <= USER_MAX_CHARS) return text;
   return `${text.slice(0, USER_MAX_CHARS).trimEnd()}\n[…cut: ${USER_FILE} is over ${USER_MAX_CHARS.toLocaleString("en-US")} characters; the rest is not shown]`;
 }
-
-/** The agent's `SOUL.md`, or "". */
-export const readSoul = (agentDir: string): string =>
-  readText(join(agentDir, "SOUL.md"));
 
 /** The Soul and The human sections, in that order; empty ones left out. */
 export function promptFileSections(soul = "", user = ""): string[] {

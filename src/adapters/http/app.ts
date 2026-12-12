@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { loadAgents } from "../../agent.ts";
 import { type CancelRegistry, cancelThread } from "../../core/app/cancel.ts";
 import type { ModelCatalog } from "../../core/app/models/catalog.ts";
 import { isSessionId } from "../../core/app/notices.ts";
@@ -14,6 +13,8 @@ import {
   stateAfter,
   trackLiveTurns,
 } from "../../core/domain/events.ts";
+import type { Webhook } from "../../core/domain/sources.ts";
+import { agentSteps } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
@@ -21,8 +22,9 @@ import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
-import type { Webhook } from "../../sources/config.ts";
-import { agentSteps, listWorkflows } from "../../workflow-list.ts";
+import { loadAgents } from "../definitions/agents.ts";
+import { listWorkflows } from "../definitions/workflow-listing.ts";
+import { loadWorkflow } from "../definitions/workflows.ts";
 import { gitWorkspace } from "../git/workspace.ts";
 import { handleExternal } from "../mcp/external.ts";
 import { handleAgentbus } from "../mcp/server.ts";
@@ -159,7 +161,12 @@ export function createApp(deps: AppDeps): Hono {
             route === "provider" && model
               ? deps.models?.kind(model)
               : undefined;
-          const workflows = agentSteps(listing, agentsDir, id, team);
+          const workflows = agentSteps(
+            listing,
+            (dir) => loadWorkflow(dir, 1, agentsDir),
+            id,
+            team,
+          );
           return {
             id,
             name,

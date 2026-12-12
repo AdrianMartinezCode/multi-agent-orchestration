@@ -1,6 +1,6 @@
-import type { Agent } from "../../agent.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
+import type { Agent } from "../domain/agent.ts";
 import type { TurnStep } from "../domain/steps.ts";
 import type { Envelope, ToolCall } from "../domain/types.ts";
 import type { Outgoing } from "./act.ts";

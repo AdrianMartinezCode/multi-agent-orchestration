@@ -4,11 +4,11 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadAgents } from "../src/agent.ts";
+import { loadAgents } from "../src/adapters/definitions/agents.ts";
+import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
 import { systemMessage } from "../src/core/app/context.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
-import { loadWorkflow } from "../src/workflow-load.ts";
-import { renderRouter } from "../src/workflow-router.ts";
+import { renderRouter } from "../src/core/domain/workflows/router.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");

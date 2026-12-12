@@ -1,9 +1,9 @@
 import type { Context, Hono } from "hono";
 import { agentExists, newThread } from "../../core/app/post.ts";
+import type { Webhook } from "../../core/domain/sources.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
-import type { Webhook } from "../../sources/config.ts";
 import { bearer } from "./auth.ts";
 
 /** Webhook bodies above this many bytes are refused. */

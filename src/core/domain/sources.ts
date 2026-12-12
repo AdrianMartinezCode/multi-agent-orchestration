@@ -1,9 +1,8 @@
 // Outside event sources from `config/events.json` (ADR 0038) and each
-// agent's `agents/<id>/events.json` (ADR 0085). Each bad entry is reported
-// and skipped; the rest still load.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { AgentId } from "../core/domain/types.ts";
+// agent's `agents/<id>/events.json` (ADR 0085): the rules. Each bad entry is
+// reported and skipped; the rest still load. The files are read in
+// adapters/definitions/sources.ts.
+import type { AgentId } from "./types.ts";
 
 export type Webhook = { name: string; to: AgentId; secret: string };
 
@@ -23,73 +22,21 @@ export type Sources = {
   errors: string[];
 };
 
-const NAME = /^[\w-]+$/;
+export const NAME = /^[\w-]+$/;
 const EVERY = /^([1-9]\d*)([mhd])$/;
 const AT = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** No file means no sources. Secrets come from `env`, never from the file. */
-export function loadSources(
-  path: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Sources {
-  const sources: Sources = { webhooks: new Map(), schedules: [], errors: [] };
-  readSources(path, env, sources);
-  return sources;
-}
-
-/**
- * Adds every agent's `events.json` to `sources` (ADR 0085): entries have no
- * `to` (they wake that agent) and are named `<agent>.<name>`. Only folders
- * with an `agent.md` are read.
- */
-export function addAgentSources(
-  sources: Sources,
-  agentsDir: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Sources {
-  let ids: string[] = [];
-  try {
-    ids = readdirSync(agentsDir, { withFileTypes: true })
-      .filter(
-        (e) =>
-          e.isDirectory() &&
-          existsSync(join(agentsDir, e.name, "agent.md")) &&
-          existsSync(join(agentsDir, e.name, "events.json")),
-      )
-      .map((e) => e.name)
-      .sort();
-  } catch {
-    return sources;
-  }
-  for (const id of ids) {
-    const path = join(agentsDir, id, "events.json");
-    if (!NAME.test(id)) {
-      sources.errors.push(`${path}: agent id must be letters, digits, _ or -`);
-      continue;
-    }
-    readSources(path, env, sources, id);
-  }
-  return sources;
-}
-
-/** One events file into `sources`; with `agent`, its own file (ADR 0085). */
-function readSources(
+/** One parsed events file into `sources`; with `agent`, its own file (ADR 0085). */
+export function parseSources(
+  raw: unknown,
   path: string,
   env: NodeJS.ProcessEnv,
   sources: Sources,
   agent?: AgentId,
 ): void {
-  if (!existsSync(path)) return;
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(path, "utf8"));
-  } catch (err) {
-    sources.errors.push(`${path}: ${(err as Error).message}`);
-    return;
-  }
   if (!isObject(raw)) {
     sources.errors.push(`${path}: must be an object`);
     return;

@@ -4,7 +4,7 @@ import type { Clock } from "../../ports/clock.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
-import type { Schedule } from "../../sources/config.ts";
+import type { Schedule } from "../domain/sources.ts";
 import { agentExists, newThread } from "./post.ts";
 
 const MINUTE = 60_000;

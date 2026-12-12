@@ -1,8 +1,9 @@
 import { dirname } from "node:path";
-import { resolveAction } from "../../../address.ts";
+import { teamSource } from "../../../adapters/definitions/teams.ts";
 import { isFeatureAction, registry } from "../../../features/registry.ts";
 import type { FeatureAction } from "../../../features/types.ts";
 import type { GateInput } from "../../../ports/gate.ts";
+import { resolveAction } from "../../domain/address.ts";
 import type { Action, Envelope, GateResult } from "../../domain/types.ts";
 import type { ToolOutcome } from "../act.ts";
 import { type ApprovalDeps, settle } from "../approvals.ts";
@@ -67,7 +68,10 @@ const resolve: Interceptor = {
       return next();
     }
     const { spec } = state.ctx;
-    const addressed = resolveAction(dirname(spec.dir), parsed.action);
+    const addressed = resolveAction(
+      teamSource(dirname(spec.dir)),
+      parsed.action,
+    );
     if ("error" in addressed) return stop(state, addressed.error);
     state.action = addressed.action;
     if (addressed.team) state.team = addressed.team;

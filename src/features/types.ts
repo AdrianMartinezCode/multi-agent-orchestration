@@ -2,7 +2,6 @@ import type Database from "better-sqlite3";
 import type { Hono } from "hono";
 import type { CommandContext } from "../adapters/cli/commands.ts";
 import type { PlValue, Fact as PrologFact } from "../adapters/swipl/engine.ts";
-import type { Agent } from "../agent.ts";
 import type {
   BaseContext,
   ChainContext,
@@ -10,6 +9,7 @@ import type {
   Interceptor,
 } from "../core/app/chain/types.ts";
 import type { TaskServiceDeps } from "../core/app/task-service.ts";
+import type { Agent } from "../core/domain/agent.ts";
 import type {
   AgentSpec,
   FeatureAction,

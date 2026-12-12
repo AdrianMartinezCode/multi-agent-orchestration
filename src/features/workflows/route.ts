@@ -1,4 +1,9 @@
 import type { Hono } from "hono";
+import { listWorkflows } from "../../adapters/definitions/workflow-listing.ts";
+import {
+  loadWorkflow,
+  workflowSteps,
+} from "../../adapters/definitions/workflows.ts";
 import {
   RunReader,
   type WorkflowRunView,
@@ -8,14 +13,11 @@ import {
   kindDef,
   type WorkflowKind,
 } from "../../core/domain/workflows/kinds/index.ts";
-import {
-  listWorkflows,
-  type WorkflowEntry,
-  type WorkflowListing,
-  type WorkflowStep,
-  workflowSteps,
-} from "../../workflow-list.ts";
-import { loadWorkflow } from "../../workflow-load.ts";
+import type {
+  WorkflowEntry,
+  WorkflowListing,
+  WorkflowStep,
+} from "../../core/domain/workflows/listing.ts";
 
 /** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
 export type WorkflowRowView = {

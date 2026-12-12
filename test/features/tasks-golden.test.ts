@@ -8,7 +8,7 @@
 // dispatcher and src/core/app/task-service.ts. Random task ids become `<taskN>`.
 import { join } from "node:path";
 import { describe, it } from "vitest";
-import { Agent } from "../../src/agent.ts";
+import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import {
   cancelTask,
   createTask,

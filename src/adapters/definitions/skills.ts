@@ -4,8 +4,9 @@
 // Claude loads a skill's body when it uses the skill.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { SkillDef } from "./core/domain/types.ts";
-import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
+import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import type { SkillDef } from "../../core/domain/types.ts";
+import { splitFrontmatter } from "./frontmatter.ts";
 
 /** The prefix of a shared skill's name in `skills:` (ADR 0127). */
 const SHARED = "shared:";

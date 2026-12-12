@@ -9,6 +9,12 @@ import {
   ClaudeSdkRunner,
   type QueryFn,
 } from "../adapters/claude/sdk-runner.ts";
+import { loadAgents, loadSpecs } from "../adapters/definitions/agents.ts";
+import { loadModelsConfig } from "../adapters/definitions/models.ts";
+import {
+  addAgentSources,
+  loadSources,
+} from "../adapters/definitions/sources.ts";
 import { gitWorkspace } from "../adapters/git/workspace.ts";
 import { createApp } from "../adapters/http/app.ts";
 import { freePort, listenLocal } from "../adapters/http/start.ts";
@@ -17,7 +23,6 @@ import { openaiModelFactory } from "../adapters/openai/factory.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { systemClock } from "../adapters/system/clock.ts";
 import { systemIds } from "../adapters/system/ids.ts";
-import { loadAgents, loadSpecs } from "../agent.ts";
 import { CancelRegistry } from "../core/app/cancel.ts";
 import { dismissStale } from "../core/app/dismiss.ts";
 import { Dispatcher } from "../core/app/dispatcher.ts";
@@ -29,13 +34,11 @@ import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import type { RunnerName } from "../core/domain/types.ts";
-import { loadModelsConfig } from "../models/config.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Ids } from "../ports/ids.ts";
 import type { ModelAdapter } from "../ports/model.ts";
 import type { AgentRunner, TurnOutcome } from "../ports/runner.ts";
 import type { Store } from "../ports/store/store.ts";
-import { addAgentSources, loadSources } from "../sources/config.ts";
 import { prologDeps } from "./deps.ts";
 
 export type StackOptions = {

@@ -14,22 +14,25 @@
 //   listWorkflows              src/workflow-list.ts
 //   loadWorkflow               src/workflow-load.ts
 //   renderRouter               src/workflow-router.ts
-//   loadModelsConfig           src/models/config.ts
+//   loadModelsConfig           src/core/domain/models/config.ts
 //   ModelCatalog (view)        src/core/app/models/catalog.ts
 //   systemMessage, buildContext src/core/app/context.ts
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { Agent, loadAgents } from "../../src/agent.ts";
+import {
+  FsAgent as Agent,
+  loadAgents,
+} from "../../src/adapters/definitions/agents.ts";
+import { loadModelsConfig } from "../../src/adapters/definitions/models.ts";
+import { loadTeams } from "../../src/adapters/definitions/teams.ts";
+import { listWorkflows } from "../../src/adapters/definitions/workflow-listing.ts";
+import { loadWorkflow } from "../../src/adapters/definitions/workflows.ts";
 import { buildContext, systemMessage } from "../../src/core/app/context.ts";
 import { ModelCatalog } from "../../src/core/app/models/catalog.ts";
 import type { Envelope } from "../../src/core/domain/types.ts";
-import { loadModelsConfig } from "../../src/models/config.ts";
-import { loadTeams } from "../../src/teams.ts";
-import { listWorkflows } from "../../src/workflow-list.ts";
-import { loadWorkflow } from "../../src/workflow-load.ts";
-import { renderRouter } from "../../src/workflow-router.ts";
+import { renderRouter } from "../../src/core/domain/workflows/router.ts";
 import { systemClock } from "../clock.ts";
 import { golden, Masker } from "./golden.ts";
 

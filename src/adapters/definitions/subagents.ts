@@ -2,8 +2,10 @@
 // in Claude Code's subagent format: they are read only by the Agent SDK.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Effort, SubagentDef } from "./core/domain/types.ts";
-import { AgentConfigError, EFFORTS, splitFrontmatter } from "./frontmatter.ts";
+import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import { EFFORTS } from "../../core/domain/agent-config/fields.ts";
+import type { Effort, SubagentDef } from "../../core/domain/types.ts";
+import { splitFrontmatter } from "./frontmatter.ts";
 
 /** One subagent file → its definition; throws `AgentConfigError` on a bad file. */
 export function parseSubagent(

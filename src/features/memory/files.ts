@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
-import { splitFrontmatter } from "../../frontmatter.ts";
+import { splitFrontmatter } from "../../adapters/definitions/frontmatter.ts";
 import { LEGACY_TOPIC } from "./names.ts";
 
 export type Topic = {

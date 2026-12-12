@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import type { Agent } from "../../agent.ts";
 import { contextText } from "../../agent-code.ts";
 import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
+import type { Agent } from "../../core/domain/agent.ts";
 import type { TurnMetrics } from "../../core/domain/metrics.ts";
 import type { Envelope } from "../../core/domain/types.ts";
 import { withTurnContext } from "../../features/context.ts";

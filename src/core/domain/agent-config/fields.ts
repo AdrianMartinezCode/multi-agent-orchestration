@@ -3,8 +3,8 @@
 // fields they read beyond the common ones.
 import { parseCapabilities } from "../../../adapters/capabilities/registry.ts";
 import type { FieldSpec } from "../../../features/types.ts";
-import type { AgentConfig } from "../../../frontmatter.ts";
 import type { AgentKind, Effort } from "../types.ts";
+import type { AgentConfig } from "./config.ts";
 
 export const KINDS: readonly AgentKind[] = ["static", "instantiated"];
 export const EFFORTS: readonly Effort[] = [

@@ -3,13 +3,13 @@
 // something (not a plain good rating) becomes a triage task for the agent
 // with handles_feedback, in the giver's own task tree, so the giver follows it.
 
+import { loadSpecs } from "../../adapters/definitions/agents.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
   RATINGS,
   SOURCES,
 } from "../../adapters/sqlite/feedback.ts";
-import { loadSpecs } from "../../agent.ts";
 import {
   createTask,
   readableTask,

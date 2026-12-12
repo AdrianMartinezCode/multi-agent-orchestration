@@ -1,5 +1,6 @@
 // The gate and reachability over one rules folder and one agents folder.
 
+import { loadSpecs } from "../adapters/definitions/agents.ts";
 import type { PrologEngine } from "../adapters/swipl/engine.ts";
 import { createPrologGate, type Granted } from "../adapters/swipl/gate.ts";
 import {
@@ -8,7 +9,6 @@ import {
   type Reaches,
 } from "../adapters/swipl/reach.ts";
 import { PrologRules } from "../adapters/swipl/rules.ts";
-import { loadSpecs } from "../agent.ts";
 import type { Gate } from "../ports/gate.ts";
 
 export type PrologDeps = { gate: Gate; reaches: Reaches; handsTasks: Reaches };

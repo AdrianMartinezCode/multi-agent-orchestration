@@ -1,19 +1,21 @@
 // Workflows: a folder holding `WORKFLOW.md`, any other `.md` below it a file of
 // that workflow, a subfolder with its own `WORKFLOW.md` a sub-workflow (ADR 0108).
-// Read fresh on every call; every problem is an AgentConfigError naming file and field.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+// These are the types and the checks; the folders are read in
+// adapters/definitions/workflows.ts. Every problem is an AgentConfigError naming
+// file and field.
+import { join } from "node:path";
+import { AgentConfigError } from "../agent-config/errors.ts";
 import {
   DEFAULT_KIND,
   isWorkflowKind,
   kindDef,
   WORKFLOW_KINDS,
   type WorkflowKind,
-} from "./core/domain/workflows/kinds/index.ts";
-import { AgentConfigError, splitFrontmatter } from "./frontmatter.ts";
+  type WorkflowKindDef,
+} from "./kinds/index.ts";
 
 export const MAX_DEPTH = 3;
-const NAME = /^[a-z0-9-]+$/;
+export const NAME = /^[a-z0-9-]+$/;
 const DESCRIPTION_MAX = 300;
 const ROOT_KEYS = ["name", "description", "kind"];
 const FILE_KEYS = ["name", "description", "agent", "gate", "next", "order"];
@@ -86,28 +88,36 @@ function checkName(raw: Record<string, unknown>, file: string, want: string) {
   }
 }
 
-/** Every `.md` below `dir`, and the subfolders that hold their own `WORKFLOW.md`. */
-function scan(dir: string, rel: string, out: { md: string[]; subs: string[] }) {
-  for (const e of readdirSync(join(dir, rel), { withFileTypes: true })) {
-    const path = rel ? `${rel}/${e.name}` : e.name;
-    if (e.isDirectory()) {
-      if (existsSync(join(dir, path, "WORKFLOW.md"))) out.subs.push(path);
-      else scan(dir, path, out);
-    } else if (e.isFile() && e.name.endsWith(".md") && path !== "WORKFLOW.md") {
-      out.md.push(path);
-    }
-  }
+function pick(raw: Record<string, unknown>, keys: readonly string[]) {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (raw[k] !== undefined) out[k] = raw[k];
+  return out;
 }
 
-function readFile(
-  dir: string,
+function kindOf(raw: Record<string, unknown>, file: string): WorkflowKind {
+  if (raw.kind === undefined) return DEFAULT_KIND;
+  if (!isWorkflowKind(raw.kind)) {
+    fail(
+      file,
+      "kind",
+      `must be one of ${Object.keys(WORKFLOW_KINDS).join(", ")}`,
+    );
+  }
+  return raw.kind as WorkflowKind;
+}
+
+/**
+ * One workflow file from its frontmatter. `agentExists` makes `agent:` keys
+ * checked against the agents folder; leave it out to skip that check.
+ */
+export function parseWorkflowFile(
+  data: unknown,
+  file: string,
   path: string,
-  agentsDir: string | undefined,
+  base: string,
   kindKeys: readonly string[],
+  agentExists?: (id: string) => boolean,
 ): WorkflowFile {
-  const file = join(dir, path);
-  const base = basename(path, ".md");
-  const { data } = splitFrontmatter(readFileSync(file, "utf8"), file);
   const raw = mapping(data, file, [...FILE_KEYS, ...kindKeys]);
   checkName(raw, file, base);
   const out: WorkflowFile = {
@@ -122,10 +132,7 @@ function readFile(
     if (typeof agent !== "string" || !NAME.test(agent)) {
       fail(file, "agent", "must be an agent id");
     }
-    if (
-      agentsDir &&
-      !existsSync(join(agentsDir, agent as string, "agent.md"))
-    ) {
+    if (agentExists && !agentExists(agent as string)) {
       fail(file, "agent", `"${agent}" is not an agent in agents/`);
     }
     out.agent = agent as string;
@@ -147,36 +154,19 @@ function readFile(
   return out;
 }
 
-function pick(raw: Record<string, unknown>, keys: readonly string[]) {
-  const out: Record<string, unknown> = {};
-  for (const k of keys) if (raw[k] !== undefined) out[k] = raw[k];
-  return out;
-}
+/** The checked head of a `WORKFLOW.md`: its keys, kind and folder name. */
+export type WorkflowHead = {
+  raw: Record<string, unknown>;
+  kind: WorkflowKind;
+  def: WorkflowKindDef;
+  name: string;
+};
 
-function kindOf(raw: Record<string, unknown>, file: string): WorkflowKind {
-  if (raw.kind === undefined) return DEFAULT_KIND;
-  if (!isWorkflowKind(raw.kind)) {
-    fail(
-      file,
-      "kind",
-      `must be one of ${Object.keys(WORKFLOW_KINDS).join(", ")}`,
-    );
-  }
-  return raw.kind as WorkflowKind;
-}
-
-/** Loads the workflow in `dir`; `agentsDir` makes `agent:` keys checked against it. */
-export function loadWorkflow(
-  dir: string,
-  depth = 1,
-  agentsDir?: string,
-): Workflow {
-  const file = join(dir, "WORKFLOW.md");
-  if (!existsSync(file)) fail(file, null, "not found");
-  if (depth > MAX_DEPTH) {
-    fail(file, "depth", `workflows nest at most ${MAX_DEPTH} deep`);
-  }
-  const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
+export function parseWorkflowHead(
+  data: unknown,
+  file: string,
+  name: string,
+): WorkflowHead {
   const head = mapping(data, file, [
     ...ROOT_KEYS,
     ...Object.values(WORKFLOW_KINDS).flatMap((k) => k.rootKeys),
@@ -184,19 +174,27 @@ export function loadWorkflow(
   const kind = kindOf(head, file);
   const def = kindDef(kind);
   const raw = mapping(data, file, [...ROOT_KEYS, ...def.rootKeys]);
-  const name = basename(dir);
   if (!NAME.test(name)) {
     fail(file, null, "folder name must be lowercase letters, digits or -");
   }
   checkName(raw, file, name);
-  const found: { md: string[]; subs: string[] } = { md: [], subs: [] };
-  scan(dir, "", found);
-  const files = found.md
-    .sort()
-    .map((p) => readFile(dir, p, agentsDir, def.fileKeys));
-  const subs = found.subs
-    .sort()
-    .map((p) => loadWorkflow(join(dir, p), depth + 1, agentsDir));
+  return { raw, kind, def, name };
+}
+
+/** The workflow from its head, body and loaded files and sub-workflows. */
+export function buildWorkflow(
+  head: WorkflowHead,
+  file: string,
+  parts: {
+    body: string;
+    dir: string;
+    depth: number;
+    files: WorkflowFile[];
+    subs: Workflow[];
+  },
+): Workflow {
+  const { raw, kind, def, name } = head;
+  const { dir, files, subs } = parts;
   const names = new Set<string>();
   for (const [label, item, path] of [
     ...files.map((f) => ["name", f.name, f.path] as const),
@@ -222,9 +220,9 @@ export function loadWorkflow(
     description: oneLine(raw, file),
     kind,
     settings: pick(raw, def.rootKeys),
-    body,
+    body: parts.body,
     dir,
-    depth,
+    depth: parts.depth,
     files,
     subs,
   };

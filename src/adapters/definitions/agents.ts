@@ -1,27 +1,23 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { projectPath } from "./adapters/git/workspace.ts";
+import { loadAgentCode, toolDefs } from "../../agent-code.ts";
 import {
-  type AgentCode,
-  type AgentTool,
-  loadAgentCode,
-  toolDefs,
-} from "./agent-code.ts";
-import { RUNNER_KINDS } from "./core/domain/agent-config/runners.ts";
-import type { AgentId, AgentSpec } from "./core/domain/types.ts";
-import { featureContext } from "./features/context.ts";
-import {
-  AgentConfigError,
   checkAgentConfig,
   parseAgentConfig,
-  splitFrontmatter,
-} from "./frontmatter.ts";
+} from "../../core/app/agent-config.ts";
+import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
+import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
+import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
+import { featureContext } from "../../features/context.ts";
+import { projectPath } from "../git/workspace.ts";
+import { splitFrontmatter } from "./frontmatter.ts";
 import { defaultMemoryRoot } from "./memory-root.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
-import { loadSkills } from "./skill-files.ts";
-import { loadSubagents } from "./subagent-files.ts";
-import { teamFields } from "./team-context.ts";
-import { workflowFields } from "./workflow-resolve.ts";
+import { loadSkills } from "./skills.ts";
+import { loadSubagents } from "./subagents.ts";
+import { teamFields } from "./teams.ts";
+import { workflowFields } from "./workflows.ts";
 
 export type AgentOptions = {
   dir: string;
@@ -38,14 +34,10 @@ function setFields(fields: Record<string, unknown> = {}) {
   );
 }
 
-/**
- * An agent is a folder. Nothing is cached: `load()` reads the files every time,
- * so edits apply on the next turn without a watcher or a restart.
- */
-export class Agent {
+/** An agent read from its folder. */
+export class FsAgent implements Agent {
   readonly id: AgentId;
   readonly dir: string;
-  /** Where agents' notes live (ADR 0125). */
   readonly memoryRoot: string;
   private readonly modelOverride: string | undefined;
 
@@ -60,7 +52,6 @@ export class Agent {
     return join(this.dir, "agent.md");
   }
 
-  /** Reads `agent.md`, `SOUL.md`, `user/USER.md` and the role memory now. Throws `AgentConfigError` on a bad file. */
   load(): AgentSpec {
     const file = this.agentFile;
     if (!existsSync(file)) {
@@ -157,10 +148,6 @@ export class Agent {
     return spec;
   }
 
-  /**
-   * `load()` plus `agent.ts` (ADR 0082, 0084), also read fresh. Throws
-   * `AgentConfigError` on a bad `agent.md` or `agent.ts`.
-   */
   async loadWithCode(): Promise<LoadedAgent> {
     const spec = this.load();
     const code = await loadAgentCode(this.dir);
@@ -170,15 +157,8 @@ export class Agent {
   }
 }
 
-/** A spec with its code tools, and the tools to run. */
-export type LoadedAgent = {
-  spec: AgentSpec;
-  tools: Map<string, AgentTool>;
-  code: AgentCode;
-};
-
 /** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
-export function loadAgents(root: string, memoryRoot?: string): Agent[] {
+export function loadAgents(root: string, memoryRoot?: string): FsAgent[] {
   return readdirSync(root, { withFileTypes: true })
     .filter(
       (e) => e.isDirectory() && existsSync(join(root, e.name, "agent.md")),
@@ -187,7 +167,10 @@ export function loadAgents(root: string, memoryRoot?: string): Agent[] {
     .sort()
     .map(
       (name) =>
-        new Agent({ dir: join(root, name), ...(memoryRoot && { memoryRoot }) }),
+        new FsAgent({
+          dir: join(root, name),
+          ...(memoryRoot && { memoryRoot }),
+        }),
     );
 }
 

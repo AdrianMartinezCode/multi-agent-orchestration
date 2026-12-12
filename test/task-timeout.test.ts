@@ -8,8 +8,8 @@ import {
   prunable,
   removeInstance,
 } from "../src/adapters/claude/instances.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { ensureWorktree } from "../src/adapters/git/worktree.ts";
-import { Agent } from "../src/agent.ts";
 import { commitTurn } from "../src/core/app/commit.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";

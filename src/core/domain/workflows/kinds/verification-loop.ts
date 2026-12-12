@@ -4,7 +4,6 @@
 
 import type { Store } from "../../../../ports/store/store.ts";
 import type { Task } from "../../../../ports/store/task.ts";
-import type { Workflow, WorkflowFile } from "../../../../workflow-load.ts";
 import {
   type LoopRunView,
   loopIterations,
@@ -12,6 +11,7 @@ import {
   loopRuns,
 } from "../../../app/queries/verification-loop-runs.ts";
 import { AgentConfigError } from "../../agent-config/errors.ts";
+import type { Workflow, WorkflowFile } from "../workflow.ts";
 import type { KindRunStep, KindViewContext, WorkflowKindDef } from "./types.ts";
 
 /** Iterations when `max_iterations` is absent (Aider and CrewAI also stop at 3). */

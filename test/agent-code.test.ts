@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Agent } from "../src/agent.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { loadAgentCode, loadAgentTools } from "../src/agent-code.ts";
-import { AgentConfigError } from "../src/frontmatter.ts";
+import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
 
 let h: Harness;

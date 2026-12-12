@@ -1,6 +1,6 @@
-import type { Strategy } from "../../../models/config.ts";
 import type { Clock } from "../../../ports/clock.ts";
 import type { ModelAdapter } from "../../../ports/model.ts";
+import type { Strategy } from "../../domain/models/config.ts";
 import { classify } from "../../domain/models/errors.ts";
 import type { Health, Unavailable } from "../../domain/models/health.ts";
 import type { Attempt, TurnEvent, TurnRequest } from "../../domain/types.ts";

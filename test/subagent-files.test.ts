@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sdkOptions } from "../src/adapters/claude/sdk-runner.ts";
-import { Agent } from "../src/agent.ts";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { parseSubagent } from "../src/adapters/definitions/subagents.ts";
 import type { OpenTurn } from "../src/core/app/turns.ts";
-import { parseSubagent } from "../src/subagent-files.ts";
 
 let dir: string;
 beforeEach(() => {

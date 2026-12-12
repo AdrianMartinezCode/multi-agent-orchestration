@@ -7,6 +7,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TOOL_SPECS } from "./core/app/tools.ts";
+import { AgentConfigError } from "./core/domain/agent-config/errors.ts";
 import type {
   AgentId,
   AgentSpec,
@@ -14,7 +15,6 @@ import type {
   Envelope,
 } from "./core/domain/types.ts";
 import { registry } from "./features/registry.ts";
-import { AgentConfigError } from "./frontmatter.ts";
 import type { TurnStatus } from "./ports/runner.ts";
 
 /** What a tool's `run` gets besides its arguments. */

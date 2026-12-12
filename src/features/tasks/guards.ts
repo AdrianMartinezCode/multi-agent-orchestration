@@ -1,8 +1,9 @@
 import { dirname } from "node:path";
-import { resolveAction } from "../../address.ts";
+import { teamSource } from "../../adapters/definitions/teams.ts";
 import type { ChainContext } from "../../core/app/chain/types.ts";
 import { taskFacts, withTaskWorkspace } from "../../core/app/task-guards.ts";
 import { taskActionError, taskRelation } from "../../core/app/tasks.ts";
+import { resolveAction } from "../../core/domain/address.ts";
 import type { TeamId } from "../../core/domain/types.ts";
 import type { GateInput } from "../../ports/gate.ts";
 import type { FeatureAction } from "../types.ts";
@@ -20,7 +21,7 @@ export function prepareTask(
   const { spec, trigger } = ctx;
   const store = ctx.approvals.store;
   const agentsDir = dirname(spec.dir);
-  const addressed = resolveAction(agentsDir, asTask(action));
+  const addressed = resolveAction(teamSource(agentsDir), asTask(action));
   if ("error" in addressed) return addressed;
   let ready = addressed.action;
   const team = addressed.team;

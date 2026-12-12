@@ -16,12 +16,15 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
+import {
+  FsAgent as Agent,
+  loadSpecs,
+} from "../../src/adapters/definitions/agents.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import type { PlValue } from "../../src/adapters/swipl/engine.ts";
 import { actionTerm } from "../../src/adapters/swipl/facts.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import { Agent, loadSpecs } from "../../src/agent.ts";
 import { type ActContext, runTool } from "../../src/core/app/act.ts";
 import { commitTurn } from "../../src/core/app/commit.ts";
 import { Dispatcher } from "../../src/core/app/dispatcher.ts";

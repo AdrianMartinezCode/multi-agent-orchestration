@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loadModelsConfig, parseModelsConfig } from "../src/models/config.ts";
+import { loadModelsConfig } from "../src/adapters/definitions/models.ts";
+import { parseModelsConfig } from "../src/core/domain/models/config.ts";
 
 const parse = (raw: unknown) => parseModelsConfig(raw, "models.json");
 

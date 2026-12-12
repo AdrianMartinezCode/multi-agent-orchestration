@@ -10,9 +10,9 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import { main } from "../../src/adapters/cli/main.ts";
+import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
-import { Agent } from "../../src/agent.ts";
 import { type ActContext, runTool } from "../../src/core/app/act.ts";
 import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import { agentToolSpecs } from "../../src/core/app/tools.ts";
