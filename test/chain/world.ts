@@ -19,10 +19,10 @@ import { newEffectSink } from "../../src/core/app/chain/run.ts";
 import type { TaskServiceDeps } from "../../src/core/app/task-service.ts";
 import { TurnRegistry } from "../../src/core/app/turns.ts";
 import type { Envelope, GateResult } from "../../src/core/domain/types.ts";
+import type { Feedback } from "../../src/features/feedback/ports/store.ts";
 import type { EventPublisher } from "../../src/ports/events.ts";
 import type { Gate, GateInput } from "../../src/ports/gate.ts";
 import type { AuditEntry } from "../../src/ports/store/audit.ts";
-import type { Feedback } from "../../src/ports/store/feedback.ts";
 import { systemClock } from "../clock.ts";
 import { hostPorts } from "../ports.ts";
 

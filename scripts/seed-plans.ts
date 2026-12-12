@@ -1,7 +1,7 @@
 // Demo runs of the adaptive-change workflow (ADR 0120): a trivial fix done in
 // one step, a medium change mid-run on its second plan version, and a large
 // change waiting for approval. Tasks and plans only; nothing runs.
-import type { PlanStep } from "../src/ports/store/plan.ts";
+import type { PlanStep } from "../src/features/plans/ports/store.ts";
 import type { Store } from "../src/ports/store/store.ts";
 
 const WF = "adaptive-change";

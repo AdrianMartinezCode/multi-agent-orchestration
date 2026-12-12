@@ -5,12 +5,12 @@ import type {
   Envelope,
   MessageStatus,
 } from "../../core/domain/types.ts";
+import { registry } from "../../features/registry.ts";
 import type { AgentActivity } from "../../ports/store/agent-activity.ts";
 import type { ApprovalStore } from "../../ports/store/approval.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { DbTable, TablePage } from "../../ports/store/browse.ts";
 import type { ExternalStore } from "../../ports/store/external.ts";
-import type { FeedbackStore } from "../../ports/store/feedback.ts";
 import type { LogRow } from "../../ports/store/log.ts";
 import type {
   MetricsQuery,
@@ -18,13 +18,12 @@ import type {
   MetricsTurnRow,
   MetricsTurnsQuery,
 } from "../../ports/store/metrics.ts";
-import type { PlanStore } from "../../ports/store/plan.ts";
 import type { QuestionStore } from "../../ports/store/question.ts";
 import type { ActiveMessage, StoredMessage } from "../../ports/store/queue.ts";
 import type { ScheduleStore } from "../../ports/store/schedule.ts";
 import type { Session } from "../../ports/store/session.ts";
 import type { StepStore } from "../../ports/store/step.ts";
-import type { Store } from "../../ports/store/store.ts";
+import type { FeatureRepositories, Store } from "../../ports/store/store.ts";
 import type { SubscriptionStore } from "../../ports/store/subscription.ts";
 import type { TaskStore } from "../../ports/store/task.ts";
 import type {
@@ -34,8 +33,6 @@ import type {
 import type { TurnRecord } from "../../ports/store/turn.ts";
 import { SqliteApprovals } from "./approvals.ts";
 import { SqliteExternals } from "./externals.ts";
-import { SqliteFeedback } from "./feedback.ts";
-import { SqlitePlans } from "./plans.ts";
 import { agentActivity } from "./queries/agent-details.ts";
 import { readTable, tableCounts } from "./queries/browse.ts";
 import { readLog } from "./queries/log.ts";
@@ -57,6 +54,12 @@ import { SqliteTasks } from "./tasks.ts";
 
 export const DEFAULT_MAX_ATTEMPTS = 3;
 
+// The feature repositories (`plans`, `feedback`, ...) are built from the shared
+// database by each feature's `stores` slot in the constructor; this merge gives
+// the class their types without naming a feature.
+export interface SqliteStore extends FeatureRepositories {}
+
+// biome-ignore lint/suspicious/noUnsafeDeclarationMerging: see above
 export class SqliteStore implements Store {
   private readonly db: Database.Database;
   readonly maxAttempts: number;
@@ -65,8 +68,6 @@ export class SqliteStore implements Store {
   readonly schedules: ScheduleStore;
   readonly steps: StepStore;
   readonly tasks: TaskStore;
-  readonly plans: PlanStore;
-  readonly feedback: FeedbackStore;
   readonly externals: ExternalStore;
   readonly subscriptions: SubscriptionStore;
 
@@ -78,10 +79,9 @@ export class SqliteStore implements Store {
     this.schedules = new SqliteSchedules(this.db);
     this.steps = new SqliteSteps(this.db);
     this.tasks = new SqliteTasks(this.db);
-    this.plans = new SqlitePlans(this.db);
-    this.feedback = new SqliteFeedback(this.db);
     this.externals = new SqliteExternals(this.db);
     this.subscriptions = new SqliteSubscriptions(this.db);
+    for (const s of registry.stores) Object.assign(this, s.build(this.db));
   }
 
   tableCounts(): { name: DbTable; rows: number }[] {

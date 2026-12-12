@@ -27,6 +27,8 @@ import type { AgentDetailsQueries } from "../../ports/store/agent-activity.ts";
 import type { DbBrowser } from "../../ports/store/browse.ts";
 import type { LogQueries } from "../../ports/store/log.ts";
 import type { MetricsQueries } from "../../ports/store/metrics.ts";
+import type { MessageQueue } from "../../ports/store/queue.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 import { loadAgents } from "../definitions/agents.ts";
@@ -52,6 +54,8 @@ import { webRoutes } from "./web.ts";
 
 /** Every port the page and the API read: the service's, and the query ports. */
 export type AppStore = ServiceStore &
+  Pick<MessageQueue, "queuedCounts"> &
+  Pick<Repositories, "steps"> &
   ThreadQueries &
   MetricsQueries &
   AgentDetailsQueries &

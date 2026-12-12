@@ -10,7 +10,10 @@ import {
 } from "../../core/app/queries/subagents.ts";
 import { RunReader } from "../../core/app/queries/workflow-runs.ts";
 import type { Definitions } from "../../ports/definitions.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+import type {
+  FeatureRepositories,
+  Repositories,
+} from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 
 /**
@@ -20,7 +23,9 @@ import type { ThreadQueries } from "../../ports/store/thread.ts";
 export function threadRoutes(
   app: Hono,
   deps: {
-    store: ThreadQueries & Pick<Repositories, "steps" | "tasks" | "plans">;
+    store: ThreadQueries &
+      Pick<Repositories, "steps" | "tasks"> &
+      FeatureRepositories;
     definitions: Definitions;
   },
 ): void {

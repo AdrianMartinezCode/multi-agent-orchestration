@@ -18,7 +18,10 @@ import type {
   ToolCall,
 } from "../core/domain/types.ts";
 import type { GateInput } from "../ports/gate.ts";
-import type { Repositories } from "../ports/store/store.ts";
+import type {
+  FeatureRepositories,
+  Repositories,
+} from "../ports/store/store.ts";
 import type { Caller } from "../ports/store/task.ts";
 
 /** A frontmatter key a feature adds to `agent.md`. */
@@ -155,6 +158,11 @@ export type Feature = {
   /** The predicate names `facts` may assert; unique across features. */
   factNames?: string[];
   migrations?: Migration[];
+  /**
+   * Builds the repositories the feature owns from the shared database (ADR
+   * 0142). Read by the SQLite store only; core never calls it.
+   */
+  stores?: (db: Database.Database) => Partial<FeatureRepositories>;
   routes?: (app: Hono, deps: TaskServiceDeps) => void;
   cli?: CliCommand[];
   external?: ExternalPart;

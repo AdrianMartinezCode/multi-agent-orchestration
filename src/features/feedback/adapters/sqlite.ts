@@ -3,6 +3,8 @@
 // did about it. Deciding what to do is not done here (src/feedback/).
 import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
+import { allOf, now } from "../../../adapters/sqlite/rows.ts";
+import type { Caller } from "../../../ports/store/task.ts";
 import type {
   Feedback,
   FeedbackAction,
@@ -14,9 +16,7 @@ import type {
   NewFeedback,
   Rating,
   Resolution,
-} from "../../ports/store/feedback.ts";
-import type { Caller } from "../../ports/store/task.ts";
-import { allOf, now } from "./rows.ts";
+} from "../ports/store.ts";
 
 export const RATINGS = allOf<Rating>()(["good", "mixed", "bad"]);
 

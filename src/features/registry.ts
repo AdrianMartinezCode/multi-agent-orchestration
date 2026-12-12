@@ -44,6 +44,8 @@ export type Registry = {
   fields: Map<string, FieldSpec & { feature: string }>;
   factNames: Map<string, string>;
   migrations: (Migration & { feature: string })[];
+  /** Each feature's store factory, in load order; read by the SQLite store only. */
+  stores: { feature: string; build: NonNullable<Feature["stores"]> }[];
   /** Typed against the base context, so they run on every path. */
   interceptors: Interceptor<BaseContext>[];
   routes: { feature: string; mount: NonNullable<Feature["routes"]> }[];
@@ -84,6 +86,7 @@ export function buildRegistry(features: Feature[]): Registry {
     fields: new Map(),
     factNames: new Map(),
     migrations: [],
+    stores: [],
     interceptors: [],
     routes: [],
     cli: new Map(),
@@ -137,6 +140,7 @@ export function buildRegistry(features: Feature[]): Registry {
       );
       reg.migrations.push({ ...m, feature });
     }
+    if (f.stores) reg.stores.push({ feature, build: f.stores });
     reg.interceptors.push(...(f.interceptors ?? []));
     if (f.routes) reg.routes.push({ feature, mount: f.routes });
   }

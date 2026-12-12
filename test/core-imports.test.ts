@@ -14,6 +14,8 @@ const ALLOWED: Record<string, string> = {
   "src/features/types.ts": "the bridge: contract types only",
   "src/features/context.ts":
     "the context slot: folds registry.features, names no feature",
+  "src/features/plans/ports/store.ts":
+    "the plan port types: the adaptive workflow kind, its plan view and the run reader read plans (hexagonal phase 8 moves the kind into the plans feature)",
 };
 
 const SPECIFIER =
