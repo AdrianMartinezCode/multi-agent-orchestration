@@ -1,4 +1,5 @@
 import { dirname } from "node:path";
+import type { ToolOutcome } from "../act.ts";
 import { resolveAction } from "../address.ts";
 import { type ApprovalDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capabilities/run-tool.ts";
@@ -7,9 +8,13 @@ import { isFeatureAction, registry } from "../features/registry.ts";
 import type { FeatureAction } from "../features/types.ts";
 import type { GateInput } from "../gate.ts";
 import { toAction } from "../tools.ts";
-import type { Envelope } from "../types.ts";
-import { legacyExecute } from "./legacy-execute.ts";
-import type { BaseContext, ChainState, Interceptor } from "./types.ts";
+import type { Action, Envelope, GateResult } from "../types.ts";
+import type {
+  BaseContext,
+  ChainContext,
+  ChainState,
+  Interceptor,
+} from "./types.ts";
 
 const stop = (state: ChainState, error: string) => {
   state.outcome = { content: `error: ${error}` };
@@ -154,6 +159,30 @@ export const approvals: Interceptor<ApprovalContext> = {
   },
 };
 
+/** The effect of `send_message`: queue the envelope; the commit sends it. */
+function sendMessage(
+  action: Extract<Action, { kind: "send_message" }>,
+  ctx: ChainContext,
+  result: GateResult,
+  team: string | undefined,
+): ToolOutcome {
+  const { spec, trigger } = ctx;
+  ctx.outgoing.push({
+    thread: trigger.thread,
+    from: spec.id,
+    to: action.to,
+    kind: "tell",
+    replyTo: trigger.id,
+    body: action.body,
+    hops: trigger.hops + 1,
+    ...(team && { team }),
+  });
+  return {
+    content: `sent to ${action.to}${team ? ` (team ${team})` : ""}`,
+    decision: result,
+  };
+}
+
 /**
  * Applies the effect when allowed, or sets the deny outcome, then continues,
  * so later steps see `state.outcome` (ADR 0129). Audit ran before this.
@@ -180,7 +209,12 @@ const execute: Interceptor = {
         const content = tool.execute(action, state.ctx, result, state);
         state.outcome = { content, decision: result };
       } else {
-        state.outcome = legacyExecute(action, state.ctx, result, state);
+        state.ctx.effects.push({ kind: action.kind });
+        state.outcome =
+          action.kind === "send_message"
+            ? sendMessage(action, state.ctx, result, state.team)
+            : // Nothing builds another core action; this is a guard.
+              { content: `error: unsupported action '${action.kind}'` };
       }
     }
     await next();
