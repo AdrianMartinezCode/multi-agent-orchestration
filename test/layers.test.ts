@@ -78,6 +78,14 @@ it("the scanner applies the rules table, comments and externals", () => {
     "src/sdk/s.ts":
       'import type { R } from "../ports/r.ts";\nimport "../core/app/p.ts";',
     "src/main/m.ts": 'import "../adapters/sql/s.ts";\nimport "hono";',
+    "src/features/types.ts": [
+      'import type { A } from "../core/domain/a.ts";', // fine
+      'import type { P } from "../core/app/p.ts";', // fine
+      'import { reg } from "./registry.ts";', // bridge to bridge: fine
+      'import type { H } from "hono";', // core imports this file
+      'import { e } from "./plans/adapters/e.ts";', // a feature's own file
+      'import type { M } from "./adapter-types.ts";', // adapter slots
+    ].join("\n"),
     "web/src/w.ts": [
       'import type { C } from "../../src/contract/c.ts";',
       'import type { T } from "../../src/types.ts";',
@@ -93,6 +101,7 @@ it("the scanner applies the rules table, comments and externals", () => {
     "call: src/core/domain/a.ts -> setTimeout()",
     "external: src/contract/c.ts -> node:path",
     "external: src/core/domain/a.ts -> node:fs",
+    "external: src/features/types.ts -> hono",
     "external: src/ports/r.ts -> hono",
     "import: src/adapters/sql/s.ts -> src/features/plans/app/t.ts",
     "import: src/adapters/sql/s.ts -> src/main/z.ts",
@@ -101,6 +110,8 @@ it("the scanner applies the rules table, comments and externals", () => {
     "import: src/core/domain/a.ts -> src/core/app/p.ts",
     "import: src/features/plans/app/t.ts -> src/features/plans/adapters/e.ts",
     "import: src/features/plans/app/t.ts -> src/features/questions/domain/q.ts",
+    "import: src/features/types.ts -> src/features/adapter-types.ts",
+    "import: src/features/types.ts -> src/features/plans/adapters/e.ts",
     "import: src/ports/r.ts -> src/adapters/sql/s.ts",
     "import: src/sdk/s.ts -> src/core/app/p.ts",
     "unplaced: src/loose.ts",
