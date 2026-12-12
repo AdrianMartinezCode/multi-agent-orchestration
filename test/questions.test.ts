@@ -14,7 +14,7 @@ import type { LiveEvent } from "../src/core/domain/events.ts";
 import {
   AnswerError,
   answerQuestion,
-} from "../src/features/questions/answer.ts";
+} from "../src/features/questions/app/answer.ts";
 import type { EventPublisher } from "../src/ports/events.ts";
 import { systemClock } from "./clock.ts";
 import {

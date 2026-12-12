@@ -1,6 +1,7 @@
 {
   "about": "Recorded by `pnpm layers:record`; each phase shrinks it.",
   "entries": [
+    "external: src/features/questions/app/tools.ts -> node:crypto",
     "import: src/adapters/claude/args.ts -> src/adapters/capabilities/registry.ts",
     "import: src/adapters/claude/instances.ts -> src/adapters/definitions/agents.ts",
     "import: src/adapters/claude/instances.ts -> src/adapters/git/worktree.ts",
@@ -57,6 +58,7 @@
     "import: src/features/feedback/adapters/sqlite.ts -> src/adapters/sqlite/rows.ts",
     "import: src/features/memory/adapters/fs.ts -> src/adapters/definitions/frontmatter.ts",
     "import: src/features/plans/adapters/sqlite.ts -> src/adapters/sqlite/rows.ts",
+    "import: src/features/questions/adapters/cli.ts -> src/adapters/cli/commands.ts",
     "unplaced: src/cli.ts",
     "unplaced: src/features/feedback/cli.ts",
     "unplaced: src/features/feedback/curate.ts",
@@ -82,10 +84,6 @@
     "unplaced: src/features/plans/migration.ts",
     "unplaced: src/features/plans/route.ts",
     "unplaced: src/features/plans/tool.ts",
-    "unplaced: src/features/questions/answer.ts",
-    "unplaced: src/features/questions/cli.ts",
-    "unplaced: src/features/questions/route.ts",
-    "unplaced: src/features/questions/tools.ts",
     "unplaced: src/features/tasks/action.ts",
     "unplaced: src/features/tasks/execute.ts",
     "unplaced: src/features/tasks/external-specs.ts",

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { FeatureAction, FeatureTool } from "../types.ts";
+import type { FeatureAction, FeatureTool } from "../../types.ts";
 
 /** Most options an `ask_human` question may offer. */
 export const MAX_OPTIONS = 6;

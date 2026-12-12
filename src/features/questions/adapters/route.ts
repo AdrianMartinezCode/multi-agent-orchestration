@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
-import type { EventPublisher } from "../../ports/events.ts";
-import { AnswerError, type AnswerPorts, answerQuestion } from "./answer.ts";
+import type { EventPublisher } from "../../../ports/events.ts";
+import { AnswerError, type AnswerPorts, answerQuestion } from "../app/answer.ts";
 
 const strings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === "string");

@@ -1,9 +1,9 @@
 import {
   type CommandContext,
   UsageError,
-} from "../../adapters/cli/commands.ts";
-import type { CliCommand } from "../adapter-types.ts";
-import { answerQuestion, fromText } from "./answer.ts";
+} from "../../../adapters/cli/commands.ts";
+import type { CliCommand } from "../../adapter-types.ts";
+import { answerQuestion, fromText } from "../app/answer.ts";
 
 /** `pnpm cli questions` and `pnpm cli answer <id> "<text>"` (ADR 0055). */
 export const QUESTIONS_CLI: CliCommand[] = [
