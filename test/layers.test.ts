@@ -68,6 +68,9 @@ it("the scanner applies the rules table, comments and externals", () => {
       "// import x from './../../main/x.ts'; Date.now()",
       "export const t = Date.now() + Math.random();",
       "export const d = new Date(0);", // has an argument: fine
+      "export const n = new Date();",
+      "setTimeout(() => {}, 1);",
+      "setInterval(() => {}, 1);",
     ].join("\n"),
     "src/core/app/p.ts": [
       'import { a } from "../domain/a.ts";',
@@ -108,6 +111,9 @@ it("the scanner applies the rules table, comments and externals", () => {
     "call: src/core/app/p.ts -> process.env",
     "call: src/core/domain/a.ts -> Date.now()",
     "call: src/core/domain/a.ts -> Math.random()",
+    "call: src/core/domain/a.ts -> new Date()",
+    "call: src/core/domain/a.ts -> setInterval()",
+    "call: src/core/domain/a.ts -> setTimeout()",
     "external: src/contract/c.ts -> node:path",
     "external: src/core/domain/a.ts -> node:fs",
     "external: src/ports/r.ts -> hono",

@@ -187,6 +187,45 @@ describe("moveFiles", () => {
     expect(read(root, "src/a.ts")).toBe('import { b } from "./b.ts";\n');
   });
 
+  it("refuses a repeated, untracked or folder source before any move", () => {
+    const root = fixture({
+      "src/b.ts": "export const b = 1;\n",
+      "src/c.ts": "export const c = 1;\n",
+      "src/dir/d.ts": "export const d = 1;\n",
+      "src/a.ts": 'import { b } from "./b.ts";\n',
+    });
+    writeFileSync(join(root, "src/loose.ts"), "export const l = 1;\n");
+    const status = () =>
+      execFileSync("git", ["status", "--porcelain"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+    const before = status();
+    // the bad pair comes second: the first must not have run
+    expect(() =>
+      moveFiles(root, [
+        ["src/c.ts", "src/lib/c.ts"],
+        ["src/c.ts", "src/lib/c2.ts"],
+      ]),
+    ).toThrow(/source listed twice: src\/c\.ts/);
+    expect(() =>
+      moveFiles(root, [
+        ["src/c.ts", "src/lib/c.ts"],
+        ["src/loose.ts", "src/lib/loose.ts"],
+      ]),
+    ).toThrow(/source not tracked by git: src\/loose\.ts/);
+    expect(() =>
+      moveFiles(root, [
+        ["src/c.ts", "src/lib/c.ts"],
+        ["src/dir", "src/lib/dir"],
+      ]),
+    ).toThrow(/source is a folder: src\/dir/);
+    expect(status()).toBe(before);
+    expect(existsSync(join(root, "src/c.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/lib"))).toBe(false);
+    expect(read(root, "src/a.ts")).toBe('import { b } from "./b.ts";\n');
+  });
+
   it("--dry-run reports the work and changes nothing", () => {
     const root = fixture({
       "src/b.ts": "export const b = 1;\n",

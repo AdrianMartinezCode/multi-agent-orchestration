@@ -10,7 +10,13 @@
 // specifier without an extension, a directory or an alias is not followed
 // (`pnpm typecheck` finds it). The changes stay unstaged; nothing is committed.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findSpecifiers } from "./lib/specifiers.ts";
@@ -68,10 +74,24 @@ export function parsePairs(
 function checkPairs(root: string, pairs: Pair[]): void {
   if (pairs.length === 0) throw new Error("no pairs: give old=new or a .json");
   const targets = new Set<string>();
+  const sources = new Set<string>();
   for (const [from, to] of pairs) {
     if (from === to) throw new Error(`source and target are the same: ${to}`);
     if (!existsSync(join(root, from))) {
       throw new Error(`source missing: ${from}`);
+    }
+    if (statSync(join(root, from)).isDirectory()) {
+      throw new Error(`source is a folder: ${from}`);
+    }
+    if (sources.has(from)) throw new Error(`source listed twice: ${from}`);
+    sources.add(from);
+    try {
+      execFileSync("git", ["ls-files", "--error-unmatch", "--", from], {
+        cwd: root,
+        stdio: "pipe",
+      });
+    } catch {
+      throw new Error(`source not tracked by git: ${from}`);
     }
     if (existsSync(join(root, to))) throw new Error(`target exists: ${to}`);
     if (targets.has(to)) throw new Error(`two files to ${to}`);
