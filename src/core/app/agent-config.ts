@@ -1,7 +1,10 @@
 import { registry } from "../../features/registry.ts";
 import type { AgentConfig } from "../domain/agent-config/config.ts";
 import { AgentConfigError } from "../domain/agent-config/errors.ts";
-import { commonFields } from "../domain/agent-config/fields.ts";
+import {
+  commonFields,
+  type ParseCapabilities,
+} from "../domain/agent-config/fields.ts";
 import {
   type Fail,
   kindsReading,
@@ -13,7 +16,11 @@ import {
  * Reads the keys in use: the runner kind first, then the common fields and
  * that kind's fields. A key only another kind reads is an error (ADR 0081).
  */
-export function parseAgentConfig(data: unknown, file: string): AgentConfig {
+export function parseAgentConfig(
+  data: unknown,
+  file: string,
+  parseCapabilities: ParseCapabilities,
+): AgentConfig {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     throw new AgentConfigError(
       file,
@@ -51,7 +58,9 @@ export function parseAgentConfig(data: unknown, file: string): AgentConfig {
   for (const field of [...commonFields(features), ...kind.fields]) {
     const value = raw[field.key];
     if (value === undefined) continue;
-    field.read(value, config, (problem) => fail(field.key, problem));
+    field.read(value, config, (problem) => fail(field.key, problem), {
+      parseCapabilities,
+    });
   }
   return config;
 }

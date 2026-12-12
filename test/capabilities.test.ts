@@ -99,12 +99,14 @@ describe("parseCapabilities", () => {
     const native = parseAgentConfig(
       { model: "m", capabilities: ["browser"] },
       "agent.md",
+      parseCapabilities,
     );
     expect(native.capabilities.map((c) => c.name)).toEqual(["browser"]);
     expect(() =>
       parseAgentConfig(
         { runner: "code", capabilities: ["browser"] },
         "agent.md",
+        parseCapabilities,
       ),
     ).toThrow(
       /"capabilities" is read by runner native, claude-cli, claude-sdk/,

@@ -1,17 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { toolDefs } from "../../core/domain/agent-code.ts";
-import { loadAgentCode } from "./agent-code.ts";
 import {
   checkAgentConfig,
   parseAgentConfig,
 } from "../../core/app/agent-config.ts";
+import { toolDefs } from "../../core/domain/agent-code.ts";
 import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import { featureContext } from "../../features/context.ts";
+import { parseCapabilities } from "../capabilities/registry.ts";
 import { projectPath } from "../git/workspace.ts";
+import { loadAgentCode } from "./agent-code.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { defaultMemoryRoot } from "./memory-root.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
@@ -59,7 +60,7 @@ export class FsAgent implements Agent {
       throw new AgentConfigError(file, null, "not found");
     }
     const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
-    const config = parseAgentConfig(data, file);
+    const config = parseAgentConfig(data, file, parseCapabilities);
     if (this.modelOverride) config.model = this.modelOverride;
     checkAgentConfig(config, file);
     const skills = loadSkills(this.dir, config.skillNames);
