@@ -119,4 +119,4 @@ it("team:dev → lead → architect under team_routes/2, and the result comes ba
     expect(finished.result).toBe(`ok from ${agent}`);
   }
   await client.close();
-}, 20_000);
+}, 60_000); // about 14 s alone; a full `pnpm check` next to running agents went past 20 s
