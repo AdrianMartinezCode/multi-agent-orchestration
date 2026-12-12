@@ -2,6 +2,7 @@
 // A memory note and a resolution touch only the feedback the turn's own task
 // triages, so every change traces back to one feedback; reads see any.
 
+import { fsDefinitions } from "../../adapters/definitions/definitions.ts";
 import {
   FEEDBACK_STATUSES,
   RESOLUTIONS,
@@ -115,7 +116,7 @@ function details(f: Feedback, ctx: CurateContext) {
   const { store } = ctx;
   const task = store.tasks.get(f.taskId);
   const events = task ? store.tasks.events(task.id, 0, 100_000).slice(-15) : [];
-  const spec = siblingSpec(ctx.agentsDir, f.agent);
+  const spec = siblingSpec(fsDefinitions(ctx.agentsDir), f.agent);
   const mem = memoryDir(ctx.memoryRoot, f.agent);
   const repo = spec
     ? projectOf(store, spec, task?.thread ?? `task:${f.taskId}`)
@@ -162,7 +163,7 @@ function amend(
   const { store } = ctx;
   const f = store.feedback.get(action.feedbackId);
   if (!f) return `error: no feedback ${action.feedbackId}`;
-  const spec = siblingSpec(ctx.agentsDir, f.agent);
+  const spec = siblingSpec(fsDefinitions(ctx.agentsDir), f.agent);
   if (!spec) return `error: agent ${f.agent} no longer exists`;
   const thread = store.tasks.get(f.taskId)?.thread ?? `task:${f.taskId}`;
   const base = { scope: action.scope, topic: action.topic, note: action.note };

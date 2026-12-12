@@ -10,6 +10,7 @@ import {
   type QueryFn,
 } from "../adapters/claude/sdk-runner.ts";
 import { loadAgents, loadSpecs } from "../adapters/definitions/agents.ts";
+import { fsDefinitions } from "../adapters/definitions/definitions.ts";
 import { loadModelsConfig } from "../adapters/definitions/models.ts";
 import {
   addAgentSources,
@@ -98,6 +99,7 @@ export type Stack = {
  */
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
+  const definitions = fsDefinitions(agentsDir);
   const clock = opts.clock ?? systemClock;
   const ids = opts.ids ?? systemIds;
   const workspace = gitWorkspace;
@@ -228,7 +230,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     dispatcher,
     fireSchedules: (now) =>
       fireDueSchedules(
-        { store, agentsDir, events, warn, clock, ids },
+        { store, definitions, events, warn, clock, ids },
         sources.schedules,
         now,
       ),

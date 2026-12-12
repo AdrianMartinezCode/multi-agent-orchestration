@@ -9,6 +9,7 @@ import {
   prunable,
   removeInstance,
 } from "../claude/instances.ts";
+import { fsDefinitions } from "../definitions/definitions.ts";
 import { saveToken, tokenFile } from "./bridge-command.ts";
 import { formatLogRow } from "./format.ts";
 import { hookEntry } from "./notices-hook.ts";
@@ -34,7 +35,7 @@ export function send(
 ): void {
   const msg = postFromHuman(
     ctx.store,
-    ctx.agentsDir,
+    fsDefinitions(ctx.agentsDir),
     { to: agent, body, thread },
     ids,
   );

@@ -1,9 +1,4 @@
 import type { Hono } from "hono";
-import { listWorkflows } from "../../adapters/definitions/workflow-listing.ts";
-import {
-  loadWorkflow,
-  workflowSteps,
-} from "../../adapters/definitions/workflows.ts";
 import {
   RunReader,
   type WorkflowRunView,
@@ -83,11 +78,15 @@ function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
  */
 export function workflowsRoutes(
   app: Hono,
-  deps: Pick<TaskServiceDeps, "agentsDir" | "store">,
+  deps: Pick<TaskServiceDeps, "definitions" | "store">,
 ): void {
   app.get("/api/workflows", (c) => {
-    const listing = listWorkflows(deps.agentsDir);
-    const counts = new RunReader(deps.store, deps.agentsDir, listing).counts();
+    const listing = deps.definitions.workflows();
+    const counts = new RunReader(
+      deps.store,
+      deps.definitions,
+      listing,
+    ).counts();
     const view: WorkflowListingView = {
       workflows: listing.workflows.map((w) => ({
         ...rowOf(w, listing),
@@ -101,7 +100,7 @@ export function workflowsRoutes(
 
   app.get("/api/workflows/:name", (c) => {
     const name = c.req.param("name");
-    const listing = listWorkflows(deps.agentsDir);
+    const listing = deps.definitions.workflows();
     const entry = listing.workflows.find((w) => w.name === name);
     if (!entry) return c.json({ error: `no workflow '${name}'` }, 404);
     const detail: WorkflowDetailView = {
@@ -111,14 +110,16 @@ export function workflowsRoutes(
       steps: [],
       runs: [],
     };
-    detail.runs = new RunReader(deps.store, deps.agentsDir, listing).runs(name);
+    detail.runs = new RunReader(deps.store, deps.definitions, listing).runs(
+      name,
+    );
     // A broken folder keeps its errors and has no body or steps to show.
     if (detail.errors.length === 0) {
-      const wf = loadWorkflow(entry.dir, 1, deps.agentsDir);
+      const wf = deps.definitions.workflow(entry.dir);
       detail.body = wf.body;
-      detail.steps = workflowSteps(entry.dir, deps.agentsDir);
+      detail.steps = deps.definitions.workflowSteps(entry.dir);
       const extra = kindDef(wf.kind).view?.(wf, {
-        agentsDir: deps.agentsDir,
+        agentsDir: deps.definitions.agentsDir,
         store: deps.store,
         runs: detail.runs,
       });

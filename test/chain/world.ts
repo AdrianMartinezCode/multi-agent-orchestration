@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FsAgent as Agent } from "../../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
 import { decideToolUse } from "../../src/adapters/http/gate-route.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
@@ -268,7 +269,7 @@ export class World {
       store: this.auditedStore(audit),
       gate,
       workspace: hostPorts.workspace,
-      agentsDir: this.agentsDir,
+      definitions: fsDefinitions(this.agentsDir),
     };
     return { deps, gateInputs, audit };
   }

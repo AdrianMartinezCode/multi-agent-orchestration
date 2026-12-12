@@ -42,7 +42,7 @@ const num = (v: unknown, name: string): number | undefined => {
 const CALLS: Record<ExternalTaskName, ExternalTool["call"]> = {
   async list_agents(deps, caller) {
     const agents = listAgents(deps, caller);
-    return { agents, teams: listTeams(deps.agentsDir, agents) };
+    return { agents, teams: listTeams(deps.definitions, agents) };
   },
   async create_task(deps, caller, args, session) {
     const task = await createTask(deps, caller, {

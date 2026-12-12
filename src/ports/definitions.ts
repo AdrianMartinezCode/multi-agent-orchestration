@@ -1,0 +1,30 @@
+import type { TeamSource } from "../core/domain/address.ts";
+import type { AgentId, AgentSpec } from "../core/domain/types.ts";
+import type {
+  WorkflowListing,
+  WorkflowStep,
+} from "../core/domain/workflows/listing.ts";
+import type { Workflow } from "../core/domain/workflows/workflow.ts";
+
+/**
+ * What the project's definition files say, read fresh on every call so an edit
+ * applies on the next turn: agents, teams and workflows (ADR 0082, 0096, 0108).
+ * Shaped by what core calls. `adapters/definitions` reads the folders; a test
+ * can use it on a fixture folder or a fake.
+ */
+export interface Definitions extends TeamSource {
+  /** The `agents/` folder: the project root is its parent. */
+  readonly agentsDir: string;
+  /** True when `id` is a plain name with an `agent.md` in `agents/`. */
+  hasAgent(id: AgentId): boolean;
+  /** The spec of one agent, or null when it does not load. */
+  spec(id: AgentId): AgentSpec | null;
+  /** Every agent spec that loads, sorted by id. */
+  specs(): AgentSpec[];
+  /** Every workflow folder with its owner, counts and who attaches it. */
+  workflows(): WorkflowListing;
+  /** The workflow in `dir`; throws `AgentConfigError` when it fails to load. */
+  workflow(dir: string): Workflow;
+  /** The root files of the workflow in `dir` as steps; throws when it fails to load. */
+  workflowSteps(dir: string): WorkflowStep[];
+}

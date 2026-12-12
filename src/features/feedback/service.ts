@@ -159,7 +159,7 @@ export async function giveFeedback(
       next: "Noted; a plain good rating changes nothing. Add a comment if something should change.",
     };
   }
-  const curator = feedbackAgent(deps.agentsDir);
+  const curator = feedbackAgent(deps.definitions.agentsDir);
   if (!curator) {
     return {
       feedback: feedbackView(store, fb),

@@ -2,11 +2,7 @@
 // nothing is stored (ADR 0115). A task is about a workflow when its input starts
 // `Workflow: <name>`.
 
-import { listWorkflows } from "../../../adapters/definitions/workflow-listing.ts";
-import {
-  loadWorkflow,
-  workflowSteps,
-} from "../../../adapters/definitions/workflows.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { PlanStore } from "../../../ports/store/plan.ts";
 import type { Task, TaskStore } from "../../../ports/store/task.ts";
 import { isFinal } from "../../domain/task.ts";
@@ -54,7 +50,7 @@ export class RunReader {
 
   constructor(
     private readonly store: { tasks: TaskStore; plans?: PlanStore },
-    private readonly agentsDir: string,
+    private readonly defs: Definitions,
     listing?: WorkflowListing,
   ) {
     this.listing = listing;
@@ -64,12 +60,12 @@ export class RunReader {
   stepsOf(name: string): WorkflowStep[] {
     const known = this.stepsByName.get(name);
     if (known) return known;
-    this.listing ??= listWorkflows(this.agentsDir);
+    this.listing ??= this.defs.workflows();
     const entry = this.listing.workflows.find((w) => w.name === name);
     let steps: WorkflowStep[] = [];
     if (entry) {
       try {
-        steps = workflowSteps(entry.dir, this.agentsDir);
+        steps = this.defs.workflowSteps(entry.dir);
       } catch {
         // A broken folder has no steps; the page shows its errors.
       }
@@ -81,12 +77,12 @@ export class RunReader {
   /** The loaded workflow `name` (first in listing order); null if missing or broken. */
   private workflowOf(name: string): Workflow | null {
     if (this.wfByName.has(name)) return this.wfByName.get(name) ?? null;
-    this.listing ??= listWorkflows(this.agentsDir);
+    this.listing ??= this.defs.workflows();
     const entry = this.listing.workflows.find((w) => w.name === name);
     let wf: Workflow | null = null;
     if (entry) {
       try {
-        wf = loadWorkflow(entry.dir, 1, this.agentsDir);
+        wf = this.defs.workflow(entry.dir);
       } catch {
         // A broken folder has no steps.
       }

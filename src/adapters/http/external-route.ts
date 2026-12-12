@@ -12,6 +12,7 @@ import {
 import { feedSince } from "../../core/app/task-feed.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Store } from "../../ports/store/store.ts";
+import { fsDefinitions } from "../definitions/definitions.ts";
 import { bearer } from "./auth.ts";
 import { pause, TASK_POLL_MS } from "./sse.ts";
 
@@ -112,7 +113,7 @@ export function externalRoutes(
     return c.json(
       claimSubscriptions(
         store,
-        deps.agentsDir,
+        fsDefinitions(deps.agentsDir),
         { caller: `external:${external.name}`, session },
         claim,
       ),

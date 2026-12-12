@@ -2,10 +2,9 @@
 // `/mcp/external` (ADR 0066), and later the page. Agents use the same ops
 // through their tools (src/act.ts); both end in `applyTaskOps`.
 
-import { loadSpecs } from "../../adapters/definitions/agents.ts";
-import { teamSource } from "../../adapters/definitions/teams.ts";
 import { registry } from "../../features/registry.ts";
 import type { Clock } from "../../ports/clock.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate, TaskFacts } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
@@ -33,7 +32,6 @@ import { newEffectSink, runChain } from "./chain/run.ts";
 import { type TaskContext, taskSteps } from "./chain/task-steps.ts";
 import type { ChainState, EffectSink } from "./chain/types.ts";
 import { emitCancelled } from "./dismiss.ts";
-import { agentExists } from "./post.ts";
 import { listTasks as listTaskLines } from "./queries/task-views.ts";
 import {
   newTaskBudget,
@@ -52,7 +50,7 @@ import {
 export type TaskServiceDeps = {
   store: Store;
   gate: Gate;
-  agentsDir: string;
+  definitions: Definitions;
   /** Normalises the folder a new task names (ADR 0073). */
   workspace: Workspace;
   /** Times the waits in `watchTask` and `waitForFinal`. */
@@ -190,7 +188,7 @@ export function listAgents(
   deps: TaskServiceDeps,
   caller: Caller,
 ): AgentEntry[] {
-  return loadSpecs(deps.agentsDir).map((s) => ({
+  return deps.definitions.specs().map((s) => ({
     id: s.id,
     name: s.name,
     ...(s.description && { description: s.description }),
@@ -208,14 +206,14 @@ export async function createTask(
 ): Promise<Task> {
   if (!req.input.trim()) throw new TaskError("input is empty", "bad_request");
   // `team:<id>` becomes the team's lead before anything looks at the target (ADR 0096).
-  const target = resolveTarget(teamSource(deps.agentsDir), req.agent);
+  const target = resolveTarget(deps.definitions, req.agent);
   if ("error" in target) throw new TaskError(target.error, "not_found");
   const { agent, team } = target;
-  if (!agentExists(deps.agentsDir, agent)) {
+  if (!deps.definitions.hasAgent(agent)) {
     throw new TaskError(`unknown agent '${agent}'`, "not_found");
   }
   checkTask(deps, caller, { kind: "create_task", agent, input: req.input });
-  const ws = withTaskWorkspace(deps.workspace, deps.agentsDir, {
+  const ws = withTaskWorkspace(deps.workspace, deps.definitions, {
     kind: "create_task",
     agent,
     input: req.input,
@@ -227,7 +225,10 @@ export async function createTask(
   let id = "";
   await gated(deps, caller, action, facts, team, () => {
     id = deps.ids.taskId();
-    const budgetUsd = newTaskBudget(siblingSpec(deps.agentsDir, agent), facts);
+    const budgetUsd = newTaskBudget(
+      siblingSpec(deps.definitions, agent),
+      facts,
+    );
     apply(deps, [
       {
         op: "create",

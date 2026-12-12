@@ -10,6 +10,7 @@ import {
 } from "../../core/app/queries/subagents.ts";
 import { RunReader } from "../../core/app/queries/workflow-runs.ts";
 import type { Store } from "../../ports/store/store.ts";
+import { fsDefinitions } from "../definitions/definitions.ts";
 
 /**
  * `GET /api/threads`, `GET /api/threads/:id/graph` and
@@ -29,9 +30,10 @@ export function threadRoutes(
     }
     // Workflow and step come from the tasks of each thread (ADR 0115).
     const threads = store.threads(limit);
-    const fields = new RunReader(store, deps.agentsDir).threadFields(
-      threads.map((t) => t.id),
-    );
+    const fields = new RunReader(
+      store,
+      fsDefinitions(deps.agentsDir),
+    ).threadFields(threads.map((t) => t.id));
     return c.json(
       threads.map((t) => {
         const run = fields.get(t.id);

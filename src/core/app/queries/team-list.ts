@@ -1,7 +1,7 @@
 // The teams `list_agents` returns next to the agents (ADR 0096): an outside
 // session picks a team (`team:<id>`) or one agent.
 
-import { loadTeams } from "../../../adapters/definitions/teams.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
 import type { AgentId, TeamId } from "../../domain/types.ts";
 import type { AgentEntry } from "../task-service.ts";
 
@@ -18,10 +18,10 @@ export type TeamEntry = {
 
 /** Every valid team; `agents` is what `listAgents` returned for the same caller. */
 export function listTeams(
-  agentsDir: string,
+  defs: Definitions,
   agents: AgentEntry[],
 ): TeamEntry[] {
-  return loadTeams(agentsDir).teams.map((t) => ({
+  return defs.teams().teams.map((t) => ({
     id: t.id,
     name: t.name,
     description: t.description,

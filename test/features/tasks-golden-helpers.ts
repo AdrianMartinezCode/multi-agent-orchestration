@@ -20,6 +20,7 @@ import {
   FsAgent as Agent,
   loadSpecs,
 } from "../../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
 import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import type { PlValue } from "../../src/adapters/swipl/engine.ts";
@@ -417,7 +418,7 @@ export class TasksWorld {
       store: this.auditedStore(),
       gate: this.gate,
       workspace: hostPorts.workspace,
-      agentsDir: this.agentsDir,
+      definitions: fsDefinitions(this.agentsDir),
     };
   }
 

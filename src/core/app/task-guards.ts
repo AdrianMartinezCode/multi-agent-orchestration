@@ -1,7 +1,7 @@
 // What the delegation guards (ADR 0067) need from the store, computed before
 // a decision: the parent chain, open tasks and budget left. Prolog decides.
-import { dirname, join, resolve } from "node:path";
-import { FsAgent } from "../../adapters/definitions/agents.ts";
+import { dirname, resolve } from "node:path";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { TaskFacts } from "../../ports/gate.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Caller, Task } from "../../ports/store/task.ts";
@@ -38,12 +38,8 @@ export function taskFacts(
 }
 
 /** The spec of another agent in the same folder, or null if it does not load. */
-export function siblingSpec(agentsDir: string, id: string): AgentSpec | null {
-  try {
-    return new FsAgent({ dir: join(agentsDir, id) }).load();
-  } catch {
-    return null;
-  }
+export function siblingSpec(defs: Definitions, id: string): AgentSpec | null {
+  return defs.spec(id);
 }
 
 /** A new task's budget: the smaller of the target's cap and what the parent has left. */
@@ -72,12 +68,12 @@ type CreateTask = Extract<Action, { kind: "create_task" }>;
  */
 export function withTaskWorkspace(
   workspace: Workspace,
-  agentsDir: string,
+  defs: Definitions,
   action: CreateTask,
 ): { action: CreateTask } | { error: string } {
-  const target = siblingSpec(agentsDir, action.agent);
+  const target = siblingSpec(defs, action.agent);
   if (!target) return { action };
-  const root = dirname(resolve(agentsDir));
+  const root = dirname(resolve(defs.agentsDir));
   const ws = workspace.taskWorkspace(root, target, action.workspace);
   if ("error" in ws) return ws;
   const { workspace: _, ...rest } = action;

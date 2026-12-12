@@ -23,6 +23,7 @@ import type { Ids } from "../../ports/ids.ts";
 import type { Store } from "../../ports/store/store.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 import { loadAgents } from "../definitions/agents.ts";
+import { fsDefinitions } from "../definitions/definitions.ts";
 import { listWorkflows } from "../definitions/workflow-listing.ts";
 import { loadWorkflow } from "../definitions/workflows.ts";
 import { gitWorkspace } from "../git/workspace.ts";
@@ -99,6 +100,7 @@ const errorMessage = (e: unknown) =>
 /** The HTTP API. Pure Hono: tests call `app.request()` without opening a port. */
 export function createApp(deps: AppDeps): Hono {
   const { store, agentsDir, memoryRoot } = deps;
+  const definitions = fsDefinitions(agentsDir);
   const withMemory = memoryRoot !== undefined ? { memoryRoot } : {};
   const events = deps.events ?? new EventBus();
   const turns = deps.turns ?? new TurnRegistry(deps.ids);
@@ -256,7 +258,7 @@ export function createApp(deps: AppDeps): Hono {
     try {
       const msg = postFromHuman(
         store,
-        agentsDir,
+        definitions,
         { to, body, thread },
         deps.ids,
       );
@@ -299,7 +301,7 @@ export function createApp(deps: AppDeps): Hono {
     mount(app, {
       store,
       gate,
-      agentsDir,
+      definitions,
       workspace,
       clock: deps.clock,
       ids: deps.ids,
@@ -344,7 +346,7 @@ export function createApp(deps: AppDeps): Hono {
       {
         store,
         gate,
-        agentsDir,
+        definitions,
         workspace,
         clock: deps.clock,
         ids: deps.ids,

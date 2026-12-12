@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import { teamSource } from "../../adapters/definitions/teams.ts";
+import { fsDefinitions } from "../../adapters/definitions/definitions.ts";
 import type { ChainContext } from "../../core/app/chain/types.ts";
 import { taskFacts, withTaskWorkspace } from "../../core/app/task-guards.ts";
 import { taskActionError, taskRelation } from "../../core/app/tasks.ts";
@@ -21,7 +21,8 @@ export function prepareTask(
   const { spec, trigger } = ctx;
   const store = ctx.approvals.store;
   const agentsDir = dirname(spec.dir);
-  const addressed = resolveAction(teamSource(agentsDir), asTask(action));
+  const defs = fsDefinitions(agentsDir);
+  const addressed = resolveAction(defs, asTask(action));
   if ("error" in addressed) return addressed;
   let ready = addressed.action;
   const team = addressed.team;
@@ -31,7 +32,7 @@ export function prepareTask(
     return { error: `no task ${ready.taskId}` };
   }
   if (ready.kind === "create_task") {
-    const ws = withTaskWorkspace(ctx.workspace, agentsDir, ready);
+    const ws = withTaskWorkspace(ctx.workspace, defs, ready);
     if ("error" in ws) return ws;
     ready = ws.action;
   }
