@@ -1,61 +1,28 @@
 import type { Hono } from "hono";
-import {
-  RunReader,
-  type WorkflowRunView,
-} from "../../../core/app/queries/workflow-runs.ts";
+import type {
+  WorkflowDetailView,
+  WorkflowListingView,
+  WorkflowRowFields,
+  WorkflowRowView,
+  WorkflowStepView,
+} from "../../../contract/views.ts";
+import { RunReader } from "../../../core/app/queries/workflow-runs.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
-import {
-  kindDef,
-  type WorkflowKind,
-} from "../../../core/domain/workflows/kinds/index.ts";
+import { kindDef } from "../../../core/domain/workflows/kinds/index.ts";
 import type {
   WorkflowEntry,
   WorkflowListing,
-  WorkflowStep,
 } from "../../../core/domain/workflows/listing.ts";
 
-/** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
-export type WorkflowRowView = {
-  name: string;
-  owner: "shared" | "agent" | "team";
-  ownerId?: string;
-  description?: string;
-  /** `kind:` of `WORKFLOW.md` (ADR 0122); absent when the folder fails to load. */
-  kind?: WorkflowKind;
-  files: number;
-  subWorkflows: number;
-  attachedBy: string[];
-  errors: string[];
-  /** Runs of the workflow, and how many are not over (ADR 0115). */
-  runs: number;
-  running: number;
-};
-
-/** One step of a workflow: a file at its root. */
-export type WorkflowStepView = WorkflowStep;
-
-export type { WorkflowRunView };
-
-/** `GET /api/workflows`. */
-export type WorkflowListingView = {
-  workflows: WorkflowRowView[];
-  errors: { file: string; message: string }[];
-  unresolved: { by: string; name: string }[];
-};
-
-export type WorkflowDetailView = RowFields & {
-  dir: string;
-  /** `WORKFLOW.md` without its frontmatter; empty when the folder fails to load. */
-  body: string;
-  steps: WorkflowStepView[];
-  /** Tasks whose input starts `Workflow: <name>`, newest first (ADR 0115). */
-  runs: WorkflowRunView[];
-  /** What the workflow's kind adds for the page (ADR 0122); absent when nothing. */
-  kindView?: unknown;
+export type {
+  WorkflowDetailView,
+  WorkflowListingView,
+  WorkflowRowView,
+  WorkflowStepView,
 };
 
 /** The detail's `runs` is the list itself; the row's `runs` is its count. */
-type RowFields = Omit<WorkflowRowView, "runs" | "running">;
+type RowFields = WorkflowRowFields;
 
 function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
   return {

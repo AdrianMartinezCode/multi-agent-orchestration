@@ -1,61 +1,50 @@
 // The JSON the server sends, typed by the server's own types (type-only imports).
 
 export type {
+  AgentDetails,
+  Approval,
+  Attempt,
+  AuditEntry,
+  BudgetRow,
   CatalogView,
-  NameKind,
-} from "../../src/core/app/models/catalog.ts";
-export type {
+  DbTable,
+  Envelope,
+  FailureRow,
   GraphEdge,
   GraphNode,
-  Subconversation,
-  ThreadGraph,
-} from "../../src/core/app/queries/graph.ts";
-export type { InstanceMetrics } from "../../src/core/app/queries/instance-metrics.ts";
-export type {
+  InstanceMetrics,
   LiveEvent,
   LiveEventBody,
   LiveTurn,
-} from "../../src/core/domain/events.ts";
-export type { TurnMetrics } from "../../src/core/domain/metrics.ts";
-
-import type { AgentDetails as CoreAgentDetails } from "../../src/adapters/http/agent-route.ts";
-import type { MemoryView } from "../../src/features/memory/app/view.ts";
-
-/** `GET /api/agents/:id` with the views features add to it (ADR 0132). */
-export type AgentDetails = CoreAgentDetails & { memory: MemoryView };
-export type { TeamView } from "../../src/adapters/http/teams-route.ts";
-export type {
-  SubagentRun,
-  SubagentUse,
-} from "../../src/core/app/queries/subagents.ts";
-export type { TurnStep } from "../../src/core/domain/steps.ts";
-export type { Attempt, Envelope } from "../../src/core/domain/types.ts";
-export type {
-  WorkflowDetailView as WorkflowDetail,
-  WorkflowListingView as WorkflowListing,
-  WorkflowRowView as WorkflowRow,
-  WorkflowRunView as WorkflowRun,
-  WorkflowStepView as WorkflowStep,
-} from "../../src/features/workflows/adapters/route.ts";
-export type { Approval } from "../../src/ports/store/approval.ts";
-export type { AuditEntry } from "../../src/ports/store/audit.ts";
-export type { DbTable, TablePage } from "../../src/ports/store/browse.ts";
-export type { LogRow } from "../../src/ports/store/log.ts";
-export type {
-  BudgetRow,
-  FailureRow,
+  LogRow,
   MetricsBucket,
   MetricsBy,
   MetricsCells,
   MetricsResult,
   MetricsRow,
   MetricsTurnRow,
+  NameKind,
+  Question,
   SeriesPoint,
-} from "../../src/ports/store/metrics.ts";
-export type { Question } from "../../src/ports/store/question.ts";
-export type { StoredMessage } from "../../src/ports/store/queue.ts";
-export type { Task, TaskEvent, TaskState } from "../../src/ports/store/task.ts";
-export type { ThreadSummary } from "../../src/ports/store/thread.ts";
+  StoredMessage,
+  SubagentRun,
+  SubagentUse,
+  Subconversation,
+  TablePage,
+  Task,
+  TaskEvent,
+  TaskState,
+  TeamView,
+  ThreadGraph,
+  ThreadSummary,
+  TurnMetrics,
+  TurnStep,
+  WorkflowDetail,
+  WorkflowListing,
+  WorkflowRow,
+  WorkflowRun,
+  WorkflowStep,
+} from "../../src/contract/wire.ts";
 
 /** One entry of `GET /api/agents`. */
 export type AgentCard = {

@@ -20,6 +20,8 @@ const ALLOWED: Record<string, string> = {
     "binds the memory file port, called by main/features.ts (same note)",
   "src/features/context.ts":
     "the context slot: folds registry.features, names no feature",
+  "src/features/memory/app/view.ts":
+    "the memory view type, re-exported type-only by src/contract/wire.ts for the page's agent details",
   "src/features/plans/ports/store.ts":
     "the plan port types: the adaptive workflow kind, its plan view and the run reader read plans (hexagonal phase 8 moves the kind into the plans feature)",
 };
