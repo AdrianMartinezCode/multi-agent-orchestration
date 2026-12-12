@@ -128,13 +128,18 @@ const task = (body = "fix it", thread = "t1") =>
     hops: 1,
   });
 
-const records = (): Record<string, unknown>[] =>
-  existsSync(recordFile)
-    ? readFileSync(recordFile, "utf8")
-        .trim()
-        .split("\n")
-        .map((l) => JSON.parse(l))
-    : [];
+// The fake claude appends one line per entry while tests poll this file, so
+// only lines that already end with a newline are complete; a partial last line
+// is skipped until the next read.
+const records = (): Record<string, unknown>[] => {
+  if (!existsSync(recordFile)) return [];
+  const text = readFileSync(recordFile, "utf8");
+  return text
+    .slice(0, text.lastIndexOf("\n") + 1)
+    .split("\n")
+    .filter((l) => l !== "")
+    .map((l) => JSON.parse(l));
+};
 
 const toPlanner = () =>
   store
