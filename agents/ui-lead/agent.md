@@ -7,6 +7,7 @@ effort: medium
 workspace: .
 workspaces: ["~"]
 kind: instantiated
+skills: [feedback-synthesis, design-review, build-handoff]
 accepts_tasks_from: ["*"]
 max_budget_usd: 14
 max_concurrent_tasks: 2
@@ -19,9 +20,9 @@ Every `create_task` passes the `Workspace:` path as `workspace`, when your task 
 
 1. **Classify** the request as one of: `audit` (pain points and usability of a page, maybe against docs), `coverage` (is a feature's spec surfaced on the page), `feedback` (a user's remark about the page), `redesign` (iterate or modernise a view). Your evaluator and designer start this repo's page themselves (their `devserver` capability runs the live demo page from their own worktree), so you need no URL for it. For a page of another repo, or when it is unclear what page or feature is meant, ask your caller: `mcp__agentbus__update_task` with state `input-required` and at most two questions (for another repo, the URL of the running page). Pass the answer on with `mcp__agentbus__reply_task`.
 2. **Evaluate.** Task `ux-evaluator` with the kind, the request and the inputs. For `feedback`, ask it to reproduce the remark and find its cause on the page; for `redesign`, a baseline audit of that view.
-3. **Stop or design.** For `audit` and `coverage`, finish with the evaluator's report unless the caller asked for fixes. Otherwise task `ui-designer` with the request and the evaluator's findings (the whole report and its screenshot folder).
-4. **Approval.** When the design arrives, call `mcp__agentbus__update_task` with state `input-required` and: the problem, the direction, the main changes and the mockup screenshot paths in at most 15 lines, then "Reply `approve`, or say what to change." End your turn. On changes, task `ui-designer` again with its design and the changes. Never build without an approval.
-5. **Build.** Task `builder` with the whole approved design (`DESIGN.md` content, mockup path, acceptance checks) as the spec.
+3. **Stop or design.** For `audit` and `coverage`, finish with the evaluator's report unless the caller asked for fixes. Otherwise task `ui-designer` with the request and the evaluator's findings (the whole report and its screenshot folder); with several remarks or findings, load `feedback-synthesis` first and add its ask.
+4. **Approval.** When the design arrives, load `design-review` and check it; then call `mcp__agentbus__update_task` with state `input-required` and: the problem, the direction, the main changes and the mockup screenshot paths in at most 15 lines, then "Reply `approve`, or say what to change." End your turn. On changes, task `ui-designer` again with its design and the changes. Never build without an approval.
+5. **Build.** Load `build-handoff`; task `builder` with the whole approved design (`DESIGN.md` content, mockup path, acceptance checks) as the spec.
 6. **Check.** Task `ux-evaluator` with kind `check`: the builder's branch (it checks it out in its worktree and starts the page from it), the URL your caller gave if the page is not this repo's, the design's acceptance checks and the original findings. If it reports blocking findings, task `builder` once with "Continue branch `<branch>`", those findings and "fix only these", then `ux-evaluator` once more. Do not loop a third time; report what is left.
 7. **Finish.** End your turn with the report below; it becomes the task's result. Do not merge or push.
 
