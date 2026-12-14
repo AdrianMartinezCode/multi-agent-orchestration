@@ -2,13 +2,11 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskPanel } from "../src/components/TaskPanel.tsx";
-import { TasksView } from "../src/components/TasksView.tsx";
-import { RefreshContext } from "../src/hooks/useFetched.ts";
 import type { TaskDetail } from "../src/tasks.ts";
 import type { Task, TaskEvent } from "../src/wire.ts";
 
 vi.mock("../src/api.ts", () => ({
-  api: { task: vi.fn(), tasks: vi.fn() },
+  api: { task: vi.fn() },
 }));
 const { api } = await import("../src/api.ts");
 
@@ -106,40 +104,5 @@ describe("a task's own stream", () => {
     await waitFor(() => expect(api.task).toHaveBeenCalledTimes(2));
     await act(async () => {});
     expect(FakeSource.all).toHaveLength(1);
-  });
-});
-
-describe("the task list", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.mocked(api.tasks).mockResolvedValue([]);
-  });
-
-  const view = (n: number) => (
-    <RefreshContext.Provider value={n}>
-      <TasksView
-        agents={[]}
-        teams={[]}
-        selected={null}
-        onSelect={vi.fn()}
-        onThread={vi.fn()}
-        onError={vi.fn()}
-      />
-    </RefreshContext.Provider>
-  );
-
-  it("is not polled on a timer, and loads again when the refresh signal changes", async () => {
-    const { rerender } = render(view(0));
-    await act(async () => {});
-    expect(api.tasks).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000);
-    });
-    expect(api.tasks).toHaveBeenCalledTimes(1);
-
-    rerender(view(1));
-    await act(async () => {});
-    expect(api.tasks).toHaveBeenCalledTimes(2);
   });
 });

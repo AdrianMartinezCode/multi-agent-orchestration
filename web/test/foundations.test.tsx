@@ -58,6 +58,8 @@ describe("Tasks with nothing selected", () => {
       <TasksView
         agents={[]}
         teams={[]}
+        tasks={[]}
+        onReload={() => Promise.resolve()}
         selected={null}
         onSelect={() => {}}
         onThread={() => {}}

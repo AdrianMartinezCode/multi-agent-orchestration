@@ -165,6 +165,8 @@ export function App() {
               <TasksView
                 agents={state.agents}
                 teams={state.teams}
+                tasks={world.tasks}
+                onReload={world.loadTasks}
                 selected={route.id}
                 onSelect={(id) => navigate({ view: "tasks", id })}
                 onThread={select}
