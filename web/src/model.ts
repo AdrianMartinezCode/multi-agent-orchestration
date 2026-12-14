@@ -47,6 +47,8 @@ export type UiState = {
   tasks: Task[];
   /** Thread shown, or null for "new thread". */
   selected: string | null;
+  /** The stored log has been read: before that, no rows is "loading", not "empty". */
+  loaded: boolean;
 };
 
 export const initialState: UiState = {
@@ -60,6 +62,7 @@ export const initialState: UiState = {
   questions: [],
   tasks: [],
   selected: null,
+  loaded: false,
 };
 
 export type Action =
@@ -71,7 +74,11 @@ export type Action =
       approvals: Approval[];
       questions: Question[];
     }
+  // The pieces of "loaded", each applied when its own request returns.
   | { type: "agents"; agents: AgentCard[] }
+  | { type: "teams"; teams: TeamView[] }
+  | { type: "pending"; approvals: Approval[]; questions: Question[] }
+  | { type: "log"; rows: LogRow[] }
   | { type: "tasks"; tasks: Task[] }
   | { type: "event"; event: LiveEvent }
   | { type: "select"; thread: string | null }
@@ -81,22 +88,35 @@ export type Action =
 export function reducer(state: UiState, action: Action): UiState {
   switch (action.type) {
     case "loaded": {
-      const next = withRows(
+      const parts: Action[] = [
+        { type: "agents", agents: action.agents },
+        { type: "teams", teams: action.teams },
         {
-          ...state,
-          agents: action.agents,
-          teams: action.teams,
+          type: "pending",
           approvals: action.approvals,
           questions: action.questions,
-          rows: [],
-          threadOf: {},
         },
+        { type: "log", rows: action.rows },
+      ];
+      return parts.reduce(reducer, state);
+    }
+    case "log": {
+      const next = withRows(
+        { ...state, rows: [], threadOf: {}, loaded: true },
         action.rows,
       );
       return next.selected === null
         ? { ...next, selected: threads(next)[0]?.id ?? null }
         : next;
     }
+    case "teams":
+      return { ...state, teams: action.teams };
+    case "pending":
+      return {
+        ...state,
+        approvals: action.approvals,
+        questions: action.questions,
+      };
     case "agents":
       return { ...state, agents: action.agents };
     case "tasks":

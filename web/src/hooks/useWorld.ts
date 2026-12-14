@@ -37,7 +37,9 @@ export function useWorld() {
     setError(e instanceof Error ? e.message : String(e));
   }, []);
 
-  const [openTasks, setOpenTasks] = useState(0);
+  // Null until the first answer: the nav shows no count rather than a false 0.
+  const [openTasks, setOpenTasks] = useState<number | null>(null);
+  const [threadsLoaded, setThreadsLoaded] = useState(false);
   const applyTasks = useCallback((c: { waiting: Task[]; open: number }) => {
     dispatch({ type: "tasks", tasks: c.waiting });
     setOpenTasks(c.open);
@@ -47,20 +49,25 @@ export function useWorld() {
     [applyTasks],
   );
 
+  // Each piece is applied when its own request returns, so a slow one (the
+  // log) does not hold back the counts and the thread list.
   const reload = useCallback(async () => {
-    const [agents, teams, rows, approvals, questions, list, tasks] =
-      await Promise.all([
-        api.agents(),
-        api.teams(),
-        api.log(),
-        api.approvals(),
-        api.questions(),
-        api.threads(),
-        taskCounts().catch(() => ({ waiting: [], open: 0 })),
-      ]);
-    dispatch({ type: "loaded", agents, teams, rows, approvals, questions });
-    applyTasks(tasks);
-    setThreads(list);
+    await Promise.all([
+      api.agents().then((agents) => dispatch({ type: "agents", agents })),
+      api.teams().then((teams) => dispatch({ type: "teams", teams })),
+      Promise.all([api.approvals(), api.questions()]).then(
+        ([approvals, questions]) =>
+          dispatch({ type: "pending", approvals, questions }),
+      ),
+      api.log().then((rows) => dispatch({ type: "log", rows })),
+      api.threads().then((list) => {
+        setThreads(list);
+        setThreadsLoaded(true);
+      }),
+      taskCounts()
+        .catch(() => ({ waiting: [], open: 0 }))
+        .then(applyTasks),
+    ]);
     setRefresh((v) => v + 1);
   }, [applyTasks]);
 
@@ -104,6 +111,7 @@ export function useWorld() {
     state,
     dispatch,
     threads,
+    threadsLoaded,
     setThreads,
     refresh,
     conn,
