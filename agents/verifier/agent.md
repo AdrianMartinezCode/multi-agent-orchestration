@@ -7,7 +7,7 @@ effort: medium
 workspace: .
 workspaces: ["~"]
 kind: instantiated
-skills: [verdict, shared:architecture-fit, shared:incremental-restructure]
+skills: [verdict, shared:architecture-fit, shared:incremental-restructure, shared:verification-before-completion]
 accepts_tasks_from: ["*"]
 max_budget_usd: 1
 max_concurrent_tasks: 2
