@@ -63,9 +63,7 @@ export function models(
   const users = loadSpecs(ctx.agentsDir).filter(
     (s) => s.route === "provider" && s.model,
   );
-  ctx.out(
-    users.length > 0 ? "agents:" : "agents: none use a provider route",
-  );
+  ctx.out(users.length > 0 ? "agents:" : "agents: none use a provider route");
   for (const spec of users) {
     if (!spec.model) continue;
     const kind = catalog.kind(spec.model) ?? "unknown";
