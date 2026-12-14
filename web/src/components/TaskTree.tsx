@@ -119,7 +119,11 @@ export function TaskTree({
           </button>
           <TeamChip task={child} teams={teams} />
           {child.workflow && (
-            <WorkflowChip workflow={child.workflow} step={child.step} />
+            <WorkflowChip
+              workflow={child.workflow}
+              step={child.step}
+              task={child.id}
+            />
           )}
           <TaskState state={child.state} />
           <span className="muted">{money(child.costUsd)}</span>
