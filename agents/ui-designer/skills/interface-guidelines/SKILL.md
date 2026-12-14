@@ -17,14 +17,13 @@ Condensed and reworded from Vercel's Web Interface Guidelines (vercel-labs/web-i
 
 ## Forms and input
 
-- Labels always visible (no placeholder-only labels); errors next to the field, in words that say how to fix it.
+- Labels always visible (no placeholder-only labels); errors next to the field (wording: `ux-writing`).
 - Don't block typing or paste; keep input after an error.
 - Pickers with many options group and search them; show what is selected.
 
 ## Content
 
-- Words the user uses; ids only next to a readable name.
-- Empty states say what goes here and how to get it.
+- Words, errors, empty states and labels: see `ux-writing`.
 - Long text truncates with a full view on demand; numbers align and use tabular figures; dates relative with the exact time on hover.
 - Status by icon or text plus colour, never colour alone.
 

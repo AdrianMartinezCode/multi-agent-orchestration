@@ -7,7 +7,11 @@ argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layo
 license: Apache 2.0
 ---
 
-> **Local note (this repo):** vendored from pbakaus/impeccable without its `scripts/` launcher. Use the "Launcher unavailable" path below: read `reference/` files directly and verify with your browser capability instead of `impeccable shot`.
+> **Local note (this repo; it overrides everything below that it contradicts):** vendored from pbakaus/impeccable without its `scripts/` launcher, and run by a headless agent: nobody answers questions mid-turn, and there is no image generation.
+> - **Never run** any `.claude/skills/impeccable/scripts/impeccable <verb>` (`context`, `shot`, `concept-seed`, `serve-question`, `detect`, `font-fetch`, `pin`, `hooks`, `doctor`, `foundations`, `live`, `generate`), and skip the "Launcher unavailable" announcement: you are always in that case. Read `reference/` files directly and verify with your browser capability (screenshots of your mockup) instead of `impeccable shot`.
+> - **No `init`, no interview.** PRODUCT.md and DESIGN.md are not yours to create or update (`init`, `document`, `extract`, `doctor`, `live` are out). A missing PRODUCT.md is not a blocker and not a reason to ask: take the product context from the task, `CLAUDE.md`, `AGENTS.md` and the page's guide, and read an existing PRODUCT.md or DESIGN.md at the repo root if there is one. Your design goes in `runs/<id>/DESIGN.md` as your `agent.md` says.
+> - **No decision page.** In `reference/new-work-world.md` do steps 1 to 3 yourself, then skip the `concept-seed` roll, the challengers, the decision page and the comps (step 4 onward): write two directions in one line each, pick one, and mention the other. If a choice changes the design and you cannot settle it, ask once with `mcp__agentbus__update_task` state `input-required`, as `agent.md` says.
+> - **Useful here:** `operate.md`, `new-work-world.md` (steps 1 to 3), `craft-floor.md`, `layout.md`, `typeset.md`, `colorize.md`, `critique-rubric.md`, `clarify.md` (copy).
 
 This skill gives you the tools and permission to make design that earns the name out-of-distribution craft. Work as an award-winning design director would: production-grade code, a clear POV, a deep grasp of what the client and its users need, and exceptional craft.
 
