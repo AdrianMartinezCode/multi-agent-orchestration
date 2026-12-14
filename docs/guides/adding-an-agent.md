@@ -101,7 +101,7 @@ Keep it plain and short: the prompt is context on every turn. Put long procedure
 
 A skill several agents need goes in `shared/skills/<name>/SKILL.md` and each lists it as `shared:<name>` ([ADR 0127](../decisions/0127-shared-skills-architecture-fit.md)). The dev agents share `architecture-fit`, `follow-conventions`, `incremental-restructure` and `architecture-guardrails`; a coding agent should list the ones its role uses.
 
-A published skill can be vendored as is: copy its folder into `skills/` with its license and a `SOURCE.md` naming the repo, path and commit, leaving out scripts the agent may not run ([ADR 0114](../decisions/0114-vendored-design-skills.md); the UI agents and `builder` carry `impeccable`, `frontend-design` and `web-design-guidelines` this way).
+A published skill can be vendored as is: copy its folder into `skills/` with its license and a `SOURCE.md` naming the repo, path and commit, leaving out scripts the agent may not run ([ADR 0114](../decisions/0114-vendored-design-skills.md); `ui-designer` carries `impeccable`, `builder` carries `frontend-design`, and `web-design-guidelines` is in the UI agents and `builder`, this way). A skill adapted from a published one (rewritten short for the agent's role and tools) is a plain `SKILL.md` whose last line reads `Adapted from <owner>/<repo> <path> (<license>).`; only MIT and Apache-2.0 sources, and for Apache-2.0 the line says it was modified and the folder carries the `LICENSE`.
 
 ### Code tools (`agent.ts`)
 
