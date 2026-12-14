@@ -42,7 +42,6 @@ bash:
   - pnpm vitest
   - pnpm golden:record
   - pnpm move-files
-  - pnpm layers:record
   - pnpm exec tsc
   - npm ci
   - npm test
