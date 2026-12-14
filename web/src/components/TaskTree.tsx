@@ -63,7 +63,16 @@ export function TaskTree({
 }) {
   const runs = runsOf(detail.events);
   if (runs.length === 0 && detail.children.length === 0) {
-    return <p className="muted">No run yet: the task waits in the queue.</p>;
+    const over = ["completed", "failed", "canceled"].includes(
+      detail.task.state,
+    );
+    return (
+      <p className="muted">
+        {over
+          ? "No run was recorded for this task."
+          : "No run yet: the task waits in the queue."}
+      </p>
+    );
   }
   return (
     <ul className="task-tree" aria-label="Runs">

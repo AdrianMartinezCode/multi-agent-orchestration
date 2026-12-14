@@ -95,6 +95,12 @@
 .meter.near .meter-bar > span {
   background: var(--warn);
 }
+.meter.over {
+  color: var(--bad);
+}
+.meter.over .meter-bar > span {
+  background: var(--bad);
+}
 
 .agent-sections {
   display: grid;

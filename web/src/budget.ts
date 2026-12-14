@@ -21,15 +21,22 @@ export function openTaskSpend(
 /** From this share of the limit a meter says "near limit" (ADR 0113). */
 export const NEAR = 0.8;
 
-export type Meter = { pct: number; near: boolean; text: string };
+export type Meter = { pct: number; near: boolean; over: boolean; text: string };
 
-/** Spent of a limit as a bar width and words; null when there is no limit. */
+/**
+ * Spent of a limit as a bar width and words; null when there is no limit.
+ * `near` is true from 80 % and stays true once `over` (the bar is warm either
+ * way); the words say "over budget" only when spend is past the limit.
+ */
 export function meter(spent: number, max: number | undefined): Meter | null {
   if (max === undefined || !(max > 0)) return null;
   const near = spent / max >= NEAR - 1e-9;
+  const over = spent > max + 1e-9;
+  const note = over ? " · over budget" : near ? " · near limit" : "";
   return {
     pct: Math.min(100, Math.round((spent / max) * 100)),
     near,
-    text: `${money(spent)} of ${money(max)}${near ? " · near limit" : ""}`,
+    over,
+    text: `${money(spent)} of ${money(max)}${note}`,
   };
 }
