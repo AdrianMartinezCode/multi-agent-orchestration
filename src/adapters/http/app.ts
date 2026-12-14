@@ -93,6 +93,8 @@ export type AppDeps = {
   webDir?: string;
   /** The gate's rules folder, listed in agent details (ADR 0045). */
   rulesDir?: string;
+  /** Where Claude worktrees live, listed as instances in agent details; default `data/worktrees` next to the agents folder. */
+  worktreesDir?: string;
   /** Running turns, so cancelling a thread stops them (ADR 0058). */
   cancels?: CancelRegistry;
   /** Models, chains and routers with their health (ADR 0062). */
@@ -227,6 +229,9 @@ export function createApp(deps: AppDeps): Hono {
     agentsDir,
     reaches: deps.reaches,
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
+    ...(deps.worktreesDir !== undefined && {
+      worktreesDir: deps.worktreesDir,
+    }),
     live: (agent) => [...liveTurns.values()].filter((t) => t.agent === agent),
     ...withMemory,
   });
