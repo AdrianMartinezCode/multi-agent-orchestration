@@ -99,7 +99,9 @@ export async function main(
   const { values, positionals } = parsed;
   const [command, ...rest] = positionals;
   if (values.help || !command) {
-    io.out(usage());
+    // `<feature command> --help` shows that command's own usage.
+    const own = command ? adapterRegistry.cli.get(command) : undefined;
+    io.out(own ? `usage: pnpm cli ${own.usage.trim()}` : usage());
     return values.help ? 0 : 2;
   }
 
@@ -110,8 +112,15 @@ export async function main(
       io.err(`error: mcp-stdio needs <name>\n\n${usage()}`);
       return 2;
     }
+    let port: number;
     try {
-      await mcpStdio(name, toPort(values.port));
+      port = toPort(values.port);
+    } catch (e) {
+      io.err(`error: ${(e as Error).message}\n\n${usage()}`);
+      return 2;
+    }
+    try {
+      await mcpStdio(name, port);
       return 0;
     } catch (e) {
       io.err(`error: ${(e as Error).message}`);
@@ -126,7 +135,14 @@ export async function main(
       io.err(`error: wait-notices needs <name>\n\n${usage()}`);
       return 2;
     }
-    return waitNoticesCommand(name, toPort(values.port), {
+    let port: number;
+    try {
+      port = toPort(values.port);
+    } catch (e) {
+      io.err(`error: ${(e as Error).message}\n\n${usage()}`);
+      return 2;
+    }
+    return waitNoticesCommand(name, port, {
       err: (text) => process.stderr.write(`${text}\n`),
     });
   }
