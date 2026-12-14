@@ -79,12 +79,10 @@ export function useWorld() {
         setThreads(list);
         setThreadsLoaded(true);
       }),
-      loadTasks()
-        .catch(() => ({ all: [], waiting: [], open: 0 }))
-        .then(applyTasks),
+      refreshTasks(),
     ]);
     setRefresh((v) => v + 1);
-  }, [applyTasks]);
+  }, [refreshTasks]);
 
   // Live events change queued counts and pending approvals: refetch the cards.
   const refreshAgentsSoon = useDebounced(() => {

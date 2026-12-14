@@ -92,6 +92,33 @@ describe("useWorld", () => {
     expect(result.current.tasks.map((t) => t.id)).toEqual(["t_1"]);
     expect(result.current.openTasks).toBe(0);
   });
+
+  it("keeps the shown list and count when the tasks request fails on a reload", async () => {
+    vi.mocked(api.tasks).mockResolvedValue([
+      task("t_1", "working"),
+      task("t_2", "input-required"),
+    ]);
+    const { result } = renderHook(() => useWorld());
+    await act(async () => {});
+    expect(result.current.openTasks).toBe(2);
+
+    vi.mocked(api.tasks).mockRejectedValue(new Error("down"));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.tasks.map((t) => t.id)).toEqual(["t_1", "t_2"]);
+    expect(result.current.openTasks).toBe(2);
+    expect(result.current.state.tasks).toHaveLength(1);
+  });
+
+  it("leaves the count unset, not 0, when the first tasks request fails", async () => {
+    vi.mocked(api.tasks).mockRejectedValue(new Error("down"));
+    const { result } = renderHook(() => useWorld());
+    await act(async () => {});
+    expect(api.tasks).toHaveBeenCalled();
+    expect(result.current.openTasks).toBeNull();
+    expect(result.current.tasks).toEqual([]);
+  });
 });
 
 describe("TasksView", () => {
