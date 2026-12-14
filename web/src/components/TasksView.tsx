@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { RefreshContext } from "../hooks/useFetched.ts";
 import { pickTarget, recipientOptions } from "../teams.ts";
 import type { AgentCard, Task, TeamView } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
@@ -8,8 +9,8 @@ import { RecipientSelect } from "./RecipientSelect.tsx";
 import { TaskList } from "./TaskList.tsx";
 import { TaskPanel } from "./TaskPanel.tsx";
 
-/** How often the list refreshes while the view is open (task events are not on the shared stream). */
-const LIST_POLL_MS = 3000;
+/** A safety refresh of the list while the view is open; the shared stream's signal does the real work. */
+const LIST_POLL_MS = 30_000;
 
 type Props = {
   agents: AgentCard[];
@@ -38,8 +39,14 @@ export function TasksView({
     () => api.tasks().then(setTasks, onError),
     [onError],
   );
+  // Messages and turns arrive on the shared stream and bump the signal; the
+  // slow timer only covers task changes that send neither.
+  const signal = useContext(RefreshContext);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the signal is the refetch trigger
   useEffect(() => {
     void load();
+  }, [load, signal]);
+  useEffect(() => {
     const timer = setInterval(load, LIST_POLL_MS);
     return () => clearInterval(timer);
   }, [load]);

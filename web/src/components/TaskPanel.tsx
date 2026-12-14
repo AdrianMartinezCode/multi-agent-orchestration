@@ -49,8 +49,12 @@ export function TaskPanel({
   const reload = useRef(refresh);
   reload.current = refresh;
   const loaded = detail !== null;
+  // The server ends the stream of a finished task, and EventSource would
+  // reconnect forever: a final task gets no stream, and one that turns final
+  // closes its own.
+  const done = detail !== null && FINAL.has(detail.task.state);
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || done) return;
     const source = new EventSource(
       `/api/tasks/${encodeURIComponent(id)}/stream?after=${after.current}`,
     );
@@ -68,7 +72,7 @@ export function TaskPanel({
       }
     });
     return () => source.close();
-  }, [id, loaded]);
+  }, [id, loaded, done]);
 
   if (!detail) return <p className="muted">Loading…</p>;
   const { task } = detail;
