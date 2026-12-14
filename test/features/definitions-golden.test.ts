@@ -9,12 +9,12 @@
 // purpose: re-record it with `pnpm golden:record`.
 //
 // Import surface (retarget these when the modules move):
-//   Agent, loadAgents          src/agent.ts
-//   loadTeams                  src/teams.ts
-//   listWorkflows              src/workflow-list.ts
-//   loadWorkflow               src/workflow-load.ts
-//   renderRouter               src/workflow-router.ts
-//   loadModelsConfig           src/core/domain/models/config.ts
+//   FsAgent, loadAgents        src/adapters/definitions/agents.ts
+//   loadTeams                  src/adapters/definitions/teams.ts
+//   listWorkflows              src/adapters/definitions/workflow-listing.ts
+//   loadWorkflow               src/adapters/definitions/workflows.ts
+//   renderRouter               src/core/domain/workflows/router.ts
+//   loadModelsConfig           src/adapters/definitions/models.ts
 //   ModelCatalog (view)        src/core/app/models/catalog.ts
 //   systemMessage, buildContext src/core/app/context.ts
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
