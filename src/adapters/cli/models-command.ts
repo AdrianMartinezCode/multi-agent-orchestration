@@ -60,9 +60,14 @@ export function models(
     }
     ctx.out(`    default → ${r.default}`);
   }
-  ctx.out("agents:");
-  for (const spec of loadSpecs(ctx.agentsDir)) {
-    if (spec.route !== "provider" || !spec.model) continue;
+  const users = loadSpecs(ctx.agentsDir).filter(
+    (s) => s.route === "provider" && s.model,
+  );
+  ctx.out(
+    users.length > 0 ? "agents:" : "agents: none use a provider route",
+  );
+  for (const spec of users) {
+    if (!spec.model) continue;
     const kind = catalog.kind(spec.model) ?? "unknown";
     ctx.out(
       `  ${spec.id}  ${spec.model}  (${kind === "model" ? "fixed" : kind})`,
