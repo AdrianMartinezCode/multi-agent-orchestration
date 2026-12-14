@@ -81,6 +81,8 @@ describe("agentFacts", () => {
         "own_workflow(scout, verify-change)",
         "own_workflow(scout, adaptive-change)",
         "adaptive_workflow(scout, adaptive-change)",
+        "own_skill(scout, code-map)",
+        "own_skill(scout, scout:code-map)",
         "own_skill(scout, shared:architecture-fit)",
         "own_skill(scout, shared:follow-conventions)",
       ]
