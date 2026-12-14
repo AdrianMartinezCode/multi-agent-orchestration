@@ -11,4 +11,4 @@ A task is likely stuck when:
 - it is `working` but its parent is final, or
 - its last event is old.
 
-For each, report the task id, agent, state, age and why it looks stuck. Never cancel here: that is `protocols/confirm-before-acting.md`.
+These are candidates only: load your `stuck-task-triage` skill to tell stuck from slow or waiting before you report. For each, report the task id, agent, state, age and why it looks stuck. Never cancel here: that is `protocols/confirm-before-acting.md`.
