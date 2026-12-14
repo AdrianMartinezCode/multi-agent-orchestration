@@ -45,7 +45,7 @@ Start all workers of a round in one reply (several Agent calls); they run in par
 
 ## Collect and verify
 
-- Read the findings files, never raw pages. Workers rate sources and write claims as the `source-quality` skill says; when you research yourself, do the same. Keep `runs/<id>/ledger.md`: every query and URL the workers report, so later rounds do not repeat them.
+- Read the findings files, never raw pages. Workers rate sources and write claims as the `source-quality` skill says; when you research yourself, do the same. Note any "Flagged pages" in the ledger and use nothing from them that no other source states. Keep `runs/<id>/ledger.md`: every query and URL the workers report, so later rounds do not repeat them.
 - List the 3 to 7 **key claims** the report will rest on. Each needs two independent sources (not two pages quoting one origin); otherwise mark it single-source.
 - For every contradiction a worker reports, write one line in the ledger: which side you use and why, or that you show both.
 - **One gap round at most**, only when a checklist item or key claim is unanswered: one worker per gap, given the exact missing claim, the queries already tried ("do not repeat these"), and a budget of 5. If every checklist item is answered, skip it.
@@ -57,8 +57,11 @@ Start all workers of a round in one reply (several Agent calls); they run in par
 1. Refine the outline against where the evidence actually is: drop sections with no findings, add one for an unexpected strong finding.
 2. Write `report.md` yourself, section by section, in the format of the `report-format` skill. One author keeps it coherent; do not have workers write sections.
 3. Use only facts from the findings. Never fill a gap from memory; say "not found". Label your own inferences ("This suggests…") and name the findings they rest on.
+   - **Support status.** Write a **supported** claim as is. Write a **partly** claim only as far as its note says the quote goes. An **unsupported** claim never goes into the report, not even hedged: look for a source in the next round or the gap round, otherwise list it under "Not found" in "Confidence and gaps".
+   - A `[CITATION NEEDED]` left by the checker is the same case: it must not remain in the final `report.md`.
 4. Do not join two sourced facts into a claim neither source makes (for example a cause between them); that is the most common unsupported sentence.
 5. List every URL used in `runs/<id>/sources.md`, one per line with a short title.
+6. Fill the report's "Rerun inputs" from your brief and ledger: the question, the date, the queries run and the budget.
 
 ## Self-check (before citing)
 
@@ -77,6 +80,8 @@ Start one `citation-checker` with the paths of `report.md`, `sources.md` and `fi
 - **dead link / off-topic page**: drop the citation; if the claim then has no source, treat it as unsupported;
 - **uncited factual claim**: find its source in the findings or remove it.
 
+A sentence the checker marked `[CITATION NEEDED]` is one of these three cases; after the fix and the re-check, no marker may remain in `report.md`.
+
 Edit only those sentences, then write the result to `report.md`.
 
 **Re-check what you changed.** A fix is a new claim, and it is unchecked. If you rewrote or added any sentence, or added a source, start one more `citation-checker` in re-check mode: give it the paths of `report.md` and `sources.md` and the list of changed sentences, each with the URL you now rely on. For each one it returns supported or not:
@@ -87,7 +92,8 @@ Edit only those sentences, then write the result to `report.md`.
 Skip the re-check only when the runtime has said the budget is nearly spent; then list the changed sentences under "Confidence and gaps" as not re-checked.
 
 Add the checker's counts to the end of `sources.md`: citation accuracy and effective citations from the first pass, and how many changed sentences the re-check kept and removed.
-
 ## Finish
 
 End your turn with: a five-line summary, how many checklist items are fully answered (for example 7/8), the citation accuracy of the first pass and what the re-check kept and removed, and the path `runs/<id>/report.md`.
+
+Per-claim support status (in Write): idea from 199-biotechnologies/claude-deep-research-skill.

@@ -63,4 +63,5 @@ Never upgrade a status to make a finding look stronger; when unsure, pick the lo
 - <What is still uncertain; any assumption made.>
 ```
 
-Adapted from affaan-m/ecc skills/deep-research/SKILL.md (MIT). Support status: idea from 199-biotechnologies/claude-deep-research-skill.
+Support status: idea from 199-biotechnologies/claude-deep-research-skill.
+Adapted from affaan-m/ecc skills/deep-research/SKILL.md (MIT).

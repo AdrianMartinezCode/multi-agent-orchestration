@@ -41,4 +41,4 @@ re-checked <n>; supported <s>; not supported <n - s>
 <one row per changed sentence>
 ```
 
-Located-claim check with `[CITATION NEEDED]`: adapted from galaxy-dawn/claude-scholar skills/citation-verification/SKILL.md (MIT).
+Adapted from galaxy-dawn/claude-scholar skills/citation-verification/SKILL.md (MIT).
