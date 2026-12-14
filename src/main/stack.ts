@@ -150,9 +150,12 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     agentsDir,
     granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
   });
+  const worktreesDir =
+    opts.claude?.worktreesDir ?? defaultWorktreesDir(agentsDir);
   const app = createApp({
     store,
     agentsDir,
+    worktreesDir,
     token,
     port,
     ...(opts.noAuth && { noAuth: true }),
@@ -191,9 +194,9 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     store,
     turns,
     port,
-    worktreesDir: defaultWorktreesDir(agentsDir),
     events,
     ...opts.claude,
+    worktreesDir,
   };
   // One runner per runner kind (ADR 0081).
   const runners: Record<RunnerName, AgentRunner> = {

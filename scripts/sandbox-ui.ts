@@ -7,6 +7,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { sandboxProject } from "./lib/sandbox-project.ts";
 
 const port = Number(process.argv[2] ?? 7798);
 const minutes = Number(process.argv[3] ?? 30);
@@ -22,11 +23,16 @@ rmSync(root, { recursive: true, force: true });
 mkdirSync(root, { recursive: true });
 const tsx = join("node_modules", ".bin", "tsx");
 const db = join(root, "agents.db");
+// The agents' workspaces are in a project of this run's own, so their
+// worktrees and branches never reach the checkout's repository: a second run,
+// or one beside it, would find the first one's branches taken.
+const project = sandboxProject(root, ".");
 execFileSync(tsx, [
   "scripts/seed-demo.ts",
   db,
   "--workspace",
-  join(root, "workspace"),
+  // The researcher's `workspace: data/sandbox`.
+  join(project, "data", "sandbox"),
 ]);
 
 const server: ChildProcess = spawn(
@@ -38,6 +44,8 @@ const server: ChildProcess = spawn(
     String(port),
     "--db",
     db,
+    "--agents",
+    join(project, "agents"),
     "--url-file",
     join(root, "url"),
     "--claude-bin",
