@@ -11,7 +11,7 @@ export function BudgetMeter({
   const m = meter(spent, max);
   if (!m) return null;
   return (
-    <span className={`meter${m.near ? " near" : ""}`}>
+    <span className={`meter${m.near ? " near" : ""}${m.over ? " over" : ""}`}>
       {/* The words carry the value; the bar is decoration. */}
       <span className="meter-bar" aria-hidden="true">
         <span style={{ width: `${m.pct}%` }} />

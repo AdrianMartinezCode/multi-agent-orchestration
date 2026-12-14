@@ -18,12 +18,17 @@ function useDebounced(fn: () => void) {
 /** Tasks that are not finished: the nav's "N open". */
 const OPEN = new Set(["submitted", "working", "input-required"]);
 
-/** Tasks that wait for input, as the Needs you count reads them (ADR 0111), and how many are open. */
-const taskCounts = () =>
+/**
+ * One `/api/tasks` answer: the list the Tasks view draws, the tasks that wait
+ * for input (the Needs you count, ADR 0111) and how many are open (the nav).
+ */
+const loadTasks = () =>
   api.tasks().then((all) => ({
+    all,
     waiting: all.filter((t) => t.state === "input-required"),
     open: all.filter((t) => OPEN.has(t.state)).length,
   }));
+type TaskCounts = Awaited<ReturnType<typeof loadTasks>>;
 
 /** Loads what the page shows and keeps it current from live events (ADR 0020). */
 export function useWorld() {
@@ -37,32 +42,47 @@ export function useWorld() {
     setError(e instanceof Error ? e.message : String(e));
   }, []);
 
-  const [openTasks, setOpenTasks] = useState(0);
-  const applyTasks = useCallback((c: { waiting: Task[]; open: number }) => {
+  // Null until the first answer: the nav shows no count rather than a false 0.
+  const [openTasks, setOpenTasks] = useState<number | null>(null);
+  const [threadsLoaded, setThreadsLoaded] = useState(false);
+  // The Tasks view's list comes from the same answer as the counts, so a
+  // message event costs one request.
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const applyTasks = useCallback((c: TaskCounts) => {
     dispatch({ type: "tasks", tasks: c.waiting });
     setOpenTasks(c.open);
+    setTasks(c.all);
   }, []);
-  const refreshTasks = useCallback(
-    () => taskCounts().then(applyTasks, () => {}),
+  /** Reads the tasks; a failure rejects, for a caller that shows it. */
+  const loadAndApplyTasks = useCallback(
+    () => loadTasks().then(applyTasks),
     [applyTasks],
   );
+  /** Reads the tasks in the background; a failure keeps what is shown. */
+  const refreshTasks = useCallback(
+    () => loadAndApplyTasks().catch(() => {}),
+    [loadAndApplyTasks],
+  );
 
+  // Each piece is applied when its own request returns, so a slow one (the
+  // log) does not hold back the counts and the thread list.
   const reload = useCallback(async () => {
-    const [agents, teams, rows, approvals, questions, list, tasks] =
-      await Promise.all([
-        api.agents(),
-        api.teams(),
-        api.log(),
-        api.approvals(),
-        api.questions(),
-        api.threads(),
-        taskCounts().catch(() => ({ waiting: [], open: 0 })),
-      ]);
-    dispatch({ type: "loaded", agents, teams, rows, approvals, questions });
-    applyTasks(tasks);
-    setThreads(list);
+    await Promise.all([
+      api.agents().then((agents) => dispatch({ type: "agents", agents })),
+      api.teams().then((teams) => dispatch({ type: "teams", teams })),
+      Promise.all([api.approvals(), api.questions()]).then(
+        ([approvals, questions]) =>
+          dispatch({ type: "pending", approvals, questions }),
+      ),
+      api.log().then((rows) => dispatch({ type: "log", rows })),
+      api.threads().then((list) => {
+        setThreads(list);
+        setThreadsLoaded(true);
+      }),
+      refreshTasks(),
+    ]);
     setRefresh((v) => v + 1);
-  }, [applyTasks]);
+  }, [refreshTasks]);
 
   // Live events change queued counts and pending approvals: refetch the cards.
   const refreshAgentsSoon = useDebounced(() => {
@@ -104,6 +124,7 @@ export function useWorld() {
     state,
     dispatch,
     threads,
+    threadsLoaded,
     setThreads,
     refresh,
     conn,
@@ -112,6 +133,8 @@ export function useWorld() {
     showError,
     reload,
     refreshTasks,
+    loadTasks: loadAndApplyTasks,
+    tasks,
     openTasks,
   };
 }

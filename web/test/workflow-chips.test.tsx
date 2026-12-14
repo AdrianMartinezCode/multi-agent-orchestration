@@ -2,6 +2,7 @@
 // Redesign step 10: workflow chips on team and agent cards, and the step chip on
 // thread rows, the thread header, the People tab and task rows.
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -207,6 +208,87 @@ describe("WorkflowChip", () => {
     render(<WorkflowChip workflow="gone" step="build" />);
     await waitFor(() => expect(workflow).toHaveBeenCalled());
     expect(screen.getByText("gone · build")).toBeTruthy();
+  });
+
+  describe("an adaptive workflow", () => {
+    // The library has 8 steps; each run's plan picks its own (UX report
+    // t_daaa6497, bug 5: the chip said "build 2/8" for a plan of 5).
+    const LIBRARY = [
+      "spec",
+      "build",
+      "review",
+      "fix",
+      "docs",
+      "ui",
+      "verify",
+      "finish",
+    ];
+    const plan = (task: string, ids: string[]) => ({
+      task,
+      steps: ids.map((id) => ({ id })),
+    });
+    const adaptive = (plans: ReturnType<typeof plan>[]): WorkflowDetail => ({
+      ...detail(LIBRARY),
+      name: "adaptive-change",
+      kind: "adaptive",
+      kindView: {
+        settings: {},
+        library: LIBRARY.map((name) => ({ name })),
+        plans,
+      },
+    });
+    const PLAN = plan("t_a", ["spec", "build", "review", "fix", "finish"]);
+
+    it("counts the steps of the run's own plan, not the library", async () => {
+      workflow.mockResolvedValue(adaptive([PLAN]));
+      render(
+        <WorkflowChip workflow="adaptive-change" step="build" task="t_a" />,
+      );
+      expect(
+        await screen.findByText("adaptive-change · build 2/5"),
+      ).toBeTruthy();
+    });
+
+    it("never counts the library: with no task it keeps the words only", async () => {
+      workflow.mockResolvedValue(adaptive([PLAN]));
+      render(<WorkflowChip workflow="adaptive-change" step="build" />);
+      await waitFor(() => expect(workflow).toHaveBeenCalled());
+      await act(async () => {});
+      expect(screen.getByText("adaptive-change · build")).toBeTruthy();
+    });
+
+    it("reads again once when a run's plan is newer than what it has", async () => {
+      workflow
+        .mockResolvedValueOnce(adaptive([PLAN]))
+        .mockResolvedValue(adaptive([PLAN, plan("t_b", ["spec", "build"])]));
+      render(
+        <>
+          <WorkflowChip workflow="adaptive-change" step="build" task="t_a" />
+          <WorkflowChip workflow="adaptive-change" step="build" task="t_b" />
+          <WorkflowChip workflow="adaptive-change" step="spec" task="t_b" />
+        </>,
+      );
+      expect(
+        await screen.findByText("adaptive-change · build 2/2"),
+      ).toBeTruthy();
+      expect(screen.getByText("adaptive-change · spec 1/2")).toBeTruthy();
+      expect(screen.getByText("adaptive-change · build 2/5")).toBeTruthy();
+      expect(workflow).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives up after that one read when the run has no plan", async () => {
+      workflow.mockResolvedValue(adaptive([PLAN]));
+      render(
+        <>
+          <WorkflowChip workflow="adaptive-change" step="build" task="t_x" />
+          <WorkflowChip workflow="adaptive-change" step="build" task="t_y" />
+        </>,
+      );
+      await waitFor(() => expect(workflow).toHaveBeenCalledTimes(2));
+      await act(async () => {});
+      expect(screen.getAllByText("adaptive-change · build")).toHaveLength(2);
+      expect(workflow).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("is a link only when asked: rows that are buttons hold plain text", () => {

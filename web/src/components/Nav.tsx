@@ -29,24 +29,30 @@ const CONNECTION = {
   down: "Reconnecting…",
 };
 
+/** Each count is unset until its data has loaded: no number beats a false 0. */
 export type Counts = {
-  threads: number;
-  tasksOpen: number;
-  agentsBusy: number;
-  /** How many workflows there are; unset until the list has loaded. */
+  threads?: number;
+  tasksOpen?: number;
+  agentsBusy?: number;
   workflows?: number;
 };
 
-/** The words of the needs-you pill: always a sentence, never a bare number. */
-export const needsLabel = (n: number): string =>
-  n === 0 ? "Nothing waiting" : n === 1 ? "1 needs you" : `${n} need you`;
+/** The words of the needs-you pill: always a sentence, never a bare number. Null: not loaded yet. */
+export const needsLabel = (n: number | null): string =>
+  n === null
+    ? "Loading…"
+    : n === 0
+      ? "Nothing waiting"
+      : n === 1
+        ? "1 needs you"
+        : `${n} need you`;
 
 type Props = {
   view: View;
   onView: (v: View) => void;
   counts: Counts;
-  /** Questions, approvals and tasks that wait for the human. */
-  waiting: number;
+  /** Questions, approvals and tasks that wait for the human; null before the first load. */
+  waiting: number | null;
   onNeedsYou: () => void;
   conn: keyof typeof CONNECTION;
   /** When the page last heard from the server (ms), if it has. */
@@ -58,11 +64,14 @@ type Props = {
 
 /** The small text next to a section: what is open, busy or there. */
 function countText(id: View, c: Counts): string | null {
-  if (id === "threads") return String(c.threads);
-  if (id === "tasks") return `${c.tasksOpen} open`;
+  if (id === "threads")
+    return c.threads === undefined ? null : String(c.threads);
+  if (id === "tasks")
+    return c.tasksOpen === undefined ? null : `${c.tasksOpen} open`;
   if (id === "workflows")
     return c.workflows === undefined ? null : String(c.workflows);
-  if (id === "agents") return `${c.agentsBusy} busy`;
+  if (id === "agents")
+    return c.agentsBusy === undefined ? null : `${c.agentsBusy} busy`;
   return null;
 }
 
@@ -126,7 +135,7 @@ export function Nav({
       <div className="nav-foot">
         <button
           type="button"
-          className={`needs-pill${waiting > 0 ? " on" : ""}`}
+          className={`needs-pill${waiting !== null && waiting > 0 ? " on" : ""}`}
           onClick={() => {
             onNeedsYou();
             onPick?.();
@@ -135,7 +144,7 @@ export function Nav({
         >
           <Icon.Bell size={16} />
           <span className="needs-text">{needsLabel(waiting)}</span>
-          {waiting > 0 && (
+          {waiting !== null && waiting > 0 && (
             <span className="needs-badge" aria-hidden="true">
               {waiting}
             </span>

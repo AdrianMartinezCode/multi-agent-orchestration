@@ -1,4 +1,5 @@
-import type { Row, UiState } from "./model.ts";
+import type { FailureRow, Row, UiState } from "./model.ts";
+import { MAX_ATTEMPTS } from "./retries.ts";
 import type { AgentCard, LiveEvent } from "./wire.ts";
 
 // How one live event changes the page's state (the reducer's "event" action).
@@ -21,6 +22,45 @@ function withAgentState(
     ...state,
     agents: state.agents.map((a) => (a.id === agent ? { ...a, state: s } : a)),
   };
+}
+
+type Finished = Extract<LiveEvent, { type: "turn_finished" }>;
+
+/**
+ * A release that used the message's last attempt: the message fails for good,
+ * with every attempt's error, and its live "retrying" rows go. Null otherwise.
+ */
+function exhausted(state: UiState, e: Finished): UiState | null {
+  if (e.status !== "released") return null;
+  const at = state.rows.findIndex(
+    (r) => r.type === "message" && r.message.id === e.messageId,
+  );
+  const row = state.rows[at];
+  if (row?.type !== "message" || row.message.status !== "queued") return null;
+  const live = state.rows.filter(
+    (r): r is FailureRow =>
+      r.type === "failure" &&
+      r.status === "released" &&
+      r.messageId === e.messageId,
+  );
+  const errors = [
+    ...(row.message.attemptErrors ?? []),
+    ...live.map((r) => r.error ?? "released"),
+    e.error ?? "released",
+  ];
+  if (errors.length < MAX_ATTEMPTS) return null;
+  const rows = state.rows.filter((r) => !live.includes(r as FailureRow));
+  rows[rows.indexOf(row)] = {
+    ...row,
+    message: {
+      ...row.message,
+      status: "failed",
+      attempts: errors.length,
+      lastError: e.error ?? "released",
+      attemptErrors: errors,
+    },
+  };
+  return { ...state, rows };
 }
 
 /** Native tools keep their names; Claude Code tools are audited as `tool:<name>`. */
@@ -92,6 +132,16 @@ export function onEvent(state: UiState, e: LiveEvent): UiState {
       const stillRunning = Object.values(thinking).some(
         (m) => m.to === e.agent,
       );
+      const failedFor = exhausted(state, e);
+      if (failedFor) {
+        // The store fails the message on the next claim and emits nothing, so
+        // the page does it: the state is what a reload would show.
+        return withAgentState(
+          { ...failedFor, thinking, metrics },
+          e.agent,
+          stillRunning ? "thinking" : "error",
+        );
+      }
       const added: Row[] = [];
       // A done turn always leaves a row, so the chat never ends on nothing.
       if (e.output?.trim() || e.status === "done") {

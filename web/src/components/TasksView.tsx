@@ -8,12 +8,16 @@ import { RecipientSelect } from "./RecipientSelect.tsx";
 import { TaskList } from "./TaskList.tsx";
 import { TaskPanel } from "./TaskPanel.tsx";
 
-/** How often the list refreshes while the view is open (task events are not on the shared stream). */
-const LIST_POLL_MS = 3000;
+/** A safety refresh of the list while the view is open; live events do the real work. */
+const LIST_POLL_MS = 30_000;
 
 type Props = {
   agents: AgentCard[];
   teams: TeamView[];
+  /** The page's task list (`/api/tasks`, shared with the nav's count), kept current from live events. */
+  tasks: Task[];
+  /** Reads the list again; rejects on a failure. */
+  onReload: () => Promise<void>;
   /** The task in the address (`/tasks/:id`). */
   selected: string | null;
   onSelect: (id: string | null) => void;
@@ -25,19 +29,22 @@ type Props = {
 export function TasksView({
   agents,
   teams,
+  tasks,
+  onReload,
   selected,
   onSelect: setSelected,
   onThread,
   onError,
 }: Props) {
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [agent, setAgent] = useState("");
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(
-    () => api.tasks().then(setTasks, onError),
-    [onError],
+    () => onReload().catch(onError),
+    [onReload, onError],
   );
+  // Messages and turns arrive on the shared stream and the page reloads the
+  // list; opening the view and a slow timer cover task changes that send neither.
   useEffect(() => {
     void load();
     const timer = setInterval(load, LIST_POLL_MS);

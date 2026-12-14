@@ -260,8 +260,10 @@ export function Transcript({
                   Pick one under Threads, or write below to start a new one.
                 </p>
               </>
-            ) : (
+            ) : state.loaded ? (
               <p>Nothing here yet.</p>
+            ) : (
+              <p>Loading…</p>
             )}
           </div>
         )}

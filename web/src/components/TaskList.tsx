@@ -69,7 +69,9 @@ export function TaskList({ tasks, teams, selected, onSelect, onNew }: Props) {
           <span className="task-item-head">
             <strong>{t.agent}</strong>
             <TeamChip task={t} teams={teams} />
-            {t.workflow && <WorkflowChip workflow={t.workflow} step={t.step} />}
+            {t.workflow && (
+              <WorkflowChip workflow={t.workflow} step={t.step} task={t.id} />
+            )}
             <TaskState state={t.state} />
           </span>
           <span className="input" title={t.input}>

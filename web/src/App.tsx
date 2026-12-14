@@ -8,7 +8,7 @@ import { Drawer } from "./components/Drawer.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
 import { MetricsView } from "./components/MetricsView.tsx";
 import { MobileBar } from "./components/MobileBar.tsx";
-import { Nav, SECTIONS, type View } from "./components/Nav.tsx";
+import { type Counts, Nav, SECTIONS, type View } from "./components/Nav.tsx";
 import { NeedsDrawer } from "./components/NeedsDrawer.tsx";
 import { SkipLink } from "./components/SkipLink.tsx";
 import { TasksView } from "./components/TasksView.tsx";
@@ -114,19 +114,22 @@ export function App() {
   const waiting = needsYou(state).count;
   const details = view === "agents" ? route.id : null;
   const card = state.agents.find((a) => a.id === details);
-  const counts = {
-    threads: threads.length,
-    tasksOpen: openTasks,
+  // A count appears once its own data has loaded: no false 0 while it loads.
+  const counts: Counts = {
+    ...(world.threadsLoaded && { threads: threads.length }),
+    ...(openTasks !== null && { tasksOpen: openTasks }),
     ...(workflows.data && { workflows: workflows.data.workflows.length }),
-    agentsBusy: state.agents.filter((a) =>
-      BUSY.has(agentState(state, a, undefined)),
-    ).length,
+    ...(state.agents.length > 0 && {
+      agentsBusy: state.agents.filter((a) =>
+        BUSY.has(agentState(state, a, undefined)),
+      ).length,
+    }),
   };
   const nav = {
     view,
     onView: (v: View) => navigate({ view: v, id: null }),
     counts,
-    waiting,
+    waiting: state.loaded ? waiting : null,
     onNeedsYou: () => setNeedsOpen(true),
     conn,
     updatedAt,
@@ -162,6 +165,8 @@ export function App() {
               <TasksView
                 agents={state.agents}
                 teams={state.teams}
+                tasks={world.tasks}
+                onReload={world.loadTasks}
                 selected={route.id}
                 onSelect={(id) => navigate({ view: "tasks", id })}
                 onThread={select}
