@@ -8,6 +8,7 @@ import { recordTaskToolCalls } from "../src/core/app/tasks.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
+import { pendingApproval, pendingQuestion } from "./waits.ts";
 
 let h: Harness;
 beforeEach(() => {
@@ -290,6 +291,39 @@ describe("tasks between agents (ADR 0065)", () => {
       "error: task t_0000face is working, not waiting for input",
     );
     expect(messagesOn("t_0000face")).toEqual([]);
+  });
+
+  const replyWorking = async (wait: () => void) => {
+    const { runner, fake } = setup({
+      planner: [[replyOutside], [text("Failed.")]],
+      writer: [],
+    });
+    outsideWaiting();
+    h.store.tasks.setState("t_0000face", "working");
+    wait();
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(messagesOn("t_0000face")).toEqual([]);
+    return lastToolResult(fake("planner").requests[1]?.messages ?? []);
+  };
+
+  it("names the question a working task waits on, and who answers it (ADR 0144)", async () => {
+    const out = await replyWorking(() => {
+      pendingQuestion(h.store, "task:t_0000face", "q9");
+    });
+    expect(out).toBe(
+      "error: task t_0000face waits on a human question (q9); only the human can answer it, on the page or with `pnpm cli answer q9 <option>`",
+    );
+  });
+
+  it("names the approval a working task waits on", async () => {
+    let id = "";
+    const out = await replyWorking(() => {
+      id = pendingApproval(h.store, "task:t_0000face", "writer").id;
+    });
+    expect(out).toBe(
+      `error: task t_0000face waits on an approval (${id}); only the human decides it, on the page or with \`pnpm cli approve ${id}\``,
+    );
   });
 
   it("reads its tasks with list_tasks and get_task; others' are denied (ADR 0090)", async () => {
