@@ -68,7 +68,9 @@ A notice that needs the session (a task asks a question, ends, or stalls; an app
    pnpm cli external hook desktop
    ```
 
-   After every turn it runs `pnpm cli wait-notices desktop` in the background (`async`, `asyncRewake`, a day's timeout). When a notice arrives it prints it and exits 2, and Claude Code wakes the session with it as a system reminder. In a session that follows nothing it exits at once.
+   After every turn (`Stop`) and when a session starts or is resumed (`SessionStart`) it runs `pnpm cli wait-notices desktop` in the background (`async`, `asyncRewake`, a day's timeout). When a notice arrives it prints it and exits 2, and Claude Code wakes the session with it as a system reminder. In a session that follows nothing it exits at once. The `SessionStart` entry matters after the desktop app restarts or re-attaches a session: a woken turn cut short that way ends with no `Stop`, and without it nothing waits for the session until its next turn ends ([ADR 0145](../decisions/0145-rearm-waiter-on-session-start.md)). Print and merge the hook again if yours has only `Stop`.
+
+   In such a session `list_subscriptions` can show `external:desktop` rather than the session: the call went through the Windows app's bridge (below), which sees only the shared subscriber. The session's own subscriptions are in `data/notices/<session>.log` (`claim` lines) and the `subscriptions` table.
 
 In the desktop app a Code-tab session's agentbus calls can be served by the Windows app's own `agentbus` (from `claude_desktop_config.json`), which sends no session id. The hook covers this: before waiting, it reads the session's transcript for its `create_task`, `subscribe` and `unsubscribe` calls and moves them onto the session ([ADR 0124](../decisions/0124-claim-subscriptions-from-transcript.md)).
 

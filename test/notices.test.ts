@@ -342,4 +342,11 @@ describe("wait-notices, the Stop hook (ADR 0118)", () => {
       "cd '/repo' && exec '/bin/node' node_modules/tsx/dist/cli.mjs src/cli.ts wait-notices desktop --port 7777",
     );
   });
+
+  it("re-arms the waiter when a session starts or is resumed (re-attach)", () => {
+    const entry = hookEntry("desktop", 7777, "/repo", "/bin/node").hooks;
+    // A woken turn cut short by a restart ends with no Stop: without this,
+    // nothing waits for the session until its next turn ends.
+    expect(entry.SessionStart).toEqual(entry.Stop);
+  });
 });
