@@ -37,6 +37,8 @@ pnpm cli questions                         # pending questions with their ids an
 pnpm cli answer 5e6f7a8b "Python"          # an exact option is chosen; other text is a free answer
 ```
 
+If you are talking to an outside Claude session, it can relay your answer with `answer_question`. That only proposes it: the question card shows "Proposed by external:<name>: …" and the answer reaches the agent when you click **Confirm** on the page. Nobody else can answer or confirm for you, and `reply_task` on a task that waits on a question says so ([ADR 0144](../decisions/0144-relayed-answers-human-confirms.md)).
+
 `log` shows a question as `? human`. The API: `GET /api/questions`, `POST /api/questions/<id>` with `{ "choices": ["Python"] }`, `{ "text": "..." }` or both.
 
 Answering "Approve" to a question grants nothing: only rules and approvals decide what an agent may do.

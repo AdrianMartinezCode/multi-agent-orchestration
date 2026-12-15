@@ -19,4 +19,18 @@ export type Question = {
   answeredAt?: string;
   /** `cancel`: dismissed with its thread, without an answer (ADR 0093). */
   answeredBy?: "human" | "cancel";
+  /**
+   * An answer an outside session relays for its human. It sends nothing: the
+   * human confirms it on the page (ADR 0144). The last one wins, and it stays on
+   * the row after the answer as the record.
+   */
+  proposal?: {
+    choices?: string[];
+    text?: string;
+    /** The one line the page shows: what `answerText` makes of the choices and text. */
+    answer: string;
+    by: string;
+    /** When it was proposed; the page's confirm carries it. */
+    at: string;
+  };
 };

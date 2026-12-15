@@ -303,7 +303,7 @@ export function pendingNotices(
       ? ` options: ${q.options.join(" | ")}`
       : "";
     notices.push({
-      line: `${NOTICE_PREFIX} [${q.agent} · ${hit.task.id}] asks the human: "${clip(q.question, 200)}"${clip(options, 160)} (only the human answers, on the page or with pnpm cli answer ${q.id})`,
+      line: `${NOTICE_PREFIX} [${q.agent} · ${hit.task.id}] asks the human: "${clip(q.question, 200)}"${clip(options, 160)} (only the human answers: on the page at /tasks/${hit.task.id}, or with pnpm cli answer ${q.id}; relay their answer with answer_question for them to confirm)`,
       wakes: true,
     });
     told.add(q.id);

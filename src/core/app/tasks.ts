@@ -98,7 +98,10 @@ export function taskActionError(
     const task = store.tasks.get(action.taskId);
     if (!task) return `no task ${action.taskId}`;
     if (task.state !== "input-required") {
-      return `task ${task.id} is ${task.state}, not waiting for input`;
+      return (
+        whyHumanOnly(store, task, actor) ??
+        `task ${task.id} is ${task.state}, not waiting for input`
+      );
     }
   }
   // Whose task it is goes to the gate as `cancel_task(Relation)` (ADR 0090).
@@ -354,10 +357,40 @@ const busy = (store: TaskOpsStore, thread: string) =>
     .threadMessages(thread)
     .some((m) => m.status === "queued" || m.status === "claimed");
 
+/** The oldest question in the thread that waits on the human. */
+const pendingQuestionIn = (store: TaskOpsStore, thread: string) =>
+  store.questions.pending().find((q) => q.thread === thread);
+
+/** The oldest approval in the thread that waits on the human. */
+const pendingApprovalIn = (store: TaskOpsStore, thread: string) =>
+  store.approvals.pending().find((a) => a.thread === thread);
+
 /** Whether something in the thread waits on the human: a question or an approval. */
 const waitsOnHuman = (store: TaskOpsStore, thread: string) =>
-  store.questions.pending().some((q) => q.thread === thread) ||
-  store.approvals.pending().some((a) => a.thread === thread);
+  pendingQuestionIn(store, thread) !== undefined ||
+  pendingApprovalIn(store, thread) !== undefined;
+
+/**
+ * Why a reply to a working task cannot help: it waits on a question or an
+ * approval that only the human answers (ADR 0144), or null.
+ */
+function whyHumanOnly(
+  store: TaskOpsStore,
+  task: Task,
+  actor: Caller,
+): string | null {
+  const q = pendingQuestionIn(store, task.thread);
+  if (q) {
+    const relay = actor.startsWith("external:")
+      ? `; relay your human's own answer with answer_question ${q.id}, which they confirm on the page`
+      : "";
+    return `task ${task.id} waits on a human question (${q.id}); only the human can answer it, on the page or with \`pnpm cli answer ${q.id} <option>\`${relay}`;
+  }
+  const a = pendingApprovalIn(store, task.thread);
+  return a
+    ? `task ${task.id} waits on an approval (${a.id}); only the human decides it, on the page or with \`pnpm cli approve ${a.id}\``
+    : null;
+}
 
 /**
  * Whether the task waits on a task it created that is not final: its notice

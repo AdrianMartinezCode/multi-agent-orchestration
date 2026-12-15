@@ -1,6 +1,6 @@
 # 0093. Outside callers decide approvals; ending a thread dismisses what waits
 
-- Status: accepted
+- Status: accepted; the line "Outside callers do not answer `ask_human` questions" is superseded by [0144](0144-relayed-answers-human-confirms.md) (a session relays, the human confirms)
 - Date: 2026-12-08
 - Refines: [0037](0037-approvals-grants.md), [0055](0055-questions-to-the-human.md), [0058](0058-cancel-thread.md), [0066](0066-external-orchestrators.md), [0072](0072-desktop-stdio-bridge.md), [0090](0090-task-trees-and-ops-agent.md). Supersedes the consequence in 0058 that pending questions and approvals stay pending.
 

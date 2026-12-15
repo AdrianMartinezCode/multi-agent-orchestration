@@ -5,6 +5,7 @@ import {
   type AnswerPorts,
   answerQuestion,
 } from "../app/answer.ts";
+import { confirmProposal } from "../app/relay.ts";
 
 const strings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === "string");
@@ -40,6 +41,29 @@ export function questionRoutes(
         ...(choices !== undefined && { choices }),
         ...(text !== undefined && { text }),
       });
+      return c.json(question);
+    } catch (e) {
+      if (e instanceof AnswerError)
+        return c.json({ error: e.message }, e.status);
+      throw e;
+    }
+  });
+
+  // The human's click on a relayed answer (ADR 0144). Page token only, like
+  // every /api route: an outside session's token is refused before this runs.
+  app.post("/api/questions/:id/confirm", async (c) => {
+    const body = (await c.req.json().catch(() => null)) as {
+      proposedAt?: unknown;
+    } | null;
+    if (typeof body?.proposedAt !== "string") {
+      return c.json({ error: 'expected JSON { "proposedAt": string }' }, 400);
+    }
+    try {
+      const { question } = confirmProposal(
+        deps,
+        c.req.param("id"),
+        body.proposedAt,
+      );
       return c.json(question);
     } catch (e) {
       if (e instanceof AnswerError)

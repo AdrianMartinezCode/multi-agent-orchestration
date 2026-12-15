@@ -71,6 +71,17 @@ describe("registry", () => {
     expect(registry.interceptors).toEqual([]);
   });
 
+  it("offers agents no tool that answers or confirms a question (ADR 0144)", () => {
+    for (const t of registry.tools.values()) {
+      expect([t.name, t.kind]).not.toContain("answer_question");
+      expect(t.name).not.toContain("confirm");
+    }
+    expect(registry.terms.has("answer_question")).toBe(false);
+    expect(
+      registry.externalParts.flatMap((p) => p.tools.map((t) => t.name)),
+    ).toContain("answer_question");
+  });
+
   it("sorts migrations by version", () => {
     const reg = buildAdapterRegistry([
       defineFeature({ id: "a", migrations: [{ version: 19, up }] }),

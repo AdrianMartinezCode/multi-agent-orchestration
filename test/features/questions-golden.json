@@ -1920,7 +1920,7 @@
   "external.readNotices": {
     "notices": [
       "[agentbus] [writer · t_ext00001] input-required: \"Which file?\" (answer with reply_task)",
-      "[agentbus] [writer · t_ext00001] asks the human: \"Deploy now?\"options: Approve | Reject (only the human answers, on the page or with pnpm cli answer q_ext)"
+      "[agentbus] [writer · t_ext00001] asks the human: \"Deploy now?\"options: Approve | Reject (only the human answers: on the page at /tasks/t_ext00001, or with pnpm cli answer q_ext; relay their answer with answer_question for them to confirm)"
     ]
   },
   "external.readNotices.again": {

@@ -135,6 +135,7 @@ describe("outside callers (ADR 0066)", () => {
       "cancel_task",
       "give_feedback",
       "list_feedback",
+      "answer_question",
       "subscribe",
       "unsubscribe",
       "list_subscriptions",
