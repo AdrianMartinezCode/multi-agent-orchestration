@@ -722,6 +722,32 @@ const TAINT_CASES: GateCase[] = [
     expected: { decision: "allow", rule: "ask_human_any/0" },
   },
   {
+    name: "no agent answers a question: answer_question is denied (ADR 0144)",
+    input: {
+      agent: "coder",
+      action: {
+        kind: "answer_question",
+        questionId: "q1",
+      } as unknown as FeatureAction,
+    },
+    expected: deny("human_answers_only/1"),
+  },
+  {
+    name: "Claude code tools that answer or confirm a question are denied (ADR 0144)",
+    input: tool("mcp__agentbus__answer_question", { question_id: "q1" }),
+    expected: deny("human_answers_only/1"),
+  },
+  {
+    name: "confirm_answer is denied the same way",
+    input: tool("mcp__agentbus__confirm_answer", { question_id: "q1" }),
+    expected: deny("human_answers_only/1"),
+  },
+  {
+    name: "a bare confirm_answer tool name is denied too",
+    input: tool("confirm_answer", {}),
+    expected: deny("human_answers_only/1"),
+  },
+  {
     name: "in a tainted thread an allowed Bash command asks",
     input: { ...tool("Bash", { command: "git status" }), thread: tainted },
     expected: ask("tainted_thread/1"),

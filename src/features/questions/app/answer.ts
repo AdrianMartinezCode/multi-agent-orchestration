@@ -64,6 +64,8 @@ export function answerQuestion(
   },
   id: string,
   a: QuestionAnswer,
+  /** The outside session that relayed this answer, which the human confirmed (ADR 0144). */
+  relayedBy?: string,
 ): { question: Question; message: Envelope } {
   const { store } = deps;
   const current = store.questions.get(id);
@@ -85,7 +87,7 @@ export function answerQuestion(
       kind: "reply",
       replyTo: question.messageId,
       cause: question.messageId,
-      body: `Answer to your question ${id} ("${firstLine(question.question)}"): ${answer}`,
+      body: `Answer to your question ${id} ("${firstLine(question.question)}"): ${answer}${relayedBy ? ` (relayed by ${relayedBy}, confirmed by the human)` : ""}`,
       hops: trigger?.hops ?? 0,
     });
     return { question, message };

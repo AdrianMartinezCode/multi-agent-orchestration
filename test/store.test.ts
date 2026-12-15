@@ -474,6 +474,83 @@ describe("schema upgrade", () => {
   });
 });
 
+describe("a relayed answer waiting for the human (ADR 0144)", () => {
+  const question = {
+    id: "q1",
+    agent: "worker",
+    thread: "task:t_1",
+    messageId: "m1",
+    question: "Ship it?",
+    options: ["Yes", "No"],
+    multiple: false,
+  };
+
+  it("adds the proposal columns to a v17 questions table and keeps its rows", async () => {
+    const { default: Database } = await import("better-sqlite3");
+    const { openDatabase } = await import("../src/adapters/sqlite/schema.ts");
+    const path = join(dir, "v17.db");
+    const old = new Database(path);
+    old.exec(
+      `CREATE TABLE questions (id TEXT PRIMARY KEY, agent TEXT NOT NULL, thread TEXT NOT NULL,
+        message_id TEXT NOT NULL, question TEXT NOT NULL, options_json TEXT NOT NULL,
+        multiple INTEGER NOT NULL, status TEXT NOT NULL, answer TEXT, created_at TEXT NOT NULL,
+        answered_at TEXT, answered_by TEXT)`,
+    );
+    old.exec(
+      `INSERT INTO questions (id, agent, thread, message_id, question, options_json, multiple, status, created_at)
+       VALUES ('q0', 'worker', 'task:t_1', 'm1', 'Old?', '[]', 0, 'pending', 'x')`,
+    );
+    old.pragma("user_version = 17");
+    old.close();
+
+    const db = openDatabase(path);
+    expect(db.pragma("user_version", { simple: true })).toBe(18);
+    const columns = db.pragma("table_info(questions)") as { name: string }[];
+    expect(columns.map((c) => c.name)).toEqual(
+      expect.arrayContaining(["proposed_json", "proposed_by", "proposed_at"]),
+    );
+    db.close();
+
+    const upgraded = new SqliteStore(path);
+    expect(upgraded.questions.get("q0")).toMatchObject({ question: "Old?" });
+    expect(upgraded.questions.get("q0")).not.toHaveProperty("proposal");
+    upgraded.close();
+  });
+
+  it("stores a proposal on a pending question, replaces it, and refuses an answered one", () => {
+    store.questions.add(question);
+    const first = store.questions.propose("q1", {
+      choices: ["Yes"],
+      answer: "Yes",
+      by: "external:term",
+    });
+    expect(first).toMatchObject({
+      status: "pending",
+      proposal: { choices: ["Yes"], answer: "Yes", by: "external:term" },
+    });
+    expect(first.proposal?.at).toBeTruthy();
+    const second = store.questions.propose("q1", {
+      text: "later",
+      answer: "later",
+      by: "external:term",
+    });
+    expect(second.proposal).toMatchObject({ text: "later", answer: "later" });
+    expect(second.proposal).not.toHaveProperty("choices");
+    store.questions.answer("q1", "Yes");
+    expect(store.questions.get("q1")?.proposal?.answer).toBe("later");
+    expect(() =>
+      store.questions.propose("q1", {
+        answer: "x",
+        text: "x",
+        by: "external:t",
+      }),
+    ).toThrow(/answered/);
+    expect(() =>
+      store.questions.propose("nope", { answer: "x", text: "x", by: "x" }),
+    ).toThrow(/no question/);
+  });
+});
+
 describe("the team a message or task was addressed to (ADR 0096)", () => {
   it("adds team to v12 messages and tasks tables and keeps their rows", async () => {
     const { default: Database } = await import("better-sqlite3");
@@ -503,7 +580,7 @@ describe("the team a message or task was addressed to (ADR 0096)", () => {
     old.close();
 
     const db = openDatabase(path);
-    expect(db.pragma("user_version", { simple: true })).toBe(17);
+    expect(db.pragma("user_version", { simple: true })).toBe(18);
     for (const table of ["messages", "tasks"]) {
       const columns = db.pragma(`table_info(${table})`) as { name: string }[];
       expect(columns.map((c) => c.name)).toContain("team");

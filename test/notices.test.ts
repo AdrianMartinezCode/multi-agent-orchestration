@@ -157,6 +157,24 @@ describe("session subscriptions (ADR 0118)", () => {
     expect(deliverNotices(h.store, A)).toEqual([]);
   });
 
+  it("tells where a pending question is answered and how a session relays (ADR 0144)", () => {
+    task("t_1");
+    subscribe(h.store, A, "task:t_1");
+    h.store.questions.add({
+      id: "q7",
+      agent: "writer",
+      thread: "task:t_1",
+      messageId: "m1",
+      question: "Ship it?",
+      options: [],
+      multiple: false,
+    });
+    const [line] = deliverNotices(h.store, A);
+    expect(line).toContain("/tasks/t_1");
+    expect(line).toContain("pnpm cli answer q7");
+    expect(line).toContain("answer_question");
+  });
+
   it("waits for a waking notice and returns at once when following nothing", async () => {
     expect(
       await waitNotices(h.store, A, { waitSeconds: 1, clock: systemClock }),

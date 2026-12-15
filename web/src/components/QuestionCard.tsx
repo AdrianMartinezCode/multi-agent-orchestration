@@ -3,7 +3,8 @@ import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
 import { Avatar } from "./ui.tsx";
 
-export type Answer = { choices?: string[]; text?: string };
+/** `confirm` is the `at` of the relayed answer the human confirms (ADR 0144). */
+export type Answer = { choices?: string[]; text?: string; confirm?: string };
 
 type Props = {
   question: Question;
@@ -27,6 +28,7 @@ export function QuestionCard({
   const [picked, setPicked] = useState<string[]>([]);
   const [other, setOther] = useState(q.options.length === 0);
   const [text, setText] = useState("");
+  const proposal = q.proposal;
   const send = (a: Answer) => onAnswer(q.id, a);
   const toggle = (o: string) =>
     setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
@@ -52,6 +54,21 @@ export function QuestionCard({
         <span className="mono muted">{q.id}</span>
       </div>
       <Markdown text={q.question} />
+      {proposal && (
+        <div className="proposal">
+          {/* Plain text: an outside session's words, not markdown. */}
+          <p className="proposal-text">
+            Proposed by {proposal.by}: {proposal.answer}
+          </p>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => send({ confirm: proposal.at })}
+          >
+            Confirm
+          </button>
+        </div>
+      )}
       <div className="options">
         {q.options.map((o) =>
           q.multiple ? (

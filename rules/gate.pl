@@ -191,6 +191,16 @@ decide_rule(Agent, custom_tool(Name, _), D, 'own_tool/2') :- !,
     ( own_tool(Agent, Name) -> D = allow ; D = deny ).
 % Asking the human grants nothing, so every agent may, tainted or not (ADR 0055).
 decide_rule(_, ask_human, allow, 'ask_human_any/0') :- !.
+% Only the human answers questions; outside sessions propose, the human confirms (ADR 0144).
+decide_rule(_, answer_question, deny, 'human_answers_only/1') :- !.
+% An action of that kind with no tool behind it reaches the gate as other(Kind).
+decide_rule(_, other(answer_question), deny, 'human_answers_only/1') :- !.
+decide_rule(_, tool(Name, _), deny, 'human_answers_only/1') :-
+    atom(Name),
+    ( member(Name, [answer_question, confirm_answer])
+    ; sub_atom(Name, _, _, 0, '__answer_question')
+    ; sub_atom(Name, _, _, 0, '__confirm_answer')
+    ), !.
 % Outside callers' saved tokens (data/externals/<name>.token) are never read
 % by an agent: with one it could act as that session (ADR 0094).
 decide_rule(_, tool(_, read(Path, _)), deny, 'secret_path/1') :-

@@ -36,9 +36,13 @@ export function useActions(d: Deps) {
       dispatch({ type: "decided", id });
     });
 
-  const answer = (id: string, a: { choices?: string[]; text?: string }) =>
+  const answer = (
+    id: string,
+    a: { choices?: string[]; text?: string; confirm?: string },
+  ) =>
     settle(async () => {
-      await api.answer(id, a);
+      if (a.confirm !== undefined) await api.confirmQuestion(id, a.confirm);
+      else await api.answer(id, a);
       dispatch({ type: "answered", id });
     });
 

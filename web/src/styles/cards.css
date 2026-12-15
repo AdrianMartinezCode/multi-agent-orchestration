@@ -79,6 +79,20 @@
   gap: 8px;
   align-items: center;
 }
+.question .proposal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+.proposal-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .question label.option {
   display: inline-flex;
   align-items: center;

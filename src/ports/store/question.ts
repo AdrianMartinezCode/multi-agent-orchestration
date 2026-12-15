@@ -15,6 +15,11 @@ export interface QuestionStore {
   pending(): Question[];
   /** pending → answered. Throws when not pending. */
   answer(id: string, answer: string): Question;
+  /** Stores a relayed answer on a pending question, replacing the last. Throws when not pending. */
+  propose(
+    id: string,
+    p: { choices?: string[]; text?: string; answer: string; by: string },
+  ): Question;
   /** The thread's pending questions → answered with nothing; returns them. */
   dismissThread(thread: string): Question[];
 }

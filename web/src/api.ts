@@ -58,6 +58,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify(answer),
     }),
+  /** The human confirms the answer an outside session relayed (ADR 0144). */
+  confirmQuestion: (id: string, proposedAt: string) =>
+    call<Question>(`/api/questions/${encodeURIComponent(id)}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ proposedAt }),
+    }),
   post: (msg: { to: string; body: string; thread?: string }) =>
     call<{ id: string; thread: string }>("/api/messages", {
       method: "POST",

@@ -45,6 +45,8 @@ export type LiveEventBody =
   /** An agent's question to the human is pending (ADR 0055). */
   | { type: "question_asked"; question: Question }
   | { type: "question_answered"; question: Question }
+  /** An outside session relayed an answer; the human has not confirmed it (ADR 0144). */
+  | { type: "question_proposed"; question: Question }
   /** A rule asked and a new approval request is pending (ADR 0037). */
   | { type: "approval_requested"; approval: Approval }
   | { type: "approval_decided"; approval: Approval }

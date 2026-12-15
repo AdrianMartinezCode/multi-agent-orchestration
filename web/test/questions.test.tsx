@@ -83,6 +83,41 @@ describe("QuestionCard (ADR 0055)", () => {
   });
 });
 
+describe("a proposed answer (ADR 0144)", () => {
+  const proposal = {
+    answer: "**b** — soon",
+    by: "external:term",
+    at: "2026-12-01T10:05:00.000Z",
+  };
+
+  it("shows who proposed what as plain text, and Confirm sends the proposal's time", () => {
+    const { onAnswer } = card(q({ proposal }));
+    expect(
+      screen.getByText("Proposed by external:term: **b** — soon"),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onAnswer).toHaveBeenCalledWith("q1", { confirm: proposal.at });
+    // The usual options stay: the human may answer otherwise.
+    fireEvent.click(screen.getByRole("button", { name: "c" }));
+    expect(onAnswer).toHaveBeenLastCalledWith("q1", { choices: ["c"] });
+  });
+
+  it("shows no Confirm without a proposal", () => {
+    card(q());
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+  });
+
+  it("a live proposal replaces the pending question", () => {
+    let s: UiState = { ...initialState };
+    s = reducer(s, ev({ type: "question_asked", question: q() }));
+    s = reducer(
+      s,
+      ev({ type: "question_proposed", question: q({ proposal }) }),
+    );
+    expect(s.questions).toEqual([q({ proposal })]);
+  });
+});
+
 const ev = (e: LiveEventBody) => ({
   type: "event" as const,
   event: { ...e, at: "2026-12-01T10:00:01.000Z" },

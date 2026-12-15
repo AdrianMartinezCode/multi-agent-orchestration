@@ -204,6 +204,15 @@ export function onEvent(state: UiState, e: LiveEvent): UiState {
       return state.questions.some((q) => q.id === e.question.id)
         ? state
         : { ...state, questions: [...state.questions, e.question] };
+    case "question_proposed":
+      return {
+        ...state,
+        questions: state.questions.some((q) => q.id === e.question.id)
+          ? state.questions.map((q) =>
+              q.id === e.question.id ? e.question : q,
+            )
+          : [...state.questions, e.question],
+      };
     case "question_answered":
       return {
         ...state,

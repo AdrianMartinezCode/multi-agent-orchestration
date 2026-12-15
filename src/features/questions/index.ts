@@ -3,12 +3,16 @@
 // list saved with the turn stay in core.
 import { defineFeature } from "../adapter-types.ts";
 import { QUESTIONS_CLI } from "./adapters/cli.ts";
+import { QUESTIONS_EXTERNAL } from "./adapters/mcp.ts";
+import { QUESTIONS_MIGRATION } from "./adapters/migration.ts";
 import { questionRoutes } from "./adapters/route.ts";
 import { QUESTIONS_TOOLS } from "./app/tools.ts";
 
 export const questions = defineFeature({
   id: "questions",
   tools: QUESTIONS_TOOLS,
+  external: QUESTIONS_EXTERNAL,
+  migrations: [QUESTIONS_MIGRATION],
   routes: questionRoutes,
   cli: QUESTIONS_CLI,
 });

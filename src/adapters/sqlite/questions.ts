@@ -20,6 +20,9 @@ type Row = {
   created_at: string;
   answered_at: string | null;
   answered_by: "human" | "cancel" | null;
+  proposed_json: string | null;
+  proposed_by: string | null;
+  proposed_at: string | null;
 };
 
 const toQuestion = (r: Row): Question => ({
@@ -35,6 +38,15 @@ const toQuestion = (r: Row): Question => ({
   createdAt: r.created_at,
   ...(r.answered_at !== null && { answeredAt: r.answered_at }),
   ...(r.status === "answered" && { answeredBy: r.answered_by ?? "human" }),
+  ...(r.proposed_json !== null &&
+    r.proposed_by !== null &&
+    r.proposed_at !== null && {
+      proposal: {
+        ...JSON.parse(r.proposed_json),
+        by: r.proposed_by,
+        at: r.proposed_at,
+      },
+    }),
 });
 
 export class SqliteQuestions implements QuestionStore {
@@ -85,6 +97,25 @@ export class SqliteQuestions implements QuestionStore {
          WHERE id = ? AND status = 'pending'`,
       )
       .run(answer, now(), id);
+    if (res.changes === 0) {
+      throw new Error(
+        this.get(id) ? `question ${id} is answered` : `no question ${id}`,
+      );
+    }
+    return this.get(id) as Question;
+  }
+
+  propose(
+    id: string,
+    p: { choices?: string[]; text?: string; answer: string; by: string },
+  ): Question {
+    const { by, ...rest } = p;
+    const res = this.db
+      .prepare(
+        `UPDATE questions SET proposed_json = ?, proposed_by = ?, proposed_at = ?
+         WHERE id = ? AND status = 'pending'`,
+      )
+      .run(JSON.stringify(rest), by, now(), id);
     if (res.changes === 0) {
       throw new Error(
         this.get(id) ? `question ${id} is answered` : `no question ${id}`,
