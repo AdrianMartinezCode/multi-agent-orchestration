@@ -2,7 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-16
-- Refines: [0144](0144-relayed-answers-human-confirms.md)
+- Refines: [0144](0144-relayed-answers-human-confirms.md) and, for the last Decision bullet, [0065](0065-tasks-on-the-queue.md)
 
 ## Context
 
@@ -19,10 +19,12 @@ With [0144](0144-relayed-answers-human-confirms.md) the human clicks Confirm on 
 - **Applied at once.** When a trusted caller calls `answer_question`, the proposal is stored as in 0144 (scope check, stale-task check and bad-option check unchanged) and is then confirmed in code with `confirmProposal`, which re-checks that the question is pending and the task live. The tool returns `status: "answered"`. For anyone else it returns `status: "proposed"` as before.
 - **The record.** The proposal stays on the question row. `answered_by` is `relayed` (a human click still gives `human`; the caller's name stays in `proposed_by`). The agent's message ends `(relayed by external:desktop, trusted by the human setting)`; after a click on the page it still ends `(relayed by external:desktop, confirmed by the human)`.
 - **Every 0144 guarantee holds**: the scope is the caller's own task trees, a bad option fails at once, the gate hard-denies `answer_question` to every agent (`human_answers_only/1`), `pnpm cli answer` and the page's confirm are unchanged, and it is still not MCP elicitation.
+- **A reply to a working task is queued** (separate commit, so it can be dropped). `reply_task` no longer refuses a `working` task: it appends the `message` event and enqueues the message, which the agent gets when its current turn ends (a turn starts at once when none is running, for example when the task waits on subtasks). It **still refuses a task that waits on a human question or approval**, with the 0144 text, because a reply cannot stand in for the human's answer. A task that is final still gets "not waiting for input".
 
 ## Consequences
 
 - For a trusted session, whatever it sends counts as the human's answer. That is the grant: keep it for a session you act through.
 - The limits are that it is per caller id, only the CLI sets it, the proposal and `answered_by: relayed` stay as the record, and the scope check keeps it to the caller's own task trees.
-- Without the setting nothing changes.
+- Without the setting nothing changes (apart from replies to a working task).
+- A reply sent by mistake to a busy task now reaches it, instead of an error.
 - The hint in `reply_task`'s error now says the confirm is needed "unless they trust this session's relays".
