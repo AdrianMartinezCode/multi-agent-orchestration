@@ -305,6 +305,46 @@ describe("tasks between agents (ADR 0065)", () => {
     });
   });
 
+  it("a reply queued while the turn completes the task is cancelled and the caller is told (ADR 0146)", async () => {
+    const { runner, fake } = setup({
+      planner: [[createTask], [text("Asked.")], [text("Got it.")]],
+      writer: [
+        [toolCall("update_task", { state: "completed", message: "Done." })],
+        [text("Finished.")],
+      ],
+    });
+    h.fromHuman("planner", "plan");
+    await runner.runOnce();
+    const id = taskId();
+    // What reply_task queues for a working task while its turn is yet to run.
+    h.store.enqueue({
+      thread: `task:${id}`,
+      from: "planner",
+      to: "writer",
+      kind: "reply",
+      body: "Make it shorter.",
+      hops: 0,
+    });
+    await runner.runUntilIdle();
+
+    expect(h.store.tasks.get(id)?.error).toBeUndefined();
+    expect(h.store.tasks.get(id)).toMatchObject({
+      state: "completed",
+      result: "Done.",
+    });
+    // One turn (the tool call and its follow-up); the reply got none.
+    expect(fake("writer").requests).toHaveLength(2);
+    const reply = h.store
+      .threadMessages(`task:${id}`)
+      .find((m) => m.kind === "reply");
+    expect(reply?.status).toBe("failed");
+    const notice = h.store
+      .threadMessages("t1")
+      .find((m) => m.from === "writer");
+    expect(notice?.body).toContain("completed");
+    expect(notice?.body).toContain("1 queued message was not delivered");
+  });
+
   it("replying to a task that is over still errors", async () => {
     const { runner, fake } = setup({
       planner: [[replyOutside], [text("Failed.")]],

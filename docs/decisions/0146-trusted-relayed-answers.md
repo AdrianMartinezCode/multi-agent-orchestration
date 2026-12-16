@@ -27,4 +27,5 @@ With [0144](0144-relayed-answers-human-confirms.md) the human clicks Confirm on 
 - The limits are that it is per caller id, only the CLI sets it, the proposal and `answered_by: relayed` stay as the record, and the scope check keeps it to the caller's own task trees.
 - Without the setting nothing changes (apart from replies to a working task).
 - A reply sent by mistake to a busy task now reaches it, instead of an error.
+- A reply that is still queued when the task's turn ends it with `update_task completed` is **cancelled, not run**: the task is over, so an extra paid turn on it would never be reported. The notice to an agent caller says how many queued messages were not delivered; an outside caller reads only the result, so it should check that the result covers its reply. A task that settles by itself waits for the queued reply instead (the thread is not idle).
 - The hint in `reply_task`'s error now says the confirm is needed "unless they trust this session's relays".
