@@ -261,14 +261,24 @@ export function applyTaskOps(
       );
       if (task?.state === "failed") failed.push(task);
       else if (task) {
-        // A reply queued for this turn's task will not run: the task is over
-        // (ADR 0146). Ended before the notice, which may land in this thread.
+        // A message queued for this task's agent will not run: the task is
+        // over (ADR 0146). Only those: what the turn sent to others, and the
+        // thread's questions and approvals, stay. Done before the notice.
         let body: string | undefined;
         if (task.state === "completed") {
-          const own = endThread(store, task.thread, "task completed");
-          if (changed(own)) cancelled.push(own);
-          const dropped = own.ids.length;
+          const ids = store.cancelThread(
+            task.thread,
+            "task completed",
+            task.agent,
+          );
+          const dropped = ids.length;
           if (dropped > 0) {
+            cancelled.push({
+              thread: task.thread,
+              ids,
+              approvals: [],
+              questions: [],
+            });
             body = `${callerBody(task)}\n\n(${dropped} queued ${dropped === 1 ? "message was" : "messages were"} not delivered: the task had completed.)`;
           }
         }

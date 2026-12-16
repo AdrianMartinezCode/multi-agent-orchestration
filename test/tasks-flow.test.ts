@@ -7,7 +7,7 @@ import { cancelThread } from "../src/core/app/cancel.ts";
 import { recordTaskToolCalls } from "../src/core/app/tasks.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
+import { Harness, lastToolResult, send, text, toolCall } from "./harness.ts";
 import { pendingApproval, pendingQuestion } from "./waits.ts";
 
 let h: Harness;
@@ -343,6 +343,38 @@ describe("tasks between agents (ADR 0065)", () => {
       .find((m) => m.from === "writer");
     expect(notice?.body).toContain("completed");
     expect(notice?.body).toContain("1 queued message was not delivered");
+  });
+
+  it("a message the completing turn sends is delivered and not reported as lost (ADR 0146)", async () => {
+    const { runner } = setup({
+      planner: [
+        [createTask],
+        [text("Asked.")],
+        [text("Noted.")],
+        [text("Got it.")],
+      ],
+      writer: [
+        [
+          send("planner", "please check X"),
+          toolCall("update_task", { state: "completed", message: "Done." }),
+        ],
+        [text("Finished.")],
+      ],
+    });
+    h.fromHuman("planner", "plan");
+    await runner.runUntilIdle();
+
+    const id = taskId();
+    expect(h.store.tasks.get(id)?.state).toBe("completed");
+    const sent = h.store
+      .threadMessages(`task:${id}`)
+      .find((m) => m.body === "please check X");
+    expect(h.store.get(sent?.id as string)?.status).toBe("done");
+    const notice = h.store
+      .threadMessages("t1")
+      .find((m) => m.from === "writer");
+    expect(notice?.body).toContain("completed");
+    expect(notice?.body).not.toContain("not delivered");
   });
 
   it("replying to a task that is over still errors", async () => {
