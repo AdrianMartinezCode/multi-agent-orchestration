@@ -192,7 +192,7 @@
     },
     {
       "name": "answer_question",
-      "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page. Never answer for them.",
+      "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page, unless the human trusts this session's relays: then it is applied at once. Never answer for them.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -458,7 +458,7 @@
     },
     {
       "name": "answer_question",
-      "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page. Never answer for them.",
+      "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page, unless the human trusts this session's relays: then it is applied at once. Never answer for them.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -754,7 +754,7 @@
       },
       {
         "name": "answer_question",
-        "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page. Never answer for them.",
+        "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page, unless the human trusts this session's relays: then it is applied at once. Never answer for them.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -1050,7 +1050,7 @@
       },
       {
         "name": "answer_question",
-        "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page. Never answer for them.",
+        "description": "Relays your human's own answer to a question an agent asked them (shown in a task's notices). It does nothing until the human confirms it on the page, unless the human trusts this session's relays: then it is applied at once. Never answer for them.",
         "inputSchema": {
           "type": "object",
           "properties": {

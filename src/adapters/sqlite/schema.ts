@@ -161,7 +161,9 @@ CREATE TABLE IF NOT EXISTS externals (
   created_at   TEXT NOT NULL,
   last_seen_at TEXT,
   -- Whether the human let it decide approvals (version 12, ADR 0093).
-  can_approve  INTEGER NOT NULL DEFAULT 0
+  can_approve  INTEGER NOT NULL DEFAULT 0,
+  -- Whether its relayed answers apply without the page's Confirm (ADR 0146).
+  trust_answers INTEGER NOT NULL DEFAULT 0
 );
 
 -- Outside sessions following tasks, agents and threads (version 15, ADR 0118).
@@ -236,6 +238,7 @@ export function openDatabase(path: string): Database.Database {
     ["approvals", "decided_by", "TEXT"],
     ["questions", "answered_by", "TEXT"],
     ["externals", "can_approve", "INTEGER NOT NULL DEFAULT 0"],
+    ["externals", "trust_answers", "INTEGER NOT NULL DEFAULT 0"],
   ]) {
     const have = db.pragma(`table_info(${table})`) as { name: string }[];
     if (have.length > 0 && !have.some((c) => c.name === column)) {

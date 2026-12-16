@@ -6,6 +6,8 @@ export type External = {
   lastSeenAt?: string;
   /** Whether it may decide approvals in its task trees (ADR 0093). */
   canApprove: boolean;
+  /** Whether its relayed answers to questions apply at once, without the page's Confirm (ADR 0146). */
+  trustsAnswers: boolean;
 };
 
 export interface ExternalStore {
@@ -17,6 +19,8 @@ export interface ExternalStore {
   get(name: string): External | null;
   /** Only the CLI calls this. False when there is no such caller. */
   setCanApprove(name: string, on: boolean): boolean;
+  /** Only the CLI calls this. False when there is no such caller. */
+  setTrustAnswers(name: string, on: boolean): boolean;
   list(): External[];
   /** Whether a caller was removed. */
   remove(name: string): boolean;

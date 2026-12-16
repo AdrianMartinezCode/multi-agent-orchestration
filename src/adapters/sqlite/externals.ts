@@ -16,12 +16,14 @@ type Row = {
   created_at: string;
   last_seen_at: string | null;
   can_approve: number;
+  trust_answers: number;
 };
 
 const toExternal = (r: Row): External => ({
   name: r.name,
   createdAt: r.created_at,
   canApprove: r.can_approve === 1,
+  trustsAnswers: r.trust_answers === 1,
   ...(r.last_seen_at !== null && { lastSeenAt: r.last_seen_at }),
 });
 
@@ -64,6 +66,14 @@ export class SqliteExternals implements ExternalStore {
     return (
       this.db
         .prepare("UPDATE externals SET can_approve = ? WHERE name = ?")
+        .run(on ? 1 : 0, name).changes > 0
+    );
+  }
+
+  setTrustAnswers(name: string, on: boolean): boolean {
+    return (
+      this.db
+        .prepare("UPDATE externals SET trust_answers = ? WHERE name = ?")
         .run(on ? 1 : 0, name).changes > 0
     );
   }

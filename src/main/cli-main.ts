@@ -54,6 +54,9 @@ commands:
                                           --save writes it to data/externals/<name>.token instead)
   external grant|revoke <name>            let it approve and reject actions in its own tasks
            [add ... --can-approve]        (or grant it while adding)
+  external trust-answers|untrust-answers <name>
+                                          let its relayed answers to questions reach the agent at
+                                          once, with no Confirm on the page (ADR 0146)
   external hook <name> [--port <n>]       print the Stop hook that wakes a Claude session on
                                           notices of what it follows (for ~/.claude/settings.json)
   wait-notices <name> [--port <n>]        that hook's command: wait for this session's notices,

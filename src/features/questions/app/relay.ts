@@ -1,6 +1,8 @@
 // An outside session relays its human's answer; it counts only once the human
-// confirms it on the page (ADR 0144). `confirmProposal` is the one new caller
-// of `answerQuestion`, and only the page's route calls it.
+// confirms it on the page (ADR 0144), or at once when the human set the caller
+// as trusted from the CLI (ADR 0146). `confirmProposal` is the one new caller
+// of `answerQuestion`: the page's route calls it, and `relayAnswer` for a
+// trusted caller.
 
 import { staleThread } from "../../../core/app/dismiss.ts";
 import { readableTask, TaskError } from "../../../core/app/task-service.ts";
@@ -64,15 +66,50 @@ export function proposeAnswer(
   return { question, taskId };
 }
 
+/** Whether the human trusts `caller`'s relayed answers; read on every call, so revoking is immediate (ADR 0146). */
+export function trustsAnswers(
+  store: Pick<Repositories, "externals">,
+  caller: Caller,
+): boolean {
+  if (!caller.startsWith("external:")) return false;
+  const name = caller.slice("external:".length);
+  return store.externals.get(name)?.trustsAnswers === true;
+}
+
+/**
+ * `proposeAnswer`, and when the human trusts `caller`, the answer at once: the
+ * proposal stays as the record and is confirmed in code with every check of the
+ * page's confirm (ADR 0146). Otherwise it waits for the page's Confirm.
+ */
+export function relayAnswer(
+  deps: {
+    store: ProposePorts & AnswerPorts & Pick<Repositories, "externals">;
+    events?: EventPublisher;
+  },
+  caller: Caller,
+  id: string,
+  answer: QuestionAnswer,
+): { question: Question; taskId: string; applied: boolean } {
+  const proposed = proposeAnswer(deps, caller, id, answer);
+  const at = proposed.question.proposal?.at;
+  if (!at || !trustsAnswers(deps.store, caller)) {
+    return { ...proposed, applied: false };
+  }
+  const { question } = confirmProposal(deps, id, at, "trusted");
+  return { question, taskId: proposed.taskId, applied: true };
+}
+
 /**
  * The human confirmed the proposal made at `proposedAt`: it becomes the
  * answer. A proposal swapped since the page loaded is a 409, so the human
- * never confirms an answer they did not see.
+ * never confirms an answer they did not see. `trusted` is the human's setting
+ * confirming it in code (ADR 0146).
  */
 export function confirmProposal(
   deps: { store: AnswerPorts; events?: EventPublisher },
   id: string,
   proposedAt: string,
+  how: "confirmed" | "trusted" = "confirmed",
 ): { question: Question } {
   const q = deps.store.questions.get(id);
   if (!q) throw new AnswerError(`no question ${id}`, 404);
@@ -94,7 +131,7 @@ export function confirmProposal(
       ...(p.choices && { choices: p.choices }),
       ...(p.text && { text: p.text }),
     },
-    p.by,
+    { by: p.by, how },
   );
 }
 

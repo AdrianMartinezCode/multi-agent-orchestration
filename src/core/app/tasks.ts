@@ -382,7 +382,7 @@ function whyHumanOnly(
   const q = pendingQuestionIn(store, task.thread);
   if (q) {
     const relay = actor.startsWith("external:")
-      ? `; relay your human's own answer with answer_question ${q.id}, which they confirm on the page`
+      ? `; relay your human's own answer with answer_question ${q.id}, which they confirm on the page unless they trust this session's relays`
       : "";
     return `task ${task.id} waits on a human question (${q.id}); only the human can answer it, on the page or with \`pnpm cli answer ${q.id} <option>\`${relay}`;
   }

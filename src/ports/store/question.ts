@@ -13,8 +13,8 @@ export interface QuestionStore {
   add(q: NewQuestion): Question;
   get(id: string): Question | null;
   pending(): Question[];
-  /** pending → answered. Throws when not pending. */
-  answer(id: string, answer: string): Question;
+  /** pending → answered, by the human unless `by` says a trusted relay (ADR 0146). Throws when not pending. */
+  answer(id: string, answer: string, by?: "human" | "relayed"): Question;
   /** Stores a relayed answer on a pending question, replacing the last. Throws when not pending. */
   propose(
     id: string,
