@@ -97,11 +97,11 @@ export function taskActionError(
   if (action.kind === "reply_task") {
     const task = store.tasks.get(action.taskId);
     if (!task) return `no task ${action.taskId}`;
+    // A working task takes the reply for its next turn (ADR 0146), unless it
+    // waits on the human: a reply cannot stand in for their answer (ADR 0144).
+    if (task.state === "working") return whyHumanOnly(store, task, actor);
     if (task.state !== "input-required") {
-      return (
-        whyHumanOnly(store, task, actor) ??
-        `task ${task.id} is ${task.state}, not waiting for input`
-      );
+      return `task ${task.id} is ${task.state}, not waiting for input`;
     }
   }
   // Whose task it is goes to the gate as `cancel_task(Relation)` (ADR 0090).
@@ -261,16 +261,43 @@ export function applyTaskOps(
       );
       if (task?.state === "failed") failed.push(task);
       else if (task) {
+        // A message queued for this task's agent will not run: the task is
+        // over (ADR 0146). Only those: what the turn sent to others, and the
+        // thread's questions and approvals, stay. Done before the notice.
+        let body: string | undefined;
+        if (task.state === "completed") {
+          const ids = store.cancelThread(
+            task.thread,
+            "task completed",
+            task.agent,
+          );
+          const dropped = ids.length;
+          if (dropped > 0) {
+            cancelled.push({
+              thread: task.thread,
+              ids,
+              approvals: [],
+              questions: [],
+            });
+            body = `${callerBody(task)}\n\n(${dropped} queued ${dropped === 1 ? "message was" : "messages were"} not delivered: the task had completed.)`;
+          }
+        }
         push(
           notifyCaller(
             store,
             task,
             op.state === "input-required" ? op.message : undefined,
+            body,
           ),
         );
       }
     } else if (op.op === "reply") {
-      const task = move(store, op.taskId, "working");
+      // A task already working only takes the message, for its next turn (ADR 0146).
+      const current = store.tasks.get(op.taskId);
+      const task =
+        current?.state === "working"
+          ? current
+          : move(store, op.taskId, "working");
       if (task) {
         store.tasks.append(task.id, "message", {
           from: op.from,
@@ -382,7 +409,7 @@ function whyHumanOnly(
   const q = pendingQuestionIn(store, task.thread);
   if (q) {
     const relay = actor.startsWith("external:")
-      ? `; relay your human's own answer with answer_question ${q.id}, which they confirm on the page`
+      ? `; relay your human's own answer with answer_question ${q.id}, which they confirm on the page unless they trust this session's relays`
       : "";
     return `task ${task.id} waits on a human question (${q.id}); only the human can answer it, on the page or with \`pnpm cli answer ${q.id} <option>\`${relay}`;
   }

@@ -233,6 +233,7 @@ describe("schema v12", () => {
     db.exec("ALTER TABLE approvals DROP COLUMN decided_by");
     db.exec("ALTER TABLE questions DROP COLUMN answered_by");
     db.exec("ALTER TABLE externals DROP COLUMN can_approve");
+    db.exec("ALTER TABLE externals DROP COLUMN trust_answers");
     db.exec(
       "INSERT INTO externals (name, token_hash, created_at) VALUES ('old', 'x', 'now')",
     );
@@ -244,6 +245,7 @@ describe("schema v12", () => {
     db.close();
     const store = new SqliteStore(path);
     expect(store.externals.get("old")?.canApprove).toBe(false);
+    expect(store.externals.get("old")?.trustsAnswers).toBe(false);
     expect(store.approvals.get("a1")?.decidedBy).toBe("human");
     store.close();
   });

@@ -19,7 +19,7 @@ type Row = {
   answer: string | null;
   created_at: string;
   answered_at: string | null;
-  answered_by: "human" | "cancel" | null;
+  answered_by: "human" | "relayed" | "cancel" | null;
   proposed_json: string | null;
   proposed_by: string | null;
   proposed_at: string | null;
@@ -89,14 +89,18 @@ export class SqliteQuestions implements QuestionStore {
     ).map(toQuestion);
   }
 
-  answer(id: string, answer: string): Question {
+  answer(
+    id: string,
+    answer: string,
+    by: "human" | "relayed" = "human",
+  ): Question {
     const res = this.db
       .prepare(
         `UPDATE questions SET status = 'answered', answer = ?, answered_at = ?,
-                              answered_by = 'human'
+                              answered_by = ?
          WHERE id = ? AND status = 'pending'`,
       )
-      .run(answer, now(), id);
+      .run(answer, now(), by, id);
     if (res.changes === 0) {
       throw new Error(
         this.get(id) ? `question ${id} is answered` : `no question ${id}`,

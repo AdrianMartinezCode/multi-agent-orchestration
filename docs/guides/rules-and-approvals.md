@@ -39,6 +39,8 @@ pnpm cli answer 5e6f7a8b "Python"          # an exact option is chosen; other te
 
 If you are talking to an outside Claude session, it can relay your answer with `answer_question`. That only proposes it: the question card shows "Proposed by external:<name>: …" and the answer reaches the agent when you click **Confirm** on the page. Nobody else can answer or confirm for you, and `reply_task` on a task that waits on a question says so ([ADR 0144](../decisions/0144-relayed-answers-human-confirms.md)).
 
+For a session you use as your own hands, skip the click: run `pnpm cli external trust-answers <name>` once (and `pnpm cli external untrust-answers <name>` to revoke it; `external list` shows `trusts answers`). From then on its `answer_question` reaches the agent at once, ending `(relayed by external:<name>, trusted by the human setting)`, and the question keeps the proposal as the record with `answered_by: relayed`. The trust is per caller id, with no wildcard; only the CLI sets it; `external remove` then `add` clears it. The scope check and the bad-option check still apply ([ADR 0146](../decisions/0146-trusted-relayed-answers.md)).
+
 `log` shows a question as `? human`. The API: `GET /api/questions`, `POST /api/questions/<id>` with `{ "choices": ["Python"] }`, `{ "text": "..." }` or both.
 
 Answering "Approve" to a question grants nothing: only rules and approvals decide what an agent may do.

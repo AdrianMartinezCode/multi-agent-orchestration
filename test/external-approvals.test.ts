@@ -224,4 +224,33 @@ describe("CLI grant", () => {
       "no external:nobody",
     );
   });
+
+  it("trusts and untrusts relayed answers, per name, without a wildcard (ADR 0146)", () => {
+    const lines: string[] = [];
+    const ctx = {
+      store: h.store,
+      agentsDir: join(h.root, "agents"),
+      definitions: fsDefinitions(join(h.root, "agents")),
+      out: (l: string) => lines.push(l),
+    };
+    external(ctx, "add", "x", 7777);
+    expect(h.store.externals.get("x")?.trustsAnswers).toBe(false);
+    external(ctx, "trust-answers", "x", 7777);
+    expect(h.store.externals.get("x")?.trustsAnswers).toBe(true);
+    lines.length = 0;
+    external(ctx, "list", undefined, 7777);
+    expect(lines[0]).toContain("trusts answers");
+    external(ctx, "untrust-answers", "x", 7777);
+    expect(h.store.externals.get("x")?.trustsAnswers).toBe(false);
+    lines.length = 0;
+    external(ctx, "list", undefined, 7777);
+    expect(lines[0]).not.toContain("trusts answers");
+    expect(() => external(ctx, "trust-answers", "nobody", 7777)).toThrow(
+      "no external:nobody",
+    );
+    expect(() => external(ctx, "trust-answers", "*", 7777)).toThrow(
+      "no external:*",
+    );
+    expect(h.store.externals.get("x")?.trustsAnswers).toBe(false);
+  });
 });

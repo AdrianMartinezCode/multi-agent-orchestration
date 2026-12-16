@@ -17,8 +17,11 @@ export type Question = {
   answer?: string;
   createdAt: string;
   answeredAt?: string;
-  /** `cancel`: dismissed with its thread, without an answer (ADR 0093). */
-  answeredBy?: "human" | "cancel";
+  /**
+   * `cancel`: dismissed with its thread, without an answer (ADR 0093).
+   * `relayed`: an outside session the human trusts answered, with no Confirm (ADR 0146).
+   */
+  answeredBy?: "human" | "relayed" | "cancel";
   /**
    * An answer an outside session relays for its human. It sends nothing: the
    * human confirms it on the page (ADR 0144). The last one wins, and it stays on

@@ -10,7 +10,7 @@ import type { LiveEvent } from "../src/core/domain/events.ts";
 import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
-import { waitingTask } from "./waits.ts";
+import { pendingApproval, waitingTask } from "./waits.ts";
 
 let h: Harness;
 let app: Hono;
@@ -175,7 +175,151 @@ describe("answer_question proposes (ADR 0144)", () => {
     ask("task:t_c");
     const out = await tool("reply_task", { task_id: "t_c", message: "Yes" });
     expect(out).toBe(
-      "error: task t_c waits on a human question (q1); only the human can answer it, on the page or with `pnpm cli answer q1 <option>`; relay your human's own answer with answer_question q1, which they confirm on the page",
+      "error: task t_c waits on a human question (q1); only the human can answer it, on the page or with `pnpm cli answer q1 <option>`; relay your human's own answer with answer_question q1, which they confirm on the page unless they trust this session's relays",
+    );
+  });
+});
+
+describe("reply_task to a working task (ADR 0146)", () => {
+  it("queues the message when nothing waits on the human", async () => {
+    const out = await tool("reply_task", { task_id: "t_c", message: "Go on" });
+    expect(typeof out).toBe("object");
+    expect(h.store.tasks.get("t_c")?.state).toBe("working");
+    expect(
+      h.store.tasks.events("t_c").filter((e) => e.type === "message"),
+    ).toHaveLength(1);
+    const queued = h.store.threadMessages("task:t_c");
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ kind: "reply", body: "Go on" });
+  });
+
+  it("still refuses a task that waits on an approval", async () => {
+    const a = pendingApproval(h.store, "task:t_c");
+    const out = await tool("reply_task", { task_id: "t_c", message: "Yes" });
+    expect(out).toBe(
+      `error: task t_c waits on an approval (${a.id}); only the human decides it, on the page or with \`pnpm cli approve ${a.id}\``,
+    );
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
+  });
+
+  it("still refuses a task that waits on a question, even for a trusted caller", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    ask("task:t_c");
+    const out = await tool("reply_task", { task_id: "t_c", message: "Yes" });
+    expect(out).toMatch(/waits on a human question \(q1\)/);
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
+  });
+});
+
+describe("a trusted session's relay applies at once (ADR 0146)", () => {
+  const relay = (choices: string[], id = "q1") =>
+    tool("answer_question", { question_id: id, choices });
+
+  it("only proposes when the human does not trust this caller", async () => {
+    ask("task:t_c");
+    expect(await relay(["Yes"])).toMatchObject({ status: "proposed" });
+    expect(h.store.questions.get("q1")?.status).toBe("pending");
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
+  });
+
+  it("answers at once, keeping the proposal and saying who relayed it", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    ask("task:t_c");
+    const out = await relay(["Yes"]);
+    expect(out).toEqual({ id: "q1", status: "answered", answer: "Yes" });
+    expect(h.store.questions.get("q1")).toMatchObject({
+      status: "answered",
+      answer: "Yes",
+      answeredBy: "relayed",
+      proposal: { by: "external:term", answer: "Yes", choices: ["Yes"] },
+    });
+    const msgs = h.store.threadMessages("task:t_c");
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]).toMatchObject({ from: "human", to: "worker" });
+    expect(msgs[0]?.body).toMatch(
+      /: Yes \(relayed by external:term, trusted by the human setting\)$/,
+    );
+    expect(events.map((e) => e.type).filter((t) => t.startsWith("q"))).toEqual([
+      "question_proposed",
+      "question_answered",
+    ]);
+    expect(types("message_queued")).toHaveLength(1);
+  });
+
+  it("still refuses a question outside the caller's tree", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    waitingTask(h.store, "t_x", "external:other");
+    ask("task:t_x");
+    expect(await relay(["Yes"])).toMatch(/no pending question/);
+    expect(h.store.questions.get("q1")).toMatchObject({ status: "pending" });
+    expect(h.store.questions.get("q1")?.proposal).toBeUndefined();
+    expect(h.store.threadMessages("task:t_x")).toEqual([]);
+  });
+
+  it("still refuses an option the agent did not offer", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    ask("task:t_c");
+    expect(typeof (await relay(["Maybe"]))).toBe("string");
+    expect(h.store.questions.get("q1")?.proposal).toBeUndefined();
+    expect(h.store.questions.get("q1")?.status).toBe("pending");
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
+  });
+
+  it("still refuses a question of a canceled task", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    ask("task:t_c");
+    h.store.tasks.setState("t_c", "canceled");
+    expect(await relay(["Yes"])).toMatch(/no pending question/);
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
+  });
+
+  it("trusts one caller id: another's trust does not carry over", async () => {
+    const other = h.store.externals.add("other").token;
+    h.store.externals.setTrustAnswers("other", true);
+    ask("task:t_c");
+    expect(await relay(["Yes"])).toMatchObject({ status: "proposed" });
+    expect(h.store.questions.get("q1")?.status).toBe("pending");
+    // `other` trusted, but t_c is not in its trees: it cannot answer it either.
+    const r = (await mcp(
+      "tools/call",
+      {
+        name: "answer_question",
+        arguments: { question_id: "q1", choices: ["Yes"] },
+      },
+      other,
+    )) as { isError?: boolean };
+    expect(r.isError).toBe(true);
+    expect(h.store.questions.get("q1")?.status).toBe("pending");
+  });
+
+  it("takes revocation at once", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    h.store.externals.setTrustAnswers("term", false);
+    ask("task:t_c");
+    expect(await relay(["Yes"])).toMatchObject({ status: "proposed" });
+    expect(h.store.questions.get("q1")?.status).toBe("pending");
+  });
+
+  it("is cleared when the caller is removed and added again", () => {
+    h.store.externals.setTrustAnswers("term", true);
+    expect(h.store.externals.get("term")?.trustsAnswers).toBe(true);
+    h.store.externals.remove("term");
+    h.store.externals.add("term");
+    expect(h.store.externals.get("term")?.trustsAnswers).toBe(false);
+  });
+
+  it("leaves the page's confirm as the human's answer", async () => {
+    ask("task:t_c");
+    await relay(["Yes"]);
+    const at = h.store.questions.get("q1")?.proposal?.at ?? "";
+    h.store.externals.setTrustAnswers("term", true);
+    expect((await confirm("q1", at)).status).toBe(200);
+    expect(h.store.questions.get("q1")).toMatchObject({
+      status: "answered",
+      answeredBy: "human",
+    });
+    expect(h.store.threadMessages("task:t_c")[0]?.body).toMatch(
+      /\(relayed by external:term, confirmed by the human\)$/,
     );
   });
 });

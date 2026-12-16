@@ -1067,12 +1067,37 @@
       "gate": "test/0",
       "thread": "task:t_lead0001"
     },
-    "content": "error: task t_other001 is working, not waiting for input",
-    "audit": [],
+    "content": "replied to task t_other001",
+    "decision": {
+      "decision": "allow",
+      "rule": "test/0"
+    },
+    "audit": [
+      {
+        "agent": "lead",
+        "action": "reply_task",
+        "args": {
+          "taskId": "t_other001",
+          "message": "hi"
+        },
+        "decision": "allow",
+        "rule": "test/0",
+        "messageId": "<msg33>"
+      }
+    ],
     "outgoing": [],
     "questions": [],
-    "taskOps": [],
-    "gateCalls": 0
+    "taskOps": [
+      {
+        "op": "reply",
+        "taskId": "t_other001",
+        "from": "lead",
+        "message": "hi",
+        "cause": "<msg33>",
+        "via": "manages_tasks"
+      }
+    ],
+    "gateCalls": 1
   },
   {
     "call": {

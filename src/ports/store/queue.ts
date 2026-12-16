@@ -57,7 +57,8 @@ export interface MessageQueue {
   activeBefore(iso: string): ActiveMessage[];
   /**
    * Marks the thread's queued and claimed messages failed with `reason`, in one
-   * transaction; returns their ids (ADR 0058).
+   * transaction; returns their ids (ADR 0058). With `to`, only those addressed
+   * to that agent (ADR 0146).
    */
-  cancelThread(thread: string, reason: string): string[];
+  cancelThread(thread: string, reason: string, to?: AgentId): string[];
 }

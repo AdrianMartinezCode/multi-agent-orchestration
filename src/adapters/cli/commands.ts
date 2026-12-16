@@ -90,8 +90,9 @@ export function external(
     if (all.length === 0) ctx.out("no outside callers");
     for (const e of all) {
       const grant = e.canApprove ? "  can approve" : "";
+      const trust = e.trustsAnswers ? "  trusts answers" : "";
       ctx.out(
-        `external:${e.name}  added ${e.createdAt}  last seen ${e.lastSeenAt ?? "never"}${grant}`,
+        `external:${e.name}  added ${e.createdAt}  last seen ${e.lastSeenAt ?? "never"}${grant}${trust}`,
       );
     }
     return;
@@ -117,6 +118,20 @@ export function external(
     );
     return;
   }
+  // The only way to set the trust (ADR 0146): no route or tool does. Per name,
+  // so there is no wildcard.
+  if (action === "trust-answers" || action === "untrust-answers") {
+    const on = action === "trust-answers";
+    if (!externals.setTrustAnswers(name, on)) {
+      throw new Error(`no external:${name}`);
+    }
+    ctx.out(
+      on
+        ? `external:${name}'s relayed answers now reach the agent at once, without Confirm on the page`
+        : `external:${name}'s relayed answers wait for Confirm on the page again`,
+    );
+    return;
+  }
   if (action === "remove") {
     rmSync(tokenFile(name), { force: true });
     ctx.out(
@@ -128,7 +143,7 @@ export function external(
   }
   if (action !== "add") {
     throw new Error(
-      `unknown external action '${action}' (add, list, remove, grant, revoke, hook)`,
+      `unknown external action '${action}' (add, list, remove, grant, revoke, trust-answers, untrust-answers, hook)`,
     );
   }
   const { token } = externals.add(name, { canApprove });

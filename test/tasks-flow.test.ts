@@ -7,7 +7,7 @@ import { cancelThread } from "../src/core/app/cancel.ts";
 import { recordTaskToolCalls } from "../src/core/app/tasks.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { Harness, lastToolResult, text, toolCall } from "./harness.ts";
+import { Harness, lastToolResult, send, text, toolCall } from "./harness.ts";
 import { pendingApproval, pendingQuestion } from "./waits.ts";
 
 let h: Harness;
@@ -278,17 +278,116 @@ describe("tasks between agents (ADR 0065)", () => {
     expect(messagesOn("t_0000face")).toEqual([]);
   });
 
-  it("replying to a task that is not waiting for input still errors", async () => {
+  it("replying to a working task queues the message and keeps it working (ADR 0146)", async () => {
+    const { runner } = setup({
+      planner: [[replyOutside], [text("Replied.")]],
+      writer: [],
+    });
+    const file = join(h.root, "agents", "planner", "agent.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace("---\n", "---\nmanages_tasks: true\n"),
+    );
+    outsideWaiting();
+    h.store.tasks.setState("t_0000face", "working");
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(h.store.tasks.get("t_0000face")?.state).toBe("working");
+    expect(messagesOn("t_0000face").map((e) => e.data)).toEqual([
+      { from: "planner", body: "Casual.", via: "manages_tasks" },
+    ]);
+    const queued = h.store.threadMessages("task:t_0000face");
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({
+      kind: "reply",
+      to: "writer",
+      body: "Casual.",
+    });
+  });
+
+  it("a reply queued while the turn completes the task is cancelled and the caller is told (ADR 0146)", async () => {
+    const { runner, fake } = setup({
+      planner: [[createTask], [text("Asked.")], [text("Got it.")]],
+      writer: [
+        [toolCall("update_task", { state: "completed", message: "Done." })],
+        [text("Finished.")],
+      ],
+    });
+    h.fromHuman("planner", "plan");
+    await runner.runOnce();
+    const id = taskId();
+    // What reply_task queues for a working task while its turn is yet to run.
+    h.store.enqueue({
+      thread: `task:${id}`,
+      from: "planner",
+      to: "writer",
+      kind: "reply",
+      body: "Make it shorter.",
+      hops: 0,
+    });
+    await runner.runUntilIdle();
+
+    expect(h.store.tasks.get(id)?.error).toBeUndefined();
+    expect(h.store.tasks.get(id)).toMatchObject({
+      state: "completed",
+      result: "Done.",
+    });
+    // One turn (the tool call and its follow-up); the reply got none.
+    expect(fake("writer").requests).toHaveLength(2);
+    const reply = h.store
+      .threadMessages(`task:${id}`)
+      .find((m) => m.kind === "reply");
+    expect(reply?.status).toBe("failed");
+    const notice = h.store
+      .threadMessages("t1")
+      .find((m) => m.from === "writer");
+    expect(notice?.body).toContain("completed");
+    expect(notice?.body).toContain("1 queued message was not delivered");
+  });
+
+  it("a message the completing turn sends is delivered and not reported as lost (ADR 0146)", async () => {
+    const { runner } = setup({
+      planner: [
+        [createTask],
+        [text("Asked.")],
+        [text("Noted.")],
+        [text("Got it.")],
+      ],
+      writer: [
+        [
+          send("planner", "please check X"),
+          toolCall("update_task", { state: "completed", message: "Done." }),
+        ],
+        [text("Finished.")],
+      ],
+    });
+    h.fromHuman("planner", "plan");
+    await runner.runUntilIdle();
+
+    const id = taskId();
+    expect(h.store.tasks.get(id)?.state).toBe("completed");
+    const sent = h.store
+      .threadMessages(`task:${id}`)
+      .find((m) => m.body === "please check X");
+    expect(h.store.get(sent?.id as string)?.status).toBe("done");
+    const notice = h.store
+      .threadMessages("t1")
+      .find((m) => m.from === "writer");
+    expect(notice?.body).toContain("completed");
+    expect(notice?.body).not.toContain("not delivered");
+  });
+
+  it("replying to a task that is over still errors", async () => {
     const { runner, fake } = setup({
       planner: [[replyOutside], [text("Failed.")]],
       writer: [],
     });
     outsideWaiting();
-    h.store.tasks.setState("t_0000face", "working");
+    h.store.tasks.setState("t_0000face", "canceled");
     h.fromHuman("planner", "go");
     await runner.runOnce();
     expect(lastToolResult(fake("planner").requests[1]?.messages ?? [])).toBe(
-      "error: task t_0000face is working, not waiting for input",
+      "error: task t_0000face is canceled, not waiting for input",
     );
     expect(messagesOn("t_0000face")).toEqual([]);
   });

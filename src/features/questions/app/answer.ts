@@ -64,8 +64,11 @@ export function answerQuestion(
   },
   id: string,
   a: QuestionAnswer,
-  /** The outside session that relayed this answer, which the human confirmed (ADR 0144). */
-  relayedBy?: string,
+  /**
+   * The outside session that relayed this answer: `confirmed` by the human on
+   * the page (ADR 0144), or `trusted` by their setting (ADR 0146).
+   */
+  relay?: { by: string; how: "confirmed" | "trusted" },
 ): { question: Question; message: Envelope } {
   const { store } = deps;
   const current = store.questions.get(id);
@@ -78,7 +81,11 @@ export function answerQuestion(
     const stale = dismissIfStale(store, current.thread);
     // Returned, not thrown, so the dismissal commits (ADR 0093).
     if (stale) return { stale };
-    const question = store.questions.answer(id, answer);
+    const question = store.questions.answer(
+      id,
+      answer,
+      relay?.how === "trusted" ? "relayed" : "human",
+    );
     const trigger = store.get(question.messageId);
     const message = store.enqueue({
       thread: question.thread,
@@ -87,7 +94,7 @@ export function answerQuestion(
       kind: "reply",
       replyTo: question.messageId,
       cause: question.messageId,
-      body: `Answer to your question ${id} ("${firstLine(question.question)}"): ${answer}${relayedBy ? ` (relayed by ${relayedBy}, confirmed by the human)` : ""}`,
+      body: `Answer to your question ${id} ("${firstLine(question.question)}"): ${answer}${relay ? ` (relayed by ${relay.by}, ${relay.how === "trusted" ? "trusted by the human setting" : "confirmed by the human"})` : ""}`,
       hops: trigger?.hops ?? 0,
     });
     return { question, message };
