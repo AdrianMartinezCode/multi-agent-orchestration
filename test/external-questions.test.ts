@@ -10,7 +10,7 @@ import type { LiveEvent } from "../src/core/domain/events.ts";
 import { systemClock } from "./clock.ts";
 import { Harness } from "./harness.ts";
 import { prolog } from "./prolog.ts";
-import { waitingTask } from "./waits.ts";
+import { pendingApproval, waitingTask } from "./waits.ts";
 
 let h: Harness;
 let app: Hono;
@@ -177,6 +177,37 @@ describe("answer_question proposes (ADR 0144)", () => {
     expect(out).toBe(
       "error: task t_c waits on a human question (q1); only the human can answer it, on the page or with `pnpm cli answer q1 <option>`; relay your human's own answer with answer_question q1, which they confirm on the page unless they trust this session's relays",
     );
+  });
+});
+
+describe("reply_task to a working task (ADR 0146)", () => {
+  it("queues the message when nothing waits on the human", async () => {
+    const out = await tool("reply_task", { task_id: "t_c", message: "Go on" });
+    expect(typeof out).toBe("object");
+    expect(h.store.tasks.get("t_c")?.state).toBe("working");
+    expect(
+      h.store.tasks.events("t_c").filter((e) => e.type === "message"),
+    ).toHaveLength(1);
+    const queued = h.store.threadMessages("task:t_c");
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ kind: "reply", body: "Go on" });
+  });
+
+  it("still refuses a task that waits on an approval", async () => {
+    const a = pendingApproval(h.store, "task:t_c");
+    const out = await tool("reply_task", { task_id: "t_c", message: "Yes" });
+    expect(out).toBe(
+      `error: task t_c waits on an approval (${a.id}); only the human decides it, on the page or with \`pnpm cli approve ${a.id}\``,
+    );
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
+  });
+
+  it("still refuses a task that waits on a question, even for a trusted caller", async () => {
+    h.store.externals.setTrustAnswers("term", true);
+    ask("task:t_c");
+    const out = await tool("reply_task", { task_id: "t_c", message: "Yes" });
+    expect(out).toMatch(/waits on a human question \(q1\)/);
+    expect(h.store.threadMessages("task:t_c")).toEqual([]);
   });
 });
 

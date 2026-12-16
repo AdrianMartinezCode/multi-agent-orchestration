@@ -278,17 +278,44 @@ describe("tasks between agents (ADR 0065)", () => {
     expect(messagesOn("t_0000face")).toEqual([]);
   });
 
-  it("replying to a task that is not waiting for input still errors", async () => {
+  it("replying to a working task queues the message and keeps it working (ADR 0146)", async () => {
+    const { runner } = setup({
+      planner: [[replyOutside], [text("Replied.")]],
+      writer: [],
+    });
+    const file = join(h.root, "agents", "planner", "agent.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace("---\n", "---\nmanages_tasks: true\n"),
+    );
+    outsideWaiting();
+    h.store.tasks.setState("t_0000face", "working");
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+    expect(h.store.tasks.get("t_0000face")?.state).toBe("working");
+    expect(messagesOn("t_0000face").map((e) => e.data)).toEqual([
+      { from: "planner", body: "Casual.", via: "manages_tasks" },
+    ]);
+    const queued = h.store.threadMessages("task:t_0000face");
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({
+      kind: "reply",
+      to: "writer",
+      body: "Casual.",
+    });
+  });
+
+  it("replying to a task that is over still errors", async () => {
     const { runner, fake } = setup({
       planner: [[replyOutside], [text("Failed.")]],
       writer: [],
     });
     outsideWaiting();
-    h.store.tasks.setState("t_0000face", "working");
+    h.store.tasks.setState("t_0000face", "canceled");
     h.fromHuman("planner", "go");
     await runner.runOnce();
     expect(lastToolResult(fake("planner").requests[1]?.messages ?? [])).toBe(
-      "error: task t_0000face is working, not waiting for input",
+      "error: task t_0000face is canceled, not waiting for input",
     );
     expect(messagesOn("t_0000face")).toEqual([]);
   });
