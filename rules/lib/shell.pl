@@ -1,0 +1,52 @@
+% Shell helpers.
+
+% Shell syntax that chains, pipes, substitutes or redirects.
+compound_shell(Raw) :-
+    sub_atom(Raw, _, 1, _, C),
+    memberchk(C, [';', '&', '|', '`', '<', '>', '\n']), !.
+compound_shell(Raw) :-
+    sub_atom(Raw, _, _, _, '$(').
+
+% shell_words(+Cmd, -Words): the words of a command as a shell reads them.
+% Words split at unquoted spaces and tabs. 'single' and "double" quotes and
+% backslashes are removed, so a quoted word is the text inside it ("/etc/x"
+% is /etc/x). An unclosed quote runs to the end.
+shell_words(Cmd, Words) :-
+    atom_codes(Cmd, Codes),
+    sw_words(Codes, Words).
+
+sw_words(Codes, Words) :-
+    sw_skip_space(Codes, Rest),
+    (   Rest == []
+    ->  Words = []
+    ;   sw_word(Rest, WordCodes, After),
+        atom_codes(Word, WordCodes),
+        Words = [Word|More],
+        sw_words(After, More)
+    ).
+
+sw_skip_space([C|Cs], Rest) :- sw_space(C), !, sw_skip_space(Cs, Rest).
+sw_skip_space(Cs, Cs).
+
+sw_space(32).
+sw_space(9).
+
+% sw_word(+Codes, -WordCodes, -After): one word, up to an unquoted space.
+sw_word([], [], []).
+sw_word([C|Cs], [], [C|Cs]) :- sw_space(C), !.
+sw_word([Q|Cs], Word, After) :-
+    ( Q == 39 ; Q == 34 ), !,
+    sw_quoted(Q, Cs, Inside, Rest),
+    append(Inside, More, Word),
+    sw_word(Rest, More, After).
+sw_word([92, C|Cs], [C|Word], After) :- !, sw_word(Cs, Word, After).
+sw_word([C|Cs], [C|Word], After) :- sw_word(Cs, Word, After).
+
+% sw_quoted(+Quote, +Codes, -Inside, -Rest): up to the closing quote. In
+% double quotes a backslash escapes a quote, a backslash, $ and a backtick.
+sw_quoted(_, [], [], []).
+sw_quoted(Q, [Q|Cs], [], Cs) :- !.
+sw_quoted(34, [92, C|Cs], [C|Inside], Rest) :-
+    memberchk(C, [34, 92, 36, 96]), !,
+    sw_quoted(34, Cs, Inside, Rest).
+sw_quoted(Q, [C|Cs], [C|Inside], Rest) :- sw_quoted(Q, Cs, Inside, Rest).

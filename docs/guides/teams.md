@@ -64,6 +64,15 @@ A member gets one line: `You are in Software development (team:dev); its lead is
 
 Facts from the team files: `team/1`, `team_lead/2`, `team_member/2`, and `addressed_team/1` when the action came in as `team:<id>`. One rule uses them: **`team_routes/2`**, a lead's `create_task` to a member of its own team. It comes after every delegation guard (depth, cycles, open tasks, budget) and after `accepts_tasks/2`, so it allows nothing the member did not already accept. A member that does not list the lead in `accepts_tasks_from` is still denied by `accepts_tasks/2`. The lead's own `restrict/3` rules still tighten, and a tainted thread still turns a risky allow into an ask. `agents/lead/rules/flow.pl` keeps stopping `lead` from tasking `scout` and `debugger`. See [Rules, approvals and questions](rules-and-approvals.md).
 
+### Team rules
+
+`teams/<id>/rules/*.pl` hold rules for every member of the team, in the module `team:<id>` ([ADR 0147](../decisions/0147-rules-by-feature-team-agent.md), [ADR 0148](../decisions/0148-layered-rule-strengths.md)). They use the same clauses as an agent's file (`uses(Rule)`, `uses(Rule, Strength)`, `restrict/3`, `rule/4`) and show as `team:<id>:<name>`. The team level sits between the core and the agent: the agent's own rules resolve after the team's.
+
+- **Say it once for the team.** `uses(no_verify_skip)` in the team's folder replaces one line per member. Give it the strength `firm` (`uses(no_verify_skip, firm)`) to make it hold for the whole team: a member's own `rule/4` can then not loosen it, while a member may still tighten it. Teams `dev` and `ml` do this for `no_verify_skip` (`teams/<id>/rules/commits.pl`), so their members' decisions are named `team:<id>:no_verify_skip`.
+- **A team can loosen too, with `rule/4`.** `rule(Action, allow, default, Name)` lets every member do what the core denies by default, shown `team:<id>:<Name>[loosens:<rule>]`. It never loosens an `invariant` core rule (secrets, limits) or a `firm` one (compound shell commands, edits outside the workspace, a receiver's consent), and a member's own `restrict/3` still tightens it. No shipped team has one.
+- **`invariant` here is for deny only.** An `invariant` allow or ask in a team file is a `rules_error`, so a team can never stop its members from tightening.
+- **A broken file** (a syntax error, an unknown library rule or strength) makes every decision of every member `rules_error/0` until it is fixed; other teams are not affected. Edits apply on the next decision.
+
 ## `list_agents`
 
 An outside session gets `{ agents, teams }`. Each agent entry has `team` and `teamRole` (`lead` or `member`) when it is in a team. Each team entry is `{ id, name, description, lead, members, acceptsTasks }`, where `acceptsTasks` says whether the lead takes tasks from this caller. Hand a team a whole piece of work that fits its description; hand an agent one narrow job.

@@ -178,7 +178,13 @@ describe("GET /api/agents/:id", () => {
       "can_message(planner, writer)",
     ]);
     expect(body.rules.reaches).toEqual(["writer"]);
-    expect(body.rules.files).toEqual(["gate.pl", "limits.pl", "reach.pl"]);
+    expect(body.rules.files).toEqual(
+      expect.arrayContaining([
+        "core/gate.pl",
+        "core/limits.pl",
+        "core/reach.pl",
+      ]),
+    );
     expect(body.sessions).toEqual([
       {
         thread: "t1",

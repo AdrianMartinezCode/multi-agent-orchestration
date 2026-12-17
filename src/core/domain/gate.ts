@@ -8,6 +8,19 @@ export function ruleName(rule: string): string {
   return rule.replace(/\/\d+$/, "");
 }
 
+const LOOSENS = "[loosens:";
+
+/**
+ * The rule a team or agent rule loosened, from a name the gate gave it:
+ * "team:t:allow_ls[loosens:bash_allowed/2]" → "bash_allowed/2"; undefined for
+ * a name that loosened nothing (ADR 0148).
+ */
+export function loosenedRule(rule: string): string | undefined {
+  const at = rule.indexOf(LOOSENS);
+  if (at === -1 || !rule.endsWith("]")) return undefined;
+  return rule.slice(at + LOOSENS.length, -1);
+}
+
 /** Text shown in `log` and returned to the model, e.g. "denied by can_message". */
 export function describeDecision(result: GateResult): string {
   const verb = {

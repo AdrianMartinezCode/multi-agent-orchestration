@@ -39,7 +39,7 @@ agents/<id>/
   agent.md              # frontmatter = config, body = system prompt (required)
   SOUL.md               # its voice and stance, after the body (required, ADR 0098)
   agent.ts              # its own tools, in code (optional, any runner)
-  rules/*.pl            # its own rules, restrict-only (optional)
+  rules/*.pl            # its own rules: uses(...), restrict/3 (optional)
   events.json           # webhooks and schedules that wake it (optional)
   memory/MEMORY.md      # legacy notes only; never create it (see below)
   subagents/<name>.md   # its own helpers, Claude Code format (`runner: claude-sdk` only)
@@ -55,7 +55,7 @@ Only these are read. Because the SDK loads the agent folder as a plugin for its 
 
 ### Frontmatter
 
-Parsed by `src/adapters/definitions/frontmatter.ts` over the field tables in `src/core/domain/agent-config/` ([ADR 0081](../decisions/0081-runner-registry.md)). A key that belongs to another runner kind (`bash:` on a native agent) is an error; keys no runner reads are ignored, so check spelling. Each permission field becomes a Prolog fact (`src/adapters/swipl/facts.ts`) that `rules/gate.pl` decides on.
+Parsed by `src/adapters/definitions/frontmatter.ts` over the field tables in `src/core/domain/agent-config/` ([ADR 0081](../decisions/0081-runner-registry.md)). A key that belongs to another runner kind (`bash:` on a native agent) is an error; keys no runner reads are ignored, so check spelling. Each permission field becomes a Prolog fact (`src/adapters/swipl/facts.ts`) that `rules/core/gate.pl` and `rules/features/*.pl` decide on.
 
 | Field | For | Default | Meaning | Gate fact / rule |
 | --- | --- | --- | --- | --- |
@@ -123,11 +123,17 @@ The same `defineAgent({ ... })` takes three optional functions ([ADR 0084](../de
 
 ### Agent rules (`rules/*.pl`)
 
-For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)); template in `.claude/skills/add-agent/templates/rules.pl`. Each clause is `restrict(Action, Decision, Name)` over the action terms of `rules/gate.pl`; the files are loaded into the module `agent:<id>` and reloaded on change. Every dev agent has one to copy from: `agents/scout/rules/read-only.pl` (no edits), `agents/architect/rules/spec-only.pl` (edits under `runs/` only, tasks for two agents), `agents/builder/rules/commits.pl` (a Bash command pattern), `agents/ml-engineer/rules/heldout.pl` (a folder the agent may not read, through the path in `tool(_, read(Path, Dir))`, [ADR 0087](../decisions/0087-ml-agent-roster.md)).
+For a policy only this agent needs and no frontmatter field expresses ("never `git push`", "ask before delegating"), add `rules/<name>.pl` ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md), [ADR 0147](../decisions/0147-rules-by-feature-team-agent.md)); template in `.claude/skills/add-agent/templates/rules.pl`. The files are loaded into the module `agent:<id>` and reloaded on change. Write them in this order of preference:
+
+1. **`uses(Rule)` first.** One line declares a library rule from `rules/lib/` (`uses(no_delegation)`, `uses(no_edit(read_only))`, `uses(edit_only(runs_only, ['/runs']))`; the table is in [Rules, approvals and questions](rules-and-approvals.md#library-rules)). The name inside the declaration is the rule name shown in `log`.
+2. **`restrict(Action, Decision, Name)`** when no library rule fits, over the action terms of `rules/core/gate.pl`. It tightens only.
+3. **`rule(Action, Decision, Strength, Name)`** only to loosen, which is rare and needs a review: the core denies something this agent should do, and no frontmatter field says so. A loosening shows as `<id>:<Name>[loosens:<rule>]` in the log, never beats a `firm` or `invariant` rule above it, and an `invariant` strength is for deny only ([ADR 0148](../decisions/0148-layered-rule-strengths.md)). Prefer a frontmatter field; no shipped agent uses `rule/4`.
+
+If the agent's team already has the rule in `teams/<team>/rules/`, do not repeat it. Every dev agent has one to copy from: `agents/scout/rules/read-only.pl` (no edits), `agents/architect/rules/spec-only.pl` (edits under `runs/` only, tasks for two agents), `agents/builder/rules/files.pl` (a Bash command pattern), `agents/ml-engineer/rules/heldout.pl` (a folder the agent may not read, through the path in `tool(_, read(Path, Dir))`, [ADR 0087](../decisions/0087-ml-agent-roster.md)).
 
 - **Several files add up.** Each file in `rules/` keeps its clauses; helper predicates still need distinct names across the agent's files.
 
-- **Restrict-only.** The strictest answer replaces the gate's decision only when it is stricter (allow → ask → deny), shown as `<id>:<Name>`. An agent's rules never allow what the gate denies; to widen a permission, use a frontmatter field.
+- **`restrict/3` and `uses` only tighten.** The strictest answer replaces the gate's decision only when it is stricter (allow → ask → deny), shown as `<id>:<Name>`. Neither can allow what the gate denies; to widen a permission, use a frontmatter field, or a reviewed `rule/4` as above.
 - An unknown decision or an error while running a clause is a deny (`<id>:rules_error` for an error).
 - A file that does not load denies that agent's actions with `rules_error/0` and pauses the queue when its turn comes, like a broken `rules/*.pl`, until it is fixed.
 
@@ -144,7 +150,7 @@ Claude Code's subagent format, read only by the Agent SDK ([ADR 0069](../decisio
 - **Messaging edges are directed.** If agent `a` should hand work to the new agent and get a reply, add the new id to `a`'s `can_message:` and `a` to the new agent's. Prefer tasks (below): the agents in `agents/` talk only through tasks. Changing an existing agent's list changes what that agent may do: say so in the commit.
 - **Tasks** are the way for work that needs a result, a budget or an outside caller. Set `accepts_tasks_from:` as narrowly as you can; `"*"` is for service agents like the researcher. Depth, cycles, open tasks and budget are limited for everyone in `rules/limits.pl`.
 - **Schedules and webhooks** that wake it go in its own `events.json`, the shape of `config/events.json` without `to` ([ADR 0085](../decisions/0085-agent-events-shared-code.md)); entry `ci` of agent `debugger` is `POST /hooks/debugger.ci` and messages from `source:debugger.ci`. Read at startup, like `config/events.json`. Bodies from outside are untrusted, and their threads ask the human before risky actions ([ADR 0039](../decisions/0039-tainted-threads.md)).
-- **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (the tables in `src/core/domain/agent-config/`), its fact (`src/adapters/swipl/facts.ts`, `:- dynamic` in `rules/gate.pl`), a `decide_rule/4` clause with a named rule placed before `default_deny/0`, and cases in `test/gate.cases.ts`. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts or the agent's own restrict-only `rules/*.pl`, not in `gate.pl` clauses that name an agent.
+- **Prolog.** A new agent needs no Prolog: its frontmatter becomes facts, and the existing rules decide. Write Prolog only when the agent needs a kind of permission no field expresses. Then, in one change with its own ADR: a frontmatter field (the tables in `src/core/domain/agent-config/`), its fact (`src/adapters/swipl/facts.ts`, `:- dynamic` in `rules/core/gate.pl`), a `feature_rule/5` clause with a named rule in its `rules/features/<feature>.pl` (a new file needs its name in `feature_order/1`), its strength in `rule_strength/3` if it is a guard, and cases in `test/gate.cases.ts`; re-record `rules/inventory.json` and the rules golden. Rules in `rules/` are global and read-only to agents; keep per-agent policy in facts or the agent's own `rules/*.pl`, not in feature clauses that name an agent.
 
 ### Joining a team
 

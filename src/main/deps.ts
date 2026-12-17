@@ -11,6 +11,7 @@ import {
 } from "../adapters/swipl/reach.ts";
 import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
+import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
 export type PrologDeps = {
@@ -21,14 +22,23 @@ export type PrologDeps = {
   handsTasks: Reaches;
 };
 
-/** Agent specs are read from `agentsDir` on every call. */
+/**
+ * Agent specs are read from `agentsDir` on every call; team rules from
+ * `teamsDir`, which sits next to `agentsDir` unless given.
+ */
 export function prologDeps(opts: {
   engine: PrologEngine;
   rulesDir: string;
   agentsDir: string;
+  teamsDir?: string;
   granted?: Granted;
 }): PrologDeps {
-  const rules = new PrologRules(opts.engine, opts.rulesDir, opts.agentsDir);
+  const rules = new PrologRules(
+    opts.engine,
+    opts.rulesDir,
+    opts.agentsDir,
+    opts.teamsDir ?? teamsDirFor(opts.agentsDir),
+  );
   const agents = () => loadSpecs(opts.agentsDir);
   return {
     gate: createPrologGate({

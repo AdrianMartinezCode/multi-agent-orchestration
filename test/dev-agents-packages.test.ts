@@ -161,7 +161,7 @@ describe("dev agents' rules (ADR 0086)", () => {
       ]) {
         await expect(decide(id, bash(cmd)), cmd).resolves.toEqual({
           decision: "deny",
-          rule: `${id}:no_verify_skip`,
+          rule: "team:dev:no_verify_skip",
         });
       }
     },

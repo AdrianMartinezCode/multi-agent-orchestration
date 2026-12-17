@@ -8,22 +8,46 @@ import type { PrologEngine } from "./engine.ts";
 /** Thrown by `load()` while the rules do not load; already printed once. */
 export class RulesLoadError extends Error {}
 
-/** The rule files in `dir`, sorted by name. */
-export function readRules(dir: string): { name: string; text: string }[] {
-  return ruleNames(dir).map((name) => ({
+/**
+ * The rule files in `dir`, with their path below it (`core/gate.pl`). Files
+ * at the top come first, then `lib/`, `core/`, `features/` (the load order),
+ * then other folders; each sorted. `nested: false` reads the top level only
+ * (an agent's rules folder).
+ */
+export function readRules(
+  dir: string,
+  nested = true,
+): { name: string; text: string }[] {
+  return ruleNames(dir, nested).map((name) => ({
     name,
     text: readFileSync(join(dir, name), "utf8"),
   }));
 }
 
-const ruleNames = (dir: string) =>
-  readdirSync(dir)
-    .filter((name) => name.endsWith(".pl"))
-    .sort();
+const FOLDER_ORDER = ["", "lib", "core", "features"];
+
+const folderRank = (name: string): number => {
+  const slash = name.indexOf("/");
+  const i = FOLDER_ORDER.indexOf(slash === -1 ? "" : name.slice(0, slash));
+  return i === -1 ? FOLDER_ORDER.length : i;
+};
+
+/** The paths of the rule files in `dir`, in load order (see `readRules`). */
+export function ruleNames(dir: string, nested = true, below = ""): string[] {
+  const names: string[] = [];
+  for (const e of readdirSync(join(dir, below), { withFileTypes: true })) {
+    const name = below ? `${below}/${e.name}` : e.name;
+    if (e.isDirectory() && nested) names.push(...ruleNames(dir, nested, name));
+    else if (e.isFile() && e.name.endsWith(".pl")) names.push(name);
+  }
+  return names.sort(
+    (a, b) => folderRank(a) - folderRank(b) || (a < b ? -1 : 1),
+  );
+}
 
 /** Names, sizes and modification times: changes when any file does. */
-function signature(dir: string): string {
-  return ruleNames(dir)
+function signature(dir: string, nested = true): string {
+  return ruleNames(dir, nested)
     .map((name) => {
       const { size, mtimeMs } = statSync(join(dir, name));
       return `${name}:${size}:${mtimeMs}`;
@@ -34,17 +58,19 @@ function signature(dir: string): string {
 export class PrologRules {
   #signature: string | null = null;
   #error: RulesLoadError | null = null;
-  /** Per agent with a rules folder: its signature, files loaded, and error. */
-  #agents = new Map<
-    string,
-    { signature: string; files: string[]; error: RulesLoadError | null }
-  >();
+  /** Files consulted so far, so a removed one can be consulted empty. */
+  #files: string[] = [];
+  /** Per agent or team with a rules folder: signature, files loaded, error. */
+  #agents = new Map<string, Loaded>();
+  #teams = new Map<string, Loaded>();
 
   constructor(
     readonly engine: PrologEngine,
     readonly dir: string,
     /** Where agent folders live; their `rules/` are loaded when given. */
     readonly agentsDir?: string,
+    /** Where team folders live; their `rules/` are loaded when given. */
+    readonly teamsDir?: string,
   ) {}
 
   /**
@@ -53,6 +79,15 @@ export class PrologRules {
    */
   checkAgent(id: string): void {
     const error = this.#agents.get(id)?.error;
+    if (error) throw error;
+  }
+
+  /**
+   * Throws a `RulesLoadError` while this team's rules do not load, so every
+   * member's decisions fail closed; other teams are not affected (ADR 0147).
+   */
+  checkTeam(id: string): void {
+    const error = this.#teams.get(id)?.error;
     if (error) throw error;
   }
 
@@ -70,68 +105,89 @@ export class PrologRules {
     if (sig !== this.#signature) {
       this.#signature = sig;
       this.#error = null;
+      let files: { name: string; text: string }[] = [];
       try {
-        this.engine.consult(readRules(this.dir));
+        files = readRules(this.dir);
+        const names = new Set(files.map((f) => f.name));
+        const gone = this.#files.filter((n) => !names.has(n));
+        this.engine.consult([
+          ...gone.map((name) => ({ name, text: "" })),
+          ...files,
+        ]);
       } catch (err) {
         this.#error = new RulesLoadError(String(err));
         process.stderr.write(`rules: rules_error: ${this.#error.message}\n`);
       }
+      // After an error, keep every name, so the next load can still empty them.
+      this.#files = this.#error
+        ? [...new Set([...this.#files, ...files.map((f) => f.name)])]
+        : files.map((f) => f.name);
     }
     if (this.#error) throw this.#error;
-    if (this.agentsDir) this.#loadAgents(this.agentsDir);
+    if (this.agentsDir) this.#loadFolders("agent", this.agentsDir);
+    if (this.teamsDir) this.#loadFolders("team", this.teamsDir);
   }
 
-  /** Reconsult each agent whose rules changed; a removed file is consulted empty. */
-  #loadAgents(agentsDir: string): void {
+  /**
+   * Reconsult each agent (or team) in `root` whose rules changed; a removed
+   * file is consulted empty.
+   */
+  #loadFolders(kind: Kind, root: string): void {
+    const loaded = kind === "agent" ? this.#agents : this.#teams;
     const seen = new Set<string>();
-    for (const id of agentsWithRules(agentsDir)) {
+    for (const id of foldersWithRules(root)) {
       seen.add(id);
-      this.#loadAgent(id, join(agentsDir, id, "rules"));
+      this.#loadFolder(kind, id, join(root, id, "rules"));
     }
-    for (const id of [...this.#agents.keys()]) {
-      if (!seen.has(id)) this.#loadAgent(id, null);
+    for (const id of [...loaded.keys()]) {
+      if (!seen.has(id)) this.#loadFolder(kind, id, null);
     }
   }
 
-  #loadAgent(id: string, dir: string | null): void {
+  #loadFolder(kind: Kind, id: string, dir: string | null): void {
+    const loaded = kind === "agent" ? this.#agents : this.#teams;
     let sig: string;
     try {
-      sig = dir ? signature(dir) : "";
+      sig = dir ? signature(dir, false) : "";
     } catch (err) {
       sig = `unreadable: ${String(err)}`;
     }
-    const before = this.#agents.get(id);
+    const before = loaded.get(id);
     if (before?.signature === sig) return;
     let files: { name: string; text: string }[] = [];
     let error: RulesLoadError | null = null;
     try {
-      files = dir ? readRules(dir) : [];
+      files = dir ? readRules(dir, false) : [];
       const names = new Set(files.map((f) => f.name));
       const gone = (before?.files ?? []).filter((n) => !names.has(n));
-      this.engine.consultAgent(id, [
-        ...gone.map((name) => ({ name, text: "" })),
-        ...files,
-      ]);
+      const all = [...gone.map((name) => ({ name, text: "" })), ...files];
+      if (kind === "agent") this.engine.consultAgent(id, all);
+      else this.engine.consultTeam(id, all);
     } catch (err) {
-      error = new RulesLoadError(`agents/${id}/rules: ${String(err)}`);
+      error = new RulesLoadError(`${kind}s/${id}/rules: ${String(err)}`);
       process.stderr.write(`rules: rules_error: ${error.message}\n`);
     }
     // After an error, keep every name, so the next load can still empty them.
-    const loaded = error
+    const names = error
       ? [...new Set([...(before?.files ?? []), ...files.map((f) => f.name)])]
       : files.map((f) => f.name);
-    if (sig === "" && !error) this.#agents.delete(id);
-    else this.#agents.set(id, { signature: sig, files: loaded, error });
+    if (sig === "" && !error) loaded.delete(id);
+    else loaded.set(id, { signature: sig, files: names, error });
   }
 }
 
-/** Agent folders under `agentsDir` that have a `rules/` folder. */
-function agentsWithRules(agentsDir: string): string[] {
+type Kind = "agent" | "team";
+type Loaded = {
+  signature: string;
+  files: string[];
+  error: RulesLoadError | null;
+};
+
+/** Folders under `root` (agents or teams) that have a `rules/` folder. */
+function foldersWithRules(root: string): string[] {
   try {
-    return readdirSync(agentsDir, { withFileTypes: true })
-      .filter(
-        (e) => e.isDirectory() && existsSync(join(agentsDir, e.name, "rules")),
-      )
+    return readdirSync(root, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && existsSync(join(root, e.name, "rules")))
       .map((e) => e.name)
       .sort();
   } catch {

@@ -1,9 +1,12 @@
 // The real `teams/` folder next to `agents/`: every team loads, reads well and
 // names agents that exist.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { loadTeams } from "../src/adapters/definitions/teams.ts";
+import { readRules } from "../src/adapters/swipl/rules.ts";
+import { engine } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const AGENTS = join(ROOT, "agents");
@@ -75,6 +78,14 @@ describe("teams/", () => {
 
     it("has a charter", () => {
       expect(t.charter.trim()).not.toBe("");
+    });
+
+    it("loads its rules, if it has any (ADR 0147)", () => {
+      const dir = join(ROOT, "teams", t.id, "rules");
+      if (!existsSync(dir)) return;
+      expect(() =>
+        engine.consultTeam(t.id, readRules(dir, false)),
+      ).not.toThrow();
     });
 
     it("has members that load as agents of this team, the lead as lead", () => {

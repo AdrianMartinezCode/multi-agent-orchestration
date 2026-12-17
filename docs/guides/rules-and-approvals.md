@@ -4,10 +4,13 @@ Every action an agent takes (sending a message, a Bash command, an edit, a web f
 
 ## Rules
 
-- `rules/gate.pl`: `decide_rule(Agent, Action, Decision, Rule)` clauses, tried in order. The first that applies wins and names the rule shown in `log` (`denied by can_message`). `default_deny/0` is last. A rule may answer `ask` instead of `allow` or `deny` (see Approvals).
-- `rules/reach.pl`: `reachable(From, To)` over `can_message`, and `hands_task(From, To)`, whether `decide/4` lets `From` hand `To` a task outside any task ([ADR 0104](../decisions/0104-task-routes-on-agent-cards.md)). `GET /api/agents` and the page show both.
-- `agents/<id>/rules/*.pl`: an agent's own `restrict(Action, Decision, Name)` clauses, in the module `agent:<id>`. After `decide_rule/4`, the strictest answer replaces the decision when it is stricter, shown as `<id>:<Name>`; they never loosen one ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md)).
-- `rules/limits.pl`: `max_hops` (how far a message chain may go from the human's message) and `max_thread_turns` (turns per thread). A ping-pong between agents stops with `denied by hop_limit` or `denied by turn_limit`.
+- `rules/core/gate.pl`: `decide/4`, `decide_rule/4`, the level resolution, `rule_strength/3` and the taint step. `decide_rule/4` lets the human do anything, then tries `feature_rule/5` of each feature in the order of `feature_order/1`, then `default_deny/0`. The first that applies wins and names the rule shown in `log` (`denied by can_message`). A rule may answer `ask` instead of `allow` or `deny` (see Approvals).
+- `rules/features/<feature>.pl`: the `feature_rule(Feature, Agent, Action, Decision, Rule)` clauses of one feature (messaging, turns, memory, tasks, workflows, feedback, agent_code, questions, tools, capabilities) and their helpers. A new feature file needs its name in `feature_order/1`; a test checks it ([ADR 0147](../decisions/0147-rules-by-feature-team-agent.md)).
+- `rules/core/reach.pl`: `reachable(From, To)` over `can_message`, and `hands_task(From, To)`, whether `decide/4` lets `From` hand `To` a task outside any task ([ADR 0104](../decisions/0104-task-routes-on-agent-cards.md)). `GET /api/agents` and the page show both.
+- `rules/lib/*.pl`: helpers (paths, shell words, git, held-out, browser) and the library rules an agent or team declares with `uses(...)` (the table below).
+- `agents/<id>/rules/*.pl` and `teams/<id>/rules/*.pl`: an agent's and a team's own rules, in the modules `agent:<id>` and `team:<id>`. They mostly hold one-line `uses(Rule)` declarations of library rules, and `restrict(Action, Decision, Name)` clauses for what no library rule covers ([ADR 0083](../decisions/0083-agent-rules-restrict-only.md), [ADR 0147](../decisions/0147-rules-by-feature-team-agent.md)). They resolve over the core's answer by strength (next section).
+- `rules/inventory.json`: every rule, library rule, declaration, fact and limit with its scope and strength; `test/rules-inventory.test.ts` rebuilds it from the engine, so a rule added without it fails. Re-record with `INVENTORY_RECORD=1 pnpm vitest run test/rules-inventory.test.ts`.
+- `rules/core/limits.pl`: `max_hops` (how far a message chain may go from the human's message) and `max_thread_turns` (turns per thread). A ping-pong between agents stops with `denied by hop_limit` or `denied by turn_limit`.
 - Delegation guards for tasks: depth 3, no cycles, 4 open tasks per caller ([ADR 0092](../decisions/0092-four-open-tasks.md)), and budgets split down the chain ([ADR 0067](../decisions/0067-delegation-guards.md)).
 - **Teams.** A lead's `create_task` to a member of its own team is named `team_routes/2`. It sits after every delegation guard and `accepts_tasks/2`, so it allows nothing the member did not already accept; it only names the routing in the log. The lead's own `restrict/3` still tightens it ([Teams](teams.md), [ADR 0096](../decisions/0096-teams.md)).
 - **Tainted threads.** In a thread that holds an outside event (a webhook or schedule), a Claude agent's Bash command or edit, or a send to a Claude agent, that the rules would allow needs your approval instead (`needs approval by tainted_thread`, [ADR 0039](../decisions/0039-tainted-threads.md)).
@@ -15,6 +18,59 @@ Every action an agent takes (sending a message, a Bash command, an edit, a web f
 Edit a file and the next decision uses it, no restart. If the rules do not load (a syntax error, say), the gate fails closed: every action is denied with `rules_error`, the error prints once in the `serve`/`run` output, and queued messages wait. Fix the file and decisions go back to normal.
 
 Agents are not meant to edit `rules/` or their own `agents/<id>/rules/`: native agents have no file tools, and Claude agents' edit tools work only inside their worktree. A `bash:` prefix that runs code (such as `node`) could still write elsewhere, so keep those lists short.
+
+## Layers and strengths
+
+The levels, least to most specific, are the core (the one `decide_rule/4` answer), the agent's team and the agent ([ADR 0148](../decisions/0148-layered-rule-strengths.md)). Every rule has a strength:
+
+- `default`: a more specific level may replace it, tighter or looser.
+- `firm`: a more specific level may only make it stricter.
+- `invariant`: no level below changes it.
+
+Core strengths are the `rule_strength/3` facts in `rules/core/gate.pl`; what they do not list is `default`. `invariant` are `human_any/0` and the denies of `secret_path/1`, `human_answers_only/1`, `hop_limit/1`, `turn_limit/1`, `task_budget/1`, `task_depth/1`, `task_cycle/1`, `open_tasks/1` and `capability_denied/2`. `firm` are the denies of `bash_simple/1`, `edit_in_workspace/2`, `workspace_allowed/2` and `accepts_tasks/2`, and both answers of `amend_memory/4`.
+
+A team or agent file gives its candidates with:
+
+| clause | meaning |
+|---|---|
+| `restrict(Action, Decision, Name)` | tightens only, strength `default` |
+| `uses(Rule)`, `uses(Rule, Strength)` | a library rule, tightens only; the strength sets how far the levels below may go |
+| `rule(Action, Decision, Strength, Name)` | the only form that can loosen |
+
+`invariant` is for `deny` only in these files: an `invariant` allow or ask is a `rules_error`, so a team can never stop its members from tightening. An unknown strength, an unknown library rule or an error while a level runs also denies, named `<source>:rules_error`.
+
+How they resolve, team first and then agent, over the core's answer:
+
+1. A level takes its `rule/4` candidates and the tightening ones stricter than the current decision, and drops any looser than what a `firm` rule above fixed. Nothing is taken after an `invariant` rule.
+2. It applies the one with the highest strength, then deny over ask over allow, then the first in the file.
+3. Taint and grants come after, as ever: a tainted thread turns a risky allow into an ask, a grant turns that ask into an allow, nothing overrides a deny.
+
+Worked examples (a team `t`, a member `m`):
+
+- Core denies `ls` by `bash_allowed/2` (a `default`), and the team has `rule(tool(_, bash(_, ls)), allow, default, allow_ls)`: `allow team:t:allow_ls[loosens:bash_allowed/2]`. The marker names what was loosened (`loosenedRule` in `src/core/domain/gate.ts` parses it).
+- Core allows a read, and the team has `restrict(tool('Read', _), deny, no_read)`: `deny team:t:no_read`.
+- The team has `uses(no_verify_skip, firm)` and the agent `rule(tool(_, bash(_, _)), allow, default, yolo)`: `git commit --no-verify` is still `deny team:t:no_verify_skip`, because the agent would loosen a `firm` rule.
+- A compound command stays `deny bash_simple/1` whatever a team or agent allows, and a secret path stays `deny secret_path/1`.
+- The team has a `default` deny and the agent a `default` allow on one action: the agent wins, `allow m:<name>[loosens:team:t:<name>]`. At the same level a deny beats an ask beats an allow.
+- A `firm` allow at the team and a `restrict(...deny...)` at the agent: the agent's deny wins, because tightening from below always passes a `firm` rule.
+
+No shipped file has a `rule/4`; `git grep "rule("` over `agents/` and `teams/` finds every possible loosening, and each one deserves a review.
+
+### Library rules
+
+| declaration | what it does | used by |
+|---|---|---|
+| `edit_only(Name, Subs)` | edits only under `<workspace><Sub>` | architect, ml-planner, researcher, ui-designer, ux-evaluator, the four ML agents |
+| `no_edit(Name)` | no edits | reviewer, scout, verifier, planner, ops, feedback, lead, ui-lead |
+| `no_delegation` | no `create_task` | builder, debugger, the four ML agents, researcher, reviewer, scout, verifier, planner, ui-designer, ux-evaluator |
+| `delegate_only(Name, List)` | tasks only for `List` | architect, feedback, ops |
+| `delegate_team_or(Name, Cross)` | a team lead tasks the other members of its team and `Cross` | lead, ui-lead, ml-planner |
+| `no_verify_skip` | no `git commit --no-verify`, `--no-v…` (git's shorter spellings) or `-n`, read word by word with quotes removed: every word starting `--no-v` is denied, values included (`git commit -m "--no-verify"` is denied); `-n` is read only in flags, and the values of `-m`, `--message`, `-F`, `--file`, `-C`, `-c` and `-t` are skipped | teams `dev` and `ml`, `firm` (`teams/<id>/rules/commits.pl`): builder, debugger and the ML agents that commit show it as `team:<id>:no_verify_skip` |
+| `no_heldout`, `search_scope` | the held-out folder is not read, searched or run | data-curator, data-generator, ml-engineer, ml-planner, researcher, reviewer |
+| `heldout_ask` | reading held-out asks (`heldout_needs_approval`) | model-evaluator |
+| `local_pages(Name)`, `local_pages_and_mockups(Name)` | browser pages: `localhost` or `127.0.0.1` only, as the whole host (a port and a path may follow, user info may not), and the agent's own `runs/` mockups (`file:///…/runs/…html`, no `..` and no `%`) | ux-evaluator, ui-designer |
+
+The rule name in the declaration is the name in `log`, so `uses(no_edit(read_only))` shows `<agent>:read_only`.
 
 ## Approvals
 

@@ -1,4 +1,3 @@
-import { readdirSync } from "node:fs";
 import type { Hono } from "hono";
 import type { AgentDetails } from "../../contract/views.ts";
 import type { LiveTurn } from "../../core/domain/events.ts";
@@ -14,6 +13,7 @@ import { loadTeams } from "../definitions/teams.ts";
 import { listWorkflows } from "../definitions/workflow-listing.ts";
 import { agentFacts } from "../swipl/facts.ts";
 import type { Reaches } from "../swipl/reach.ts";
+import { ruleNames } from "../swipl/rules.ts";
 
 export type { AgentDetails };
 
@@ -39,9 +39,7 @@ const fact = ({ name, args }: { name: string; args: unknown[] }) =>
 function ruleFiles(dir: string | undefined): string[] {
   if (!dir) return [];
   try {
-    return readdirSync(dir)
-      .filter((f) => f.endsWith(".pl"))
-      .sort();
+    return ruleNames(dir);
   } catch {
     return [];
   }
