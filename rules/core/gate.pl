@@ -59,29 +59,44 @@ decide(Agent, Action, D, R) :-
     ).
 
 % An agent's own rules, agents/<Id>/rules/*.pl in module 'agent:<Id>'
-% (ADR 0083), define restrict(Action, Decision, Name) and declare library
-% rules with uses(Rule), answered by lib_restrict/5 (ADR 0147). The strictest
-% answer replaces the decision only when it is stricter, named '<Id>:<Name>';
-% so they can tighten but never loosen. The restrict/3 answers come first,
-% then the declarations in clause order, and a tie goes to the first. An
-% unknown decision, an unknown library rule or an error while running them
-% counts as deny.
+% (ADR 0083), and its team's, teams/<T>/rules/*.pl in module 'team:<T>'
+% (ADR 0147), define restrict(Action, Decision, Name) and declare library
+% rules with uses(Rule), answered by lib_restrict/5. The strictest answer
+% replaces the decision only when it is stricter, named '<Id>:<Name>' or
+% 'team:<T>:<Name>'; so they can tighten but never loosen. The agent's
+% restrict/3 answers come first, then its declarations in clause order, then
+% the team's the same way, and a tie goes to the first. An unknown decision,
+% an unknown library rule or an error while running them counts as deny.
 agent_restrict(Agent, Action, D0, R0, D, R) :-
-    D0 \== deny, atom(Agent),
-    atom_concat('agent:', Agent, M),
-    current_predicate(M:restrict/3), !,
-    catch(findall(D1-N1, agent_answer(M, Agent, Action, D1, N1), Found), _,
-          Found = [deny-rules_error]),
+    D0 \== deny, atom(Agent), !,
+    findall(D1-N1, restrict_answer(Agent, Action, D1, N1), Found),
     foldl(stricter, Found, D0-keep, D-Why),
     (   Why == keep
     ->  R = R0
-    ;   format(atom(R), '~w:~w', [Agent, Why])
+    ;   R = Why
     ).
 agent_restrict(_, _, D, R, D, R).
 
-agent_answer(M, _, Action, D, N) :-
+% The answers of one source: its module M and the Prefix of its names, the
+% agent's own id or 'team:<T>'. An error in a source counts as one deny.
+restrict_answer(Agent, Action, D, Name) :-
+    restrict_source(Agent, M, Prefix),
+    catch(findall(D1-N1, source_answer(M, Agent, Action, D1, N1), Found), _,
+          Found = [deny-rules_error]),
+    member(D-N, Found),
+    format(atom(Name), '~w:~w', [Prefix, N]).
+
+restrict_source(Agent, M, Agent) :-
+    atom_concat('agent:', Agent, M),
+    current_predicate(M:restrict/3).
+restrict_source(Agent, M, M) :-
+    team_member(T, Agent),
+    atom_concat('team:', T, M),
+    current_predicate(M:restrict/3).
+
+source_answer(M, _, Action, D, N) :-
     M:restrict(Action, D, N).
-agent_answer(M, Agent, Action, D, N) :-
+source_answer(M, Agent, Action, D, N) :-
     M:uses(Rule),
     (   \+ \+ clause(lib_restrict(Rule, _, _, _, _), _)
     ->  lib_restrict(Rule, Agent, Action, D, N)

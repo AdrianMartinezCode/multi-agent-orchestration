@@ -13,16 +13,18 @@ export const engine = await PrologEngine.start();
 
 /**
  * Gate and reachability over the given agents folder. One rules folder per
- * test file: two folders on one engine replace each other's clauses.
+ * test file: two folders on one engine replace each other's clauses. Team
+ * rules are read from `teams/` next to `agentsDir`, or `opts.teamsDir`.
  */
 export const prolog = (
   agentsDir: string,
-  opts: { rulesDir?: string; granted?: Granted } = {},
+  opts: { rulesDir?: string; teamsDir?: string; granted?: Granted } = {},
 ) =>
   prologDeps({
     engine,
     rulesDir: opts.rulesDir ?? RULES_DIR,
     agentsDir,
+    ...(opts.teamsDir && { teamsDir: opts.teamsDir }),
     ...(opts.granted && { granted: opts.granted }),
   });
 

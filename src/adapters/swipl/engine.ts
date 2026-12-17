@@ -15,13 +15,17 @@ type Module = Awaited<ReturnType<typeof SWIPL>>;
 
 const RULES_DIR = "/rules";
 const AGENTS_DIR = "/agents";
+const TEAMS_DIR = "/teams";
 /** A global rules file: at the top, or in `core/`, `lib/` or `features/`. */
 const GLOBAL_FILE = /^(?:(?:core|lib|features)\/)?[\w.-]+\.pl$/;
-/** An agent's rules file: its folder is flat. */
+/** An agent's or team's rules file: its folder is flat. */
 const AGENT_FILE = /^[\w.-]+\.pl$/;
 
 /** The module an agent's own rules live in (ADR 0083); `gate.pl` builds the same name. */
 export const agentModule = (id: string) => `agent:${id}`;
+
+/** The module a team's rules live in (ADR 0147); `gate.pl` builds the same name. */
+export const teamModule = (id: string) => `team:${id}`;
 
 /** A query variable left unbound comes back as `{ $t: "v" }`. */
 const isUnbound = (value: unknown): boolean =>
@@ -47,6 +51,7 @@ export class PrologEngine {
     });
     engine.#swipl.FS.mkdir(RULES_DIR);
     engine.#swipl.FS.mkdir(AGENTS_DIR);
+    engine.#swipl.FS.mkdir(TEAMS_DIR);
     return engine;
   }
 
@@ -74,24 +79,40 @@ export class PrologEngine {
    * `consult`; consulting a file empty removes its clauses.
    */
   consultAgent(id: string, files: { name: string; text: string }[]): void {
-    if (!/^[\w.-]+$/.test(id)) throw new Error(`bad agent id: ${id}`);
-    const dir = `${AGENTS_DIR}/${id}`;
+    this.#consultModule("agent", AGENTS_DIR, agentModule(id), id, files);
+  }
+
+  /**
+   * Load a team's rule files into the module `team:<id>` (ADR 0147): the
+   * same as `consultAgent`, for the rules of every member.
+   */
+  consultTeam(id: string, files: { name: string; text: string }[]): void {
+    this.#consultModule("team", TEAMS_DIR, teamModule(id), id, files);
+  }
+
+  #consultModule(
+    kind: string,
+    root: string,
+    module: string,
+    id: string,
+    files: { name: string; text: string }[],
+  ): void {
+    if (!/^[\w.-]+$/.test(id)) throw new Error(`bad ${kind} id: ${id}`);
+    const dir = `${root}/${id}`;
     if (!this.#swipl.FS.analyzePath(dir).exists) this.#swipl.FS.mkdir(dir);
     // restrict/3 may span several files (ADR 0087): without this, each file
     // consulted would replace the clauses of the one before.
-    this.once("multifile(M:restrict/3)", { M: agentModule(id) });
-    // uses/1 declares library rules (ADR 0147). Dynamic too, so an agent that
+    this.once("multifile(M:restrict/3)", { M: module });
+    // uses/1 declares library rules (ADR 0147). Dynamic too, so a module that
     // declares none never raises an existence error.
-    this.once("dynamic(M:uses/1), multifile(M:uses/1)", {
-      M: agentModule(id),
-    });
+    this.once("dynamic(M:uses/1), multifile(M:uses/1)", { M: module });
     for (const { name, text } of files) {
       this.#consultFile(
         dir,
         name,
         text,
         "M:consult(File)",
-        { M: agentModule(id) },
+        { M: module },
         AGENT_FILE,
       );
     }
