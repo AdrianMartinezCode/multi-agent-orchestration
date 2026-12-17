@@ -153,14 +153,15 @@ export class RunReader {
   /**
    * The runs of `name`, newest first. A run is the first task of its workflow:
    * the subtasks a lead hands out with the same `Workflow:` header are its
-   * steps, not runs of their own.
+   * steps, not runs of their own. When the lead's own task names no workflow
+   * (a request written as prose, with the workflow in its body), that task is
+   * the run of the steps below it.
    */
   runs(name: string): WorkflowRunView[] {
     const steps = this.stepsOf(name);
-    return this.store.tasks
-      .workflowTasks()
-      .filter((t) => runWorkflowName(t.input) === name && !this.isStep(t))
-      .map((t) => {
+    return this.runTasks()
+      .filter((r) => r.name === name)
+      .map(({ task: t }) => {
         const at = this.runStepOf(name, t);
         return {
           task: t.id,
@@ -182,15 +183,44 @@ export class RunReader {
    */
   counts(): Map<string, { runs: number; running: number }> {
     const out = new Map<string, { runs: number; running: number }>();
-    for (const t of this.store.tasks.workflowTasks()) {
-      const name = runWorkflowName(t.input);
-      if (name === undefined || this.isStep(t)) continue;
+    for (const { name, task } of this.runTasks()) {
       const c = out.get(name) ?? { runs: 0, running: 0 };
       c.runs += 1;
-      if (!isFinal(t.state)) c.running += 1;
+      if (!isFinal(task.state)) c.running += 1;
       out.set(name, c);
     }
     return out;
+  }
+
+  /** Every run of every workflow, each once, newest first. */
+  private runTasks(): { name: string; task: Task }[] {
+    const seen = new Set<string>();
+    const out: { name: string; task: Task }[] = [];
+    for (const t of this.store.tasks.workflowTasks()) {
+      const name = runWorkflowName(t.input);
+      if (name === undefined || this.isStep(t)) continue;
+      const task = this.runOf(t);
+      const key = `${name}\0${task.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name, task });
+    }
+    return out.sort((a, b) =>
+      a.task.createdAt < b.task.createdAt
+        ? 1
+        : a.task.createdAt > b.task.createdAt
+          ? -1
+          : 0,
+    );
+  }
+
+  /** The run a workflow task belongs to: its parent when that names no workflow, else itself. */
+  private runOf(task: Task): Task {
+    if (task.parentTaskId === undefined) return task;
+    const parent = this.store.tasks.get(task.parentTaskId);
+    return parent && runWorkflowName(parent.input) === undefined
+      ? parent
+      : task;
   }
 
   /** A subtask whose parent names the same workflow. */

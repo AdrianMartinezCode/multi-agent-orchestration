@@ -10,7 +10,8 @@ export function runWorkflowName(input: string): string | undefined {
 
 /**
  * What a run asked for: its input without the `Workflow:` line's header and
- * `Workspace:` lines. The workflow's name when nothing else is there.
+ * `Workspace:` lines, and its first line without a markdown heading's `#`s.
+ * The workflow's name when nothing else is there.
  */
 export function workflowRequest(input: string): string {
   const [head = "", ...rest] = input.split("\n");
@@ -19,6 +20,7 @@ export function workflowRequest(input: string): string {
     .replace(/^[\s,;]*(file:\s*\S+)?[\s,;]*/, "");
   const line = [first, ...rest]
     .map((l) => l.trim())
-    .find((l) => l !== "" && !l.startsWith("Workspace:"));
-  return line ?? runWorkflowName(input) ?? "";
+    .find((l) => l !== "" && !l.startsWith("Workspace:"))
+    ?.replace(/^#+\s+/, "");
+  return line || runWorkflowName(input) || "";
 }

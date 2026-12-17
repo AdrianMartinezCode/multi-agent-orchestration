@@ -328,6 +328,41 @@ describe("GET /api/workflows run counts", () => {
     expect(row).toMatchObject({ runs: 3, running: 2 });
   });
 
+  it("counts a prose request's task as the run of its steps, open while it is", async () => {
+    // The lead's task names the workflow in its body, not on its first line:
+    // its steps are one run, open while the lead's task is, even between steps.
+    const lead = store.tasks.create({
+      agent: "lead",
+      requestedBy: "external:desktop",
+      input: "# Reorganise the rules\n\n**Workflow:** use `dev-change`.",
+    });
+    store.tasks.setState(lead.id, "working");
+    for (const [agent, file] of [
+      ["builder", "build.md"],
+      ["reviewer", "review.md"],
+    ] as const) {
+      const step = store.tasks.create({
+        agent,
+        requestedBy: "lead",
+        parentTaskId: lead.id,
+        input: `Workflow: dev-change, file: ${file}\n\nDo it`,
+      });
+      store.tasks.setState(step.id, "working");
+      store.tasks.setState(step.id, "completed", { result: "ok" });
+    }
+    const row = (await rows()).find((r) => r.name === "dev-change");
+    expect(row).toMatchObject({ runs: 1, running: 1 });
+    const detail = await get<{ runs: Record<string, unknown>[] }>(
+      "/api/workflows/dev-change",
+    );
+    expect(detail.runs).toHaveLength(1);
+    expect(detail.runs[0]).toMatchObject({
+      task: lead.id,
+      title: "Reorganise the rules",
+      state: "working",
+    });
+  });
+
   it("agrees with the runs of the detail", async () => {
     run([{ agent: "reviewer" }]);
     const detail = await get<{ runs: { state: string }[] }>(
