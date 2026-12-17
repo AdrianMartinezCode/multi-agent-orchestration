@@ -151,7 +151,7 @@ function moduleEntries(): Entry[] {
         name: string,
         path: string,
         line: number,
-        strength = "default",
+        strength: Strength = "default",
       ) => {
         const file = path.replace(
           /^\/(agents|teams)\/([^/]+)\//,
@@ -184,7 +184,7 @@ function moduleEntries(): Entry[] {
           `uses(${text})`,
           path as string,
           line as number,
-          strength as string,
+          strength as Strength,
         );
       }
     }

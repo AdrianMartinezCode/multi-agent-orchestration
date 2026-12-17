@@ -150,7 +150,7 @@ describe("one writer per area (ADR 0087)", () => {
     });
     await expect(decide(id, bash("git commit -nm x"))).resolves.toEqual({
       decision: "deny",
-      rule: `${id}:no_verify_skip`,
+      rule: "team:ml:no_verify_skip",
     });
   });
 
