@@ -93,7 +93,12 @@ describe("gate explain", () => {
   });
 
   it("reports a syntax error with its column, and an unknown agent", async () => {
-    const bad = await cli("gate", "explain", "builder", "tool('Bash',bash('ls'");
+    const bad = await cli(
+      "gate",
+      "explain",
+      "builder",
+      "tool('Bash',bash('ls'",
+    );
     expect(bad.code).toBe(1);
     expect(bad.err).toMatch(/syntax at column \d+/);
     const nobody = await cli("gate", "explain", "nobody", STATUS);
@@ -112,7 +117,7 @@ describe("gate trace", () => {
     const id = await audited("all", true);
     const { code, out } = await cli("gate", "trace", String(id));
     expect(code).toBe(0);
-    expect(out).toMatch(/^ask tainted_thread\/1  \(decision \d+, builder:/);
+    expect(out).toMatch(/^ask tainted_thread\/1 {2}\(decision \d+, builder:/);
     expect(out).toContain("4 taint/6: ask tainted_thread/1 (changed)");
     expect(out).toContain("decide(builder,");
   });

@@ -1,12 +1,7 @@
 // Explain, re-evaluate and matrix change nothing (ADR 0149): no audit row, no
 // trace, no fact left in the engine, and a live decision right after is as it
 // was. Their 400s and 404s.
-import {
-  appendFileSync,
-  cpSync,
-  mkdtempSync,
-  rmSync,
-} from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
@@ -102,11 +97,18 @@ describe("POST /api/gate/explain", () => {
     expect(plain.trace.steps).toHaveLength(5);
     expect(plain.trace.invalid).toBeUndefined();
 
-    const tainted = (await (await explain({ tainted: true })).json()) as Explanation;
-    expect(tainted).toMatchObject({ decision: "ask", rule: "tainted_thread/1" });
+    const tainted = (await (
+      await explain({ tainted: true })
+    ).json()) as Explanation;
+    expect(tainted).toMatchObject({
+      decision: "ask",
+      rule: "tainted_thread/1",
+    });
     expect(tainted.trace.facts.decision).toEqual(["tainted"]);
 
-    const byFact = (await (await explain({ facts: ["tainted"] })).json()) as Explanation;
+    const byFact = (await (
+      await explain({ facts: ["tainted"] })
+    ).json()) as Explanation;
     expect(byFact.rule).toBe("tainted_thread/1");
   });
 
@@ -122,7 +124,9 @@ describe("POST /api/gate/explain", () => {
     expect(prefixes(gone)).toContain("bash_prefix(builder,'git diff')");
 
     const zzz = "tool('Bash',bash('zzz run','zzz run'))";
-    const without = (await (await explain({ action: zzz })).json()) as Explanation;
+    const without = (await (
+      await explain({ action: zzz })
+    ).json()) as Explanation;
     expect(without.decision).not.toBe("allow");
     const added = (await (
       await explain({
@@ -156,7 +160,10 @@ describe("POST /api/gate/explain", () => {
     expect(engine.once("granted")).toBeNull();
     expect(engine.once("agent(_)")).toBeNull();
     const after = await deps.gate(bash("git status"));
-    expect({ ...after, detail: undefined }).toEqual({ ...live, detail: undefined });
+    expect({ ...after, detail: undefined }).toEqual({
+      ...live,
+      detail: undefined,
+    });
     expect(after.decision).toBe("allow");
   });
 
@@ -225,7 +232,9 @@ describe("POST /api/gate/decisions/:id/reevaluate", () => {
   });
 
   it("is 404 for no decision and 409 for one that stored no action", async () => {
-    expect((await post("/api/gate/decisions/9999/reevaluate", {})).status).toBe(404);
+    expect((await post("/api/gate/decisions/9999/reevaluate", {})).status).toBe(
+      404,
+    );
     store.audit({
       agent: "builder",
       action: "tool:Bash",
@@ -234,7 +243,9 @@ describe("POST /api/gate/decisions/:id/reevaluate", () => {
       rule: "default_deny/0",
     });
     const id = store.gateDecisions({ limit: 1 }).rows[0]?.id;
-    expect((await post(`/api/gate/decisions/${id}/reevaluate`, {})).status).toBe(409);
+    expect(
+      (await post(`/api/gate/decisions/${id}/reevaluate`, {})).status,
+    ).toBe(409);
   });
 });
 
@@ -278,14 +289,20 @@ describe("POST /api/gate/matrix", () => {
       label: `l${i}`,
       term: STATUS,
     }));
-    expect((await post("/api/gate/matrix", { actions: many })).status).toBe(400);
+    expect((await post("/api/gate/matrix", { actions: many })).status).toBe(
+      400,
+    );
     const bad = await post("/api/gate/matrix", {
       actions: [{ label: "x", term: "tool(" }],
     });
     expect(bad.status).toBe(400);
     expect(((await bad.json()) as { error: string }).error).toBe("syntax");
     expect(
-      (await post("/api/gate/matrix", { actions: [{ label: "x", term: "halt" }] })).status,
+      (
+        await post("/api/gate/matrix", {
+          actions: [{ label: "x", term: "halt" }],
+        })
+      ).status,
     ).toBe(400);
     expect((await post("/api/gate/matrix", { actions: 3 })).status).toBe(400);
     expect(

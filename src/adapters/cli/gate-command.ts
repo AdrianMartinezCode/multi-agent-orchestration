@@ -103,7 +103,8 @@ export async function gate(
     }
     const row = ctx.store.gateDecision(id);
     if (!row) throw new Error(`no decision ${id}`);
-    const json = row.traceId === null ? null : ctx.store.gateTraces.read(row.traceId);
+    const json =
+      row.traceId === null ? null : ctx.store.gateTraces.read(row.traceId);
     if (json === null) {
       ctx.out(
         `decision ${id} (${row.decision} ${row.rule}): trace not recorded, ` +
@@ -118,5 +119,7 @@ export async function gate(
       `${row.decision} ${row.rule}  (decision ${id}, ${row.agent}: ${row.term ?? row.kind})`,
     );
   }
-  throw new UsageError("gate needs explain <agent> '<term>' or trace <decision-id>");
+  throw new UsageError(
+    "gate needs explain <agent> '<term>' or trace <decision-id>",
+  );
 }

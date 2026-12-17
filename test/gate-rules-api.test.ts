@@ -67,7 +67,9 @@ describe("GET /api/gate/rules", () => {
     const core = body.entities.find((e) => e.id === "core");
     expect(core).toMatchObject({ kind: "core", label: "core" });
     expect(core?.clauseCount).toBeGreaterThan(20);
-    expect(body.entities.find((e) => e.id === "agent:builder")?.clauseCount).toBeGreaterThan(3);
+    expect(
+      body.entities.find((e) => e.id === "agent:builder")?.clauseCount,
+    ).toBeGreaterThan(3);
   });
 
   it("needs the token", async () => {
@@ -81,7 +83,9 @@ describe("GET /api/gate/rules/:entity", () => {
     expect(res.status).toBe(200);
     const e = (await res.json()) as Entity;
     expect(e.kind).toBe("agent");
-    expect(e.files.map((f) => f.path)).toContain("agents/builder/rules/push.pl");
+    expect(e.files.map((f) => f.path)).toContain(
+      "agents/builder/rules/push.pl",
+    );
     const push = e.restricts?.find((r) => r.name === "push_claude_only");
     expect(push).toMatchObject({
       decision: "deny",
@@ -96,7 +100,9 @@ describe("GET /api/gate/rules/:entity", () => {
     });
     expect(push?.ref.line).toBeGreaterThan(0);
     expect(e.restricts?.map((r) => r.name)).toContain("uses(no_delegation)");
-    expect(e.facts?.find((g) => g.pred === "bash_prefix/2")?.facts.length).toBeGreaterThan(10);
+    expect(
+      e.facts?.find((g) => g.pred === "bash_prefix/2")?.facts.length,
+    ).toBeGreaterThan(10);
   });
 
   it("gives a team's firm uses and its members", async () => {
@@ -147,7 +153,10 @@ describe("GET /api/gate/rules/affected", () => {
     expect(a.rule).toBe("no_verify_skip");
     expect(a.clause?.origin).toBe("team:dev");
     const builder = a.agents.find((x) => x.id === "builder");
-    expect(builder).toMatchObject({ through: "team:dev", changed7d: { deny: 1 } });
+    expect(builder).toMatchObject({
+      through: "team:dev",
+      changed7d: { deny: 1 },
+    });
     expect(a.agents.find((x) => x.id === "lead")?.changed7d).toEqual({});
   });
 
@@ -173,7 +182,11 @@ describe("GET /api/gate/rules/affected", () => {
 
   it("is 400 without exactly one of rule and pred, 404 for none found", async () => {
     expect((await get("/api/gate/rules/affected")).status).toBe(400);
-    expect((await get("/api/gate/rules/affected?rule=a&pred=b/1")).status).toBe(400);
-    expect((await get("/api/gate/rules/affected?rule=no_such_rule")).status).toBe(404);
+    expect((await get("/api/gate/rules/affected?rule=a&pred=b/1")).status).toBe(
+      400,
+    );
+    expect(
+      (await get("/api/gate/rules/affected?rule=no_such_rule")).status,
+    ).toBe(404);
   });
 });

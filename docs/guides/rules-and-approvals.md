@@ -72,6 +72,51 @@ No shipped file has a `rule/4`; `git grep "rule("` over `agents/` and `teams/` f
 
 The rule name in the declaration is the name in `log`, so `uses(no_edit(read_only))` shows `<agent>:read_only`.
 
+## Decision traces
+
+A trace is the proof of one gate decision: which clauses of `decide/4` were tried, which matched, where a cut pruned, and what each of the five layers did ([ADR 0153](../decisions/0153-gate-decision-traces.md), the design in [docs/design/gate-view](../design/gate-view/SPEC.md)). A meta-interpreter records it after the plain answer is known and checks it against that answer; a trace that throws or differs is dropped and logged (`gate: trace_error`, `gate: trace_invalid`) and never changes the decision. The rules and the facts decide; the trace is evidence.
+
+**What is stored.** Always, with every audit row: the action as a `writeq` term (`action_term`), the decision facts (`facts_json`), the answer of step 1 (`base_decision`, `base_rule`), the `layer` that made the final answer (`decide_rule`, `team`, `agent`, `taint`, `grant` or `error`), the rules version (a sha256 over the consulted rule files) and, once per version, the hash of each file. That is enough to re-evaluate any decision, with the trace on or off. Per mode, the trace itself: gzipped JSON in `gate_traces`, linked from the row by `trace_id`; reads return it decompressed.
+
+**Setting.** `off` keeps no traces, `non_allow` (the default) keeps those of asks and denials, `all` keeps every one; per agent overrides the default. The setting is read on each decision, so a change applies to the next one.
+
+```sh
+curl -s localhost:7777/api/settings/gate-traces                       # { default, agents, stats }
+curl -s -X PUT localhost:7777/api/settings/gate-traces \
+  -H 'content-type: application/json' \
+  -d '{"default":"non_allow","agents":{"builder":"all"}}'             # agents must exist; both fields required
+```
+
+**Retention.** Traces only: when the compressed traces total more than 200 MB, or are older than 30 days, the oldest are deleted and their audit rows lose the `trace_id`. The audit rows stay. Change it with `serve --trace-max-mb <n> --trace-max-days <n>`. `stats` in the settings reply shows `tracesBytes`, `traces`, `maxBytes` and `maxDays`.
+
+**Endpoints** (the same token or page-origin rules as the rest of the API; only the `PUT` writes):
+
+| Endpoint | Gives |
+|---|---|
+| `GET /api/gate/decisions?agent=&thread=&decision=ask,deny&rule=&layer=&before=<id>&limit=50` | `{ decisions, next? }`, newest first |
+| `GET /api/gate/decisions/<id>` | one decision with `base`, `layer`, `facts`, `rulesVersion`, `traced` |
+| `GET /api/gate/decisions/<id>/trace` | the trace, or 404 `{ error: "not_recorded", recordingMode }` |
+| `POST /api/gate/decisions/<id>/reevaluate` | the stored action and facts against the current rules: the answer, the new trace and `reEvaluation` (files changed, same result or not) |
+| `POST /api/gate/explain` `{ agent, action, facts?, agentFacts?: { add?, remove? }, tainted?, granted? }` | the answer and trace for an action term you type |
+| `POST /api/gate/matrix` `{ agents?, actions: [{ label, term }], tainted, granted }` | one answer per agent and action, at most 50 × 40 |
+| `GET /api/gate/rules`, `GET /api/gate/rules/<entity>` | the rule files as `core`, `lib`, `feature:<f>`, `team:<id>`, `agent:<id>` with clauses, restrictions and facts |
+| `GET /api/gate/rules/affected?rule=<name>` or `?pred=<name/arity>` | the agents a rule reaches, and its decisions in the last 7 days |
+
+Explain, re-evaluate and matrix are read-only: they run the same engine in the same synchronous step as a live decision, clear the facts they asserted, and write nothing to the audit or the traces. A re-evaluation is not the original trace, and says so. The action is parsed in Prolog and must be one of the documented action shapes; a syntax error gives 400 `{ error: "syntax", message, column }`, any other term 400 `{ error: "action", message }`, an unknown fact or agent in the body 400 or 404, and a matrix above its cap 400 `{ error: "too_large" }`.
+
+**CLI.**
+
+```sh
+pnpm cli gate explain builder "tool('Bash',bash('git push','git push'))" --fact tainted
+pnpm cli gate trace 12            # the stored trace of decision 12, or "trace not recorded"
+```
+
+Both print the answer, the five layers and the matched path of the proof; `--json` prints the contract JSON, with every branch.
+
+**Reading a trace.** The layer strip is the quick answer: `1 decide_rule/4` is the first rule that applied, `2 team` and `3 agent` are the levels that tightened or loosened it (with the candidates, the floor and the lock in the JSON), `4 taint/6` turns an allowed risky action into an ask in a tainted thread, `5 grant` turns an ask into an allow when you approved that exact action. The last step marked `(changed)` is the `layer` of the decision. The tree below is AND/OR: a `goal` lists the clauses it tried, a `clause` its body goals; a clause that failed shows where (`head` or the goal), a `!` row shows what the cut pruned, and runs of three or more sibling facts fold into one row with a count. Every term is `writeq` text, so it pastes into `swipl`.
+
+**Fail closed.** Only an error of the plain gate (rules that do not load, an agent's or team's rules that fail, an exception in a rule) denies, as `rules_error/0`; the tracer then runs once, best effort, to show where the error was raised. A tracer error never turns an allow into a deny. Past 5,000 nodes the trace stops recording and the rest of the proof runs plain, and the trace says where it was cut (`truncatedAt`).
+
 ## Approvals
 
 When a rule answers `ask`, the action does not run: the agent is told it needs approval and ends its turn, and the request waits for you ([ADR 0037](../decisions/0037-approvals-grants.md)).
