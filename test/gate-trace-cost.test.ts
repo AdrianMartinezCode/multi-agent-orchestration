@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { openDatabase } from "../src/adapters/sqlite/schema.ts";
 import {
   format,
   measure,
@@ -15,6 +14,7 @@ import {
   type Sample,
   summarize,
 } from "../scripts/gate-trace-cost.ts";
+import { openDatabase } from "../src/adapters/sqlite/schema.ts";
 
 const sample = (over: Partial<Sample>): Sample => ({
   decision: "allow",

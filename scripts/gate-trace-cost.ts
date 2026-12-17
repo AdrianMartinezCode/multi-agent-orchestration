@@ -6,15 +6,15 @@
 // per day from the live database, opened READ-ONLY, and the MB/day each trace
 // mode would add. It never writes to the database.
 
-import Database from "better-sqlite3";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import Database from "better-sqlite3";
 import { PrologEngine } from "../src/adapters/swipl/engine.ts";
 import { createPrologGate } from "../src/adapters/swipl/gate.ts";
 import { PrologRules } from "../src/adapters/swipl/rules.ts";
-import { teamsDirFor } from "../src/core/domain/team.ts";
 import type { GateDecision } from "../src/core/domain/gate.ts";
+import { teamsDirFor } from "../src/core/domain/team.ts";
 import { AGENTS, casesFor, specs } from "../test/rules-golden-cases.ts";
 
 const ROOT = join(import.meta.dirname, "..");
