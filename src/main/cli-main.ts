@@ -10,6 +10,7 @@ import {
   UsageError,
   worktrees,
 } from "../adapters/cli/commands.ts";
+import { gate } from "../adapters/cli/gate-command.ts";
 import { models } from "../adapters/cli/models-command.ts";
 import { waitNoticesCommand } from "../adapters/cli/notices-command.ts";
 import { teams } from "../adapters/cli/teams-command.ts";
@@ -17,6 +18,7 @@ import { fsDefinitions } from "../adapters/definitions/definitions.ts";
 import type { TraceLimits } from "../adapters/sqlite/gate-store.ts";
 import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
 import { adapterRegistry } from "../features/adapter-registry.ts";
+import { startExplainer } from "./deps.ts";
 import {
   DEFAULT_PARALLEL,
   DEFAULT_PORT,
@@ -49,6 +51,9 @@ commands:
         [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
   models                                  providers, models, chains, routers and what each agent uses
   teams [--json]                          teams (lead, members), broken team files, agents in no team${featureUsage()}
+  gate explain <agent> '<term>'           evaluate an action against the current rules, read-only
+       [--fact <f>]… [--json]             (--fact: a decision fact such as tainted or thread_hops(3))
+  gate trace <decision-id> [--json]       the stored proof of a gate decision, as layers and a tree
   cancel <thread>                         stop a thread: its queued and running messages never commit
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
            [--port <n>] [--save]          (add prints the token and the claude mcp add command;
@@ -218,6 +223,13 @@ export async function main(
       case "teams":
         teams(ctx, values.json);
         break;
+      case "gate":
+        await gate(
+          { ...ctx, explainer: () => startExplainer(values.agents) },
+          rest,
+          { json: values.json, facts: values.fact ?? [] },
+        );
+        break;
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
@@ -298,6 +310,7 @@ function parse(argv: string[]) {
       models: { type: "string" },
       reason: { type: "string" },
       json: { type: "boolean", default: false },
+      fact: { type: "string", multiple: true },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
       save: { type: "boolean", default: false },
