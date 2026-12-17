@@ -109,6 +109,10 @@ describe("the built page", () => {
       "/agents",
       "/metrics",
       "/db",
+      "/gate",
+      "/gate/decisions",
+      "/gate/decisions/12",
+      "/gate/rules/agent%3Abuilder",
     ]) {
       const res = await app.request(`${BASE}${path}`, { headers: COOKIE });
       expect(res.status, path).toBe(200);

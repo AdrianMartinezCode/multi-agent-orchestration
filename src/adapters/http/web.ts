@@ -42,6 +42,7 @@ const PAGE_PREFIXES = [
   "workflows",
   "agents",
   "memory",
+  "gate",
   "metrics",
   "db",
 ];
@@ -80,6 +81,8 @@ export function webRoutes(app: Hono, dir: string = DEFAULT_WEB_DIR): void {
     app.get(`/${prefix}`, page);
     app.get(`/${prefix}/:id`, page);
   }
+  // The gate's pages have a third part: /gate/decisions/12, /gate/rules/agent:x.
+  app.get("/gate/:tab/:sub", page);
 
   app.get("/assets/:name", (c) => {
     const name = c.req.param("name");
