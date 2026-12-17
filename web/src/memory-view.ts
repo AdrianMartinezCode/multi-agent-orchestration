@@ -148,6 +148,128 @@ export function sortProjects(
 export const plural = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/** The agent's topics in every scope: its role notes, then each project it has notes for. */
+export function agentProjects(data: MemoryOverview, id: string) {
+  return data.projects.flatMap((project) => {
+    const topics = project.agents.find((a) => a.agent === id)?.topics ?? [];
+    return topics.length > 0 ? [{ project, topics }] : [];
+  });
+}
+export const roleTopics = (data: MemoryOverview, id: string) =>
+  data.roles.find((r) => r.agent === id)?.topics ?? [];
+
+export type AgentStats = {
+  roleTopics: number;
+  projects: number;
+  topics: number;
+  notes: number;
+  latest: string | null;
+};
+
+export function agentStats(data: MemoryOverview, id: string): AgentStats {
+  const role = roleTopics(data, id);
+  const projects = agentProjects(data, id);
+  const all = [...role, ...projects.flatMap((p) => p.topics)];
+  return {
+    roleTopics: role.length,
+    projects: projects.length,
+    topics: all.length,
+    notes: topicsNotes(all),
+    latest: latestDate(all.map((t) => t.modified)),
+  };
+}
+
+/** Every agent the page knows plus any that only the notes name, in the order met. */
+export function agentIds(data: MemoryOverview | null, cards: { id: string }[]) {
+  const ids = new Set(cards.map((c) => c.id));
+  for (const r of data?.roles ?? []) ids.add(r.agent);
+  for (const p of data?.projects ?? [])
+    for (const a of p.agents) ids.add(a.agent);
+  return [...ids];
+}
+
+/** A new array; by name, by notes or by latest date. */
+export function sortAgents(
+  ids: string[],
+  data: MemoryOverview,
+  sort: MemorySort,
+): string[] {
+  const stats = new Map(ids.map((id) => [id, agentStats(data, id)]));
+  const of = (id: string) => stats.get(id) as AgentStats;
+  return [...ids].sort((a, b) =>
+    sort === "name"
+      ? a.localeCompare(b)
+      : sort === "notes"
+        ? of(b).notes - of(a).notes
+        : (of(b).latest ?? "").localeCompare(of(a).latest ?? ""),
+  );
+}
+
+/** The filter text, lower-cased; "" when there is none. */
+export const needle = (q: string) => q.trim().toLowerCase();
+const has = (needleText: string, ...texts: string[]) =>
+  texts.some((t) => t.toLowerCase().includes(needleText));
+
+/** Topics whose name, description or notes hold the text; all of them without a filter. */
+export function filterTopics<
+  T extends { name: string; description: string; notes: string[] },
+>(topics: T[], q: string): T[] {
+  const n = needle(q);
+  return n === ""
+    ? topics
+    : topics.filter((t) => has(n, t.name, t.description, ...t.notes));
+}
+
+/** Claude rows whose title, hook or body hold the text. */
+export function filterClaude(rows: ClaudeRow[], q: string): ClaudeRow[] {
+  const n = needle(q);
+  return n === "" ? rows : rows.filter((r) => has(n, r.title, r.hook, r.body));
+}
+
+/** The text cut at every match, for `<mark>`. */
+export function splitMatches(
+  text: string,
+  q: string,
+): { text: string; hit: boolean }[] {
+  const n = needle(q);
+  if (n === "") return [{ text, hit: false }];
+  const parts: { text: string; hit: boolean }[] = [];
+  const lower = text.toLowerCase();
+  let at = 0;
+  for (let i = lower.indexOf(n); i >= 0; i = lower.indexOf(n, at)) {
+    if (i > at) parts.push({ text: text.slice(at, i), hit: false });
+    parts.push({ text: text.slice(i, i + n.length), hit: true });
+    at = i + n.length;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at), hit: false });
+  return parts;
+}
+
+/** Topics and Claude notes of a repo that match. */
+export function projectMatches(p: MemoryProject, q: string): number {
+  return (
+    p.agents.reduce((n, a) => n + filterTopics(a.topics, q).length, 0) +
+    filterClaude(claudeRows(p.claude), q).length
+  );
+}
+
+/** Topics of an agent, in every scope, that match. */
+export function agentMatches(
+  data: MemoryOverview,
+  id: string,
+  q: string,
+): number {
+  return (
+    filterTopics(roleTopics(data, id), q).length +
+    agentProjects(data, id).reduce(
+      (n, p) => n + filterTopics(p.topics, q).length,
+      0,
+    )
+  );
+}
+
+export const matchWord = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
+
 /** "Dec 14, 2026" and "Dec 14". */
 export const fullDay = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, {

@@ -2,12 +2,17 @@ import { useState } from "react";
 import type { MemoryOverview } from "../memory-types.ts";
 import {
   addressRoute,
+  agentIds,
+  agentMatches,
   type MemoryAddress,
   type MemorySort,
+  needle,
+  projectMatches,
 } from "../memory-view.ts";
 import type { Route } from "../route.ts";
 import type { AgentCard } from "../wire.ts";
 import { ListDetail } from "./ListDetail.tsx";
+import { AgentDetail } from "./MemoryAgentDetail.tsx";
 import { ProjectDetail } from "./MemoryDetail.tsx";
 import { MemoryList } from "./MemoryList.tsx";
 
@@ -20,12 +25,18 @@ type Props = {
   agents: AgentCard[];
   /** What the address says (`/memory?project=…`). */
   address: MemoryAddress;
+  /** Typing replaces the history entry (`replace`); picking pushes one. */
   onRoute: (r: Route, opts?: { replace?: boolean }) => void;
+};
+
+const NONE = {
+  project: "Pick a repo to see what your agents and you have noted about it.",
+  agent: "Pick an agent to see its role notes and its notes per repo.",
 };
 
 /**
  * Memory: what the agents know about each repo and what the human's Claude
- * Code knows, side by side (ADR 0152). The address holds the pick.
+ * Code knows, side by side (ADR 0152). The address holds the pick and the filter.
  */
 export function MemoryView({
   data,
@@ -36,52 +47,74 @@ export function MemoryView({
   onRoute,
 }: Props) {
   const [sort, setSort] = useState<MemorySort>("recent");
-  const go = (r: Route) => onRoute(r);
-  const { project, q } = address;
-  const picked = project !== null;
-  const found = data?.projects.find((p) => p.key === project);
-  const back = addressRoute({ mode: "project", q });
+  const { mode, q } = address;
+  const picked = mode === "project" ? address.project : address.agent;
+  const ids = agentIds(data, agents);
+  const setQuery = (next: string) =>
+    onRoute(addressRoute({ ...address, q: next }), { replace: true });
+  const back = addressRoute({ mode, q });
+
+  const message = (text: string) => <p className="muted mem-none">{text}</p>;
+  const filtering = needle(q) !== "";
+  const anyMatch =
+    data !== null &&
+    (mode === "project"
+      ? data.projects.some((p) => projectMatches(p, q) > 0)
+      : ids.some((id) => agentMatches(data, id, q) > 0));
+  const common = {
+    agents,
+    q,
+    go: (r: Route) => onRoute(r),
+    onClear: () => setQuery(""),
+    agentRoute: (id: string) => addressRoute({ agent: id, q }),
+  };
+  let detail = null;
+  if (data !== null && !(filtering && !anyMatch)) {
+    const project = data.projects.find((p) => p.key === picked);
+    detail =
+      picked === null ? (
+        message(NONE[mode])
+      ) : mode === "project" ? (
+        project ? (
+          <ProjectDetail key={picked} project={project} {...common} />
+        ) : (
+          message(`No memory for "${picked}". It may have been removed.`)
+        )
+      ) : ids.includes(picked) ? (
+        <AgentDetail
+          key={picked}
+          id={picked}
+          data={data}
+          projectRoute={(key) =>
+            addressRoute({ mode: "project", project: key, q })
+          }
+          {...common}
+        />
+      ) : (
+        message(`No memory for "${picked}". It may have been removed.`)
+      );
+  }
   return (
     <ListDetail
       className="memory"
-      picked={picked}
+      picked={picked !== null}
       back={back}
-      backLabel="Repos"
+      backLabel={mode === "project" ? "Repos" : "Agents"}
       onBack={() => onRoute(back)}
       list={
         <MemoryList
-          p={{
-            data,
-            error,
-            onRetry,
-            agentCount: agents.length,
-            sort,
-            onSort: setSort,
-          }}
-          selected={project}
-          routeOf={(key) => addressRoute({ mode: "project", project: key, q })}
-          go={go}
+          data={data}
+          error={error}
+          onRetry={onRetry}
+          agents={ids}
+          address={address}
+          sort={sort}
+          onSort={setSort}
+          go={common.go}
+          onQuery={setQuery}
         />
       }
-      detail={
-        data === null ? null : !picked ? (
-          <p className="muted mem-none">
-            Pick a repo to see what your agents and you have noted about it.
-          </p>
-        ) : found ? (
-          <ProjectDetail
-            key={found.key}
-            project={found}
-            agents={agents}
-            agentRoute={(id) => addressRoute({ agent: id, q })}
-            go={go}
-          />
-        ) : (
-          <p className="muted mem-none">
-            {`No memory for "${project}". It may have been removed.`}
-          </p>
-        )
-      }
+      detail={detail}
     />
   );
 }

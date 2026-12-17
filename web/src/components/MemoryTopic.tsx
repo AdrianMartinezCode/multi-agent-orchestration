@@ -1,14 +1,39 @@
 import type { ReactNode } from "react";
 import type { MemoryTopicView } from "../memory-types.ts";
-import { type ClaudeRow, fullDay, plural, shortDay } from "../memory-view.ts";
+import {
+  type ClaudeRow,
+  fullDay,
+  needle,
+  plural,
+  shortDay,
+  splitMatches,
+} from "../memory-view.ts";
+
+/** The text with every match of the filter in `<mark>`. */
+export function Marked({ text, q }: { text: string; q: string }) {
+  if (needle(q) === "") return <>{text}</>;
+  return (
+    <>
+      {splitMatches(text, q).map((p, i) =>
+        p.hit ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string have no other key
+          <mark key={i}>{p.text}</mark>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string have no other key
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
+  );
+}
 
 type Shell = {
   title: ReactNode;
   chips?: ReactNode;
   preview: ReactNode;
   count: ReactNode;
-  /** Opened from the start (a filter has matched inside). */
-  open?: boolean;
+  /** Opened from the start: a filter has matched inside. */
+  open: boolean;
   children: ReactNode;
 };
 
@@ -18,7 +43,11 @@ type Shell = {
  */
 function Row({ title, chips, preview, count, open, children }: Shell) {
   return (
-    <details className="memory-topic" open={open}>
+    <details
+      key={open ? "open" : "closed"}
+      className="memory-topic"
+      open={open}
+    >
       <summary>
         <span className="mt-chev" aria-hidden="true" />
         <span className="mt-name">{title}</span>
@@ -40,22 +69,27 @@ const when = (iso: string | null) =>
 
 /**
  * An agent's topic. `scope` ("Role" or a repo's title) starts the preview where
- * rows of several scopes sit together, as in the agent drawer.
+ * rows of several scopes sit together, as in the agent drawer. A filter `q`
+ * opens the row and marks its matches.
  */
 export function MemoryTopic({
   topic,
   scope,
-  open,
+  q = "",
 }: {
   topic: MemoryTopicView;
   scope?: string;
-  open?: boolean;
+  q?: string;
 }) {
   const first = topic.notes[0] ?? topic.description;
   return (
     <Row
-      {...(open !== undefined && { open })}
-      title={<span translate="no">{topic.name}</span>}
+      open={needle(q) !== ""}
+      title={
+        <span translate="no">
+          <Marked text={topic.name} q={q} />
+        </span>
+      }
       chips={
         <>
           {topic.always && <span className="chip always">always loaded</span>}
@@ -78,11 +112,17 @@ export function MemoryTopic({
           scopes.
         </p>
       ) : (
-        topic.description && <p className="muted">{topic.description}</p>
+        topic.description && (
+          <p className="muted">
+            <Marked text={topic.description} q={q} />
+          </p>
+        )
       )}
       <ul>
         {topic.notes.map((n) => (
-          <li key={n}>{n}</li>
+          <li key={n}>
+            <Marked text={n} q={q} />
+          </li>
         ))}
       </ul>
     </Row>
@@ -90,16 +130,18 @@ export function MemoryTopic({
 }
 
 /** One of the human's Claude Code notes: the hook as its preview, the body when opened. */
-export function ClaudeTopic({ row, open }: { row: ClaudeRow; open?: boolean }) {
+export function ClaudeTopic({ row, q = "" }: { row: ClaudeRow; q?: string }) {
   return (
     <Row
-      {...(open !== undefined && { open })}
-      title={row.title}
+      open={needle(q) !== ""}
+      title={<Marked text={row.title} q={q} />}
       chips={<span className="chip">{row.type}</span>}
       preview={row.hook}
       count={when(row.modified)}
     >
-      <p className="mt-text">{row.body}</p>
+      <p className="mt-text">
+        <Marked text={row.body} q={q} />
+      </p>
       <p className="hint mono">
         {`${row.file} · ${row.type}`}
         {row.modified && ` · modified ${fullDay(row.modified)}`}

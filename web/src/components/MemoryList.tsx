@@ -1,16 +1,21 @@
 import type { ReactNode } from "react";
-import type { MemoryOverview, MemoryProject } from "../memory-types.ts";
+import type { MemoryOverview } from "../memory-types.ts";
 import {
-  isFork,
+  addressRoute,
+  agentMatches,
+  agentStats,
+  type MemoryAddress,
   type MemorySort,
+  matchWord,
+  needle,
   noteCount,
   plural,
-  projectStats,
-  projectTitle,
-  shortDay,
+  projectMatches,
+  sortAgents,
   sortProjects,
 } from "../memory-view.ts";
-import { formatRoute, type Route } from "../route.ts";
+import type { Route } from "../route.ts";
+import { AgentItem, pick, RepoItem } from "./MemoryItems.tsx";
 import { Icon } from "./ui.tsx";
 
 export type ListProps = {
@@ -18,10 +23,14 @@ export type ListProps = {
   data: MemoryOverview | null;
   error: string;
   onRetry: () => void;
-  /** How many agents there are, for the total line. */
-  agentCount: number;
+  /** Every agent the page knows (cards and notes). */
+  agents: string[];
+  address: MemoryAddress;
   sort: MemorySort;
   onSort: (s: MemorySort) => void;
+  go: (r: Route) => void;
+  /** Typing in the filter: replaces the address. */
+  onQuery: (q: string) => void;
 };
 
 const SORTS: { id: MemorySort; label: string }[] = [
@@ -29,103 +38,6 @@ const SORTS: { id: MemorySort; label: string }[] = [
   { id: "name", label: "Name" },
   { id: "notes", label: "Most notes" },
 ];
-
-/** A link to an address: a plain click stays on the page, the rest is the browser's. */
-export function pick(go: (r: Route) => void, to: Route) {
-  return {
-    href: formatRoute(to),
-    onClick: (e: React.MouseEvent) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      e.preventDefault();
-      go(to);
-    },
-  };
-}
-
-function Item({
-  to,
-  go,
-  selected,
-  children,
-}: {
-  to: Route;
-  go: (r: Route) => void;
-  selected: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <li>
-      <a
-        {...pick(go, to)}
-        className={`mem-item${selected ? " selected" : ""}`}
-        aria-current={selected ? "page" : undefined}
-      >
-        {children}
-      </a>
-    </li>
-  );
-}
-
-function RepoItem({
-  p,
-  selected,
-  to,
-  go,
-}: {
-  p: MemoryProject;
-  selected: boolean;
-  to: Route;
-  go: (r: Route) => void;
-}) {
-  const s = projectStats(p);
-  return (
-    <Item to={to} go={go} selected={selected}>
-      <span className="mi-top">
-        <span className="mi-title" title={p.key}>
-          {projectTitle(p)}
-        </span>
-        {isFork(p.key) && <span className="chip fork">fork</span>}
-        {s.latest && (
-          <time className="mi-date" dateTime={s.latest}>
-            {shortDay(s.latest)}
-          </time>
-        )}
-      </span>
-      {p.path && (
-        <span className="mi-path mono" title={p.path}>
-          {p.path}
-        </span>
-      )}
-      <span className="mi-meta">
-        {`${plural(s.agents, "agent")} · ${plural(s.notes, "note")} · `}
-        {s.claudeNotes > 0
-          ? `Claude Code ${s.claudeNotes}`
-          : "no Claude Code notes"}
-      </span>
-    </Item>
-  );
-}
-
-function Controls({
-  label,
-  sort,
-  onSort,
-}: Pick<ListProps, "sort" | "onSort"> & { label: string }) {
-  return (
-    <select
-      className="thread-sort"
-      aria-label={label}
-      value={sort}
-      onChange={(e) => onSort(e.target.value as MemorySort)}
-    >
-      {SORTS.map((s) => (
-        <option key={s.id} value={s.id}>
-          {s.label}
-        </option>
-      ))}
-    </select>
-  );
-}
 
 function Notice({ p }: { p: ListProps }) {
   if (p.data === null && p.error === "") {
@@ -150,51 +62,158 @@ function Notice({ p }: { p: ListProps }) {
   );
 }
 
-/** The repos, with their counts and latest dates (By project). */
-export function MemoryList({
-  p,
-  selected,
-  routeOf,
-  go,
-}: {
-  p: ListProps;
-  selected: string | null;
-  routeOf: (key: string) => Route;
-  go: (r: Route) => void;
-}) {
-  const { data } = p;
-  const empty =
-    data !== null && data.projects.length === 0 && noteCount(data) === 0;
+/** By project | By agent: links, because the mode is in the address. */
+function ModeSwitch({ p }: { p: ListProps }) {
+  const { mode, q } = p.address;
   return (
-    <nav className="mem-list" aria-label="Memory">
-      <Notice p={p} />
-      {empty && (
-        <p className="empty">
-          No notes yet. Agents save notes with remember while they work; your
-          Claude Code notes for these repos show here too.
-        </p>
+    <nav className="seg mem-mode" aria-label="Group memory">
+      {(["project", "agent"] as const).map((m) => {
+        const to = addressRoute({ mode: m, q });
+        return (
+          <a
+            key={m}
+            {...pick(p.go, to)}
+            aria-current={mode === m ? "page" : undefined}
+          >
+            {m === "project" ? "By project" : "By agent"}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Controls({ p }: { p: ListProps }) {
+  const { q, mode } = p.address;
+  const clear = () => p.onQuery("");
+  return (
+    <div className="mem-head">
+      <ModeSwitch p={p} />
+      <input
+        type="search"
+        className="thread-search"
+        aria-label="Filter notes"
+        placeholder="Filter notes"
+        value={q}
+        onChange={(e) => p.onQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && q !== "") {
+            e.preventDefault();
+            clear();
+          }
+        }}
+      />
+      {p.data && (
+        <select
+          className="thread-sort"
+          aria-label={mode === "project" ? "Sort repos" : "Sort agents"}
+          value={p.sort}
+          onChange={(e) => p.onSort(e.target.value as MemorySort)}
+        >
+          {SORTS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
       )}
-      {data && !empty && (
-        <>
-          <div className="mem-head">
-            <p className="mem-total">
-              {`${plural(noteCount(data), "note")} · ${plural(data.projects.length, "repo")} · ${plural(p.agentCount, "agent")}`}
+    </div>
+  );
+}
+
+/** The repos (By project) or the agents (By agent), filtered and sorted. */
+export function MemoryList(p: ListProps) {
+  const { data, address } = p;
+  const { mode, q } = address;
+  const filtering = needle(q) !== "";
+  const routeOf = (id: string) =>
+    addressRoute(
+      mode === "project" ? { mode, project: id, q } : { mode, agent: id, q },
+    );
+  const selected = mode === "project" ? address.project : address.agent;
+  let total = "";
+  let items: ReactNode = null;
+  let none = false;
+  if (data) {
+    const empty = data.projects.length === 0 && noteCount(data) === 0;
+    if (mode === "project") {
+      const hits = new Map(data.projects.map((x) => [x, projectMatches(x, q)]));
+      const shown = sortProjects(
+        data.projects.filter((x) => !filtering || (hits.get(x) ?? 0) > 0),
+        p.sort,
+      );
+      total = filtering
+        ? `${matchWord([...shown].reduce((n, x) => n + (hits.get(x) ?? 0), 0))} in ${plural(shown.length, "repo")}`
+        : `${plural(noteCount(data), "note")} · ${plural(data.projects.length, "repo")} · ${plural(p.agents.length, "agent")}`;
+      none = empty || shown.length === 0;
+      items = shown.map((x) => (
+        <RepoItem
+          key={x.key}
+          p={x}
+          to={routeOf(x.key)}
+          go={p.go}
+          selected={x.key === selected}
+          hits={filtering ? (hits.get(x) ?? 0) : null}
+        />
+      ));
+    } else {
+      const hits = new Map(
+        p.agents.map((id) => [id, agentMatches(data, id, q)]),
+      );
+      const shown = sortAgents(
+        p.agents.filter((id) => !filtering || (hits.get(id) ?? 0) > 0),
+        data,
+        p.sort,
+      );
+      total = filtering
+        ? `${matchWord(shown.reduce((n, id) => n + (hits.get(id) ?? 0), 0))} in ${plural(shown.length, "agent")}`
+        : `${plural(noteCount(data), "note")} · ${plural(data.projects.length, "repo")} · ${plural(p.agents.length, "agent")}`;
+      none = empty || shown.length === 0;
+      items = shown.map((id) => (
+        <AgentItem
+          key={id}
+          id={id}
+          stats={agentStats(data, id)}
+          to={routeOf(id)}
+          go={p.go}
+          selected={id === selected}
+          hits={filtering ? (hits.get(id) ?? 0) : null}
+        />
+      ));
+    }
+    if (empty) items = null;
+  }
+  return (
+    <div className="mem-list">
+      <Controls p={p} />
+      <Notice p={p} />
+      {data && none && (
+        <div className="empty">
+          {filtering ? (
+            <>
+              <p>{`No notes match "${q.trim()}".`}</p>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => p.onQuery("")}
+              >
+                Clear filter
+              </button>
+            </>
+          ) : (
+            <p>
+              No notes yet. Agents save notes with remember while they work;
+              your Claude Code notes for these repos show here too.
             </p>
-            <Controls label="Sort repos" sort={p.sort} onSort={p.onSort} />
-          </div>
-          <ul className="mem-items">
-            {sortProjects(data.projects, p.sort).map((pr) => (
-              <RepoItem
-                key={pr.key}
-                p={pr}
-                selected={pr.key === selected}
-                to={routeOf(pr.key)}
-                go={go}
-              />
-            ))}
-          </ul>
+          )}
+        </div>
+      )}
+      {data && !none && (
+        <>
+          <p className="mem-total">{total}</p>
+          <ul className="mem-items">{items}</ul>
         </>
       )}
-    </nav>
+    </div>
   );
 }

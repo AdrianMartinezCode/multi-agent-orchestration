@@ -23,6 +23,45 @@
   font-size: var(--t-sm);
   color: var(--muted);
 }
+.mem-mode a {
+  flex: 1 1 auto;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--s-1);
+  border-right: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--t-xs);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mem-mode a:last-child {
+  border-right: 0;
+}
+.mem-mode a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.mem-mode a:focus-visible {
+  outline-offset: -2px;
+}
+.mem-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-2) 0;
+  padding: var(--s-2) var(--s-3);
+  background: var(--warn-soft);
+  border-radius: var(--r-control);
+}
+.mem-agent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
 .mem-items {
   list-style: none;
   margin: 0;
