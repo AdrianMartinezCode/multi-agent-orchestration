@@ -41,8 +41,13 @@ const GRANTED: Fact = { name: "granted", args: [] };
 const RULES_ERROR: GateResult = { decision: "deny", rule: "rules_error/0" };
 const DECISIONS = new Set<string>(["allow", "deny", "ask"]);
 
+// decide_steps/5 is decide/4 with the answer after each step. A rules folder
+// without it (a test's stand-in decide/4) still decides, with no steps.
 const DECIDE =
-  "action_term(L, Action), decide_steps(Agent, Action, steps(D0-R0, D1-R1, D2-R2), D, R), Steps = [D0, R0, D1, R1, D2, R2]";
+  "action_term(L, Action), " +
+  "( current_predicate(decide_steps/5) " +
+  "-> decide_steps(Agent, Action, steps(D0-R0, D1-R1, D2-R2), D, R), Steps = [D0, R0, D1, R1, D2, R2] " +
+  "; decide(Agent, Action, D, R), Steps = [] )";
 
 /** Prints an error unless the rules loader already did. */
 export function reportRulesError(err: unknown): void {
@@ -103,15 +108,16 @@ function plainOf(found: ReturnType<PrologRules["engine"]["once"]>): PlainSteps {
   if (typeof rule !== "string") {
     throw new Error(`decide/4 gave no rule: ${JSON.stringify(found)}`);
   }
-  const s = found?.Steps as string[];
+  const final: Answer = { decision: decision as Answer["decision"], rule };
+  const s = found?.Steps;
+  if (!Array.isArray(s) || s.length !== 6) {
+    return { after: [final, final, final], final };
+  }
   const at = (i: number): Answer => ({
     decision: s[i] as Answer["decision"],
     rule: s[i + 1] as string,
   });
-  return {
-    after: [at(0), at(2), at(4)],
-    final: { decision: decision as Answer["decision"], rule },
-  };
+  return { after: [at(0), at(2), at(4)], final };
 }
 
 type Outcome = {

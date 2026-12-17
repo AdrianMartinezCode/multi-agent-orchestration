@@ -34,7 +34,10 @@ describe("the trace of team and agent rules", () => {
     expect(rule?.out).toEqual({ decision: "deny", rule: "bash_allowed/2" });
     expect(team).toMatchObject({
       in: { decision: "deny", rule: "bash_allowed/2" },
-      out: { decision: "allow", rule: "team:t:allow_ls[loosens:bash_allowed/2]" },
+      out: {
+        decision: "allow",
+        rule: "team:t:allow_ls[loosens:bash_allowed/2]",
+      },
       changed: true,
       applied: true,
     });
@@ -68,7 +71,10 @@ describe("the trace of team and agent rules", () => {
       "restrict(tool(_, bash(_, 'git status')), deny, no_status).\n",
     );
     const { result, trace } = await fx.traced("builder", bash("git status"));
-    expect(result).toMatchObject({ decision: "deny", rule: "builder:no_status" });
+    expect(result).toMatchObject({
+      decision: "deny",
+      rule: "builder:no_status",
+    });
     expect(result.detail?.layer).toBe("agent");
     const agent = trace.steps[2];
     expect(agent?.level?.module).toBe("agent:builder");
@@ -100,6 +106,16 @@ describe("the trace of team and agent rules", () => {
     });
     const probe = nodes(trace).find((n) => n.goal.startsWith("clause("));
     expect(probe?.kind).toBe("builtin");
+  });
+
+  it("hashes the rule files into the version of a decision", async () => {
+    const version = async () =>
+      (await fx.gateResult("builder", bash("git status"))).detail?.rulesVersion;
+    const before = await version();
+    expect(before).toMatch(/^[0-9a-f]{64}$/);
+    expect(await version()).toBe(before);
+    fx.teamRules("rule(tool(_, bash(_, ls)), allow, default, allow_ls).\n");
+    expect(await version()).not.toBe(before);
   });
 
   it("names the head variables as the source does", async () => {

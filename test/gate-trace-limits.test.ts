@@ -51,7 +51,9 @@ describe("the limits of a trace", () => {
     expect(folded?.factSource).toBe("agent");
     expect(folded?.children).toEqual([]);
     expect(
-      nodes(trace).filter((n) => n.pred === "bash_prefix/2" && n.kind === "fact"),
+      nodes(trace).filter(
+        (n) => n.pred === "bash_prefix/2" && n.kind === "fact",
+      ),
     ).toHaveLength(1);
   });
 
@@ -65,8 +67,8 @@ describe("the limits of a trace", () => {
     expect(result.decision).toBe("allow");
     const folded = nodes(trace).find((n) => n.collapsed);
     expect(folded?.children).toHaveLength(1);
-    expect(folded?.children[0]?.goalAtExit ?? folded?.children[0]?.goal).toContain(
-      "tool19",
-    );
+    expect(
+      folded?.children[0]?.goalAtExit ?? folded?.children[0]?.goal,
+    ).toContain("tool19");
   });
 });
