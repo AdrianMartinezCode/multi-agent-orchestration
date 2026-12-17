@@ -1,4 +1,4 @@
-// The rules browser: /api/gate/rules, one entity, and who a rule affects (ADR 0149).
+// The rules browser: /api/gate/rules, one entity, and who a rule affects (ADR 0153).
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -178,6 +178,21 @@ describe("GET /api/gate/rules/affected", () => {
     });
     expect(p.text).toContain("'bash_allowed/2'");
     expect(p.agents.length).toBeGreaterThan(5);
+  });
+
+  it("matches a library rule by its name as text, never as a pattern", async () => {
+    const lib = (await (
+      await get("/api/gate/rules/affected?rule=no_delegation")
+    ).json()) as Affected;
+    expect(lib.agents.map((x) => x.id)).toContain("builder");
+    expect(lib.agents.map((x) => x.id)).not.toContain("architect");
+    // Pattern characters are plain text: no 500, no match on every uses(...).
+    for (const rule of ["(", ".*", "no_deleg.*", "edit_only|no_delegation"]) {
+      const res = await get(
+        `/api/gate/rules/affected?rule=${encodeURIComponent(rule)}`,
+      );
+      expect(res.status, rule).toBe(404);
+    }
   });
 
   it("is 400 without exactly one of rule and pred, 404 for none found", async () => {

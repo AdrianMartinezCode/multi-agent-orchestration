@@ -123,8 +123,12 @@ export class RulesBrowser {
 
   private affectedRule(rule: string, ids: string[]): Affected | null {
     const name = rule.replace(/\/\d+$/, "");
+    // A library rule shows as uses(<name>) or uses(<name>(Args)[, Strength]);
+    // the name is compared as text, never built into a pattern.
+    const prefix = `uses(${name}`;
     const hit = (n: string) =>
-      n === name || new RegExp(`^uses\\(${name}[,()]`).test(n);
+      n === name ||
+      (n.startsWith(prefix) && "(,)".includes(n.charAt(prefix.length)));
     let first: { ref: ClauseRef; text: string } | undefined;
     const agents = new Map<string, string>();
     for (const id of ids.filter((i) => /^(team|agent):/.test(i))) {
