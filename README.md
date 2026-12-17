@@ -77,7 +77,7 @@ An adaptive workflow shows each run's plan: the size the planner chose and why, 
 
 **Memory** shows what agents have noted, by project or by agent: role notes for every project, then each project's topics, with `always loaded` marking the ones read in every prompt. By project, your own Claude Code notes for that repo sit beside them, read-only.
 
-![The Memory view by agent: builder's notes in two projects, topic by topic](docs/images/memory.png)
+![The Memory view by agent: builder's notes for this repo, topic by topic](docs/images/memory.png)
 
 **Gate** lists every decision (asks and denials by default) and opens one as a trace: the five layers that decided it (core rule, team, agent, taint, grant), then the Prolog proof tree, goal by goal, with each clause's file and line and the facts in force. **Explain an action** runs any action term against the current rules, and **Rules** browses them by core, feature, team and agent.
 
