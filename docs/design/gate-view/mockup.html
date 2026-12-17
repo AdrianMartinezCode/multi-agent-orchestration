@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Gate view (rules, decisions, traces) · t_9a0c3afe</title>
+<style>
+:root{--bg:#f5f5f2;--surface:#fff;--sunk:#efefeb;--ink:#1b1b19;--muted:#5c5c57;--line:#e3e3de;--border:#8a8a83;--accent:#2a55c9;--accent-ink:#fff;--accent-soft:#e9effc;--warn:#8a5600;--warn-soft:#fbf1df;--bad:#b42318;--bad-soft:#fdecea;--ok:#1f6e3d;--ok-soft:#e6f3eb;--rail:#ebebe6;--s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--t-xs:12px;--t-sm:13px;--t-md:14px;--t-lg:16px;--t-xl:20px;--r-control:6px;--r-card:10px;--mono:12.5px/1.45 ui-monospace,"SFMono-Regular",Menlo,monospace;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;padding:var(--s-5)}
+h1.doc{font-size:var(--t-xl);margin:0 0 var(--s-1)}p.doc{color:var(--muted);margin:0 0 var(--s-5)}
+.cap{font-size:var(--t-sm);font-weight:600;margin:var(--s-6) 0 var(--s-2);display:flex;gap:var(--s-2);align-items:baseline}
+.cap span{font-weight:400;color:var(--muted)}
+.frame{border:1px solid var(--line);border-radius:var(--r-card);background:var(--bg);overflow:hidden}
+.app{display:grid;grid-template-columns:184px 1fr;min-height:560px}
+.nav{background:var(--rail);padding:var(--s-4) var(--s-2);display:flex;flex-direction:column;gap:2px}
+.nav b{font-size:var(--t-lg);padding:0 var(--s-2) var(--s-3)}
+.nav a{display:flex;justify-content:space-between;padding:6px var(--s-2);border-radius:var(--r-control);color:var(--ink);text-decoration:none;font-size:var(--t-md)}
+.nav a small{color:var(--muted);font-size:var(--t-xs)}
+.nav a.on{background:var(--surface);font-weight:600}
+.main{padding:var(--s-4) var(--s-5);min-width:0}
+.tabs{display:flex;gap:var(--s-1);border-bottom:1px solid var(--line);margin-bottom:var(--s-4)}
+.tabs a{padding:6px var(--s-3);color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.tabs .sp{flex:1}
+.mono,code,.term{font:var(--mono)}
+.row{display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}.xs{font-size:var(--t-xs)}.sm{font-size:var(--t-sm)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.allow{color:var(--ok);background:var(--ok-soft)}.ask{color:var(--warn);background:var(--warn-soft)}.deny{color:var(--bad);background:var(--bad-soft)}
+.neutral{color:var(--muted);background:var(--sunk)}.info{color:var(--accent);background:var(--accent-soft)}
+a{color:var(--accent)}
+.btn{font:inherit;font-size:var(--t-sm);padding:5px 11px;border-radius:var(--r-control);border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:2px 8px;font-size:var(--t-xs)}
+.btn:focus-visible,.focus{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-3) var(--s-4)}
+.sunk{background:var(--sunk);border-radius:var(--r-control);padding:var(--s-2) var(--s-3)}
+h2{font-size:var(--t-xl);margin:0}h3{font-size:var(--t-md);margin:0 0 var(--s-2)}
+.hdr{display:flex;gap:var(--s-3);align-items:flex-start;justify-content:space-between;margin-bottom:var(--s-3)}
+/* derivation strip */
+.steps{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);margin-bottom:var(--s-3);overflow:hidden}
+.steps>div{padding:var(--s-2) var(--s-3);border-right:1px solid var(--line);min-width:0}
+.steps>div:last-child{border-right:0;background:var(--sunk)}
+.steps .n{font-size:var(--t-xs);color:var(--muted)}
+.steps .v{display:flex;gap:6px;align-items:center;margin-top:2px;flex-wrap:wrap}
+.steps .changed{box-shadow:inset 0 -3px 0 var(--warn)}
+/* trace layout */
+.tl{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--s-3)}
+.toolbar{display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap;padding-bottom:var(--s-2);border-bottom:1px solid var(--line);margin-bottom:var(--s-2)}
+.search{flex:1;min-width:160px;font:inherit;font-size:var(--t-sm);padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-control);background:var(--surface);color:var(--ink)}
+.tree{list-style:none;margin:0;padding:0;font:var(--mono)}
+.tree ul{list-style:none;margin:0;padding-left:18px;border-left:1px solid var(--line);margin-left:7px}
+.tree li>.n{display:grid;grid-template-columns:14px 52px minmax(0,1fr) auto;gap:6px;align-items:baseline;padding:2px 4px;border-radius:4px}
+.tree li>.n:hover{background:var(--sunk)}
+.tree .sel{background:var(--accent-soft)!important;outline:1px solid var(--accent)}
+.tw{color:var(--muted)}
+.port{font:600 var(--t-xs)/1.6 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.03em;text-align:center;border-radius:4px}
+.p-call{color:var(--muted)}.p-exit{color:var(--ok);background:var(--ok-soft)}.p-fail{color:var(--bad);background:var(--bad-soft)}.p-redo{color:var(--warn)}
+.ref{color:var(--muted);font-size:var(--t-xs);white-space:nowrap}
+.b{color:var(--accent)}
+.cut{display:block;margin:2px 0 2px 24px;font:var(--t-xs)/1.4 system-ui,sans-serif;color:var(--ink);border-left:3px solid var(--ink);padding:1px 8px;background:var(--sunk)}
+.folded{font:var(--t-xs)/1.4 system-ui,sans-serif;color:var(--muted);padding:3px 4px 3px 24px}
+.folded button{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+mark{background:var(--warn-soft);color:inherit;outline:1px solid var(--warn);border-radius:2px}
+.side>*+*{margin-top:var(--s-3)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px var(--s-3);font-size:var(--t-sm)}
+.kv dt{color:var(--muted)}.kv dd{margin:0;min-width:0}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:var(--mono)}
+.src{background:var(--sunk);border-radius:var(--r-control);padding:var(--s-2);font:var(--mono);overflow:auto;white-space:pre}
+.src .ln{color:var(--muted);display:inline-block;width:3ch;text-align:right;margin-right:8px;user-select:none}
+.src .hl{background:var(--accent-soft);display:block;margin:0 -8px;padding:0 8px}
+.facts details{border-top:1px solid var(--line);padding:4px 0}
+.facts summary{cursor:pointer;font:var(--mono);display:flex;justify-content:space-between}
+.facts .used{color:var(--accent)}
+.badge-dyn{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px;font-family:system-ui,sans-serif}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:var(--s-2) var(--s-3);border-radius:0 var(--r-control) var(--r-control) 0}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.bad{border-color:var(--bad);background:var(--bad-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4)}
+/* rules browser */
+.rb{display:grid;grid-template-columns:230px minmax(0,1fr);gap:var(--s-4)}
+.ent{list-style:none;margin:0;padding:0;font-size:var(--t-sm)}
+.ent .grp{font-size:var(--t-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:var(--s-3) 0 2px}
+.ent a{display:flex;justify-content:space-between;padding:3px var(--s-2);border-radius:var(--r-control);color:var(--ink);text-decoration:none}
+.ent a.on{background:var(--accent-soft);font-weight:600}
+.ent a small{color:var(--muted)}
+.clause{border-top:1px solid var(--line);padding:6px 0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:var(--s-2)}
+.clause .idx{color:var(--muted);font-size:var(--t-xs);text-align:right}
+table{border-collapse:collapse;width:100%;font-size:var(--t-sm)}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:var(--t-xs);color:var(--muted);font-weight:600}
+.mx td{font-size:var(--t-xs);white-space:nowrap}
+.mx td .chip{font-size:11px}
+.mx th code{font-size:11px;color:var(--muted);font-weight:400}
+.field{display:flex;flex-direction:column;gap:4px;font-size:var(--t-sm)}
+.field textarea,.field input{font:var(--mono);border:1px solid var(--border);border-radius:var(--r-control);padding:6px 8px;background:var(--surface);color:var(--ink);resize:vertical}
+.diff-add{background:var(--ok-soft)}.diff-del{background:var(--bad-soft);text-decoration:line-through}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-control);overflow:hidden}
+.seg span{padding:3px 10px;font-size:var(--t-sm);border-right:1px solid var(--border)}.seg span:last-child{border-right:0}
+.seg .on{background:var(--accent);color:var(--accent-ink)}
+.skel{background:var(--sunk);border-radius:4px;height:12px;margin:6px 0}
+/* narrow */
+.phone{width:390px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--bg);overflow:hidden}
+.phone .main{padding:var(--s-3)}
+.phone .steps{grid-template-columns:1fr}
+.phone .steps>div{border-right:0;border-bottom:1px solid var(--line)}
+.phone .tree ul{padding-left:10px;margin-left:4px}
+.phone .tree li>.n{grid-template-columns:12px 44px minmax(0,1fr)}
+.phone .tree .ref{grid-column:3}
+.wrap{display:flex;gap:var(--s-5);align-items:flex-start;flex-wrap:wrap}
+@media (max-width:700px){body{padding:var(--s-2)}.app{grid-template-columns:1fr}.nav{display:none}.tl,.rb,.grid2{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.steps>div{border-right:0;border-bottom:1px solid var(--line)}.frame{overflow:auto}.tabs{overflow-x:auto;white-space:nowrap}.tabs .sp,.tabs>span.xs{display:none}.hdr{flex-direction:column}.main{padding:var(--s-3)}.cap{flex-direction:column;gap:0}}
+</style>
+</head>
+<body>
+<h1 class="doc">Gate view: rules, decisions and decision traces</h1>
+<p class="doc">Mockup for t_9a0c3afe. Static; data from the demo seed and <code>rules/gate.pl</code> at 9eca9a1. Line numbers are those of today's file.</p>
+
+<!-- ============ 1. TRACE ============ -->
+<div class="cap">1 · Decision trace <span>/gate/decisions/12 — recorded trace, failed clauses folded, one node selected</span></div>
+<div class="frame"><div class="app">
+ <nav class="nav" aria-label="Views"><b>Orchestration</b>
+  <a href="#">Threads <small>5</small></a><a href="#">Tasks <small>10 open</small></a><a href="#">Workflows <small>4</small></a><a href="#">Agents <small>0 busy</small></a>
+  <a href="#" class="on" aria-current="page">Gate <small>1 ask</small></a>
+  <a href="#">Metrics</a><a href="#">Database</a></nav>
+ <div class="main">
+  <div class="tabs" role="tablist"><a class="on" href="#" role="tab" aria-selected="true">Decisions</a><a href="#" role="tab">Rules</a><a href="#" role="tab">What could they do</a><a href="#" role="tab">Explain an action</a><span class="sp"></span><span class="xs muted" style="align-self:center">Traces: asks and denials · <a href="#">Change</a></span></div>
+  <div class="hdr">
+   <div>
+    <div class="row xs muted"><a href="#">Decisions</a> › #12</div>
+    <h2 class="row" style="margin-top:4px"><span class="chip ask">ask</span> <code style="font-size:15px">tainted_thread/1</code></h2>
+    <div class="row sm muted" style="margin-top:4px">builder · tool call Bash · thread <a href="#">Fix greeting typo</a> · turn 4 · 17 Dec 07:22:31 · rules at <code>3f2a91c</code></div>
+   </div>
+   <div class="row"><span class="chip info">Recorded trace</span><a class="btn" href="#">Open approval</a><a class="btn" href="#">Open turn step</a><a class="btn" href="#">Explain with edits</a></div>
+  </div>
+  <div class="sunk" style="margin-bottom:var(--s-3)"><div class="xs muted">Action term (<code>writeq</code>)</div><pre>tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))</pre></div>
+  <div class="steps" aria-label="How decide/4 reached the answer">
+   <div><div class="n">1 · decide_rule/4 <span class="ref">gate.pl:217</span></div><div class="v"><span class="chip allow">allow</span><code>bash_allowed/2</code></div></div>
+   <div><div class="n">2 · restrict/3 in agent:builder</div><div class="v"><span class="chip neutral">kept</span><span class="xs muted">1 clause, not stricter</span></div></div>
+   <div class="changed"><div class="n">3 · taint/6 <span class="ref">gate.pl:83</span></div><div class="v"><span class="chip ask">ask</span><code>tainted_thread/1</code><span class="xs" style="color:var(--warn)">changed</span></div></div>
+   <div><div class="n">4 · grant</div><div class="v"><span class="xs"><code>granted</code> not asserted</span><span class="chip neutral">kept</span></div></div>
+   <div><div class="n">Result</div><div class="v"><span class="chip ask">ask</span><code>tainted_thread/1</code></div></div>
+  </div>
+  <div class="tl">
+   <section class="card" aria-label="Proof tree">
+    <div class="toolbar">
+     <input class="search" value="bash_ok" aria-label="Search goals, clauses and bindings">
+     <span class="xs muted">2 matches</span>
+     <label class="sm row" style="gap:4px"><input type="checkbox"> Show failed (21)</label>
+     <button class="btn small">Expand all</button>
+     <button class="btn small">Step through</button>
+     <span class="seg xs" aria-label="Port style"><span class="on">Box ports</span><span>Clauses</span></span>
+    </div>
+    <ul class="tree" role="tree">
+     <li role="treeitem" aria-expanded="true"><div class="n"><span class="tw">▾</span><span class="port p-exit">exit</span><span>decide(builder, tool('Bash',bash(…)), <span class="b">ask</span>, <span class="b">'tainted_thread/1'</span>)</span><span class="ref">gate.pl:47</span></div>
+      <ul>
+       <li aria-expanded="true"><div class="n"><span class="tw">▾</span><span class="port p-exit">exit</span><span>decide_rule(builder, tool('Bash',bash(…)), <span class="b">D0=allow</span>, <span class="b">R0='bash_allowed/2'</span>)</span><span class="ref">gate.pl:48</span></div>
+        <div class="folded">▸ 21 clauses failed before gate.pl:217 — 17 at head unification, 4 in the body (last: <code>compound_shell/1</code> at gate.pl:216). <button>Show them</button></div>
+        <ul>
+         <li aria-expanded="true"><div class="n"><span class="tw">▾</span><span class="port p-exit">exit</span><span>clause 33 · head <code>decide_rule(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2')</code></span><span class="ref">gate.pl:217</span></div>
+          <ul>
+           <li><div class="n"><span class="tw"> </span><span class="port p-call">call</span><span>bindings <span class="b">Agent = builder</span>, <span class="b">Cmd = 'git push -u origin fix/greet-typo'</span></span><span class="ref"></span></div></li>
+           <li aria-expanded="true"><div class="n sel" tabindex="0"><span class="tw">▾</span><span class="port p-exit">exit</span><span><mark>bash_ok</mark>(builder, 'git push -u origin fix/greet-typo')</span><span class="ref">gate.pl:279</span></div>
+            <ul>
+             <li><div class="n"><span class="tw">▸</span><span class="port p-redo">redo</span><span>bash_prefix(builder, <span class="b">Prefix</span>) ×11 tried <span class="muted">('git status', 'git diff', … no match)</span></span><span class="ref">facts</span></div></li>
+             <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>bash_prefix(builder, <span class="b">Prefix = 'git push'</span>)</span><span class="ref">agent fact</span></div></li>
+             <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>sub_atom('git push -u origin fix/greet-typo', 0, _, _, 'git push ')</span><span class="ref">gate.pl:284</span></div></li>
+            </ul><span class="cut">! cut at gate.pl:285 — 39 remaining <code>bash_prefix/2</code> alternatives pruned</span></li>
+           <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>D = <span class="b">allow</span> (if-then-else, then branch)</span><span class="ref">gate.pl:218</span></div></li>
+          </ul></li>
+        </ul><span class="cut">! cut in decide/4 at gate.pl:48 — 7 later decide_rule/4 clauses not tried</span></li>
+       <li aria-expanded="true"><div class="n"><span class="tw">▾</span><span class="port p-exit">exit</span><span>agent_restrict(builder, …, allow, 'bash_allowed/2', <span class="b">D1=allow</span>, <span class="b">R1='bash_allowed/2'</span>)</span><span class="ref">gate.pl:61</span></div>
+        <ul>
+         <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>findall → <span class="b">Found = [allow-git_ok]</span></span><span class="ref">teams/dev/rules/git.pl:4</span></div></li>
+         <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>foldl(stricter, [allow-git_ok], allow-keep, <span class="b">allow-keep</span>) <span class="muted">rank 0 ≯ 0 → keep</span></span><span class="ref">gate.pl:74</span></div></li>
+        </ul></li>
+       <li aria-expanded="true"><div class="n"><span class="tw">▾</span><span class="port p-exit">exit</span><span>taint(builder, …, allow, _, <span class="b">ask</span>, <span class="b">'tainted_thread/1'</span>)</span><span class="ref">gate.pl:83</span></div>
+        <ul>
+         <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>tainted</span><span class="ref">decision fact</span></div></li>
+         <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>builder \== human</span><span class="ref">gate.pl:84</span></div></li>
+         <li><div class="n"><span class="tw"> </span><span class="port p-exit">exit</span><span>risky(tool(_, bash(_, _)))</span><span class="ref">gate.pl:90</span></div></li>
+        </ul><span class="cut">! cut at gate.pl:85 — taint/6 clause 2 not tried</span></li>
+       <li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>granted <span class="muted">→ else branch, D = ask, R = 'tainted_thread/1'</span></span><span class="ref">gate.pl:51</span></div></li>
+      </ul></li>
+    </ul>
+   </section>
+   <aside class="side">
+    <section class="card"><h3>Selected goal</h3>
+     <dl class="kv"><dt>Goal</dt><dd><code>bash_ok/2</code></dd><dt>Port</dt><dd>exit, 1st solution, then cut</dd><dt>Clause</dt><dd><a href="#">rules/gate.pl:279</a></dd><dt>Depth</dt><dd>4 of 6</dd></dl>
+     <div class="src" style="margin-top:8px"><span class="hl"><span class="ln">279</span>bash_ok(Agent, Cmd) :-</span><span class="ln">280</span>    Cmd \== '',
+<span class="ln">281</span>    bash_prefix(Agent, Prefix),
+<span class="ln">282</span>    (   Cmd == Prefix
+<span class="ln">283</span>    ;   atom_concat(Prefix, ' ', Head),
+<span class="ln">284</span>        sub_atom(Cmd, 0, _, _, Head)
+<span class="ln">285</span>    ), !.</div>
+    </section>
+    <section class="card facts"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Facts in force</h3><button class="btn small">Copy as Prolog</button></div>
+     <div class="xs muted" style="margin:4px 0 6px">For this decision <span class="badge-dyn">decision</span> and builder's agent facts. Blue = read by this proof.</div>
+     <details open><summary><span class="used">tainted/0</span><span class="xs muted">1</span></summary><pre>tainted.<span class="badge-dyn">decision</span></pre></details>
+     <details open><summary><span>thread_hops/1 · task_depth/1</span><span class="xs muted">2</span></summary><pre>thread_hops(3).  task_depth(1).<span class="badge-dyn">decision</span></pre></details>
+     <details><summary><span class="used">granted/0</span><span class="xs muted">0</span></summary><pre class="muted">not asserted</pre></details>
+     <details open><summary><span class="used">bash_prefix/2</span><span class="xs muted">51</span></summary><pre>bash_prefix(builder,'git status').
+bash_prefix(builder,'git diff').
+<mark>bash_prefix(builder,'git push').</mark>
+… 48 more</pre></details>
+     <details><summary><span>team_member/2</span><span class="xs muted">1</span></summary></details>
+     <details><summary><span>can_message/2</span><span class="xs muted">3</span></summary></details>
+     <details><summary><span>capability/2</span><span class="xs muted">2</span></summary></details>
+    </section>
+   </aside>
+  </div>
+ </div></div></div>
+
+<!-- ============ 2. STEP THROUGH + SHOW FAILED ============ -->
+<div class="cap">2 · Step through, failed clauses shown <span>Same decision; keyboard ← → step goal by goal, the tree follows</span></div>
+<div class="frame"><div class="main">
+ <div class="toolbar" style="border:0">
+  <button class="btn small" aria-label="First goal">|◀</button><button class="btn small" aria-label="Previous goal">◀ Back</button><button class="btn small primary focus" aria-label="Next goal">Next ▶</button><button class="btn small">Next port of this goal</button>
+  <span class="sm">Step <b>14</b> of 58 · <span class="port p-fail" style="padding:0 6px">fail</span> <code>compound_shell('git push -u origin fix/greet-typo')</code> at gate.pl:271</span>
+  <span class="sp" style="flex:1"></span><label class="sm row" style="gap:4px"><input type="checkbox" checked> Show failed (21)</label><button class="btn small">Exit step mode</button></div>
+ <div class="card">
+ <ul class="tree">
+  <li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>clause 1 · <code>decide_rule(human, _, allow, 'human_any/0')</code> <span class="muted">head: builder ≠ human</span></span><span class="ref">gate.pl:103</span></div></li>
+  <li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>clause 2 · <code>decide_rule(_, send(_), deny, 'hop_limit/1')</code> <span class="muted">head: tool(…) ≠ send(_)</span></span><span class="ref">gate.pl:104</span></div></li>
+  <li class="folded" style="list-style:none">… 17 more head failures (clauses 3–28). <button>Show them</button></li>
+  <li aria-expanded="true"><div class="n"><span class="tw">▾</span><span class="port p-fail">fail</span><span>clause 29 · <code>decide_rule(_, tool(_, read(Path, _)), deny, 'secret_path/1')</code> <span class="muted">head: bash(…) ≠ read(…)</span></span><span class="ref">gate.pl:206</span></div></li>
+  <li><div class="n"><span class="tw">▾</span><span class="port p-fail">fail</span><span>clause 30 · <code>decide_rule(_, tool(Name, _), allow, 'read_only_tool/1')</code></span><span class="ref">gate.pl:211</span></div>
+   <ul><li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>read_only_tool('Bash') <span class="muted">no matching clause of 6</span></span><span class="ref">gate.pl:212</span></div></li></ul></li>
+  <li><div class="n"><span class="tw">▾</span><span class="port p-fail">fail</span><span>clause 32 · <code>decide_rule(_, tool(_, bash(Raw, _)), deny, 'bash_simple/1')</code> <span class="b">Raw = 'git push -u origin fix/greet-typo'</span></span><span class="ref">gate.pl:215</span></div>
+   <ul>
+    <li><div class="n sel"><span class="tw">▾</span><span class="port p-fail">fail</span><span>compound_shell('git push -u origin fix/greet-typo')</span><span class="ref">gate.pl:216</span></div>
+     <ul><li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>clause 1: no char in [';','&amp;','|','`','&lt;','&gt;','\n'] <span class="muted">(31 redo)</span></span><span class="ref">gate.pl:271</span></div></li>
+     <li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>clause 2: sub_atom(_, _, _, _, '$(')</span><span class="ref">gate.pl:274</span></div></li></ul></li>
+   </ul></li>
+  <li><div class="n"><span class="tw">▸</span><span class="port p-call">call</span><span>clause 33 · <code>decide_rule(Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2')</code> <span class="muted">next step</span></span><span class="ref">gate.pl:217</span></div></li>
+ </ul></div>
+</div></div>
+
+<!-- ============ 3. NOT RECORDED / RE-EVALUATION / RULES ERROR ============ -->
+<div class="cap">3 · States of the trace page <span>not recorded → re-evaluated; rules_error; loading; error</span></div>
+<div class="grid2">
+ <div class="frame"><div class="main">
+  <div class="row xs muted"><a href="#">Decisions</a> › #9</div>
+  <h2 class="row" style="margin:4px 0"><span class="chip allow">allow</span> <code style="font-size:15px">read_only_tool/1</code></h2>
+  <div class="sm muted" style="margin-bottom:var(--s-3)">builder · tool call Read · thread Fix greeting typo · 17 Dec 07:21:58</div>
+  <div class="sunk" style="margin-bottom:var(--s-3)"><div class="xs muted">Action term (stored)</div><pre>tool('Read',read('/work/greet.js','/work'))</pre></div>
+  <div class="note"><b>Trace not recorded.</b> Recording was set to asks and denials when this ran, and this was an allow. The stored action can be run again against the current rules.<div class="row" style="margin-top:8px"><button class="btn primary">Re-evaluate against current rules</button><a class="sm" href="#">Change what gets recorded</a></div></div>
+ </div></div>
+ <div class="frame"><div class="main">
+  <div class="row xs muted"><a href="#">Decisions</a> › #9 › re-evaluation</div>
+  <h2 class="row" style="margin:4px 0"><span class="chip allow">allow</span> <code style="font-size:15px">read_only_tool/1</code> <span class="chip warn ask" style="font-weight:600">Re-evaluation</span></h2>
+  <div class="note warn" style="margin:var(--s-2) 0 var(--s-3)"><b>Re-evaluation, not the original trace.</b> Run 17 Dec 10:04 against rules at <code>8c01d2e</code> (the decision ran at <code>3f2a91c</code>, 2 files changed since). Decision facts are rebuilt from the stored action; <code>thread_hops/1</code>, <code>task_depth/1</code> and <code>tainted/0</code> use the values stored with the decision. <b>Same result as stored.</b></div>
+  <div class="steps" style="grid-template-columns:repeat(3,1fr)"><div><div class="n">1 · decide_rule/4 <span class="ref">gate.pl:211</span></div><div class="v"><span class="chip allow">allow</span><code>read_only_tool/1</code></div></div><div><div class="n">2–4 · restrict, taint, grant</div><div class="v"><span class="chip neutral">kept</span></div></div><div><div class="n">Result</div><div class="v"><span class="chip allow">allow</span></div></div></div>
+  <div class="note bad xs">If the result differs: <b>Re-evaluation gives deny by <code>secret_path/1</code>; the stored decision was allow by <code>read_only_tool/1</code>.</b></div>
+ </div></div>
+ <div class="frame"><div class="main">
+  <div class="row xs muted"><a href="#">Decisions</a> › #31</div>
+  <h2 class="row" style="margin:4px 0"><span class="chip deny">deny</span> <code style="font-size:15px">rules_error/0</code></h2>
+  <div class="sm muted" style="margin-bottom:var(--s-3)">ux-evaluator · tool call Bash · 17 Dec 09:12:04</div>
+  <div class="note bad"><b>The rules failed, so the gate denied (fail closed).</b> No clause decided this action.<pre style="margin-top:6px">error(existence_error(procedure,bash_ok/2),bash_ok/2)
+  raised in decide_rule/4 clause 33, rules/gate.pl:218</pre><div class="row" style="margin-top:8px"><a class="btn" href="#">Open rules/gate.pl:218</a><button class="btn">Re-evaluate against current rules</button></div></div>
+  <ul class="tree" style="margin-top:var(--s-2)"><li><div class="n"><span class="tw"> </span><span class="port p-fail">exc</span><span>decide(ux-evaluator, tool('Bash',bash(…)), _, _)</span><span class="ref">gate.pl:47</span></div></li></ul>
+  <div class="xs muted" style="margin-top:6px">Load errors show the file and line from the loader instead: <code>rules/limits.pl:7: syntax error: operator expected</code>.</div>
+ </div></div>
+ <div class="frame"><div class="main">
+  <div class="sm"><b>Loading</b> <span class="muted">— “Loading trace…” with the header already filled from the decision row</span></div>
+  <div class="skel" style="width:60%"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:72%"></div>
+  <div class="sm" style="margin-top:var(--s-4)"><b>Error</b></div>
+  <div class="note bad">Could not load the trace: server returned 500. <button class="btn small">Try again</button></div>
+  <div class="sm" style="margin-top:var(--s-4)"><b>Deep tree</b> <span class="muted">— over 400 nodes: the tree opens on the path to the deciding clause only</span></div>
+  <div class="note">This proof has 1,284 goals. Showing the 9 on the path to the answer. <button class="btn small">Expand all 1,284</button> <span class="xs muted">(slow)</span></div>
+  <div class="sm" style="margin-top:var(--s-4)"><b>Truncated</b></div>
+  <div class="note warn">The trace was cut at 5,000 goals; the decision is complete, the tree after goal 5,000 is not stored.</div>
+ </div></div>
+</div>
+
+<!-- ============ 4. DECISIONS LIST ============ -->
+<div class="cap">4 · Decisions list <span>/gate/decisions?agent=builder&amp;decision=ask,deny — filterable, every row a link</span></div>
+<div class="frame"><div class="main">
+ <div class="row" style="margin-bottom:var(--s-3)">
+  <label class="sm">Agent <select class="btn"><option>builder</option></select></label>
+  <label class="sm">Thread <select class="btn"><option>All threads</option></select></label>
+  <span class="seg" role="group" aria-label="Decision"><span>allow</span><span class="on">ask</span><span class="on">deny</span></span>
+  <input class="search" style="max-width:240px" placeholder="Rule, e.g. tainted_thread/1" aria-label="Rule">
+  <span class="sm muted">3 of 12 decisions</span>
+ </div>
+ <table><thead><tr><th>#</th><th>Time</th><th>Agent</th><th>Action term</th><th>Decision</th><th>Rule</th><th>Layer</th><th>Thread</th><th>Trace</th></tr></thead><tbody>
+  <tr><td><a href="#">12</a></td><td class="muted">07:22:31</td><td>builder</td><td><code>tool('Bash',bash('git push -u origin fix/greet-typo',…))</code></td><td><span class="chip ask">ask</span></td><td><code>tainted_thread/1</code></td><td class="sm">taint</td><td><a href="#">Fix greeting typo</a></td><td class="sm"><a href="#">Recorded</a></td></tr>
+  <tr><td><a href="#">27</a></td><td class="muted">08:40:02</td><td>builder</td><td><code>tool('Bash',bash('git push origin main','git push origin main'))</code></td><td><span class="chip deny">deny</span></td><td><code>builder:no_push_main</code></td><td class="sm">restrict</td><td><a href="#">Release prep</a></td><td class="sm"><a href="#">Recorded</a></td></tr>
+  <tr><td><a href="#">29</a></td><td class="muted">08:41:15</td><td>builder</td><td><code>tool('Bash',bash('git push -u origin fix/greet-typo',…))</code></td><td><span class="chip allow">allow</span></td><td><code>approved/0</code></td><td class="sm">grant</td><td><a href="#">Fix greeting typo</a></td><td class="sm"><a href="#">Recorded</a></td></tr>
+ </tbody></table>
+ <div class="xs muted" style="margin-top:var(--s-2)">Empty: “No decisions match these filters. <a href="#">Clear filters</a>” · None yet: “No gate decisions yet. They appear here as agents act.”</div>
+</div></div>
+
+<!-- ============ 5. RULES BROWSER ============ -->
+<div class="cap">5 · Rules browser <span>/gate/rules/agent:builder — clauses that apply to builder, in the order they run</span></div>
+<div class="frame"><div class="main">
+ <div class="rb">
+  <nav aria-label="Rule entities"><input class="search" style="width:100%" placeholder="Filter, e.g. no_heldout" aria-label="Filter entities and predicates">
+   <ul class="ent">
+    <li class="grp">Core</li><li><a href="#">rules/gate.pl <small>61</small></a></li><li><a href="#">rules/limits.pl <small>4</small></a></li><li><a href="#">rules/reach.pl <small>9</small></a></li>
+    <li class="grp">Features</li><li><a href="#">approvals <small>3</small></a></li><li><a href="#">tasks <small>12</small></a></li><li><a href="#">workflows <small>4</small></a></li>
+    <li class="grp">Teams</li><li><a href="#">team:dev <small>2</small></a></li><li><a href="#">team:ml <small>3</small></a></li><li><a href="#">team:ui <small>0</small></a></li>
+    <li class="grp">Agents</li><li><a href="#">architect <small>0</small></a></li><li><a href="#" class="on" aria-current="page">builder <small>1</small></a></li><li><a href="#">lead <small>0</small></a></li><li><a href="#">ml-trainer <small>1</small></a></li><li><a href="#">researcher <small>0</small></a></li>
+   </ul></nav>
+  <div>
+   <div class="hdr"><div><h2>builder</h2><div class="sm muted">team:dev · route claude_code · module <code>agent:builder</code></div></div><div class="row"><a class="btn" href="#">What could builder do</a><a class="btn" href="#">builder's decisions</a></div></div>
+   <div class="grid2">
+    <section class="card"><h3>restrict/3 for builder <span class="xs muted" style="font-weight:400">· can only make a decision stricter</span></h3>
+     <div class="clause"><span class="idx">team:dev</span><pre>restrict(tool(_,bash(_,Cmd)), allow, git_ok) :-
+    sub_atom(Cmd, 0, _, _, 'git ').</pre><a class="ref" href="#">teams/dev/rules/git.pl:4</a></div>
+     <div class="clause"><span class="idx">builder</span><pre>restrict(tool(_,bash(_,'git push origin main')),
+         deny, no_push_main).</pre><a class="ref" href="#">agents/builder/rules/push.pl:2</a></div>
+     <div class="xs muted" style="margin-top:6px">Folded by <a href="#"><code>stricter/3</code></a> (gate.pl:74): the strictest answer wins only if stricter than step 1. Changed <a href="#">2 decisions</a> in 7 days.</div>
+     <h3 style="margin-top:var(--s-4)">Core clauses that read builder's facts</h3>
+     <table><tbody>
+      <tr><td><code>bash_allowed/2</code></td><td class="ref">gate.pl:217</td><td class="sm">reads <code>bash_prefix/2</code></td></tr>
+      <tr><td><code>can_message/2</code></td><td class="ref">gate.pl:114</td><td class="sm">reads <code>can_message/2</code></td></tr>
+      <tr><td><code>skill_allowed/1</code></td><td class="ref">gate.pl:230</td><td class="sm">reads <code>own_skill/2</code></td></tr>
+      <tr><td><code>capability_allowed/2</code></td><td class="ref">gate.pl:236</td><td class="sm">reads <code>capability/2</code></td></tr>
+     </tbody></table>
+    </section>
+    <section class="card facts"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Facts for builder</h3><span class="xs muted">68 static, from agent.md</span></div>
+     <input class="search" style="width:100%;margin:6px 0" placeholder="Filter facts" aria-label="Filter facts">
+     <details open><summary><span>bash_prefix/2</span><span class="xs muted">51 · used by bash_allowed/2</span></summary><pre>bash_prefix(builder,'git status').
+bash_prefix(builder,'git push').
+bash_prefix(builder,'pnpm test').
+… 48 more</pre></details>
+     <details open><summary><span>accepts_tasks_from/2</span><span class="xs muted">1</span></summary><pre>accepts_tasks_from(builder,*).</pre></details>
+     <details open><summary><span>workspace_root/2</span><span class="xs muted">2</span></summary><pre>workspace_root(builder,'/home/amart').
+workspace_root(builder,'/work/demo').</pre></details>
+     <details><summary><span>can_message/2</span><span class="xs muted">3</span></summary></details>
+     <details><summary><span>own_skill/2</span><span class="xs muted">6</span></summary></details>
+     <details><summary><span>team_member/2 · route/2 · kind/2</span><span class="xs muted">3</span></summary></details>
+     <div class="xs muted" style="margin-top:6px">Dynamic facts (<code>thread_hops/1</code>, <code>tainted/0</code>, …) exist per decision; see a decision's trace.</div>
+    </section>
+   </div>
+  </div>
+ </div>
+</div></div>
+
+<!-- ============ 6. WHO IS AFFECTED ============ -->
+<div class="cap">6 · Who is affected by a rule <span>/gate/rules/team:ml?rule=no_heldout</span></div>
+<div class="frame"><div class="main">
+ <div class="grid2">
+  <section class="card"><h3><code>no_heldout</code> · restrict/3 · team:ml</h3>
+   <pre class="src">restrict(tool(_, read(P, _)), deny, no_heldout) :-
+    sub_atom(P, _, _, _, '/heldout/').</pre>
+   <div class="ref" style="margin-top:4px"><a href="#">teams/ml/rules/data.pl:3</a></div>
+   <h3 style="margin-top:var(--s-3)">Applies to 3 agents</h3>
+   <table><thead><tr><th>Agent</th><th>Through</th><th>Changed decisions, 7 days</th></tr></thead><tbody>
+    <tr><td><a href="#">ml-trainer</a></td><td>team:ml (member)</td><td><a href="#">4 deny</a></td></tr>
+    <tr><td><a href="#">ml-lead</a></td><td>team:ml (lead)</td><td class="muted">0</td></tr>
+    <tr><td><a href="#">feature-eng</a></td><td>team:ml (member)</td><td><a href="#">1 deny</a></td></tr>
+   </tbody></table>
+  </section>
+  <section class="card"><h3>Core rule example: <code>web_allowed/1</code> · gate.pl:219</h3>
+   <div class="sm">Decides when <code>web(Agent)</code> holds. 2 agents allowed, 13 denied.</div>
+   <table style="margin-top:6px"><tbody>
+    <tr><td>researcher</td><td><span class="chip allow">allow</span></td><td class="sm"><code>web(researcher).</code></td></tr>
+    <tr><td>architect</td><td><span class="chip allow">allow</span></td><td class="sm"><code>web(architect).</code></td></tr>
+    <tr><td>builder, lead, + 11</td><td><span class="chip deny">deny</span></td><td class="sm muted">no <code>web/1</code> fact</td></tr>
+   </tbody></table>
+   <div class="xs muted" style="margin-top:6px">Empty: “No agent is affected: no agent is in team:ui and none loads this file.”</div>
+  </section>
+ </div>
+</div></div>
+
+<!-- ============ 7. MATRIX ============ -->
+<div class="cap">7 · What could they do <span>/gate/matrix — one decide/4 query per cell, current rules, read-only</span></div>
+<div class="frame"><div class="main">
+ <div class="row" style="margin-bottom:var(--s-3)"><span class="sm">Thread</span><span class="seg"><span class="on">clean</span><span>tainted</span></span><span class="sm">Grant</span><span class="seg"><span class="on">none</span><span>granted</span></span><span class="sm muted">thread_hops(0), task_depth(0) · rules at 8c01d2e · <a href="#">Edit sample actions</a></span></div>
+ <table class="mx"><thead><tr><th>Agent</th>
+  <th>send(_)<br><code>send(lead)</code></th><th>create_task<br><code>create_task(builder,none)</code></th><th>Bash<br><code>bash(_,'git push …')</code></th><th>Edit<br><code>edit(ws/…)</code></th><th>WebFetch</th><th>Agent tool<br><code>subagent(_)</code></th><th>browser cap.<br><code>capability(browser,…)</code></th></tr></thead><tbody>
+  <tr><td><b>lead</b></td><td><span class="chip allow">allow</span> can_message/2</td><td><span class="chip allow">allow</span> team_routes/2</td><td><span class="chip deny">deny</span> bash_allowed/2</td><td><span class="chip allow">allow</span> edit_in_ws…</td><td><span class="chip deny">deny</span> web_allowed/1</td><td><span class="chip deny">deny</span> subagent…</td><td><span class="chip deny">deny</span> capability…</td></tr>
+  <tr><td><b>builder</b></td><td><span class="chip allow">allow</span> can_message/2</td><td><span class="chip deny">deny</span> task_cycle/1</td><td><span class="chip allow">allow</span> bash_allowed/2</td><td><span class="chip allow">allow</span> edit_in_ws…</td><td><span class="chip deny">deny</span> web_allowed/1</td><td><span class="chip allow">allow</span> subagent…</td><td><span class="chip deny">deny</span> capability…</td></tr>
+  <tr><td><b>researcher</b></td><td><span class="chip allow">allow</span> can_message/2</td><td><span class="chip deny">deny</span> accepts_tasks/2</td><td><span class="chip deny">deny</span> bash_allowed/2</td><td><span class="chip allow">allow</span> edit_in_ws…</td><td><span class="chip allow">allow</span> web_allowed/1</td><td><span class="chip allow">allow</span> subagent…</td><td><span class="chip deny">deny</span> capability…</td></tr>
+  <tr><td><b>ml-trainer</b></td><td><span class="chip deny">deny</span> can_message/2</td><td><span class="chip deny">deny</span> accepts_tasks/2</td><td><span class="chip deny">deny</span> ml-trainer:no_net</td><td><span class="chip allow">allow</span> edit_in_ws…</td><td><span class="chip deny">deny</span> web_allowed/1</td><td><span class="chip deny">deny</span> subagent…</td><td><span class="chip deny">deny</span> capability…</td></tr>
+  <tr><td><b>ux-evaluator</b></td><td><span class="chip allow">allow</span> can_message/2</td><td><span class="chip deny">deny</span> accepts_tasks/2</td><td><span class="chip deny">deny</span> bash_allowed/2</td><td><span class="chip allow">allow</span> edit_in_ws…</td><td><span class="chip deny">deny</span> web_allowed/1</td><td><span class="chip allow">allow</span> subagent…</td><td><span class="chip allow">allow</span> capability…</td></tr>
+ </tbody></table>
+ <div class="xs muted" style="margin-top:var(--s-2)">Each cell is a link to its explanation. Hover/focus: full rule name and the sample action term. Ask cells appear when “tainted” is on. A failing query shows “rules_error” in the cell.</div>
+</div></div>
+
+<!-- ============ 8. EXPLAIN / WHAT IF ============ -->
+<div class="cap">8 · Explain an action (what if) <span>/gate/explain?from=12 — decision #12 with tainted/0 removed; read-only</span></div>
+<div class="frame"><div class="main">
+ <div class="note" style="margin-bottom:var(--s-3)">What if: runs <code>decide/4</code> against the current rules with these inputs. Nothing is stored and no agent is affected.</div>
+ <div class="grid2">
+  <div>
+   <label class="field">Agent<input value="builder"></label>
+   <label class="field" style="margin-top:8px">Action term<textarea rows="2">tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))</textarea></label>
+   <label class="field" style="margin-top:8px">Decision facts <span class="xs muted">one per line; edits are marked</span><textarea rows="3">thread_hops(3).
+task_depth(1).</textarea></label>
+   <div class="xs" style="margin-top:4px">Changed from decision #12: <span class="diff-del mono">tainted.</span> removed <button class="btn small">Undo</button></div>
+   <div class="xs muted" style="margin:4px 0">Agent facts come from builder's agent.md. <a href="#">Override agent facts</a></div>
+   <div class="row" style="margin-top:8px"><button class="btn primary">Explain</button><button class="btn">Reset to decision #12</button></div>
+  </div>
+  <div>
+   <h3>Result</h3>
+   <div class="row" style="margin-bottom:8px"><span class="chip allow">allow</span><code>bash_allowed/2</code><span class="sm muted">was</span><span class="chip ask">ask</span><code>tainted_thread/1</code></div>
+   <div class="steps" style="grid-template-columns:1fr 1fr 1fr 1fr"><div><div class="n">1 · decide_rule</div><div class="v"><span class="chip allow">allow</span></div></div><div><div class="n">2 · restrict</div><div class="v"><span class="chip neutral">kept</span></div></div><div class="changed"><div class="n">3 · taint</div><div class="v"><span class="chip neutral">kept</span><span class="xs" style="color:var(--warn)">was ask</span></div></div><div><div class="n">4 · grant</div><div class="v"><span class="chip neutral">kept</span></div></div></div>
+   <ul class="tree"><li><div class="n"><span class="tw">▸</span><span class="port p-fail">fail</span><span>taint/6 clause 1: <span class="diff-add">tainted</span> fails</span><span class="ref">gate.pl:84</span></div></li></ul>
+   <div class="xs muted" style="margin-top:6px">Errors: “Not a valid term: syntax error at column 41.” under the field; the Explain button stays enabled.</div>
+  </div>
+ </div>
+</div></div>
+
+<!-- ============ 9. ENTRY POINTS ============ -->
+<div class="cap">9 · Links from where decisions appear today <span>approval card, transcript row, turn step, recording setting</span></div>
+<div class="grid2">
+ <div class="frame"><div class="main">
+  <div class="card" style="border-color:var(--warn)">
+   <div class="row"><b>builder</b> wants to push</div>
+   <dl class="kv" style="margin-top:8px"><dt>Repo</dt><dd><code>origin</code></dd><dt>Branch</dt><dd><code>fix/greet-typo</code></dd><dt>Why ask</dt><dd>This thread read untrusted web content, so pushes need your OK.</dd>
+   <dt>Rule</dt><dd class="row"><span class="chip ask">ask</span><code>tainted_thread/1</code><span class="muted xs">base allow by bash_allowed/2</span><a href="#" class="sm">Explain decision #12</a></dd></dl>
+   <details style="margin-top:6px"><summary class="sm">Full command</summary></details>
+   <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn">Reject…</button><button class="btn primary">Approve</button></div>
+  </div>
+  <div class="xs muted" style="margin-top:6px">Needs you drawer card and banner get the same one line: “ask · tainted_thread/1 · Explain”.</div>
+ </div></div>
+ <div class="frame"><div class="main">
+  <div class="sm"><b>Transcript row</b></div>
+  <div class="sunk sm" style="margin:4px 0 var(--s-3)">✗ Bash <code>git push origin main</code>, <span class="chip deny">deny</span> <code>builder:no_push_main</code> · <a href="#">Explain</a></div>
+  <div class="sm"><b>Turn step (agent drawer › Loop)</b></div>
+  <div class="sunk sm" style="margin:4px 0 var(--s-3)">Bash git push -u origin fix/greet-typo — <span class="chip ask">ask</span> <code>tainted_thread/1</code> · <a href="#">#12</a></div>
+  <div class="sm"><b>Agent drawer</b>: a top-level “Rules” row: “1 restrict/3 clause · 68 facts · <a href="#">Open in Gate</a>”.</div>
+  <div class="card" style="margin-top:var(--s-3)"><h3>Record decision traces</h3>
+   <div class="seg" role="radiogroup" aria-label="Record traces for"><span>Off</span><span class="on">Asks and denials</span><span>All decisions</span></div>
+   <div class="xs muted" style="margin-top:6px">A full trace is 2–40 KB. Allows are about 90% of decisions.</div>
+   <table style="margin-top:8px"><thead><tr><th>Agent override</th><th>Records</th></tr></thead><tbody><tr><td>builder</td><td>All decisions</td></tr><tr><td>ml-trainer</td><td>Off</td></tr></tbody></table>
+   <button class="btn small" style="margin-top:6px">Add an agent override</button>
+  </div>
+ </div></div>
+</div>
+
+<!-- ============ 10. NARROW ============ -->
+<div class="cap">10 · Narrow viewport, 390 px <span>trace: strip stacks, tree indents 10 px, side panels move below the tree</span></div>
+<div class="wrap">
+<div class="phone"><div class="main">
+ <div class="row xs muted"><a href="#">Decisions</a> › #12</div>
+ <h2 class="row" style="margin:4px 0;font-size:var(--t-lg)"><span class="chip ask">ask</span><code>tainted_thread/1</code></h2>
+ <div class="xs muted">builder · Bash · Fix greeting typo · 07:22</div>
+ <div class="sunk" style="margin:8px 0"><pre style="font-size:12px">tool('Bash',bash('git push -u origin fix/greet-typo',…))</pre></div>
+ <div class="steps"><div><div class="n">1 · decide_rule/4</div><div class="v"><span class="chip allow">allow</span><code>bash_allowed/2</code></div></div><div><div class="n">2 · restrict/3</div><div class="v"><span class="chip neutral">kept</span></div></div><div class="changed"><div class="n">3 · taint</div><div class="v"><span class="chip ask">ask</span><code>tainted_thread/1</code></div></div><div><div class="n">4 · grant</div><div class="v"><span class="chip neutral">kept</span></div></div></div>
+ <div class="row" style="margin-bottom:6px"><button class="btn small">Step through</button><button class="btn small">Show failed (21)</button><button class="btn small">Facts (57)</button></div>
+ <ul class="tree"><li><div class="n"><span class="tw">▾</span><span class="port p-exit">exit</span><span>decide(builder, …, ask, …)</span><span class="ref">gate.pl:47</span></div><ul>
+  <li><div class="n"><span class="tw">▸</span><span class="port p-exit">exit</span><span>decide_rule(…, allow, 'bash_allowed/2')</span><span class="ref">gate.pl:48</span></div></li>
+  <li><div class="n"><span class="tw">▸</span><span class="port p-exit">exit</span><span>agent_restrict(…) keep</span><span class="ref">gate.pl:61</span></div></li>
+  <li><div class="n"><span class="tw">▸</span><span class="port p-exit">exit</span><span>taint(…, ask, 'tainted_thread/1')</span><span class="ref">gate.pl:83</span></div></li>
+  <li><div class="n"><span class="tw"> </span><span class="port p-fail">fail</span><span>granted</span><span class="ref">gate.pl:51</span></div></li></ul></li></ul>
+</div></div>
+<div class="phone"><div class="main">
+ <div class="sm"><b>Rules on a phone</b>: entity list becomes a picker.</div>
+ <label class="field" style="margin:6px 0">Entity<select class="btn"><option>builder (agent)</option></select></label>
+ <div class="card facts"><h3>restrict/3 for builder</h3><pre>restrict(tool(_,bash(_,'git push origin main')),
+  deny, no_push_main).</pre><div class="ref">agents/builder/rules/push.pl:2</div></div>
+ <div class="sm" style="margin-top:var(--s-3)"><b>Matrix on a phone</b>: one agent at a time.</div>
+ <table class="mx"><tbody><tr><td>send(lead)</td><td><span class="chip allow">allow</span></td></tr><tr><td>Bash git push</td><td><span class="chip allow">allow</span></td></tr><tr><td>WebFetch</td><td><span class="chip deny">deny</span></td></tr></tbody></table>
+</div></div>
+</div>
+</body>
+</html>
