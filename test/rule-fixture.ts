@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, vi } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import type { TraceMode } from "../src/adapters/swipl/gate.ts";
 import type { Action } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { engine, prolog } from "./prolog.ts";
@@ -51,6 +52,26 @@ export function ruleFixture() {
     }
     rmSync(fx.root, { recursive: true, force: true });
   });
+
+  const gateResult = (
+    agent: string,
+    action: Action,
+    over: Partial<GateInput>,
+    opts: { rulesDir?: string; cap?: number; mode?: TraceMode },
+  ) => {
+    const { gate } = tracedGate(fx.agentsDir, {
+      teamsDir: fx.teamsDir,
+      granted: () => fx.granted,
+      ...opts,
+    });
+    return gate({
+      agent,
+      action,
+      spec: new Agent({ dir: join(fx.agentsDir, agent) }).load(),
+      workdir: join(fx.root, "work"),
+      ...over,
+    });
+  };
 
   return {
     teamRules: (text: string, file = "own.pl") =>
@@ -92,20 +113,15 @@ export function ruleFixture() {
       over: Partial<GateInput> = {},
       opts: { rulesDir?: string; cap?: number } = {},
     ) => {
-      const { gate } = tracedGate(fx.agentsDir, {
-        teamsDir: fx.teamsDir,
-        granted: () => fx.granted,
-        ...opts,
-      });
-      const result = await gate({
-        agent,
-        action,
-        spec: new Agent({ dir: join(fx.agentsDir, agent) }).load(),
-        workdir: join(fx.root, "work"),
-        ...over,
-      });
+      const result = await gateResult(agent, action, over, opts);
       return { result, trace: traceOf(result) };
     },
+    /** The traced gate's result as it is, without reading the trace. */
+    gateResult: (
+      agent: string,
+      action: Action,
+      opts: { mode?: TraceMode } = {},
+    ) => gateResult(agent, action, {}, opts),
   };
 }
 
