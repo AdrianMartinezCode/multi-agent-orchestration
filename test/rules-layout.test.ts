@@ -1,6 +1,7 @@
 // How the rules folder is loaded: subfolders, files that go away, and the
 // per-file clauses of a multifile predicate (ADR 0034, 0147).
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -9,9 +10,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { PrologEngine } from "../src/adapters/swipl/engine.ts";
+import { createPrologGate } from "../src/adapters/swipl/gate.ts";
 import { PrologRules, readRules } from "../src/adapters/swipl/rules.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
+import type { GateInput } from "../src/ports/gate.ts";
+
+const RULES_DIR = join(import.meta.dirname, "..", "rules");
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -98,5 +104,78 @@ describe("loading a rules folder with subfolders", () => {
     expect(() =>
       engine.consult([{ name: "../x.pl", text: "m(x).\n" }]),
     ).toThrow("bad rules file name");
+  });
+});
+
+describe("the project's rules", () => {
+  const spec: AgentSpec = {
+    id: "planner",
+    name: "planner",
+    route: "provider",
+    runner: "native",
+    canMessage: [],
+    bash: [],
+    web: false,
+    systemPrompt: "",
+    featureContext: "",
+    dir: "agents/planner",
+  };
+  const turn: GateInput = {
+    agent: "planner",
+    action: { kind: "turn" },
+    spec,
+    thread: { id: "t1", hops: 0, turns: 0 },
+  };
+
+  /** A copy of rules/ and a gate over it, on its own engine. */
+  async function copy() {
+    const dir = mkdtempSync(join(tmpdir(), "rules-layout-"));
+    dirs.push(dir);
+    cpSync(RULES_DIR, dir, { recursive: true });
+    const engine = await PrologEngine.start();
+    const rules = new PrologRules(engine, dir);
+    return {
+      dir,
+      engine,
+      gate: createPrologGate({ rules, agents: () => [spec] }),
+    };
+  }
+
+  it("has clauses for every feature in feature_order, and only for those", async () => {
+    const { engine, gate } = await copy();
+    await gate(turn);
+    const answer = engine.once(
+      "findall(F, clause(feature_rule(F, _, _, _, _), _), Fs0), sort(Fs0, Fs), " +
+        "feature_order(Order), subtract(Fs, Order, Extra), subtract(Order, Fs, Empty)",
+    );
+    expect(answer?.Extra).toEqual([]);
+    expect(answer?.Empty).toEqual([]);
+  });
+
+  it("drops a feature's clauses when its file is deleted", async () => {
+    const { dir, gate } = await copy();
+    await expect(gate(turn)).resolves.toEqual({
+      decision: "allow",
+      rule: "turn_limit/1",
+    });
+    unlinkSync(join(dir, "features", "turns.pl"));
+    await expect(gate(turn)).resolves.toEqual({
+      decision: "deny",
+      rule: "default_deny/0",
+    });
+  });
+
+  it("fails closed on a syntax error in a feature file", async () => {
+    const { dir, gate } = await copy();
+    await gate(turn);
+    const err = vi
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
+    writeFileSync(join(dir, "features", "memory.pl"), "broken( :- .\n");
+    await expect(gate(turn)).resolves.toEqual({
+      decision: "deny",
+      rule: "rules_error/0",
+    });
+    err.mockRestore();
   });
 });

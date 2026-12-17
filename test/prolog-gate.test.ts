@@ -300,7 +300,7 @@ describe("reload", () => {
 
   it("applies an edit, a broken file and a fix on the next decision", async () => {
     const dir = rulesFolder();
-    const file = join(dir, "core", "gate.pl");
+    const file = join(dir, "features", "tools.pl");
     const original = readFileSync(file, "utf8");
     const gate = await gateOn(dir, [researcher]);
     await expect(gate(webSearch)).resolves.toEqual({
@@ -310,7 +310,7 @@ describe("reload", () => {
 
     // Remove the web_allowed/1 clause: WebSearch falls to the default deny.
     const withoutWeb = original.replace(
-      /^decide_rule\(Agent, tool\(Name, _\), D, 'web_allowed\/1'\)[\s\S]*?\.\n/m,
+      /^feature_rule\(tools, Agent, tool\(Name, _\), D, 'web_allowed\/1'\)[\s\S]*?\.\n/m,
       "",
     );
     expect(withoutWeb).not.toBe(original);
