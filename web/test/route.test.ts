@@ -33,6 +33,27 @@ describe("parseRoute", () => {
     expect(parseRoute("/nope/x")).toEqual({ view: "threads", id: null });
   });
 
+  it("reads the gate's tab and its third part", () => {
+    expect(parseRoute("/gate")).toEqual({ view: "gate", id: null });
+    expect(parseRoute("/gate/decisions/12", "?node=7")).toEqual({
+      view: "gate",
+      id: "decisions",
+      sub: "12",
+      query: { node: "7" },
+    });
+    expect(parseRoute("/gate/rules/agent%3Abuilder")).toEqual({
+      view: "gate",
+      id: "rules",
+      sub: "agent:builder",
+    });
+  });
+
+  it("writes the gate's address back", () => {
+    const r: Route = { view: "gate", id: "rules", sub: "agent:builder" };
+    expect(formatRoute(r)).toBe("/gate/rules/agent%3Abuilder");
+    expect(parseRoute(formatRoute(r))).toEqual(r);
+  });
+
   it("reads /metrics", () => {
     expect(parseRoute("/metrics")).toEqual({ view: "metrics", id: null });
   });

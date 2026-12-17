@@ -458,7 +458,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "key": "tool:Bash git push",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "status": "pending",
             "createdAt": "<time>"
           }
@@ -485,7 +485,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "bash_allowed/2"
                 }
               },
               {
@@ -496,7 +496,7 @@
                 },
                 "decision": {
                   "decision": "ask",
-                  "rule": "risky_in_tainted_thread/2"
+                  "rule": "tainted_thread/1"
                 }
               }
             ],
@@ -508,7 +508,7 @@
                   "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "bash_allowed/2",
                 "messageId": "<uuid2>"
               },
               {
@@ -518,7 +518,7 @@
                   "command": "git push -u origin fix/greet-typo"
                 },
                 "decision": "ask",
-                "rule": "risky_in_tainted_thread/2",
+                "rule": "tainted_thread/1",
                 "messageId": "<uuid2>"
               }
             ],
@@ -557,7 +557,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "read_only_tool/1"
                 }
               },
               {
@@ -568,7 +568,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "edit_in_workspace/2"
                 }
               },
               {
@@ -579,7 +579,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "bash_allowed/2"
                 }
               },
               {
@@ -596,7 +596,7 @@
                   "file_path": "greet.js"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "read_only_tool/1",
                 "messageId": "<uuid3>"
               },
               {
@@ -606,7 +606,7 @@
                   "file_path": "greet.js"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "edit_in_workspace/2",
                 "messageId": "<uuid3>"
               },
               {
@@ -616,7 +616,7 @@
                   "command": "pnpm test"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "bash_allowed/2",
                 "messageId": "<uuid3>"
               }
             ],
@@ -1705,7 +1705,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "read_only_tool/1",
             "messageId": "<uuid3>"
           }
         },
@@ -1719,7 +1719,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "edit_in_workspace/2",
             "messageId": "<uuid3>"
           }
         },
@@ -1733,7 +1733,7 @@
               "command": "pnpm test"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "messageId": "<uuid3>"
           }
         },
@@ -1785,7 +1785,7 @@
               "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "messageId": "<uuid2>"
           }
         },
@@ -1799,7 +1799,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "decision": "ask",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "messageId": "<uuid2>"
           }
         },
@@ -1897,6 +1897,71 @@
               "rssBytes": 210000000,
               "cpuSeconds": 0.8
             }
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "decision": "allow",
+            "rule": "bash_allowed/2"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "decision": "ask",
+            "rule": "tainted_thread/1"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git push -u origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "pnpm test && rm -rf build"
+            },
+            "decision": "deny",
+            "rule": "bash_simple/1"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git diff"
+            },
+            "decision": "ask",
+            "rule": "tainted_thread/1"
           }
         }
       ]
@@ -2253,99 +2318,68 @@
       "type": "application/json",
       "body": [
         {
-          "type": "turn",
+          "type": "audit",
           "at": "<time>",
-          "turn": {
-            "messageId": "<uuid2>",
+          "entry": {
             "agent": "builder",
-            "outputText": "Committed on `fix/greet-typo`. The push needs your approval; I'll push once it's approved.",
-            "toolCalls": [],
-            "metrics": {
-              "contextTokens": 22400,
-              "contextWindow": 1000000,
-              "inputTokens": 2240,
-              "cachedTokens": 22400,
-              "outputTokens": 560,
-              "costUsd": 0.03,
-              "durationMs": "<ms>",
-              "peakRssBytes": 230000000,
-              "rssBytes": 210000000,
-              "cpuSeconds": 1.8
-            }
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "decision": "allow",
+            "rule": "bash_allowed/2"
           }
         },
         {
-          "type": "message",
+          "type": "audit",
           "at": "<time>",
-          "message": {
-            "id": "<uuid9>",
-            "thread": "t-demo-stop",
-            "from": "human",
-            "to": "researcher",
-            "kind": "tell",
-            "body": "Summarise every ADR in one paragraph each.",
-            "hops": 0,
-            "createdAt": "<time>",
-            "status": "failed",
-            "attempts": 0,
-            "lastError": "cancelled by the human"
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "decision": "ask",
+            "rule": "tainted_thread/1"
           }
         },
         {
-          "type": "message",
+          "type": "audit",
           "at": "<time>",
-          "message": {
-            "id": "<uuid10>",
-            "thread": "t-demo-fail",
-            "from": "human",
-            "to": "architect",
-            "kind": "tell",
-            "body": "Write a spec for a dark mode toggle.",
-            "hops": 0,
-            "createdAt": "<time>",
-            "status": "failed",
-            "attempts": 1,
-            "lastError": "max attempts reached",
-            "attemptErrors": ["claude exited with code 1: API overloaded (529)"]
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git push -u origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only"
           }
         },
         {
-          "type": "message",
+          "type": "audit",
           "at": "<time>",
-          "message": {
-            "id": "<uuid4>",
-            "thread": "t-demo-team",
-            "from": "human",
-            "to": "lead",
-            "kind": "tell",
-            "body": "Add a team filter to the task list.",
-            "hops": 0,
-            "createdAt": "<time>",
-            "team": "dev",
-            "status": "done",
-            "attempts": 1
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "pnpm test && rm -rf build"
+            },
+            "decision": "deny",
+            "rule": "bash_simple/1"
           }
         },
         {
-          "type": "turn",
+          "type": "audit",
           "at": "<time>",
-          "turn": {
-            "messageId": "<uuid4>",
-            "agent": "lead",
-            "outputText": "On it: architect specs a `team` filter on `GET /api/tasks` and the Tasks view, then builder implements it.",
-            "toolCalls": [],
-            "metrics": {
-              "contextTokens": 11200,
-              "contextWindow": 1000000,
-              "inputTokens": 1120,
-              "cachedTokens": 11200,
-              "outputTokens": 280,
-              "costUsd": 0.02,
-              "durationMs": "<ms>",
-              "peakRssBytes": 230000000,
-              "rssBytes": 210000000,
-              "cpuSeconds": 0.8
-            }
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git diff"
+            },
+            "decision": "ask",
+            "rule": "tainted_thread/1"
           }
         }
       ]
@@ -5744,7 +5778,7 @@
         },
         {
           "name": "audit",
-          "rows": 12
+          "rows": 17
         },
         {
           "name": "sessions",
@@ -6238,7 +6272,7 @@
               },
               "decision": {
                 "decision": "ask",
-                "rule": "risky_in_tainted_thread/2"
+                "rule": "tainted_thread/1"
               }
             }
           },
@@ -6254,7 +6288,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "bash_allowed/2"
               }
             }
           },
@@ -6280,7 +6314,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "bash_allowed/2"
               }
             }
           },
@@ -6296,7 +6330,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "edit_in_workspace/2"
               }
             }
           },
@@ -6312,7 +6346,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "read_only_tool/1"
               }
             }
           },
@@ -6494,6 +6528,148 @@
         "table": "audit",
         "rows": [
           {
+            "_rowid": 17,
+            "seq": 17,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git diff"
+            },
+            "decision": "ask",
+            "rule": "tainted_thread/1",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "taint",
+            "rules_version": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "action_term": "tool('Bash',bash('git diff','git diff'))",
+            "trace_id": null
+          },
+          {
+            "_rowid": 16,
+            "seq": 16,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "pnpm test && rm -rf build"
+            },
+            "decision": "deny",
+            "rule": "bash_simple/1",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "deny",
+            "base_rule": "bash_simple/1",
+            "layer": "decide_rule",
+            "rules_version": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "action_term": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
+            "trace_id": 4
+          },
+          {
+            "_rowid": 15,
+            "seq": 15,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git push -u origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "agent",
+            "rules_version": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "action_term": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
+            "trace_id": 3
+          },
+          {
+            "_rowid": 14,
+            "seq": 14,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git status"
+            },
+            "decision": "ask",
+            "rule": "tainted_thread/1",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "taint",
+            "rules_version": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "action_term": "tool('Bash',bash('git status','git status'))",
+            "trace_id": 2
+          },
+          {
+            "_rowid": 13,
+            "seq": 13,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git status"
+            },
+            "decision": "allow",
+            "rule": "bash_allowed/2",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "decide_rule",
+            "rules_version": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "action_term": "tool('Bash',bash('git status','git status'))",
+            "trace_id": 1
+          },
+          {
             "_rowid": 12,
             "seq": 12,
             "agent": "builder",
@@ -6502,7 +6678,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "decision": "ask",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "message_id": "<uuid2>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6522,7 +6698,7 @@
               "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "message_id": "<uuid2>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6542,7 +6718,7 @@
               "command": "pnpm test"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "message_id": "<uuid3>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6562,7 +6738,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "edit_in_workspace/2",
             "message_id": "<uuid3>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6582,7 +6758,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "read_only_tool/1",
             "message_id": "<uuid3>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6773,7 +6949,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "key": "tool:Bash git push",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "status": "pending",
             "reason": null,
             "created_at": "<time>",
@@ -8418,7 +8594,7 @@
             "command": "git push -u origin fix/greet-typo"
           },
           "key": "tool:Bash git push",
-          "rule": "risky_in_tainted_thread/2",
+          "rule": "tainted_thread/1",
           "status": "pending",
           "createdAt": "<time>"
         }
@@ -13502,55 +13678,89 @@
       "body": {
         "decisions": [
           {
-            "id": 12,
+            "id": 17,
             "at": "<time>",
             "agent": "builder",
-            "threadId": "t-demo-code",
-            "messageId": "<uuid2>",
+            "threadId": null,
+            "messageId": null,
             "actionKind": "tool:Bash",
-            "action": "tool:Bash",
+            "action": "tool('Bash',bash('git diff','git diff'))",
             "decision": "ask",
-            "rule": "risky_in_tainted_thread/2",
-            "base": null,
-            "layer": null,
-            "facts": [],
-            "rulesVersion": null,
+            "rule": "tainted_thread/1",
+            "base": {
+              "decision": "allow",
+              "rule": "bash_allowed/2"
+            },
+            "layer": "taint",
+            "facts": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "rulesVersion": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
             "traced": false
           },
           {
-            "id": 11,
+            "id": 16,
             "at": "<time>",
             "agent": "builder",
-            "threadId": "t-demo-code",
-            "messageId": "<uuid2>",
+            "threadId": null,
+            "messageId": null,
             "actionKind": "tool:Bash",
-            "action": "tool:Bash",
-            "decision": "allow",
-            "rule": "claude_tools/1",
-            "base": null,
-            "layer": null,
-            "facts": [],
-            "rulesVersion": null,
-            "traced": false
+            "action": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
+            "decision": "deny",
+            "rule": "bash_simple/1",
+            "base": {
+              "decision": "deny",
+              "rule": "bash_simple/1"
+            },
+            "layer": "decide_rule",
+            "facts": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "rulesVersion": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "traced": true
           },
           {
-            "id": 10,
+            "id": 15,
             "at": "<time>",
             "agent": "builder",
-            "threadId": "t-demo-code",
-            "messageId": "<uuid3>",
+            "threadId": null,
+            "messageId": null,
             "actionKind": "tool:Bash",
-            "action": "tool:Bash",
-            "decision": "allow",
-            "rule": "claude_tools/1",
-            "base": null,
-            "layer": null,
-            "facts": [],
-            "rulesVersion": null,
-            "traced": false
+            "action": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
+            "decision": "deny",
+            "rule": "builder:push_claude_only",
+            "base": {
+              "decision": "allow",
+              "rule": "bash_allowed/2"
+            },
+            "layer": "agent",
+            "facts": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "rulesVersion": "a187faacc2cdea1c023a117d72bf8819f4cb4b2c534c19254330e419591268fe",
+            "traced": true
           }
         ],
-        "next": 10
+        "next": 15
       }
     },
     {
@@ -13836,8 +14046,8 @@
         "default": "non_allow",
         "agents": {},
         "stats": {
-          "tracesBytes": 0,
-          "traces": 0,
+          "tracesBytes": "<bytes>",
+          "traces": 4,
           "maxBytes": 209715200,
           "maxDays": 30
         }

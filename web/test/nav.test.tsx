@@ -90,6 +90,7 @@ describe("Nav", () => {
       "Workflows",
       "Agents",
       "Memory",
+      "Gate",
       "Metrics",
       "Database",
     ]);
@@ -99,6 +100,7 @@ describe("Nav", () => {
       "/workflows",
       "/agents",
       "/memory",
+      "/gate",
       "/metrics",
       "/db",
     ]);
@@ -108,6 +110,7 @@ describe("Nav", () => {
       "Workflows",
       "Agents",
       "Memory",
+      "Gate",
       "Metrics",
       "Database",
     ]);
@@ -214,6 +217,31 @@ describe("Nav", () => {
     cleanup();
     renderNav({ conn: "down" });
     expect(screen.getByRole("status").textContent).toBe("Reconnecting…");
+  });
+});
+
+describe("Nav: Gate", () => {
+  const props = {
+    view: "gate" as const,
+    onView: () => {},
+    waiting: 0,
+    onNeedsYou: () => {},
+    conn: "live" as const,
+    updatedAt: null,
+  };
+  it("lists Gate between Memory and Metrics, with its open asks", () => {
+    render(<Nav {...props} counts={{ gateAsks: 2 }} />);
+    const names = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("aria-label"));
+    expect(names.indexOf("Gate")).toBe(names.indexOf("Memory") + 1);
+    expect(names.indexOf("Metrics")).toBe(names.indexOf("Gate") + 1);
+    const link = screen.getByRole("link", { name: "Gate" });
+    expect(link.getAttribute("href")).toBe("/gate");
+    expect(within(link).getByText("2 asks")).toBeTruthy();
+    cleanup();
+    render(<Nav {...props} counts={{ gateAsks: 1 }} />);
+    expect(screen.getByText("1 ask")).toBeTruthy();
   });
 });
 

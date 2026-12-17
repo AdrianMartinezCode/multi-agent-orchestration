@@ -36,6 +36,8 @@ export class Masker {
       .replace(/"hash":"[0-9a-f]{64}"/g, '"hash":"<sha256>"')
       .replace(/("[\w/.-]+\.pl"):"[0-9a-f]{64}"/g, '$1:"<sha256>"')
       .replace(/"clauseCount":\d+/g, '"clauseCount":"<n>"')
+      // Seeded traces are gzipped; their size follows the rules and the seed's times.
+      .replace(/"tracesBytes":\d+/g, '"tracesBytes":"<bytes>"')
       .replace(
         /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g,
         (m) => this.label(m, "uuid"),

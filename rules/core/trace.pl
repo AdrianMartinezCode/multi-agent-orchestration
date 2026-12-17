@@ -6,7 +6,10 @@
 % It changes no decision: the gate runs decide_steps/5 first and compares.
 %
 % Rows:  [n, Id, Parent, Kind, Goal, Pred, Module, File, Line, Index, Bindings, Extra]
-%        [p, Id, Port, Text]   [h, Id, File, Line, Index] (a clause whose head did not unify)
+%        [p, Id, Port, Text, Seq]   [h, Id, File, Line, Index, Seq] (a clause whose head did not unify)
+% Seq numbers the ports and head failures in the order the run logged them.
+% An unbound variable prints as _G1, _G2, ...: one name per variable, kept
+% for the whole run (as an attribute, so a variable named once keeps its name).
 % Kind is goal (a predicate call, its children the clauses tried), clause,
 % fact (an asserted fact, no file), builtin or cut; \+, findall, forall, foldl,
 % catch, once and ignore are goal nodes whose children are the goals inside.
@@ -14,7 +17,7 @@
 % After Cap nodes nothing more is logged and the rest runs plain.
 % trace_steps.pl holds the hooks that log the layer steps.
 
-:- dynamic tr_node/11, tr_port/3, tr_headfail/4, tr_step/1, tr_cap/1, tr_trunc/1.
+:- dynamic tr_node/11, tr_port/4, tr_headfail/5, tr_step/1, tr_cap/1, tr_trunc/1.
 :- dynamic tr_cands/1, tr_lastsrc/1, tr_src/3, tr_src_done/1.
 
 trace_decide(Agent, Action, Cap, D, R, Rows, Steps, Trunc) :-
@@ -24,11 +27,12 @@ trace_decide(Agent, Action, Cap, D, R, Rows, Steps, Trunc) :-
         tr_clear).
 
 tr_reset(Cap) :-
-    tr_clear, flag(tr_id, _, 0), assertz(tr_cap(Cap)).
+    tr_clear, flag(tr_id, _, 0), flag(tr_seq, _, 0), flag(tr_var, _, 0),
+    assertz(tr_cap(Cap)).
 
 tr_clear :-
     retractall(tr_node(_, _, _, _, _, _, _, _, _, _, _)),
-    retractall(tr_port(_, _, _)), retractall(tr_headfail(_, _, _, _)),
+    retractall(tr_port(_, _, _, _)), retractall(tr_headfail(_, _, _, _, _)),
     retractall(tr_step(_)), retractall(tr_cap(_)), retractall(tr_trunc(_)),
     retractall(tr_cands(_)), retractall(tr_lastsrc(_)).
 
@@ -40,8 +44,8 @@ tr_run(Agent, Action, D, R, Rows, Steps, Trunc) :-
     (   Out = ok(D, R) -> true ; D = deny, R = 'rules_error/0' ),
     findall([n, Id, P, K, G, Pr, M, F, L, I, B, X],
             tr_node(Id, P, K, G, Pr, M, F, L, I, B, X), Ns),
-    findall([p, Id, Po, T1], tr_port(Id, Po, T1), Ps),
-    findall([h, Id, F1, L1, I1], tr_headfail(Id, F1, L1, I1), Hs),
+    findall([p, Id, Po, T1, S1], tr_port(Id, Po, T1, S1), Ps),
+    findall([h, Id, F1, L1, I1, S2], tr_headfail(Id, F1, L1, I1, S2), Hs),
     append([Ns, Ps, Hs], Rows),
     findall(S, tr_step(S), Steps),
     (   tr_trunc(T0) -> Trunc = T0 ; Trunc = 0 ).
@@ -54,24 +58,41 @@ tr_new(Pa, Kind, G, N/A, Mod, ci(F, L, I), Bs, X, Id) :-
     (   Id0 =< Cap
     ->  Id = Id0, tr_text(G, GT), format(atom(Pr), '~w/~w', [N, A]),
         assertz(tr_node(Id, Pa, Kind, GT, Pr, Mod, F, L, I, Bs, X)),
-        assertz(tr_port(Id, call, ''))
+        tr_log(Id, call, '')
     ;   Id = 0, ( tr_trunc(_) -> true ; assertz(tr_trunc(Id0)) )
     ).
 
+% One port, numbered in the order the run reaches it.
+tr_log(Id, Port, Text) :-
+    flag(tr_seq, S, S + 1), assertz(tr_port(Id, Port, Text, S)).
+
+% A term as text, its unbound variables by name (one name per variable).
 tr_text(T, Text) :-
-    copy_term(T, T1), numbervars(T1, 0, _),
+    term_variables(T, Vs), maplist(tr_varname, Vs, Ns),
+    copy_term_nat(T-Vs, T1-Vs1), maplist(tr_named, Vs1, Ns),
     format(atom(Text), '~W', [T1, [quoted(true), numbervars(true)]]).
+
+tr_named('$VAR'(N), N).
+
+tr_varname(V, N) :-
+    (   get_attr(V, tr_var, N0) -> N = N0
+    ;   flag(tr_var, K0, K0 + 1), K is K0 + 1,
+        format(atom(N), '_G~w', [K]), put_attr(V, tr_var, N)
+    ).
+
+% A named variable unifies like any other.
+tr_var:attr_unify_hook(_, _).
 
 % The four ports around Goal; Exit is the goal to print at exit, or none.
 tr_traced(0, Goal, _) :- !, call(Goal).
 tr_traced(Id, Goal, Exit) :-
-    (   catch(Goal, E, ( tr_text(E, T), assertz(tr_port(Id, exception, T)), throw(E) )),
+    (   catch(Goal, E, ( tr_text(E, T), tr_log(Id, exception, T), throw(E) )),
         ( Exit == none -> T1 = '' ; tr_text(Exit, T1) ),
-        assertz(tr_port(Id, exit, T1))
-    ;   assertz(tr_port(Id, fail, '')), fail
+        tr_log(Id, exit, T1)
+    ;   tr_log(Id, fail, ''), fail
     ),
     (   true
-    ;   assertz(tr_port(Id, redo, '')), fail
+    ;   tr_log(Id, redo, ''), fail
     ).
 
 % tr_body(+Module, +Goal, +Cut, +Parent, +LeftIn, -Left): Cut is cut(Choice,
@@ -108,7 +129,7 @@ tr_cond(M, C, Pa, L0, L) :-
 tr_local(M, G, Pa) :- tr_cond(M, G, Pa, [], _).
 
 tr_failed(0) :- !.
-tr_failed(Id) :- assertz(tr_port(Id, fail, '')).
+tr_failed(Id) :- tr_log(Id, fail, '').
 
 % The control and meta goals; their inner goals become children.
 tr_goal(M, \+ G, Pa, L, L) :- !, tr_wrap(M, \+ G, Pa, tr_neg(M, G)).
@@ -204,7 +225,8 @@ tr_candidate(Mod, G, Id, Ref, Idx, Body) :-
         (   clause_property(Ref, file(_)) -> nth_clause(Mod:H, Idx, Ref) ; Idx = 0 )
     ;   nth_clause(Mod:H, Idx, Ref), clause(Mod:H, Body, Ref),
         (   H = G -> true
-        ;   tr_where(Ref, F, L), assertz(tr_headfail(Id, F, L, Idx)), fail )
+        ;   tr_where(Ref, F, L), flag(tr_seq, S, S + 1),
+            assertz(tr_headfail(Id, F, L, Idx, S)), fail )
     ).
 
 tr_where(Ref, File, Line) :-
@@ -241,8 +263,11 @@ tr_after([], _, []).
 tr_bindings(File, Line, G, Bs) :-
     (   tr_source(File, Line, T)
     ->  tr_collect(T, G, [], Rev), reverse(Rev, Pairs),
-        findall([N, V], ( member(N-X, Pairs), tr_text(X, V) ), Bs)
+        maplist(tr_binding, Pairs, Bs)
     ;   G =.. [_|Args], tr_pos(Args, 1, Bs) ).
+
+% Not in a findall: the names it gives variables must outlive it.
+tr_binding(N-X, [N, V]) :- tr_text(X, V).
 
 tr_pos([], _, []).
 tr_pos([A|As], I, [[N, V]|Bs]) :-

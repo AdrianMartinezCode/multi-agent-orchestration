@@ -7,12 +7,17 @@ export type View =
   | "workflows"
   | "agents"
   | "memory"
+  | "gate"
   | "metrics"
   | "database";
-/** `query` is the address's `?key=value` part; metrics keeps its scope and range there. */
+/**
+ * `query` is the address's `?key=value` part; metrics keeps its scope and range
+ * there. `sub` is a third path part: the gate's `/gate/decisions/12`.
+ */
 export type Route = {
   view: View;
   id: string | null;
+  sub?: string;
   query?: Record<string, string>;
 };
 
@@ -22,6 +27,7 @@ const PREFIX: Record<View, string> = {
   workflows: "workflows",
   agents: "agents",
   memory: "memory",
+  gate: "gate",
   metrics: "metrics",
   database: "db",
 };
@@ -38,22 +44,26 @@ const decode = (s: string) => {
 };
 
 export function parseRoute(pathname: string, search = ""): Route {
-  const [prefix, id] = pathname.split("/").filter(Boolean);
+  const [prefix, id, sub] = pathname.split("/").filter(Boolean);
   const view = prefix === undefined ? undefined : VIEW_OF.get(prefix);
   if (!view) return { view: "threads", id: null };
   const query = Object.fromEntries(new URLSearchParams(search));
   return {
     view,
     id: id === undefined ? null : decode(id),
+    ...(sub !== undefined && { sub: decode(sub) }),
     ...(Object.keys(query).length > 0 && { query }),
   };
 }
 
 export function formatRoute(r: Route): string {
+  const head = `/${PREFIX[r.view]}`;
   const path =
     r.id === null
-      ? `/${PREFIX[r.view]}`
-      : `/${PREFIX[r.view]}/${encodeURIComponent(r.id)}`;
+      ? head
+      : r.sub === undefined
+        ? `${head}/${encodeURIComponent(r.id)}`
+        : `${head}/${encodeURIComponent(r.id)}/${encodeURIComponent(r.sub)}`;
   const query = new URLSearchParams(r.query).toString();
   return query === "" ? path : `${path}?${query}`;
 }

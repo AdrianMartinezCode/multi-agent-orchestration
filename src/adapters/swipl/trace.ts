@@ -89,6 +89,7 @@ export function buildTree(
         pred: pr,
         module: str(module),
         ports: [],
+        at: [],
         result: "not_tried",
         children: [],
       };
@@ -112,15 +113,16 @@ export function buildTree(
       }
     }
   }
-  for (const r of raw.rows) {
-    if (r[0] !== "p") continue;
+  raw.rows.forEach((r, i) => {
+    if (r[0] !== "p") return;
     const built = byId.get(num(r[1]));
-    if (!built) continue;
+    if (!built) return;
     const port = str(r[2]) as Port;
     built.node.ports.push(port);
+    built.node.at?.push(r[4] === undefined ? i : num(r[4]));
     if (port === "exit" && r[3]) exits.set(built.node.id, str(r[3]));
     if (port === "exception") built.node.exception = str(r[3]);
-  }
+  });
   let root: TraceNode | undefined;
   for (const { node, parent } of byId.values()) {
     finish(node, exits);
@@ -158,10 +160,11 @@ function finish(node: TraceNode, exits: Map<number, string>): void {
 /** A clause whose head did not unify is a failed clause node under its goal. */
 function addHeadFailures(raw: RawTrace, byId: Map<number, Built>): void {
   let next = Math.max(0, ...byId.keys()) + 1;
-  for (const r of raw.rows) {
-    if (r[0] !== "h") continue;
+  raw.rows.forEach((r, i) => {
+    if (r[0] !== "h") return;
     const goal = byId.get(num(r[1]))?.node;
-    if (!goal) continue;
+    if (!goal) return;
+    const seq = r[5] === undefined ? i : num(r[5]);
     const clause = clauseRefOf(
       str(r[2]),
       num(r[3]),
@@ -173,6 +176,7 @@ function addHeadFailures(raw: RawTrace, byId: Map<number, Built>): void {
       kind: "clause",
       goal: goal.goal,
       ports: ["call", "fail"],
+      at: [seq, seq],
       result: "failed",
       failedAt: "head",
       children: [],
@@ -181,7 +185,7 @@ function addHeadFailures(raw: RawTrace, byId: Map<number, Built>): void {
     if (goal.module) node.module = goal.module;
     if (clause) node.clause = clause;
     goal.children.push(node);
-  }
+  });
 }
 
 /** A goal's clauses in the order of the predicate; other nodes in call order. */
@@ -233,6 +237,7 @@ function collapse(children: TraceNode[]): TraceNode[] {
           "call",
           ...(kept.length > 0 ? ["exit" as const] : ["fail" as const]),
         ],
+        at: [first.at?.[0] ?? 0, run.at(-1)?.at?.at(-1) ?? 0],
         result: kept.length > 0 ? "matched" : "failed",
         collapsed: { count: run.length, pred: first.pred ?? "" },
         children: kept,
