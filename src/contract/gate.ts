@@ -74,6 +74,8 @@ export type TraceNode = {
   module?: string;
   clause?: ClauseRef;
   ports: Port[];
+  /** Where each port came in the run's event order, one per port; a trace stored before this has none. */
+  at?: number[];
   result: "matched" | "failed" | "exception" | "not_tried";
   /** "head": the head did not unify; a number: the child that failed. */
   failedAt?: "head" | number;
