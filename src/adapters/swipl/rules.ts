@@ -32,7 +32,8 @@ const folderRank = (name: string): number => {
   return i === -1 ? FOLDER_ORDER.length : i;
 };
 
-function ruleNames(dir: string, nested: boolean, below = ""): string[] {
+/** The paths of the rule files in `dir`, in load order (see `readRules`). */
+export function ruleNames(dir: string, nested = true, below = ""): string[] {
   const names: string[] = [];
   for (const e of readdirSync(join(dir, below), { withFileTypes: true })) {
     const name = below ? `${below}/${e.name}` : e.name;

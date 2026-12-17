@@ -30,7 +30,7 @@ export const prolog = (
 export function rulesWithFirst(clause: string): string {
   const dir = mkdtempSync(join(tmpdir(), "rules-"));
   cpSync(RULES_DIR, dir, { recursive: true });
-  const file = join(dir, "gate.pl");
+  const file = join(dir, "core", "gate.pl");
   const text = readFileSync(file, "utf8");
   const first = "decide_rule(human, _, allow, 'human_any/0') :- !.\n";
   if (!text.includes(first)) throw new Error("gate.pl changed: update helper");

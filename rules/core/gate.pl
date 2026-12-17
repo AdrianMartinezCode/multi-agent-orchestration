@@ -1,7 +1,7 @@
 % The gate (ADR 0033). decide_rule(Agent, Action, Decision, Rule): ordered
 % clauses with cuts, the first that applies wins and names its rule.
 % Rule names match the old TypeScript table (ADR 0033); hop_limit/1 and
-% turn_limit/1 read rules/limits.pl (ADR 0035). Facts come from
+% turn_limit/1 read rules/core/limits.pl (ADR 0035). Facts come from
 % src/adapters/swipl/facts.ts (ADR 0032).
 
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.

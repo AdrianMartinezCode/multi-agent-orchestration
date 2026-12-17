@@ -253,7 +253,7 @@ describe("createPrologGate", () => {
 });
 
 describe("reload", () => {
-  it("applies a changed limit in rules/limits.pl on the next turn", async () => {
+  it("applies a changed limit in rules/core/limits.pl on the next turn", async () => {
     const dir = rulesFolder();
     const turn = (turns: number): GateInput => ({
       agent: "planner",
@@ -267,7 +267,7 @@ describe("reload", () => {
       rule: "turn_limit/1",
     });
     writeFileSync(
-      join(dir, "limits.pl"),
+      join(dir, "core", "limits.pl"),
       "max_hops(10).\nmax_thread_turns(5).\n",
     );
     await expect(gate(turn(5))).resolves.toEqual({
@@ -278,7 +278,7 @@ describe("reload", () => {
 
   it("a missing limit fails closed", async () => {
     const dir = rulesFolder();
-    rmSync(join(dir, "limits.pl"));
+    rmSync(join(dir, "core", "limits.pl"));
     stderr();
     const gate = await gateOn(dir);
     await expect(
@@ -300,7 +300,7 @@ describe("reload", () => {
 
   it("applies an edit, a broken file and a fix on the next decision", async () => {
     const dir = rulesFolder();
-    const file = join(dir, "gate.pl");
+    const file = join(dir, "core", "gate.pl");
     const original = readFileSync(file, "utf8");
     const gate = await gateOn(dir, [researcher]);
     await expect(gate(webSearch)).resolves.toEqual({
