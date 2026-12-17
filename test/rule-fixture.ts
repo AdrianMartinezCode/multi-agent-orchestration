@@ -15,6 +15,7 @@ import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import type { Action } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { engine, prolog } from "./prolog.ts";
+import { tracedGate, traceOf } from "./trace-gate.ts";
 
 const AGENT =
   '---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\ncan_message: [scout]\naccepts_tasks_from: ["*"]\n---\nWork.\n';
@@ -83,6 +84,27 @@ export function ruleFixture() {
         ...over,
       });
       return `${r.decision} ${r.rule}`;
+    },
+    /** The same decision over `rulesDir`, traced: the result and its trace. */
+    traced: async (
+      agent: string,
+      action: Action,
+      over: Partial<GateInput> = {},
+      opts: { rulesDir?: string; cap?: number } = {},
+    ) => {
+      const { gate } = tracedGate(fx.agentsDir, {
+        teamsDir: fx.teamsDir,
+        granted: () => fx.granted,
+        ...opts,
+      });
+      const result = await gate({
+        agent,
+        action,
+        spec: new Agent({ dir: join(fx.agentsDir, agent) }).load(),
+        workdir: join(fx.root, "work"),
+        ...over,
+      });
+      return { result, trace: traceOf(result) };
     },
   };
 }

@@ -1,5 +1,7 @@
 // A gate over the project's (or a fixture's) rules that traces, and the
 // parsed trace of one of its decisions, for the gate trace tests.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { loadSpecs } from "../src/adapters/definitions/agents.ts";
 import {
   createPrologGate,
@@ -10,7 +12,7 @@ import type { Trace, TraceNode } from "../src/contract/gate.ts";
 import { teamsDirFor } from "../src/core/domain/team.ts";
 import type { GateResult } from "../src/core/domain/types.ts";
 import type { Gate } from "../src/ports/gate.ts";
-import { engine, RULES_DIR } from "./prolog.ts";
+import { engine, RULES_DIR, rulesWithFirst } from "./prolog.ts";
 
 /** A gate that traces every decision (or as `mode` says), returning `detail`. */
 export function tracedGate(
@@ -37,6 +39,16 @@ export function tracedGate(
     ...(opts.cap !== undefined && { traceNodeCap: opts.cap }),
   });
   return { gate, rules };
+}
+
+/**
+ * A copy of rules/ with `clause` first among the decide_rule/4 clauses and
+ * `probe` (predicates it calls) as core/probe.pl. For the tracer tests.
+ */
+export function probeRules(clause: string, probe: string): string {
+  const dir = rulesWithFirst(clause);
+  writeFileSync(join(dir, "core", "probe.pl"), probe);
+  return dir;
 }
 
 /** The trace a decision carried, parsed. */
