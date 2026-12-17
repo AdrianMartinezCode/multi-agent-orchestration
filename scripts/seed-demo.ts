@@ -14,6 +14,7 @@ import type { TurnMetrics } from "../src/core/domain/metrics.ts";
 import type { TurnStep } from "../src/core/domain/steps.ts";
 import type { AgentId, Envelope } from "../src/core/domain/types.ts";
 import { wireFeatures } from "../src/main/features.ts";
+import { seedGate } from "./seed-gate.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
 import { seedTasks } from "./seed-tasks.ts";
@@ -121,7 +122,7 @@ function turn(
                 action: `tool:${s.name}`,
                 args: s.args,
                 decision: s.decision?.decision ?? ("allow" as const),
-                rule: s.decision?.rule ?? "claude_tools/1",
+                rule: s.decision?.rule ?? "read_only_tool/1",
                 messageId: msg.id,
               },
             ]
@@ -300,19 +301,19 @@ turn(fix, "Fixed `Helo` → `Hello` in greet.js. Tests pass (3/3).", {
       kind: "tool_call",
       name: "Read",
       args: { file_path: "greet.js" },
-      decision: { decision: "allow", rule: "claude_tools/1" },
+      decision: { decision: "allow", rule: "read_only_tool/1" },
     },
     {
       kind: "tool_call",
       name: "Edit",
       args: { file_path: "greet.js" },
-      decision: { decision: "allow", rule: "claude_tools/1" },
+      decision: { decision: "allow", rule: "edit_in_workspace/2" },
     },
     {
       kind: "tool_call",
       name: "Bash",
       args: { command: "pnpm test" },
-      decision: { decision: "allow", rule: "claude_tools/1" },
+      decision: { decision: "allow", rule: "bash_allowed/2" },
     },
     { kind: "model_call", round: 2, text: "Done." },
   ],
@@ -327,7 +328,7 @@ store.approvals.request({
   action: "tool:Bash",
   args: { command: "git push -u origin fix/greet-typo" },
   key: "tool:Bash git push",
-  rule: "risky_in_tainted_thread/2",
+  rule: "tainted_thread/1",
 });
 turn(
   push,
@@ -341,13 +342,13 @@ turn(
           command:
             "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'",
         },
-        decision: { decision: "allow", rule: "claude_tools/1" },
+        decision: { decision: "allow", rule: "bash_allowed/2" },
       },
       {
         kind: "tool_call",
         name: "Bash",
         args: { command: "git push -u origin fix/greet-typo" },
-        decision: { decision: "ask", rule: "risky_in_tainted_thread/2" },
+        decision: { decision: "ask", rule: "tainted_thread/1" },
       },
     ],
     metrics: claude(22_400, 0.03, 9),
@@ -386,6 +387,8 @@ seedVerificationLoop(store);
 seedPlans(store);
 // 8. Agent memory next to the database, never in data/memory (ADR 0125).
 seedMemory(demoMemoryRoot(path));
+// 9. Gate decisions with recorded proof trees, for the Gate page (ADR 0153).
+await seedGate(store);
 
 store.close();
 console.log(`seeded ${path}`);

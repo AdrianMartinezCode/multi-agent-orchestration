@@ -15,7 +15,9 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": ["spec"]
+              "steps": [
+                "spec"
+              ]
             }
           ],
           "canMessage": [],
@@ -37,11 +39,15 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": ["build"]
+              "steps": [
+                "build"
+              ]
             },
             {
               "name": "verify-change",
-              "steps": ["make"]
+              "steps": [
+                "make"
+              ]
             }
           ],
           "canMessage": [],
@@ -109,11 +115,15 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": ["review"]
+              "steps": [
+                "review"
+              ]
             },
             {
               "name": "verify-change",
-              "steps": ["review"]
+              "steps": [
+                "review"
+              ]
             }
           ],
           "canMessage": [],
@@ -135,7 +145,9 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": ["scout"]
+              "steps": [
+                "scout"
+              ]
             }
           ],
           "canMessage": [],
@@ -157,7 +169,9 @@
           "workflows": [
             {
               "name": "verify-change",
-              "steps": ["checks"]
+              "steps": [
+                "checks"
+              ]
             }
           ],
           "canMessage": [],
@@ -224,7 +238,9 @@
               "always": true,
               "modified": "<time>",
               "readOnly": false,
-              "notes": ["Every spec lists its tests as given, when, then."]
+              "notes": [
+                "Every spec lists its tests as given, when, then."
+              ]
             }
           ],
           "projects": [
@@ -238,7 +254,9 @@
                   "always": false,
                   "modified": "<time>",
                   "readOnly": false,
-                  "notes": ["Errors are JSON with a code and a message."]
+                  "notes": [
+                    "Errors are JSON with a code and a message."
+                  ]
                 }
               ]
             }
@@ -261,7 +279,10 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": [
@@ -388,7 +409,9 @@
               "always": false,
               "modified": "<time>",
               "readOnly": false,
-              "notes": ["Push only to claude/ branches; never force."]
+              "notes": [
+                "Push only to claude/ branches; never force."
+              ]
             },
             {
               "name": "testing",
@@ -413,7 +436,10 @@
                   "always": false,
                   "modified": "<time>",
                   "readOnly": false,
-                  "notes": ["Use pnpm, not npm.", "Vite dev server on 5173."]
+                  "notes": [
+                    "Use pnpm, not npm.",
+                    "Vite dev server on 5173."
+                  ]
                 }
               ]
             },
@@ -427,7 +453,9 @@
                   "always": false,
                   "modified": "<time>",
                   "readOnly": false,
-                  "notes": ["This fork pins Node 20."]
+                  "notes": [
+                    "This fork pins Node 20."
+                  ]
                 }
               ]
             }
@@ -458,14 +486,17 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "key": "tool:Bash git push",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "status": "pending",
             "createdAt": "<time>"
           }
         ],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": [
@@ -485,7 +516,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "bash_allowed/2"
                 }
               },
               {
@@ -496,7 +527,7 @@
                 },
                 "decision": {
                   "decision": "ask",
-                  "rule": "risky_in_tainted_thread/2"
+                  "rule": "tainted_thread/1"
                 }
               }
             ],
@@ -508,7 +539,7 @@
                   "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "bash_allowed/2",
                 "messageId": "<uuid2>"
               },
               {
@@ -518,7 +549,7 @@
                   "command": "git push -u origin fix/greet-typo"
                 },
                 "decision": "ask",
-                "rule": "risky_in_tainted_thread/2",
+                "rule": "tainted_thread/1",
                 "messageId": "<uuid2>"
               }
             ],
@@ -547,7 +578,9 @@
                 "kind": "model_call",
                 "round": 1,
                 "text": "Reading greet.js.",
-                "calls": ["Read"]
+                "calls": [
+                  "Read"
+                ]
               },
               {
                 "kind": "tool_call",
@@ -557,7 +590,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "read_only_tool/1"
                 }
               },
               {
@@ -568,7 +601,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "edit_in_workspace/2"
                 }
               },
               {
@@ -579,7 +612,7 @@
                 },
                 "decision": {
                   "decision": "allow",
-                  "rule": "claude_tools/1"
+                  "rule": "bash_allowed/2"
                 }
               },
               {
@@ -596,7 +629,7 @@
                   "file_path": "greet.js"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "read_only_tool/1",
                 "messageId": "<uuid3>"
               },
               {
@@ -606,7 +639,7 @@
                   "file_path": "greet.js"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "edit_in_workspace/2",
                 "messageId": "<uuid3>"
               },
               {
@@ -616,7 +649,7 @@
                   "command": "pnpm test"
                 },
                 "decision": "allow",
-                "rule": "claude_tools/1",
+                "rule": "bash_allowed/2",
                 "messageId": "<uuid3>"
               }
             ],
@@ -702,7 +735,10 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": [
@@ -742,7 +778,11 @@
                 "action": "ask_human",
                 "args": {
                   "question": "The spec is ready. Build it now?",
-                  "options": ["Build", "Revise the spec", "Keep as a draft"]
+                  "options": [
+                    "Build",
+                    "Revise the spec",
+                    "Keep as a draft"
+                  ]
                 },
                 "decision": "allow",
                 "rule": "ask_human_any/0",
@@ -946,7 +986,10 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1006,7 +1049,9 @@
                 "kind": "model_call",
                 "round": 1,
                 "text": "I'll ask a research-worker subagent to check the guidance.",
-                "calls": ["Agent"]
+                "calls": [
+                  "Agent"
+                ]
               },
               {
                 "kind": "tool_call",
@@ -1028,7 +1073,9 @@
                 "round": 1,
                 "parent": "toolu_sub1",
                 "text": "Searching for the OWASP authentication cheat sheet.",
-                "calls": ["WebSearch"]
+                "calls": [
+                  "WebSearch"
+                ]
               },
               {
                 "kind": "tool_call",
@@ -1165,7 +1212,10 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1235,7 +1285,10 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1305,7 +1358,10 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": ["adaptive-change", "verify-change"],
+        "workflows": [
+          "adaptive-change",
+          "verify-change"
+        ],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1650,7 +1706,11 @@
             "action": "ask_human",
             "args": {
               "question": "The spec is ready. Build it now?",
-              "options": ["Build", "Revise the spec", "Keep as a draft"]
+              "options": [
+                "Build",
+                "Revise the spec",
+                "Keep as a draft"
+              ]
             },
             "decision": "allow",
             "rule": "ask_human_any/0",
@@ -1705,7 +1765,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "read_only_tool/1",
             "messageId": "<uuid3>"
           }
         },
@@ -1719,7 +1779,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "edit_in_workspace/2",
             "messageId": "<uuid3>"
           }
         },
@@ -1733,7 +1793,7 @@
               "command": "pnpm test"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "messageId": "<uuid3>"
           }
         },
@@ -1785,7 +1845,7 @@
               "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "messageId": "<uuid2>"
           }
         },
@@ -1799,7 +1859,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "decision": "ask",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "messageId": "<uuid2>"
           }
         },
@@ -1857,7 +1917,9 @@
             "status": "failed",
             "attempts": 1,
             "lastError": "max attempts reached",
-            "attemptErrors": ["claude exited with code 1: API overloaded (529)"]
+            "attemptErrors": [
+              "claude exited with code 1: API overloaded (529)"
+            ]
           }
         },
         {
@@ -1897,6 +1959,58 @@
               "rssBytes": 210000000,
               "cpuSeconds": 0.8
             }
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "decision": "allow",
+            "rule": "bash_allowed/2"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git push -u origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "pnpm test && rm -rf build"
+            },
+            "decision": "deny",
+            "rule": "bash_simple/1"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git push --force origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only"
           }
         }
       ]
@@ -2216,7 +2330,11 @@
             "action": "ask_human",
             "args": {
               "question": "The spec is ready. Build it now?",
-              "options": ["Build", "Revise the spec", "Keep as a draft"]
+              "options": [
+                "Build",
+                "Revise the spec",
+                "Keep as a draft"
+              ]
             },
             "decision": "allow",
             "rule": "ask_human_any/0",
@@ -2256,80 +2374,6 @@
           "type": "turn",
           "at": "<time>",
           "turn": {
-            "messageId": "<uuid2>",
-            "agent": "builder",
-            "outputText": "Committed on `fix/greet-typo`. The push needs your approval; I'll push once it's approved.",
-            "toolCalls": [],
-            "metrics": {
-              "contextTokens": 22400,
-              "contextWindow": 1000000,
-              "inputTokens": 2240,
-              "cachedTokens": 22400,
-              "outputTokens": 560,
-              "costUsd": 0.03,
-              "durationMs": "<ms>",
-              "peakRssBytes": 230000000,
-              "rssBytes": 210000000,
-              "cpuSeconds": 1.8
-            }
-          }
-        },
-        {
-          "type": "message",
-          "at": "<time>",
-          "message": {
-            "id": "<uuid9>",
-            "thread": "t-demo-stop",
-            "from": "human",
-            "to": "researcher",
-            "kind": "tell",
-            "body": "Summarise every ADR in one paragraph each.",
-            "hops": 0,
-            "createdAt": "<time>",
-            "status": "failed",
-            "attempts": 0,
-            "lastError": "cancelled by the human"
-          }
-        },
-        {
-          "type": "message",
-          "at": "<time>",
-          "message": {
-            "id": "<uuid10>",
-            "thread": "t-demo-fail",
-            "from": "human",
-            "to": "architect",
-            "kind": "tell",
-            "body": "Write a spec for a dark mode toggle.",
-            "hops": 0,
-            "createdAt": "<time>",
-            "status": "failed",
-            "attempts": 1,
-            "lastError": "max attempts reached",
-            "attemptErrors": ["claude exited with code 1: API overloaded (529)"]
-          }
-        },
-        {
-          "type": "message",
-          "at": "<time>",
-          "message": {
-            "id": "<uuid4>",
-            "thread": "t-demo-team",
-            "from": "human",
-            "to": "lead",
-            "kind": "tell",
-            "body": "Add a team filter to the task list.",
-            "hops": 0,
-            "createdAt": "<time>",
-            "team": "dev",
-            "status": "done",
-            "attempts": 1
-          }
-        },
-        {
-          "type": "turn",
-          "at": "<time>",
-          "turn": {
             "messageId": "<uuid4>",
             "agent": "lead",
             "outputText": "On it: architect specs a `team` filter on `GET /api/tasks` and the Tasks view, then builder implements it.",
@@ -2346,6 +2390,58 @@
               "rssBytes": 210000000,
               "cpuSeconds": 0.8
             }
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git status"
+            },
+            "decision": "allow",
+            "rule": "bash_allowed/2"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git push -u origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "pnpm test && rm -rf build"
+            },
+            "decision": "deny",
+            "rule": "bash_simple/1"
+          }
+        },
+        {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args": {
+              "command": "git push --force origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only"
           }
         }
       ]
@@ -2387,7 +2483,10 @@
             "verifier",
             "reviewer"
           ],
-          "workflows": ["adaptive-change", "verify-change"]
+          "workflows": [
+            "adaptive-change",
+            "verify-change"
+          ]
         }
       ]
     }
@@ -2727,7 +2826,9 @@
               "round": 1,
               "parent": "toolu_sub1",
               "text": "Searching for the OWASP authentication cheat sheet.",
-              "calls": ["WebSearch"]
+              "calls": [
+                "WebSearch"
+              ]
             },
             {
               "kind": "tool_call",
@@ -2992,7 +3093,9 @@
           "status": "failed",
           "attempts": 1,
           "lastError": "max attempts reached",
-          "attemptErrors": ["claude exited with code 1: API overloaded (529)"]
+          "attemptErrors": [
+            "claude exited with code 1: API overloaded (529)"
+          ]
         }
       ]
     },
@@ -5744,7 +5847,7 @@
         },
         {
           "name": "audit",
-          "rows": 12
+          "rows": 16
         },
         {
           "name": "sessions",
@@ -6238,7 +6341,7 @@
               },
               "decision": {
                 "decision": "ask",
-                "rule": "risky_in_tainted_thread/2"
+                "rule": "tainted_thread/1"
               }
             }
           },
@@ -6254,7 +6357,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "bash_allowed/2"
               }
             }
           },
@@ -6280,7 +6383,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "bash_allowed/2"
               }
             }
           },
@@ -6296,7 +6399,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "edit_in_workspace/2"
               }
             }
           },
@@ -6312,7 +6415,7 @@
               },
               "decision": {
                 "decision": "allow",
-                "rule": "claude_tools/1"
+                "rule": "read_only_tool/1"
               }
             }
           },
@@ -6324,7 +6427,9 @@
             "data_json": {
               "round": 1,
               "text": "Reading greet.js.",
-              "calls": ["Read"]
+              "calls": [
+                "Read"
+              ]
             }
           },
           {
@@ -6414,7 +6519,9 @@
               "round": 1,
               "parent": "toolu_sub1",
               "text": "Searching for the OWASP authentication cheat sheet.",
-              "calls": ["WebSearch"]
+              "calls": [
+                "WebSearch"
+              ]
             }
           },
           {
@@ -6445,7 +6552,9 @@
             "data_json": {
               "round": 1,
               "text": "I'll ask a research-worker subagent to check the guidance.",
-              "calls": ["Agent"]
+              "calls": [
+                "Agent"
+              ]
             }
           },
           {
@@ -6494,6 +6603,120 @@
         "table": "audit",
         "rows": [
           {
+            "_rowid": 16,
+            "seq": 16,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git push --force origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "agent",
+            "rules_version": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
+            "action_term": "tool('Bash',bash('git push --force origin fix/greet-typo','git push --force origin fix/greet-typo'))",
+            "trace_id": null
+          },
+          {
+            "_rowid": 15,
+            "seq": 15,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "pnpm test && rm -rf build"
+            },
+            "decision": "deny",
+            "rule": "bash_simple/1",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "deny",
+            "base_rule": "bash_simple/1",
+            "layer": "decide_rule",
+            "rules_version": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
+            "action_term": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
+            "trace_id": 3
+          },
+          {
+            "_rowid": 14,
+            "seq": 14,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git push -u origin fix/greet-typo"
+            },
+            "decision": "deny",
+            "rule": "builder:push_claude_only",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "agent",
+            "rules_version": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
+            "action_term": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
+            "trace_id": 2
+          },
+          {
+            "_rowid": 13,
+            "seq": 13,
+            "agent": "builder",
+            "action": "tool:Bash",
+            "args_json": {
+              "command": "git status"
+            },
+            "decision": "allow",
+            "rule": "bash_allowed/2",
+            "message_id": null,
+            "created_at": "<time>",
+            "facts_json": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "base_decision": "allow",
+            "base_rule": "bash_allowed/2",
+            "layer": "decide_rule",
+            "rules_version": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
+            "action_term": "tool('Bash',bash('git status','git status'))",
+            "trace_id": 1
+          },
+          {
             "_rowid": 12,
             "seq": 12,
             "agent": "builder",
@@ -6502,7 +6725,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "decision": "ask",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "message_id": "<uuid2>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6522,7 +6745,7 @@
               "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "message_id": "<uuid2>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6542,7 +6765,7 @@
               "command": "pnpm test"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "bash_allowed/2",
             "message_id": "<uuid3>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6562,7 +6785,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "edit_in_workspace/2",
             "message_id": "<uuid3>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6582,7 +6805,7 @@
               "file_path": "greet.js"
             },
             "decision": "allow",
-            "rule": "claude_tools/1",
+            "rule": "read_only_tool/1",
             "message_id": "<uuid3>",
             "created_at": "<time>",
             "facts_json": null,
@@ -6600,7 +6823,11 @@
             "action": "ask_human",
             "args_json": {
               "question": "The spec is ready. Build it now?",
-              "options": ["Build", "Revise the spec", "Keep as a draft"]
+              "options": [
+                "Build",
+                "Revise the spec",
+                "Keep as a draft"
+              ]
             },
             "decision": "allow",
             "rule": "ask_human_any/0",
@@ -6773,7 +7000,7 @@
               "command": "git push -u origin fix/greet-typo"
             },
             "key": "tool:Bash git push",
-            "rule": "risky_in_tainted_thread/2",
+            "rule": "tainted_thread/1",
             "status": "pending",
             "reason": null,
             "created_at": "<time>",
@@ -8143,7 +8370,9 @@
             "version": 2,
             "size": "medium",
             "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval. The header badge needs a look in a browser.",
-            "risks_json": ["the header layout at phone width"],
+            "risks_json": [
+              "the header layout at phone width"
+            ],
             "steps_json": [
               {
                 "id": "scout",
@@ -8156,7 +8385,9 @@
                 "id": "spec",
                 "template": "spec",
                 "title": "Spec the endpoint and the header badge",
-                "dependsOn": ["scout"],
+                "dependsOn": [
+                  "scout"
+                ],
                 "acceptance": [],
                 "gate": "human"
               },
@@ -8164,7 +8395,9 @@
                 "id": "build",
                 "template": "build",
                 "title": "Build the endpoint and badge",
-                "dependsOn": ["spec"],
+                "dependsOn": [
+                  "spec"
+                ],
                 "acceptance": [
                   "pnpm check passes",
                   "GET /api/health answers 200 with uptime"
@@ -8174,15 +8407,23 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review the branch",
-                "dependsOn": ["build"],
-                "acceptance": ["no findings left"]
+                "dependsOn": [
+                  "build"
+                ],
+                "acceptance": [
+                  "no findings left"
+                ]
               },
               {
                 "id": "ui-check",
                 "template": "ui-check",
                 "title": "Check the header badge at desktop and phone width",
-                "dependsOn": ["build"],
-                "acceptance": ["badge readable at 375 px"]
+                "dependsOn": [
+                  "build"
+                ],
+                "acceptance": [
+                  "badge readable at 375 px"
+                ]
               }
             ],
             "reason": "The scout found the header is shared by every view: add a UI check beside the review.",
@@ -8195,7 +8436,9 @@
             "version": 1,
             "size": "medium",
             "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval.",
-            "risks_json": ["the header layout at phone width"],
+            "risks_json": [
+              "the header layout at phone width"
+            ],
             "steps_json": [
               {
                 "id": "scout",
@@ -8208,7 +8451,9 @@
                 "id": "spec",
                 "template": "spec",
                 "title": "Spec the endpoint and the header badge",
-                "dependsOn": ["scout"],
+                "dependsOn": [
+                  "scout"
+                ],
                 "acceptance": [],
                 "gate": "human"
               },
@@ -8216,7 +8461,9 @@
                 "id": "build",
                 "template": "build",
                 "title": "Build the endpoint and badge",
-                "dependsOn": ["spec"],
+                "dependsOn": [
+                  "spec"
+                ],
                 "acceptance": [
                   "pnpm check passes",
                   "GET /api/health answers 200 with uptime"
@@ -8226,8 +8473,12 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review the branch",
-                "dependsOn": ["build"],
-                "acceptance": ["no findings left"]
+                "dependsOn": [
+                  "build"
+                ],
+                "acceptance": [
+                  "no findings left"
+                ]
               }
             ],
             "reason": null,
@@ -8247,7 +8498,9 @@
                 "template": "build",
                 "title": "Fix the typo",
                 "dependsOn": [],
-                "acceptance": ["the word is spelled right"]
+                "acceptance": [
+                  "the word is spelled right"
+                ]
               }
             ],
             "reason": null,
@@ -8283,7 +8536,10 @@
                 "id": "spec",
                 "template": "spec",
                 "title": "Spec the team budget",
-                "dependsOn": ["scout", "research"],
+                "dependsOn": [
+                  "scout",
+                  "research"
+                ],
                 "acceptance": [],
                 "gate": "human"
               },
@@ -8291,7 +8547,9 @@
                 "id": "build",
                 "template": "build",
                 "title": "Build it, tests first",
-                "dependsOn": ["spec"],
+                "dependsOn": [
+                  "spec"
+                ],
                 "acceptance": [
                   "pnpm check passes",
                   "budget split covered by tests"
@@ -8301,14 +8559,18 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review the branch",
-                "dependsOn": ["build"],
+                "dependsOn": [
+                  "build"
+                ],
                 "acceptance": []
               },
               {
                 "id": "ui-check",
                 "template": "ui-check",
                 "title": "Check the Teams view shows the budget",
-                "dependsOn": ["build"],
+                "dependsOn": [
+                  "build"
+                ],
                 "acceptance": []
               }
             ],
@@ -8418,7 +8680,7 @@
             "command": "git push -u origin fix/greet-typo"
           },
           "key": "tool:Bash git push",
-          "rule": "risky_in_tainted_thread/2",
+          "rule": "tainted_thread/1",
           "status": "pending",
           "createdAt": "<time>"
         }
@@ -8437,7 +8699,11 @@
           "thread": "t-demo-plan",
           "messageId": "<uuid5>",
           "question": "The spec is ready. Build it now?",
-          "options": ["Build", "Revise the spec", "Keep as a draft"],
+          "options": [
+            "Build",
+            "Revise the spec",
+            "Keep as a draft"
+          ],
           "multiple": false,
           "status": "pending",
           "createdAt": "<time>"
@@ -11969,7 +12235,9 @@
         "version": 2,
         "size": "medium",
         "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval. The header badge needs a look in a browser.",
-        "risks": ["the header layout at phone width"],
+        "risks": [
+          "the header layout at phone width"
+        ],
         "approval": "approved",
         "approvedVersion": 2,
         "approvalBy": "lead",
@@ -11990,7 +12258,9 @@
             "id": "spec",
             "template": "spec",
             "title": "Spec the endpoint and the header badge",
-            "dependsOn": ["scout"],
+            "dependsOn": [
+              "scout"
+            ],
             "acceptance": [],
             "gate": "human",
             "agent": "architect",
@@ -12002,7 +12272,9 @@
             "id": "build",
             "template": "build",
             "title": "Build the endpoint and badge",
-            "dependsOn": ["spec"],
+            "dependsOn": [
+              "spec"
+            ],
             "acceptance": [
               "pnpm check passes",
               "GET /api/health answers 200 with uptime"
@@ -12016,8 +12288,12 @@
             "id": "review",
             "template": "review",
             "title": "Review the branch",
-            "dependsOn": ["build"],
-            "acceptance": ["no findings left"],
+            "dependsOn": [
+              "build"
+            ],
+            "acceptance": [
+              "no findings left"
+            ],
             "agent": "reviewer",
             "status": "pending",
             "level": 3
@@ -12026,13 +12302,19 @@
             "id": "ui-check",
             "template": "ui-check",
             "title": "Check the header badge at desktop and phone width",
-            "dependsOn": ["build"],
-            "acceptance": ["badge readable at 375 px"],
+            "dependsOn": [
+              "build"
+            ],
+            "acceptance": [
+              "badge readable at 375 px"
+            ],
             "status": "pending",
             "level": 3
           }
         ],
-        "current": ["build"],
+        "current": [
+          "build"
+        ],
         "done": 2,
         "total": 5,
         "revisions": [
@@ -12052,7 +12334,9 @@
             "by": "lead",
             "createdAt": "<time>",
             "steps": 5,
-            "added": ["ui-check"],
+            "added": [
+              "ui-check"
+            ],
             "removed": []
           }
         ],
@@ -12088,7 +12372,9 @@
             "template": "build",
             "title": "Fix the typo",
             "dependsOn": [],
-            "acceptance": ["the word is spelled right"],
+            "acceptance": [
+              "the word is spelled right"
+            ],
             "agent": "builder",
             "status": "done",
             "subtask": "<task18>",
@@ -12124,7 +12410,10 @@
         "version": 1,
         "size": "large",
         "rationale": "Touches team loading, the task store (a new column), the delegation guards in Prolog and the Teams view. Two outside questions: how other orchestrators split budgets.",
-        "risks": ["schema change on tasks", "changes the delegation guards"],
+        "risks": [
+          "schema change on tasks",
+          "changes the delegation guards"
+        ],
         "approval": "pending",
         "steps": [
           {
@@ -12150,7 +12439,10 @@
             "id": "spec",
             "template": "spec",
             "title": "Spec the team budget",
-            "dependsOn": ["scout", "research"],
+            "dependsOn": [
+              "scout",
+              "research"
+            ],
             "acceptance": [],
             "gate": "human",
             "agent": "architect",
@@ -12161,7 +12453,9 @@
             "id": "build",
             "template": "build",
             "title": "Build it, tests first",
-            "dependsOn": ["spec"],
+            "dependsOn": [
+              "spec"
+            ],
             "acceptance": [
               "pnpm check passes",
               "budget split covered by tests"
@@ -12174,7 +12468,9 @@
             "id": "review",
             "template": "review",
             "title": "Review the branch",
-            "dependsOn": ["build"],
+            "dependsOn": [
+              "build"
+            ],
             "acceptance": [],
             "agent": "reviewer",
             "status": "pending",
@@ -12184,7 +12480,9 @@
             "id": "ui-check",
             "template": "ui-check",
             "title": "Check the Teams view shows the budget",
-            "dependsOn": ["build"],
+            "dependsOn": [
+              "build"
+            ],
             "acceptance": [],
             "status": "pending",
             "level": 3
@@ -12688,7 +12986,9 @@
             "kind": "adaptive",
             "files": 4,
             "subWorkflows": 0,
-            "attachedBy": ["team:dev"],
+            "attachedBy": [
+              "team:dev"
+            ],
             "errors": [],
             "runs": 3,
             "running": 2
@@ -12700,7 +13000,9 @@
             "kind": "verification-loop",
             "files": 4,
             "subWorkflows": 0,
-            "attachedBy": ["team:dev"],
+            "attachedBy": [
+              "team:dev"
+            ],
             "errors": [],
             "runs": 3,
             "running": 2
@@ -12723,7 +13025,9 @@
         "kind": "adaptive",
         "files": 4,
         "subWorkflows": 0,
-        "attachedBy": ["team:dev"],
+        "attachedBy": [
+          "team:dev"
+        ],
         "errors": [],
         "dir": "<root>/workflows/adaptive-change",
         "body": "Body.",
@@ -12789,7 +13093,12 @@
             "maxSteps": 3,
             "approval": "above-size",
             "approveAbove": "trivial",
-            "sizes": ["trivial", "small", "medium", "large"]
+            "sizes": [
+              "trivial",
+              "small",
+              "medium",
+              "large"
+            ]
           },
           "library": [
             {
@@ -12838,7 +13147,9 @@
               "version": 2,
               "size": "medium",
               "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval. The header badge needs a look in a browser.",
-              "risks": ["the header layout at phone width"],
+              "risks": [
+                "the header layout at phone width"
+              ],
               "approval": "approved",
               "approvedVersion": 2,
               "approvalBy": "lead",
@@ -12859,7 +13170,9 @@
                   "id": "spec",
                   "template": "spec",
                   "title": "Spec the endpoint and the header badge",
-                  "dependsOn": ["scout"],
+                  "dependsOn": [
+                    "scout"
+                  ],
                   "acceptance": [],
                   "gate": "human",
                   "agent": "architect",
@@ -12871,7 +13184,9 @@
                   "id": "build",
                   "template": "build",
                   "title": "Build the endpoint and badge",
-                  "dependsOn": ["spec"],
+                  "dependsOn": [
+                    "spec"
+                  ],
                   "acceptance": [
                     "pnpm check passes",
                     "GET /api/health answers 200 with uptime"
@@ -12885,8 +13200,12 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review the branch",
-                  "dependsOn": ["build"],
-                  "acceptance": ["no findings left"],
+                  "dependsOn": [
+                    "build"
+                  ],
+                  "acceptance": [
+                    "no findings left"
+                  ],
                   "agent": "reviewer",
                   "status": "pending",
                   "level": 3
@@ -12895,13 +13214,19 @@
                   "id": "ui-check",
                   "template": "ui-check",
                   "title": "Check the header badge at desktop and phone width",
-                  "dependsOn": ["build"],
-                  "acceptance": ["badge readable at 375 px"],
+                  "dependsOn": [
+                    "build"
+                  ],
+                  "acceptance": [
+                    "badge readable at 375 px"
+                  ],
                   "status": "pending",
                   "level": 3
                 }
               ],
-              "current": ["build"],
+              "current": [
+                "build"
+              ],
               "done": 2,
               "total": 5,
               "revisions": [
@@ -12921,7 +13246,9 @@
                   "by": "lead",
                   "createdAt": "<time>",
                   "steps": 5,
-                  "added": ["ui-check"],
+                  "added": [
+                    "ui-check"
+                  ],
                   "removed": []
                 }
               ],
@@ -12944,7 +13271,9 @@
                   "template": "build",
                   "title": "Fix the typo",
                   "dependsOn": [],
-                  "acceptance": ["the word is spelled right"],
+                  "acceptance": [
+                    "the word is spelled right"
+                  ],
                   "agent": "builder",
                   "status": "done",
                   "subtask": "<task18>",
@@ -13004,7 +13333,10 @@
                   "id": "spec",
                   "template": "spec",
                   "title": "Spec the team budget",
-                  "dependsOn": ["scout", "research"],
+                  "dependsOn": [
+                    "scout",
+                    "research"
+                  ],
                   "acceptance": [],
                   "gate": "human",
                   "agent": "architect",
@@ -13015,7 +13347,9 @@
                   "id": "build",
                   "template": "build",
                   "title": "Build it, tests first",
-                  "dependsOn": ["spec"],
+                  "dependsOn": [
+                    "spec"
+                  ],
                   "acceptance": [
                     "pnpm check passes",
                     "budget split covered by tests"
@@ -13028,7 +13362,9 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review the branch",
-                  "dependsOn": ["build"],
+                  "dependsOn": [
+                    "build"
+                  ],
                   "acceptance": [],
                   "agent": "reviewer",
                   "status": "pending",
@@ -13038,7 +13374,9 @@
                   "id": "ui-check",
                   "template": "ui-check",
                   "title": "Check the Teams view shows the budget",
-                  "dependsOn": ["build"],
+                  "dependsOn": [
+                    "build"
+                  ],
                   "acceptance": [],
                   "status": "pending",
                   "level": 3
@@ -13075,7 +13413,9 @@
         "kind": "verification-loop",
         "files": 4,
         "subWorkflows": 0,
-        "attachedBy": ["team:dev"],
+        "attachedBy": [
+          "team:dev"
+        ],
         "errors": [],
         "dir": "<root>/workflows/verify-change",
         "body": "Loop body.",
@@ -13502,55 +13842,90 @@
       "body": {
         "decisions": [
           {
-            "id": 12,
+            "id": 16,
             "at": "<time>",
             "agent": "builder",
-            "threadId": "t-demo-code",
-            "messageId": "<uuid2>",
+            "threadId": null,
+            "messageId": null,
             "actionKind": "tool:Bash",
-            "action": "tool:Bash",
-            "decision": "ask",
-            "rule": "risky_in_tainted_thread/2",
-            "base": null,
-            "layer": null,
-            "facts": [],
-            "rulesVersion": null,
+            "action": "tool('Bash',bash('git push --force origin fix/greet-typo','git push --force origin fix/greet-typo'))",
+            "decision": "deny",
+            "rule": "builder:push_claude_only",
+            "base": {
+              "decision": "allow",
+              "rule": "bash_allowed/2"
+            },
+            "layer": "agent",
+            "facts": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "rulesVersion": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
             "traced": false
           },
           {
-            "id": 11,
+            "id": 15,
             "at": "<time>",
             "agent": "builder",
-            "threadId": "t-demo-code",
-            "messageId": "<uuid2>",
+            "threadId": null,
+            "messageId": null,
             "actionKind": "tool:Bash",
-            "action": "tool:Bash",
-            "decision": "allow",
-            "rule": "claude_tools/1",
-            "base": null,
-            "layer": null,
-            "facts": [],
-            "rulesVersion": null,
-            "traced": false
+            "action": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
+            "decision": "deny",
+            "rule": "bash_simple/1",
+            "base": {
+              "decision": "deny",
+              "rule": "bash_simple/1"
+            },
+            "layer": "decide_rule",
+            "facts": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "rulesVersion": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
+            "traced": true
           },
           {
-            "id": 10,
+            "id": 14,
             "at": "<time>",
             "agent": "builder",
-            "threadId": "t-demo-code",
-            "messageId": "<uuid3>",
+            "threadId": null,
+            "messageId": null,
             "actionKind": "tool:Bash",
-            "action": "tool:Bash",
-            "decision": "allow",
-            "rule": "claude_tools/1",
-            "base": null,
-            "layer": null,
-            "facts": [],
-            "rulesVersion": null,
-            "traced": false
+            "action": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
+            "decision": "deny",
+            "rule": "builder:push_claude_only",
+            "base": {
+              "decision": "allow",
+              "rule": "bash_allowed/2"
+            },
+            "layer": "agent",
+            "facts": [
+              "thread_hops(0)",
+              "thread_turns(0)",
+              "tainted",
+              "capability_denied(browser,browser_run_code_unsafe)",
+              "capability_risky(browser,browser_file_upload)",
+              "capability_risky(browser,browser_fill_form)",
+              "capability_risky(browser,browser_type)",
+              "capability_risky(devserver,devserver_start)"
+            ],
+            "rulesVersion": "1a071cd2c5ceb4183aa9b65d6010aae403ba0338024f6370ae397bb3d56200b1",
+            "traced": true
           }
         ],
-        "next": 10
+        "next": 14
       }
     },
     {
@@ -13836,8 +14211,8 @@
         "default": "non_allow",
         "agents": {},
         "stats": {
-          "tracesBytes": 0,
-          "traces": 0,
+          "tracesBytes": 70206,
+          "traces": 3,
           "maxBytes": 209715200,
           "maxDays": 30
         }
