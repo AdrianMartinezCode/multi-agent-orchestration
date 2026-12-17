@@ -6,6 +6,7 @@ export type View =
   | "tasks"
   | "workflows"
   | "agents"
+  | "memory"
   | "metrics"
   | "database";
 /** `query` is the address's `?key=value` part; metrics keeps its scope and range there. */
@@ -20,6 +21,7 @@ const PREFIX: Record<View, string> = {
   tasks: "tasks",
   workflows: "workflows",
   agents: "agents",
+  memory: "memory",
   metrics: "metrics",
   database: "db",
 };

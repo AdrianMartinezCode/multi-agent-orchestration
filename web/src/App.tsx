@@ -6,6 +6,7 @@ import { AgentDetails } from "./components/AgentDetails.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
+import { MemoryView } from "./components/MemoryView.tsx";
 import { MetricsView } from "./components/MetricsView.tsx";
 import { MobileBar } from "./components/MobileBar.tsx";
 import { type Counts, Nav, SECTIONS, type View } from "./components/Nav.tsx";
@@ -23,6 +24,7 @@ import { useLayout } from "./hooks/useLayout.ts";
 import { useRoute } from "./hooks/useRoute.ts";
 import { useSelection } from "./hooks/useSelection.ts";
 import { useWorld } from "./hooks/useWorld.ts";
+import { noteCount, readAddress } from "./memory-view.ts";
 import { readRange } from "./metrics-view.ts";
 import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
 import { foldRetries } from "./retries.ts";
@@ -53,6 +55,9 @@ export function App() {
     api.workflows,
     `workflows:${workflowTries}:${refresh}`,
   );
+  // Memory feeds the nav's count and the Memory view, on the same cadence.
+  const [memoryTries, setMemoryTries] = useState(0);
+  const memory = useFetched(api.memory, `memory:${memoryTries}:${refresh}`);
   const {
     narrow,
     menuOpen,
@@ -124,6 +129,7 @@ export function App() {
     ...(world.threadsLoaded && { threads: threads.length }),
     ...(openTasks !== null && { tasksOpen: openTasks }),
     ...(workflows.data && { workflows: workflows.data.workflows.length }),
+    ...(memory.data && { memoryNotes: noteCount(memory.data) }),
     ...(state.agents.length > 0 && {
       agentsBusy: state.agents.filter((a) =>
         BUSY.has(agentState(state, a, undefined)),
@@ -186,6 +192,15 @@ export function App() {
                 onSelect={(name) => navigate({ view: "workflows", id: name })}
                 onOpen={navigate}
                 narrow={narrow}
+              />
+            ) : view === "memory" ? (
+              <MemoryView
+                data={memory.data}
+                error={memory.error}
+                onRetry={() => setMemoryTries((n) => n + 1)}
+                agents={state.agents}
+                address={readAddress(route.query)}
+                onRoute={navigate}
               />
             ) : view === "metrics" ? (
               <MetricsView

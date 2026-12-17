@@ -1,100 +1,88 @@
+import { useContext } from "react";
+import { OpenRouteContext } from "../hooks/openRoute.ts";
+import {
+  addressRoute,
+  fullDay,
+  isFork,
+  latestDate,
+  plural,
+  projectTitle,
+  topicsNotes,
+} from "../memory-view.ts";
 import type { AgentDetails } from "../wire.ts";
+import { MemoryTopic } from "./MemoryTopic.tsx";
+import { RouteLink } from "./RouteLink.tsx";
 
 type Memory = AgentDetails["memory"];
-type Topic = Memory["role"][number];
 
-const count = (n: number) => `${n} ${n === 1 ? "note" : "notes"}`;
-
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-
-/** One topic: a closed `<details>` whose summary says what is inside. */
-function TopicItem({ topic }: { topic: Topic }) {
-  return (
-    <details className="memory-topic">
-      <summary>
-        <span className="memory-name" translate="no">
-          {topic.name}
-        </span>
-        {topic.always && <span className="badge">always</span>}
-        {topic.readOnly && <span className="badge">read-only</span>}
-        <span className="meta">
-          {count(topic.notes.length)}
-          {topic.modified && (
-            <>
-              {" · "}
-              <time dateTime={topic.modified}>{day(topic.modified)}</time>
-            </>
-          )}
-        </span>
-      </summary>
-      {topic.readOnly ? (
-        <p className="hint">
-          From the old MEMORY.md. Run{" "}
-          <code translate="no">pnpm cli memory import</code> to sort it into
-          scopes.
-        </p>
-      ) : (
-        topic.description && <p>{topic.description}</p>
-      )}
-      <ul>
-        {topic.notes.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
-function Group({
-  title,
-  path,
-  topics,
+/**
+ * The agent's notes by scope, read-only (ADR 0125): a white card like the
+ * sections above it, each topic a row of the Memory view, with a link there (ADR 0152).
+ */
+export function AgentMemory({
+  memory,
+  agent,
 }: {
-  title: string;
-  path?: string | null;
-  topics: Topic[];
+  memory: Memory;
+  agent: string;
 }) {
+  const open = useContext(OpenRouteContext);
+  const rows = [
+    ...memory.role.map((topic) => ({
+      topic,
+      scope: "Role",
+      key: "role",
+      fork: false,
+    })),
+    ...memory.projects.flatMap((p) =>
+      p.topics.map((topic) => ({
+        topic,
+        scope: projectTitle(p),
+        key: p.key,
+        fork: isFork(p.key),
+      })),
+    ),
+  ];
+  const latest = latestDate(rows.map((r) => r.topic.modified));
   return (
-    <div className="memory-group">
-      <h4 translate={path === undefined ? undefined : "no"}>
-        {title}
-        {path && <span className="muted mono"> {path}</span>}
-      </h4>
-      {topics.map((t) => (
-        <TopicItem key={t.name} topic={t} />
-      ))}
-    </div>
-  );
-}
-
-/** The agent's notes by scope, read-only (ADR 0125). */
-export function AgentMemory({ memory }: { memory: Memory }) {
-  const empty = memory.role.length === 0 && memory.projects.length === 0;
-  return (
-    <section aria-label="Memory" className="memory">
-      <h3>Memory</h3>
+    <section aria-label="Memory" className="card agent-memory">
+      <header className="mem-card-head">
+        <h3 className="section-label">Memory</h3>
+        {rows.length > 0 && (
+          <>
+            <span className="mem-meta">
+              {[
+                `${plural(topicsNotes(rows.map((r) => r.topic)), "note")} in ${plural(rows.length, "topic")}`,
+                ...(latest ? [fullDay(latest)] : []),
+              ].join(" · ")}
+            </span>
+            <RouteLink
+              className="mem-link"
+              to={addressRoute({ agent })}
+              onOpen={open}
+            >
+              Open in Memory ›
+            </RouteLink>
+          </>
+        )}
+      </header>
       <p className="hint">
         Notes the agent saves with remember. Role notes apply in every project;
         project notes load only when it works on that repo.
       </p>
-      {empty ? (
+      {rows.length === 0 ? (
         <p className="hint memory-empty">
           No notes yet. The agent saves them with remember while it works.
         </p>
       ) : (
-        <>
-          {memory.role.length > 0 && (
-            <Group title="Role" topics={memory.role} />
-          )}
-          {memory.projects.map((p) => (
-            <Group key={p.key} title={p.key} path={p.path} topics={p.topics} />
-          ))}
-        </>
+        rows.map((r) => (
+          <MemoryTopic
+            key={`${r.key}/${r.topic.name}`}
+            topic={r.topic}
+            scope={r.scope}
+            fork={r.fork}
+          />
+        ))
       )}
     </section>
   );

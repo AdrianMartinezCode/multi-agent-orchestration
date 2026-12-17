@@ -80,7 +80,9 @@ pnpm cli memory builder          # every scope and topic of one agent
 pnpm cli memory builder --json   # the same view the API returns
 ```
 
-The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition".
+The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition", with an "Open in Memory ›" link.
+
+The **Memory** section of the page ([ADR 0152](../decisions/0152-memory-view.md)) shows every agent's notes next to the human's Claude Code notes, read-only. `/memory` lists repos (By project: one card per agent, then a dashed "Claude Code (your notes)" card); `/memory?by=agent` lists agents (role notes, then a card per repo). `?project=<key>` or `?agent=<id>` picks one, and `&q=<text>` filters topic names, descriptions and note text. It reads `GET /api/memory`.
 
 ## The human's Claude Code notes
 

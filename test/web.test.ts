@@ -121,6 +121,14 @@ describe("the built page", () => {
     }
   });
 
+  it("serves index.html at /memory, with and without a query", async () => {
+    for (const path of ["/memory", "/memory?project=my-app"]) {
+      const res = await app.request(`${BASE}${path}`, { headers: COOKIE });
+      expect(res.status, path).toBe(200);
+      expect(await res.text(), path).toBe(INDEX);
+    }
+  });
+
   it("does not serve index.html for API or missing asset paths", async () => {
     for (const path of ["/api/nope", "/assets/missing.js"]) {
       const res = await app.request(`${BASE}${path}`, { headers: COOKIE });
