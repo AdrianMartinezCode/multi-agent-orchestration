@@ -5,7 +5,9 @@
 % does: for an Action it gives a Decision and the Name the gate shows as
 % '<Agent>:<Name>'. The name comes from the declaration, so a library rule
 % keeps the name the agent's own clause had. Like restrict/3 it can only
-% tighten (see agent_restrict/6 in rules/core/gate.pl). The rules sit in
+% tighten, whatever its strength (see resolve_levels/6 in
+% rules/core/gate.pl); uses(Rule, Strength) says how far a level below may
+% go against it. The rules sit in
 % this folder by theme: here the edits, in delegation.pl the tasks.
 :- multifile lib_restrict/5.
 

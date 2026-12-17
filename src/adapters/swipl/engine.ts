@@ -103,9 +103,13 @@ export class PrologEngine {
     // restrict/3 may span several files (ADR 0087): without this, each file
     // consulted would replace the clauses of the one before.
     this.once("multifile(M:restrict/3)", { M: module });
-    // uses/1 declares library rules (ADR 0147). Dynamic too, so a module that
-    // declares none never raises an existence error.
-    this.once("dynamic(M:uses/1), multifile(M:uses/1)", { M: module });
+    // uses/1,2 declare library rules (ADR 0147) and rule/4 a rule that may
+    // loosen (ADR 0148). Dynamic too, so a module that declares none never
+    // raises an existence error.
+    this.once(
+      "dynamic(M:uses/1), multifile(M:uses/1), dynamic(M:uses/2), multifile(M:uses/2), dynamic(M:rule/4), multifile(M:rule/4)",
+      { M: module },
+    );
     for (const { name, text } of files) {
       this.#consultFile(
         dir,

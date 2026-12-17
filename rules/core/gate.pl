@@ -44,69 +44,196 @@ action_term(List, Term) :-
 
 % decide/4 is what the gate queries, in four steps:
 % 1. the first decide_rule/4 that applies;
-% 2. the acting agent's own rules may make it stricter (ADR 0083);
+% 2. the rules of the agent's team, then its own, resolve over it by
+%    strength (resolve_levels/6, ADRs 0083, 0147, 0148);
 % 3. in a tainted thread (one holding an outside event, ADR 0039), a risky
 %    action that step 1 allowed becomes ask by tainted_thread/1;
 % 4. an ask with a grant for this exact action (the granted fact, ADR 0037)
 %    becomes allow by approved/0. No step ever overrides a deny.
 decide(Agent, Action, D, R) :-
     decide_rule(Agent, Action, D0, R0), !,
-    agent_restrict(Agent, Action, D0, R0, D1, R1),
+    resolve_levels(Agent, Action, D0, R0, D1, R1),
     taint(Agent, Action, D1, R1, D2, R2),
     (   D2 == ask, granted
     ->  D = allow, R = 'approved/0'
     ;   D = D2, R = R2
     ).
 
-% An agent's own rules, agents/<Id>/rules/*.pl in module 'agent:<Id>'
-% (ADR 0083), and its team's, teams/<T>/rules/*.pl in module 'team:<T>'
-% (ADR 0147), define restrict(Action, Decision, Name) and declare library
-% rules with uses(Rule), answered by lib_restrict/5. The strictest answer
-% replaces the decision only when it is stricter, named '<Id>:<Name>' or
-% 'team:<T>:<Name>'; so they can tighten but never loosen. The agent's
-% restrict/3 answers come first, then its declarations in clause order, then
-% the team's the same way, and a tie goes to the first. An unknown decision,
-% an unknown library rule or an error while running them counts as deny.
-agent_restrict(Agent, Action, D0, R0, D, R) :-
-    D0 \== deny, atom(Agent), !,
-    findall(D1-N1, restrict_answer(Agent, Action, D1, N1), Found),
-    foldl(stricter, Found, D0-keep, D-Why),
-    (   Why == keep
-    ->  R = R0
-    ;   R = Why
-    ).
-agent_restrict(_, _, D, R, D, R).
+% Layered rules with strengths (ADR 0148). The levels, least to most
+% specific, are the core (the one decide_rule/4 answer), the agent's team
+% (teams/<T>/rules/*.pl, module 'team:<T>') and the agent
+% (agents/<Id>/rules/*.pl, module 'agent:<Id>', ADR 0083). A level gives
+% candidates c(Decision, Strength, Name, Kind), with Strength default | firm
+% | invariant:
+%   restrict(Action, D, N)    default, tighten       (Name <Prefix>:<N>)
+%   uses(Rule[, S])           S or default, tighten  (the lib_restrict/5 answer)
+%   rule(Action, D, S, N)     S, general             (the only way to loosen)
+% Prefix is the agent's id, or team:<T>. The core candidate has the strength
+% rule_strength/3 gives its rule and decision, default when none does.
+%
+% resolve_levels/6 folds the levels in that order over a state s(D, R, Floor,
+% Lock): the decision, its rule, the strictest decision a firm rule above has
+% fixed (a level may not go below it) and whether an invariant rule above
+% locked the rest. A level, unless locked, takes the general candidates and
+% the tighten candidates stricter than D, drops any looser than the Floor,
+% and applies the one with the highest strength, then the strictest
+% decision, then the first found. A level that loosens names the result
+% '<Name>[loosens:<previous rule>]', so a loosening shows wherever the rule
+% name goes. A firm rule raises the Floor, an invariant one locks, and a
+% firm or invariant tighten candidate that is not stricter still does so.
+% Tightening from below always passes a firm rule; only loosening is dropped.
+%
+% Fail closed: an unknown decision counts as deny; an unknown library rule,
+% an unknown strength, an invariant that is not a deny (a team or agent may
+% not stop another level from tightening) or a throw while a level runs is
+% one invariant deny candidate named '<Prefix>:rules_error'.
+resolve_levels(Agent, Action, D0, R0, D, R) :-
+    atom(Agent), !,
+    core_strength(R0, D0, S0),
+    start_state(S0, D0, R0, State0),
+    findall(M-P, level_source(Agent, M, P), Levels),
+    foldl(apply_level(Agent, Action), Levels, State0, s(D, R, _, _)).
+resolve_levels(_, _, D, R, D, R).
 
-% The answers of one source: its module M and the Prefix of its names, the
-% agent's own id or 'team:<T>'. An error in a source counts as one deny.
-restrict_answer(Agent, Action, D, Name) :-
-    restrict_source(Agent, M, Prefix),
-    catch(findall(D1-N1, source_answer(M, Agent, Action, D1, N1), Found), _,
-          Found = [deny-rules_error]),
-    member(D-N, Found),
-    format(atom(Name), '~w:~w', [Prefix, N]).
+% The strengths of core rules, by rule name and decision (a name may decide
+% both ways). The rest are default. invariant: nothing below may change it;
+% firm: a team or agent may only tighten it.
+core_strength(R, D, S) :-
+    (   rule_strength(R, D, S0) -> S = S0 ; S = default ).
 
-restrict_source(Agent, M, Agent) :-
-    atom_concat('agent:', Agent, M),
-    current_predicate(M:restrict/3).
-restrict_source(Agent, M, M) :-
+rule_strength('human_any/0', allow, invariant).
+rule_strength('secret_path/1', deny, invariant).
+rule_strength('human_answers_only/1', deny, invariant).
+rule_strength('hop_limit/1', deny, invariant).
+rule_strength('turn_limit/1', deny, invariant).
+rule_strength('task_budget/1', deny, invariant).
+rule_strength('task_depth/1', deny, invariant).
+rule_strength('task_cycle/1', deny, invariant).
+rule_strength('open_tasks/1', deny, invariant).
+rule_strength('capability_denied/2', deny, invariant).
+rule_strength('bash_simple/1', deny, firm).
+rule_strength('edit_in_workspace/2', deny, firm).
+rule_strength('workspace_allowed/2', deny, firm).
+rule_strength('accepts_tasks/2', deny, firm).
+rule_strength('amend_memory/4', ask, firm).
+rule_strength('amend_memory/4', deny, firm).
+
+start_state(default, D, R, s(D, R, allow, false)).
+start_state(firm, D, R, s(D, R, D, false)).
+start_state(invariant, D, R, s(D, R, allow, true)).
+
+% The team modules of the agent, then its own, each with its name prefix.
+level_source(Agent, M, M) :-
     team_member(T, Agent),
     atom_concat('team:', T, M),
     current_predicate(M:restrict/3).
+level_source(Agent, M, Agent) :-
+    atom_concat('agent:', Agent, M),
+    current_predicate(M:restrict/3).
 
-source_answer(M, _, Action, D, N) :-
-    M:restrict(Action, D, N).
-source_answer(M, Agent, Action, D, N) :-
+apply_level(_, _, _, State, State) :-
+    State = s(_, _, _, true), !.
+apply_level(Agent, Action, M-P, s(D, R, F, false), State) :-
+    level_candidates(M, P, Agent, Action, Cs),
+    findall(C, ( member(C, Cs), enters(C, D, F) ), Es),
+    (   Es = [E|Rest]
+    ->  foldl(better, Rest, E, Best),
+        apply_candidate(Best, s(D, R, F, false), State1)
+    ;   State1 = s(D, R, F, false)
+    ),
+    foldl(guard, Cs, State1, State).
+
+% A general candidate enters; a tighten one only when stricter than D. Either
+% only when not looser than the Floor.
+enters(c(Dc, _, _, Kind), D, F) :-
+    decision_rank(Dc, _, Rc),
+    decision_rank(F, _, Rf),
+    Rc >= Rf,
+    (   Kind == general
+    ->  true
+    ;   decision_rank(D, _, Rd), Rc > Rd
+    ).
+
+better(C, Best0, Best) :-
+    (   beats(C, Best0) -> Best = C ; Best = Best0 ).
+
+beats(c(D1, S1, _, _), c(D0, S0, _, _)) :-
+    strength_rank(S1, R1), strength_rank(S0, R0),
+    (   R1 > R0
+    ->  true
+    ;   R1 =:= R0,
+        decision_rank(D1, _, K1), decision_rank(D0, _, K0), K1 > K0
+    ).
+
+strength_rank(default, 0).
+strength_rank(firm, 1).
+strength_rank(invariant, 2).
+
+apply_candidate(c(Dc, S, Name, _), s(D, R, F, _), s(Dc, R1, F1, L1)) :-
+    decision_rank(Dc, _, Rc),
+    decision_rank(D, _, Rd),
+    (   Rc < Rd
+    ->  format(atom(R1), '~w[loosens:~w]', [Name, R])
+    ;   R1 = Name
+    ),
+    raise(S, Dc, F, F1, L1).
+
+% A firm or invariant tighten candidate that gave way to a stricter answer or
+% was not stricter than D still holds what it says against the levels below.
+guard(c(Dc, S, _, tighten), s(D, R, F, L), s(D, R, F1, L1)) :-
+    S \== default,
+    decision_rank(Dc, _, Rc), decision_rank(D, _, Rd), Rc >= Rd, !,
+    raise(S, Dc, F, F1, L0),
+    ( L0 == true -> L1 = true ; L1 = L ).
+guard(_, State, State).
+
+raise(default, _, F, F, false).
+raise(firm, Dc, F, F1, false) :-
+    decision_rank(Dc, _, Rc), decision_rank(F, Fn, Rf),
+    (   Rc > Rf -> decision_rank(Dc, F1, _) ; F1 = Fn ).
+raise(invariant, _, F, F, true).
+
+% The candidates of one level, in order: restrict/3, uses/1, uses/2, rule/4.
+level_candidates(M, P, Agent, Action, Cs) :-
+    catch(findall(C, candidate(M, P, Agent, Action, C), Cs), _,
+          ( qualified(P, rules_error, Name),
+            Cs = [c(deny, invariant, Name, general)] )).
+
+candidate(M, P, _, Action, C) :-
+    M:restrict(Action, D, N),
+    finish(P, N, D, default, tighten, C).
+candidate(M, P, Agent, Action, C) :-
     M:uses(Rule),
+    library_candidate(M, P, Agent, Action, Rule, default, C).
+candidate(M, P, Agent, Action, C) :-
+    M:uses(Rule, S),
+    library_candidate(M, P, Agent, Action, Rule, S, C).
+candidate(M, P, _, Action, C) :-
+    M:rule(Action, D, S, N),
+    finish(P, N, D, S, general, C).
+
+library_candidate(_, P, Agent, Action, Rule, S, C) :-
     (   \+ \+ clause(lib_restrict(Rule, _, _, _, _), _)
-    ->  lib_restrict(Rule, Agent, Action, D, N)
+    ->  lib_restrict(Rule, Agent, Action, D, N),
+        finish(P, N, D, S, tighten, C)
     ;   throw(unknown_library_rule(Rule))
     ).
 
-stricter(D1-N1, D0-W0, D-W) :-
-    decision_rank(D1, Dn, Rank1),
-    decision_rank(D0, _, Rank0),
-    (   Rank1 > Rank0 -> D = Dn, W = N1 ; D = D0, W = W0 ).
+% A candidate with its decision made one of allow, ask, deny. A strength
+% other than the three, or an invariant that is not a deny, is the error.
+finish(P, N, D0, S, Kind, C) :-
+    decision_rank(D0, D, _),
+    (   atom(S), valid_strength(S, D)
+    ->  qualified(P, N, Name), C = c(D, S, Name, Kind)
+    ;   qualified(P, rules_error, Name), C = c(deny, invariant, Name, general)
+    ).
+
+valid_strength(default, _).
+valid_strength(firm, _).
+valid_strength(invariant, deny).
+
+qualified(P, N, Name) :-
+    format(atom(Name), '~w:~w', [P, N]).
 
 decision_rank(D, allow, 0) :- D == allow, !.
 decision_rank(D, ask, 1) :- D == ask, !.
