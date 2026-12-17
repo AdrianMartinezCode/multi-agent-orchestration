@@ -14046,7 +14046,7 @@
         "default": "non_allow",
         "agents": {},
         "stats": {
-          "tracesBytes": 140783,
+          "tracesBytes": "<bytes>",
           "traces": 4,
           "maxBytes": 209715200,
           "maxDays": 30
