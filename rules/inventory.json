@@ -54,6 +54,15 @@
     "adrs": ["0126"]
   },
   {
+    "name": "claude_memory/2",
+    "kind": "decide",
+    "scope": "feature:memory",
+    "file": "rules/features/memory.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0151"]
+  },
+  {
     "name": "remember_own/1",
     "kind": "decide",
     "scope": "feature:memory",
@@ -1030,6 +1039,13 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0126"]
+  },
+  {
+    "name": "claude_memory/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0151"]
   },
   {
     "name": "adaptive_workflow/2",

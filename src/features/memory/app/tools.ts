@@ -8,6 +8,12 @@ const scope = {
   description:
     "role: true in any project; project: only for the repo this turn works on",
 };
+const recallScope = {
+  type: "string",
+  enum: ["role", "project", "claude"],
+  description:
+    "role: true in any project; project: only for the repo this turn works on; claude: the human's Claude Code notes for this repo (read-only, only if your memory block lists them), topic is the note's file name",
+};
 const topic = {
   type: "string",
   description: "Topic name: lowercase words joined by '-', such as testing",
@@ -44,7 +50,7 @@ const SPECS: ToolSpec[] = [
     description: "Read the notes of one topic listed in your memory block.",
     parameters: {
       type: "object",
-      properties: { scope, topic },
+      properties: { scope: recallScope, topic },
       required: ["scope", "topic"],
     },
   },
@@ -105,8 +111,17 @@ export function toMemoryAction(
   args: Record<string, unknown>,
 ): { action: MemoryAction } | { error: string } {
   const { note, scope: s, topic: t, description, always } = args;
+  if (s === "claude" && name !== "recall") {
+    return { error: "the claude scope is read-only" };
+  }
+  if (name === "recall" && s === "claude") {
+    if (!nonEmpty(t)) return { error: "recall needs a non-empty 'topic'" };
+    return { action: { kind: "recall", scope: "claude", topic: t.trim() } };
+  }
   if (s !== "role" && s !== "project") {
-    return { error: `${name} needs 'scope': role or project` };
+    return {
+      error: `${name} needs 'scope': role or project${name === "recall" ? " or claude" : ""}`,
+    };
   }
   if (!nonEmpty(t)) return { error: `${name} needs a non-empty 'topic'` };
   const base = { scope: s as MemoryScope, topic: t.trim() };

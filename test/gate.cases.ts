@@ -8,6 +8,9 @@ import type { FeatureAction } from "../src/features/types.ts";
 
 /** A memory action as the registry's tools make it (ADR 0132). */
 export const mem = (a: MemoryAction) => a as unknown as FeatureAction;
+/** A recall in the read-only claude scope (ADR 0151). */
+const claudeRecall = () =>
+  ({ kind: "recall", scope: "claude", topic: "a" }) as unknown as FeatureAction;
 /** An `ask_human` action as the questions feature makes it (ADR 0133). */
 const question = (a: AskHuman) => a as unknown as FeatureAction;
 
@@ -1197,6 +1200,33 @@ export const GATE_CASES: GateCase[] = [
       agent: "writer",
       action: mem({ kind: "recall", scope: "project", topic: "t" }),
       spec: spec("writer", []),
+    },
+    expected: { decision: "allow", rule: "recall_own/1" },
+  },
+  {
+    name: "recall in the claude scope is denied without claude_memory: read (ADR 0151)",
+    input: {
+      agent: "writer",
+      action: claudeRecall(),
+      spec: spec("writer", []),
+    },
+    expected: { decision: "deny", rule: "claude_memory/2" },
+  },
+  {
+    name: "recall in the claude scope is allowed with claude_memory: read (ADR 0151)",
+    input: {
+      agent: "writer",
+      action: claudeRecall(),
+      spec: { ...spec("writer", []), claudeMemory: "read" } as AgentSpec,
+    },
+    expected: { decision: "allow", rule: "claude_memory/2" },
+  },
+  {
+    name: "claude_memory: read does not change recall in the role scope (ADR 0151)",
+    input: {
+      agent: "writer",
+      action: mem({ kind: "recall", scope: "role", topic: "t" }),
+      spec: { ...spec("writer", []), claudeMemory: "read" } as AgentSpec,
     },
     expected: { decision: "allow", rule: "recall_own/1" },
   },

@@ -10,6 +10,8 @@
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1, own_workflow/2.
 % handles_feedback(Agent): it triages feedback on task results (ADR 0126).
 :- dynamic handles_feedback/1.
+% claude_memory(Agent, read): it may recall the human's Claude Code notes (ADR 0151).
+:- dynamic claude_memory/2.
 % adaptive_workflow(Agent, Name): an own workflow of kind adaptive (ADR 0120).
 :- dynamic adaptive_workflow/2.
 % capability(Agent, Cap); capability_denied(Cap, Tool), capability_risky(Cap, Tool) (ADR 0100).

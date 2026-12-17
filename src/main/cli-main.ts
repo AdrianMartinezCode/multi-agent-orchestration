@@ -280,6 +280,8 @@ function parse(argv: string[]) {
       memory: { type: "string" },
       agent: { type: "string" },
       "dry-run": { type: "boolean", default: false },
+      projects: { type: "boolean", default: false },
+      claude: { type: "boolean", default: false },
       models: { type: "string" },
       reason: { type: "string" },
       json: { type: "boolean", default: false },

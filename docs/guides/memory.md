@@ -82,6 +82,20 @@ pnpm cli memory builder --json   # the same view the API returns
 
 The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition".
 
+## The human's Claude Code notes
+
+Claude Code keeps its own notes per repo in `~/.claude/projects/<repo>/memory/` (`$CLAUDE_CONFIG_DIR` instead of `~/.claude` when set): a `MEMORY.md` index and one note file each ([ADR 0151](../decisions/0151-claude-memory-bridge.md)). The server reads them and never writes them.
+
+```
+pnpm cli memory --projects             # every agent's notes by project, Claude notes beside them
+pnpm cli memory --claude [<path>]      # one repo's Claude notes (default: the current directory)
+pnpm cli memory --claude --json        # the same view GET /api/memory/claude?path=<repo> returns
+```
+
+`GET /api/memory` returns the first view: role topics per agent and, per project, each agent's topics next to the Claude notes of that repo. Projects are grouped by the path in each project folder's `.path`; a folder without one is listed on its own with `path: null`, and a project with no agent topics and no Claude notes is left out. A note with broken frontmatter is still listed, with its file name as name.
+
+An agent sees the notes only with `claude_memory: read` in its `agent.md` (no agent has it yet; `lead` and `architect` are the ones to give it, never a native agent, whose prompts go to outside models). On a turn with a project, its `## Memory` block then has a **Claude notes** section with one line per note (at most 20), and it reads one with `recall(scope: "claude", topic: "<file>")`. The gate sees `recall(claude)` and allows it only for such an agent; `remember` and `forget` refuse the scope. The notes are private: anyone with the server token can read them through the API and CLI.
+
 ## Moving the old MEMORY.md
 
 Before this change notes lived in `agents/<id>/memory/MEMORY.md`. While that file exists, it shows as the read-only role topic `legacy`. To sort it into scopes:

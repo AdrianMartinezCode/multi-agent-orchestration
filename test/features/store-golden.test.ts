@@ -110,6 +110,11 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   "/api/questions": () => ["/api/questions"],
   "/api/feedback": () => ["/api/feedback"],
   "/api/feedback/:id": () => ["/api/feedback/fb_00000000"],
+  // The overview holds this machine's memory and Claude folders, so only the
+  // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
+  // covers the rest.
+  "/api/memory": () => [],
+  "/api/memory/claude": () => ["/api/memory/claude"],
   "/api/tasks": () => [
     "/api/tasks",
     "/api/tasks?limit=3",

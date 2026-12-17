@@ -1,6 +1,7 @@
 // The `## Memory` block (ADR 0125): an index of the role topics and of this
 // turn's project topics, with `load: always` topics' notes inlined.
 import { resolve } from "node:path";
+import type { ClaudeNotes } from "../ports/claude-notes.ts";
 import { listTopics, noteText, readLegacy, type Topic } from "./files.ts";
 import { projectKey, scopeDir } from "./names.ts";
 
@@ -18,6 +19,28 @@ const newestFirst = (a: Topic, b: Topic) =>
   (b.modified ?? "").localeCompare(a.modified ?? "");
 
 const day = (t: Topic) => (t.modified ? t.modified.slice(0, 10) : "");
+
+export const CLAUDE_MAX = 20;
+
+/**
+ * The human's Claude Code notes for this project, one line each, bodies left
+ * out (ADR 0151); "" when there are none.
+ */
+export function renderClaudeNotes(claude: ClaudeNotes): string {
+  if (claude.notes.length === 0) return "";
+  const hooks = new Map(claude.index.map((e) => [e.file, e.hook]));
+  const line = (n: ClaudeNotes["notes"][number]) => {
+    const text = n.description || hooks.get(n.file) || "";
+    return `- \`${n.file}\`${n.type ? ` (${n.type})` : ""}${text ? `: ${text}` : ""}`;
+  };
+  const more = claude.notes.length - CLAUDE_MAX;
+  return [
+    "### Claude notes (read-only, the human's Claude Code memory for this project)",
+    'Read one with recall(scope: "claude", topic: <file>); you cannot change them.',
+    ...claude.notes.slice(0, CLAUDE_MAX).map(line),
+    ...(more > 0 ? [`…and ${more} more`] : []),
+  ].join("\n");
+}
 
 /** The memory block body for a turn on `repo` (null: no project). */
 export function renderMemory(

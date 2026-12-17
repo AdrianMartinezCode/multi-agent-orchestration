@@ -133,6 +133,12 @@ const BASE: Case[] = [
     }),
   ],
   [
+    "recall claude",
+    () => ({
+      action: feature({ kind: "recall", scope: "claude", topic: "a" }),
+    }),
+  ],
+  [
     "forget role",
     () => ({
       action: feature({ kind: "forget", scope: "role", topic: "t", note: "n" }),

@@ -1,4 +1,9 @@
+import {
+  defaultClaudeConfigDir,
+  fsClaudeNotes,
+} from "../features/memory/adapters/claude-fs.ts";
 import { fsMemoryFiles } from "../features/memory/adapters/fs.ts";
+import { bindClaudeNotes } from "../features/memory/app/claude.ts";
 import { bindMemoryFiles } from "../features/memory/app/files.ts";
 
 /**
@@ -8,4 +13,6 @@ import { bindMemoryFiles } from "../features/memory/app/files.ts";
  */
 export function wireFeatures(): void {
   bindMemoryFiles(fsMemoryFiles());
+  // Read lazily from the environment, so a test can point it elsewhere.
+  bindClaudeNotes(fsClaudeNotes(defaultClaudeConfigDir()));
 }
