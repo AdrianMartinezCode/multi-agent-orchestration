@@ -18,6 +18,8 @@ restrict(tool(_, bash(_, Cmd)), deny, curl_download_only) :-
     Words = [curl|Args],
     member(A, Args),
     (   sends(A)
+    ;   output_outside(A)
+    ;   foreign_scheme(A)
     ;   \+ sub_atom(A, 0, 1, _, '-'),
         \+ url(A),
         outside(A)
@@ -35,10 +37,31 @@ outside(A) :- atomic_list_concat(Parts, '/', A), memberchk('.git', Parts).
 url(A) :- sub_atom(A, 0, _, _, 'https://').
 url(A) :- sub_atom(A, 0, _, _, 'http://').
 
-% Flags that send data or change the method.
+% The file curl writes, glued to its flag: -o<path> and --output=<path>.
+output_outside(A) :-
+    sub_atom(A, 0, _, _, '--output='),
+    sub_atom(A, 9, _, 0, Path),
+    outside(Path).
+output_outside(A) :-
+    sub_atom(A, 0, 2, _, '-o'),
+    sub_atom(A, 2, _, 0, Path),
+    outside(Path).
+
+% Any scheme but http and https (file://, ftp://, gopher://, in any case).
+foreign_scheme(A) :-
+    sub_atom(A, _, _, _, '://'),
+    downcase_atom(A, Lower),
+    \+ url(Lower).
+
+% Flags that send data or change the method. curl takes a long flag by any
+% unambiguous prefix, so --dat and --req count too.
 sends(A) :-
     member(Long, ['--data', '--json', '--form', '--upload', '--request', '--config']),
-    sub_atom(A, 0, _, _, Long), !.
+    (   sub_atom(A, 0, _, _, Long)
+    ;   atom_length(A, N), N > 2,
+        sub_atom(A, 0, 2, _, '--'),
+        sub_atom(Long, 0, _, _, A)
+    ), !.
 sends(A) :-
     sub_atom(A, 0, 1, _, '-'),
     \+ sub_atom(A, 0, 2, _, '--'),
