@@ -54,6 +54,15 @@
     "adrs": ["0126"]
   },
   {
+    "name": "claude_memory/2",
+    "kind": "decide",
+    "scope": "feature:memory",
+    "file": "rules/features/memory.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0151"]
+  },
+  {
     "name": "remember_own/1",
     "kind": "decide",
     "scope": "feature:memory",
@@ -205,6 +214,15 @@
     "strength": "invariant",
     "decisions": ["deny"],
     "adrs": ["0094"]
+  },
+  {
+    "name": "claude_memory_path/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0149"]
   },
   {
     "name": "read_only_tool/1",
@@ -1021,6 +1039,13 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0126"]
+  },
+  {
+    "name": "claude_memory/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0151"]
   },
   {
     "name": "adaptive_workflow/2",

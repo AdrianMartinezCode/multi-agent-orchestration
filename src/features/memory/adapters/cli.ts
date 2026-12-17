@@ -11,6 +11,7 @@ import type { CliCommand } from "../../adapter-types.ts";
 import { applyImport, knownKeys, planImport } from "../app/import.ts";
 import { memoryDir } from "../app/names.ts";
 import { type MemoryTopicView, memoryView } from "../app/view.ts";
+import { memoryClaude, memoryProjects } from "./cli-views.ts";
 
 const optional = (v: string | boolean | undefined) =>
   typeof v === "string" ? v : undefined;
@@ -20,6 +21,10 @@ export const MEMORY_CLI: CliCommand = {
   name: "memory",
   usage: `memory [<agent>] [--json]               agents' notes: a count line per agent, or one agent's
                                           role and project topics (--json: the API view)
+  memory --projects [--json]              every agent's notes by project, with the human's Claude
+                                          notes next to them (--json: GET /api/memory)
+  memory --claude [<path>] [--json]       the human's Claude Code notes for a repo (default: the
+                                          current directory), read-only (--json: GET /api/memory/claude)
   memory import [--agent <id>] [--dry-run]
                                           move the old agents/<id>/memory/MEMORY.md into scoped
                                           imported topics, then delete it (--dry-run: only print)`,
@@ -33,6 +38,18 @@ export const MEMORY_CLI: CliCommand = {
         ...(agent !== undefined && { agent }),
         dryRun: ctx.flags["dry-run"] === true,
       });
+      return;
+    }
+    if (ctx.flags.projects === true) {
+      if (rest.length > 0)
+        throw new UsageError("memory --projects takes no arguments");
+      memoryProjects(ctx, optional(ctx.flags.memory), ctx.json);
+      return;
+    }
+    if (ctx.flags.claude === true) {
+      if (rest.length > 1)
+        throw new UsageError("memory --claude takes at most one <path>");
+      memoryClaude(ctx, rest[0] ?? process.cwd(), ctx.json);
       return;
     }
     if (rest.length > 1)

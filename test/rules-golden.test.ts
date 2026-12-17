@@ -133,6 +133,12 @@ const BASE: Case[] = [
     }),
   ],
   [
+    "recall claude",
+    () => ({
+      action: feature({ kind: "recall", scope: "claude", topic: "a" }),
+    }),
+  ],
+  [
     "forget role",
     () => ({
       action: feature({ kind: "forget", scope: "role", topic: "t", note: "n" }),
@@ -256,6 +262,46 @@ const BASE: Case[] = [
   read("Read", `${WORKDIR}/ml-store/ml-heldout/test.csv`),
   read("Read", "/home/u/ml-store/ml-heldout/test.csv"),
   read("Read", "/home/u/ml-store/train.csv"),
+  // Claude Code's own memory notes are never read; tool-results still are (ADR 0149).
+  read("Read", "/home/u/.claude/projects/-home-u-repo/memory/MEMORY.md"),
+  read("Read", "~/.claude/projects/-home-u-repo/memory/a.md"),
+  [
+    "LS /home/u/.claude/projects/-home-u-repo/memory",
+    () => tool("LS", { path: "/home/u/.claude/projects/-home-u-repo/memory" }),
+  ],
+  [
+    "Glob /home/u/.claude/projects/*/memory/*.md",
+    () => tool("Glob", { pattern: "/home/u/.claude/projects/*/memory/*.md" }),
+  ],
+  [
+    "Grep /home/u/.claude/projects",
+    () => tool("Grep", { pattern: "x", path: "/home/u/.claude/projects" }),
+  ],
+  read("Read", "/home/u/.claude/projects/-home-u-wt/abc/tool-results/t1.txt"),
+  [
+    "Grep /home/u/.claude/projects/-home-u-wt/abc/tool-results",
+    () =>
+      tool("Grep", {
+        pattern: "x",
+        path: "/home/u/.claude/projects/-home-u-wt/abc/tool-results",
+      }),
+  ],
+  read(
+    "Read",
+    "/home/u/.claude/projects/-home-u-memory-app/abc/tool-results/t.txt",
+  ),
+  [
+    "Grep /home/u/.claude/skills",
+    () => tool("Grep", { pattern: "x", path: "/home/u/.claude/skills" }),
+  ],
+  [
+    "Grep /home/u/.claude-foo",
+    () => tool("Grep", { pattern: "x", path: "/home/u/.claude-foo" }),
+  ],
+  [
+    `Grep ${WORKDIR}/.claude/agents`,
+    () => tool("Grep", { pattern: "x", path: `${WORKDIR}/.claude/agents` }),
+  ],
   read("NotebookRead", `${WORKDIR}/n.ipynb`),
   [
     "Grep in the repo",
@@ -399,6 +445,14 @@ const BASE: Case[] = [
   bash("curl -X POST https://example.com"),
   bash("curl -d x https://example.com"),
   bash("curl file:///home/u/data/externals/desk.token"),
+  bash("ls ~/.claude/projects/-home-u-repo/memory"),
+  bash("ls ~/.claude/projects"),
+  bash("cat /home/u/.claude/projects/-home-u-repo/memory/a.md"),
+  bash("ls ~/.claude//projects/-home-u-repo/memory"),
+  bash("ls ~/.claude/./projects/-home-u-repo/memory"),
+  bash('ls ~/.claude/projects/-home-u-repo/"memory"'),
+  bash("ls ~/.claude/projects/*/memor?/"),
+  bash("ls ~/.claude/skills/*"),
   bash("curl ftp://example.com/a"),
   bash("curl -oout.txt https://example.com"),
   bash("curl --output=out.txt https://example.com"),

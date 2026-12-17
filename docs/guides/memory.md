@@ -36,6 +36,20 @@ You can edit these files by hand. `load: always` puts the notes in every prompt;
 
 The `## Memory` block of the prompt lists the role topics and the topics of this turn's project: the task's `workspace`, else the agent's own `workspace`. Another project's notes never appear. A turn with no workspace sees role notes only.
 
+## When agents write notes
+
+Every agent's prompt ends its task with one step: save at most two notes with `remember`, and only when something taught you one. The triggers are a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from the caller, a reviewer or the human, and an approach that failed. Use scope `project` when the note holds only for this repo, `role` otherwise. The `## Memory` block says the same and adds the other half: before starting, `recall` each listed topic whose description matches the task. A topic is only an index line until the agent recalls it. The design is in [ADR 0150](../decisions/0150-agents-write-notes.md).
+
+## Claude Code's own memory
+
+Claude Code keeps its own notes per project in `<config>/projects/<encoded path>/memory/`. Agents do not use them:
+
+- Auto memory is off in both Claude runners: `autoMemoryEnabled: false` in the turn's settings and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in its environment. The agentbus notes above are the agent's only memory, and the prompt says so.
+- The human's own notes are private. The gate denies reading a path under `.claude/projects/` that reaches a `memory` folder (Read, LS, NotebookRead, an absolute Glob pattern, a Grep or Glob rooted at `.claude`, and any Bash command naming one) as `claude_memory_path/1`, an `invariant` rule no team or agent file can loosen. A session's `tool-results/` folder stays readable.
+- A custom `CLAUDE_CONFIG_DIR` without `.claude` in its path is not covered, and a search rooted above `.claude` (Grep path `/home/u` with a `**/memory/*.md` glob) can still reach the notes. A later change will offer the human's notes to agents read-only, through a tool.
+
+The design is in [ADR 0149](../decisions/0149-one-memory-for-claude-agents.md).
+
 ## The tools
 
 | Tool | What it does |
@@ -66,7 +80,23 @@ pnpm cli memory builder          # every scope and topic of one agent
 pnpm cli memory builder --json   # the same view the API returns
 ```
 
-The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition".
+The agent drawer on the page reads the same view from `GET /api/agents/:id` and shows it as its own **Memory** section, above "Raw definition", with an "Open in Memory ›" link.
+
+The **Memory** section of the page ([ADR 0152](../decisions/0152-memory-view.md)) shows every agent's notes next to the human's Claude Code notes, read-only. `/memory` lists repos (By project: one card per agent, then a dashed "Claude Code (your notes)" card); `/memory?by=agent` lists agents (role notes, then a card per repo). `?project=<key>` or `?agent=<id>` picks one, and `&q=<text>` filters topic names, descriptions and note text. It reads `GET /api/memory`.
+
+## The human's Claude Code notes
+
+Claude Code keeps its own notes per repo in `~/.claude/projects/<repo>/memory/` (`$CLAUDE_CONFIG_DIR` instead of `~/.claude` when set): a `MEMORY.md` index and one note file each ([ADR 0151](../decisions/0151-claude-memory-bridge.md)). The server reads them and never writes them.
+
+```
+pnpm cli memory --projects             # every agent's notes by project, Claude notes beside them
+pnpm cli memory --claude [<path>]      # one repo's Claude notes (default: the current directory)
+pnpm cli memory --claude --json        # the same view GET /api/memory/claude?path=<repo> returns
+```
+
+`GET /api/memory` returns the first view: role topics per agent and, per project, each agent's topics next to the Claude notes of that repo. Projects are grouped by the path in each project folder's `.path`; a folder without one is listed on its own with `path: null`, and a project with no agent topics and no Claude notes is left out. A note with broken frontmatter is still listed, with its file name as name.
+
+An agent sees the notes only with `claude_memory: read` in its `agent.md` (no agent has it yet; `lead` and `architect` are the ones to give it, never a native agent, whose prompts go to outside models). On a turn with a project, its `## Memory` block then has a **Claude notes** section with one line per note (at most 20), and it reads one with `recall(scope: "claude", topic: "<file>")`. The gate sees `recall(claude)` and allows it only for such an agent; `remember` and `forget` refuse the scope. The notes are private: anyone with the server token can read them through the API and CLI.
 
 ## Moving the old MEMORY.md
 

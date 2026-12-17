@@ -162,6 +162,20 @@ describe("an invariant core rule is never loosened", () => {
     );
   });
 
+  it("the human's Claude memory notes stay denied under a firm team and an agent rule/4 (ADR 0149)", async () => {
+    fx.teamRules("rule(tool(_, read(_, _)), allow, firm, r).\n");
+    fx.agentRules(
+      "builder",
+      "rule(tool(_, read(_, _)), allow, default, r2).\n",
+    );
+    expect(
+      await fx.decide(
+        "builder",
+        read("/home/u/.claude/projects/-home-u-repo/memory/a.md"),
+      ),
+    ).toBe("deny claude_memory_path/1");
+  });
+
   it("the open-task limit stays under an agent rule/4", async () => {
     fx.agentRules("builder", "rule(create_task(_, _), allow, default, c).\n");
     const task = { depth: 0, chainAgents: [], openTasks: 4 };
@@ -256,5 +270,17 @@ describe("taint and grant come after the resolution", () => {
     expect(await fx.decide("builder", read("/x/a.token"), tainted)).toBe(
       "deny secret_path/1",
     );
+  });
+
+  it("a grant does not open a memory path either (ADR 0149)", async () => {
+    fx.teamRules("rule(tool(_, read(_, _)), allow, default, r).\n");
+    fx.grant();
+    expect(
+      await fx.decide(
+        "builder",
+        read("/home/u/.claude/projects/-home-u-repo/memory/a.md"),
+        tainted,
+      ),
+    ).toBe("deny claude_memory_path/1");
   });
 });

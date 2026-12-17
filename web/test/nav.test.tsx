@@ -80,7 +80,7 @@ const renderNav = (over: Partial<NavProps> = {}) => {
 };
 
 describe("Nav", () => {
-  it("lists Threads, Tasks, Workflows, Agents, Metrics and Database in order, each linking to its address", () => {
+  it("lists Threads, Tasks, Workflows, Agents, Memory, Metrics and Database in order, each linking to its address", () => {
     renderNav();
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const links = within(nav).getAllByRole("link");
@@ -89,6 +89,7 @@ describe("Nav", () => {
       "Tasks",
       "Workflows",
       "Agents",
+      "Memory",
       "Metrics",
       "Database",
     ]);
@@ -97,6 +98,7 @@ describe("Nav", () => {
       "/tasks",
       "/workflows",
       "/agents",
+      "/memory",
       "/metrics",
       "/db",
     ]);
@@ -105,6 +107,7 @@ describe("Nav", () => {
       "Tasks",
       "Workflows",
       "Agents",
+      "Memory",
       "Metrics",
       "Database",
     ]);

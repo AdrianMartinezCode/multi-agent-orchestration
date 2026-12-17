@@ -25,6 +25,19 @@ export type ImportPlan = {
 
 const MANY_TASKS = 1_000_000;
 
+/** Every task workspace and agent workspace, as absolute paths. */
+export function knownRepos(
+  store: Pick<Repositories, "tasks">,
+  specs: AgentSpec[],
+): string[] {
+  const paths = new Set<string>();
+  for (const t of store.tasks.list({ limit: MANY_TASKS })) {
+    if (t.workspace) paths.add(resolve(t.workspace));
+  }
+  for (const s of specs) if (s.workspace) paths.add(resolve(s.workspace));
+  return [...paths];
+}
+
 /**
  * Key → repo path for every task workspace and agent workspace. A key that
  * stands for two paths is left out, so its notes stay in role memory.
@@ -33,13 +46,8 @@ export function knownKeys(
   store: Pick<Repositories, "tasks">,
   specs: AgentSpec[],
 ): Map<string, string> {
-  const paths = new Set<string>();
-  for (const t of store.tasks.list({ limit: MANY_TASKS })) {
-    if (t.workspace) paths.add(resolve(t.workspace));
-  }
-  for (const s of specs) if (s.workspace) paths.add(resolve(s.workspace));
   const byKey = new Map<string, Set<string>>();
-  for (const p of paths) {
+  for (const p of knownRepos(store, specs)) {
     const key = sanitizeKey(p);
     byKey.set(key, (byKey.get(key) ?? new Set()).add(p));
   }

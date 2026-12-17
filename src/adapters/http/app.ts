@@ -326,17 +326,21 @@ export function createApp(deps: AppDeps): Hono {
   // Each feature's routes, with the task service's deps (ADR 0128); the
   // tasks feature's come first (ADR 0138).
   for (const { mount } of adapterRegistry.routes) {
-    mount(app, {
-      store,
-      gate,
-      definitions,
-      workspace,
-      clock: deps.clock,
-      ids: deps.ids,
-      events,
-      ...(deps.cancels && { cancels: deps.cancels }),
-      ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
-    });
+    mount(
+      app,
+      {
+        store,
+        gate,
+        definitions,
+        workspace,
+        clock: deps.clock,
+        ids: deps.ids,
+        events,
+        ...(deps.cancels && { cancels: deps.cancels }),
+        ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
+      },
+      { agentsDir, ...withMemory },
+    );
   }
   dbRoutes(app, { store });
   hookRoutes(app, {

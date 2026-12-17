@@ -13409,5 +13409,16 @@
         "error": "no workflow 'nope'"
       }
     }
+  ],
+  "GET /api/memory": [],
+  "GET /api/memory/claude": [
+    {
+      "url": "/api/memory/claude",
+      "status": 400,
+      "type": "application/json",
+      "body": {
+        "error": "path is required"
+      }
+    }
   ]
 }

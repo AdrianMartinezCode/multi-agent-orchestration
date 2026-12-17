@@ -20,6 +20,15 @@ export type {
 export type { TurnMetrics } from "../core/domain/metrics.ts";
 
 import type { MemoryView } from "../features/memory/app/view.ts";
+
+export type { MemoryOverview } from "../features/memory/app/overview.ts";
+export type { MemoryTopicView } from "../features/memory/app/view.ts";
+export type {
+  ClaudeIndexEntry,
+  ClaudeNote,
+  ClaudeNotes,
+} from "../features/memory/ports/claude-notes.ts";
+
 import type { AgentDetails as CoreAgentDetails } from "./views.ts";
 
 /** `GET /api/agents/:id` with the views features add to it (ADR 0132). */

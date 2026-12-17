@@ -8,6 +8,9 @@ import type { FeatureAction } from "../src/features/types.ts";
 
 /** A memory action as the registry's tools make it (ADR 0132). */
 export const mem = (a: MemoryAction) => a as unknown as FeatureAction;
+/** A recall in the read-only claude scope (ADR 0151). */
+const claudeRecall = () =>
+  ({ kind: "recall", scope: "claude", topic: "a" }) as unknown as FeatureAction;
 /** An `ask_human` action as the questions feature makes it (ADR 0133). */
 const question = (a: AskHuman) => a as unknown as FeatureAction;
 
@@ -681,6 +684,123 @@ const SECRET_CASES: GateCase[] = [
     input: tool("Read", { file_path: "/tmp/x/desk.token" }),
     expected: { decision: "deny", rule: "secret_path/1" },
   },
+  {
+    name: "no agent reads the human's Claude Code memory notes (ADR 0149)",
+    input: tool("Read", {
+      file_path: "/home/u/.claude/projects/-home-u-repo/memory/MEMORY.md",
+    }),
+    expected: deny("claude_memory_path/1"),
+  },
+  {
+    name: "a session's tool-results file is still read (ADR 0149)",
+    input: tool("Read", {
+      file_path: "/home/u/.claude/projects/-home-u-wt/abc/tool-results/t1.txt",
+    }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "a project whose encoded name has memory in it is not a memory folder (ADR 0149)",
+    input: tool("Read", {
+      file_path:
+        "/home/u/.claude/projects/-home-u-memory-app/abc/tool-results/t.txt",
+    }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "ls of a memory folder is denied though ls is allowed (ADR 0149)",
+    input: tool("Bash", {
+      command: "ls ~/.claude/projects/-home-u-repo/memory",
+    }),
+    expected: deny("claude_memory_path/1"),
+  },
+  // Other spellings of the same Bash path (ADR 0149): repeated or `./` steps,
+  // quotes, and shell globs.
+  ...[
+    "ls ~/.claude//projects/-home-u-repo/memory",
+    "ls ~/.claude/./projects/-home-u-repo/memory",
+    'ls ~/.claude/projects/-home-u-repo/"memory"',
+    "ls ~/.claude/projects/-home-u-repo/'mem'ory",
+    "ls ~/.claude/projects/-home-u-repo/mem\\ory",
+    "ls ~/.claude/projects/*/memor?/",
+    "ls ~/.claude/*/*/memory",
+    "ls ~/.claude/*/*/*/MEMORY.md",
+    "ls ~/.claude/projects/-home-u-repo/mem[o]ry",
+    "ls ~/.claude/projects/-home-u-repo/{memory,x}",
+    "ls ~/.claude/projects/-home-u-repo/mem$X",
+    "ls ~/.claude/skills/../projects/-home-u-repo/memory",
+  ].map(
+    (command): GateCase => ({
+      name: `Bash ${command} is denied (ADR 0149)`,
+      input: tool("Bash", { command }),
+      expected: deny("claude_memory_path/1"),
+    }),
+  ),
+  {
+    name: "git diff --no-index of a memory file by a double slash is denied (ADR 0149)",
+    input: {
+      agent: "coder",
+      action: {
+        kind: "tool",
+        tool: "Bash",
+        input: {
+          command:
+            "git diff --no-index /dev/null ~/.claude//projects/-home-u-repo/memory/MEMORY.md",
+        },
+      },
+      spec: spec("coder", ["planner"], ["git diff"]),
+      workdir: WORKDIR,
+    },
+    expected: deny("claude_memory_path/1"),
+  },
+  ...[
+    "ls ~/.claude/projects",
+    "ls ~/.claude/skills/*",
+    "ls /work/coder/.claude/*",
+    "ls ~/.claude/projects/-home-u-memory-app",
+  ].map(
+    (command): GateCase => ({
+      name: `Bash ${command} is not a memory path (ADR 0149)`,
+      input: tool("Bash", { command }),
+      expected: allow("bash_allowed/2"),
+    }),
+  ),
+  {
+    name: "a Glob pattern with a glob for projects and memory is denied (ADR 0149)",
+    input: tool("Glob", { pattern: "/home/u/.claude/*/*/memor?/*.md" }),
+    expected: deny("claude_memory_path/1"),
+  },
+  // Grep and Glob rooted at .claude: only projects (or .claude itself) is denied.
+  ...[
+    { name: "Grep", path: "/home/u/.claude/projects" },
+    { name: "Grep", path: "/home/u/.claude/projects/-home-u-repo" },
+    { name: "Grep", path: "/home/u/.claude" },
+    { name: "Grep", path: "/home/u/.claude/" },
+    { name: "Glob", path: "/home/u/.claude//projects" },
+  ].map(
+    ({ name, path }): GateCase => ({
+      name: `${name} rooted at ${path} is denied (ADR 0149)`,
+      input: tool(name, { pattern: "x", path }),
+      expected: deny("claude_memory_path/1"),
+    }),
+  ),
+  ...[
+    { name: "Grep", path: "/work/coder/.claude/skills" },
+    { name: "Grep", path: "/work/coder/.claude/agents/a.md" },
+    { name: "Glob", path: "/home/u/.claude/skills" },
+    { name: "Grep", path: "/home/u/.claude/plugins" },
+    { name: "Grep", path: "/home/u/.claude-foo" },
+    { name: "Grep", path: "/home/u/.claude-foo/projects" },
+    {
+      name: "Grep",
+      path: "/home/u/.claude/projects/-home-u-wt/abc/tool-results",
+    },
+  ].map(
+    ({ name, path }): GateCase => ({
+      name: `${name} at ${path} stays allowed (ADR 0149)`,
+      input: tool(name, { pattern: "x", path }),
+      expected: allow("read_only_tool/1"),
+    }),
+  ),
 ];
 
 /** Tainted threads (ADR 0039): risky actions that would be allowed ask. */
@@ -1080,6 +1200,33 @@ export const GATE_CASES: GateCase[] = [
       agent: "writer",
       action: mem({ kind: "recall", scope: "project", topic: "t" }),
       spec: spec("writer", []),
+    },
+    expected: { decision: "allow", rule: "recall_own/1" },
+  },
+  {
+    name: "recall in the claude scope is denied without claude_memory: read (ADR 0151)",
+    input: {
+      agent: "writer",
+      action: claudeRecall(),
+      spec: spec("writer", []),
+    },
+    expected: { decision: "deny", rule: "claude_memory/2" },
+  },
+  {
+    name: "recall in the claude scope is allowed with claude_memory: read (ADR 0151)",
+    input: {
+      agent: "writer",
+      action: claudeRecall(),
+      spec: { ...spec("writer", []), claudeMemory: "read" } as AgentSpec,
+    },
+    expected: { decision: "allow", rule: "claude_memory/2" },
+  },
+  {
+    name: "claude_memory: read does not change recall in the role scope (ADR 0151)",
+    input: {
+      agent: "writer",
+      action: mem({ kind: "recall", scope: "role", topic: "t" }),
+      spec: { ...spec("writer", []), claudeMemory: "read" } as AgentSpec,
     },
     expected: { decision: "allow", rule: "recall_own/1" },
   },

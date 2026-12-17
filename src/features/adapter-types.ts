@@ -33,6 +33,13 @@ export type CliCommand = {
   ) => Promise<number | undefined> | Promise<void> | number | undefined | void;
 };
 
+/** What the server knows besides the task service's deps: where the agents and their notes are. */
+export type RouteEnv = {
+  agentsDir: string;
+  /** Where agents' notes live; default `data/memory` (ADR 0125). */
+  memoryRoot?: string;
+};
+
 /** What a feature adds on the outside: HTTP routes, schema steps, CLI commands, its repositories. */
 export type FeatureAdapters = {
   migrations?: Migration[];
@@ -41,7 +48,7 @@ export type FeatureAdapters = {
    * 0142). Read by the SQLite store only.
    */
   stores?: (db: Database.Database) => Partial<FeatureRepositories>;
-  routes?: (app: Hono, deps: TaskServiceDeps) => void;
+  routes?: (app: Hono, deps: TaskServiceDeps, env: RouteEnv) => void;
   cli?: CliCommand[];
 };
 

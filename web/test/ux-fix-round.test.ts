@@ -31,6 +31,24 @@ describe("the Workflows view's page area", () => {
   });
 });
 
+describe("the Memory view's page area", () => {
+  it("is one column at every width, so the list and detail share the whole stage", () => {
+    const shell = read("shell.css");
+    const group = shell.match(/(\.app\.view-[^{]+)\{[^}]*minmax\(0, 1fr\)/);
+    const selectors = (group?.[1] ?? "").split(",").map((s) => s.trim());
+    expect(selectors).toContain(".app.view-memory .stage");
+    expect(read("responsive.css")).not.toMatch(/view-memory/);
+  });
+
+  it("wraps a topic row's chips onto their own line, away from the marker", () => {
+    const css = read("memory.css");
+    expect(rules(css, ".mt-chips").join("\n")).toMatch(/flex-wrap:\s*wrap/);
+    const narrow = css.slice(css.indexOf("@media (max-width: 699px)"));
+    expect(narrow).toMatch(/\.mt-chips\s*\{[^}]*grid-column:\s*2 \/ -1/);
+    expect(narrow).toMatch(/minmax\(12ch, 1fr\)/);
+  });
+});
+
 describe("the message box", () => {
   it("caps the recipient select at every width, not only below 1100 px", () => {
     const base = rules(read("thread.css"), ".to").join("\n");
