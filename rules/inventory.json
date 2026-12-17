@@ -1,0 +1,1192 @@
+[
+  {
+    "name": "own_tool/2",
+    "kind": "decide",
+    "scope": "feature:agent_code",
+    "file": "rules/features/agent_code.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0082"]
+  },
+  {
+    "name": "capability_denied/2",
+    "kind": "decide",
+    "scope": "feature:capabilities",
+    "file": "rules/features/capabilities.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0100"]
+  },
+  {
+    "name": "capability_allowed/2",
+    "kind": "decide",
+    "scope": "feature:capabilities",
+    "file": "rules/features/capabilities.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0100"]
+  },
+  {
+    "name": "agentbus_tool/1",
+    "kind": "decide",
+    "scope": "feature:capabilities",
+    "file": "rules/features/capabilities.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0100"]
+  },
+  {
+    "name": "handles_feedback/1",
+    "kind": "decide",
+    "scope": "feature:feedback",
+    "file": "rules/features/feedback.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0126"]
+  },
+  {
+    "name": "amend_memory/4",
+    "kind": "decide",
+    "scope": "feature:feedback",
+    "file": "rules/features/feedback.pl",
+    "strength": "firm",
+    "decisions": ["any"],
+    "adrs": ["0126"]
+  },
+  {
+    "name": "remember_own/1",
+    "kind": "decide",
+    "scope": "feature:memory",
+    "file": "rules/features/memory.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0125"]
+  },
+  {
+    "name": "recall_own/1",
+    "kind": "decide",
+    "scope": "feature:memory",
+    "file": "rules/features/memory.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0125"]
+  },
+  {
+    "name": "forget_own/1",
+    "kind": "decide",
+    "scope": "feature:memory",
+    "file": "rules/features/memory.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0125"]
+  },
+  {
+    "name": "hop_limit/1",
+    "kind": "decide",
+    "scope": "feature:messaging",
+    "file": "rules/features/messaging.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0033", "0035"]
+  },
+  {
+    "name": "can_message/2",
+    "kind": "decide",
+    "scope": "feature:messaging",
+    "file": "rules/features/messaging.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0033", "0035"]
+  },
+  {
+    "name": "ask_human_any/0",
+    "kind": "decide",
+    "scope": "feature:questions",
+    "file": "rules/features/questions.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0055"]
+  },
+  {
+    "name": "human_answers_only/1",
+    "kind": "decide",
+    "scope": "feature:questions",
+    "file": "rules/features/questions.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0144"]
+  },
+  {
+    "name": "accepts_tasks/2",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "firm",
+    "decisions": ["allow", "deny"],
+    "adrs": ["0065", "0067", "0090", "0114"]
+  },
+  {
+    "name": "workspace_allowed/2",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0073"]
+  },
+  {
+    "name": "task_depth/1",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0065", "0067", "0090", "0114"]
+  },
+  {
+    "name": "task_cycle/1",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0065", "0067", "0090", "0114"]
+  },
+  {
+    "name": "open_tasks/1",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0065", "0067", "0090", "0114"]
+  },
+  {
+    "name": "task_budget/1",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0065", "0067", "0090", "0114"]
+  },
+  {
+    "name": "team_routes/2",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0096"]
+  },
+  {
+    "name": "own_task/0",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0065", "0067", "0090", "0114"]
+  },
+  {
+    "name": "manages_tasks/1",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0090", "0114"]
+  },
+  {
+    "name": "secret_path/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0094"]
+  },
+  {
+    "name": "read_only_tool/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": []
+  },
+  {
+    "name": "edit_in_workspace/2",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "firm",
+    "decisions": ["any"],
+    "adrs": []
+  },
+  {
+    "name": "bash_simple/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": []
+  },
+  {
+    "name": "bash_allowed/2",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": []
+  },
+  {
+    "name": "web_allowed/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": []
+  },
+  {
+    "name": "subagent_allowed/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": []
+  },
+  {
+    "name": "skill_allowed/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0078"]
+  },
+  {
+    "name": "task_budget/1",
+    "kind": "decide",
+    "scope": "feature:turns",
+    "file": "rules/features/turns.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0067"]
+  },
+  {
+    "name": "turn_limit/1",
+    "kind": "decide",
+    "scope": "feature:turns",
+    "file": "rules/features/turns.pl",
+    "strength": "invariant",
+    "decisions": ["any"],
+    "adrs": ["0035", "0067"]
+  },
+  {
+    "name": "own_workflow/2",
+    "kind": "decide",
+    "scope": "feature:workflows",
+    "file": "rules/features/workflows.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0108", "0110"]
+  },
+  {
+    "name": "adaptive_workflow/2",
+    "kind": "decide",
+    "scope": "feature:workflows",
+    "file": "rules/features/workflows.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0120"]
+  },
+  {
+    "name": "human_any/0",
+    "kind": "decide",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "strength": "invariant",
+    "decisions": ["allow"],
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "default_deny/0",
+    "kind": "decide",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "strength": "default",
+    "decisions": ["deny"],
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "local_pages/1",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/browser.pl",
+    "strength": "default",
+    "params": ["Name"],
+    "adrs": ["0005", "0101", "0147"]
+  },
+  {
+    "name": "local_pages_and_mockups/1",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/browser.pl",
+    "strength": "default",
+    "params": ["Name"],
+    "adrs": ["0005", "0101", "0147"]
+  },
+  {
+    "name": "no_delegation/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/delegation.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0086", "0147"]
+  },
+  {
+    "name": "delegate_team_or/2",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/delegation.pl",
+    "strength": "default",
+    "params": ["Name", "Cross"],
+    "adrs": ["0086", "0147"]
+  },
+  {
+    "name": "delegate_only/2",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/delegation.pl",
+    "strength": "default",
+    "params": ["Name", "Agents"],
+    "adrs": ["0086", "0147"]
+  },
+  {
+    "name": "no_verify_skip/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/git.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0147"]
+  },
+  {
+    "name": "no_heldout/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/heldout.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0087", "0147"]
+  },
+  {
+    "name": "search_scope/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/heldout.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0087", "0147"]
+  },
+  {
+    "name": "heldout_ask/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/heldout.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0087", "0147"]
+  },
+  {
+    "name": "edit_only/2",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/restrictions.pl",
+    "strength": "default",
+    "params": ["Name", "Subs"],
+    "adrs": ["0147"]
+  },
+  {
+    "name": "no_edit/1",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/restrictions.pl",
+    "strength": "default",
+    "params": ["Name"],
+    "adrs": ["0147"]
+  },
+  {
+    "name": "uses(edit_only(spec_only,['/runs']))",
+    "kind": "restrict",
+    "scope": "agent:architect",
+    "file": "agents/architect/rules/spec-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(delegate_only(asks_scout_or_researcher,[scout,researcher]))",
+    "kind": "restrict",
+    "scope": "agent:architect",
+    "file": "agents/architect/rules/spec-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "rm_in_worktree",
+    "kind": "restrict",
+    "scope": "agent:builder",
+    "file": "agents/builder/rules/files.pl",
+    "strength": "default",
+    "adrs": ["0089"]
+  },
+  {
+    "name": "cp_in_worktree",
+    "kind": "restrict",
+    "scope": "agent:builder",
+    "file": "agents/builder/rules/files.pl",
+    "strength": "default",
+    "adrs": ["0089"]
+  },
+  {
+    "name": "curl_download_only",
+    "kind": "restrict",
+    "scope": "agent:builder",
+    "file": "agents/builder/rules/files.pl",
+    "strength": "default",
+    "adrs": ["0089"]
+  },
+  {
+    "name": "push_claude_only",
+    "kind": "restrict",
+    "scope": "agent:builder",
+    "file": "agents/builder/rules/push.pl",
+    "strength": "default",
+    "adrs": ["0089"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:builder",
+    "file": "agents/builder/rules/commits.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:builder",
+    "file": "agents/builder/rules/commits.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(edit_only(own_area,['/ml/curation','/runs']))",
+    "kind": "restrict",
+    "scope": "agent:data-curator",
+    "file": "agents/data-curator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:data-curator",
+    "file": "agents/data-curator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:data-curator",
+    "file": "agents/data-curator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_heldout)",
+    "kind": "restrict",
+    "scope": "agent:data-curator",
+    "file": "agents/data-curator/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(search_scope)",
+    "kind": "restrict",
+    "scope": "agent:data-curator",
+    "file": "agents/data-curator/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(edit_only(own_area,['/ml/data','/runs']))",
+    "kind": "restrict",
+    "scope": "agent:data-generator",
+    "file": "agents/data-generator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:data-generator",
+    "file": "agents/data-generator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:data-generator",
+    "file": "agents/data-generator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_heldout)",
+    "kind": "restrict",
+    "scope": "agent:data-generator",
+    "file": "agents/data-generator/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(search_scope)",
+    "kind": "restrict",
+    "scope": "agent:data-generator",
+    "file": "agents/data-generator/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:debugger",
+    "file": "agents/debugger/rules/commits.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:debugger",
+    "file": "agents/debugger/rules/commits.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_edit(no_code))",
+    "kind": "restrict",
+    "scope": "agent:feedback",
+    "file": "agents/feedback/rules/triage.pl",
+    "strength": "default",
+    "adrs": ["0126"]
+  },
+  {
+    "name": "uses(delegate_only(builders_only,[debugger,lead]))",
+    "kind": "restrict",
+    "scope": "agent:feedback",
+    "file": "agents/feedback/rules/triage.pl",
+    "strength": "default",
+    "adrs": ["0126"]
+  },
+  {
+    "name": "uses(delegate_team_or(flow_agents_only,[researcher,'ux-evaluator']))",
+    "kind": "restrict",
+    "scope": "agent:lead",
+    "file": "agents/lead/rules/flow.pl",
+    "strength": "default",
+    "adrs": ["0086", "0119", "0120"]
+  },
+  {
+    "name": "uses(no_edit(no_code))",
+    "kind": "restrict",
+    "scope": "agent:lead",
+    "file": "agents/lead/rules/flow.pl",
+    "strength": "default",
+    "adrs": ["0086", "0119", "0120"]
+  },
+  {
+    "name": "uses(edit_only(own_area,['/ml/model','/runs']))",
+    "kind": "restrict",
+    "scope": "agent:ml-engineer",
+    "file": "agents/ml-engineer/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:ml-engineer",
+    "file": "agents/ml-engineer/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:ml-engineer",
+    "file": "agents/ml-engineer/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_heldout)",
+    "kind": "restrict",
+    "scope": "agent:ml-engineer",
+    "file": "agents/ml-engineer/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(search_scope)",
+    "kind": "restrict",
+    "scope": "agent:ml-engineer",
+    "file": "agents/ml-engineer/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(delegate_team_or(ml_agents_only,[reviewer,researcher]))",
+    "kind": "restrict",
+    "scope": "agent:ml-planner",
+    "file": "agents/ml-planner/rules/flow.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(edit_only(plan_only,['/runs']))",
+    "kind": "restrict",
+    "scope": "agent:ml-planner",
+    "file": "agents/ml-planner/rules/flow.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_heldout)",
+    "kind": "restrict",
+    "scope": "agent:ml-planner",
+    "file": "agents/ml-planner/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(search_scope)",
+    "kind": "restrict",
+    "scope": "agent:ml-planner",
+    "file": "agents/ml-planner/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(edit_only(own_area,['/ml/eval','/runs']))",
+    "kind": "restrict",
+    "scope": "agent:model-evaluator",
+    "file": "agents/model-evaluator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:model-evaluator",
+    "file": "agents/model-evaluator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:model-evaluator",
+    "file": "agents/model-evaluator/rules/area.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(heldout_ask)",
+    "kind": "restrict",
+    "scope": "agent:model-evaluator",
+    "file": "agents/model-evaluator/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "push_claude_only",
+    "kind": "restrict",
+    "scope": "agent:ops",
+    "file": "agents/ops/rules/ship.pl",
+    "strength": "default",
+    "adrs": ["0091"]
+  },
+  {
+    "name": "merge_safely",
+    "kind": "restrict",
+    "scope": "agent:ops",
+    "file": "agents/ops/rules/ship.pl",
+    "strength": "default",
+    "adrs": ["0091"]
+  },
+  {
+    "name": "this_repo_only",
+    "kind": "restrict",
+    "scope": "agent:ops",
+    "file": "agents/ops/rules/ship.pl",
+    "strength": "default",
+    "adrs": ["0091"]
+  },
+  {
+    "name": "uses(no_edit(no_code))",
+    "kind": "restrict",
+    "scope": "agent:ops",
+    "file": "agents/ops/rules/operate.pl",
+    "strength": "default",
+    "adrs": ["0090", "0095"]
+  },
+  {
+    "name": "uses(delegate_only(fixers_only,[debugger,lead,builder]))",
+    "kind": "restrict",
+    "scope": "agent:ops",
+    "file": "agents/ops/rules/operate.pl",
+    "strength": "default",
+    "adrs": ["0090", "0095"]
+  },
+  {
+    "name": "lead_records_progress",
+    "kind": "restrict",
+    "scope": "agent:planner",
+    "file": "agents/planner/rules/plan-only.pl",
+    "strength": "default",
+    "adrs": ["0120"]
+  },
+  {
+    "name": "uses(no_edit(read_only))",
+    "kind": "restrict",
+    "scope": "agent:planner",
+    "file": "agents/planner/rules/plan-only.pl",
+    "strength": "default",
+    "adrs": ["0120"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:planner",
+    "file": "agents/planner/rules/plan-only.pl",
+    "strength": "default",
+    "adrs": ["0120"]
+  },
+  {
+    "name": "uses(edit_only(runs_only,['/runs']))",
+    "kind": "restrict",
+    "scope": "agent:researcher",
+    "file": "agents/researcher/rules/runs-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:researcher",
+    "file": "agents/researcher/rules/runs-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_heldout)",
+    "kind": "restrict",
+    "scope": "agent:reviewer",
+    "file": "agents/reviewer/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(search_scope)",
+    "kind": "restrict",
+    "scope": "agent:reviewer",
+    "file": "agents/reviewer/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(no_edit(read_only))",
+    "kind": "restrict",
+    "scope": "agent:reviewer",
+    "file": "agents/reviewer/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:reviewer",
+    "file": "agents/reviewer/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_edit(read_only))",
+    "kind": "restrict",
+    "scope": "agent:scout",
+    "file": "agents/scout/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:scout",
+    "file": "agents/scout/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0086"]
+  },
+  {
+    "name": "uses(local_pages_and_mockups(local_pages_only))",
+    "kind": "restrict",
+    "scope": "agent:ui-designer",
+    "file": "agents/ui-designer/rules/browser.pl",
+    "strength": "default",
+    "adrs": ["0005", "0101"]
+  },
+  {
+    "name": "uses(edit_only(runs_only,['/runs']))",
+    "kind": "restrict",
+    "scope": "agent:ui-designer",
+    "file": "agents/ui-designer/rules/runs-only.pl",
+    "strength": "default",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:ui-designer",
+    "file": "agents/ui-designer/rules/runs-only.pl",
+    "strength": "default",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "uses(delegate_team_or(ui_flow_agents_only,[builder]))",
+    "kind": "restrict",
+    "scope": "agent:ui-lead",
+    "file": "agents/ui-lead/rules/flow.pl",
+    "strength": "default",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "uses(no_edit(no_edits))",
+    "kind": "restrict",
+    "scope": "agent:ui-lead",
+    "file": "agents/ui-lead/rules/flow.pl",
+    "strength": "default",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "uses(local_pages(local_pages_only))",
+    "kind": "restrict",
+    "scope": "agent:ux-evaluator",
+    "file": "agents/ux-evaluator/rules/browser.pl",
+    "strength": "default",
+    "adrs": ["0005", "0101"]
+  },
+  {
+    "name": "uses(edit_only(runs_only,['/runs']))",
+    "kind": "restrict",
+    "scope": "agent:ux-evaluator",
+    "file": "agents/ux-evaluator/rules/runs-only.pl",
+    "strength": "default",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:ux-evaluator",
+    "file": "agents/ux-evaluator/rules/runs-only.pl",
+    "strength": "default",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "uses(no_edit(read_only))",
+    "kind": "restrict",
+    "scope": "agent:verifier",
+    "file": "agents/verifier/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0119"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:verifier",
+    "file": "agents/verifier/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0119"]
+  },
+  {
+    "name": "agent/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "route/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "kind/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "can_message/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "bash_prefix/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "web/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "subagents/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "accepts_tasks_from/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "named_subagent/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "own_skill/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "workspace_root/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "own_tool/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "risky_tool/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "manages_tasks/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "own_workflow/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "handles_feedback/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0126"]
+  },
+  {
+    "name": "adaptive_workflow/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0120"]
+  },
+  {
+    "name": "capability/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "capability_denied/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "capability_risky/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0100"]
+  },
+  {
+    "name": "team/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0096"]
+  },
+  {
+    "name": "team_lead/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0096"]
+  },
+  {
+    "name": "team_member/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0096"]
+  },
+  {
+    "name": "addressed_team/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0096"]
+  },
+  {
+    "name": "task_depth/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "task_chain_agent/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "open_tasks/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "budget_left/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "task_over_budget/0",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "thread_hops/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "thread_turns/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "granted/0",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "tainted/0",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "max_hops/1",
+    "kind": "limit",
+    "scope": "global",
+    "file": "rules/core/limits.pl",
+    "params": ["10"],
+    "adrs": ["0035"]
+  },
+  {
+    "name": "max_thread_turns/1",
+    "kind": "limit",
+    "scope": "global",
+    "file": "rules/core/limits.pl",
+    "params": ["30"],
+    "adrs": ["0035"]
+  },
+  {
+    "name": "max_task_depth/1",
+    "kind": "limit",
+    "scope": "global",
+    "file": "rules/core/limits.pl",
+    "params": ["3"],
+    "adrs": ["0067"]
+  },
+  {
+    "name": "max_open_tasks/1",
+    "kind": "limit",
+    "scope": "global",
+    "file": "rules/core/limits.pl",
+    "params": ["4"],
+    "adrs": ["0092"]
+  }
+]
