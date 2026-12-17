@@ -62,6 +62,22 @@ describe("team rules (ADR 0147)", () => {
     );
   });
 
+  it("give a lead's delegate_team_or its members and the agents across teams", async () => {
+    fx.agentRules("lead", "uses(delegate_team_or(flow, [])).\n");
+    expect(await fx.decide("lead", task("builder"))).toBe(
+      "allow team_routes/2",
+    );
+    expect(await fx.decide("lead", task("other"))).toBe("deny lead:flow");
+    expect(await fx.decide("lead", task("lead"))).toBe("deny lead:flow");
+    fx.agentRules("lead", "uses(delegate_team_or(flow, [other])).\n");
+    expect(await fx.decide("lead", task("other"))).toBe(
+      "allow accepts_tasks/2",
+    );
+    // A member that is not the lead has no team to delegate in.
+    fx.agentRules("builder", "uses(delegate_team_or(flow, [])).\n");
+    expect(await fx.decide("builder", task("lead"))).toBe("deny builder:flow");
+  });
+
   describe("that do not load", () => {
     it("fail closed for the members and no one else, until fixed", async () => {
       fx.teamRules("restrict(tool(_, edit(_, _)), deny, frozen\n");
