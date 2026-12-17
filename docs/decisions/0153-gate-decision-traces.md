@@ -20,47 +20,37 @@ The gate answers with a decision and a rule name. To see why, a reader has to re
 
 ## Measured cost
 
-Run with `pnpm tsx scripts/gate-trace-cost.ts` on the golden matrix (19 agents, 5064 decisions) and the live audit table (opened read-only, last 7 days). The machine is a laptop under WSL; numbers are for comparing modes, not absolute.
+Run with `pnpm tsx scripts/gate-trace-cost.ts` on the golden matrix (19 agents, 5444 decisions, after the memory rules of ADR 0149 joined main) and the live audit table (opened read-only, last 7 days). The machine is a laptop under WSL; numbers are for comparing modes, not absolute. A first run before the memory rules (5064 decisions) gave about 15% smaller traces and the same latencies.
 
 | Latency per decision | median | p95 | max |
 | --- | --- | --- | --- |
-| plain gate | 1.99 ms | 4.59 ms | 245 ms |
-| with the audit detail (always on) | 1.75 ms | 4.34 ms | 37.7 ms |
-| traced (every decision) | 6.79 ms | 19.97 ms | 107 ms |
+| plain gate | 1.83 ms | 2.64 ms | 60.3 ms |
+| with the audit detail (always on) | 1.56 ms | 2.10 ms | 9.2 ms |
+| traced (every decision) | 7.34 ms | 18.28 ms | 39.0 ms |
 
-The always-on detail costs nothing measurable. A trace adds about 5 ms at the median and stays under the 50 ms the design allowed at p95. The gate is synchronous, so that time blocks the process; with `non_allow` it is paid on about 9% of decisions.
+The always-on detail costs nothing measurable. A trace adds about 5.5 ms at the median and stays under the 50 ms the design allowed at p95. The gate is synchronous, so that time blocks the process; with `non_allow` it is paid on about 9% of decisions.
 
 | Trace JSON size | median | p95 | max |
 | --- | --- | --- | --- |
-| raw (the JSON the tracer returns) | 204 KB | 343 KB | 680 KB |
-| gzip (what the table stores) | 8.5 KB | 15.6 KB | 27.5 KB |
+| raw (the JSON the tracer returns) | 240 KB | 460 KB | 912 KB |
+| gzip (what the table stores) | 10.0 KB | 20.5 KB | 36.4 KB |
 
-Allows, asks and denies are alike (median 190, 211 and 209 KB raw), because the tracer walks the same feature list and the same `bash_prefix/2` facts whatever it decides. The design had guessed 2-40 KB; the median is 204 KB raw, above the guessed top. It compresses about 24 to 1.
+Allows, asks and denies are alike (median 207, 228 and 257 KB raw; 8.6, 10.3 and 11.5 KB gzip), because the tracer walks the same feature list and the same `bash_prefix/2` facts whatever it decides. The design had guessed 2-40 KB; the median is 240 KB raw, above the guessed top. It compresses about 24 to 1.
 
-Raw projection, measured on the live audit table (what the first draft would have stored):
+Projection on the live audit table (3479 allows, 0 asks, 329 denies a day). It weights each live (decision, rule) pair with the matrix sizes for that pair (100% of the live decisions had a pair); "stored" is the gzipped size the cap counts:
 
-| Mode | decisions traced / day | MB/day, raw | days until 200 MB, raw |
-| --- | --- | --- | --- |
-| `all` | 3716 (3398 allow, 0 ask, 318 deny) | 815 | 0.25 (6 hours) |
-| `non_allow` | 318 | 65 | 3.1 |
-| `off` | 0 | 0 | none |
-
-The projection weights each live (decision, rule) pair with the matrix mean for that pair (100% of the live decisions had a pair).
-
-Stored projection (gzipped, the size the cap counts). Derived from the raw rows by the median ratio 8.5 / 204 = 0.0417; the script prints the same table from the per-pair gzip sizes:
-
-| Mode | MB/day stored | 30 days (MB) | days until 200 MB |
-| --- | --- | --- | --- |
-| `all` | 815 × 0.0417 ≈ 34 | 1020, so the cap binds at 200 | 200 / 34 ≈ 5.9 |
-| `non_allow` | 65 × 0.0417 ≈ 2.7 | 2.7 × 30 ≈ 81 | 200 / 2.7 ≈ 74, so the 30-day cap binds first |
-| `off` | 0 | 0 | none |
+| Mode | decisions traced / day | MB/day, raw | MB/day, stored | held at 30 days | days until 200 MB, stored |
+| --- | --- | --- | --- | --- | --- |
+| `all` | 3808 | 994 | 43.3 | 200 MB (the cap binds) | 4.6 |
+| `non_allow` | 329 | 93 | 4.1 | 124 MB | 48.5, so the 30-day cap binds first |
+| `off` | 0 | 0 | 0 | 0 | none |
 
 ### What the numbers decide
 
-- `non_allow` stays the default. It costs 5 ms on a minority of decisions and bounds the disk by the cap. `all` is not affordable as a default: gzipped it still fills 200 MB in about six days, so it is for one agent while debugging (`agents: { builder: "all" }`).
-- The rule of the plan (keep `non_allow` unless it projects past 50 MB/day at 30-day retention) was crossed raw: 65 MB/day meant about 3 days under the 200 MB cap. That is why the traces are stored gzipped (see Decision): at 2.7 MB/day the 30 days of non-allow traces take about 81 MB, inside the cap, and the cap only drops traces when `all` is on. The audit rows with their columns stay for all time.
-- Cost of the gzip: one `gzipSync` of about 200 KB per stored trace, on the non-allow decisions in the default mode, and one `gunzipSync` per trace read. The time of the gzip is not measured here; the script's latency table covers the tracer, not the store.
-- The page's recording hint ("A full trace is 2-40 KB. Allows are about 90%") becomes "about 200 KB (8 KB compressed); allows are about 91% of decisions".
+- `non_allow` stays the default. It costs about 5 ms on a minority of decisions and bounds the disk by the cap. `all` is not affordable as a default: gzipped it still fills 200 MB in under five days, so it is for one agent while debugging (`agents: { builder: "all" }`).
+- The rule of the plan (keep `non_allow` unless it projects past 50 MB/day at 30-day retention) was crossed raw: 93 MB/day would hold about 2 days under the 200 MB cap. That is why the traces are stored gzipped (see Decision; the human chose it): at 4.1 MB/day the 30 days of non-allow traces take about 124 MB, inside the cap, and the cap only drops traces when `all` is on. The audit rows with their columns stay for all time.
+- Cost of the gzip: one `gzipSync` of about 240 KB per stored trace, on the non-allow decisions in the default mode, and one `gunzipSync` per trace read. The time of the gzip is not measured here; the script's latency table covers the tracer, not the store.
+- The page's recording hint ("A full trace is 2-40 KB. Allows are about 90%") becomes "about 240 KB (10 KB compressed); allows are about 91% of decisions".
 
 ## Consequences
 

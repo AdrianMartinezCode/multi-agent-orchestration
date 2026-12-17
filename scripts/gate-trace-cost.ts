@@ -1,10 +1,14 @@
-// What gate decision traces cost (ADR 0149), measured, not guessed:
+// What gate decision traces cost (ADR 0153), measured, not guessed:
 //   pnpm tsx scripts/gate-trace-cost.ts [--db <path>] [--agents <id,id>] [--days <n>]
 // Latency: every case of the golden matrix (test/rules-golden-cases.ts) through
 // the plain gate, the gate with its audit detail only, and the gate that traces
 // every decision. Size: the trace JSON of each, raw and gzip. Volume: decisions
 // per day from the live database, opened READ-ONLY, and the MB/day each trace
 // mode would add. It never writes to the database.
+
+// The agent folders load only with the feature ports bound, as the server
+// binds them; this import runs before the golden cases read the agents.
+import "../test/setup-features.ts";
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
