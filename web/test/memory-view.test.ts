@@ -235,7 +235,9 @@ describe("noteCount", () => {
   });
 
   it("is 0 for an empty overview", () => {
-    expect(noteCount({ projects: [], roles: [] })).toBe(0);
+    expect(
+      noteCount({ root: "", claudeDir: "", projects: [], roles: [] }),
+    ).toBe(0);
   });
 });
 

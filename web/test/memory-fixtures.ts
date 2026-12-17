@@ -50,7 +50,9 @@ const note = (
 
 /** Four Claude notes of `my-app`, newest first: small-prs, release, role, dashboards. */
 export const myAppClaude: ClaudeMemory = {
+  project: "/home/me/work/my-app",
   dir: "-home-me-work-my-app",
+  exists: true,
   index: [
     {
       title: "Who I am",
@@ -107,6 +109,8 @@ export const myAppClaude: ClaudeMemory = {
 
 /** 20 notes: my-app 11 + 4, the fork 3, docs-site 0 + 2; no role notes. */
 export const overview: MemoryOverview = {
+  root: "/srv/data/memory",
+  claudeDir: "/home/me/.claude/projects",
   roles: [],
   projects: [
     {
@@ -115,6 +119,7 @@ export const overview: MemoryOverview = {
       agents: [
         {
           agent: "builder",
+          key: "my-app",
           topics: [
             topic({
               name: "testing",
@@ -133,6 +138,7 @@ export const overview: MemoryOverview = {
         },
         {
           agent: "reviewer",
+          key: "my-app",
           topics: [
             topic({
               name: "checklist",
@@ -158,6 +164,7 @@ export const overview: MemoryOverview = {
       agents: [
         {
           agent: "builder",
+          key: "my-app-3a2623",
           topics: [
             topic({
               name: "deploy",
@@ -175,7 +182,9 @@ export const overview: MemoryOverview = {
       path: "/home/me/work/docs-site",
       agents: [],
       claude: {
+        project: "/home/me/work/docs-site",
         dir: "-home-me-work-docs-site",
+        exists: true,
         index: [
           { title: "Style guide", file: "style.md", hook: "Plain words" },
         ],

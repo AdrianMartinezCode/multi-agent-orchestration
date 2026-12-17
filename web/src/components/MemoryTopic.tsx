@@ -139,7 +139,7 @@ export function ClaudeTopic({ row, q = "" }: { row: ClaudeRow; q?: string }) {
     <Row
       open={needle(q) !== ""}
       title={<Marked text={row.title} q={q} />}
-      chips={<span className="chip">{row.type}</span>}
+      chips={row.type && <span className="chip">{row.type}</span>}
       preview={row.hook}
       count={when(row.modified)}
     >
@@ -147,7 +147,7 @@ export function ClaudeTopic({ row, q = "" }: { row: ClaudeRow; q?: string }) {
         <Marked text={row.body} q={q} />
       </p>
       <p className="hint mono">
-        {`${row.file} · ${row.type}`}
+        {row.type ? `${row.file} · ${row.type}` : row.file}
         {row.modified && ` · modified ${fullDay(row.modified)}`}
       </p>
     </Row>
