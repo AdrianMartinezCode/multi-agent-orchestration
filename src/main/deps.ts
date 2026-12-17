@@ -24,7 +24,7 @@ export type PrologDeps = {
   actionKey: ActionKey;
   reaches: Reaches;
   handsTasks: Reaches;
-  /** Explain, matrix and the rules browser over the same rules (ADR 0149). */
+  /** Explain, matrix and the rules browser over the same rules (ADR 0153). */
   explainer: GateExplainer;
 };
 
@@ -51,7 +51,7 @@ export function prologDeps(opts: {
   agentsDir: string;
   teamsDir?: string;
   granted?: Granted;
-  /** How an agent's decisions are traced; every decision then carries its detail (ADR 0149). */
+  /** How an agent's decisions are traced; every decision then carries its detail (ADR 0153). */
   traceMode?: (agent: string) => Mode;
 }): PrologDeps {
   const rules = new PrologRules(

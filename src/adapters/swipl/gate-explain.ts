@@ -42,7 +42,7 @@ export type MatrixRequest = {
 };
 
 /**
- * Read-only evaluation of the gate and a view of its rules (ADR 0149). Nothing
+ * Read-only evaluation of the gate and a view of its rules (ADR 0153). Nothing
  * here writes to the audit, the traces or the store; the engine's facts are
  * asserted, queried and cleared in one synchronous block.
  */

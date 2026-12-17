@@ -1,4 +1,4 @@
-// Which gate decisions keep a trace (ADR 0149): a mode per agent over a default.
+// Which gate decisions keep a trace (ADR 0153): a mode per agent over a default.
 
 import type { GateDecision } from "./gate.ts";
 

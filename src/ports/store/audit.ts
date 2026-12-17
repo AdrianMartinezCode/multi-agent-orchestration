@@ -4,7 +4,7 @@ import type { AgentId, GateDecision } from "../../core/domain/types.ts";
 /**
  * One gate decision, written by the loop for every action it checks. The
  * fields of `GateDetail` ride along when the gate recorded them; the trace is
- * stored in its own table with the row (ADR 0149).
+ * stored in its own table with the row (ADR 0153).
  */
 export type AuditEntry = {
   agent: AgentId | "human";

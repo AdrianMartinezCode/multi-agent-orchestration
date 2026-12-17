@@ -1,4 +1,4 @@
-// Explain, re-evaluate and matrix change nothing (ADR 0149): no audit row, no
+// Explain, re-evaluate and matrix change nothing (ADR 0153): no audit row, no
 // trace, no fact left in the engine, and a live decision right after is as it
 // was. Their 400s and 404s.
 import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";

@@ -49,9 +49,9 @@ export interface Repositories {
   readonly externals: ExternalStore;
   /** What outside sessions follow (ADR 0118). */
   readonly subscriptions: SubscriptionStore;
-  /** Which decisions keep a trace (ADR 0149). */
+  /** Which decisions keep a trace (ADR 0153). */
   readonly traceSettings: GateTraceSettings;
-  /** The kept traces (ADR 0149). */
+  /** The kept traces (ADR 0153). */
   readonly gateTraces: GateTraces;
 }
 

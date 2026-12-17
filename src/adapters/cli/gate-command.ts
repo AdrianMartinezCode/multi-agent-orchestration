@@ -60,7 +60,7 @@ function print(ctx: CommandContext, trace: Trace, json: boolean, head: string) {
 /**
  * `gate explain <agent> '<term>' [--fact f]…` evaluates an action against the
  * current rules, read-only; `gate trace <decision-id>` prints a decision's
- * stored trace (ADR 0149). `--json` prints the contract JSON.
+ * stored trace (ADR 0153). `--json` prints the contract JSON.
  */
 export async function gate(
   ctx: GateContext,

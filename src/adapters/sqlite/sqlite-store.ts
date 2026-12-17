@@ -323,7 +323,7 @@ export class SqliteStore implements Store {
     ).map((row) => ({ ...toStored(row), updatedAt: row.updated_at ?? "" }));
   }
 
-  /** The row and its trace commit together (ADR 0149); a trace that fails to store is logged, the row stays. */
+  /** The row and its trace commit together (ADR 0153); a trace that fails to store is logged, the row stays. */
   audit(entry: AuditEntry): void {
     this.db.transaction(() => {
       const { lastInsertRowid } = this.db

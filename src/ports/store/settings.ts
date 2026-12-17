@@ -1,6 +1,6 @@
 import type { TraceSettings } from "../../core/domain/gate-traces.ts";
 
-/** The setting that says which decisions keep a trace (ADR 0149). */
+/** The setting that says which decisions keep a trace (ADR 0153). */
 export interface GateTraceSettings {
   /** The stored setting, or the default when none (or an unreadable one) is stored. */
   get(): TraceSettings;
@@ -8,7 +8,7 @@ export interface GateTraceSettings {
   put(settings: TraceSettings): void;
 }
 
-/** The stored traces (ADR 0149); each is the JSON of one decision's proof tree. */
+/** The stored traces (ADR 0153); each is the JSON of one decision's proof tree. */
 export interface GateTraces {
   /** The trace JSON, or null when it was never kept or was pruned. */
   read(id: number): string | null;

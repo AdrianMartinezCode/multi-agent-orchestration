@@ -1,5 +1,5 @@
 // Read-only evaluation of the gate for the explain, re-evaluation and matrix
-// endpoints (ADR 0149): the same engine as a live decision, in the same
+// endpoints (ADR 0153): the same engine as a live decision, in the same
 // synchronous assert → query → clear block, so nothing interleaves with one.
 // Nothing here touches the audit or the traces, and the facts are cleared
 // before the block ends; the next live decision asserts its own full set.

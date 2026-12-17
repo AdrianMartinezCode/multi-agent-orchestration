@@ -1,5 +1,5 @@
 // A decision's detail lands in the audit row, and its trace in gate_traces in
-// the same transaction (ADR 0149). A trace store that fails never loses the row.
+// the same transaction (ADR 0153). A trace store that fails never loses the row.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

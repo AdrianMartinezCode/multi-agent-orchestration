@@ -1,4 +1,4 @@
-// Which decisions get a trace (ADR 0149): a setting in the store, read on every
+// Which decisions get a trace (ADR 0153): a setting in the store, read on every
 // decision; default `non_allow`.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -30,7 +30,7 @@ export type GateDecisionFilter = {
   limit: number;
 };
 
-/** What the gate pages read from the audit table (ADR 0149). */
+/** What the gate pages read from the audit table (ADR 0153). */
 export interface GateQueries {
   /** Newest first; `next` is the cursor for the page after, when there is one. */
   gateDecisions(filter: GateDecisionFilter): {

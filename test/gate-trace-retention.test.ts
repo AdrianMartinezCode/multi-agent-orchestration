@@ -1,5 +1,5 @@
 // Traces are capped by size and by age, oldest first; the audit rows stay and
-// lose only their trace_id (ADR 0149).
+// lose only their trace_id (ADR 0153).
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-// The gate pages' reads of the audit table (ADR 0149): decisions with filters
+// The gate pages' reads of the audit table (ADR 0153): decisions with filters
 // and a cursor, one decision, the files of an audited rules version, and how
 // many decisions a rule changed.
 

@@ -1,4 +1,4 @@
-// Gate traces and the settings table (ADR 0149): the trace rows (stored
+// Gate traces and the settings table (ADR 0153): the trace rows (stored
 // gzipped, ADR 0153) with their retention, counted on the compressed size, and
 // the one setting that says which decisions keep a trace.
 

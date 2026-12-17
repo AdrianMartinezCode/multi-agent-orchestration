@@ -1,4 +1,4 @@
-// /api/gate/decisions, a decision, its trace, and the trace settings (ADR 0149).
+// /api/gate/decisions, a decision, its trace, and the trace settings (ADR 0153).
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

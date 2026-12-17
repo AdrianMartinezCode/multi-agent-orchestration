@@ -106,7 +106,7 @@ export type AppDeps = {
   taskPollMs?: number;
   /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
   memoryRoot?: string;
-  /** Explain, matrix and the rules browser (ADR 0149); those endpoints answer 503 without it. */
+  /** Explain, matrix and the rules browser (ADR 0153); those endpoints answer 503 without it. */
   explainer?: GateExplainer;
 };
 

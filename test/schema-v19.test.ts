@@ -1,4 +1,4 @@
-// Core schema 19 (ADR 0149): the audit table records the gate's detail, traces
+// Core schema 19 (ADR 0153): the audit table records the gate's detail, traces
 // and settings have their own tables. An old file upgrades and keeps its rows.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

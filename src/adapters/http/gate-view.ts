@@ -1,4 +1,4 @@
-// What the gate pages read (ADR 0149): the decision as the page sees it, and
+// What the gate pages read (ADR 0153): the decision as the page sees it, and
 // the filter of the decisions list, checked.
 
 import type { Decision } from "../../contract/gate.ts";

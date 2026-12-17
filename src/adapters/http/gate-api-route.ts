@@ -1,4 +1,4 @@
-// /api/gate/* and /api/settings/gate-traces (ADR 0149): the gate's decisions,
+// /api/gate/* and /api/settings/gate-traces (ADR 0153): the gate's decisions,
 // their traces, the rules browser, and the read-only explain, re-evaluate and
 // matrix. Only the settings PUT writes; the access rules are auth.ts's.
 

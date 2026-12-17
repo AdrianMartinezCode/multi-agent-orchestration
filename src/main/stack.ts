@@ -150,7 +150,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     rulesDir,
     agentsDir,
     granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
-    // Read on each decision, so a changed setting applies to the next one (ADR 0149).
+    // Read on each decision, so a changed setting applies to the next one (ADR 0153).
     traceMode: (agent) => modeFor(store.traceSettings.get(), agent),
   });
   const worktreesDir =

@@ -1,4 +1,4 @@
-// `pnpm cli gate explain` and `gate trace` (ADR 0149).
+// `pnpm cli gate explain` and `gate trace` (ADR 0153).
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

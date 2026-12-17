@@ -142,7 +142,7 @@ I could not run node here (my shell allows only `ls`/`git` reads). Assumption: `
 - `src/core/domain/gate-traces.ts`: `TraceSettings`, `parseTraceSettings`, `modeFor(settings, agent, decision)`.
 - `src/main/` composition: wire `traceMode` from the settings port; serve options `--trace-max-mb`, `--trace-max-days`.
 - `scripts/gate-trace-cost.ts`: runs the golden matrix plain and traced (median, p95 latency), trace JSON size (median, p95, max; raw and gzip via `node:zlib`), and reads `data/agents.db` **read-only** (`new Database(path, { readonly: true })`) for decisions per day, last 7 days, by decision; prints MB/day for `all`, `non_allow`, `off`.
-- `docs/decisions/0149-gate-decision-traces.md` (recheck origin/main for the number before merging): interpreter choice, plain-first + compare, storage, retention, measured numbers and the default (keep `non_allow` unless projected > 50 MB/day at 30-day retention, then say so and propose a lower cap).
+- `docs/decisions/0153-gate-decision-traces.md` (recheck origin/main for the number before merging): interpreter choice, plain-first + compare, storage, retention, measured numbers and the default (keep `non_allow` unless projected > 50 MB/day at 30-day retention, then say so and propose a lower cap).
 
 ### Step C: build-api
 - `src/core/app/gate-view.ts`, `src/ports/store/gate.ts`, `src/adapters/sqlite/gate-queries.ts` (decisions list/one/trace, affected counts).
@@ -181,7 +181,7 @@ Step C
 
 - `pnpm check` (typecheck server + web, Biome lint, page build, Vitest) green after every commit.
 - Test 2 passes over every golden case; `test/rules-golden.test.ts` unchanged and green; `test/layers.test.ts` green.
-- ADR 0149 holds the measured latency, size and volume numbers and the default decision; guide updated.
+- ADR 0153 holds the measured latency, size and volume numbers and the default decision; guide updated.
 - Reviewer pass on faithfulness (tests 2-6), fail-closed / never-weaker (test 7) and read-only endpoints (test 14).
 
 ## Risks and open questions
