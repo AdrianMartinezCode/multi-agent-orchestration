@@ -39,13 +39,15 @@ skips_hooks(W) :-
     memberchk(n, Before).
 
 % A flag whose value is the next word: -m, --message, -F, --file, or a
-% cluster ending in -m or -F (such as -am).
+% cluster whose first value flag is its last letter (such as -am). In -mF the
+% first value flag, m, takes the rest of the word, so no next word is a value.
 takes_value('--message').
 takes_value('--file').
 takes_value(W) :-
     short_flags(W, Flags),
-    last(Flags, Last),
-    memberchk(Last, [m, 'F']).
+    before_value(Flags, Before),
+    append(Before, [Value], Flags),
+    memberchk(Value, [m, 'F']).
 
 short_flags(W, Flags) :-
     sub_atom(W, 0, 1, _, '-'),
