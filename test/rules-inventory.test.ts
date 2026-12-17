@@ -268,6 +268,17 @@ describe("rules/inventory.json", () => {
     }
   });
 
+  it("cites ADRs that exist", () => {
+    const have = new Set(
+      readdirSync(join(ROOT, "docs", "decisions")).map((n) => n.slice(0, 4)),
+    );
+    for (const e of saved) {
+      for (const adr of e.adrs) {
+        expect(have.has(adr), `${e.name}: ${adr}`).toBe(true);
+      }
+    }
+  });
+
   it("has no shipped rule/4 in agents or teams: nothing loosens", () => {
     for (const e of saved)
       expect(e.name.startsWith("rule("), e.name).toBe(false);
