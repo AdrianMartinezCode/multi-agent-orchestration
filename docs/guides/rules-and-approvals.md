@@ -65,7 +65,7 @@ No shipped file has a `rule/4`; `git grep "rule("` over `agents/` and `teams/` f
 | `no_delegation` | no `create_task` | builder, debugger, the four ML agents, researcher, reviewer, scout, verifier, planner, ui-designer, ux-evaluator |
 | `delegate_only(Name, List)` | tasks only for `List` | architect, feedback, ops |
 | `delegate_team_or(Name, Cross)` | a team lead tasks the other members of its team and `Cross` | lead, ui-lead, ml-planner |
-| `no_verify_skip` | no `git commit --no-verify`, `--no-v…` (git's shorter spellings) or `-n`, read word by word with quotes removed: the text of `-m`, `--message`, `-F` and `--file` is never a flag | builder, debugger, the ML agents that commit |
+| `no_verify_skip` | no `git commit --no-verify`, `--no-v…` (git's shorter spellings) or `-n`, read word by word with quotes removed: the text of `-m`, `--message`, `-F` and `--file` is never a flag | teams `dev` and `ml`, `firm` (`teams/<id>/rules/commits.pl`): builder, debugger and the ML agents that commit show it as `team:<id>:no_verify_skip` |
 | `no_heldout`, `search_scope` | the held-out folder is not read, searched or run | data-curator, data-generator, ml-engineer, ml-planner, reviewer |
 | `heldout_ask` | reading held-out asks (`heldout_needs_approval`) | model-evaluator |
 | `local_pages(Name)`, `local_pages_and_mockups(Name)` | browser pages: `localhost` or `127.0.0.1` only, as the whole host (a port and a path may follow, user info may not), and the agent's own `runs/` mockups (`file:///…/runs/…html`, no `..` and no `%`) | ux-evaluator, ui-designer |

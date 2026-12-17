@@ -471,14 +471,6 @@
     "adrs": ["0089"]
   },
   {
-    "name": "uses(no_verify_skip)",
-    "kind": "restrict",
-    "scope": "agent:builder",
-    "file": "agents/builder/rules/commits.pl",
-    "strength": "default",
-    "adrs": ["0086"]
-  },
-  {
     "name": "uses(no_delegation)",
     "kind": "restrict",
     "scope": "agent:builder",
@@ -496,14 +488,6 @@
   },
   {
     "name": "uses(no_delegation)",
-    "kind": "restrict",
-    "scope": "agent:data-curator",
-    "file": "agents/data-curator/rules/area.pl",
-    "strength": "default",
-    "adrs": ["0087"]
-  },
-  {
-    "name": "uses(no_verify_skip)",
     "kind": "restrict",
     "scope": "agent:data-curator",
     "file": "agents/data-curator/rules/area.pl",
@@ -543,14 +527,6 @@
     "adrs": ["0087"]
   },
   {
-    "name": "uses(no_verify_skip)",
-    "kind": "restrict",
-    "scope": "agent:data-generator",
-    "file": "agents/data-generator/rules/area.pl",
-    "strength": "default",
-    "adrs": ["0087"]
-  },
-  {
     "name": "uses(no_heldout)",
     "kind": "restrict",
     "scope": "agent:data-generator",
@@ -565,14 +541,6 @@
     "file": "agents/data-generator/rules/heldout.pl",
     "strength": "default",
     "adrs": ["0087"]
-  },
-  {
-    "name": "uses(no_verify_skip)",
-    "kind": "restrict",
-    "scope": "agent:debugger",
-    "file": "agents/debugger/rules/commits.pl",
-    "strength": "default",
-    "adrs": ["0086"]
   },
   {
     "name": "uses(no_delegation)",
@@ -624,14 +592,6 @@
   },
   {
     "name": "uses(no_delegation)",
-    "kind": "restrict",
-    "scope": "agent:ml-engineer",
-    "file": "agents/ml-engineer/rules/area.pl",
-    "strength": "default",
-    "adrs": ["0087"]
-  },
-  {
-    "name": "uses(no_verify_skip)",
     "kind": "restrict",
     "scope": "agent:ml-engineer",
     "file": "agents/ml-engineer/rules/area.pl",
@@ -696,14 +656,6 @@
   },
   {
     "name": "uses(no_delegation)",
-    "kind": "restrict",
-    "scope": "agent:model-evaluator",
-    "file": "agents/model-evaluator/rules/area.pl",
-    "strength": "default",
-    "adrs": ["0087"]
-  },
-  {
-    "name": "uses(no_verify_skip)",
     "kind": "restrict",
     "scope": "agent:model-evaluator",
     "file": "agents/model-evaluator/rules/area.pl",
@@ -925,6 +877,22 @@
     "file": "agents/verifier/rules/read-only.pl",
     "strength": "default",
     "adrs": ["0119"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "team:dev",
+    "file": "teams/dev/rules/commits.pl",
+    "strength": "firm",
+    "adrs": ["0148"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "team:ml",
+    "file": "teams/ml/rules/commits.pl",
+    "strength": "firm",
+    "adrs": ["0148"]
   },
   {
     "name": "agent/1",

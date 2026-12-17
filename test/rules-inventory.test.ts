@@ -147,7 +147,12 @@ function moduleEntries(): Entry[] {
       const module = `${kind}:${id}`;
       const scope = module;
       const from = (goal: string) => rows(goal, { M: module });
-      const add = (name: string, path: string, line: number) => {
+      const add = (
+        name: string,
+        path: string,
+        line: number,
+        strength = "default",
+      ) => {
         const file = path.replace(
           /^\/(agents|teams)\/([^/]+)\//,
           "$1/$2/rules/",
@@ -157,7 +162,7 @@ function moduleEntries(): Entry[] {
           kind: "restrict",
           scope,
           file,
-          strength: "default",
+          strength,
           adrs: adrsFor(file, line),
         });
       };
@@ -170,6 +175,17 @@ function moduleEntries(): Entry[] {
         "findall([T, File, L], (clause(M:uses(R), true, Ref), format(atom(T), '~q', [R]), clause_property(Ref, file(File)), clause_property(Ref, line_count(L))), Rows)",
       )) {
         add(`uses(${text})`, path as string, line as number);
+      }
+      // uses(Rule, Strength): the strength is the one the file declares.
+      for (const [text, strength, path, line] of from(
+        "findall([T, S, File, L], (clause(M:uses(R, S), true, Ref), format(atom(T), '~q', [R]), clause_property(Ref, file(File)), clause_property(Ref, line_count(L))), Rows)",
+      )) {
+        add(
+          `uses(${text})`,
+          path as string,
+          line as number,
+          strength as string,
+        );
       }
     }
   }
