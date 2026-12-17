@@ -2,12 +2,12 @@
 :- multifile lib_restrict/5.
 
 % uses(no_verify_skip): a commit runs the repo's hooks, with no --no-verify or
-% -n in any spelling.
+% -n in any spelling. The words are read as a shell reads them, so the text of
+% a message (the word after -m, --message, -F or --file) is never a flag.
 lib_restrict(no_verify_skip, _, tool(_, bash(_, Cmd)), deny, no_verify_skip) :-
     sub_atom(Cmd, 0, _, _, 'git commit'),
-    atomic_list_concat(Words, ' ', Cmd),
-    member(W, Words),
-    skips_hooks(W), !.
+    shell_words(Cmd, [_, _|Words]),
+    commit_skips_hooks(Words), !.
 
 % A branch an agent may push to: claude/ and a name, as a plain ref.
 claude_branch(B) :-
@@ -17,10 +17,44 @@ claude_branch(B) :-
     \+ sub_atom(B, _, _, _, '..'),
     \+ sub_atom(B, 0, 1, _, '+').
 
-% A word of a git commit that skips the repo's hooks.
-skips_hooks('--no-verify').
-% A short-flag cluster with n, such as -n or -nm.
+% Some word of a git commit skips the repo's hooks. A flag that takes a value
+% passes over the word that follows it.
+commit_skips_hooks([W|Ws]) :-
+    (   skips_hooks(W)
+    ->  true
+    ;   takes_value(W)
+    ->  Ws = [_|Rest],
+        commit_skips_hooks(Rest)
+    ;   commit_skips_hooks(Ws)
+    ).
+
+% A word that skips the hooks: --no-verify, or git's shorter spellings of it
+% (--no-v, --no-verif), or a short-flag cluster with n before any value flag.
 skips_hooks(W) :-
+    sub_atom(W, 0, _, _, '--no-v'),
+    sub_atom('--no-verify', 0, _, _, W).
+skips_hooks(W) :-
+    short_flags(W, Flags),
+    before_value(Flags, Before),
+    memberchk(n, Before).
+
+% A flag whose value is the next word: -m, --message, -F, --file, or a
+% cluster ending in -m or -F (such as -am).
+takes_value('--message').
+takes_value('--file').
+takes_value(W) :-
+    short_flags(W, Flags),
+    last(Flags, Last),
+    memberchk(Last, [m, 'F']).
+
+short_flags(W, Flags) :-
     sub_atom(W, 0, 1, _, '-'),
     \+ sub_atom(W, 0, 2, _, '--'),
-    sub_atom(W, _, 1, _, n).
+    sub_atom(W, 1, _, 0, Letters),
+    atom_chars(Letters, Flags).
+
+% The flags of a cluster up to its first value flag: what follows -m or -F in
+% the same word is the value.
+before_value([], []).
+before_value([C|_], []) :- memberchk(C, [m, 'F']), !.
+before_value([C|Cs], [C|Bs]) :- before_value(Cs, Bs).
