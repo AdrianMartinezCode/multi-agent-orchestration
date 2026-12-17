@@ -181,8 +181,7 @@ apply_candidate(c(Dc, S, Name, _), s(D, R, F, _), s(Dc, R1, F1, L1)) :-
 % A firm or invariant tighten candidate that gave way to a stricter answer or
 % was not stricter than D still holds what it says against the levels below.
 guard(c(Dc, S, _, tighten), s(D, R, F, L), s(D, R, F1, L1)) :-
-    S \== default,
-    decision_rank(Dc, _, Rc), decision_rank(D, _, Rd), Rc >= Rd, !,
+    S \== default, !,
     raise(S, Dc, F, F1, L0),
     ( L0 == true -> L1 = true ; L1 = L ).
 guard(_, State, State).

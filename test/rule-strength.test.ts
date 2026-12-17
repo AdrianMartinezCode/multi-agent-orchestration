@@ -127,6 +127,21 @@ describe("a firm rule above is not loosened from below", () => {
     expect(await fx.decide("builder", commit)).toBe("deny bash_allowed/2");
   });
 
+  it("a firm ask that is not stricter than core's deny still holds", async () => {
+    // Core denies `cat` by default; the team's firm ask is looser than that
+    // deny, yet it sets the Floor: the agent's rule/4 may not open it to an allow.
+    const cat = bash("cat /x/ml-heldout/a.csv");
+    fx.agentRules(
+      "builder",
+      "rule(tool(_, bash(_, _)), allow, default, yolo).\n",
+    );
+    expect(await fx.decide("builder", cat)).toBe(
+      "allow builder:yolo[loosens:bash_allowed/2]",
+    );
+    fx.teamRules("uses(heldout_ask, firm).\n");
+    expect(await fx.decide("builder", cat)).toBe("deny bash_allowed/2");
+  });
+
   it("core firm rules hold against a team's rule/4", async () => {
     fx.teamRules("rule(tool(_, bash(_, _)), allow, default, any).\n");
     expect(await fx.decide("builder", bash("git status && ls"))).toBe(
