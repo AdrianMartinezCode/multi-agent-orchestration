@@ -284,6 +284,18 @@ const BASE: Case[] = [
     "Read",
     "/home/u/.claude/projects/-home-u-memory-app/abc/tool-results/t.txt",
   ),
+  [
+    "Grep /home/u/.claude/skills",
+    () => tool("Grep", { pattern: "x", path: "/home/u/.claude/skills" }),
+  ],
+  [
+    "Grep /home/u/.claude-foo",
+    () => tool("Grep", { pattern: "x", path: "/home/u/.claude-foo" }),
+  ],
+  [
+    `Grep ${WORKDIR}/.claude/agents`,
+    () => tool("Grep", { pattern: "x", path: `${WORKDIR}/.claude/agents` }),
+  ],
   read("NotebookRead", `${WORKDIR}/n.ipynb`),
   [
     "Grep in the repo",
@@ -430,6 +442,11 @@ const BASE: Case[] = [
   bash("ls ~/.claude/projects/-home-u-repo/memory"),
   bash("ls ~/.claude/projects"),
   bash("cat /home/u/.claude/projects/-home-u-repo/memory/a.md"),
+  bash("ls ~/.claude//projects/-home-u-repo/memory"),
+  bash("ls ~/.claude/./projects/-home-u-repo/memory"),
+  bash('ls ~/.claude/projects/-home-u-repo/"memory"'),
+  bash("ls ~/.claude/projects/*/memor?/"),
+  bash("ls ~/.claude/skills/*"),
   bash("curl ftp://example.com/a"),
   bash("curl -oout.txt https://example.com"),
   bash("curl --output=out.txt https://example.com"),

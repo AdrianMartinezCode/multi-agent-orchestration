@@ -14,7 +14,9 @@ feature_rule(tools, _, tool(Tool, read(Path, _)), deny, 'claude_memory_path/1') 
     atom(Path), Path \== none,
     claude_memory_read(Tool, Path), !.
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'claude_memory_path/1') :-
-    claude_memory_text(Raw), !.
+    shell_words(Raw, Words),
+    member(Word, Words),
+    claude_memory_text(Word), !.
 feature_rule(tools, _, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
 feature_rule(tools, _, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
@@ -46,24 +48,57 @@ read_only_tool('LS').
 read_only_tool('TodoWrite').
 read_only_tool('ToolSearch').
 
-% A path or command naming <config>/projects/<project>/memory/. The config
-% dir is not a fact, so match its usual `.claude` name; an encoded project
-% name uses `-`, so `-home-u-memory-app` is not a memory folder (ADR 0149).
+% A path or one word of a command naming <config>/projects/<project>/memory/.
+% The config dir is not a fact, so match its usual `.claude` name; an encoded
+% project name uses `-`, so `-home-u-memory-app` is not a memory folder. A
+% Bash word is not normalised the way a read path is, so repeated and `./`
+% slashes are collapsed here, and a shell glob or `$` in the segments after
+% `.claude/` counts as naming memory (it can expand to it); `..` after
+% `.claude/` too. Not covered: a glob or `$` inside `.claude` itself (ADR 0149).
 claude_memory_text(T) :-
     atom(T),
-    sub_atom(T, Before, _, _, '.claude/projects/'),
-    sub_atom(T, Before, _, 0, Rest),
-    sub_atom(Rest, _, _, _, '/memory'), !.
+    claude_collapse(T, N),
+    sub_atom(N, _, _, After, '.claude/'),
+    sub_atom(N, _, After, 0, Rest),
+    atomic_list_concat([First|Later], '/', Rest),
+    (   First == projects
+    ;   claude_glob(First)
+    ;   memberchk('..', [First|Later])
+    ),
+    member(Seg, Later),
+    (   sub_atom(Seg, 0, _, _, memory)
+    ;   claude_glob(Seg),
+        \+ sub_atom(N, _, _, _, '/tool-results')
+    ), !.
+
+% T with every `//` and `/./` made a single `/`.
+claude_collapse(T, N) :-
+    (   atomic_list_concat(Parts, '//', T), Parts = [_, _|_]
+    ;   atomic_list_concat(Parts, '/./', T), Parts = [_, _|_]
+    ), !,
+    atomic_list_concat(Parts, '/', T1),
+    claude_collapse(T1, N).
+claude_collapse(T, T).
+
+claude_glob(Seg) :-
+    sub_atom(Seg, _, 1, _, C),
+    memberchk(C, ['*', '?', '[', '{', '$']), !.
 
 % Read, LS, NotebookRead and an absolute Glob pattern name the memory folder
 % itself; Grep and Glob also reach it from `.claude` through their own
-% pattern, so a search rooted there is denied unless it is in tool-results.
+% pattern, so a search rooted at `.claude` or `.claude/projects` is denied
+% unless it is in tool-results. Other `.claude` folders (skills, plugins, a
+% repo's own) stay searchable.
 claude_memory_read(_, Path) :-
     claude_memory_text(Path), !.
 claude_memory_read(Tool, Path) :-
     memberchk(Tool, ['Grep', 'Glob']),
-    sub_atom(Path, _, _, _, '/.claude'),
-    \+ sub_atom(Path, _, _, _, '/tool-results').
+    claude_collapse(Path, N),
+    (   sub_atom(N, _, _, _, '/.claude/projects')
+    ;   sub_atom(N, _, _, 0, '/.claude')
+    ;   sub_atom(N, _, _, 0, '/.claude/')
+    ),
+    \+ sub_atom(N, _, _, _, '/tool-results').
 
 % Claude Code tools that reach the internet; allowed only with web: true.
 web_tool('WebSearch').
