@@ -313,7 +313,14 @@
   color: var(--warn);
 }
 .gt-redo {
-  display: none;
+  display: inline-block;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  border-radius: var(--r-control);
+  padding: 0 var(--s-1);
+  margin-right: var(--s-1);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 .gt-goal code,
 .gt-where,

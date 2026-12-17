@@ -10,9 +10,10 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Port } from "../../src/contract/gate.ts";
 import { GateView } from "../src/components/GateView.tsx";
 import type { Route } from "../src/route.ts";
-import { decision, explanation, trace } from "./gate-fixtures.ts";
+import { decision, explanation, ref, trace } from "./gate-fixtures.ts";
 
 const AGENTS = ["builder", "lead"];
 let calls: string[] = [];
@@ -254,13 +255,29 @@ describe("Gate trace", () => {
     stubTrace();
     show({ view: "gate", id: "decisions", sub: "12" });
     const tree = await screen.findByRole("tree", { name: "Proof tree" });
-    const first = within(tree).getAllByRole("treeitem")[0] as HTMLElement;
-    const row = first.querySelector("[data-row]") as HTMLElement;
+    const row = within(tree).getAllByRole("treeitem")[0] as HTMLElement;
+    // the focus stop is the tree item itself
+    expect(row.hasAttribute("data-row")).toBe(true);
+    expect(row.tabIndex).toBe(0);
     row.focus();
     fireEvent.keyDown(row, { key: "ArrowDown" });
     const next = document.activeElement as HTMLElement;
     expect(next).not.toBe(row);
-    expect(next.hasAttribute("data-row")).toBe(true);
+    expect(next.getAttribute("role")).toBe("treeitem");
+  });
+
+  it("steps with the arrow keys while the focus is on a step button", async () => {
+    stubTrace();
+    const { onRoute } = show({
+      view: "gate",
+      id: "decisions",
+      sub: "12",
+      query: { step: "0" },
+    });
+    const next = await screen.findByRole("button", { name: "Next" });
+    next.focus();
+    fireEvent.keyDown(next, { key: "ArrowRight" });
+    expect(onRoute.mock.calls.at(-1)?.[0].query).toMatchObject({ step: "1" });
   });
 
   it("shows the not-recorded note and re-evaluates against the current rules", async () => {
@@ -283,9 +300,12 @@ describe("Gate trace", () => {
     });
     show({ view: "gate", id: "decisions", sub: "12" });
     expect(await screen.findByText("Trace not recorded.")).toBeTruthy();
-    expect(
-      screen.getByText(/Recording was set to asks and denials when this ran/),
-    ).toBeTruthy();
+    // no trace, so no "Recorded trace" chip
+    expect(screen.queryByText("Recorded trace")).toBeNull();
+    // asks and denials is the setting and this is an ask: the note must not say
+    // the setting kept it out
+    expect(screen.getByText(/which covers this ask/)).toBeTruthy();
+    expect(screen.queryByText(/when this ran/)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Change what gets recorded" }),
     ).toBeTruthy();
@@ -331,6 +351,28 @@ describe("Gate trace", () => {
         "Re-evaluation gives deny by secret_path/1; the stored decision was ask by tainted_thread/1.",
       ),
     ).toBeTruthy();
+  });
+
+  it("says the setting kept an ask out when recording is off", async () => {
+    stubTrace();
+    routes["GET /api/gate/decisions/12/trace"] = () => ({
+      status: 404,
+      body: { error: "not_recorded", recordingMode: "off" },
+    });
+    show({ view: "gate", id: "decisions", sub: "12" });
+    expect(await screen.findByText(/does not cover this ask/)).toBeTruthy();
+  });
+
+  it("says when the action term was not stored, instead of calling the kind a term", async () => {
+    stubTrace();
+    routes["GET /api/gate/decisions/12"] = () => ({
+      body: decision({ action: "tool:Bash", actionKind: "tool:Bash" }),
+    });
+    show({ view: "gate", id: "decisions", sub: "12" });
+    expect(
+      await screen.findByText(/Action kind \(no term stored\)/),
+    ).toBeTruthy();
+    expect(screen.queryByText("Action term (writeq)")).toBeNull();
   });
 
   it("shows a rules_error as a fail-closed deny with its error term and place", async () => {
@@ -409,6 +451,104 @@ describe("Gate trace", () => {
     expect(write).toHaveBeenCalledWith(
       "tainted.\nthread_hops(3).\nbash_prefix(builder,ls).\nbash_prefix(builder,'git push').\n",
     );
+  });
+});
+
+describe("Gate trace: what ran, in the order it ran", () => {
+  // decide → its clause → findall → a goal inside it that gave two solutions
+  // and then failed on backtracking. `at` is the run's event order.
+  const inner = {
+    id: 4,
+    kind: "builtin" as const,
+    goal: "team_member(dev,X)",
+    pred: "team_member/2",
+    ports: ["call", "exit", "redo", "exit", "redo", "fail"] as Port[],
+    at: [4, 5, 6, 7, 8, 9],
+    result: "matched" as const,
+    children: [],
+  };
+  const findall = {
+    id: 3,
+    kind: "goal" as const,
+    goal: "findall(X,team_member(dev,X),Xs)",
+    pred: "findall/3",
+    ports: ["call", "exit"] as Port[],
+    at: [3, 10],
+    result: "matched" as const,
+    children: [inner],
+  };
+  const ran = {
+    id: 1,
+    kind: "goal" as const,
+    goal: "decide(builder,A,B)",
+    pred: "decide/4",
+    ports: ["call", "exit"] as Port[],
+    at: [0, 12],
+    result: "matched" as const,
+    children: [
+      {
+        id: 2,
+        kind: "clause" as const,
+        goal: "decide(builder,A,B)",
+        clause: ref("rules/core/gate.pl", 57),
+        ports: ["call", "exit"] as Port[],
+        at: [1, 11],
+        result: "matched" as const,
+        children: [findall],
+      },
+    ],
+  };
+  const stubRan = () => {
+    stubTrace();
+    routes["GET /api/gate/decisions/12/trace"] = () => ({
+      body: {
+        ...trace,
+        steps: trace.steps.map((s) => ({ ...s, nodeId: 3 })),
+        root: ran,
+        nodeCount: 4,
+      },
+    });
+  };
+
+  it("marks a goal that exited as EXIT with its REDO count, not FAIL, and labels findall's last solution", async () => {
+    stubRan();
+    show({ view: "gate", id: "decisions", sub: "12" });
+    const tree = await screen.findByRole("tree", { name: "Proof tree" });
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    const row = tree.querySelector('[data-id="4"]') as HTMLElement;
+    expect(within(row).getByText("EXIT")).toBeTruthy();
+    expect(within(row).queryByText("FAIL")).toBeNull();
+    expect(within(row).getByText("REDO ×2")).toBeTruthy();
+    expect(row.className).not.toContain("failed");
+    expect(
+      within(tree).getByText(/^last of 2 solutions: the bindings shown/),
+    ).toBeTruthy();
+  });
+
+  it("steps in event order and names the file and line of the clause", async () => {
+    stubRan();
+    show({
+      view: "gate",
+      id: "decisions",
+      sub: "12",
+      query: { step: "1" },
+    });
+    expect(
+      await screen.findByText(
+        "Step 2 of 12 · CALL decide(builder,A,B) at rules/core/gate.pl:57",
+      ),
+    ).toBeTruthy();
+    cleanup();
+    show({
+      view: "gate",
+      id: "decisions",
+      sub: "12",
+      query: { step: "11" },
+    });
+    // the root's exit comes last, after every subgoal
+    expect(
+      await screen.findByText(/^Step 12 of 12 · EXIT decide\(builder,A,B\)/),
+    ).toBeTruthy();
   });
 });
 

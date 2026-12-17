@@ -8,10 +8,12 @@ import {
   findNode,
   lastSolutionNote,
   matchedPath,
+  portStatus,
   prologFacts,
   retryGroups,
   searchTree,
   splitFailed,
+  stepClause,
   stepsOf,
 } from "../src/gate.ts";
 
@@ -204,6 +206,45 @@ describe("search, path and steps", () => {
 
   it("opens the path to the given nodes", () => {
     expect([...matchedPath(tree, [3])].sort()).toEqual([1, 2]);
+  });
+
+  it("steps in the order the run logged the ports when they carry it", () => {
+    const logged = node(1, {
+      ports: ["call", "exit"],
+      at: [0, 7],
+      children: [
+        node(2, { ports: ["call", "exit", "redo", "fail"], at: [1, 2, 5, 6] }),
+        node(3, { ports: ["call", "exit"], at: [3, 4] }),
+      ],
+    });
+    expect(stepsOf(logged).map((s) => `${s.node.id}:${s.port}`)).toEqual([
+      "1:call",
+      "2:call",
+      "2:exit",
+      "3:call",
+      "3:exit",
+      "2:redo",
+      "2:fail",
+      "1:exit",
+    ]);
+  });
+
+  it("names the clause a step is in: the node's own, else the nearest one above", () => {
+    expect(stepClause(tree, 3)?.line).toBe(9);
+    expect(stepClause(tree, 2)?.line).toBe(9);
+    expect(stepClause(tree, 4)).toBeUndefined();
+  });
+});
+
+describe("a goal's status", () => {
+  it("is exit when it exited, even if it failed later on backtracking", () => {
+    expect(portStatus(["call", "exit", "redo", "fail"])).toBe("exit");
+    expect(portStatus(["call", "exit", "redo", "exit", "redo", "fail"])).toBe(
+      "exit",
+    );
+    expect(portStatus(["call", "fail"])).toBe("fail");
+    expect(portStatus(["call", "exception"])).toBe("exception");
+    expect(portStatus(["call"])).toBe("call");
   });
 });
 

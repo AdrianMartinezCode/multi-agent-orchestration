@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import type {
   Answer,
+  D,
   Decision,
   Explanation,
+  Mode,
   Trace,
   TraceNode,
 } from "../../../src/contract/gate.ts";
@@ -27,6 +29,11 @@ type Props = {
   query: Record<string, string>;
   onRoute: (r: Route, opts?: { replace?: boolean }) => void;
 };
+
+/** Whether a recording mode keeps the trace of a decision. */
+const covers = (mode: Mode, d: D | undefined) =>
+  mode === "all" || (mode === "non_allow" && d !== "allow");
+const kindOf = (d: D | undefined) => (d === "deny" ? "denial" : (d ?? "ask"));
 
 const short = (hash: string | null) =>
   hash ? hash.slice(0, 8) : "an unknown version";
@@ -164,9 +171,11 @@ export function TraceView({ id, query, onRoute }: Props) {
           <h2>
             <DecisionChip d={result?.decision ?? d.decision} />{" "}
             {result?.rule ?? d.rule}
-            <span className="gt-chip neutral">
-              {re.data ? "Re-evaluation" : "Recorded trace"}
-            </span>
+            {trace && (
+              <span className="gt-chip neutral">
+                {re.data ? "Re-evaluation" : "Recorded trace"}
+              </span>
+            )}
           </h2>
           <p className="muted">
             #{d.id} · {d.agent} · {when(d.at)} · thread {d.threadId ?? "none"} ·
@@ -186,7 +195,11 @@ export function TraceView({ id, query, onRoute }: Props) {
             </GateLink>
           </div>
           <p className="gt-label">
-            {re.data ? "Action term (stored)" : "Action term (writeq)"}
+            {d.action === d.actionKind
+              ? "Action kind (no term stored)"
+              : re.data
+                ? "Action term (stored)"
+                : "Action term (writeq)"}
           </p>
           <pre className="gt-block">{d.action}</pre>
         </header>
@@ -201,9 +214,10 @@ export function TraceView({ id, query, onRoute }: Props) {
       )}
       {notRecorded !== null && (
         <Note tone="info">
-          <strong>Trace not recorded.</strong> Recording was set to{" "}
-          {MODE_WORDS[notRecorded]} when this ran, and this was{" "}
-          {d?.decision === "deny" ? "a denial" : `an ${d?.decision ?? "ask"}`}.
+          <strong>Trace not recorded.</strong>{" "}
+          {covers(notRecorded, d?.decision)
+            ? `Recording is set to ${MODE_WORDS[notRecorded]}, which covers this ${kindOf(d?.decision)}, so it ran under another setting or its trace was removed.`
+            : `Recording is set to ${MODE_WORDS[notRecorded]}, which does not cover this ${kindOf(d?.decision)}.`}{" "}
           The stored action can be run again against the current rules.{" "}
           <button
             type="button"

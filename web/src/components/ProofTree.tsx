@@ -11,10 +11,12 @@ import {
   countNodes,
   failedSummary,
   lastSolutionNote,
+  portStatus,
   type Row,
   retryGroups,
   searchTree,
   splitFailed,
+  stepClause,
   stepsOf,
 } from "../gate.ts";
 import type { Route } from "../route.ts";
@@ -135,19 +137,22 @@ export function ProofTree({
     goStep(at === -1 ? step + 1 : at);
   };
 
+  // The keys work from anywhere in the tree panel, so the arrows step right
+  // after Step through or Next is clicked; the search box keeps its own keys.
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    const typing = e.target instanceof HTMLInputElement;
     if (e.key === "Escape" && step !== null) return onStep(null);
-    if (e.key === "/" && e.target !== searchBox.current) {
+    if (e.key === "/" && !typing) {
       e.preventDefault();
       return searchBox.current?.focus();
     }
+    if (typing) return;
     if (step !== null && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
       e.preventDefault();
       return goStep(step + (e.key === "ArrowRight" ? 1 : -1));
     }
     const row = (e.target as HTMLElement).closest<HTMLElement>("[data-row]");
     if (!row) return;
-    const item = row.closest<HTMLElement>('[role="treeitem"]');
     const id = Number(row.dataset.id);
     const rows = [
       ...(box.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
@@ -161,21 +166,24 @@ export function ProofTree({
     if (e.key === "ArrowDown") move(rows[at + 1]);
     else if (e.key === "ArrowUp") move(rows[at - 1]);
     else if (e.key === "ArrowRight") {
-      if (item?.getAttribute("aria-expanded") === "false") {
+      if (row.getAttribute("aria-expanded") === "false") {
         e.preventDefault();
         toggle(id);
-      } else if (item?.getAttribute("aria-expanded") === "true")
+      } else if (row.getAttribute("aria-expanded") === "true")
         move(rows[at + 1]);
     } else if (e.key === "ArrowLeft") {
-      if (item?.getAttribute("aria-expanded") === "true") {
+      if (row.getAttribute("aria-expanded") === "true") {
         e.preventDefault();
         if (open.has(id)) toggle(id);
         else if (all) setAll(false);
       } else {
+        // the row of the nearest list item above that has one (retry groups and folds have none)
+        let up = row.closest("li")?.parentElement?.closest("li");
+        while (up && !up.querySelector(":scope > [data-row]")) {
+          up = up.parentElement?.closest("li");
+        }
         move(
-          item?.parentElement
-            ?.closest<HTMLElement>('[role="treeitem"]')
-            ?.querySelector<HTMLElement>("[data-row]") ?? undefined,
+          up?.querySelector<HTMLElement>(":scope > [data-row]") ?? undefined,
         );
       }
     } else if (e.key === "Enter" || e.key === " ") {
@@ -186,33 +194,33 @@ export function ProofTree({
 
   const nodeRow = (n: TraceNode, level: number): ReactNode => {
     const ports = n.ports;
-    const last = ports[ports.length - 1] ?? "call";
+    const status = portStatus(ports);
     const redos = ports.filter((p) => p === "redo").length;
     const kids = childRows(n, level + 1);
     const hasKids = kids !== null;
     const expanded = hasKids && isOpen(n.id);
     const shown = n.goalAtExit && n.goalAtExit !== n.goal ? n.goalAtExit : null;
     const matchClass = search.matches.has(n.id) ? " match" : "";
+    const groupId = `gt-group-${n.id}`;
+    // The row is the tree item and the focus stop; its children's list is the
+    // group it owns.
+    const item = {
+      role: "treeitem",
+      "aria-level": level,
+      "aria-expanded": hasKids ? expanded : undefined,
+      "aria-selected": sel === n.id,
+      "aria-owns": expanded && kids ? groupId : undefined,
+      "data-row": true,
+      "data-id": n.id,
+      tabIndex: sel === n.id || (sel === null && n.id === root.id) ? 0 : -1,
+      onClick: () => onSelect(n.id),
+    } as const;
     return (
-      <li
-        key={n.id}
-        role="treeitem"
-        aria-level={level}
-        aria-expanded={hasKids ? expanded : undefined}
-        aria-selected={sel === n.id}
-        tabIndex={-1}
-      >
+      <li key={n.id} role="none">
         {n.kind === "cut" ? (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the tree handles keys (onKeyDown on role=tree); the row is its focus stop
-          // biome-ignore lint/a11y/noStaticElementInteractions: same row, a click selects it
           <div
+            {...item}
             className={`gt-row cut${sel === n.id ? " selected" : ""}`}
-            data-row
-            data-id={n.id}
-            tabIndex={
-              sel === n.id || (sel === null && n.id === root.id) ? 0 : -1
-            }
-            onClick={() => onSelect(n.id)}
           >
             <span className="gt-twisty" aria-hidden="true" />
             <span className="gt-cut">
@@ -222,16 +230,9 @@ export function ProofTree({
             </span>
           </div>
         ) : (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the tree handles keys (onKeyDown on role=tree); the row is its focus stop
-          // biome-ignore lint/a11y/noStaticElementInteractions: same row, a click selects it
           <div
+            {...item}
             className={`gt-row${sel === n.id ? " selected" : ""}${matchClass}${n.result === "failed" ? " failed" : ""}`}
-            data-row
-            data-id={n.id}
-            tabIndex={
-              sel === n.id || (sel === null && n.id === root.id) ? 0 : -1
-            }
-            onClick={() => onSelect(n.id)}
           >
             <button
               type="button"
@@ -249,13 +250,20 @@ export function ProofTree({
               {hasKids ? (expanded ? "▾" : "▸") : ""}
             </button>
             <span
-              className={`gt-port ${PORT_TONE[last]}`}
+              className={`gt-port ${PORT_TONE[status]}`}
               title={`${ports.map((p) => PORT_WORD[p]).join(" → ")}`}
             >
-              {PORT_WORD[last]}
+              {PORT_WORD[status]}
             </span>
-            {redos > 0 && <span className="gt-redo">↻{redos}</span>}
             <span className="gt-goal">
+              {redos > 0 && (
+                <span
+                  className="gt-redo"
+                  title="Run again on backtracking, for another solution"
+                >
+                  {redos > 1 ? `REDO ×${redos}` : "REDO"}
+                </span>
+              )}
               <span className="gt-kind">{n.kind}</span>{" "}
               <code>
                 <Marked text={n.goal} q={q} />
@@ -303,7 +311,7 @@ export function ProofTree({
         )}
         {expanded && kids && (
           // biome-ignore lint/a11y/useSemanticElements: an ARIA tree's group is a list, not a fieldset
-          <ul role="group" className="gt-children">
+          <ul role="group" id={groupId} className="gt-children">
             {kids}
           </ul>
         )}
@@ -341,7 +349,15 @@ export function ProofTree({
         );
         if (open) out.push(...failed.map((c) => nodeRow(c, level)));
       }
-      out.push(...shown.map((c) => nodeRow(c, level)));
+      for (const c of shown) {
+        const note = lastSolutionNote(n, c);
+        out.push(
+          <Fragment key={c.id}>
+            {nodeRow(c, level)}
+            {note && <li className="gt-fold gt-last">{note}</li>}
+          </Fragment>,
+        );
+      }
       return out;
     }
     const rows: Row[] =
@@ -373,11 +389,13 @@ export function ProofTree({
   }
 
   const matches = search.matches.size;
+  const where = current ? stepClause(root, current.node.id) : undefined;
   const statusLine = current
-    ? `Step ${(step ?? 0) + 1} of ${steps.length} · ${PORT_WORD[current.port]} ${current.node.goal}${current.node.clause ? ` at ${current.node.clause.file}:${current.node.clause.line}` : ""}`
+    ? `Step ${(step ?? 0) + 1} of ${steps.length} · ${PORT_WORD[current.port]} ${current.node.goal}${where ? ` at ${where.file}:${where.line}` : ""}`
     : "";
   return (
-    <div className="gt-tree" ref={box}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the tree and of step mode work from any control in the panel
+    <div className="gt-tree" ref={box} onKeyDown={onKeyDown}>
       <div className="gt-toolbar">
         <input
           ref={searchBox}
@@ -450,7 +468,6 @@ export function ProofTree({
         role="tree"
         aria-label="Proof tree"
         className="gt-root"
-        onKeyDown={onKeyDown}
       >
         {nodeRow(root, 1)}
       </ul>

@@ -172,15 +172,48 @@ export function searchTree(
   return { matches, open };
 }
 
-/** Every port of every node, in pre-order: the order step-through walks. */
+/**
+ * Every port of every node, in the order the run logged them (a goal's call
+ * before its subgoals, its exit after). A trace stored before ports were
+ * numbered has no order to read, so its ports come in pre-order.
+ */
 export function stepsOf(root: TraceNode): { node: TraceNode; port: Port }[] {
-  const out: { node: TraceNode; port: Port }[] = [];
+  const out: { node: TraceNode; port: Port; at: number }[] = [];
+  let numbered = true;
   const visit = (n: TraceNode) => {
-    for (const port of n.ports) out.push({ node: n, port });
+    if (n.at?.length !== n.ports.length) numbered = false;
+    n.ports.forEach((port, i) => {
+      out.push({ node: n, port, at: n.at?.[i] ?? out.length });
+    });
     for (const c of n.children) visit(c);
   };
   visit(root);
-  return out;
+  return numbered ? out.sort((a, b) => a.at - b.at) : out;
+}
+
+/**
+ * What a goal came to: exit when it ever exited (a later REDO that failed
+ * does not undo that), else fail, exception or just called.
+ */
+export function portStatus(ports: Port[]): Port {
+  if (ports.includes("exception")) return "exception";
+  if (ports.includes("exit")) return "exit";
+  if (ports.includes("fail")) return "fail";
+  return "call";
+}
+
+/** The clause a node is in: its own, else the nearest one above it. */
+export function stepClause(root: TraceNode, id: number): ClauseRef | undefined {
+  const walk = (n: TraceNode, above?: ClauseRef): ClauseRef | undefined => {
+    const here = n.clause ?? above;
+    if (n.id === id) return here;
+    for (const c of n.children) {
+      const hit = walk(c, here);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  return walk(root);
 }
 
 /** Facts as Prolog source, one clause per line, each ending in a full stop. */
