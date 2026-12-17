@@ -12,5 +12,6 @@ export interface GateTraceSettings {
 export interface GateTraces {
   /** The trace JSON, or null when it was never kept or was pruned. */
   read(id: number): string | null;
+  /** How many traces are kept and their stored (compressed) bytes, the unit of the retention cap. */
   stats(): { traces: number; bytes: number };
 }

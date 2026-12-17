@@ -63,12 +63,13 @@ CREATE TABLE IF NOT EXISTS audit (
 );
 
 -- Proof trees of gate decisions, pruned by size and age (version 19, ADR 0149).
+-- trace_gz is the gzip of the trace JSON and size its length in bytes (ADR 0153).
 CREATE TABLE IF NOT EXISTS gate_traces (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   audit_seq  INTEGER NOT NULL,
   created_at TEXT NOT NULL,
   size       INTEGER NOT NULL,
-  trace_json TEXT NOT NULL
+  trace_gz   BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS gate_traces_audit ON gate_traces (audit_seq);
 

@@ -62,7 +62,7 @@ describe("core schema version 19", () => {
       "audit_seq",
       "created_at",
       "size",
-      "trace_json",
+      "trace_gz",
     ]);
     expect(names(db, "settings")).toEqual(["key", "value_json", "updated_at"]);
     db.close();

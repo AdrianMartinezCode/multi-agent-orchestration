@@ -1,6 +1,8 @@
-// Gate traces and the settings table (ADR 0149): the trace rows with their
-// retention, and the one setting that says which decisions keep a trace.
+// Gate traces and the settings table (ADR 0149): the trace rows (stored
+// gzipped, ADR 0153) with their retention, counted on the compressed size, and
+// the one setting that says which decisions keep a trace.
 
+import { gunzipSync, gzipSync } from "node:zlib";
 import type Database from "better-sqlite3";
 import {
   DEFAULT_TRACE_SETTINGS,
@@ -62,11 +64,12 @@ export class SqliteGateTraces implements GateTraces {
     this.maxDays = limits.traceMaxDays ?? DEFAULT_TRACE_MAX_DAYS;
   }
 
+  /** The trace JSON of row `id`, gunzipped; null when there is no such row. */
   read(id: number): string | null {
     const row = this.db
-      .prepare("SELECT trace_json FROM gate_traces WHERE id = ?")
-      .get(id) as { trace_json: string } | undefined;
-    return row?.trace_json ?? null;
+      .prepare("SELECT trace_gz FROM gate_traces WHERE id = ?")
+      .get(id) as { trace_gz: Buffer } | undefined;
+    return row ? gunzipSync(row.trace_gz).toString("utf8") : null;
   }
 
   stats(): { traces: number; bytes: number } {
@@ -85,12 +88,12 @@ export class SqliteGateTraces implements GateTraces {
    */
   insert(auditSeq: number, json: string): void {
     try {
-      const size = Buffer.byteLength(json);
+      const gz = gzipSync(json);
       const { lastInsertRowid } = this.db
         .prepare(
-          "INSERT INTO gate_traces (audit_seq, created_at, size, trace_json) VALUES (?, ?, ?, ?)",
+          "INSERT INTO gate_traces (audit_seq, created_at, size, trace_gz) VALUES (?, ?, ?, ?)",
         )
-        .run(auditSeq, now(), size, json);
+        .run(auditSeq, now(), gz.length, gz);
       this.db
         .prepare("UPDATE audit SET trace_id = ? WHERE seq = ?")
         .run(lastInsertRowid, auditSeq);

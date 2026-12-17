@@ -37,10 +37,11 @@ describe("the arithmetic", () => {
     expect(summarize([3, 1, 2])).toEqual({ median: 2, p95: 3, max: 3 });
   });
 
-  it("projects MB/day per mode from the decisions per day and the sizes", () => {
+  it("projects stored (gzip) MB/day per mode from the decisions per day and the sizes", () => {
+    const MB = 1024 * 1024;
     const samples = [
-      sample({ decision: "allow", rule: "a/0", raw: 1024 * 1024 }),
-      sample({ decision: "deny", rule: "d/0", raw: 2 * 1024 * 1024 }),
+      sample({ decision: "allow", rule: "a/0", raw: 10 * MB, gzip: MB }),
+      sample({ decision: "deny", rule: "d/0", raw: 20 * MB, gzip: 2 * MB }),
     ];
     const p = project(samples, {
       rows: [
@@ -55,6 +56,9 @@ describe("the arithmetic", () => {
     expect(p.mb.all).toBeCloseTo(4);
     expect(p.mb.non_allow).toBeCloseTo(2);
     expect(p.mb.off).toBe(0);
+    // The raw sizes are kept next to them for the comparison.
+    expect(p.rawMb.all).toBeCloseTo(40);
+    expect(p.rawMb.non_allow).toBeCloseTo(20);
     expect(p.matched).toBeCloseTo(21 / 28);
   });
 
@@ -62,6 +66,25 @@ describe("the arithmetic", () => {
     const text = format([sample({})], undefined, { maxMb: 200, maxDays: 30 });
     expect(text).toContain("Latency per decision");
     expect(text).toContain("Trace JSON size");
+  });
+
+  it("reports the days until the cap on the stored (gzip) size", () => {
+    const MB = 1024 * 1024;
+    // 1 allow/day, 40 MB raw but 2 MB gzipped: 100 days to a 200 MB cap, not 5.
+    const samples = [sample({ raw: 40 * MB, gzip: 2 * MB })];
+    const volume = {
+      rows: [{ decision: "allow", rule: "r/0", n: 1 }],
+      covered: 1,
+    };
+    const text = format(samples, volume, { maxMb: 200, maxDays: 30 });
+    const all = text.split("\n").find((l) => /^\s+all\s+\d/.test(l));
+    expect(all?.split(/\s+/).filter(Boolean)).toEqual([
+      "all",
+      "40.0",
+      "2.00",
+      "60.0",
+      "100.0",
+    ]);
   });
 });
 
