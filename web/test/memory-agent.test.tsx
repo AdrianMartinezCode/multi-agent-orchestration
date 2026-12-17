@@ -234,6 +234,16 @@ describe("By agent detail", () => {
     );
   });
 
+  it("marks a fork's project card with the fork chip, and no other", () => {
+    const { detail } = show(addr({ agent: "builder" }));
+    const chipOf = (key: string) =>
+      detail
+        .querySelector(`h4[title="${key}"]`)
+        ?.parentElement?.querySelector(".chip.fork");
+    expect(chipOf("my-app-3a2623")?.textContent).toBe("fork");
+    expect(chipOf("my-app")).toBeNull();
+  });
+
   it("uses Agents as the back label", () => {
     show(addr({ agent: "builder" }));
     expect(screen.getByRole("link", { name: "‹ Agents" })).toBeTruthy();
@@ -310,13 +320,37 @@ describe("the filter", () => {
     );
   });
 
-  it("says nothing matches, with Clear filter, and leaves the detail empty", () => {
+  it("says nothing matches, with Clear filter, and shows no cards", () => {
     const { list, detail } = project("docker");
     expect(list.textContent).toContain('No notes match "docker".');
     expect(
       within(list).getByRole("button", { name: "Clear filter" }),
     ).toBeTruthy();
     expect(detail.querySelector(".card")).toBeNull();
+  });
+
+  it("keeps the status bar and Clear filter in the detail of a picked repo when nothing matches", () => {
+    const { detail, onRoute } = project("docker");
+    const bar = within(detail).getByRole("status");
+    expect(bar.textContent).toContain('Showing 0 topics that match "docker".');
+    expect(detail.textContent).toContain('No topics match "docker" here.');
+    fireEvent.click(
+      within(detail).getByRole("button", { name: "Clear filter" }),
+    );
+    expect(onRoute).toHaveBeenCalledWith(
+      { view: "memory", id: null, query: { project: "my-app" } },
+      { replace: true },
+    );
+  });
+
+  it("does the same for a picked agent", () => {
+    const { detail } = show(addr({ agent: "builder", q: "docker" }));
+    expect(within(detail).getByRole("status").textContent).toContain(
+      'Showing 0 topics that match "docker".',
+    );
+    expect(
+      within(detail).getByRole("button", { name: "Clear filter" }),
+    ).toBeTruthy();
   });
 
   it("filters By agent too: matches in the list, topics in the detail", () => {

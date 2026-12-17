@@ -51,7 +51,7 @@ function Row({ title, chips, preview, count, open, children }: Shell) {
       <summary>
         <span className="mt-chev" aria-hidden="true" />
         <span className="mt-name">{title}</span>
-        {chips}
+        <span className="mt-chips">{chips}</span>
         <span className="mt-preview">{preview}</span>
         <span className="mt-count">{count}</span>
       </summary>
@@ -75,10 +75,13 @@ const when = (iso: string | null) =>
 export function MemoryTopic({
   topic,
   scope,
+  fork = false,
   q = "",
 }: {
   topic: MemoryTopicView;
   scope?: string;
+  /** The scope is a fork of a repo: shows the `fork` chip. */
+  fork?: boolean;
   q?: string;
 }) {
   const first = topic.notes[0] ?? topic.description;
@@ -92,6 +95,7 @@ export function MemoryTopic({
       }
       chips={
         <>
+          {fork && <span className="chip fork">fork</span>}
           {topic.always && <span className="chip always">always loaded</span>}
           {topic.readOnly && <span className="chip">read-only</span>}
         </>

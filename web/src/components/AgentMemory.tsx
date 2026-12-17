@@ -3,6 +3,7 @@ import { OpenRouteContext } from "../hooks/openRoute.ts";
 import {
   addressRoute,
   fullDay,
+  isFork,
   latestDate,
   plural,
   projectTitle,
@@ -27,12 +28,18 @@ export function AgentMemory({
 }) {
   const open = useContext(OpenRouteContext);
   const rows = [
-    ...memory.role.map((topic) => ({ topic, scope: "Role", key: "role" })),
+    ...memory.role.map((topic) => ({
+      topic,
+      scope: "Role",
+      key: "role",
+      fork: false,
+    })),
     ...memory.projects.flatMap((p) =>
       p.topics.map((topic) => ({
         topic,
         scope: projectTitle(p),
         key: p.key,
+        fork: isFork(p.key),
       })),
     ),
   ];
@@ -73,6 +80,7 @@ export function AgentMemory({
             key={`${r.key}/${r.topic.name}`}
             topic={r.topic}
             scope={r.scope}
+            fork={r.fork}
           />
         ))
       )}

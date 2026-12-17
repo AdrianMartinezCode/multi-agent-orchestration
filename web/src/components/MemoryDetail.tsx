@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { MemoryProject, MemoryTopicView } from "../memory-types.ts";
 import {
+  claudePath,
   claudeRows,
   filterClaude,
   filterTopics,
@@ -14,7 +15,7 @@ import {
 } from "../memory-view.ts";
 import type { Route } from "../route.ts";
 import type { AgentCard } from "../wire.ts";
-import { pick } from "./MemoryItems.tsx";
+import { ForkChip, pick } from "./MemoryItems.tsx";
 import { ClaudeTopic, MemoryTopic } from "./MemoryTopic.tsx";
 import { Avatar } from "./ui.tsx";
 
@@ -161,9 +162,8 @@ function ClaudeCard({ project, q }: { project: MemoryProject; q: string }) {
       ) : (
         <>
           <p className="hint">
-            From{" "}
-            <code>{`~/.claude/projects/${project.claude?.dir}/memory`}</code>.
-            Agents don't see these unless you opt this repo in.
+            From <code>{claudePath(project.claude?.dir ?? "")}</code>. Agents
+            don't see these unless you opt this repo in.
           </p>
           {rows.length === 0 && (
             <p className="muted">{`No topics match "${q.trim()}" here.`}</p>
@@ -191,7 +191,8 @@ export function ProjectDetail({
   return (
     <article className="mem-detail">
       <h2>
-        <span translate="no">{projectTitle(project)}</span>
+        <span translate="no">{projectTitle(project)}</span>{" "}
+        <ForkChip k={project.key} />
         {project.path && <span className="mono mem-path"> {project.path}</span>}
       </h2>
       <p className="mem-sum">

@@ -157,6 +157,7 @@
   white-space: nowrap;
 }
 .memory .chip.fork,
+.memory-topic .chip.fork,
 .memory .claude .chip {
   background: var(--sunk);
   border-color: transparent;
@@ -286,6 +287,16 @@ details.memory-topic > summary {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* The chips sit together, wrap among themselves and never touch the marker. */
+.mt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.mt-chips:empty {
+  display: none;
+}
 .mt-preview {
   grid-column: 4;
   min-width: 0;
@@ -334,19 +345,23 @@ details.memory-topic > summary {
   .mem-meta {
     flex-basis: 100%;
   }
-  /* Chevron, name and count on line 1; the preview on line 2. */
+  /* Chevron, name and count on line 1; the chips on their own line when
+     there are any; the preview below. The name keeps a readable width. */
   details.memory-topic > summary {
-    grid-template-columns: 14px minmax(0, 1fr) auto;
+    grid-template-columns: 14px minmax(12ch, 1fr) auto;
+    align-items: start;
+  }
+  .mt-chev {
+    margin-top: 5px;
+  }
+  .mt-chips {
+    grid-column: 2 / -1;
   }
   .mt-preview {
     grid-column: 2 / -1;
-    grid-row: 2;
   }
   .mt-count {
     grid-column: 3;
-    grid-row: 1;
-  }
-  .memory-topic summary .chip {
     grid-row: 1;
   }
 }

@@ -227,6 +227,29 @@ describe("MemoryView repo detail", () => {
     );
   });
 
+  it("shows the Claude path as is when dir is already a full path", () => {
+    const withDir = (dir: string): MemoryOverview => ({
+      ...overview,
+      projects: overview.projects.map((p) =>
+        p.key === "my-app" && p.claude
+          ? { ...p, claude: { ...p.claude, dir } }
+          : p,
+      ),
+    });
+    const full = "/home/me/.claude/projects/-home-me-work-my-app/memory";
+    const { detail } = show({ address: addr("my-app") }, withDir(full));
+    expect(cardOf(detail, "Claude Code (your notes)").textContent).toContain(
+      `From ${full}. Agents`,
+    );
+  });
+
+  it("marks a fork in the repo title, and no other repo", () => {
+    const fork = show({ address: addr("my-app-3a2623") }).detail;
+    expect(fork.querySelector("h2 .chip.fork")?.textContent).toBe("fork");
+    cleanup();
+    expect(picked().detail.querySelector("h2 .chip")).toBeNull();
+  });
+
   it("says no agent has notes for a repo only Claude knows", () => {
     const { detail } = show({ address: addr("docs-site") });
     expect(detail.textContent).toContain(

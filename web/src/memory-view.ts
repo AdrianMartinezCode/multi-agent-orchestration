@@ -46,6 +46,16 @@ export function addressRoute(a: Partial<MemoryAddress>): Route {
 /** A fork's key ends in a hash: `my-app-3a2623`. */
 export const isFork = (key: string) => /-[0-9a-f]{6,}$/.test(key);
 
+/**
+ * Where Claude Code keeps a repo's notes. `dir` is a folder name under
+ * `~/.claude/projects/` or already the whole path; either reads the same.
+ */
+export function claudePath(dir: string): string {
+  return dir.includes(".claude/projects/")
+    ? dir
+    : `~/.claude/projects/${dir}/memory`;
+}
+
 /** The path's last folder; the key is for the address only. */
 export function projectTitle(p: { key: string; path: string | null }): string {
   const last = p.path?.split("/").filter(Boolean).pop();

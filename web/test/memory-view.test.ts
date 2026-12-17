@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { MemoryProject } from "../src/memory-types.ts";
 import {
   addressRoute,
+  claudePath,
   claudeRows,
   isFork,
   latestDate,
@@ -92,6 +93,22 @@ describe("addressRoute", () => {
     ).toBe("/memory?agent=builder&q=pnpm");
     expect(formatRoute(addressRoute({ mode: "project", q: "" }))).toBe(
       "/memory",
+    );
+  });
+});
+
+describe("claudePath", () => {
+  it("prefixes a bare folder name", () => {
+    expect(claudePath("-home-me-my-app")).toBe(
+      "~/.claude/projects/-home-me-my-app/memory",
+    );
+  });
+
+  it("keeps a full path as it is", () => {
+    const p = "/home/me/.claude/projects/-home-me-my-app/memory";
+    expect(claudePath(p)).toBe(p);
+    expect(claudePath("~/.claude/projects/x/memory")).toBe(
+      "~/.claude/projects/x/memory",
     );
   });
 });

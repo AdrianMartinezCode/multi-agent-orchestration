@@ -13,7 +13,7 @@ import type { Route } from "../route.ts";
 import type { AgentCard } from "../wire.ts";
 import { ListDetail } from "./ListDetail.tsx";
 import { AgentDetail } from "./MemoryAgentDetail.tsx";
-import { ProjectDetail } from "./MemoryDetail.tsx";
+import { FilterBar, ProjectDetail } from "./MemoryDetail.tsx";
 import { MemoryList } from "./MemoryList.tsx";
 
 type Props = {
@@ -69,7 +69,14 @@ export function MemoryView({
     agentRoute: (id: string) => addressRoute({ agent: id, q }),
   };
   let detail = null;
-  if (data !== null && !(filtering && !anyMatch)) {
+  if (data !== null && filtering && !anyMatch && picked !== null) {
+    detail = (
+      <div className="mem-none">
+        <FilterBar q={q} shown={0} onClear={common.onClear} />
+        <p className="muted">{`No topics match "${q.trim()}" here.`}</p>
+      </div>
+    );
+  } else if (data !== null && !(filtering && !anyMatch)) {
     const project = data.projects.find((p) => p.key === picked);
     detail =
       picked === null ? (

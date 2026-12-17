@@ -52,6 +52,19 @@ const show = (m: Memory = memory) =>
 
 afterEach(cleanup);
 
+describe("AgentMemory forks", () => {
+  it("shows the fork chip on the rows of a fork's project only", () => {
+    show();
+    const chips = (name: string) =>
+      [...topicOf(name).querySelectorAll("summary .chip.fork")].map(
+        (c) => c.textContent,
+      );
+    expect(chips("deploy")).toEqual(["fork"]);
+    expect(chips("build")).toEqual([]);
+    expect(chips("testing")).toEqual([]);
+  });
+});
+
 describe("AgentMemory", () => {
   it("is a white card with the Memory label, a total and a link to the Memory view", () => {
     show();

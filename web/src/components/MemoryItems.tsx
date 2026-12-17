@@ -66,6 +66,10 @@ const Hits = ({ n }: { n: number | null }) =>
     </>
   );
 
+/** The `fork` chip of a repo whose key has a hash suffix; nothing for any other. */
+export const ForkChip = ({ k }: { k: string }) =>
+  isFork(k) ? <span className="chip fork">fork</span> : null;
+
 /** A repo: folder name (and fork chip), date, path, and what is known about it. */
 export function RepoItem({ p, ...rest }: { p: MemoryProject } & ItemProps) {
   const s = projectStats(p);
@@ -75,7 +79,7 @@ export function RepoItem({ p, ...rest }: { p: MemoryProject } & ItemProps) {
         <span className="mi-title" title={p.key}>
           {projectTitle(p)}
         </span>
-        {isFork(p.key) && <span className="chip fork">fork</span>}
+        <ForkChip k={p.key} />
         <Date_ iso={s.latest} />
       </span>
       {p.path && (

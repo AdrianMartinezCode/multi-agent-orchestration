@@ -17,7 +17,7 @@ import {
   Topics,
   topicsMeta,
 } from "./MemoryDetail.tsx";
-import { pick } from "./MemoryItems.tsx";
+import { ForkChip, pick } from "./MemoryItems.tsx";
 import { Avatar } from "./ui.tsx";
 
 /** "role and 2 projects", "role", "2 projects". */
@@ -93,6 +93,7 @@ export function AgentDetail({
                   <h4 translate="no" title={project.key}>
                     {projectTitle(project)}
                   </h4>
+                  <ForkChip k={project.key} />
                   {project.path && (
                     <span className="mono mem-path">{project.path}</span>
                   )}
