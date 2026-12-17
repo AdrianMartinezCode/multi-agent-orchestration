@@ -3,8 +3,11 @@ import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import { adapterRegistry } from "../../features/adapter-registry.ts";
 
-/** The version the core schema below reaches. */
-export const CORE_SCHEMA_VERSION = 15;
+/**
+ * The version the core schema below reaches (ADR 0153). Feature migrations hold
+ * 16-18, so the next feature migration must use 20.
+ */
+export const CORE_SCHEMA_VERSION = 19;
 
 /** The highest of the core version and every feature migration's (ADR 0128); read lazily, the registry imports the store. */
 export const schemaVersion = (): number =>
@@ -48,7 +51,42 @@ CREATE TABLE IF NOT EXISTS audit (
   decision   TEXT NOT NULL,
   rule       TEXT NOT NULL,
   message_id TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  -- What the gate recorded around the decision (version 19, ADR 0153); null for older rows.
+  facts_json    TEXT,
+  base_decision TEXT,
+  base_rule     TEXT,
+  layer         TEXT,
+  rules_version TEXT,
+  -- The action as a writeq term, so a decision can be explained again.
+  action_term   TEXT,
+  -- The gate_traces row of this decision, when one was kept.
+  trace_id      INTEGER
+);
+
+-- Proof trees of gate decisions, pruned by size and age (version 19, ADR 0153).
+-- trace_gz is the gzip of the trace JSON and size its length in bytes (ADR 0153).
+CREATE TABLE IF NOT EXISTS gate_traces (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  audit_seq  INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  trace_gz   BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS gate_traces_audit ON gate_traces (audit_seq);
+
+-- The sha256 of each rules file behind an audited rules version, so a
+-- re-evaluation can name the files that changed since (version 19, ADR 0153).
+CREATE TABLE IF NOT EXISTS rules_versions (
+  hash       TEXT PRIMARY KEY,
+  files_json TEXT NOT NULL
+);
+
+-- One JSON value per key; the server's own settings (version 19, ADR 0153).
+CREATE TABLE IF NOT EXISTS settings (
+  key        TEXT PRIMARY KEY,
+  value_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS turns (
@@ -239,6 +277,14 @@ export function openDatabase(path: string): Database.Database {
     ["questions", "answered_by", "TEXT"],
     ["externals", "can_approve", "INTEGER NOT NULL DEFAULT 0"],
     ["externals", "trust_answers", "INTEGER NOT NULL DEFAULT 0"],
+    // v19 (ADR 0153): the gate's detail of each decision.
+    ["audit", "facts_json", "TEXT"],
+    ["audit", "base_decision", "TEXT"],
+    ["audit", "base_rule", "TEXT"],
+    ["audit", "layer", "TEXT"],
+    ["audit", "rules_version", "TEXT"],
+    ["audit", "action_term", "TEXT"],
+    ["audit", "trace_id", "INTEGER"],
   ]) {
     const have = db.pragma(`table_info(${table})`) as { name: string }[];
     if (have.length > 0 && !have.some((c) => c.name === column)) {

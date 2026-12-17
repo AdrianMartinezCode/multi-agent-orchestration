@@ -39,11 +39,13 @@ import { gitWorkspace } from "../git/workspace.ts";
 import { handleExternal } from "../mcp/external.ts";
 import { handleAgentbus } from "../mcp/server.ts";
 import { EventBus } from "../memory/event-bus.ts";
+import type { GateExplainer } from "../swipl/gate-explain.ts";
 import type { Reaches } from "../swipl/reach.ts";
 import { agentRoutes } from "./agent-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
 import { externalRoutes } from "./external-route.ts";
+import { type GateApiStore, gateApiRoutes } from "./gate-api-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
@@ -60,7 +62,8 @@ export type AppStore = ServiceStore &
   MetricsQueries &
   AgentDetailsQueries &
   DbBrowser &
-  LogQueries;
+  LogQueries &
+  GateApiStore;
 
 export type AppDeps = {
   store: AppStore;
@@ -103,6 +106,8 @@ export type AppDeps = {
   taskPollMs?: number;
   /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
   memoryRoot?: string;
+  /** Explain, matrix and the rules browser (ADR 0153); those endpoints answer 503 without it. */
+  explainer?: GateExplainer;
 };
 
 /**
@@ -317,6 +322,10 @@ export function createApp(deps: AppDeps): Hono {
   });
   threadRoutes(app, { store, definitions });
   metricsRoutes(app, { store, agentsDir, ...withMemory });
+  gateApiRoutes(app, {
+    store,
+    ...(deps.explainer && { explainer: deps.explainer }),
+  });
   externalRoutes(app, {
     store,
     definitions,

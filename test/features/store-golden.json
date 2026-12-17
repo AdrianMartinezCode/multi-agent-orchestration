@@ -6504,7 +6504,14 @@
             "decision": "ask",
             "rule": "risky_in_tainted_thread/2",
             "message_id": "<uuid2>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 11,
@@ -6517,7 +6524,14 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid2>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 10,
@@ -6530,7 +6544,14 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid3>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 9,
@@ -6543,7 +6564,14 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid3>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 8,
@@ -6556,7 +6584,14 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid3>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 7,
@@ -6570,7 +6605,14 @@
             "decision": "allow",
             "rule": "ask_human_any/0",
             "message_id": "<uuid5>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 6,
@@ -6584,7 +6626,14 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid0>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 5,
@@ -6598,7 +6647,14 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid6>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 4,
@@ -6612,7 +6668,14 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid8>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 3,
@@ -6627,7 +6690,14 @@
             "decision": "allow",
             "rule": "subagent_allowed/1",
             "message_id": "<uuid8>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 2,
@@ -6641,7 +6711,14 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid7>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 1,
@@ -6655,7 +6732,14 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid7>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           }
         ],
         "next": null
@@ -13407,6 +13491,356 @@
       "type": "application/json",
       "body": {
         "error": "no workflow 'nope'"
+      }
+    }
+  ],
+  "GET /api/gate/decisions": [
+    {
+      "url": "/api/gate/decisions?limit=3",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "decisions": [
+          {
+            "id": 12,
+            "at": "<time>",
+            "agent": "builder",
+            "threadId": "t-demo-code",
+            "messageId": "<uuid2>",
+            "actionKind": "tool:Bash",
+            "action": "tool:Bash",
+            "decision": "ask",
+            "rule": "risky_in_tainted_thread/2",
+            "base": null,
+            "layer": null,
+            "facts": [],
+            "rulesVersion": null,
+            "traced": false
+          },
+          {
+            "id": 11,
+            "at": "<time>",
+            "agent": "builder",
+            "threadId": "t-demo-code",
+            "messageId": "<uuid2>",
+            "actionKind": "tool:Bash",
+            "action": "tool:Bash",
+            "decision": "allow",
+            "rule": "claude_tools/1",
+            "base": null,
+            "layer": null,
+            "facts": [],
+            "rulesVersion": null,
+            "traced": false
+          },
+          {
+            "id": 10,
+            "at": "<time>",
+            "agent": "builder",
+            "threadId": "t-demo-code",
+            "messageId": "<uuid3>",
+            "actionKind": "tool:Bash",
+            "action": "tool:Bash",
+            "decision": "allow",
+            "rule": "claude_tools/1",
+            "base": null,
+            "layer": null,
+            "facts": [],
+            "rulesVersion": null,
+            "traced": false
+          }
+        ],
+        "next": 10
+      }
+    },
+    {
+      "url": "/api/gate/decisions?agent=lead&decision=ask,deny&limit=2",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "decisions": []
+      }
+    },
+    {
+      "url": "/api/gate/decisions?decision=nope",
+      "status": 400,
+      "type": "application/json",
+      "body": {
+        "error": "decision must be a comma list of allow, ask, deny"
+      }
+    }
+  ],
+  "GET /api/gate/decisions/:id": [
+    {
+      "url": "/api/gate/decisions/1",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": 1,
+        "at": "<time>",
+        "agent": "lead",
+        "threadId": "t-demo-plan",
+        "messageId": "<uuid7>",
+        "actionKind": "send_message",
+        "action": "send_message",
+        "decision": "allow",
+        "rule": "can_message/2",
+        "base": null,
+        "layer": null,
+        "facts": [],
+        "rulesVersion": null,
+        "traced": false
+      }
+    },
+    {
+      "url": "/api/gate/decisions/99999",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "not_found"
+      }
+    }
+  ],
+  "GET /api/gate/decisions/:id/trace": [
+    {
+      "url": "/api/gate/decisions/1/trace",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "not_recorded",
+        "recordingMode": "non_allow"
+      }
+    },
+    {
+      "url": "/api/gate/decisions/99999/trace",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "not_found"
+      }
+    }
+  ],
+  "GET /api/gate/rules": [
+    {
+      "url": "/api/gate/rules",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "version": {
+          "hash": "<sha256>",
+          "files": {
+            "rules/lib/browser.pl": "<sha256>",
+            "rules/lib/delegation.pl": "<sha256>",
+            "rules/lib/git.pl": "<sha256>",
+            "rules/lib/heldout.pl": "<sha256>",
+            "rules/lib/paths.pl": "<sha256>",
+            "rules/lib/restrictions.pl": "<sha256>",
+            "rules/lib/shell.pl": "<sha256>",
+            "rules/core/gate.pl": "<sha256>",
+            "rules/core/limits.pl": "<sha256>",
+            "rules/core/reach.pl": "<sha256>",
+            "rules/core/trace.pl": "<sha256>",
+            "rules/core/trace_steps.pl": "<sha256>",
+            "rules/features/agent_code.pl": "<sha256>",
+            "rules/features/capabilities.pl": "<sha256>",
+            "rules/features/feedback.pl": "<sha256>",
+            "rules/features/memory.pl": "<sha256>",
+            "rules/features/messaging.pl": "<sha256>",
+            "rules/features/questions.pl": "<sha256>",
+            "rules/features/tasks.pl": "<sha256>",
+            "rules/features/tools.pl": "<sha256>",
+            "rules/features/turns.pl": "<sha256>",
+            "rules/features/workflows.pl": "<sha256>"
+          }
+        },
+        "entities": [
+          {
+            "id": "core",
+            "kind": "core",
+            "label": "core",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "lib",
+            "kind": "lib",
+            "label": "lib",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:agent_code",
+            "kind": "feature",
+            "label": "agent_code",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:capabilities",
+            "kind": "feature",
+            "label": "capabilities",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:feedback",
+            "kind": "feature",
+            "label": "feedback",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:memory",
+            "kind": "feature",
+            "label": "memory",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:messaging",
+            "kind": "feature",
+            "label": "messaging",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:questions",
+            "kind": "feature",
+            "label": "questions",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:tasks",
+            "kind": "feature",
+            "label": "tasks",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:tools",
+            "kind": "feature",
+            "label": "tools",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:turns",
+            "kind": "feature",
+            "label": "turns",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:workflows",
+            "kind": "feature",
+            "label": "workflows",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "team:dev",
+            "kind": "team",
+            "label": "dev",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:architect",
+            "kind": "agent",
+            "label": "architect",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:builder",
+            "kind": "agent",
+            "label": "builder",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:lead",
+            "kind": "agent",
+            "label": "lead",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:planner",
+            "kind": "agent",
+            "label": "planner",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:researcher",
+            "kind": "agent",
+            "label": "researcher",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:reviewer",
+            "kind": "agent",
+            "label": "reviewer",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:scout",
+            "kind": "agent",
+            "label": "scout",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "agent:verifier",
+            "kind": "agent",
+            "label": "verifier",
+            "clauseCount": "<n>"
+          }
+        ]
+      }
+    }
+  ],
+  "GET /api/gate/rules/:entity": [
+    {
+      "url": "/api/gate/rules/team:dev",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "team:dev",
+        "kind": "team",
+        "label": "dev",
+        "clauseCount": "<n>",
+        "files": [],
+        "clauses": [],
+        "restricts": [],
+        "members": [
+          "architect",
+          "builder",
+          "lead",
+          "planner",
+          "reviewer",
+          "scout",
+          "verifier"
+        ]
+      }
+    },
+    {
+      "url": "/api/gate/rules/nope",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "not_found"
+      }
+    }
+  ],
+  "GET /api/gate/rules/affected": [
+    {
+      "url": "/api/gate/rules/affected?rule=x",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "not_found"
+      }
+    }
+  ],
+  "GET /api/settings/gate-traces": [
+    {
+      "url": "/api/settings/gate-traces",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "default": "non_allow",
+        "agents": {},
+        "stats": {
+          "tracesBytes": 0,
+          "traces": 0,
+          "maxBytes": 209715200,
+          "maxDays": 30
+        }
       }
     }
   ],

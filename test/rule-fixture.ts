@@ -12,9 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, vi } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import type { TraceMode } from "../src/adapters/swipl/gate.ts";
 import type { Action } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { engine, prolog } from "./prolog.ts";
+import { tracedGate, traceOf } from "./trace-gate.ts";
 
 const AGENT =
   '---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\ncan_message: [scout]\naccepts_tasks_from: ["*"]\n---\nWork.\n';
@@ -51,6 +53,26 @@ export function ruleFixture() {
     rmSync(fx.root, { recursive: true, force: true });
   });
 
+  const gateResult = (
+    agent: string,
+    action: Action,
+    over: Partial<GateInput>,
+    opts: { rulesDir?: string; cap?: number; mode?: TraceMode },
+  ) => {
+    const { gate } = tracedGate(fx.agentsDir, {
+      teamsDir: fx.teamsDir,
+      granted: () => fx.granted,
+      ...opts,
+    });
+    return gate({
+      agent,
+      action,
+      spec: new Agent({ dir: join(fx.agentsDir, agent) }).load(),
+      workdir: join(fx.root, "work"),
+      ...over,
+    });
+  };
+
   return {
     teamRules: (text: string, file = "own.pl") =>
       write(fx.teamsDir, "t", join("rules", file), text),
@@ -84,6 +106,22 @@ export function ruleFixture() {
       });
       return `${r.decision} ${r.rule}`;
     },
+    /** The same decision over `rulesDir`, traced: the result and its trace. */
+    traced: async (
+      agent: string,
+      action: Action,
+      over: Partial<GateInput> = {},
+      opts: { rulesDir?: string; cap?: number } = {},
+    ) => {
+      const result = await gateResult(agent, action, over, opts);
+      return { result, trace: traceOf(result) };
+    },
+    /** The traced gate's result as it is, without reading the trace. */
+    gateResult: (
+      agent: string,
+      action: Action,
+      opts: { mode?: TraceMode } = {},
+    ) => gateResult(agent, action, {}, opts),
   };
 }
 

@@ -52,7 +52,12 @@ action_term(List, Term) :-
 %    action that step 1 allowed becomes ask by tainted_thread/1;
 % 4. an ask with a grant for this exact action (the granted fact, ADR 0037)
 %    becomes allow by approved/0. No step ever overrides a deny.
+% decide_steps/5 is decide/4 with the answer after steps 1, 2 and 3 as
+% steps(D0-R0, D1-R1, D2-R2): where the audit and rules/core/trace.pl look.
 decide(Agent, Action, D, R) :-
+    decide_steps(Agent, Action, _, D, R).
+
+decide_steps(Agent, Action, steps(D0-R0, D1-R1, D2-R2), D, R) :-
     decide_rule(Agent, Action, D0, R0), !,
     resolve_levels(Agent, Action, D0, R0, D1, R1),
     taint(Agent, Action, D1, R1, D2, R2),

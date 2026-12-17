@@ -100,6 +100,29 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
     "/api/metrics/turns?thread=t-demo-plan",
     "/api/metrics/turns?limit=0",
   ],
+  "/api/gate/decisions": () => [
+    "/api/gate/decisions?limit=3",
+    "/api/gate/decisions?agent=lead&decision=ask,deny&limit=2",
+    "/api/gate/decisions?decision=nope",
+  ],
+  "/api/gate/decisions/:id": () => [
+    "/api/gate/decisions/1",
+    "/api/gate/decisions/99999",
+  ],
+  "/api/gate/decisions/:id/trace": () => [
+    "/api/gate/decisions/1/trace",
+    "/api/gate/decisions/99999/trace",
+  ],
+  // The rules routes read the repo's real rules: hashes and clause counts are
+  // masked, and the entity asked is one with no clauses, so editing a rule
+  // never changes this golden.
+  "/api/gate/rules": () => ["/api/gate/rules"],
+  "/api/gate/rules/:entity": () => [
+    "/api/gate/rules/team:dev",
+    "/api/gate/rules/nope",
+  ],
+  "/api/gate/rules/affected": () => ["/api/gate/rules/affected?rule=x"],
+  "/api/settings/gate-traces": () => ["/api/settings/gate-traces"],
   "/api/db": () => ["/api/db"],
   "/api/db/:table": (s) => [
     ...s.tables.map((t) => `/api/db/${t}`),

@@ -13,12 +13,14 @@ import type { ApprovalStore } from "./approval.ts";
 import type { AuditLog } from "./audit.ts";
 import type { DbBrowser } from "./browse.ts";
 import type { ExternalStore } from "./external.ts";
+import type { GateQueries } from "./gate.ts";
 import type { LogQueries } from "./log.ts";
 import type { MetricsQueries } from "./metrics.ts";
 import type { QuestionStore } from "./question.ts";
 import type { MessageQueue } from "./queue.ts";
 import type { ScheduleStore } from "./schedule.ts";
 import type { SessionRepo } from "./session.ts";
+import type { GateTraceSettings, GateTraces } from "./settings.ts";
 import type { StepStore } from "./step.ts";
 import type { SubscriptionStore } from "./subscription.ts";
 import type { TaskStore } from "./task.ts";
@@ -47,6 +49,10 @@ export interface Repositories {
   readonly externals: ExternalStore;
   /** What outside sessions follow (ADR 0118). */
   readonly subscriptions: SubscriptionStore;
+  /** Which decisions keep a trace (ADR 0153). */
+  readonly traceSettings: GateTraceSettings;
+  /** The kept traces (ADR 0153). */
+  readonly gateTraces: GateTraces;
 }
 
 /**
@@ -70,6 +76,7 @@ export interface Store
     AgentDetailsQueries,
     DbBrowser,
     LogQueries,
+    GateQueries,
     Repositories,
     FeatureRepositories {
   close(): void;

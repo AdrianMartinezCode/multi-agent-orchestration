@@ -1,9 +1,12 @@
 // The gate and reachability over one rules folder and one agents folder.
 
+import { dirname, join, resolve } from "node:path";
 import { loadSpecs } from "../adapters/definitions/agents.ts";
-import type { PrologEngine } from "../adapters/swipl/engine.ts";
+import { PrologEngine } from "../adapters/swipl/engine.ts";
+import { PrologExplainer } from "../adapters/swipl/explain.ts";
 import { actionKey } from "../adapters/swipl/facts.ts";
 import { createPrologGate, type Granted } from "../adapters/swipl/gate.ts";
+import type { GateExplainer } from "../adapters/swipl/gate-explain.ts";
 import {
   createHandsTasks,
   createReaches,
@@ -11,6 +14,7 @@ import {
 } from "../adapters/swipl/reach.ts";
 import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
+import type { Mode } from "../core/domain/gate-traces.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
@@ -20,7 +24,22 @@ export type PrologDeps = {
   actionKey: ActionKey;
   reaches: Reaches;
   handsTasks: Reaches;
+  /** Explain, matrix and the rules browser over the same rules (ADR 0153). */
+  explainer: GateExplainer;
 };
+
+/** An engine over the rules next to `agentsDir`, for the `gate` command; read-only. */
+export async function startExplainer(
+  agentsDir: string,
+  rulesDir = join(dirname(resolve(agentsDir)), "rules"),
+): Promise<GateExplainer> {
+  const { explainer } = prologDeps({
+    engine: await PrologEngine.start(),
+    rulesDir,
+    agentsDir,
+  });
+  return explainer;
+}
 
 /**
  * Agent specs are read from `agentsDir` on every call; team rules from
@@ -32,6 +51,8 @@ export function prologDeps(opts: {
   agentsDir: string;
   teamsDir?: string;
   granted?: Granted;
+  /** How an agent's decisions are traced; every decision then carries its detail (ADR 0153). */
+  traceMode?: (agent: string) => Mode;
 }): PrologDeps {
   const rules = new PrologRules(
     opts.engine,
@@ -45,9 +66,11 @@ export function prologDeps(opts: {
       rules,
       agents,
       ...(opts.granted && { granted: opts.granted }),
+      ...(opts.traceMode && { traceMode: opts.traceMode }),
     }),
     actionKey,
     reaches: createReaches({ rules, agents }),
     handsTasks: createHandsTasks({ rules, agents }),
+    explainer: new PrologExplainer(rules, agents),
   };
 }

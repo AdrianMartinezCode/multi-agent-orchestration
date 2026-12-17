@@ -11,6 +11,7 @@ import type { ApprovalStore } from "../../ports/store/approval.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { DbTable, TablePage } from "../../ports/store/browse.ts";
 import type { ExternalStore } from "../../ports/store/external.ts";
+import type { GateDecisionFilter } from "../../ports/store/gate.ts";
 import type { LogRow } from "../../ports/store/log.ts";
 import type {
   MetricsQuery,
@@ -22,6 +23,7 @@ import type { QuestionStore } from "../../ports/store/question.ts";
 import type { ActiveMessage, StoredMessage } from "../../ports/store/queue.ts";
 import type { ScheduleStore } from "../../ports/store/schedule.ts";
 import type { Session } from "../../ports/store/session.ts";
+import type { GateTraceSettings } from "../../ports/store/settings.ts";
 import type { StepStore } from "../../ports/store/step.ts";
 import type { FeatureRepositories, Store } from "../../ports/store/store.ts";
 import type { SubscriptionStore } from "../../ports/store/subscription.ts";
@@ -33,6 +35,12 @@ import type {
 import type { TurnRecord } from "../../ports/store/turn.ts";
 import { SqliteApprovals } from "./approvals.ts";
 import { SqliteExternals } from "./externals.ts";
+import { SqliteGateQueries } from "./gate-queries.ts";
+import {
+  SqliteGateTraceSettings,
+  SqliteGateTraces,
+  type TraceLimits,
+} from "./gate-store.ts";
 import { agentActivity } from "./queries/agent-details.ts";
 import { readTable, tableCounts } from "./queries/browse.ts";
 import { readLog } from "./queries/log.ts";
@@ -70,10 +78,18 @@ export class SqliteStore implements Store {
   readonly tasks: TaskStore;
   readonly externals: ExternalStore;
   readonly subscriptions: SubscriptionStore;
+  readonly traceSettings: GateTraceSettings;
+  readonly gateTraces: SqliteGateTraces;
+  /** Rules versions already stored, so the files of each are written once. */
+  private readonly seenVersions = new Set<string>();
+  private readonly gateQueries: SqliteGateQueries;
 
-  constructor(path: string, opts: { maxAttempts?: number } = {}) {
+  constructor(path: string, opts: { maxAttempts?: number } & TraceLimits = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
     this.db = openDatabase(path);
+    this.traceSettings = new SqliteGateTraceSettings(this.db);
+    this.gateTraces = new SqliteGateTraces(this.db, opts);
+    this.gateQueries = new SqliteGateQueries(this.db);
     this.approvals = new SqliteApprovals(this.db);
     this.questions = new SqliteQuestions(this.db);
     this.schedules = new SqliteSchedules(this.db);
@@ -307,21 +323,63 @@ export class SqliteStore implements Store {
     ).map((row) => ({ ...toStored(row), updatedAt: row.updated_at ?? "" }));
   }
 
+  /** The row and its trace commit together (ADR 0153); a trace that fails to store is logged, the row stays. */
   audit(entry: AuditEntry): void {
+    this.db.transaction(() => {
+      const { lastInsertRowid } = this.db
+        .prepare(
+          `INSERT INTO audit (agent, action, args_json, decision, rule, message_id, created_at,
+                              facts_json, base_decision, base_rule, layer, rules_version, action_term)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          entry.agent,
+          entry.action,
+          JSON.stringify(entry.args),
+          entry.decision,
+          entry.rule,
+          entry.messageId ?? null,
+          now(),
+          entry.facts ? JSON.stringify(entry.facts) : null,
+          entry.base?.decision ?? null,
+          entry.base?.rule ?? null,
+          entry.layer ?? null,
+          entry.rulesVersion ?? null,
+          entry.term ?? null,
+        );
+      if (entry.trace)
+        this.gateTraces.insert(Number(lastInsertRowid), entry.trace);
+      this.keepVersion(entry);
+    })();
+  }
+
+  /** The files of an audited rules version, once per version. */
+  private keepVersion({ rulesVersion, rulesFiles }: AuditEntry): void {
+    if (!rulesVersion || !rulesFiles || this.seenVersions.has(rulesVersion)) {
+      return;
+    }
     this.db
       .prepare(
-        `INSERT INTO audit (agent, action, args_json, decision, rule, message_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        "INSERT OR IGNORE INTO rules_versions (hash, files_json) VALUES (?, ?)",
       )
-      .run(
-        entry.agent,
-        entry.action,
-        JSON.stringify(entry.args),
-        entry.decision,
-        entry.rule,
-        entry.messageId ?? null,
-        now(),
-      );
+      .run(rulesVersion, JSON.stringify(rulesFiles));
+    this.seenVersions.add(rulesVersion);
+  }
+
+  gateDecisions(f: GateDecisionFilter) {
+    return this.gateQueries.gateDecisions(f);
+  }
+
+  gateDecision(id: number) {
+    return this.gateQueries.gateDecision(id);
+  }
+
+  gateRulesFiles(hash: string) {
+    return this.gateQueries.gateRulesFiles(hash);
+  }
+
+  gateChanged(rule: string, since: string) {
+    return this.gateQueries.gateChanged(rule, since);
   }
 
   saveTurn(turn: TurnRecord): void {

@@ -10,12 +10,15 @@ import {
   UsageError,
   worktrees,
 } from "../adapters/cli/commands.ts";
+import { gate } from "../adapters/cli/gate-command.ts";
 import { models } from "../adapters/cli/models-command.ts";
 import { waitNoticesCommand } from "../adapters/cli/notices-command.ts";
 import { teams } from "../adapters/cli/teams-command.ts";
 import { fsDefinitions } from "../adapters/definitions/definitions.ts";
+import type { TraceLimits } from "../adapters/sqlite/gate-store.ts";
 import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
 import { adapterRegistry } from "../features/adapter-registry.ts";
+import { startExplainer } from "./deps.ts";
 import {
   DEFAULT_PARALLEL,
   DEFAULT_PORT,
@@ -48,6 +51,9 @@ commands:
         [--worktrees <dir>]               where Claude agents' worktrees go (default data/worktrees)
   models                                  providers, models, chains, routers and what each agent uses
   teams [--json]                          teams (lead, members), broken team files, agents in no team${featureUsage()}
+  gate explain <agent> '<term>'           evaluate an action against the current rules, read-only
+       [--fact <f>]… [--json]             (--fact: a decision fact such as tainted or thread_hops(3))
+  gate trace <decision-id> [--json]       the stored proof of a gate decision, as layers and a tree
   cancel <thread>                         stop a thread: its queued and running messages never commit
   external add|list|remove [<name>]       outside Claude sessions that hand agents tasks
            [--port <n>] [--save]          (add prints the token and the claude mcp add command;
@@ -73,6 +79,9 @@ options:
   --stall-minutes <n>
                     for run and serve: a task whose message waits unclaimed or runs without
                     progress this long is resumed once, then failed (default 20, 0 = off)
+  --trace-max-mb <n>, --trace-max-days <n>
+                    how much of the gate's decision traces to keep, by size or age,
+                    whichever is reached first (default 200 MB, 30 days; audit rows stay)
   --models <path>   models, chains and routers (default config/models.json)
   --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)`;
 }
@@ -150,7 +159,14 @@ export async function main(
     });
   }
 
-  const store = new SqliteStore(values.db);
+  let limits: TraceLimits;
+  try {
+    limits = traceLimits(values["trace-max-mb"], values["trace-max-days"]);
+  } catch (e) {
+    io.err(`error: ${(e as Error).message}\n\n${usage()}`);
+    return 2;
+  }
+  const store = new SqliteStore(values.db, limits);
   const ctx: CommandContext = {
     store,
     db: values.db,
@@ -207,6 +223,13 @@ export async function main(
       case "teams":
         teams(ctx, values.json);
         break;
+      case "gate":
+        await gate(
+          { ...ctx, explainer: () => startExplainer(values.agents) },
+          rest,
+          { json: values.json, facts: values.fact ?? [] },
+        );
+        break;
       case "log":
         log(ctx, {
           ...(values.thread !== undefined && { thread: values.thread }),
@@ -246,7 +269,13 @@ export async function main(
         const feature = adapterRegistry.cli.get(command);
         if (!feature) throw new UsageError(`unknown command '${command}'`);
         const code = await feature.run(
-          { ...ctx, json: values.json, flags: values, err: io.err },
+          {
+            ...ctx,
+            json: values.json,
+            // --fact is the gate command's, a list; features read single flags.
+            flags: { ...values, fact: undefined },
+            err: io.err,
+          },
           rest,
         );
         return code ?? 0;
@@ -274,6 +303,8 @@ function parse(argv: string[]) {
       port: { type: "string" },
       parallel: { type: "string" },
       "stall-minutes": { type: "string" },
+      "trace-max-mb": { type: "string" },
+      "trace-max-days": { type: "string" },
       "url-file": { type: "string" },
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
@@ -285,6 +316,7 @@ function parse(argv: string[]) {
       models: { type: "string" },
       reason: { type: "string" },
       json: { type: "boolean", default: false },
+      fact: { type: "string", multiple: true },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
       save: { type: "boolean", default: false },
@@ -318,6 +350,28 @@ function toStallMinutes(raw: string): number {
     throw new UsageError(`--stall-minutes must be 0-1440, got '${raw}'`);
   }
   return n;
+}
+
+/** How much of the gate's traces to keep: `--trace-max-mb` (default 200) and `--trace-max-days` (default 30). */
+function traceLimits(
+  mb: string | undefined,
+  days: string | undefined,
+): TraceLimits {
+  const positive = (flag: string, raw: string): number => {
+    const n = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(n) || n <= 0) {
+      throw new UsageError(`--${flag} must be a positive number, got '${raw}'`);
+    }
+    return n;
+  };
+  return {
+    ...(mb !== undefined && {
+      traceMaxBytes: Math.floor(positive("trace-max-mb", mb) * 1024 * 1024),
+    }),
+    ...(days !== undefined && {
+      traceMaxDays: positive("trace-max-days", days),
+    }),
+  };
 }
 
 function toPort(raw: string | undefined): number {
