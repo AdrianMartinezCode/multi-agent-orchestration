@@ -41,6 +41,7 @@ const PAGE_PREFIXES = [
   "tasks",
   "workflows",
   "agents",
+  "memory",
   "metrics",
   "db",
 ];

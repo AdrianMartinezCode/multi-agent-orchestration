@@ -10,6 +10,7 @@ export const SECTIONS: { id: View; label: string }[] = [
   { id: "tasks", label: "Tasks" },
   { id: "workflows", label: "Workflows" },
   { id: "agents", label: "Agents" },
+  { id: "memory", label: "Memory" },
   { id: "metrics", label: "Metrics" },
   { id: "database", label: "Database" },
 ];
@@ -19,6 +20,7 @@ const ICONS = {
   tasks: Icon.Tasks,
   workflows: Icon.Workflows,
   agents: Icon.Agents,
+  memory: Icon.Memory,
   metrics: Icon.Metrics,
   database: Icon.Database,
 } as const;
@@ -35,6 +37,8 @@ export type Counts = {
   tasksOpen?: number;
   agentsBusy?: number;
   workflows?: number;
+  /** Every note an agent or the human's Claude Code has saved (ADR 0152). */
+  memoryNotes?: number;
 };
 
 /** The words of the needs-you pill: always a sentence, never a bare number. Null: not loaded yet. */
@@ -72,6 +76,10 @@ function countText(id: View, c: Counts): string | null {
     return c.workflows === undefined ? null : String(c.workflows);
   if (id === "agents")
     return c.agentsBusy === undefined ? null : `${c.agentsBusy} busy`;
+  if (id === "memory")
+    return c.memoryNotes === undefined
+      ? null
+      : `${c.memoryNotes} ${c.memoryNotes === 1 ? "note" : "notes"}`;
   return null;
 }
 

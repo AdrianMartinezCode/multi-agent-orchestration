@@ -1,3 +1,4 @@
+import type { MemoryOverview } from "./memory-types.ts";
 import type { TaskDetail } from "./tasks.ts";
 import type {
   AgentCard,
@@ -48,6 +49,8 @@ export const api = {
   workflow: (name: string) =>
     call<WorkflowDetail>(`/api/workflows/${encodeURIComponent(name)}`),
   models: () => call<CatalogView>("/api/models"),
+  /** Every project's notes by agent, with the human's Claude Code notes (ADR 0151). */
+  memory: () => call<MemoryOverview>("/api/memory"),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),
   log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
