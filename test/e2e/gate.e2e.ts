@@ -103,9 +103,8 @@ for (const width of [1440, 390]) {
       expect(text).not.toContain("allow");
       await shot(page, "list", width);
       await page.getByRole("button", { name: "Allows" }).click();
-      await page.waitForFunction(
-        "document.querySelector('table.gt-table')?.textContent?.includes('allow')",
-      );
+      // A locator, not waitForFunction: the page's CSP has no unsafe-eval.
+      await page.locator("table.gt-table", { hasText: "allow" }).waitFor();
       expect(await page.url()).toContain("decision=allow");
       await page.close();
     });
@@ -131,7 +130,7 @@ for (const width of [1440, 390]) {
       expect(body).toContain("Retry 1 of");
       await shot(page, "trace-expanded", width);
       await page.getByRole("button", { name: "Step through" }).click();
-      await page.getByText(/^Step 1 of \d+/).waitFor();
+      await page.getByText(/^Port event 1 of \d+/).waitFor();
       await shot(page, "step-through", width);
       if (width > 700) expect(await noSidewaysScroll(page)).toBe(true);
       await page.close();
@@ -179,9 +178,9 @@ for (const width of [1440, 390]) {
       const page = await open("/gate/decisions", width);
       const ask = (await decisions(page)).find((d) => d.decision === "ask");
       await page.goto(`${origin}/gate/explain?from=${ask?.id}`);
-      await page.waitForFunction(
-        "document.querySelector('textarea')?.value.length > 0",
-      );
+      await expect
+        .poll(() => page.locator("textarea").first().inputValue())
+        .not.toBe("");
       await page.getByRole("button", { name: "Explain", exact: true }).click();
       await page.getByRole("heading", { name: "Result" }).waitFor();
       await shot(page, "explain", width);
