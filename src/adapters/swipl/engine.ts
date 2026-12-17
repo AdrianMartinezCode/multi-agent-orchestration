@@ -15,6 +15,10 @@ type Module = Awaited<ReturnType<typeof SWIPL>>;
 
 const RULES_DIR = "/rules";
 const AGENTS_DIR = "/agents";
+/** A global rules file: at the top, or in `core/`, `lib/` or `features/`. */
+const GLOBAL_FILE = /^(?:(?:core|lib|features)\/)?[\w.-]+\.pl$/;
+/** An agent's rules file: its folder is flat. */
+const AGENT_FILE = /^[\w.-]+\.pl$/;
 
 /** The module an agent's own rules live in (ADR 0083); `gate.pl` builds the same name. */
 export const agentModule = (id: string) => `agent:${id}`;
@@ -53,7 +57,14 @@ export class PrologEngine {
    */
   consult(files: { name: string; text: string }[]): void {
     for (const { name, text } of files) {
-      this.#consultFile(RULES_DIR, name, text, "consult(File)", {});
+      this.#consultFile(
+        RULES_DIR,
+        name,
+        text,
+        "consult(File)",
+        {},
+        GLOBAL_FILE,
+      );
     }
   }
 
@@ -70,9 +81,14 @@ export class PrologEngine {
     // consulted would replace the clauses of the one before.
     this.once("multifile(M:restrict/3)", { M: agentModule(id) });
     for (const { name, text } of files) {
-      this.#consultFile(dir, name, text, "M:consult(File)", {
-        M: agentModule(id),
-      });
+      this.#consultFile(
+        dir,
+        name,
+        text,
+        "M:consult(File)",
+        { M: agentModule(id) },
+        AGENT_FILE,
+      );
     }
   }
 
@@ -82,11 +98,13 @@ export class PrologEngine {
     text: string,
     goal: string,
     bindings: Record<string, PlValue>,
+    allowed: RegExp,
   ): void {
-    if (!/^[\w.-]+\.pl$/.test(name)) {
+    if (!allowed.test(name)) {
       throw new Error(`bad rules file name: ${name}`);
     }
     const path = `${dir}/${name}`;
+    this.#mkdirs(path.slice(0, path.lastIndexOf("/")));
     this.#swipl.FS.writeFile(path, text);
     this.#captured = [];
     try {
@@ -95,6 +113,15 @@ export class PrologEngine {
       if (errors.length > 0) throw new Error(errors.join("\n"));
     } finally {
       this.#captured = null;
+    }
+  }
+
+  /** Create `dir` and the folders above it that do not exist yet. */
+  #mkdirs(dir: string): void {
+    let path = "";
+    for (const part of dir.split("/").filter(Boolean)) {
+      path += `/${part}`;
+      if (!this.#swipl.FS.analyzePath(path).exists) this.#swipl.FS.mkdir(path);
     }
   }
 
