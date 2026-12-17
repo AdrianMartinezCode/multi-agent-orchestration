@@ -27,7 +27,7 @@ local_rest(Rest) :-
     atom_codes(After, Codes),
     append(Digits, Tail, Codes),
     Digits \== [],
-    forall(member(C, Digits), code_type(C, digit)),
+    forall(member(C, Digits), between(48, 57, C)),
     (   Tail == []
     ;   Tail = [47|_]
     ), !.

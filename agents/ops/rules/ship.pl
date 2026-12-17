@@ -9,8 +9,15 @@ restrict(tool(_, bash(_, Cmd)), deny, merge_safely) :-
     \+ safe_merge(Cmd).
 restrict(tool(_, bash(_, Cmd)), deny, this_repo_only) :-
     sub_atom(Cmd, 0, _, _, 'gh '),
-    atomic_list_concat(Words, ' ', Cmd),
-    ( memberchk('--repo', Words) ; memberchk('-R', Words) ).
+    shell_words(Cmd, Words),
+    member(W, Words),
+    names_repo(W), !.
+
+% --repo or -R in any spelling: --repo o/r, --repo=o/r, -R o/r, -Ro/r, -R=o/r.
+names_repo('--repo').
+names_repo('-R').
+names_repo(W) :- sub_atom(W, 0, _, _, '--repo=').
+names_repo(W) :- sub_atom(W, 0, 2, _, '-R').
 
 % git push origin <src>:claude/<name> or git push origin claude/<name>.
 ship_push(Cmd) :-
@@ -21,9 +28,19 @@ ship_push(Cmd) :-
     ),
     claude_branch(Dst).
 
-% gh pr merge <n> --merge|--squash [--delete-branch], nothing else.
+% gh pr merge <n> --merge|--squash [--delete-branch], nothing else. The pull
+% request is a number, not a URL, a branch or a flag.
 safe_merge(Cmd) :-
-    atomic_list_concat([gh, pr, merge, _ | Flags], ' ', Cmd),
+    atomic_list_concat([gh, pr, merge, Number | Flags], ' ', Cmd),
+    positive_integer(Number),
     Flags \== [],
     forall(member(F, Flags), memberchk(F, ['--merge', '--squash', '--delete-branch'])),
     ( memberchk('--merge', Flags) ; memberchk('--squash', Flags) ).
+
+% ASCII digits only, and not zero.
+positive_integer(Atom) :-
+    atom_codes(Atom, Codes),
+    Codes \== [],
+    forall(member(C, Codes), between(48, 57, C)),
+    atom_number(Atom, N),
+    N > 0.
