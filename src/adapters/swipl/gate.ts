@@ -8,6 +8,7 @@ import {
   type GateLayer,
   layerOf,
 } from "../../core/domain/gate.ts";
+import { type Mode, shouldTrace } from "../../core/domain/gate-traces.ts";
 import type { AgentSpec, GateResult } from "../../core/domain/types.ts";
 import type { Gate, GateInput } from "../../ports/gate.ts";
 import type { Fact } from "./engine.ts";
@@ -18,7 +19,7 @@ import { buildTrace, DEFAULT_NODE_CAP, runTrace } from "./trace-query.ts";
 import type { PlainSteps } from "./trace-steps.ts";
 
 /** Which decisions get a trace: none, those that are not allow, or all. */
-export type TraceMode = "off" | "non_allow" | "all";
+export type TraceMode = Mode;
 
 export type PrologGateOptions = {
   rules: PrologRules;
@@ -152,14 +153,21 @@ function detailOf(
     facts,
     rulesVersion,
   };
-  const mode = options.traceMode?.(input.agent) ?? "off";
-  const wants =
-    mode === "all" || (mode === "non_allow" && answer.decision !== "allow");
-  if (trace && wants) {
+  if (trace && shouldTrace(modeOf(options, input.agent), answer.decision)) {
     const json = tracedJson(options, input, answer, steps, detail, trace);
     if (json) detail.trace = json;
   }
   return detail;
+}
+
+/** The agent's mode; a setting that cannot be read means no trace, never a denial. */
+function modeOf(options: PrologGateOptions, agent: string): TraceMode {
+  try {
+    return options.traceMode?.(agent) ?? "off";
+  } catch (err) {
+    process.stderr.write(`gate: trace_error: mode: ${String(err)}\n`);
+    return "off";
+  }
 }
 
 /**

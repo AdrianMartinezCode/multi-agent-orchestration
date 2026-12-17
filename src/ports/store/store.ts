@@ -19,6 +19,7 @@ import type { QuestionStore } from "./question.ts";
 import type { MessageQueue } from "./queue.ts";
 import type { ScheduleStore } from "./schedule.ts";
 import type { SessionRepo } from "./session.ts";
+import type { GateTraceSettings, GateTraces } from "./settings.ts";
 import type { StepStore } from "./step.ts";
 import type { SubscriptionStore } from "./subscription.ts";
 import type { TaskStore } from "./task.ts";
@@ -47,6 +48,10 @@ export interface Repositories {
   readonly externals: ExternalStore;
   /** What outside sessions follow (ADR 0118). */
   readonly subscriptions: SubscriptionStore;
+  /** Which decisions keep a trace (ADR 0149). */
+  readonly traceSettings: GateTraceSettings;
+  /** The kept traces (ADR 0149). */
+  readonly gateTraces: GateTraces;
 }
 
 /**

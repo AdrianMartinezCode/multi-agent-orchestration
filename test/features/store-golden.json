@@ -6504,7 +6504,13 @@
             "decision": "ask",
             "rule": "risky_in_tainted_thread/2",
             "message_id": "<uuid2>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 11,
@@ -6517,7 +6523,13 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid2>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 10,
@@ -6530,7 +6542,13 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid3>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 9,
@@ -6543,7 +6561,13 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid3>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 8,
@@ -6556,7 +6580,13 @@
             "decision": "allow",
             "rule": "claude_tools/1",
             "message_id": "<uuid3>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 7,
@@ -6570,7 +6600,13 @@
             "decision": "allow",
             "rule": "ask_human_any/0",
             "message_id": "<uuid5>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 6,
@@ -6584,7 +6620,13 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid0>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 5,
@@ -6598,7 +6640,13 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid6>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 4,
@@ -6612,7 +6660,13 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid8>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 3,
@@ -6627,7 +6681,13 @@
             "decision": "allow",
             "rule": "subagent_allowed/1",
             "message_id": "<uuid8>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 2,
@@ -6641,7 +6701,13 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid7>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           },
           {
             "_rowid": 1,
@@ -6655,7 +6721,13 @@
             "decision": "allow",
             "rule": "can_message/2",
             "message_id": "<uuid7>",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "trace_id": null
           }
         ],
         "next": null

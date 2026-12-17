@@ -14,6 +14,7 @@ import { models } from "../adapters/cli/models-command.ts";
 import { waitNoticesCommand } from "../adapters/cli/notices-command.ts";
 import { teams } from "../adapters/cli/teams-command.ts";
 import { fsDefinitions } from "../adapters/definitions/definitions.ts";
+import type { TraceLimits } from "../adapters/sqlite/gate-store.ts";
 import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
 import { adapterRegistry } from "../features/adapter-registry.ts";
 import {
@@ -73,6 +74,9 @@ options:
   --stall-minutes <n>
                     for run and serve: a task whose message waits unclaimed or runs without
                     progress this long is resumed once, then failed (default 20, 0 = off)
+  --trace-max-mb <n>, --trace-max-days <n>
+                    how much of the gate's decision traces to keep, by size or age,
+                    whichever is reached first (default 200 MB, 30 days; audit rows stay)
   --models <path>   models, chains and routers (default config/models.json)
   --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)`;
 }
@@ -150,7 +154,14 @@ export async function main(
     });
   }
 
-  const store = new SqliteStore(values.db);
+  let limits: TraceLimits;
+  try {
+    limits = traceLimits(values["trace-max-mb"], values["trace-max-days"]);
+  } catch (e) {
+    io.err(`error: ${(e as Error).message}\n\n${usage()}`);
+    return 2;
+  }
+  const store = new SqliteStore(values.db, limits);
   const ctx: CommandContext = {
     store,
     db: values.db,
@@ -274,6 +285,8 @@ function parse(argv: string[]) {
       port: { type: "string" },
       parallel: { type: "string" },
       "stall-minutes": { type: "string" },
+      "trace-max-mb": { type: "string" },
+      "trace-max-days": { type: "string" },
       "url-file": { type: "string" },
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
@@ -318,6 +331,28 @@ function toStallMinutes(raw: string): number {
     throw new UsageError(`--stall-minutes must be 0-1440, got '${raw}'`);
   }
   return n;
+}
+
+/** How much of the gate's traces to keep: `--trace-max-mb` (default 200) and `--trace-max-days` (default 30). */
+function traceLimits(
+  mb: string | undefined,
+  days: string | undefined,
+): TraceLimits {
+  const positive = (flag: string, raw: string): number => {
+    const n = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(n) || n <= 0) {
+      throw new UsageError(`--${flag} must be a positive number, got '${raw}'`);
+    }
+    return n;
+  };
+  return {
+    ...(mb !== undefined && {
+      traceMaxBytes: Math.floor(positive("trace-max-mb", mb) * 1024 * 1024),
+    }),
+    ...(days !== undefined && {
+      traceMaxDays: positive("trace-max-days", days),
+    }),
+  };
 }
 
 function toPort(raw: string | undefined): number {

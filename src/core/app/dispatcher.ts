@@ -11,7 +11,7 @@ import type { MessageQueue } from "../../ports/store/queue.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Agent, LoadedAgent } from "../domain/agent.ts";
 import { turnInfo } from "../domain/agent-code.ts";
-import { describeDecision } from "../domain/gate.ts";
+import { auditDetail, describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
 import type { CancelRegistry } from "./cancel.ts";
 import { overBudget } from "./task-guards.ts";
@@ -196,6 +196,7 @@ export class Dispatcher {
           decision: check.decision,
           rule: check.rule,
           messageId: message.id,
+          ...auditDetail(check),
         });
         store.fail(message.id, error);
       });

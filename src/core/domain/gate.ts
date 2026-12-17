@@ -32,6 +32,11 @@ export type GateDetail = {
   trace?: string;
 };
 
+/** What the audit entry of a decision adds to its answer: the result's detail, if any. */
+export function auditDetail(result: GateResult): Partial<GateDetail> {
+  return result.detail ?? {};
+}
+
 type Answer = { decision: GateDecision; rule: string };
 
 /**

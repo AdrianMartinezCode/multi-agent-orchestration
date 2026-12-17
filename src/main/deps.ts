@@ -11,6 +11,7 @@ import {
 } from "../adapters/swipl/reach.ts";
 import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
+import type { Mode } from "../core/domain/gate-traces.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
@@ -32,6 +33,8 @@ export function prologDeps(opts: {
   agentsDir: string;
   teamsDir?: string;
   granted?: Granted;
+  /** How an agent's decisions are traced; every decision then carries its detail (ADR 0149). */
+  traceMode?: (agent: string) => Mode;
 }): PrologDeps {
   const rules = new PrologRules(
     opts.engine,
@@ -45,6 +48,7 @@ export function prologDeps(opts: {
       rules,
       agents,
       ...(opts.granted && { granted: opts.granted }),
+      ...(opts.traceMode && { traceMode: opts.traceMode }),
     }),
     actionKey,
     reaches: createReaches({ rules, agents }),

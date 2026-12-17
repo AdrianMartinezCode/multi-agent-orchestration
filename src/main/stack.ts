@@ -34,6 +34,7 @@ import { fireDueSchedules } from "../core/app/schedules.ts";
 import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
+import { modeFor } from "../core/domain/gate-traces.ts";
 import type { RunnerName } from "../core/domain/types.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Ids } from "../ports/ids.ts";
@@ -149,6 +150,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     rulesDir,
     agentsDir,
     granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
+    // Read on each decision, so a changed setting applies to the next one (ADR 0149).
+    traceMode: (agent) => modeFor(store.traceSettings.get(), agent),
   });
   const worktreesDir =
     opts.claude?.worktreesDir ?? defaultWorktreesDir(agentsDir);

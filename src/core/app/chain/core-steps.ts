@@ -2,6 +2,7 @@ import { isFeatureAction, registry } from "../../../features/registry.ts";
 import type { FeatureAction } from "../../../features/types.ts";
 import type { GateInput } from "../../../ports/gate.ts";
 import { resolveAction } from "../../domain/address.ts";
+import { auditDetail } from "../../domain/gate.ts";
 import type { Action, Envelope, GateResult } from "../../domain/types.ts";
 import type { ToolOutcome } from "../act.ts";
 import { type SettleDeps, settle } from "../approvals.ts";
@@ -233,6 +234,7 @@ export const audit: Interceptor<BaseContext> = {
       decision: result.decision,
       rule: result.rule,
       ...(messageId !== undefined && { messageId }),
+      ...auditDetail(result),
     });
     await next();
   },
