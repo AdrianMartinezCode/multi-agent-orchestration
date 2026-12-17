@@ -6,6 +6,7 @@ import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { PrologExplainer } from "../adapters/swipl/explain.ts";
 import { actionKey } from "../adapters/swipl/facts.ts";
 import { createPrologGate, type Granted } from "../adapters/swipl/gate.ts";
+import type { GateExplainer } from "../adapters/swipl/gate-explain.ts";
 import {
   createHandsTasks,
   createReaches,
@@ -16,7 +17,6 @@ import type { ActionKey } from "../core/app/approvals.ts";
 import type { Mode } from "../core/domain/gate-traces.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
-import type { GateExplainer } from "../ports/gate-explain.ts";
 
 export type PrologDeps = {
   gate: Gate;

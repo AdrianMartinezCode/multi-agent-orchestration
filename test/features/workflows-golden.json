@@ -573,9 +573,7 @@
           "kind": "verification-loop",
           "files": 4,
           "subWorkflows": 0,
-          "attachedBy": [
-            "agent:owner"
-          ],
+          "attachedBy": ["agent:owner"],
           "errors": [],
           "runs": 0,
           "running": 0
@@ -587,9 +585,7 @@
           "kind": "sequence",
           "files": 2,
           "subWorkflows": 0,
-          "attachedBy": [
-            "agent:lead"
-          ],
+          "attachedBy": ["agent:lead"],
           "errors": [],
           "runs": 0,
           "running": 0
@@ -601,9 +597,7 @@
           "kind": "sequence",
           "files": 7,
           "subWorkflows": 1,
-          "attachedBy": [
-            "agent:owner"
-          ],
+          "attachedBy": ["agent:owner"],
           "errors": [],
           "runs": 0,
           "running": 0
@@ -615,9 +609,7 @@
           "kind": "adaptive",
           "files": 2,
           "subWorkflows": 0,
-          "attachedBy": [
-            "team:dev"
-          ],
+          "attachedBy": ["team:dev"],
           "errors": [],
           "runs": 1,
           "running": 1
@@ -646,9 +638,7 @@
       "kind": "sequence",
       "files": 7,
       "subWorkflows": 1,
-      "attachedBy": [
-        "agent:owner"
-      ],
+      "attachedBy": ["agent:owner"],
       "errors": [],
       "dir": "<root>/workflows/seq",
       "body": "Run these in order.",
@@ -659,37 +649,28 @@
           "title": "Write the spec",
           "agent": "architect",
           "gate": "human",
-          "next": [
-            "build"
-          ]
+          "next": ["build"]
         },
         {
           "id": "build",
           "order": 2,
           "title": "Build it",
           "agent": "builder",
-          "next": [
-            "review"
-          ]
+          "next": ["review"]
         },
         {
           "id": "review",
           "order": 3,
           "title": "Review the branch",
           "agent": "reviewer",
-          "next": [
-            "fix",
-            "finish"
-          ]
+          "next": ["fix", "finish"]
         },
         {
           "id": "fix",
           "order": 4,
           "title": "Fix the findings",
           "agent": "builder",
-          "next": [
-            "finish"
-          ]
+          "next": ["finish"]
         },
         {
           "id": "finish",
@@ -714,9 +695,7 @@
       "kind": "sequence",
       "files": 2,
       "subWorkflows": 0,
-      "attachedBy": [
-        "agent:lead"
-      ],
+      "attachedBy": ["agent:lead"],
       "errors": [],
       "dir": "<root>/workflows/oncall",
       "body": "Run the check that matches the alert.",
@@ -733,9 +712,7 @@
       "kind": "verification-loop",
       "files": 4,
       "subWorkflows": 0,
-      "attachedBy": [
-        "agent:owner"
-      ],
+      "attachedBy": ["agent:owner"],
       "errors": [],
       "dir": "<root>/workflows/loop",
       "body": "Loop body.",
@@ -804,9 +781,7 @@
       "kind": "adaptive",
       "files": 2,
       "subWorkflows": 0,
-      "attachedBy": [
-        "team:dev"
-      ],
+      "attachedBy": ["team:dev"],
       "errors": [],
       "dir": "<root>/workflows/x",
       "body": "Body.",
@@ -839,12 +814,7 @@
           "maxSteps": 3,
           "approval": "above-size",
           "approveAbove": "trivial",
-          "sizes": [
-            "trivial",
-            "small",
-            "medium",
-            "large"
-          ]
+          "sizes": ["trivial", "small", "medium", "large"]
         },
         "library": [
           {

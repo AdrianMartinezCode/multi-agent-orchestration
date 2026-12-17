@@ -6,7 +6,7 @@ import type {
   Explanation,
   Matrix,
   RulesVersion,
-} from "../contract/gate.ts";
+} from "../../contract/gate.ts";
 
 /** A 400: the body says which kind of input was wrong. */
 export class ActionInputError extends Error {

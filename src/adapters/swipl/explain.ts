@@ -6,6 +6,12 @@
 
 import type { D, Explanation, Matrix, Trace } from "../../contract/gate.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
+import { checkAction, DECISION_FACTS, parseFact } from "./action-parse.ts";
+import type { Fact } from "./engine.ts";
+import { agentFactPreds, RulesBrowser } from "./entities.ts";
+import { factText } from "./fact-text.ts";
+import { agentFacts as specFacts } from "./facts.ts";
+import { plainOf } from "./gate.ts";
 import {
   type ActionInputError,
   type ExplainRequest,
@@ -15,13 +21,7 @@ import {
   type MatrixRequest,
   MatrixTooLargeError,
   UnknownGateAgentError,
-} from "../../ports/gate-explain.ts";
-import { checkAction, DECISION_FACTS, parseFact } from "./action-parse.ts";
-import type { Fact } from "./engine.ts";
-import { agentFactPreds, RulesBrowser } from "./entities.ts";
-import { factText } from "./fact-text.ts";
-import { agentFacts as specFacts } from "./facts.ts";
-import { plainOf } from "./gate.ts";
+} from "./gate-explain.ts";
 import type { PrologRules } from "./rules.ts";
 import { buildTrace, DEFAULT_NODE_CAP, runTraceText } from "./trace-query.ts";
 import type { PlainSteps } from "./trace-steps.ts";

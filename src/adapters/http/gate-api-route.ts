@@ -4,12 +4,9 @@
 
 import type { Context, Hono } from "hono";
 import type { Trace, TraceSettingsView } from "../../contract/gate.ts";
-import {
-  parseDecisionFilter,
-  toDecision,
-  wholeNumber,
-} from "../../core/app/gate-view.ts";
 import { modeFor, parseTraceSettings } from "../../core/domain/gate-traces.ts";
+import type { GateQueries } from "../../ports/store/gate.ts";
+import type { Repositories } from "../../ports/store/store.ts";
 import {
   ActionInputError,
   type ExplainRequest,
@@ -17,10 +14,9 @@ import {
   type MatrixRequest,
   MatrixTooLargeError,
   UnknownGateAgentError,
-} from "../../ports/gate-explain.ts";
-import type { GateQueries } from "../../ports/store/gate.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+} from "../swipl/gate-explain.ts";
 import { RulesLoadError } from "../swipl/rules.ts";
+import { parseDecisionFilter, toDecision, wholeNumber } from "./gate-view.ts";
 
 export type GateApiStore = GateQueries &
   Pick<Repositories, "gateTraces" | "traceSettings">;

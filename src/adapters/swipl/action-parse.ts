@@ -3,8 +3,9 @@
 // parse_action/5 (rules/core/trace_steps.pl) found it ground and one of the
 // documented shapes, a fact only after its name/arity is on a whitelist. The
 // text never reaches call/1.
-import { ActionInputError } from "../../ports/gate-explain.ts";
+
 import type { Fact, PrologEngine } from "./engine.ts";
+import { ActionInputError } from "./gate-explain.ts";
 
 export { ActionInputError };
 

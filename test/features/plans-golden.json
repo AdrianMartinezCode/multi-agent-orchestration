@@ -14,9 +14,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -27,12 +25,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -48,9 +42,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -61,12 +53,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -178,9 +166,7 @@
     }
   ],
   "tools.lead": {
-    "workflows": [
-      "x:adaptive"
-    ],
+    "workflows": ["x:adaptive"],
     "tools": [
       "send_message",
       "create_task",
@@ -204,9 +190,7 @@
     ]
   },
   "tools.planner": {
-    "workflows": [
-      "x:adaptive"
-    ],
+    "workflows": ["x:adaptive"],
     "tools": [
       "send_message",
       "create_task",
@@ -226,9 +210,7 @@
     ]
   },
   "tools.builder": {
-    "workflows": [
-      "x:adaptive"
-    ],
+    "workflows": ["x:adaptive"],
     "tools": [
       "send_message",
       "create_task",
@@ -331,9 +313,7 @@
           "workflow": "x",
           "size": "huge",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -344,12 +324,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -369,9 +345,7 @@
           "args": {
             "size": "huge",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -382,12 +356,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -403,9 +373,7 @@
             "args": {
               "size": "huge",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -416,12 +384,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -440,9 +404,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -453,12 +415,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -478,9 +436,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -491,12 +447,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -512,9 +464,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -525,12 +475,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -638,9 +584,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "More.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -651,12 +595,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ],
           "reason": "Grew"
@@ -677,9 +617,7 @@
           "args": {
             "size": "small",
             "rationale": "More.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -690,12 +628,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ],
             "reason": "Grew"
@@ -712,9 +646,7 @@
             "args": {
               "size": "small",
               "rationale": "More.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -725,12 +657,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ],
               "reason": "Grew"
@@ -850,9 +778,7 @@
           "workflow": "seq",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -863,12 +789,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -888,9 +810,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -901,12 +821,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -922,9 +838,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -935,12 +849,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -959,9 +869,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -972,12 +880,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -997,9 +901,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -1010,12 +912,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -1031,9 +929,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -1044,12 +940,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -1075,9 +967,7 @@
           "version": 1,
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -1090,12 +980,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "dependsOn": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
             }
           ],
           "by": "lead",
@@ -1105,9 +991,7 @@
           "version": 2,
           "size": "small",
           "rationale": "More.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -1120,12 +1004,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "dependsOn": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
             }
           ],
           "reason": "Grew",
@@ -1233,16 +1113,12 @@
     "unknown": {
       "code": 1,
       "out": [],
-      "err": [
-        "no plan for t_nope0001"
-      ]
+      "err": ["no plan for t_nope0001"]
     },
     "unknownJson": {
       "code": 1,
       "out": [],
-      "err": [
-        "no plan for t_other001"
-      ]
+      "err": ["no plan for t_other001"]
     },
     "missing": {
       "code": 2,
@@ -1280,9 +1156,7 @@
       "version": 2,
       "size": "small",
       "rationale": "Also docs.",
-      "risks": [
-        "the route clashes"
-      ],
+      "risks": ["the route clashes"],
       "approval": "approved",
       "approvedVersion": 2,
       "approvalBy": "lead",
@@ -1302,20 +1176,14 @@
           "id": "review",
           "template": "review",
           "title": "Review it",
-          "dependsOn": [
-            "build"
-          ],
-          "acceptance": [
-            "no findings"
-          ],
+          "dependsOn": ["build"],
+          "acceptance": ["no findings"],
           "agent": "reviewer",
           "status": "pending",
           "level": 1
         }
       ],
-      "current": [
-        "review"
-      ],
+      "current": ["review"],
       "done": 1,
       "total": 2,
       "revisions": [
@@ -1364,9 +1232,7 @@
       "version": 2,
       "size": "small",
       "rationale": "Also docs.",
-      "risks": [
-        "the route clashes"
-      ],
+      "risks": ["the route clashes"],
       "approval": "approved",
       "approvedVersion": 2,
       "approvalBy": "lead",
@@ -1385,19 +1251,13 @@
           "id": "review",
           "template": "review",
           "title": "Review it",
-          "dependsOn": [
-            "build"
-          ],
-          "acceptance": [
-            "no findings"
-          ],
+          "dependsOn": ["build"],
+          "acceptance": ["no findings"],
           "status": "pending",
           "level": 1
         }
       ],
-      "current": [
-        "review"
-      ],
+      "current": ["review"],
       "done": 1,
       "total": 2,
       "revisions": [
@@ -1568,9 +1428,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "a",
@@ -1593,9 +1451,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "a",
@@ -1616,9 +1472,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "a",
@@ -1644,9 +1498,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "a",
@@ -1670,9 +1522,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "a",
@@ -1694,9 +1544,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "a",
@@ -1723,17 +1571,13 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "a",
               "template": "build",
               "title": "Step a",
-              "depends_on": [
-                "nope"
-              ]
+              "depends_on": ["nope"]
             }
           ]
         }
@@ -1751,17 +1595,13 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "a",
                 "template": "build",
                 "title": "Step a",
-                "depends_on": [
-                  "nope"
-                ]
+                "depends_on": ["nope"]
               }
             ]
           }
@@ -1777,17 +1617,13 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "a",
                   "template": "build",
                   "title": "Step a",
-                  "depends_on": [
-                    "nope"
-                  ]
+                  "depends_on": ["nope"]
                 }
               ]
             }
@@ -1808,25 +1644,19 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "a",
               "template": "build",
               "title": "Step a",
-              "depends_on": [
-                "b"
-              ]
+              "depends_on": ["b"]
             },
             {
               "id": "b",
               "template": "build",
               "title": "Step b",
-              "depends_on": [
-                "a"
-              ]
+              "depends_on": ["a"]
             }
           ]
         }
@@ -1844,25 +1674,19 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "a",
                 "template": "build",
                 "title": "Step a",
-                "depends_on": [
-                  "b"
-                ]
+                "depends_on": ["b"]
               },
               {
                 "id": "b",
                 "template": "build",
                 "title": "Step b",
-                "depends_on": [
-                  "a"
-                ]
+                "depends_on": ["a"]
               }
             ]
           }
@@ -1878,25 +1702,19 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "a",
                   "template": "build",
                   "title": "Step a",
-                  "depends_on": [
-                    "b"
-                  ]
+                  "depends_on": ["b"]
                 },
                 {
                   "id": "b",
                   "template": "build",
                   "title": "Step b",
-                  "depends_on": [
-                    "a"
-                  ]
+                  "depends_on": ["a"]
                 }
               ]
             }
@@ -1917,9 +1735,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "a",
@@ -1957,9 +1773,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "a",
@@ -1995,9 +1809,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "a",
@@ -2038,9 +1850,7 @@
           "workflow": "x",
           "size": "huge",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -2051,12 +1861,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -2074,9 +1880,7 @@
           "args": {
             "size": "huge",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -2087,12 +1891,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -2108,9 +1908,7 @@
             "args": {
               "size": "huge",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -2121,12 +1919,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -2147,27 +1941,20 @@
           "workflow": "x",
           "size": "huge",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "a",
               "template": "deploy",
               "title": "Step a",
               "agent": "ghost",
-              "depends_on": [
-                "b"
-              ]
+              "depends_on": ["b"]
             },
             {
               "id": "b",
               "template": "build",
               "title": "Step b",
-              "depends_on": [
-                "a",
-                "nope"
-              ]
+              "depends_on": ["a", "nope"]
             },
             {
               "id": "c",
@@ -2195,27 +1982,20 @@
           "args": {
             "size": "huge",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "a",
                 "template": "deploy",
                 "title": "Step a",
                 "agent": "ghost",
-                "depends_on": [
-                  "b"
-                ]
+                "depends_on": ["b"]
               },
               {
                 "id": "b",
                 "template": "build",
                 "title": "Step b",
-                "depends_on": [
-                  "a",
-                  "nope"
-                ]
+                "depends_on": ["a", "nope"]
               },
               {
                 "id": "c",
@@ -2241,27 +2021,20 @@
             "args": {
               "size": "huge",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "a",
                   "template": "deploy",
                   "title": "Step a",
                   "agent": "ghost",
-                  "depends_on": [
-                    "b"
-                  ]
+                  "depends_on": ["b"]
                 },
                 {
                   "id": "b",
                   "template": "build",
                   "title": "Step b",
-                  "depends_on": [
-                    "a",
-                    "nope"
-                  ]
+                  "depends_on": ["a", "nope"]
                 },
                 {
                   "id": "c",
@@ -2292,9 +2065,7 @@
           "workflow": "x",
           "size": 3,
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": "none"
         }
       },
@@ -2311,9 +2082,7 @@
           "args": {
             "size": 3,
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": "none"
           }
         }
@@ -2328,9 +2097,7 @@
             "args": {
               "size": 3,
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": "none"
             }
           },
@@ -2350,9 +2117,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -2363,12 +2128,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -2386,9 +2147,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -2399,12 +2158,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -2420,9 +2175,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -2433,12 +2186,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -2459,9 +2208,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -2472,12 +2219,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -2495,9 +2238,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -2508,12 +2249,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -2529,9 +2266,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -2542,12 +2277,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -2890,9 +2621,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "Also docs.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -2903,12 +2632,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -2926,9 +2651,7 @@
           "args": {
             "size": "small",
             "rationale": "Also docs.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -2939,12 +2662,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -2960,9 +2679,7 @@
             "args": {
               "size": "small",
               "rationale": "Also docs.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -2973,12 +2690,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -2999,9 +2712,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "Also docs.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -3012,12 +2723,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ],
           "reason": "Docs too"
@@ -3036,9 +2743,7 @@
           "args": {
             "size": "small",
             "rationale": "Also docs.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -3049,12 +2754,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ],
             "reason": "Docs too"
@@ -3071,9 +2772,7 @@
             "args": {
               "size": "small",
               "rationale": "Also docs.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -3084,12 +2783,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ],
               "reason": "Docs too"
@@ -3312,9 +3007,7 @@
           "workflow": "seq",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -3325,12 +3018,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -3348,9 +3037,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -3361,12 +3048,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -3382,9 +3065,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -3395,12 +3076,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -3421,9 +3098,7 @@
           "workflow": "seq",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -3434,12 +3109,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -3457,9 +3128,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -3470,12 +3139,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -3491,9 +3156,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -3504,12 +3167,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -3530,9 +3189,7 @@
           "workflow": "x",
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -3543,12 +3200,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "depends_on": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "depends_on": ["build"],
+              "acceptance": ["no findings"]
             }
           ]
         }
@@ -3566,9 +3219,7 @@
           "args": {
             "size": "small",
             "rationale": "One endpoint and its test.",
-            "risks": [
-              "the route clashes"
-            ],
+            "risks": ["the route clashes"],
             "steps": [
               {
                 "id": "build",
@@ -3579,12 +3230,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review it",
-                "depends_on": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings"
-                ]
+                "depends_on": ["build"],
+                "acceptance": ["no findings"]
               }
             ]
           }
@@ -3600,9 +3247,7 @@
             "args": {
               "size": "small",
               "rationale": "One endpoint and its test.",
-              "risks": [
-                "the route clashes"
-              ],
+              "risks": ["the route clashes"],
               "steps": [
                 {
                   "id": "build",
@@ -3613,12 +3258,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review it",
-                  "depends_on": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings"
-                  ]
+                  "depends_on": ["build"],
+                  "acceptance": ["no findings"]
                 }
               ]
             }
@@ -3646,9 +3287,7 @@
           "version": 1,
           "size": "small",
           "rationale": "One endpoint and its test.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -3661,12 +3300,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "dependsOn": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
             }
           ],
           "by": "lead",
@@ -3676,9 +3311,7 @@
           "version": 2,
           "size": "small",
           "rationale": "Also docs.",
-          "risks": [
-            "the route clashes"
-          ],
+          "risks": ["the route clashes"],
           "steps": [
             {
               "id": "build",
@@ -3691,12 +3324,8 @@
               "id": "review",
               "template": "review",
               "title": "Review it",
-              "dependsOn": [
-                "build"
-              ],
-              "acceptance": [
-                "no findings"
-              ]
+              "dependsOn": ["build"],
+              "acceptance": ["no findings"]
             }
           ],
           "reason": "Docs too",
@@ -3787,9 +3416,7 @@
     ]
   },
   "tools.owner": {
-    "workflows": [
-      "seq:undefined"
-    ],
+    "workflows": ["seq:undefined"],
     "tools": [
       "send_message",
       "create_task",
@@ -3838,9 +3465,7 @@
             "description": "The run's task: your own task by default, or your caller's when you are the workflow's planner"
           }
         },
-        "required": [
-          "workflow"
-        ]
+        "required": ["workflow"]
       }
     },
     {
@@ -3899,9 +3524,7 @@
                 },
                 "gate": {
                   "type": "string",
-                  "enum": [
-                    "human"
-                  ]
+                  "enum": ["human"]
                 },
                 "acceptance": {
                   "type": "array",
@@ -3911,11 +3534,7 @@
                   "description": "How to tell the step is done"
                 }
               },
-              "required": [
-                "id",
-                "template",
-                "title"
-              ]
+              "required": ["id", "template", "title"]
             }
           },
           "reason": {
@@ -3923,12 +3542,7 @@
             "description": "Only for a revision: why the plan changes"
           }
         },
-        "required": [
-          "workflow",
-          "size",
-          "rationale",
-          "steps"
-        ]
+        "required": ["workflow", "size", "rationale", "steps"]
       }
     },
     {
@@ -3951,29 +3565,18 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "pending",
-              "running",
-              "done",
-              "failed",
-              "skipped"
-            ]
+            "enum": ["pending", "running", "done", "failed", "skipped"]
           },
           "approval": {
             "type": "string",
-            "enum": [
-              "approved",
-              "rejected"
-            ],
+            "enum": ["approved", "rejected"],
             "description": "Your caller's answer on the plan, as given"
           },
           "note": {
             "type": "string"
           }
         },
-        "required": [
-          "workflow"
-        ]
+        "required": ["workflow"]
       }
     }
   ]

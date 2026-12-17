@@ -9,7 +9,7 @@ import {
   ActionInputError,
   type GateExplainer,
   UnknownGateAgentError,
-} from "../../ports/gate-explain.ts";
+} from "../swipl/gate-explain.ts";
 import { type CommandContext, UsageError } from "./commands.ts";
 
 export type GateContext = CommandContext & {
