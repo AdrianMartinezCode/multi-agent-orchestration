@@ -1,7 +1,57 @@
 export type GateDecision = "allow" | "deny" | "ask";
 
-/** `rule` names the rule that decided, e.g. "can_message/2". */
-export type GateResult = { decision: GateDecision; rule: string };
+/**
+ * `rule` names the rule that decided, e.g. "can_message/2". `detail` is what
+ * the gate recorded around the decision, when the gate records it.
+ */
+export type GateResult = {
+  decision: GateDecision;
+  rule: string;
+  detail?: GateDetail;
+};
+
+/** The last step of the gate that changed the answer (decide/4's four steps). */
+export type GateLayer =
+  | "decide_rule"
+  | "team"
+  | "agent"
+  | "taint"
+  | "grant"
+  | "error";
+
+/**
+ * What the gate keeps with a decision: the answer of its first step, the layer
+ * that made the final one, the decision facts as `writeq` text, the version of
+ * the rule files, and the proof tree as JSON when it was traced.
+ */
+export type GateDetail = {
+  base: { decision: GateDecision; rule: string };
+  layer: GateLayer;
+  facts: string[];
+  rulesVersion: string;
+  trace?: string;
+};
+
+type Answer = { decision: GateDecision; rule: string };
+
+/**
+ * The layer behind a final answer, from the answers after `decide_rule/4`,
+ * after the team and agent levels, after taint, and at the end. A change by a
+ * level is `team` when its rule is named `team:<id>:…`, else `agent`.
+ */
+export function layerOf(
+  steps: [rule: Answer, levels: Answer, taint: Answer, final: Answer],
+): GateLayer {
+  const same = (a: Answer, b: Answer) =>
+    a.decision === b.decision && a.rule === b.rule;
+  const [rule, levels, taint, final] = steps;
+  if (!same(taint, final)) return "grant";
+  if (!same(levels, taint)) return "taint";
+  if (!same(rule, levels)) {
+    return levels.rule.startsWith("team:") ? "team" : "agent";
+  }
+  return "decide_rule";
+}
 
 /** "can_message/2" → "can_message". */
 export function ruleName(rule: string): string {

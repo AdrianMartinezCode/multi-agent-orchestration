@@ -145,9 +145,18 @@ function specFacts(specs: AgentSpec[]): Fact[] {
  * registry (ADR 0100).
  */
 export function decisionFacts(input: GateInput, specs: AgentSpec[]): Fact[] {
+  return [...specFactsOf(input, specs), ...contextFacts(input)];
+}
+
+/** The facts built from the specs: the actor's from the input, the others' from `specs`. */
+export function specFactsOf(input: GateInput, specs: AgentSpec[]): Fact[] {
   const others = specs.filter((s) => s.id !== input.agent);
+  return agentFacts(input.spec ? [input.spec, ...others] : others);
+}
+
+/** The facts of the decision itself: thread, task, team and capabilities. */
+export function contextFacts(input: GateInput): Fact[] {
   return [
-    ...agentFacts(input.spec ? [input.spec, ...others] : others),
     ...threadFacts(input),
     ...taskFacts(input),
     ...(input.team ? [{ name: "addressed_team", args: [input.team] }] : []),

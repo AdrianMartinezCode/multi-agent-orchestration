@@ -136,6 +136,11 @@ export class PrologEngine {
     const path = `${dir}/${name}`;
     this.#mkdirs(path.slice(0, path.lastIndexOf("/")));
     this.#swipl.FS.writeFile(path, text);
+    // The tracer reads a file's variable names on demand (rules/core/trace.pl);
+    // what it read of the old text is stale.
+    this.once("retractall(tr_src(F, _, _)), retractall(tr_src_done(F))", {
+      F: path,
+    });
     this.#captured = [];
     try {
       this.once(goal, { ...bindings, File: path });

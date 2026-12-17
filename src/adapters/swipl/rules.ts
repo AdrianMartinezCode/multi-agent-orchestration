@@ -1,6 +1,7 @@
 // The rules folder, loaded into the engine and re-consulted when a file
 // changes (ADR 0034), and each agent's own `agents/<id>/rules/*.pl` in its
 // module (ADR 0083). Edits apply on the next decision, like agent.md.
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { PrologEngine } from "./engine.ts";
@@ -55,9 +56,17 @@ function signature(dir: string, nested = true): string {
     .join("|");
 }
 
+const sha256 = (text: string): string =>
+  createHash("sha256").update(text).digest("hex");
+
+/** The version of the rule files consulted: a hash over all, and one per repo path. */
+export type RulesVersion = { hash: string; files: Record<string, string> };
+
 export class PrologRules {
   #signature: string | null = null;
   #error: RulesLoadError | null = null;
+  /** sha256 of each global rules file consulted, by repo path. */
+  #hashes: Record<string, string> = {};
   /** Files consulted so far, so a removed one can be consulted empty. */
   #files: string[] = [];
   /** Per agent or team with a rules folder: signature, files loaded, error. */
@@ -91,6 +100,25 @@ export class PrologRules {
     if (error) throw error;
   }
 
+  /** The version of every global, team and agent rules file loaded. */
+  version(): RulesVersion {
+    const files = { ...this.#hashes };
+    for (const [kind, loaded] of [
+      ["agents", this.#agents],
+      ["teams", this.#teams],
+    ] as const) {
+      for (const [id, l] of loaded) {
+        for (const [name, hash] of Object.entries(l.hashes)) {
+          files[`${kind}/${id}/rules/${name}`] = hash;
+        }
+      }
+    }
+    const lines = Object.entries(files)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([path, hash]) => `${path}:${hash}`);
+    return { hash: sha256(lines.join("\n")), files };
+  }
+
   /**
    * Consult the rules if they changed since the last call. Throws a
    * `RulesLoadError` while they do not load; the error prints once per change.
@@ -114,6 +142,7 @@ export class PrologRules {
           ...gone.map((name) => ({ name, text: "" })),
           ...files,
         ]);
+        this.#hashes = hashesOf(files, "rules/");
       } catch (err) {
         this.#error = new RulesLoadError(String(err));
         process.stderr.write(`rules: rules_error: ${this.#error.message}\n`);
@@ -172,7 +201,10 @@ export class PrologRules {
       ? [...new Set([...(before?.files ?? []), ...files.map((f) => f.name)])]
       : files.map((f) => f.name);
     if (sig === "" && !error) loaded.delete(id);
-    else loaded.set(id, { signature: sig, files: names, error });
+    else {
+      const hashes = error ? (before?.hashes ?? {}) : hashesOf(files, "");
+      loaded.set(id, { signature: sig, files: names, error, hashes });
+    }
   }
 }
 
@@ -181,7 +213,18 @@ type Loaded = {
   signature: string;
   files: string[];
   error: RulesLoadError | null;
+  /** sha256 of each file loaded, by name in the folder. */
+  hashes: Record<string, string>;
 };
+
+function hashesOf(
+  files: { name: string; text: string }[],
+  prefix: string,
+): Record<string, string> {
+  return Object.fromEntries(
+    files.map((f) => [prefix + f.name, sha256(f.text)]),
+  );
+}
 
 /** Folders under `root` (agents or teams) that have a `rules/` folder. */
 function foldersWithRules(root: string): string[] {

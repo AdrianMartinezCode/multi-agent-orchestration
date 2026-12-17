@@ -1,11 +1,24 @@
 // The gate in Prolog (ADR 0033): rules/*.pl decide, this file only feeds
 // them facts and maps the answer. Any error fails closed with rules_error/0.
+// With `traceMode` it also traces a decision, after the plain answer and in
+// the same synchronous block, and compares the two (rules/core/trace.pl).
 
+import {
+  type GateDetail,
+  type GateLayer,
+  layerOf,
+} from "../../core/domain/gate.ts";
 import type { AgentSpec, GateResult } from "../../core/domain/types.ts";
-import type { Gate } from "../../ports/gate.ts";
+import type { Gate, GateInput } from "../../ports/gate.ts";
 import type { Fact } from "./engine.ts";
-import { actionKey, actionTerm, decisionFacts } from "./facts.ts";
+import { factText } from "./fact-text.ts";
+import { actionKey, actionTerm, contextFacts, specFactsOf } from "./facts.ts";
 import { type PrologRules, RulesLoadError } from "./rules.ts";
+import { buildTrace, DEFAULT_NODE_CAP, runTrace } from "./trace-query.ts";
+import type { PlainSteps } from "./trace-steps.ts";
+
+/** Which decisions get a trace: none, those that are not allow, or all. */
+export type TraceMode = "off" | "non_allow" | "all";
 
 export type PrologGateOptions = {
   rules: PrologRules;
@@ -13,6 +26,12 @@ export type PrologGateOptions = {
   agents: () => AgentSpec[];
   /** Whether an approved grant exists for the agent and action key (ADR 0037). */
   granted?: Granted;
+  /** How an agent's decisions are traced, read on each decision; none: off. */
+  traceMode?: (agent: string) => TraceMode;
+  /** Nodes logged per trace before the rest runs plain (default 5000). */
+  traceNodeCap?: number;
+  /** Return `detail` with the result, when the caller keeps it (the audit). */
+  detail?: boolean;
 };
 
 export type Granted = (agent: string, key: string) => boolean;
@@ -22,7 +41,8 @@ const GRANTED: Fact = { name: "granted", args: [] };
 const RULES_ERROR: GateResult = { decision: "deny", rule: "rules_error/0" };
 const DECISIONS = new Set<string>(["allow", "deny", "ask"]);
 
-const DECIDE = "action_term(L, Action), decide(Agent, Action, D, R)";
+const DECIDE =
+  "action_term(L, Action), decide_steps(Agent, Action, steps(D0-R0, D1-R1, D2-R2), D, R), Steps = [D0, R0, D1, R1, D2, R2]";
 
 /** Prints an error unless the rules loader already did. */
 export function reportRulesError(err: unknown): void {
@@ -30,38 +50,152 @@ export function reportRulesError(err: unknown): void {
   process.stderr.write(`gate: rules_error: ${String(err)}\n`);
 }
 
-export function createPrologGate({
-  rules,
-  agents,
-  granted,
-}: PrologGateOptions): Gate {
+type Answer = { decision: GateResult["decision"]; rule: string };
+
+export function createPrologGate(options: PrologGateOptions): Gate {
+  const { rules, agents, granted } = options;
+  const wantDetail = options.detail === true || options.traceMode !== undefined;
   return async (input) => {
+    // Synchronous from here to the answer, so calls cannot interleave.
+    let agentFacts: Fact[] = [];
+    let context: Fact[] = [];
+    let asserted = false;
+    let plain: PlainSteps | undefined;
+    let answer: Answer = RULES_ERROR;
     try {
-      // Synchronous from here to the answer, so calls cannot interleave.
       rules.load();
       if (input.agent !== "human") rules.checkAgent(input.agent);
       if (input.spec?.team) rules.checkTeam(input.spec.team);
       const grant = granted?.(input.agent, actionKey(input)) ?? false;
-      rules.engine.assertFacts([
-        ...decisionFacts(input, agents()),
-        ...(grant ? [GRANTED] : []),
-      ]);
-      const answer = rules.engine.once(DECIDE, {
+      agentFacts = specFactsOf(input, agents());
+      context = [...contextFacts(input), ...(grant ? [GRANTED] : [])];
+      rules.engine.assertFacts([...agentFacts, ...context]);
+      asserted = true;
+      const found = rules.engine.once(DECIDE, {
         Agent: input.agent,
         L: actionTerm(input),
       });
-      const decision = answer?.D;
-      const rule = answer?.R;
-      if (typeof decision !== "string" || !DECISIONS.has(decision)) {
-        throw new Error(`decide/4 gave no decision: ${JSON.stringify(answer)}`);
-      }
-      if (typeof rule !== "string") {
-        throw new Error(`decide/4 gave no rule: ${JSON.stringify(answer)}`);
-      }
-      return { decision: decision as GateResult["decision"], rule };
+      plain = plainOf(found);
+      answer = plain.final;
     } catch (err) {
       reportRulesError(err);
-      return RULES_ERROR;
     }
+    if (!wantDetail) return answer;
+    return {
+      ...answer,
+      detail: detailOf(options, input, {
+        answer,
+        plain,
+        // After an error the facts are asserted when the failure came from the
+        // rules themselves, and the tracer can still show where it was raised.
+        trace: asserted ? { agentFacts, context } : undefined,
+      }),
+    };
   };
+}
+
+function plainOf(found: ReturnType<PrologRules["engine"]["once"]>): PlainSteps {
+  const decision = found?.D;
+  const rule = found?.R;
+  if (typeof decision !== "string" || !DECISIONS.has(decision)) {
+    throw new Error(`decide/4 gave no decision: ${JSON.stringify(found)}`);
+  }
+  if (typeof rule !== "string") {
+    throw new Error(`decide/4 gave no rule: ${JSON.stringify(found)}`);
+  }
+  const s = found?.Steps as string[];
+  const at = (i: number): Answer => ({
+    decision: s[i] as Answer["decision"],
+    rule: s[i + 1] as string,
+  });
+  return {
+    after: [at(0), at(2), at(4)],
+    final: { decision: decision as Answer["decision"], rule },
+  };
+}
+
+type Outcome = {
+  answer: Answer;
+  plain: PlainSteps | undefined;
+  trace: { agentFacts: Fact[]; context: Fact[] } | undefined;
+};
+
+function detailOf(
+  options: PrologGateOptions,
+  input: GateInput,
+  { answer, plain, trace }: Outcome,
+): GateDetail {
+  const failed = plain === undefined;
+  const steps: PlainSteps = plain ?? {
+    after: [RULES_ERROR, RULES_ERROR, RULES_ERROR] as PlainSteps["after"],
+    final: RULES_ERROR,
+  };
+  const layer: GateLayer = failed
+    ? "error"
+    : layerOf([...steps.after, steps.final]);
+  const facts = (trace?.context ?? []).map(factText);
+  let rulesVersion = "";
+  try {
+    rulesVersion = options.rules.version().hash;
+  } catch {
+    // The version is evidence, not a decision input.
+  }
+  const detail: GateDetail = {
+    base: steps.after[0],
+    layer,
+    facts,
+    rulesVersion,
+  };
+  const mode = options.traceMode?.(input.agent) ?? "off";
+  const wants =
+    mode === "all" || (mode === "non_allow" && answer.decision !== "allow");
+  if (trace && wants) {
+    const json = tracedJson(options, input, answer, steps, detail, trace);
+    if (json) detail.trace = json;
+  }
+  return detail;
+}
+
+/**
+ * The trace as JSON, or undefined: a tracer that throws or answers otherwise
+ * than the plain gate is logged and dropped, and the plain answer stands.
+ */
+function tracedJson(
+  options: PrologGateOptions,
+  input: GateInput,
+  answer: Answer,
+  plain: PlainSteps,
+  detail: GateDetail,
+  { agentFacts }: { agentFacts: Fact[]; context: Fact[] },
+): string | undefined {
+  try {
+    const traced = runTrace(
+      options.rules.engine,
+      input.agent,
+      actionTerm(input),
+      options.traceNodeCap ?? DEFAULT_NODE_CAP,
+    );
+    if (traced.decision !== answer.decision || traced.rule !== answer.rule) {
+      process.stderr.write(
+        `gate: trace_invalid: plain ${answer.decision} ${answer.rule}, traced ${traced.decision} ${traced.rule}\n`,
+      );
+      return undefined;
+    }
+    const mine = agentFacts.filter((f) => f.args[0] === input.agent);
+    const decisionPreds = new Set(
+      contextFacts(input).map((f) => `${f.name}/${f.args.length}`),
+    );
+    return JSON.stringify(
+      buildTrace(traced.raw, {
+        rulesVersion: detail.rulesVersion,
+        decisionFacts: detail.facts,
+        agentFacts: mine,
+        decisionPreds,
+        plain,
+      }),
+    );
+  } catch (err) {
+    process.stderr.write(`gate: trace_error: ${String(err)}\n`);
+    return undefined;
+  }
 }
