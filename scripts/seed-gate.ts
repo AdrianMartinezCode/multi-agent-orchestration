@@ -64,8 +64,12 @@ export async function seedGate(store: SqliteStore): Promise<void> {
     });
   };
 
+  // An allow; the same command in a tainted thread, which asks (taint step);
+  // the agent's own rule denying a push; a compound command denied by the
+  // core rule; and a tainted ask recorded with recording off.
   await decide(traced, "git status", false);
-  await decide(traced, "git push -u origin fix/greet-typo", true);
+  await decide(traced, "git status", true);
+  await decide(traced, "git push -u origin fix/greet-typo", false);
   await decide(traced, "pnpm test && rm -rf build", false);
-  await decide(untraced, "git push --force origin fix/greet-typo", true);
+  await decide(untraced, "git diff", true);
 }
