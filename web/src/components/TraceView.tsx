@@ -203,8 +203,8 @@ export function TraceView({ id, query, onRoute }: Props) {
         <Note tone="info">
           <strong>Trace not recorded.</strong> Recording was set to{" "}
           {MODE_WORDS[notRecorded]} when this ran, and this was{" "}
-          {d?.decision === "deny" ? "a denial" : `an ${d?.decision ?? "ask"}`}. The
-          stored action can be run again against the current rules.{" "}
+          {d?.decision === "deny" ? "a denial" : `an ${d?.decision ?? "ask"}`}.
+          The stored action can be run again against the current rules.{" "}
           <button
             type="button"
             className="btn sm"

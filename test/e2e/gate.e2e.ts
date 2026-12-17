@@ -79,8 +79,8 @@ async function open(path: string, width: number): Promise<Page> {
 }
 const decisions = async (page: Page): Promise<Row[]> =>
   (
-    await page.evaluate(() =>
-      fetch("/api/gate/decisions?limit=50").then((r) => r.json()),
+    await page.evaluate<{ decisions: Row[] }>(
+      "fetch('/api/gate/decisions?limit=50').then((r) => r.json())",
     )
   ).decisions;
 const shot = (page: Page, name: string, width: number) =>
@@ -89,8 +89,8 @@ const shot = (page: Page, name: string, width: number) =>
     fullPage: true,
   });
 const noSidewaysScroll = (page: Page) =>
-  page.evaluate(
-    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  page.evaluate<boolean>(
+    "document.documentElement.scrollWidth <= window.innerWidth + 1",
   );
 
 for (const width of [1440, 390]) {
@@ -103,8 +103,8 @@ for (const width of [1440, 390]) {
       expect(text).not.toContain("allow");
       await shot(page, "list", width);
       await page.getByRole("button", { name: "Allows" }).click();
-      await page.waitForFunction(() =>
-        document.querySelector("table.gt-table")?.textContent?.includes("allow"),
+      await page.waitForFunction(
+        "document.querySelector('table.gt-table')?.textContent?.includes('allow')",
       );
       expect(await page.url()).toContain("decision=allow");
       await page.close();
@@ -117,7 +117,9 @@ for (const width of [1440, 390]) {
       expect(ask).toBeTruthy();
       await page.goto(`${origin}/gate/decisions/${ask?.id}`);
       await page.getByRole("tree", { name: "Proof tree" }).waitFor();
-      const strip = (await page.getByRole("list", { name: "Layer steps" }).textContent()) ?? "";
+      const strip =
+        (await page.getByRole("list", { name: "Layer steps" }).textContent()) ??
+        "";
       expect(strip).toContain("decide_rule/4");
       expect(strip).toContain("tainted_thread/1");
       expect(strip).toContain("changed");
@@ -178,16 +180,18 @@ for (const width of [1440, 390]) {
       const ask = (await decisions(page)).find((d) => d.decision === "ask");
       await page.goto(`${origin}/gate/explain?from=${ask?.id}`);
       await page.waitForFunction(
-        () =>
-          (document.querySelector("textarea") as HTMLTextAreaElement | null)
-            ?.value.length,
+        "document.querySelector('textarea')?.value.length > 0",
       );
       await page.getByRole("button", { name: "Explain", exact: true }).click();
       await page.getByRole("heading", { name: "Result" }).waitFor();
       await shot(page, "explain", width);
       await page.goto(`${origin}/gate/decisions?traces=1`);
-      await page.getByRole("radiogroup", { name: "Record decision traces" }).waitFor();
-      expect(await page.getByRole("radio", { name: "Asks and denials" }).isChecked()).toBe(true);
+      await page
+        .getByRole("radiogroup", { name: "Record decision traces" })
+        .waitFor();
+      expect(
+        await page.getByRole("radio", { name: "Asks and denials" }).isChecked(),
+      ).toBe(true);
       await shot(page, "recording", width);
       await page.close();
     });

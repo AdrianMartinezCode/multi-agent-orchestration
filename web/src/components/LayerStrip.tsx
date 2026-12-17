@@ -33,7 +33,9 @@ export function LayerStrip({
       {steps.map((s, i) => {
         const first = s.step === "decide_rule";
         const state = !s.applied
-          ? "not applied"
+          ? s.step === "grant"
+            ? "granted not asserted"
+            : "not applied"
           : s.changed
             ? "changed"
             : first
