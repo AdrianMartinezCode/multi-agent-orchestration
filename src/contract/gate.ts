@@ -100,3 +100,111 @@ export type Trace = {
   /** Explain and re-evaluation only: the tracer's own answer when it differed. */
   invalid?: Answer;
 };
+
+// What /api/gate/* serves around the trace (SPEC.md "Contract changes").
+
+export type Mode = "off" | "non_allow" | "all";
+export type TraceSettings = { default: Mode; agents: Record<string, Mode> };
+/** GET /api/settings/gate-traces: the setting, and what the store holds. */
+export type TraceSettingsView = TraceSettings & {
+  stats: { tracesBytes: number; traces: number; maxBytes: number; maxDays: number };
+};
+
+export type GateLayer =
+  | "decide_rule"
+  | "team"
+  | "agent"
+  | "taint"
+  | "grant"
+  | "error";
+
+export type Decision = {
+  /** The audit seq. */
+  id: number;
+  at: string;
+  agent: string;
+  threadId: string | null;
+  messageId: string | null;
+  actionKind: string;
+  /** A `writeq` term; the action kind when the decision stored none (older rows). */
+  action: string;
+  decision: D;
+  rule: string;
+  /** null for rows from before the gate kept its detail. */
+  base: Answer | null;
+  layer: GateLayer | null;
+  facts: string[];
+  rulesVersion: string | null;
+  traced: boolean;
+};
+
+export type DecisionPage = { decisions: Decision[]; next?: number };
+
+export type RulesVersion = { hash: string; files: Record<string, string> };
+
+export type Explanation = {
+  decision: D;
+  rule: string;
+  reEvaluation?: {
+    at: string;
+    rulesVersion: string;
+    originalRulesVersion: string | null;
+    changedFiles: string[];
+    storedFacts: string[];
+    sameResult: boolean;
+  };
+  trace: Trace;
+};
+
+/** 400 bodies of explain and matrix. */
+export type ActionError =
+  | { error: "syntax"; message: string; column: number }
+  | { error: "action"; message: string };
+
+export type EntitySummary = {
+  id: string;
+  kind: "core" | "feature" | "lib" | "team" | "agent";
+  label: string;
+  clauseCount: number;
+  error?: string;
+};
+
+export type Entity = EntitySummary & {
+  files: {
+    path: string;
+    hash: string;
+    loadError?: { line: number; message: string };
+  }[];
+  clauses: { ref: ClauseRef; text: string; rule?: string; hasCut: boolean }[];
+  restricts?: {
+    ref: ClauseRef;
+    text: string;
+    name: string;
+    decision: D | null;
+    via: string;
+    form: "restrict" | "uses" | "rule";
+    strength: Strength;
+  }[];
+  facts?: FactGroup[];
+  members?: string[];
+};
+
+export type Affected = {
+  rule: string;
+  clause: ClauseRef | null;
+  text: string;
+  agents: {
+    id: string;
+    through: string;
+    changed7d: Partial<Record<D, number>>;
+  }[];
+};
+
+export type Matrix = {
+  rulesVersion: string;
+  columns: { label: string; term: string }[];
+  rows: {
+    agent: string;
+    cells: { decision: D; rule: string; error?: string }[];
+  }[];
+};

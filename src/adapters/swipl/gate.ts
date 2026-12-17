@@ -48,7 +48,8 @@ const DECIDE =
   "action_term(L, Action), " +
   "( current_predicate(decide_steps/5) " +
   "-> decide_steps(Agent, Action, steps(D0-R0, D1-R1, D2-R2), D, R), Steps = [D0, R0, D1, R1, D2, R2] " +
-  "; decide(Agent, Action, D, R), Steps = [] )";
+  "; decide(Agent, Action, D, R), Steps = [] ), " +
+  "format(atom(Term), '~q', [Action])";
 
 /** Prints an error unless the rules loader already did. */
 export function reportRulesError(err: unknown): void {
@@ -67,6 +68,7 @@ export function createPrologGate(options: PrologGateOptions): Gate {
     let context: Fact[] = [];
     let asserted = false;
     let plain: PlainSteps | undefined;
+    let term: string | undefined;
     let answer: Answer = RULES_ERROR;
     try {
       rules.load();
@@ -83,6 +85,7 @@ export function createPrologGate(options: PrologGateOptions): Gate {
       });
       plain = plainOf(found);
       answer = plain.final;
+      if (typeof found?.Term === "string") term = found.Term;
     } catch (err) {
       reportRulesError(err);
     }
@@ -92,6 +95,7 @@ export function createPrologGate(options: PrologGateOptions): Gate {
       detail: detailOf(options, input, {
         answer,
         plain,
+        term,
         // After an error the facts are asserted when the failure came from the
         // rules themselves, and the tracer can still show where it was raised.
         trace: asserted ? { agentFacts, context } : undefined,
@@ -100,7 +104,7 @@ export function createPrologGate(options: PrologGateOptions): Gate {
   };
 }
 
-function plainOf(found: ReturnType<PrologRules["engine"]["once"]>): PlainSteps {
+export function plainOf(found: ReturnType<PrologRules["engine"]["once"]>): PlainSteps {
   const decision = found?.D;
   const rule = found?.R;
   if (typeof decision !== "string" || !DECISIONS.has(decision)) {
@@ -124,13 +128,14 @@ function plainOf(found: ReturnType<PrologRules["engine"]["once"]>): PlainSteps {
 type Outcome = {
   answer: Answer;
   plain: PlainSteps | undefined;
+  term: string | undefined;
   trace: { agentFacts: Fact[]; context: Fact[] } | undefined;
 };
 
 function detailOf(
   options: PrologGateOptions,
   input: GateInput,
-  { answer, plain, trace }: Outcome,
+  { answer, plain, term, trace }: Outcome,
 ): GateDetail {
   const failed = plain === undefined;
   const steps: PlainSteps = plain ?? {
@@ -152,6 +157,7 @@ function detailOf(
     layer,
     facts,
     rulesVersion,
+    ...(term !== undefined && { term }),
   };
   if (trace && shouldTrace(modeOf(options, input.agent), answer.decision)) {
     const json = tracedJson(options, input, answer, steps, detail, trace);

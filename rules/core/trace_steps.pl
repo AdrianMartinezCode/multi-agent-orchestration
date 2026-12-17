@@ -51,3 +51,81 @@ tr_hook(PI, _, _, Ci, _) :-
     retractall(tr_lastsrc(_)), assertz(tr_lastsrc(Ci)).
 
 tr_row(c(D, S, N, K), [D, S, N, K]).
+
+% Reading what a caller typed (the explain, re-evaluation and matrix
+% endpoints): parse_action/5 turns the text of an action term into the term,
+% and only a ground term of one of the documented action shapes (the comment
+% above action_term/2 in gate.pl) gets through, so decide/4 is never given
+% anything else. Status is ok, invalid (not an action) or syntax (Pos is the
+% character offset of the error, Msg its text).
+parse_action(Text, Action, Status, Pos, Msg) :-
+    catch(( term_string(T, Text, [syntax_errors(error)]), R = ok(T) ),
+          error(syntax_error(M), Ctx), R = bad(M, Ctx)),
+    (   R = ok(T1)
+    ->  Pos = 0, Msg = '',
+        (   valid_action(T1) -> Action = T1, Status = ok ; Status = invalid )
+    ;   R = bad(M1, Ctx1), Status = syntax, Msg = M1,
+        ( Ctx1 = string(_, P) -> Pos = P ; Pos = 0 )
+    ).
+
+valid_action(T) :- ground(T), va(T).
+
+va(send(To)) :- va_atom(To).
+va(remember(S)) :- va_scope(S).
+va(recall(S)) :- va_scope(S).
+va(forget(S)) :- va_scope(S).
+va(ask_human).
+va(turn).
+va(update_task).
+va(tool(N, I)) :- va_atom(N), va_info(I).
+va(create_task(A, W)) :- va_atom(A), va_atom(W).
+va(reply_task(R)) :- va_rel(R).
+va(cancel_task(R)) :- va_rel(R).
+va(get_task(R)) :- va_rel(R).
+va(list_tasks(M)) :- memberchk(M, [mine, all]).
+va(read_workflow(P)) :- va_atom(P).
+va(plan(Op, W)) :- memberchk(Op, [get, set, update]), va_atom(W).
+va(feedback(Op)) :- memberchk(Op, [get, list, resolve]).
+va(amend_memory(T, S, Op, J)) :-
+    va_atom(T), va_scope(S), memberchk(Op, [remember, forget]), va_atom(J).
+va(custom_tool(N, J)) :- va_atom(N), va_atom(J).
+va(other(K)) :- va_atom(K).
+
+va_info(edit(P, D)) :- va_atom(P), va_atom(D).
+va_info(bash(R, S)) :- va_atom(R), va_atom(S).
+va_info(read(P, D)) :- va_atom(P), va_atom(D).
+va_info(subagent(T)) :- va_atom(T).
+va_info(skill(N)) :- va_atom(N).
+va_info(capability(C, T, G)) :- va_atom(C), va_atom(T), va_atom(G).
+va_info(none).
+
+va_atom(A) :- ( atom(A) ; number(A) ).
+va_scope(S) :- memberchk(S, [role, project]).
+va_rel(R) :- memberchk(R, [own, below, other]).
+
+% The clauses of a rules file's text, for the rules browser: one row
+% [Line, Name/Arity, Text] per clause in file order (directives left out),
+% and [error, Line, Message] where the text stops parsing.
+source_clauses(Text, Rows) :-
+    open_string(Text, S),
+    call_cleanup(sc_loop(S, Rows), close(S)).
+
+sc_loop(S, Rows) :-
+    catch(read_term(S, T, [term_position(P)]), error(syntax_error(M), _),
+          T = '$syntax'(M)),
+    (   T == end_of_file -> Rows = []
+    ;   T = '$syntax'(M0)
+    ->  line_count(S, L0), Rows = [[error, L0, M0]]
+    ;   T = (:- _) -> sc_loop(S, Rows)
+    ;   \+ sc_head(T, _) -> sc_loop(S, Rows)
+    ;   sc_head(T, H), functor(H, N, A), format(atom(Pr), '~w/~w', [N, A]),
+        stream_position_data(line_count, P, L),
+        with_output_to(atom(Tx), portray_clause(T)),
+        Rows = [[L, Pr, Tx]|Rest],
+        sc_loop(S, Rest)
+    ).
+
+sc_head((H :- _), H1) :- !, sc_head(H, H1).
+sc_head((H --> _), H1) :- !, sc_head(H, H1).
+sc_head(_:H, H1) :- !, sc_head(H, H1).
+sc_head(H, H) :- callable(H).

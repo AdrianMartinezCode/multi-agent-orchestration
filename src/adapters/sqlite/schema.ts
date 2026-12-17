@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS audit (
   base_rule     TEXT,
   layer         TEXT,
   rules_version TEXT,
+  -- The action as a writeq term, so a decision can be explained again.
+  action_term   TEXT,
   -- The gate_traces row of this decision, when one was kept.
   trace_id      INTEGER
 );
@@ -274,6 +276,7 @@ export function openDatabase(path: string): Database.Database {
     ["audit", "base_rule", "TEXT"],
     ["audit", "layer", "TEXT"],
     ["audit", "rules_version", "TEXT"],
+    ["audit", "action_term", "TEXT"],
     ["audit", "trace_id", "INTEGER"],
   ]) {
     const have = db.pragma(`table_info(${table})`) as { name: string }[];

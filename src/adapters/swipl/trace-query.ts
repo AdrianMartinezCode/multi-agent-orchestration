@@ -15,8 +15,11 @@ import { buildSteps, type PlainSteps } from "./trace-steps.ts";
 /** Nodes logged before the tracer stops and the rest runs plain. */
 export const DEFAULT_NODE_CAP = 5000;
 
-const TRACE =
-  "action_term(L, Action), trace_decide(Agent, Action, Cap, D, R, Rows, Steps, Trunc)";
+const TRACE_DECIDE =
+  "trace_decide(Agent, Action, Cap, D, R, Rows, Steps, Trunc)";
+const TRACE = `action_term(L, Action), ${TRACE_DECIDE}`;
+// The action is text a caller typed: only parse_action/5's valid terms reach the tracer.
+const TRACE_TEXT = `parse_action(S, Action, ok, _, _), ${TRACE_DECIDE}`;
 
 export type Traced = Answer & { raw: RawTrace };
 
@@ -27,7 +30,20 @@ export function runTrace(
   action: PlValue[],
   cap: number,
 ): Traced {
-  const a = engine.once(TRACE, { Agent: agent, L: action, Cap: cap });
+  return traced(engine.once(TRACE, { Agent: agent, L: action, Cap: cap }));
+}
+
+/** `runTrace` for an action given as `writeq` text, checked by `parse_action/5`. */
+export function runTraceText(
+  engine: PrologEngine,
+  agent: string,
+  text: string,
+  cap: number,
+): Traced {
+  return traced(engine.once(TRACE_TEXT, { Agent: agent, S: text, Cap: cap }));
+}
+
+function traced(a: ReturnType<PrologEngine["once"]>): Traced {
   if (!a) throw new Error("trace_decide/8 failed");
   const rows = a.Rows;
   const steps = a.Steps;

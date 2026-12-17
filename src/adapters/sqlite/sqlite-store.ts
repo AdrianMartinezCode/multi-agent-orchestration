@@ -323,8 +323,8 @@ export class SqliteStore implements Store {
       const { lastInsertRowid } = this.db
         .prepare(
           `INSERT INTO audit (agent, action, args_json, decision, rule, message_id, created_at,
-                              facts_json, base_decision, base_rule, layer, rules_version)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                              facts_json, base_decision, base_rule, layer, rules_version, action_term)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           entry.agent,
@@ -339,6 +339,7 @@ export class SqliteStore implements Store {
           entry.base?.rule ?? null,
           entry.layer ?? null,
           entry.rulesVersion ?? null,
+          entry.term ?? null,
         );
       if (entry.trace)
         this.gateTraces.insert(Number(lastInsertRowid), entry.trace);

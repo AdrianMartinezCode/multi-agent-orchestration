@@ -29,6 +29,8 @@ export type GateDetail = {
   layer: GateLayer;
   facts: string[];
   rulesVersion: string;
+  /** The action as a `writeq` term, so the decision can be explained again. */
+  term?: string;
   trace?: string;
 };
 
