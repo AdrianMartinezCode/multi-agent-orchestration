@@ -32,6 +32,10 @@ export class Masker {
       .replace(/\d{4}-\d\d-\d\d[T ][\d:.]+Z?/g, "<time>")
       .replace(/"(\w*[aA]t|ts|time)":\d{9,}/g, '"$1":"<time>"')
       .replace(/"(\w*[dD]uration\w*|\w*Ms)":\d+(\.\d+)?/g, '"$1":"<ms>"')
+      // The rules version: its hash and each rule file's, which change with any rule edit.
+      .replace(/"hash":"[0-9a-f]{64}"/g, '"hash":"<sha256>"')
+      .replace(/("[\w/.-]+\.pl"):"[0-9a-f]{64}"/g, '$1:"<sha256>"')
+      .replace(/"clauseCount":\d+/g, '"clauseCount":"<n>"')
       .replace(
         /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g,
         (m) => this.label(m, "uuid"),

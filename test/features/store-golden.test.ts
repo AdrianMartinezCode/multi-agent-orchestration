@@ -113,9 +113,14 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
     "/api/gate/decisions/1/trace",
     "/api/gate/decisions/99999/trace",
   ],
-  // The demo app has no gate engine: the rules routes answer 503.
+  // The rules routes read the repo's real rules: hashes and clause counts are
+  // masked, and the entity asked is one with no clauses, so editing a rule
+  // never changes this golden.
   "/api/gate/rules": () => ["/api/gate/rules"],
-  "/api/gate/rules/:entity": () => ["/api/gate/rules/core"],
+  "/api/gate/rules/:entity": () => [
+    "/api/gate/rules/team:dev",
+    "/api/gate/rules/nope",
+  ],
   "/api/gate/rules/affected": () => ["/api/gate/rules/affected?rule=x"],
   "/api/settings/gate-traces": () => ["/api/settings/gate-traces"],
   "/api/db": () => ["/api/db"],
