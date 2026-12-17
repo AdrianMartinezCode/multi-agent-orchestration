@@ -68,7 +68,7 @@ No shipped file has a `rule/4`; `git grep "rule("` over `agents/` and `teams/` f
 | `no_verify_skip` | no `git commit --no-verify` or `-n` | builder, debugger, the ML agents that commit |
 | `no_heldout`, `search_scope` | the held-out folder is not read, searched or run | data-curator, data-generator, ml-engineer, ml-planner, reviewer |
 | `heldout_ask` | reading held-out asks (`heldout_needs_approval`) | model-evaluator |
-| `local_pages(Name)`, `local_pages_and_mockups(Name)` | browser pages: `localhost` only, and the agent's own `runs/` mockups | ux-evaluator, ui-designer |
+| `local_pages(Name)`, `local_pages_and_mockups(Name)` | browser pages: `localhost` or `127.0.0.1` only, as the whole host (a port and a path may follow, user info may not), and the agent's own `runs/` mockups (`file:///…/runs/…html`, no `..` and no `%`) | ux-evaluator, ui-designer |
 
 The rule name in the declaration is the name in `log`, so `uses(no_edit(read_only))` shows `<agent>:read_only`.
 
