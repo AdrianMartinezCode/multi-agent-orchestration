@@ -98,7 +98,11 @@ describe("retry groups (display point a)", () => {
   const prefix = node(11, {
     pred: "bash_prefix/2",
     ports: ["call", "exit", "redo", "exit", "redo", "exit"],
-    children: [solution(12, "ls"), solution(16, "git"), solution(20, "git push")],
+    children: [
+      solution(12, "ls"),
+      solution(16, "git"),
+      solution(20, "git push"),
+    ],
   });
   const body = [
     node(10, { kind: "builtin", goal: "Cmd\\==''" }),
@@ -113,13 +117,9 @@ describe("retry groups (display point a)", () => {
 
   it("puts the siblings after each solution under that retry, in event order", () => {
     const rows = retryGroups(body);
-    expect(rows.map((r) => ("node" in r ? r.node.id : `retry${r.index}`))).toEqual([
-      10,
-      11,
-      "retry1",
-      "retry2",
-      "retry3",
-    ]);
+    expect(
+      rows.map((r) => ("node" in r ? r.node.id : `retry${r.index}`)),
+    ).toEqual([10, 11, "retry1", "retry2", "retry3"]);
     const groups = rows.filter((r) => "index" in r);
     expect(groups.map((g) => g.nodes.map((n) => n.id))).toEqual([
       [13, 14],
@@ -141,7 +141,9 @@ describe("retry groups (display point a)", () => {
 describe("findall bindings (display point b)", () => {
   it("labels a child that gave several solutions as showing the last one", () => {
     const findall = node(1, { pred: "findall/3" });
-    const many = node(2, { ports: ["call", "exit", "redo", "exit", "redo", "fail"] });
+    const many = node(2, {
+      ports: ["call", "exit", "redo", "exit", "redo", "fail"],
+    });
     expect(lastSolutionNote(findall, many)).toBe(
       "last of 2 solutions: the bindings shown are the last one's; the findall result lists them all",
     );
@@ -158,7 +160,13 @@ describe("search, path and steps", () => {
         kind: "clause",
         goal: "bash_ok(builder,Cmd)",
         clause: ref("rules/lib/shell.pl", 9),
-        children: [node(3, { goal: "bash_prefix(builder,ls)", ports: ["call", "fail"], result: "failed" })],
+        children: [
+          node(3, {
+            goal: "bash_prefix(builder,ls)",
+            ports: ["call", "fail"],
+            result: "failed",
+          }),
+        ],
       }),
       node(4, { goal: "other" }),
     ],

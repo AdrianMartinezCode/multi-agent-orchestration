@@ -1,3 +1,17 @@
+import type {
+  ActionError,
+  Affected,
+  Decision,
+  DecisionPage,
+  Entity,
+  EntitySummary,
+  Explanation,
+  Mode,
+  RulesVersion,
+  Trace,
+  TraceSettings,
+  TraceSettingsView,
+} from "../../src/contract/gate.ts";
 import type { MemoryOverview } from "./memory-types.ts";
 import type { TaskDetail } from "./tasks.ts";
 import type {
@@ -25,6 +39,9 @@ import type {
 } from "./wire.ts";
 
 export class ApiError extends Error {}
+
+/** A trace, or why there is none: the recording mode the decision ran under. */
+export type TraceResult = { trace: Trace } | { notRecorded: Mode };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -151,6 +168,71 @@ export const api = {
     call<SubagentRun[]>(
       `/api/threads/${encodeURIComponent(thread)}/subagents?${new URLSearchParams({ agent, type })}`,
     ),
+  /** Gate decisions, newest first (ADR 0153); `decision` is a comma list. */
+  gateDecisions: (q: {
+    agent?: string;
+    decision?: string;
+    rule?: string;
+    before?: number;
+  }) =>
+    call<DecisionPage>(
+      `/api/gate/decisions?${new URLSearchParams({
+        limit: "50",
+        ...(q.agent && { agent: q.agent }),
+        ...(q.decision && { decision: q.decision }),
+        ...(q.rule && { rule: q.rule }),
+        ...(q.before !== undefined && { before: String(q.before) }),
+      })}`,
+    ),
+  gateDecision: (id: number) => call<Decision>(`/api/gate/decisions/${id}`),
+  /** The recorded trace, or the mode the decision ran under when none was kept. */
+  gateTrace: async (id: number): Promise<TraceResult> => {
+    const res = await fetch(`/api/gate/decisions/${id}/trace`);
+    const data = (await res.json()) as Trace & {
+      error?: string;
+      recordingMode?: Mode;
+    };
+    if (res.status === 404 && data.error === "not_recorded") {
+      return { notRecorded: data.recordingMode ?? "non_allow" };
+    }
+    if (!res.ok) throw new ApiError(data.error ?? res.statusText);
+    return { trace: data };
+  },
+  gateReevaluate: (id: number) =>
+    call<Explanation>(`/api/gate/decisions/${id}/reevaluate`, {
+      method: "POST",
+      body: "{}",
+    }),
+  /** What if: 400 syntax and action errors come back as `error`, not thrown. */
+  gateExplain: async (body: {
+    agent: string;
+    action: string;
+    facts?: string[];
+  }): Promise<{ explanation: Explanation } | { error: ActionError }> => {
+    const res = await fetch("/api/gate/explain", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json()) as Explanation & ActionError;
+    if (res.status === 400 && data.error) return { error: data };
+    if (!res.ok) throw new ApiError(data.error ?? res.statusText);
+    return { explanation: data };
+  },
+  gateRules: () =>
+    call<{ version: RulesVersion; entities: EntitySummary[] }>(
+      "/api/gate/rules",
+    ),
+  gateRule: (entity: string) =>
+    call<Entity>(`/api/gate/rules/${encodeURIComponent(entity)}`),
+  gateAffected: (rule: string) =>
+    call<Affected>(`/api/gate/rules/affected?${new URLSearchParams({ rule })}`),
+  gateSettings: () => call<TraceSettingsView>("/api/settings/gate-traces"),
+  putGateSettings: (s: TraceSettings) =>
+    call<TraceSettings>("/api/settings/gate-traces", {
+      method: "PUT",
+      body: JSON.stringify(s),
+    }),
   decide: (id: string, approve: boolean, reason?: string) =>
     call<Approval>(`/api/approvals/${encodeURIComponent(id)}`, {
       method: "POST",

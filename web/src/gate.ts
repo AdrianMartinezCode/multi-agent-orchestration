@@ -1,11 +1,6 @@
 // Pure helpers of the Gate view (docs/design/gate-view/DESIGN.md): folding
 // failed clauses, grouping retries, searching and stepping through a proof tree.
-import type {
-  ClauseRef,
-  D,
-  Port,
-  TraceNode,
-} from "../../src/contract/gate.ts";
+import type { ClauseRef, D, Port, TraceNode } from "../../src/contract/gate.ts";
 import type { Tone } from "./status.ts";
 
 /** A decision's tone: always shown with its word, never by colour alone. */
@@ -100,7 +95,13 @@ export function retryGroups(body: TraceNode[]): Row[] {
   ];
 }
 
-const SOLVERS = new Set(["findall/3", "forall/2", "foldl/4", "foldl/5", "foldl/6"]);
+const SOLVERS = new Set([
+  "findall/3",
+  "forall/2",
+  "foldl/4",
+  "foldl/5",
+  "foldl/6",
+]);
 
 /** Display point b: a child of findall that gave several solutions shows the last one's bindings. */
 export function lastSolutionNote(

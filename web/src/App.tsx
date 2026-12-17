@@ -6,6 +6,7 @@ import { AgentDetails } from "./components/AgentDetails.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
+import { GateView } from "./components/GateView.tsx";
 import { MemoryView } from "./components/MemoryView.tsx";
 import { MetricsView } from "./components/MetricsView.tsx";
 import { MobileBar } from "./components/MobileBar.tsx";
@@ -130,6 +131,7 @@ export function App() {
     ...(openTasks !== null && { tasksOpen: openTasks }),
     ...(workflows.data && { workflows: workflows.data.workflows.length }),
     ...(memory.data && { memoryNotes: noteCount(memory.data) }),
+    ...(state.loaded && { gateAsks: state.approvals.length }),
     ...(state.agents.length > 0 && {
       agentsBusy: state.agents.filter((a) =>
         BUSY.has(agentState(state, a, undefined)),
@@ -201,6 +203,12 @@ export function App() {
                 agents={state.agents}
                 address={readAddress(route.query)}
                 onRoute={navigate}
+              />
+            ) : view === "gate" ? (
+              <GateView
+                route={route}
+                onRoute={navigate}
+                agents={state.agents.map((a) => a.id)}
               />
             ) : view === "metrics" ? (
               <MetricsView
