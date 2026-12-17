@@ -1,4 +1,13 @@
-% Git helpers.
+% Git helpers and library rules (ADR 0147).
+:- multifile lib_restrict/5.
+
+% uses(no_verify_skip): a commit runs the repo's hooks, with no --no-verify or
+% -n in any spelling.
+lib_restrict(no_verify_skip, _, tool(_, bash(_, Cmd)), deny, no_verify_skip) :-
+    sub_atom(Cmd, 0, _, _, 'git commit'),
+    atomic_list_concat(Words, ' ', Cmd),
+    member(W, Words),
+    skips_hooks(W), !.
 
 % A branch an agent may push to: claude/ and a name, as a plain ref.
 claude_branch(B) :-
