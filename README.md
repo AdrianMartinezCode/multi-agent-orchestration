@@ -4,16 +4,16 @@ A local TypeScript environment for running a team of LLM agents that work togeth
 
 It is an experimental project, built in small iterations with every design choice written down as an ADR. It runs on your machine only.
 
-![A thread on the web page: team dev's first adaptive-change run, with its cost against the budget, the agents that took part and the lead's report](docs/images/thread.png)
+![A thread on the web page: team ui building the Gate page, with its cost against the budget, the agents that took part and the builder's report](docs/images/thread.png)
 
 ## Why
 
 Most agent frameworks hide the loop. This project writes its own, so every part stays visible and editable:
 
-- **Agents are files.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt), a `SOUL.md` for its voice, and its `memory/`. It can also bring skills, knowledge, subagents, Prolog rules and its own tools (`agent.ts`). Edit a file and the change applies on the agent's next turn.
+- **Agents are files.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt) and a `SOUL.md` for its voice. It can also bring skills, knowledge, subagents, Prolog rules and its own tools (`agent.ts`). Edit a file and the change applies on the agent's next turn. What an agent learns goes to its notes in `data/memory/<agent>/`, by role and by project, git-ignored.
 - **Agents never call each other.** They send messages and tasks through a queue that survives crashes, so every exchange is stored, replayable and visible.
-- **One gate decides.** Who may message whom, which commands and edits an agent may run, how deep delegation may go and how much it may spend: all of it is Prolog in `rules/`, reloaded on save. Frontmatter becomes Prolog facts, so a new agent needs no Prolog. If the rules break, the gate fails closed.
-- **You stay in the loop.** Risky actions ask for approval, agents can ask you questions with options, and a web page shows every thread, task, tool call and cost as it happens.
+- **One gate decides.** Who may message whom, which commands and edits an agent may run, how deep delegation may go and how much it may spend: all of it is Prolog in `rules/`, reloaded on save, layered core, then team, then agent. Frontmatter becomes Prolog facts, so a new agent needs no Prolog. If the rules break, the gate fails closed, and any decision can be traced back to the clauses that made it.
+- **You stay in the loop.** Risky actions ask for approval, agents can ask you questions with options, your feedback on a result becomes a memory note you approve, and a web page shows every thread, task, tool call, note, gate decision and cost as it happens.
 
 ## How it works
 
@@ -31,11 +31,11 @@ flowchart LR
   loop -->|events| page[Web page, SSE]
 ```
 
-One turn: the loop claims a message, builds the context (the agent's prompt, soul, memory, team and the thread so far), calls the model, asks the gate about each tool call, runs the allowed ones, and commits the turn and any new messages in one transaction. See [docs/architecture.md](docs/architecture.md).
+One turn: the loop claims a message, builds the context (the agent's prompt, soul, its notes for the project, team and the thread so far), calls the model, asks the gate about each tool call, runs the allowed ones, and commits the turn and any new messages in one transaction. See [docs/architecture.md](docs/architecture.md).
 
 ## The agents in this repo
 
-Eighteen agents, all Claude-backed, grouped in teams. A message to `team:<id>` goes to that team's lead.
+Nineteen agents, all Claude-backed, grouped in teams. Each has skills adapted from [skills.sh](https://skills.sh) (MIT, Apache-2.0 or ISC, with attribution), and a finish step that saves a note when it learned something worth keeping. A message to `team:<id>` goes to that team's lead.
 
 | Team | Lead | Members | Does |
 | --- | --- | --- | --- |
@@ -53,25 +53,35 @@ Eighteen agents, all Claude-backed, grouped in teams. A message to `team:<id>` g
 - **Tasks** that agents and your own Claude sessions hand to each other, with budgets split down the chain, a task tree you can answer or cancel anywhere in, and a live event log ([guide](docs/guides/tasks-and-orchestrators.md)).
 - **Teams** with a lead that routes work to its members ([guide](docs/guides/teams.md)), and **workflows**: folders of markdown a lead follows. A workflow is a fixed sequence, a **verification loop** (a maker and fresh-context verifiers, repeated until they pass or a round limit is hit) or **adaptive** (a planner sizes a stored, versioned plan to the task from a library of steps) ([guide](docs/guides/workflows.md)).
 - **Capabilities** an agent declares in its frontmatter: a headless browser, or a dev server started in its worktree ([guide](docs/guides/capabilities.md)).
-- **Prolog gate** with message permissions, hop and turn limits, delegation guards, approvals and per-agent restrict-only rules ([guide](docs/guides/rules-and-approvals.md)).
+- **Prolog gate** with message permissions, hop and turn limits, delegation guards, approvals, rules per feature, team and agent with strengths (`default`, `firm`, `invariant`), and recorded proof trees that explain each decision ([guide](docs/guides/rules-and-approvals.md)).
+- **Scoped memory**: each agent's notes by role and by project, loaded selectively and read with `recall`; your own Claude Code notes shown beside them, read-only ([guide](docs/guides/memory.md)).
+- **Feedback** on finished tasks: a rating and a comment that the `feedback` agent turns into a memory note or a system change, each approved by you ([guide](docs/guides/feedback.md)).
 - **Webhooks and schedules** that wake agents, their content treated as untrusted ([guide](docs/guides/outside-events.md)).
-- **Web page** (React) with threads, tasks, workflows, agents, metrics and a read-only database view, all live over SSE ([guide](docs/guides/web-page.md)).
+- **Web page** (React) with threads, tasks, workflows, agents, memory, gate decisions, metrics and a read-only database view, all live over SSE ([guide](docs/guides/web-page.md)).
 
 ## The web page
 
-`pnpm cli serve` serves the page on `127.0.0.1:7777`. Every view has its own address (`/threads/<id>`, `/tasks/<id>`, `/workflows/<name>`, `/agents/<id>`, `/metrics`), so reload, Back and shared links work. The screenshots here are from a real local run.
+`pnpm cli serve` serves the page on `127.0.0.1:7777`. The views are in the nav on the left, and every view has its own address (`/threads/<id>`, `/tasks/<id>`, `/workflows/<name>`, `/agents/<id>`, `/memory?agent=<id>`, `/gate/decisions/<id>`, `/metrics`), so reload, Back and shared links work. The screenshots here are from a real local run.
 
 **Tasks** is a tree: a task, the subtasks its agent handed out, their state and spend against each budget. Pick one to read what was asked, every run and the result.
 
-![The Tasks view: a team:dev task with its planner, builder and reviewer subtasks, and the task's full brief](docs/images/tasks.png)
+![The Tasks view: a team:ui task with its builder and ux-evaluator subtasks, each against its budget, and the task's full brief](docs/images/tasks.png)
 
 **Workflows** draws each workflow by its kind, with every run, where it is now and its cost. A verification loop shows the maker, the verifiers side by side and the way back, then each run's rounds with a verdict per verifier and the findings sent back.
 
-![The Workflows view: the verify-change loop, builder then two verifiers, and its first real run passing in round 1 of 3](docs/images/workflow-loop.png)
+![The Workflows view: the verify-change loop, builder then two verifiers, and a real run that failed review in round 1 and passed in round 2 of 3](docs/images/workflow-loop.png)
 
 An adaptive workflow shows each run's plan: the size the planner chose and why, its approval, progress, the steps grouped by stage (parallel steps side by side) and every revision with its reason, then the step library it picks from.
 
-![The Workflows view: the adaptive-change workflow and its first real run, sized small by the planner: build, then review](docs/images/workflow-adaptive.png)
+![The Workflows view: the adaptive-change workflow and a real run sized large by the planner, with its rationale, the risks it named and stage 1](docs/images/workflow-adaptive.png)
+
+**Memory** shows what agents have noted, by project or by agent: role notes for every project, then each project's topics, with `always loaded` marking the ones read in every prompt. By project, your own Claude Code notes for that repo sit beside them, read-only.
+
+![The Memory view by agent: builder's notes in two projects, topic by topic](docs/images/memory.png)
+
+**Gate** lists every decision (asks and denials by default) and opens one as a trace: the five layers that decided it (core rule, team, agent, taint, grant), then the Prolog proof tree, goal by goal, with each clause's file and line and the facts in force. **Explain an action** runs any action term against the current rules, and **Rules** browses them by core, feature, team and agent.
+
+![The Gate view: a builder command denied by the agent's own cp_in_worktree rule, its layers and the proof tree](docs/images/gate.png)
 
 **Metrics** adds up cost, turns, failures, tokens and turn time over a window, with failures and the budgets closest to their limit.
 
@@ -124,8 +134,9 @@ More in [Getting started](docs/guides/getting-started.md).
 | [Claude Code agents](docs/guides/claude-code-agents.md) | Runners, worktrees, subagents, the researcher |
 | [Tasks and outside sessions](docs/guides/tasks-and-orchestrators.md) | Handing agents tasks from Claude Code or Desktop |
 | [Teams](docs/guides/teams.md) and [Workflows](docs/guides/workflows.md) | Leads, members, and the procedures they follow |
+| [Memory](docs/guides/memory.md) and [Feedback](docs/guides/feedback.md) | What agents remember, and how your ratings change it |
 | [Capabilities](docs/guides/capabilities.md) | The browser and dev server an agent can declare |
-| [Rules, approvals and questions](docs/guides/rules-and-approvals.md) | The Prolog gate and the human in the loop |
+| [Rules, approvals and questions](docs/guides/rules-and-approvals.md) | The Prolog gate, decision traces and the human in the loop |
 | [Webhooks and schedules](docs/guides/outside-events.md) | Waking agents from outside |
 | [Adding an agent](docs/guides/adding-an-agent.md) | Designing and wiring a new agent |
 | [Architecture](docs/architecture.md) | The design as a whole |
@@ -136,14 +147,14 @@ The full map is in [docs/README.md](docs/README.md).
 ## Project layout
 
 ```
-agents/      one folder per agent (agent.md, SOUL.md, memory/, skills/, subagents/, rules/, agent.ts)
-teams/       one folder per team (team.md: lead, members, workflows)
+agents/      one folder per agent (agent.md, SOUL.md, skills/, subagents/, rules/, agent.ts)
+teams/       one folder per team (team.md: lead, members, workflows, rules/)
 workflows/   shared workflows, folders of markdown
-rules/       the Prolog gate (gate.pl, reach.pl, limits.pl, ...)
+rules/       the Prolog gate (core/, features/, lib/)
 config/      model catalog (models.json), webhooks and schedules
-shared/      code agents import from their agent.ts
+shared/      code agents import from their agent.ts, and shared skills
 user/        your preferences (USER.md, git-ignored; template in README.md)
-src/         server, loop, store, gate, runners, capabilities, CLI
+src/         hexagonal: core/ (domain, app), ports/, adapters/, features/, main/
 web/         the React page
 plugin/      the agentbus Claude Code plugin for outside sessions
 scripts/     sandboxes, fakes and seeds for running without models
@@ -153,7 +164,7 @@ docs/        architecture, guides, decisions, plans, research
 
 ## Status
 
-Iterations 1 to 12 are built: the durable queue and gate, the page, Claude Code agents, the Prolog gate, approvals and outside events, the React page, instances and metrics, model chains and routers, tasks and outside orchestrators, and teams. On top of them came agent packages (code, rules and events per agent), capabilities, workflows (sequences, verification loops and adaptive plans) and the UI team. The page rework of iteration 9 continues. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
+Iterations 1 to 12 are built: the durable queue and gate, the page, Claude Code agents, the Prolog gate, approvals and outside events, the React page, instances and metrics, model chains and routers, tasks and outside orchestrators, and teams. On top of them came agent packages (code, rules and events per agent), capabilities, workflows (sequences, verification loops and adaptive plans) and the UI team. Since then: scoped memory and feedback, skills for every agent, a full hexagonal layout of `src/`, gate rules by feature, team and agent with strengths, and decision traces with a Gate page. The page rework of iteration 9 continues. Each iteration has a plan in [docs/plan/](docs/plan/). Expect breaking changes: the database schema, frontmatter fields and APIs still move between iterations.
 
 ## Security
 

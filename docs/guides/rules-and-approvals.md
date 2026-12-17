@@ -76,6 +76,10 @@ The rule name in the declaration is the name in `log`, so `uses(no_edit(read_onl
 
 A trace is the proof of one gate decision: which clauses of `decide/4` were tried, which matched, where a cut pruned, and what each of the five layers did ([ADR 0153](../decisions/0153-gate-decision-traces.md), the design in [docs/design/gate-view](../design/gate-view/SPEC.md)). A meta-interpreter records it after the plain answer is known and checks it against that answer; a trace that throws or differs is dropped and logged (`gate: trace_error`, `gate: trace_invalid`) and never changes the decision. The rules and the facts decide; the trace is evidence.
 
+The page's **Gate** view shows all of it: the decisions, each trace as layer steps and a proof tree, the setting, explain and the rules browser ([The web page](web-page.md)).
+
+![The Gate view: a builder command denied by the agent's own cp_in_worktree rule, its five layers and the proof tree](../images/gate.png)
+
 **What is stored.** Always, with every audit row: the action as a `writeq` term (`action_term`), the decision facts (`facts_json`), the answer of step 1 (`base_decision`, `base_rule`), the `layer` that made the final answer (`decide_rule`, `team`, `agent`, `taint`, `grant` or `error`), the rules version (a sha256 over the consulted rule files) and, once per version, the hash of each file. That is enough to re-evaluate any decision, with the trace on or off. Per mode, the trace itself: gzipped JSON in `gate_traces`, linked from the row by `trace_id`; reads return it decompressed.
 
 **Setting.** `off` keeps no traces, `non_allow` (the default) keeps those of asks and denials, `all` keeps every one; per agent overrides the default. The setting is read on each decision, so a change applies to the next one.
