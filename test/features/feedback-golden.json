@@ -630,7 +630,7 @@
     "web": false,
     "handlesFeedback": true,
     "systemPrompt": "You are curator.",
-    "memory": "Role notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
+    "memory": "Role notes (true in any project) and notes for this project only. Before you start, recall(scope, topic) each listed topic whose description matches the task. Before you end a task, remember at most one or two notes, and only when something taught you one: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Scope project when it holds only for this repo, role otherwise. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
     "dir": "<root>/agents/curator"
   },
   "agent.facts": [

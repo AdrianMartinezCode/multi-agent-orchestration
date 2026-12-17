@@ -207,6 +207,15 @@
     "adrs": ["0094"]
   },
   {
+    "name": "claude_memory_path/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0149"]
+  },
+  {
     "name": "read_only_tool/1",
     "kind": "decide",
     "scope": "feature:tools",

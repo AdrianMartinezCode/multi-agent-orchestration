@@ -157,7 +157,11 @@ export function sdkOptions(opts: {
       skills: spec.skills.map((s) => qualifiedSkill(spec.id, s.name)),
     }),
     settingSources: [],
-    settings: { permissions: { deny: claudeDeny(spec) } },
+    // Auto memory off, as in the CLI's settings (ADR 0149).
+    settings: {
+      autoMemoryEnabled: false,
+      permissions: { deny: claudeDeny(spec) },
+    },
     mcpServers: {
       // The agent's capabilities, one stdio server each (ADR 0100).
       ...claudeCapabilityServers(spec),

@@ -681,6 +681,35 @@ const SECRET_CASES: GateCase[] = [
     input: tool("Read", { file_path: "/tmp/x/desk.token" }),
     expected: { decision: "deny", rule: "secret_path/1" },
   },
+  {
+    name: "no agent reads the human's Claude Code memory notes (ADR 0149)",
+    input: tool("Read", {
+      file_path: "/home/u/.claude/projects/-home-u-repo/memory/MEMORY.md",
+    }),
+    expected: deny("claude_memory_path/1"),
+  },
+  {
+    name: "a session's tool-results file is still read (ADR 0149)",
+    input: tool("Read", {
+      file_path: "/home/u/.claude/projects/-home-u-wt/abc/tool-results/t1.txt",
+    }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "a project whose encoded name has memory in it is not a memory folder (ADR 0149)",
+    input: tool("Read", {
+      file_path:
+        "/home/u/.claude/projects/-home-u-memory-app/abc/tool-results/t.txt",
+    }),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "ls of a memory folder is denied though ls is allowed (ADR 0149)",
+    input: tool("Bash", {
+      command: "ls ~/.claude/projects/-home-u-repo/memory",
+    }),
+    expected: deny("claude_memory_path/1"),
+  },
 ];
 
 /** Tainted threads (ADR 0039): risky actions that would be allowed ask. */

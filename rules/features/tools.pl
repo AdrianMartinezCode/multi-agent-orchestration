@@ -8,6 +8,13 @@ feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
     ( sub_atom(Path, _, _, _, '/data/externals/')
     ; sub_atom(Path, _, _, 0, '.token')
     ), !.
+% The human's own Claude Code notes (<config>/projects/*/memory/) are never
+% read by an agent; part 2 offers them read-only through a tool (ADR 0149).
+feature_rule(tools, _, tool(Tool, read(Path, _)), deny, 'claude_memory_path/1') :-
+    atom(Path), Path \== none,
+    claude_memory_read(Tool, Path), !.
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'claude_memory_path/1') :-
+    claude_memory_text(Raw), !.
 feature_rule(tools, _, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
 feature_rule(tools, _, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
@@ -38,6 +45,25 @@ read_only_tool('Grep').
 read_only_tool('LS').
 read_only_tool('TodoWrite').
 read_only_tool('ToolSearch').
+
+% A path or command naming <config>/projects/<project>/memory/. The config
+% dir is not a fact, so match its usual `.claude` name; an encoded project
+% name uses `-`, so `-home-u-memory-app` is not a memory folder (ADR 0149).
+claude_memory_text(T) :-
+    atom(T),
+    sub_atom(T, Before, _, _, '.claude/projects/'),
+    sub_atom(T, Before, _, 0, Rest),
+    sub_atom(Rest, _, _, _, '/memory'), !.
+
+% Read, LS, NotebookRead and an absolute Glob pattern name the memory folder
+% itself; Grep and Glob also reach it from `.claude` through their own
+% pattern, so a search rooted there is denied unless it is in tool-results.
+claude_memory_read(_, Path) :-
+    claude_memory_text(Path), !.
+claude_memory_read(Tool, Path) :-
+    memberchk(Tool, ['Grep', 'Glob']),
+    sub_atom(Path, _, _, _, '/.claude'),
+    \+ sub_atom(Path, _, _, _, '/tool-results').
 
 % Claude Code tools that reach the internet; allowed only with web: true.
 web_tool('WebSearch').

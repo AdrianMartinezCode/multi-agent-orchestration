@@ -10,7 +10,7 @@ export const INDEX_MAX = 40;
 export const INLINE_MAX = 60;
 
 export const GUIDANCE =
-  "Role notes (true in any project) and notes for this project only. Use recall(scope, topic) to read a topic listed without its notes. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.";
+  "Role notes (true in any project) and notes for this project only. Before you start, recall(scope, topic) each listed topic whose description matches the task. Before you end a task, remember at most one or two notes, and only when something taught you one: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Scope project when it holds only for this repo, role otherwise. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.";
 
 export const PROJECT_OFF = "Project notes are off: this turn has no workspace.";
 
