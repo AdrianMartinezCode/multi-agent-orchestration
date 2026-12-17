@@ -99,12 +99,53 @@ export function toolSubject(args: Record<string, unknown>): string {
   return "";
 }
 
+/** Longest a value, and the whole summary, may run in a tool line. */
+const VALUE_MAX = 80;
+const SUMMARY_MAX = 200;
+
+const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/** One argument value on one line: first line of text, JSON for the rest. */
+function argValue(value: unknown): string {
+  const text =
+    typeof value === "string" ? value : (JSON.stringify(value) ?? "");
+  const [first = ""] = text.trim().split("\n");
+  return clip(first === text.trim() ? first : `${first} …`, VALUE_MAX);
+}
+
+/**
+ * What a tool call was given, on one line: the subject when it has one
+ * (`git status`, a path), the skill a `Skill` call loads, the type of a
+ * subagent call, otherwise its
+ * arguments as `key: value` (`state: completed · message: Done`).
+ */
+export function toolArgs(tool: string, args: Record<string, unknown>): string {
+  if (tool === "Skill" && typeof args.skill === "string") {
+    const extra = typeof args.args === "string" ? argValue(args.args) : "";
+    return extra ? `${args.skill} ${extra}` : args.skill;
+  }
+  if (SUBAGENT_TOOLS.includes(tool) && typeof args.subagent_type === "string") {
+    const about = args.description;
+    return typeof about === "string"
+      ? `${args.subagent_type} ${argValue(about)}`
+      : args.subagent_type;
+  }
+  const subject = toolSubject(args);
+  if (subject) return clip(subject, SUMMARY_MAX);
+  const parts = Object.entries(args)
+    .filter(([, v]) => v !== undefined && v !== null && v !== "")
+    .map(([k, v]) => `${k}: ${argValue(v)}`);
+  return clip(parts.join(" · "), SUMMARY_MAX);
+}
+
 /** "Bash git status", "send_message to writer": what the agent wants to do. */
 export function approvalWhat(a: Approval): string {
   if (a.action === "send_message")
     return `send_message to ${String(a.args.to)}`;
-  const subject = toolSubject(a.args);
-  return `${a.action.replace(/^tool:/, "")}${subject ? ` ${subject}` : ""}`;
+  const tool = a.action.replace(/^tool:/, "");
+  const subject = toolArgs(tool, a.args);
+  return `${tool}${subject ? ` ${subject}` : ""}`;
 }
 
 /** The view of a row, or null for rows the transcript leaves out. */
@@ -123,7 +164,7 @@ export function rowView(row: Row): RowView | null {
       const rule = shortRule(e.rule);
       if (e.action.startsWith("tool:")) {
         const tool = e.action.slice(5);
-        const subject = toolSubject(e.args);
+        const subject = toolArgs(tool, e.args);
         const what = `${tool}${subject ? ` ${subject}` : ""}`;
         const type = e.args.subagent_type;
         if (e.decision === "allow" && SUBAGENT_TOOLS.includes(tool)) {
