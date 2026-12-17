@@ -1,5 +1,4 @@
 import {
-  Fragment,
   type KeyboardEvent,
   type ReactNode,
   useMemo,
@@ -11,6 +10,7 @@ import {
   countNodes,
   failedSummary,
   lastSolutionNote,
+  portHistory,
   portStatus,
   type Row,
   retryGroups,
@@ -192,10 +192,14 @@ export function ProofTree({
     }
   };
 
-  const nodeRow = (n: TraceNode, level: number): ReactNode => {
+  const nodeRow = (
+    n: TraceNode,
+    level: number,
+    note: string | null = null,
+  ): ReactNode => {
     const ports = n.ports;
     const status = portStatus(ports);
-    const redos = ports.filter((p) => p === "redo").length;
+    const history = portHistory(ports);
     const kids = childRows(n, level + 1);
     const hasKids = kids !== null;
     const expanded = hasKids && isOpen(n.id);
@@ -256,12 +260,12 @@ export function ProofTree({
               {PORT_WORD[status]}
             </span>
             <span className="gt-goal">
-              {redos > 0 && (
+              {history && (
                 <span
                   className="gt-redo"
-                  title="Run again on backtracking, for another solution"
+                  title={`Every port: ${ports.map((p) => PORT_WORD[p]).join(" → ")}. Each EXIT after the first came on a REDO (backtracking into the goal for another solution).`}
                 >
-                  {redos > 1 ? `REDO ×${redos}` : "REDO"}
+                  {history}
                 </span>
               )}
               <span className="gt-kind">{n.kind}</span>{" "}
@@ -309,6 +313,7 @@ export function ProofTree({
             </span>
           </div>
         )}
+        {note && <p className="gt-fold gt-last">{note}</p>}
         {expanded && kids && (
           // biome-ignore lint/a11y/useSemanticElements: an ARIA tree's group is a list, not a fieldset
           <ul role="group" id={groupId} className="gt-children">
@@ -350,13 +355,7 @@ export function ProofTree({
         if (open) out.push(...failed.map((c) => nodeRow(c, level)));
       }
       for (const c of shown) {
-        const note = lastSolutionNote(n, c);
-        out.push(
-          <Fragment key={c.id}>
-            {nodeRow(c, level)}
-            {note && <li className="gt-fold gt-last">{note}</li>}
-          </Fragment>,
-        );
+        out.push(nodeRow(c, level, lastSolutionNote(n, c)));
       }
       return out;
     }
@@ -366,13 +365,7 @@ export function ProofTree({
         : n.children.map((node) => ({ node }));
     return rows.map((r) => {
       if ("node" in r) {
-        const note = lastSolutionNote(n, r.node);
-        return (
-          <Fragment key={r.node.id}>
-            {nodeRow(r.node, level)}
-            {note && <li className="gt-fold gt-last">{note}</li>}
-          </Fragment>
-        );
+        return nodeRow(r.node, level, lastSolutionNote(n, r.node));
       }
       return (
         <li key={`r${r.solution.id}`} className="gt-retry" role="none">
@@ -391,7 +384,7 @@ export function ProofTree({
   const matches = search.matches.size;
   const where = current ? stepClause(root, current.node.id) : undefined;
   const statusLine = current
-    ? `Step ${(step ?? 0) + 1} of ${steps.length} · ${PORT_WORD[current.port]} ${current.node.goal}${where ? ` at ${where.file}:${where.line}` : ""}`
+    ? `Port event ${(step ?? 0) + 1} of ${steps.length} · ${PORT_WORD[current.port]} ${current.node.goal}${where ? ` at ${where.file}:${where.line}` : ""}`
     : "";
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the tree and of step mode work from any control in the panel
@@ -417,7 +410,7 @@ export function ProofTree({
           aria-pressed={showAllFailed}
           onClick={() => setShowAllFailed((v) => !v)}
         >
-          Show failed ({failedCount})
+          Show failed clause tries ({failedCount})
         </button>
         <button
           type="button"
@@ -471,7 +464,9 @@ export function ProofTree({
       >
         {nodeRow(root, 1)}
       </ul>
-      <p className="gt-total">{total} goals in this proof</p>
+      <p className="gt-total">
+        {`${total.toLocaleString("en-US")} nodes in this proof (goals, clauses, facts and builtins) · ${failedCount.toLocaleString("en-US")} failed clause tries · ${steps.length.toLocaleString("en-US")} port events`}
+      </p>
     </div>
   );
 }

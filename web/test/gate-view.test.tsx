@@ -243,7 +243,7 @@ describe("Gate trace", () => {
       query: { step: "0" },
     });
     expect(
-      await screen.findByText(/^Step 1 of \d+ · CALL decide\(builder/),
+      await screen.findByText(/^Port event 1 of \d+ · CALL decide\(builder/),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onRoute.mock.calls.at(-1)?.[0].query).toMatchObject({ step: "1" });
@@ -518,11 +518,13 @@ describe("Gate trace: what ran, in the order it ran", () => {
     const row = tree.querySelector('[data-id="4"]') as HTMLElement;
     expect(within(row).getByText("EXIT")).toBeTruthy();
     expect(within(row).queryByText("FAIL")).toBeNull();
-    expect(within(row).getByText("REDO ×2")).toBeTruthy();
+    expect(within(row).getByText("EXIT ×2 → FAIL")).toBeTruthy();
     expect(row.className).not.toContain("failed");
-    expect(
-      within(tree).getByText(/^last of 2 solutions: the bindings shown/),
-    ).toBeTruthy();
+    // The note sits in the goal's own item, right under its row.
+    const note = within(tree).getByText(
+      /^last of 2 solutions: the bindings shown/,
+    );
+    expect(note.closest("li")).toBe(row.closest("li"));
   });
 
   it("steps in event order and names the file and line of the clause", async () => {
@@ -535,7 +537,7 @@ describe("Gate trace: what ran, in the order it ran", () => {
     });
     expect(
       await screen.findByText(
-        "Step 2 of 12 · CALL decide(builder,A,B) at rules/core/gate.pl:57",
+        "Port event 2 of 12 · CALL decide(builder,A,B) at rules/core/gate.pl:57",
       ),
     ).toBeTruthy();
     cleanup();
@@ -547,7 +549,9 @@ describe("Gate trace: what ran, in the order it ran", () => {
     });
     // the root's exit comes last, after every subgoal
     expect(
-      await screen.findByText(/^Step 12 of 12 · EXIT decide\(builder,A,B\)/),
+      await screen.findByText(
+        /^Port event 12 of 12 · EXIT decide\(builder,A,B\)/,
+      ),
     ).toBeTruthy();
   });
 });

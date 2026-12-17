@@ -8,6 +8,7 @@ import {
   findNode,
   lastSolutionNote,
   matchedPath,
+  portHistory,
   portStatus,
   prologFacts,
   retryGroups,
@@ -253,5 +254,23 @@ describe("facts as Prolog", () => {
     expect(prologFacts(["tainted", "thread_hops(3)."])).toBe(
       "tainted.\nthread_hops(3).\n",
     );
+  });
+});
+
+describe("portHistory", () => {
+  it("counts each run of solutions and says how the last redo ended", () => {
+    const h = (ports: Port[]) => portHistory(ports);
+    expect(h(["call", "exit", "redo", "exit", "redo", "fail"])).toBe(
+      "EXIT ×2 → FAIL",
+    );
+    expect(h(["call", "exit", "redo", "fail"])).toBe("EXIT → FAIL");
+    expect(h(["call", "exit", "redo", "exit"])).toBe("EXIT ×2");
+    expect(h(["call", "exit", "redo", "exception"])).toBe("EXIT → EXC");
+  });
+
+  it("is null when one port says it all", () => {
+    expect(portHistory(["call", "exit"])).toBeNull();
+    expect(portHistory(["call", "fail"])).toBeNull();
+    expect(portHistory(["call"])).toBeNull();
   });
 });

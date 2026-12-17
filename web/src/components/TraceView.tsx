@@ -9,7 +9,7 @@ import type {
   TraceNode,
 } from "../../../src/contract/gate.ts";
 import { api } from "../api.ts";
-import { findNode, matchedPath } from "../gate.ts";
+import { countNodes, findNode, matchedPath } from "../gate.ts";
 import { useFetched } from "../hooks/useFetched.ts";
 import type { Route } from "../route.ts";
 import { FactsPanel } from "./FactsPanel.tsx";
@@ -279,7 +279,7 @@ export function TraceView({ id, query, onRoute }: Props) {
           />
           {trace.nodeCount > 400 && (
             <Note tone="info">
-              {`This proof has ${trace.nodeCount.toLocaleString("en-US")} goals. Showing the ${initialOpen.length} on the path to the answer; Expand all opens the rest, and search and step-through cover every goal.`}
+              {`This proof has ${countNodes(trace.root).toLocaleString("en-US")} nodes. Showing the ${initialOpen.length} on the path to the answer; Expand all opens the rest, and search and step-through cover every node.`}
             </Note>
           )}
           <div className="gt-grid">

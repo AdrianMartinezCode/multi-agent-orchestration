@@ -202,6 +202,27 @@ export function portStatus(ports: Port[]): Port {
   return "call";
 }
 
+/**
+ * A goal's ports after CALL, shortened for its row: each run of solutions is
+ * one EXIT with a count (the REDO between them is implied), then how it ended
+ * on the last redo. [call, exit, redo, exit, redo, fail] is "EXIT ×2 → FAIL";
+ * a goal that only exited or only failed has no history worth a line (null).
+ */
+export function portHistory(ports: Port[]): string | null {
+  const parts: { port: Port; n: number }[] = [];
+  for (const p of ports) {
+    if (p === "call" || p === "redo") continue;
+    const last = parts.at(-1);
+    if (last && last.port === p) last.n++;
+    else parts.push({ port: p, n: 1 });
+  }
+  if (parts.length < 2 && (parts[0]?.n ?? 0) < 2) return null;
+  const word = (p: Port) => (p === "exception" ? "EXC" : p.toUpperCase());
+  return parts
+    .map((x) => (x.n > 1 ? `${word(x.port)} ×${x.n}` : word(x.port)))
+    .join(" → ");
+}
+
 /** The clause a node is in: its own, else the nearest one above it. */
 export function stepClause(root: TraceNode, id: number): ClauseRef | undefined {
   const walk = (n: TraceNode, above?: ClauseRef): ClauseRef | undefined => {
