@@ -1,11 +1,7 @@
 % The model evaluator writes only the evaluation harness, ml/eval/, and its reports under runs/.
 % Hands no task on (ADR 0087).
-restrict(tool(_, edit(Path, Dir)), deny, own_area) :-
-    \+ ( Dir \== none,
-          member(Sub, ['/ml/eval', '/runs']),
-          atom_concat(Dir, Sub, Area),
-          inside(Area, Path) ).
-restrict(create_task(_, _), deny, no_delegation).
+uses(edit_only(own_area, ['/ml/eval', '/runs'])).
+uses(no_delegation).
 
 % Commits run the repo's hooks: no --no-verify or -n, in any spelling.
 restrict(tool(_, bash(_, Cmd)), deny, no_verify_skip) :-

@@ -5,4 +5,4 @@
 restrict(create_task(To, _), deny, flow_agents_only) :-
     \+ memberchk(To, [architect, builder, reviewer, planner, scout, debugger,
                       researcher, 'ux-evaluator', verifier]).
-restrict(tool(_, edit(_, _)), deny, no_code).
+uses(no_edit(no_code)).

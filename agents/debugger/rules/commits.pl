@@ -5,7 +5,7 @@ restrict(tool(_, bash(_, Cmd)), deny, no_verify_skip) :-
     atomic_list_concat(Words, ' ', Cmd),
     member(W, Words),
     skips_hooks(W), !.
-restrict(create_task(_, _), deny, no_delegation).
+uses(no_delegation).
 
 skips_hooks('--no-verify').
 % A short-flag cluster with n, such as -n or -nm.

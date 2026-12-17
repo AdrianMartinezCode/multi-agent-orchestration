@@ -3,5 +3,4 @@
 restrict(create_task(To, _), deny, ml_agents_only) :-
     \+ memberchk(To, ['data-generator', 'data-curator', 'ml-engineer',
                       'model-evaluator', reviewer, researcher]).
-restrict(tool(_, edit(Path, Dir)), deny, plan_only) :-
-    \+ ( Dir \== none, atom_concat(Dir, '/runs', Runs), inside(Runs, Path) ).
+uses(edit_only(plan_only, ['/runs'])).
