@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import type { Action } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
-import { prolog, RULES_DIR } from "./prolog.ts";
+import { engine, prolog, RULES_DIR } from "./prolog.ts";
 
 let root: string;
 let agentsDir: string;
@@ -121,5 +121,38 @@ describe("uses/1 (ADR 0147)", () => {
       decision: "deny",
       rule: "bash_allowed/2",
     });
+  });
+});
+
+describe("git commit flag helpers (no_verify_skip)", () => {
+  // Loads rules/ into the shared engine, so the helpers can be asked directly.
+  beforeEach(() => {
+    prolog(agentsDir, { rulesDir });
+  });
+
+  const takesValue = (word: string) =>
+    engine.once("takes_value(W)", { W: word }) !== null;
+  const beforeValue = (letters: string) =>
+    engine.once("before_value(Flags, Before)", {
+      Flags: [...letters],
+    })?.Before;
+
+  it("takes_value: -m, -F, -C, -c and -t take the next word when last in a cluster", () => {
+    for (const w of ["-m", "-F", "-C", "-c", "-t", "-am", "-nC", "-ac", "-nt"])
+      expect(takesValue(w), w).toBe(true);
+  });
+
+  it("takes_value: a value flag that is not last keeps the rest of the word as its value", () => {
+    for (const w of ["-C:/m", "-Cm", "-tm", "-cm", "-mC", "-Fm", "-Ct"])
+      expect(takesValue(w), w).toBe(false);
+  });
+
+  it("before_value stops at the first of m, F, C, c, t", () => {
+    expect(beforeValue("C:/m")).toEqual([]);
+    expect(beforeValue("nCm")).toEqual(["n"]);
+    expect(beforeValue("antm")).toEqual(["a", "n"]);
+    expect(beforeValue("acn")).toEqual(["a"]);
+    expect(beforeValue("tn")).toEqual([]);
+    expect(beforeValue("an")).toEqual(["a", "n"]);
   });
 });
