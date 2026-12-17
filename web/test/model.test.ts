@@ -244,7 +244,7 @@ describe("reducer", () => {
       "coder used subagent Explore  Find the bug",
     );
     expect(rowView(audit("deny") as never)?.head.join("")).toBe(
-      "coder ✗ Agent, denied by subagent_allowed",
+      "coder ✗ Agent Explore Find the bug, denied by subagent_allowed",
     );
   });
 });
