@@ -104,7 +104,9 @@ export function createPrologGate(options: PrologGateOptions): Gate {
   };
 }
 
-export function plainOf(found: ReturnType<PrologRules["engine"]["once"]>): PlainSteps {
+export function plainOf(
+  found: ReturnType<PrologRules["engine"]["once"]>,
+): PlainSteps {
   const decision = found?.D;
   const rule = found?.R;
   if (typeof decision !== "string" || !DECISIONS.has(decision)) {
@@ -147,8 +149,11 @@ function detailOf(
     : layerOf([...steps.after, steps.final]);
   const facts = (trace?.context ?? []).map(factText);
   let rulesVersion = "";
+  let rulesFiles: Record<string, string> | undefined;
   try {
-    rulesVersion = options.rules.version().hash;
+    const version = options.rules.version();
+    rulesVersion = version.hash;
+    rulesFiles = version.files;
   } catch {
     // The version is evidence, not a decision input.
   }
@@ -157,6 +162,7 @@ function detailOf(
     layer,
     facts,
     rulesVersion,
+    ...(rulesFiles && { rulesFiles }),
     ...(term !== undefined && { term }),
   };
   if (trace && shouldTrace(modeOf(options, input.agent), answer.decision)) {

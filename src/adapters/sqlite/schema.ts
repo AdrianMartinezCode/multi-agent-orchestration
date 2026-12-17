@@ -75,6 +75,13 @@ CREATE TABLE IF NOT EXISTS gate_traces (
 );
 CREATE INDEX IF NOT EXISTS gate_traces_audit ON gate_traces (audit_seq);
 
+-- The sha256 of each rules file behind an audited rules version, so a
+-- re-evaluation can name the files that changed since (version 19, ADR 0149).
+CREATE TABLE IF NOT EXISTS rules_versions (
+  hash       TEXT PRIMARY KEY,
+  files_json TEXT NOT NULL
+);
+
 -- One JSON value per key; the server's own settings (version 19, ADR 0149).
 CREATE TABLE IF NOT EXISTS settings (
   key        TEXT PRIMARY KEY,

@@ -72,6 +72,11 @@ export class SqliteGateTraces implements GateTraces {
     return row ? gunzipSync(row.trace_gz).toString("utf8") : null;
   }
 
+  /** The retention caps in force. */
+  limits(): { maxBytes: number; maxDays: number } {
+    return { maxBytes: this.maxBytes, maxDays: this.maxDays };
+  }
+
   stats(): { traces: number; bytes: number } {
     const row = this.db
       .prepare(

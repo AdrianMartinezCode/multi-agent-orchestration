@@ -22,6 +22,7 @@ import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
+import type { GateExplainer } from "../../ports/gate-explain.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { AgentDetailsQueries } from "../../ports/store/agent-activity.ts";
 import type { DbBrowser } from "../../ports/store/browse.ts";
@@ -44,6 +45,7 @@ import { agentRoutes } from "./agent-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
 import { externalRoutes } from "./external-route.ts";
+import { type GateApiStore, gateApiRoutes } from "./gate-api-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
@@ -60,7 +62,8 @@ export type AppStore = ServiceStore &
   MetricsQueries &
   AgentDetailsQueries &
   DbBrowser &
-  LogQueries;
+  LogQueries &
+  GateApiStore;
 
 export type AppDeps = {
   store: AppStore;
@@ -103,6 +106,8 @@ export type AppDeps = {
   taskPollMs?: number;
   /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
   memoryRoot?: string;
+  /** Explain, matrix and the rules browser (ADR 0149); those endpoints answer 503 without it. */
+  explainer?: GateExplainer;
 };
 
 /**
@@ -317,6 +322,10 @@ export function createApp(deps: AppDeps): Hono {
   });
   threadRoutes(app, { store, definitions });
   metricsRoutes(app, { store, agentsDir, ...withMemory });
+  gateApiRoutes(app, {
+    store,
+    ...(deps.explainer && { explainer: deps.explainer }),
+  });
   externalRoutes(app, {
     store,
     definitions,

@@ -2,6 +2,7 @@
 
 import { loadSpecs } from "../adapters/definitions/agents.ts";
 import type { PrologEngine } from "../adapters/swipl/engine.ts";
+import { PrologExplainer } from "../adapters/swipl/explain.ts";
 import { actionKey } from "../adapters/swipl/facts.ts";
 import { createPrologGate, type Granted } from "../adapters/swipl/gate.ts";
 import {
@@ -14,6 +15,7 @@ import type { ActionKey } from "../core/app/approvals.ts";
 import type { Mode } from "../core/domain/gate-traces.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
+import type { GateExplainer } from "../ports/gate-explain.ts";
 
 export type PrologDeps = {
   gate: Gate;
@@ -21,6 +23,8 @@ export type PrologDeps = {
   actionKey: ActionKey;
   reaches: Reaches;
   handsTasks: Reaches;
+  /** Explain, matrix and the rules browser over the same rules (ADR 0149). */
+  explainer: GateExplainer;
 };
 
 /**
@@ -53,5 +57,6 @@ export function prologDeps(opts: {
     actionKey,
     reaches: createReaches({ rules, agents }),
     handsTasks: createHandsTasks({ rules, agents }),
+    explainer: new PrologExplainer(rules, agents),
   };
 }

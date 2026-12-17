@@ -11,6 +11,7 @@ import type { ApprovalStore } from "../../ports/store/approval.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { DbTable, TablePage } from "../../ports/store/browse.ts";
 import type { ExternalStore } from "../../ports/store/external.ts";
+import type { GateDecisionFilter } from "../../ports/store/gate.ts";
 import type { LogRow } from "../../ports/store/log.ts";
 import type {
   MetricsQuery,
@@ -34,6 +35,7 @@ import type {
 import type { TurnRecord } from "../../ports/store/turn.ts";
 import { SqliteApprovals } from "./approvals.ts";
 import { SqliteExternals } from "./externals.ts";
+import { SqliteGateQueries } from "./gate-queries.ts";
 import {
   SqliteGateTraceSettings,
   SqliteGateTraces,
@@ -78,12 +80,16 @@ export class SqliteStore implements Store {
   readonly subscriptions: SubscriptionStore;
   readonly traceSettings: GateTraceSettings;
   readonly gateTraces: SqliteGateTraces;
+  /** Rules versions already stored, so the files of each are written once. */
+  private readonly seenVersions = new Set<string>();
+  private readonly gateQueries: SqliteGateQueries;
 
   constructor(path: string, opts: { maxAttempts?: number } & TraceLimits = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
     this.db = openDatabase(path);
     this.traceSettings = new SqliteGateTraceSettings(this.db);
     this.gateTraces = new SqliteGateTraces(this.db, opts);
+    this.gateQueries = new SqliteGateQueries(this.db);
     this.approvals = new SqliteApprovals(this.db);
     this.questions = new SqliteQuestions(this.db);
     this.schedules = new SqliteSchedules(this.db);
@@ -343,7 +349,37 @@ export class SqliteStore implements Store {
         );
       if (entry.trace)
         this.gateTraces.insert(Number(lastInsertRowid), entry.trace);
+      this.keepVersion(entry);
     })();
+  }
+
+  /** The files of an audited rules version, once per version. */
+  private keepVersion({ rulesVersion, rulesFiles }: AuditEntry): void {
+    if (!rulesVersion || !rulesFiles || this.seenVersions.has(rulesVersion)) {
+      return;
+    }
+    this.db
+      .prepare(
+        "INSERT OR IGNORE INTO rules_versions (hash, files_json) VALUES (?, ?)",
+      )
+      .run(rulesVersion, JSON.stringify(rulesFiles));
+    this.seenVersions.add(rulesVersion);
+  }
+
+  gateDecisions(f: GateDecisionFilter) {
+    return this.gateQueries.gateDecisions(f);
+  }
+
+  gateDecision(id: number) {
+    return this.gateQueries.gateDecision(id);
+  }
+
+  gateRulesFiles(hash: string) {
+    return this.gateQueries.gateRulesFiles(hash);
+  }
+
+  gateChanged(rule: string, since: string) {
+    return this.gateQueries.gateChanged(rule, since);
   }
 
   saveTurn(turn: TurnRecord): void {

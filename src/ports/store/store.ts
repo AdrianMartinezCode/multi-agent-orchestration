@@ -13,6 +13,7 @@ import type { ApprovalStore } from "./approval.ts";
 import type { AuditLog } from "./audit.ts";
 import type { DbBrowser } from "./browse.ts";
 import type { ExternalStore } from "./external.ts";
+import type { GateQueries } from "./gate.ts";
 import type { LogQueries } from "./log.ts";
 import type { MetricsQueries } from "./metrics.ts";
 import type { QuestionStore } from "./question.ts";
@@ -75,6 +76,7 @@ export interface Store
     AgentDetailsQueries,
     DbBrowser,
     LogQueries,
+    GateQueries,
     Repositories,
     FeatureRepositories {
   close(): void;

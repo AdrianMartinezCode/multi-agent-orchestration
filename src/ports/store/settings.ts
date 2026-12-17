@@ -14,4 +14,6 @@ export interface GateTraces {
   read(id: number): string | null;
   /** How many traces are kept and their stored (compressed) bytes, the unit of the retention cap. */
   stats(): { traces: number; bytes: number };
+  /** The retention caps: compressed bytes and days. */
+  limits(): { maxBytes: number; maxDays: number };
 }

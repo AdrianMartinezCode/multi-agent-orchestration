@@ -107,7 +107,12 @@ export type Mode = "off" | "non_allow" | "all";
 export type TraceSettings = { default: Mode; agents: Record<string, Mode> };
 /** GET /api/settings/gate-traces: the setting, and what the store holds. */
 export type TraceSettingsView = TraceSettings & {
-  stats: { tracesBytes: number; traces: number; maxBytes: number; maxDays: number };
+  stats: {
+    tracesBytes: number;
+    traces: number;
+    maxBytes: number;
+    maxDays: number;
+  };
 };
 
 export type GateLayer =

@@ -145,7 +145,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
           openaiModelFactory,
         ));
   const rulesDir = opts.rulesDir ?? join(root, "rules");
-  const { gate, actionKey, reaches, handsTasks } = prologDeps({
+  const { gate, actionKey, reaches, handsTasks, explainer } = prologDeps({
     engine: await PrologEngine.start(),
     rulesDir,
     agentsDir,
@@ -173,6 +173,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     actionKey,
     reaches,
     handsTasks,
+    explainer,
     rulesDir,
     webhooks: sources.webhooks,
     ...(catalog && { models: catalog }),

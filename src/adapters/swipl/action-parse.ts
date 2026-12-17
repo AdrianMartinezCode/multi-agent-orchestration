@@ -3,15 +3,10 @@
 // parse_action/5 (rules/core/trace_steps.pl) found it ground and one of the
 // documented shapes, a fact only after its name/arity is on a whitelist. The
 // text never reaches call/1.
-import type { ActionError } from "../../contract/gate.ts";
+import { ActionInputError } from "../../ports/gate-explain.ts";
 import type { Fact, PrologEngine } from "./engine.ts";
 
-/** A 400: the body says which kind of input was wrong. */
-export class ActionInputError extends Error {
-  constructor(readonly body: ActionError) {
-    super(body.message);
-  }
-}
+export { ActionInputError };
 
 /** The facts that come with a decision (facts.ts `contextFacts`) and `granted/0`. */
 export const DECISION_FACTS: ReadonlySet<string> = new Set([
@@ -60,7 +55,10 @@ export function parseFact(
   const found = engine.once(FACT, { S: text });
   const parts = found?.L;
   const bad = (why: string) =>
-    new ActionInputError({ error: "action", message: `fact '${text}': ${why}` });
+    new ActionInputError({
+      error: "action",
+      message: `fact '${text}': ${why}`,
+    });
   if (!Array.isArray(parts) || typeof parts[0] !== "string") {
     throw bad("not a fact");
   }
