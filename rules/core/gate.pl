@@ -59,15 +59,18 @@ decide(Agent, Action, D, R) :-
     ).
 
 % An agent's own rules, agents/<Id>/rules/*.pl in module 'agent:<Id>'
-% (ADR 0083), define restrict(Action, Decision, Name). The strictest answer
-% replaces the decision only when it is stricter, named '<Id>:<Name>'; so
-% they can tighten but never loosen. An unknown decision or an error while
-% running them counts as deny.
+% (ADR 0083), define restrict(Action, Decision, Name) and declare library
+% rules with uses(Rule), answered by lib_restrict/5 (ADR 0147). The strictest
+% answer replaces the decision only when it is stricter, named '<Id>:<Name>';
+% so they can tighten but never loosen. The restrict/3 answers come first,
+% then the declarations in clause order, and a tie goes to the first. An
+% unknown decision, an unknown library rule or an error while running them
+% counts as deny.
 agent_restrict(Agent, Action, D0, R0, D, R) :-
     D0 \== deny, atom(Agent),
     atom_concat('agent:', Agent, M),
     current_predicate(M:restrict/3), !,
-    catch(findall(D1-N1, M:restrict(Action, D1, N1), Found), _,
+    catch(findall(D1-N1, agent_answer(M, Agent, Action, D1, N1), Found), _,
           Found = [deny-rules_error]),
     foldl(stricter, Found, D0-keep, D-Why),
     (   Why == keep
@@ -75,6 +78,15 @@ agent_restrict(Agent, Action, D0, R0, D, R) :-
     ;   format(atom(R), '~w:~w', [Agent, Why])
     ).
 agent_restrict(_, _, D, R, D, R).
+
+agent_answer(M, _, Action, D, N) :-
+    M:restrict(Action, D, N).
+agent_answer(M, Agent, Action, D, N) :-
+    M:uses(Rule),
+    (   \+ \+ clause(lib_restrict(Rule, _, _, _, _), _)
+    ->  lib_restrict(Rule, Agent, Action, D, N)
+    ;   throw(unknown_library_rule(Rule))
+    ).
 
 stricter(D1-N1, D0-W0, D-W) :-
     decision_rank(D1, Dn, Rank1),

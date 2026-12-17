@@ -80,6 +80,11 @@ export class PrologEngine {
     // restrict/3 may span several files (ADR 0087): without this, each file
     // consulted would replace the clauses of the one before.
     this.once("multifile(M:restrict/3)", { M: agentModule(id) });
+    // uses/1 declares library rules (ADR 0147). Dynamic too, so an agent that
+    // declares none never raises an existence error.
+    this.once("dynamic(M:uses/1), multifile(M:uses/1)", {
+      M: agentModule(id),
+    });
     for (const { name, text } of files) {
       this.#consultFile(
         dir,
