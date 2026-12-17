@@ -5,6 +5,7 @@ import {
   claudeDeny,
   claudeEnv,
   claudePrompt,
+  claudeSettings,
   claudeSystemPrompt,
   TOKEN_ENV,
 } from "../src/adapters/claude/args.ts";
@@ -165,7 +166,29 @@ describe("claudeEnv", () => {
       CLAUDE_CONFIG_DIR: "/cfg",
       [TOKEN_ENV]: "t",
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
     });
+  });
+
+  it("turns auto memory off whether the base env leaves it unset or sets it to 0 (ADR 0149)", () => {
+    expect(
+      claudeEnv({ PATH: "/bin" }, "t").CLAUDE_CODE_DISABLE_AUTO_MEMORY,
+    ).toBe("1");
+    expect(
+      claudeEnv({ PATH: "/bin", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "0" }, "t")
+        .CLAUDE_CODE_DISABLE_AUTO_MEMORY,
+    ).toBe("1");
+  });
+});
+
+describe("claudeSettings", () => {
+  it("turns auto memory off and keeps the hook and the deny rules (ADR 0149)", () => {
+    const settings = claudeSettings(7788, spec) as Record<string, unknown>;
+    expect(settings.autoMemoryEnabled).toBe(false);
+    expect(settings.permissions).toEqual({ deny: claudeDeny(spec) });
+    expect(JSON.stringify(settings.hooks)).toContain(
+      "http://127.0.0.1:7788/gate",
+    );
   });
 });
 
@@ -180,6 +203,12 @@ describe("prompts", () => {
     expect(text).toContain("WebSearch and WebFetch are denied.");
     expect(claudeSystemPrompt({ ...spec, web: true }, "/wt")).toContain(
       "WebSearch and WebFetch are allowed.",
+    );
+  });
+
+  it("says the agentbus notes are the only memory and never to read the human's notes (ADR 0149)", () => {
+    expect(claudeSystemPrompt(spec, "/wt")).toContain(
+      "Your only memory is the agentbus notes in the Memory section (mcp__agentbus__remember, recall, forget). Never write memory files, and do not read ~/.claude/projects/*/memory/ (the human's private notes).",
     );
   });
 

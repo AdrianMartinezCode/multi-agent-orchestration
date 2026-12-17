@@ -103,6 +103,7 @@ core_strength(R, D, S) :-
 
 rule_strength('human_any/0', allow, invariant).
 rule_strength('secret_path/1', deny, invariant).
+rule_strength('claude_memory_path/1', deny, invariant).
 rule_strength('human_answers_only/1', deny, invariant).
 rule_strength('hop_limit/1', deny, invariant).
 rule_strength('turn_limit/1', deny, invariant).

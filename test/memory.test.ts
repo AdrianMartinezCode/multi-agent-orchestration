@@ -206,6 +206,25 @@ describe("remember, recall, forget", () => {
   });
 });
 
+const NEW_GUIDANCE =
+  "Role notes (true in any project) and notes for this project only. Before you start, recall(scope, topic) each listed topic whose description matches the task. Before you end a task, remember at most one or two notes, and only when something taught you one: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Scope project when it holds only for this repo, role otherwise. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.";
+
+describe("every agent's finish step (ADR 0150)", () => {
+  const agents = join(import.meta.dirname, "..", "agents");
+  const files = readdirSync(agents)
+    .map((id) => join(agents, id, "agent.md"))
+    .filter((file) => existsSync(file));
+
+  it.each(files.map((file) => [file.split("/").at(-2), file] as const))(
+    "%s tells the agent to save a note before it ends, not only for a lasting lesson",
+    (_, file) => {
+      const text = readFileSync(file, "utf8");
+      expect(text).not.toContain("only for a lasting lesson");
+      expect(text).toContain("mcp__agentbus__remember");
+    },
+  );
+});
+
 describe("renderMemory", () => {
   const topic = (
     dir: string,
@@ -239,6 +258,12 @@ describe("renderMemory", () => {
     const off = renderMemory(mem, agentDir, null);
     expect(off).toContain("Project notes are off");
     expect(off).not.toContain("pipeline");
+  });
+
+  it("opens with the guidance: recall before starting, remember at the end and when (ADR 0150)", () => {
+    expect(renderMemory(mem, agentDir, "/r/a").startsWith(NEW_GUIDANCE)).toBe(
+      true,
+    );
   });
 
   it("caps the index at 40 topics and inlined notes at 60", () => {

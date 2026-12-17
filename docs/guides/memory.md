@@ -36,6 +36,20 @@ You can edit these files by hand. `load: always` puts the notes in every prompt;
 
 The `## Memory` block of the prompt lists the role topics and the topics of this turn's project: the task's `workspace`, else the agent's own `workspace`. Another project's notes never appear. A turn with no workspace sees role notes only.
 
+## When agents write notes
+
+Every agent's prompt ends its task with one step: save at most two notes with `remember`, and only when something taught you one. The triggers are a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from the caller, a reviewer or the human, and an approach that failed. Use scope `project` when the note holds only for this repo, `role` otherwise. The `## Memory` block says the same and adds the other half: before starting, `recall` each listed topic whose description matches the task. A topic is only an index line until the agent recalls it. The design is in [ADR 0150](../decisions/0150-agents-write-notes.md).
+
+## Claude Code's own memory
+
+Claude Code keeps its own notes per project in `<config>/projects/<encoded path>/memory/`. Agents do not use them:
+
+- Auto memory is off in both Claude runners: `autoMemoryEnabled: false` in the turn's settings and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in its environment. The agentbus notes above are the agent's only memory, and the prompt says so.
+- The human's own notes are private. The gate denies reading a path under `.claude/projects/` that reaches a `memory` folder (Read, LS, NotebookRead, an absolute Glob pattern, a Grep or Glob rooted at `.claude`, and any Bash command naming one) as `claude_memory_path/1`, an `invariant` rule no team or agent file can loosen. A session's `tool-results/` folder stays readable.
+- A custom `CLAUDE_CONFIG_DIR` without `.claude` in its path is not covered, and a search rooted above `.claude` (Grep path `/home/u` with a `**/memory/*.md` glob) can still reach the notes. A later change will offer the human's notes to agents read-only, through a tool.
+
+The design is in [ADR 0149](../decisions/0149-one-memory-for-claude-agents.md).
+
 ## The tools
 
 | Tool | What it does |

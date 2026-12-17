@@ -227,6 +227,21 @@ describe("the browser capability", () => {
     ]);
   });
 
+  it("turns Claude Code's auto memory off for a Claude SDK agent and loads no settings files (ADR 0149)", () => {
+    const options = sdkOptions({
+      spec: { ...claudeSpec, runner: "claude-sdk" },
+      system: "S",
+      session: null,
+      port: 1,
+      turn: { workdir: "/wt", token: "t" } as OpenTurn,
+      hook: async () => ({}),
+      abortController: new AbortController(),
+      env: {},
+    });
+    expect(options.settingSources).toEqual([]);
+    expect(options.settings).toMatchObject({ autoMemoryEnabled: false });
+  });
+
   it("writes under the project's data folder", () => {
     expect(capabilityOutputDir(claudeSpec, "browser")).toBe(
       "/project/data/capabilities/browser/debugger",
