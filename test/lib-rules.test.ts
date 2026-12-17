@@ -1,12 +1,6 @@
 // Library rules: an agent declares uses(Rule) and rules/lib answers it with
 // lib_restrict/5, like a restrict/3 clause of its own (ADR 0147).
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
