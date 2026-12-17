@@ -140,29 +140,41 @@ export function readVolume(path: string, days: number, now: Date): Volume {
 
 export type Projection = {
   perDay: Record<GateDecision, number>;
-  /** MB per day by mode, for the traces and for the audit columns. */
+  /**
+   * MB per day by mode, for the traces as stored (gzipped, the unit of the
+   * retention cap, ADR 0153) and for the audit columns.
+   */
   mb: { all: number; non_allow: number; off: number; columns: number };
+  /** The same traces before gzip. */
+  rawMb: { all: number; non_allow: number };
   /** Share of the window's decisions whose (decision, rule) the matrix has. */
   matched: number;
 };
 
 /**
- * The traces' MB/day under each mode. A decision's size is the matrix mean for
- * its decision and rule when the matrix has one, else the mean of its decision.
+ * The traces' MB/day under each mode, gzipped and raw. A decision's size is the
+ * matrix mean for its decision and rule when the matrix has one, else the mean
+ * of its decision.
  */
 export function project(samples: Sample[], volume: Volume): Projection {
-  const byRule = new Map<string, number[]>();
-  const byDecision = new Map<string, number[]>();
-  for (const s of samples) {
-    for (const [map, key] of [
-      [byRule, `${s.decision} ${s.rule}`],
-      [byDecision, s.decision],
-    ] as const) {
-      map.set(key, [...(map.get(key) ?? []), s.raw]);
+  const sizes = (pick: (s: Sample) => number) => {
+    const byRule = new Map<string, number[]>();
+    const byDecision = new Map<string, number[]>();
+    for (const s of samples) {
+      for (const [map, key] of [
+        [byRule, `${s.decision} ${s.rule}`],
+        [byDecision, s.decision],
+      ] as const) {
+        map.set(key, [...(map.get(key) ?? []), pick(s)]);
+      }
     }
-  }
+    return { byRule, byDecision };
+  };
+  const stored = sizes((s) => s.gzip);
+  const raw = sizes((s) => s.raw);
   const perDay: Record<GateDecision, number> = { allow: 0, ask: 0, deny: 0 };
   const bytes = { all: 0, non_allow: 0 };
+  const rawBytes = { all: 0, non_allow: 0 };
   let matched = 0;
   let total = 0;
   for (const r of volume.rows) {
@@ -170,12 +182,17 @@ export function project(samples: Sample[], volume: Volume): Projection {
     if (!DECISIONS.includes(decision)) continue;
     total += r.n;
     perDay[decision] += r.n / volume.covered;
-    const exact = byRule.get(`${r.decision} ${r.rule}`);
-    if (exact) matched += r.n;
-    const size = mean(exact ?? byDecision.get(r.decision) ?? []);
-    const perDaySize = (r.n / volume.covered) * size;
-    bytes.all += perDaySize;
-    if (decision !== "allow") bytes.non_allow += perDaySize;
+    if (stored.byRule.has(`${r.decision} ${r.rule}`)) matched += r.n;
+    for (const [from, into] of [
+      [stored, bytes],
+      [raw, rawBytes],
+    ] as const) {
+      const exact = from.byRule.get(`${r.decision} ${r.rule}`);
+      const size = mean(exact ?? from.byDecision.get(r.decision) ?? []);
+      const perDaySize = (r.n / volume.covered) * size;
+      into.all += perDaySize;
+      if (decision !== "allow") into.non_allow += perDaySize;
+    }
   }
   const mb = (b: number) => b / (1024 * 1024);
   const allPerDay = perDay.allow + perDay.ask + perDay.deny;
@@ -187,6 +204,7 @@ export function project(samples: Sample[], volume: Volume): Projection {
       off: 0,
       columns: mb(allPerDay * mean(samples.map((s) => s.columns))),
     },
+    rawMb: { all: mb(rawBytes.all), non_allow: mb(rawBytes.non_allow) },
     matched: total ? matched / total : 0,
   };
 }
@@ -247,17 +265,19 @@ export function format(
     line(
       `  decisions/day: allow ${n("allow")}, ask ${n("ask")}, deny ${n("deny")}  (${(p.matched * 100).toFixed(0)}% matched to a matrix rule)`,
     );
-    line("  mode        MB/day   30 days (MB)");
+    line("  mode        raw MB/day  stored MB/day  held (MB)  days to cap");
     for (const mode of ["all", "non_allow", "off"] as const) {
       const perDay = p.mb[mode];
+      const rawPerDay = mode === "off" ? 0 : p.rawMb[mode];
       const held = Math.min(perDay * retention.maxDays, retention.maxMb);
+      const toCap = perDay > 0 ? (retention.maxMb / perDay).toFixed(1) : "none";
       line(
-        `  ${mode.padEnd(10)}${perDay.toFixed(2).padStart(8)}${held.toFixed(1).padStart(15)}`,
+        `  ${mode.padEnd(10)}${rawPerDay.toFixed(1).padStart(11)}${perDay.toFixed(2).padStart(15)}${held.toFixed(1).padStart(11)}${toCap.padStart(13)}`,
       );
     }
     line(`  audit columns alone: ${p.mb.columns.toFixed(3)} MB/day`);
     line(
-      `  (held = MB/day x ${retention.maxDays} days, capped at ${retention.maxMb} MB)`,
+      `  (stored = gzipped, what the cap counts; held = stored MB/day x ${retention.maxDays} days, capped at ${retention.maxMb} MB)`,
     );
   }
   return lines.join("\n");
