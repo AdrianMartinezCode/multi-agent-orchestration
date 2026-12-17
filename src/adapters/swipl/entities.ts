@@ -65,16 +65,13 @@ const entityOf = (repo: string): string => {
 const unquote = (s: string) => s.replace(/^'(.*)'$/, "$1");
 
 export class RulesBrowser {
-  private readonly inventory: Inventory;
   /** Parsed files by repo path, valid while the hash matches. */
   private readonly cache = new Map<string, { hash: string; parsed: Parsed }>();
 
   constructor(
     private readonly rules: PrologRules,
     private readonly agents: () => AgentSpec[],
-  ) {
-    this.inventory = loadInventory(rules.dir);
-  }
+  ) {}
 
   entities(): EntitySummary[] {
     return this.ids().map((id) => this.summary(id));
@@ -98,7 +95,7 @@ export class RulesBrowser {
       clauses: clauses.map((c) => ({
         ref: c.ref,
         text: c.text,
-        ...this.ruleOf(c.ref),
+        ...ruleOf(c),
         hasCut: /(^|[^\w'])!($|[^\w'])/.test(c.text),
       })),
     };
@@ -155,7 +152,7 @@ export class RulesBrowser {
     for (const id of ids.filter((i) => !/^(team|agent):/.test(i))) {
       const clause = this.filesOf(id)
         .flatMap((f) => this.parsedOf(f.path).clauses)
-        .find((c) => c.ref.pred === pred);
+        .find((c) => c.ref.pred === pred || ruleOf(c).rule === pred);
       if (!clause) continue;
       return {
         rule: pred,
@@ -259,13 +256,6 @@ export class RulesBrowser {
     return join(this.rules.dir, repo.replace(/^rules\//, ""));
   }
 
-  private ruleOf(ref: ClauseRef): { rule?: string } {
-    const hit = this.inventory.find(
-      (e) => e.file === ref.file && e.name === ref.pred,
-    );
-    return hit ? { rule: hit.name } : {};
-  }
-
   private factsOf(agent: string): FactGroup[] {
     const groups = new Map<string, FactGroup>();
     for (const f of agentFacts(this.agents()).filter(
@@ -278,6 +268,19 @@ export class RulesBrowser {
     }
     return [...groups.values()];
   }
+}
+
+/**
+ * The rule a decide_rule/4 or feature_rule/5 clause names: the `'name/arity'`
+ * atom in its head (the first one; rule names are quoted there).
+ */
+function ruleOf(c: Clause): { rule?: string } {
+  if (c.ref.pred !== "decide_rule/4" && c.ref.pred !== "feature_rule/5") {
+    return {};
+  }
+  const head = c.text.split(/ :-\n|\.$/)[0] ?? "";
+  const name = /'([a-z_][\w]*\/\d+)'/.exec(head)?.[1];
+  return name ? { rule: name } : {};
 }
 
 /** A restrict/3, uses/1,2 or rule/4 clause, read from its printed text. */
