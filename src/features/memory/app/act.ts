@@ -3,6 +3,7 @@
 
 import type { AgentSpec } from "../../../core/domain/types.ts";
 import type { Repositories } from "../../../ports/store/store.ts";
+import { recallClaude } from "./claude.ts";
 import {
   addNote,
   listTopics,
@@ -47,8 +48,18 @@ export type ForgetAction = {
   topic: string;
   note: string;
 };
+/** Reads one of the human's Claude Code notes for the turn's project (ADR 0151). */
+export type RecallClaudeAction = {
+  kind: "recall";
+  scope: "claude";
+  topic: string;
+};
 /** What remember, recall and forget ask for. */
-export type MemoryAction = RememberAction | RecallAction | ForgetAction;
+export type MemoryAction =
+  | RememberAction
+  | RecallAction
+  | RecallClaudeAction
+  | ForgetAction;
 
 export const NO_PROJECT =
   "this turn has no project; use scope role or a task that names a workspace";
@@ -58,9 +69,14 @@ export function runMemoryTool(
   action: MemoryAction,
   ctx: MemoryToolContext,
 ): string {
+  const repo = projectOf(ctx.store, ctx.spec, ctx.thread);
+  if (action.scope === "claude") {
+    return repo === null
+      ? `error: ${NO_PROJECT}`
+      : recallClaude(repo, action.topic);
+  }
   const { scope, topic } = action;
   const agentMem = memoryDir(ctx.memoryRoot, ctx.spec.id);
-  const repo = projectOf(ctx.store, ctx.spec, ctx.thread);
   if (scope === "project" && repo === null) return `error: ${NO_PROJECT}`;
   if (action.kind === "recall") {
     const dir = scopeDir(agentMem, repo, scope) as string;

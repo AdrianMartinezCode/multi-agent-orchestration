@@ -138,6 +138,12 @@ describe("agents/", () => {
       expect(spec.runner).toBe("native");
     });
 
+    it("does not read the human's Claude notes, or only with read (ADR 0151)", () => {
+      const { claudeMemory } = spec as { claudeMemory?: string };
+      expect(claudeMemory === undefined || claudeMemory === "read").toBe(true);
+      expect(claudeMemory).toBeUndefined();
+    });
+
     it("lists Bash prefixes without shell syntax", () => {
       for (const prefix of spec.bash) {
         expect(prefix, `bash: ${prefix}`).not.toMatch(/[;&|`<>]|\$\(/);

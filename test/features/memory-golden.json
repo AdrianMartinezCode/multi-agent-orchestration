@@ -1127,8 +1127,8 @@
         "properties": {
           "scope": {
             "type": "string",
-            "enum": ["role", "project"],
-            "description": "role: true in any project; project: only for the repo this turn works on"
+            "enum": ["role", "project", "claude"],
+            "description": "role: true in any project; project: only for the repo this turn works on; claude: the human's Claude Code notes for this repo (read-only, only if your memory block lists them), topic is the note's file name"
           },
           "topic": {
             "type": "string",
@@ -2128,8 +2128,8 @@
         "properties": {
           "scope": {
             "type": "string",
-            "enum": ["role", "project"],
-            "description": "role: true in any project; project: only for the repo this turn works on"
+            "enum": ["role", "project", "claude"],
+            "description": "role: true in any project; project: only for the repo this turn works on; claude: the human's Claude Code notes for this repo (read-only, only if your memory block lists them), topic is the note's file name"
           },
           "topic": {
             "type": "string",
