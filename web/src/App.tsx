@@ -45,9 +45,14 @@ export function App() {
   const [route, navigate] = useRoute();
   const view = route.view;
   const [side, setSide] = useState<Side>(null);
-  // The workflow list feeds the nav's count and the Workflows view; Try again bumps the key.
+  // The workflow list feeds the nav's count and the Workflows view; Try again
+  // bumps the key, and so does the refresh signal, so its run counts stay live
+  // (App sits above the RefreshContext provider, so the hook cannot read it).
   const [workflowTries, setWorkflowTries] = useState(0);
-  const workflows = useFetched(api.workflows, `workflows:${workflowTries}`);
+  const workflows = useFetched(
+    api.workflows,
+    `workflows:${workflowTries}:${refresh}`,
+  );
   const {
     narrow,
     menuOpen,

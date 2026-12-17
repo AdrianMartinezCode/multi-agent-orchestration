@@ -64,6 +64,8 @@ Root files come first, then groups by folder path; inside a group by `order` (mi
 
 A step is a `create_task` whose input begins `Workflow: <name>, file: <path>`. `gate: human` means `update_task` with `input-required` when there is a caller, `ask_human` when not. Nothing enforces order or gates yet.
 
+A run, as the Workflows view counts it, is a task whose input begins `Workflow: <name>`, without its steps (subtasks with the same header). When the lead's own task names the workflow only in its body (a request in prose), that task is the run of the steps below it, and the run stays open while it is.
+
 ## Examples
 
 - `dev-change` (`workflows/dev-change/`): shared, attached by team `dev`. A sequence: files with `next:` and `gate: human`, each handed to an agent as a task.
