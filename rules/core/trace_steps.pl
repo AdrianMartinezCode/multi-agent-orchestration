@@ -72,7 +72,7 @@ valid_action(T) :- ground(T), va(T).
 
 va(send(To)) :- va_atom(To).
 va(remember(S)) :- va_scope(S).
-va(recall(S)) :- va_scope(S).
+va(recall(S)) :- ( S == claude -> true ; va_scope(S) ).  % claude: ADR 0151
 va(forget(S)) :- va_scope(S).
 va(ask_human).
 va(turn).
