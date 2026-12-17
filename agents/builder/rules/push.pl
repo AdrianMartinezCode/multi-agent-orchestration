@@ -10,8 +10,4 @@ claude_push(Cmd) :-
     ;   Words = [git, push, '-u', origin, Ref]
     ),
     (   atom_concat('HEAD:', Branch, Ref) -> true ; Branch = Ref ),
-    atom_concat('claude/', Name, Branch),
-    Name \== '',
-    \+ sub_atom(Branch, _, _, _, ':'),
-    \+ sub_atom(Branch, _, _, _, '..'),
-    \+ sub_atom(Branch, 0, 1, _, '+').
+    claude_branch(Branch).

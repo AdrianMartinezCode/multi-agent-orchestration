@@ -21,13 +21,6 @@ ship_push(Cmd) :-
     ),
     claude_branch(Dst).
 
-claude_branch(B) :-
-    atom_concat('claude/', Name, B),
-    Name \== '',
-    \+ sub_atom(B, _, _, _, ':'),
-    \+ sub_atom(B, _, _, _, '..'),
-    \+ sub_atom(B, 0, 1, _, '+').
-
 % gh pr merge <n> --merge|--squash [--delete-branch], nothing else.
 safe_merge(Cmd) :-
     atomic_list_concat([gh, pr, merge, _ | Flags], ' ', Cmd),

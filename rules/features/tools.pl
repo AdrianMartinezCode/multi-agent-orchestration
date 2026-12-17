@@ -43,13 +43,6 @@ read_only_tool('ToolSearch').
 web_tool('WebSearch').
 web_tool('WebFetch').
 
-% Shell syntax that chains, pipes, substitutes or redirects.
-compound_shell(Raw) :-
-    sub_atom(Raw, _, 1, _, C),
-    memberchk(C, [';', '&', '|', '`', '<', '>', '\n']), !.
-compound_shell(Raw) :-
-    sub_atom(Raw, _, _, _, '$(').
-
 % A non-empty squashed command equal to an allowed prefix or starting with
 % it plus a space (whole words: ls does not allow lsof).
 bash_ok(Agent, Cmd) :-

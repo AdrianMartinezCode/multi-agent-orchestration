@@ -122,13 +122,3 @@ feature_order([messaging, turns, memory, tasks, workflows, feedback,
 % subagent's own tool calls reach the gate as the same agent's.
 subagent_tool('Agent').
 subagent_tool('Task').
-
-% Path is Dir or below it. Both are absolute and resolved; none is missing.
-inside(Dir, Path) :-
-    Dir \== none, Path \== none,
-    (   Path == Dir
-    ->  true
-    ;   ( sub_atom(Dir, _, 1, 0, '/') -> Prefix = Dir
-        ; atom_concat(Dir, '/', Prefix) ),
-        sub_atom(Path, 0, _, _, Prefix)
-    ).
