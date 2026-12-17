@@ -735,6 +735,22 @@
     "adrs": ["0120"]
   },
   {
+    "name": "uses(no_heldout)",
+    "kind": "restrict",
+    "scope": "agent:researcher",
+    "file": "agents/researcher/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
+    "name": "uses(search_scope)",
+    "kind": "restrict",
+    "scope": "agent:researcher",
+    "file": "agents/researcher/rules/heldout.pl",
+    "strength": "default",
+    "adrs": ["0087"]
+  },
+  {
     "name": "uses(edit_only(runs_only,['/runs']))",
     "kind": "restrict",
     "scope": "agent:researcher",
