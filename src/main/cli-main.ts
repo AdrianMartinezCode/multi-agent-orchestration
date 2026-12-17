@@ -269,7 +269,13 @@ export async function main(
         const feature = adapterRegistry.cli.get(command);
         if (!feature) throw new UsageError(`unknown command '${command}'`);
         const code = await feature.run(
-          { ...ctx, json: values.json, flags: values, err: io.err },
+          {
+            ...ctx,
+            json: values.json,
+            // --fact is the gate command's, a list; features read single flags.
+            flags: { ...values, fact: undefined },
+            err: io.err,
+          },
           rest,
         );
         return code ?? 0;
