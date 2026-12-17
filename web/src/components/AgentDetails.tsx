@@ -73,7 +73,9 @@ export function AgentDetails({
               approvals={approvals}
             />
 
-            {details.memory && <AgentMemory memory={details.memory} />}
+            {details.memory && (
+              <AgentMemory memory={details.memory} agent={id} />
+            )}
 
             <details className="raw-definition">
               <summary>Raw definition</summary>

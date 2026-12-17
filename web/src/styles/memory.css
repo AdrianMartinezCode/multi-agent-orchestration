@@ -228,20 +228,28 @@
   color: var(--accent);
   font-size: var(--t-sm);
 }
-.mem-card .hint {
+.agent-memory .mem-card-head h3 {
+  margin: 0;
+}
+.agent-memory .mem-link {
+  margin-left: auto;
+}
+.mem-card .hint,
+.agent-memory .hint {
   margin: 0 0 var(--s-2);
 }
 .mem-card code,
+.memory-topic code,
 .memory code {
   overflow-wrap: anywhere;
 }
 
 /* A topic row: marker, name and chips, one-line preview, count and date. */
-.memory .memory-topic {
+.memory-topic {
   border-top: 1px solid var(--line);
   padding: 0;
 }
-.memory .memory-topic summary {
+details.memory-topic > summary {
   display: grid;
   grid-template-columns: 14px auto auto minmax(0, 1fr) auto;
   align-items: center;
@@ -327,7 +335,7 @@
     flex-basis: 100%;
   }
   /* Chevron, name and count on line 1; the preview on line 2. */
-  .memory .memory-topic summary {
+  details.memory-topic > summary {
     grid-template-columns: 14px minmax(0, 1fr) auto;
   }
   .mt-preview {
