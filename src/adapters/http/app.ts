@@ -407,6 +407,9 @@ export function createApp(deps: AppDeps): Hono {
         ids: deps.ids,
         events,
         ...(deps.cancels && { cancels: deps.cancels }),
+        ...(deps.pluginsFile !== undefined && {
+          pluginsFile: deps.pluginsFile,
+        }),
       },
       session,
     );

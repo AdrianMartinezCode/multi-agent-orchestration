@@ -161,13 +161,13 @@ describe("trust is reachable from the CLI alone", () => {
     ]);
   });
 
-  it("no agent tool, feature tool or external tool is about plugins or trust", () => {
+  it("no agent tool or feature tool is about plugins or trust, and no external tool is about trust", () => {
     wireFeatures();
+    const external = featureRegistry.externalParts.flatMap((p) =>
+      p.tools.map((t) => t.name),
+    );
     const names = [
       ...[...featureRegistry.tools.keys()],
-      ...featureRegistry.externalParts.flatMap((p) =>
-        p.tools.map((t) => t.name),
-      ),
       // The agentbus MCP tools of every agent in agents/ (a broad spec set).
       ...loadAgents(join(import.meta.dirname, "..", "agents")).flatMap((a) =>
         agentToolSpecs(a.load()).map((t) => t.name),
@@ -175,9 +175,19 @@ describe("trust is reachable from the CLI alone", () => {
     ];
     expect(names.length).toBeGreaterThan(20);
     expect(names.filter((n) => /plugin|trust/i.test(n))).toEqual([]);
+    // Outside sessions have the six plugin tools of ADR 0154 (E3), never trust.
+    expect(external.filter((n) => /trust/i.test(n))).toEqual([]);
+    expect(external.filter((n) => /plugin/i.test(n)).sort()).toEqual([
+      "list_plugins",
+      "plugin_format",
+      "register_plugin",
+      "scaffold_plugin",
+      "unregister_plugin",
+      "validate_plugin",
+    ]);
   });
 
-  it("tools/list on /mcp/external has no plugin or trust tool", async () => {
+  it("tools/list on /mcp/external has the six plugin tools and no trust tool", async () => {
     const app = appWith(dataFile("plugins.json"));
     const token = h.store.externals.add("term").token;
     const res = await app.request(`${BASE}/mcp/external`, {
@@ -199,7 +209,8 @@ describe("trust is reachable from the CLI alone", () => {
     };
     const names = result.tools.map((t) => t.name);
     expect(names).toContain("create_task");
-    expect(names.filter((n) => /plugin|trust/i.test(n))).toEqual([]);
+    expect(names).toContain("register_plugin");
+    expect(names.filter((n) => /trust/i.test(n))).toEqual([]);
   });
 
   it("only the plugins CLI imports the trust use case", () => {
