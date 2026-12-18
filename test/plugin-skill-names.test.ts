@@ -77,6 +77,13 @@ function server() {
       skillMd("eq", `The ${id} mixer's own eq.`),
     );
     rmSync(join(defs, "agents", "reviewer"), { recursive: true });
+    // A second agent of the plugin, listing another of its shared skills.
+    put(
+      join(defs, "shared", "skills", "pan", "SKILL.md"),
+      skillMd("pan", `The ${id} pan.`),
+    );
+    put(join(defs, "agents", "other", "agent.md"), agentMd(`shared:${id}.pan`));
+    put(join(defs, "agents", "other", "SOUL.md"), "Soul.\n");
     return { definitionsDir: defs, repoDir, serverRoot: root };
   });
   const specs = loadAllAgents(agentsDir, plugins).map((a) => a.load());
@@ -191,8 +198,34 @@ describe("the skill names handed to Claude", () => {
     const dirs = claudeSkillPlugins(spec("audio.mixer"));
     const staged = dirs.filter((d) => basename(d) !== "shared");
     expect(staged.length).toBe(2);
-    for (const d of staged)
-      expect(dirname(d)).toBe(join(root, "data", "plugin-skills"));
+    const base = join(root, "data", "plugin-skills");
+    for (const d of staged) expect(d.startsWith(`${base}/`)).toBe(true);
+    expect(staged.map((d) => dirname(d)).sort()).toEqual(
+      [base, join(base, ".shared", "audio.mixer")].sort(),
+    );
+  });
+
+  it("keep each agent's shared skills apart, so alternating turns never rebuild a running agent's folder", () => {
+    const { spec } = server();
+    const mixer = spec("audio.mixer");
+    const other = spec("audio.other");
+    const sharedOf = (s: AgentSpec) =>
+      claudeSkillPlugins(s).find((d) => basename(d) === "shared.audio") ?? "";
+    const dir = sharedOf(mixer);
+    expect(readdirSync(join(dir, "skills"))).toEqual(["eq"]);
+    const inode = lstatSync(join(dir, "skills", "eq", "SKILL.md")).ino;
+    const otherDir = sharedOf(other);
+    // Claude still sees one plugin named for the plugin, in a folder of its own.
+    expect(otherDir).not.toBe(dir);
+    expect(readdirSync(join(otherDir, "skills"))).toEqual(["pan"]);
+    // Alternate turns: the first agent's folder is not replaced or emptied.
+    for (let i = 0; i < 3; i++) {
+      expect(sharedOf(mixer)).toBe(dir);
+      expect(sharedOf(other)).toBe(otherDir);
+      expect(readdirSync(join(dir, "skills"))).toEqual(["eq"]);
+      expect(readdirSync(join(otherDir, "skills"))).toEqual(["pan"]);
+    }
+    expect(lstatSync(join(dir, "skills", "eq", "SKILL.md")).ino).toBe(inode);
   });
 
   it("leave a core agent on its own folder and core's shared one", () => {

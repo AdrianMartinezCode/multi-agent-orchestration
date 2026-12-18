@@ -3,7 +3,9 @@
 // to `<server>/data/plugin-skills/<name>/skills/<skill>/`, a folder named for
 // the skill name the prompt and the gate use: two plugins' `shared/` folders
 // are both `shared` to Claude, and their same-named skills would collapse into
-// one. Only the skills the agent lists are copied, and no symlink. Core agents
+// one. Only the skills the agent lists are copied, and no symlink; the shared
+// copy is per agent (`.shared/<agent id>/shared.<plugin>`), because agents of
+// one plugin list different subsets and run in parallel. Core agents
 // need no copy: their folders are named for them.
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -24,6 +26,8 @@ import { pluginSharedFolder, skillPlugins } from "../../core/domain/skills.ts";
 type Item = { name: string; from: string };
 
 const STAMP = ".staged";
+/** The folder of `data/plugin-skills` holding the per-agent shared copies; no agent id starts with a dot. */
+const SHARED = ".shared";
 
 /** The files below `dir` (not links) by path and content, as one digest. */
 function digestOf(items: Item[]): string {
@@ -58,6 +62,7 @@ function stage(dest: string, items: Item[]): string {
   }
   mkdirSync(dirname(dest), { recursive: true });
   const work = `${dest}.copy-${randomUUID()}`;
+  const aside = `${dest}.old-${randomUUID()}`;
   try {
     for (const { name, from } of items) {
       cpSync(from, join(work, "skills", name), {
@@ -66,7 +71,9 @@ function stage(dest: string, items: Item[]): string {
       });
     }
     writeFileSync(join(work, STAMP), stamp);
-    rmSync(dest, { recursive: true, force: true });
+    // The old copy moves aside and is deleted after the new one is in place, so
+    // the folder is absent only between two renames, not while it is deleted.
+    if (existsSync(dest)) renameSync(dest, aside);
     try {
       renameSync(work, dest);
     } catch (err) {
@@ -75,6 +82,7 @@ function stage(dest: string, items: Item[]): string {
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
+    rmSync(aside, { recursive: true, force: true });
   }
   return dest;
 }
@@ -109,7 +117,8 @@ export function claudeSkillPlugins(spec: AgentSpec): string[] {
     ...(mine.length > 0
       ? [
           stage(
-            join(base, pluginSharedFolder(spec.plugin)),
+            // One per agent: each lists its own subset, and agents run in parallel.
+            join(base, SHARED, spec.id, pluginSharedFolder(spec.plugin)),
             mine.map((s) => ({
               name: s.name.slice(prefix.length),
               from: join(
