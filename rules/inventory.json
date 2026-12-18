@@ -789,6 +789,22 @@
     "adrs": ["0120"]
   },
   {
+    "name": "uses(edit_only(onboard_only,['/.agentbus']))",
+    "kind": "restrict",
+    "scope": "agent:plugin-onboarder",
+    "file": "agents/plugin-onboarder/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160"]
+  },
+  {
+    "name": "uses(delegate_only_or_ask(onboarder_delegates,[scout,researcher]))",
+    "kind": "restrict",
+    "scope": "agent:plugin-onboarder",
+    "file": "agents/plugin-onboarder/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160"]
+  },
+  {
     "name": "uses(no_heldout)",
     "kind": "restrict",
     "scope": "agent:researcher",
