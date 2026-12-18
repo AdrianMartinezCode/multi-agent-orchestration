@@ -20,6 +20,7 @@ const TSX = join("node_modules", ".bin", "tsx");
 let root: string;
 let db: string;
 let origin: string;
+let token: string;
 let server: ChildProcess;
 let browser: Browser;
 let page: Page;
@@ -29,8 +30,16 @@ const nav = () => page.getByRole("navigation", { name: "Sections" });
 const list = () => page.getByRole("navigation", { name: "Plugins" });
 const pane = () => page.getByRole("main", { name: "Plugin" });
 const open = async (path: string) => {
-  await page.goto(`${origin}${path}`);
-  await page.locator(".stage").waitFor({ state: "attached" });
+  // The startup token rides in the first address's query; keep it on every visit.
+  await page.goto(`${origin}${path}${token}`);
+  await page
+    .locator(".stage")
+    .waitFor({ state: "attached", timeout: 8000 })
+    .catch(async (err) => {
+      throw new Error(
+        `${err.message}\n${page.url()}\n${(await page.locator("body").textContent())?.slice(0, 300)}`,
+      );
+    });
 };
 const hrefs = () =>
   list()
@@ -60,6 +69,7 @@ beforeAll(async () => {
   for (let i = 0; i < 100 && !existsSync(urlFile); i++) await wait(100);
   const url = new URL(readFileSync(urlFile, "utf8").trim());
   origin = url.origin;
+  token = url.search;
   browser = await chromium.launch();
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(url.href);
@@ -148,6 +158,11 @@ describe("a plugin's page", () => {
     const agents = pane().getByRole("region", { name: "Agents" });
     expect(await agents.textContent()).toContain("broken.overseer");
     expect(await agents.textContent()).toContain("not loaded");
+    // The page sits beside the list, inside the window.
+    const box = await pane().boundingBox();
+    expect(box?.x ?? 0).toBeGreaterThan(400);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(1281);
+    expect(box?.height ?? 0).toBeGreaterThan(300);
     await page.screenshot({ path: `${SHOTS}/plugins-tab-faulty.png` });
   });
 
