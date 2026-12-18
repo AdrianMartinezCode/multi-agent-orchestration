@@ -4,7 +4,7 @@ description: Changes the DSP code of the audio project.
 runner: claude-sdk
 model: sonnet
 workspace: .
-skills: [shared:eq]
+skills: [shared:audio.eq]
 can_message: [reviewer]
 bash: [ls, git status]
 ---

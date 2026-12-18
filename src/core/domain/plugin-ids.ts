@@ -8,6 +8,8 @@ export type PluginScope = {
   readonly id: string;
   /** Core's `agents/` folder: where a short name goes when the plugin has none. */
   readonly coreAgentsDir: string;
+  /** The manifest's `workspaces`, relative to the plugin's repo. */
+  readonly workspaces: readonly string[];
 };
 
 /** How a definitions file names agents: a short name means the plugin's first, then core's. */

@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import {
   checkAgentConfig,
   parseAgentConfig,
@@ -48,6 +48,34 @@ function setFields(fields: Record<string, unknown> = {}) {
   );
 }
 
+/** Whether `path` is `dir` or below it. */
+function within(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+}
+
+/** A plugin agent's `workspace` and `workspaces` must lie inside the manifest's, below its repo (ADR 0154). */
+function checkPluginWorkspaces(
+  file: string,
+  config: { workspace?: string | undefined; workspaces: string[] },
+  repoDir: string,
+  scope: PluginScope,
+): void {
+  const allowed = scope.workspaces.map((w) => projectPath(repoDir, w));
+  const check = (field: string, value: string) => {
+    const path = projectPath(repoDir, value);
+    if (!allowed.some((dir) => within(dir, path))) {
+      throw new AgentConfigError(
+        file,
+        field,
+        `'${value}' is outside the workspaces of plugin '${scope.id}' (${scope.workspaces.join(", ")})`,
+      );
+    }
+  };
+  if (config.workspace) check("workspace", config.workspace);
+  for (const w of config.workspaces) check("workspaces", w);
+}
+
 /** An agent read from its folder. */
 export class FsAgent implements Agent {
   readonly id: AgentId;
@@ -78,8 +106,21 @@ export class FsAgent implements Agent {
     const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
     const config = parseAgentConfig(data, file, parseCapabilities);
     if (this.modelOverride) config.model = this.modelOverride;
+    const root = this.pluginRoot ?? pluginRootOfAgent(this.dir);
+    const scope = this.scope;
+    if (scope) {
+      checkPluginWorkspaces(file, config, root.repoDir, scope);
+      // A plugin agent that works in a folder defaults to the plugin's repo.
+      if (
+        RUNNER_KINDS[config.runner].route === "claude-code" &&
+        !config.workspace &&
+        config.workspaces.length === 0
+      ) {
+        config.workspace = ".";
+      }
+    }
     checkAgentConfig(config, file);
-    const skills = loadSkills(this.dir, config.skillNames);
+    const skills = loadSkills(this.dir, config.skillNames, scope);
     const subagentDefs = loadSubagents(this.dir, config.subagentNames);
     for (const def of subagentDefs) {
       const unknown = (def.skills ?? []).find(
@@ -93,8 +134,6 @@ export class FsAgent implements Agent {
         );
       }
     }
-    const root = this.pluginRoot ?? pluginRootOfAgent(this.dir);
-    const scope = this.scope;
     const team = teamFields(agentsDirOf(this.dir), this.id, scope);
     const wf = workflowFields(
       root.definitionsDir,
@@ -113,6 +152,7 @@ export class FsAgent implements Agent {
     const user = readUser(root.serverRoot);
     const spec: AgentSpec = {
       id: this.id,
+      ...(scope && { plugin: scope.id }),
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
       route: RUNNER_KINDS[config.runner].route,

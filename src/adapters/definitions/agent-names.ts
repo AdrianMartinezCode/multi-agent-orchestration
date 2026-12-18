@@ -17,7 +17,11 @@ export function scopeOf(
   plugin: LoadedPlugin,
   coreAgentsDir: string,
 ): PluginScope {
-  return { id: plugin.manifest.id, coreAgentsDir };
+  return {
+    id: plugin.manifest.id,
+    coreAgentsDir,
+    workspaces: plugin.manifest.workspaces,
+  };
 }
 
 /**

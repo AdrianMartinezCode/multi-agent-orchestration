@@ -65,7 +65,7 @@ describe("fsDefinitions with plugin roots", () => {
 
   it("gives a plugin agent the plugin's shared skill", () => {
     expect(defs.spec("audio.mixer")?.skills).toEqual([
-      expect.objectContaining({ name: "shared:eq", shared: true }),
+      expect.objectContaining({ name: "shared:audio.eq", shared: true }),
     ]);
   });
 
