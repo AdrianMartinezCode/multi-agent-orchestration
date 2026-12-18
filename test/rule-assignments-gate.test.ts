@@ -336,6 +336,82 @@ describe("load errors of rules: deny the plugin's agents", () => {
   });
 });
 
+describe("a rules: that is not a list fails closed", () => {
+  it.each([
+    ["a bare string", "rules: no_verify_skip\n"],
+    ["a mapping", "rules: {edit_only: {paths: [/src]}}\n"],
+  ])(
+    "in a plugin's team.md (%s): the plugin's agents are rules_error, core is not",
+    async (_label, yaml) => {
+      const broken = plugin("nolist");
+      put(
+        join(broken.definitionsDir, "teams", "dev", "team.md"),
+        `---\nname: Dev\ndescription: A team. Use to test.\nlead: mixer\nmembers: [reviewer]\n${yaml}---\nCharter.\n`,
+      );
+      const roots = [broken];
+      const written = vi
+        .spyOn(process.stderr, "write")
+        .mockImplementation(() => true);
+      const { gate } = prolog(agentsDir, { plugins: roots });
+      for (const agent of ["nolist.mixer", "nolist.reviewer"]) {
+        expect(await decide(gate, roots, agent, edit("src/audio/eq.ts"))).toBe(
+          "deny rules_error/0",
+        );
+      }
+      const printed = written.mock.calls.map(([t]) => String(t));
+      expect(
+        printed.filter((t) => /teams\/dev\/team\.md.*rules/.test(t)),
+      ).toHaveLength(1);
+      expect(await decide(gate, roots, "base", bash("git status"))).toBe(
+        "allow bash_allowed/2",
+      );
+    },
+  );
+
+  /** A core project: `bad` has the given `rules:`, `good` has none. */
+  function coreWith(name: string, list: unknown[]): string {
+    const dir = join(tmp, name, "agents");
+    put(join(dir, "bad", "agent.md"), agentMd("[]", list));
+    put(join(dir, "good", "agent.md"), agentMd("[]"));
+    return dir;
+  }
+
+  const coreCases: [string, unknown[]][] = [
+    ["edit_only with no name", [{ edit_only: { paths: ["src/ui"] } }]],
+    ["an unknown rule name", ["no_such_rule"]],
+  ];
+
+  it.each(coreCases)(
+    "in a core agent.md (%s): that agent is rules_error, another core agent is not",
+    async (label, list) => {
+      const dir = coreWith(`core-${label.replaceAll(" ", "-")}`, list);
+      const written = vi
+        .spyOn(process.stderr, "write")
+        .mockImplementation(() => true);
+      const { gate } = prolog(dir, { plugins: [] });
+      const run = async (agent: string) => {
+        const spec = fsDefinitions(dir, []).spec(agent);
+        if (!spec?.workspace) throw new Error(`no agent ${agent}`);
+        const r = await gate({
+          agent,
+          spec,
+          action: bash("git status")(spec.workspace),
+          workdir: spec.workspace,
+        });
+        return `${r.decision} ${r.rule}`;
+      };
+      expect(await run("bad")).toBe("deny rules_error/0");
+      expect(await run("good")).toBe("allow bash_allowed/2");
+      const printed = written.mock.calls.map(([t]) => String(t));
+      expect(
+        printed.filter((t) =>
+          /agents\/bad\/rules: .*agents\/bad\/agent\.md/.test(t),
+        ),
+      ).toHaveLength(1);
+    },
+  );
+});
+
 describe("team rules: assignments", () => {
   it("reach the team's module: consultTeam gets a uses( line for the plugin's team", async () => {
     const roots = [plugin("teamed", { team: ["no_delegation"] })];

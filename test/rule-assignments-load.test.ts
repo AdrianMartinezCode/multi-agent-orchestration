@@ -370,6 +370,77 @@ describe("loadRuleAssignments: errors", () => {
   );
 });
 
+describe("loadRuleAssignments: a rules: that is not a list (fail closed)", () => {
+  const notLists: [string, string][] = [
+    ["a bare string", "rules: no_verify_skip\n"],
+    ["a mapping", "rules: {edit_only: {paths: [/src]}}\n"],
+  ];
+
+  it.each(notLists)(
+    "reports %s in a plugin's team.md under the plugin, on its file and field",
+    (_label, yaml) => {
+      const audio = plugin("audio");
+      put(
+        join(audio.definitionsDir, "teams", "dev", "team.md"),
+        `---\nname: Dev\ndescription: A team. Use to test.\nlead: mixer\nmembers: [reviewer]\n${yaml}---\nCharter.\n`,
+      );
+      const r = load(core(), [audio]);
+      const errors = errorsOf(r, "audio");
+      expect(errors).toHaveLength(1);
+      expect(errors[0]?.file).toMatch(/teams[/\\]dev[/\\]team\.md$/);
+      expect(errors[0]?.field).toBe("rules");
+      expect(errorsOf(r, "core")).toEqual([]);
+    },
+  );
+
+  it("keeps a plugin team with no rules: or an empty one free of errors", () => {
+    const r = load(core(), [plugin("audio", { team: [] }), plugin("video")]);
+    expect([...r.errors.values()].flat()).toEqual([]);
+    expect(r.failed).toEqual([]);
+  });
+
+  it.each(notLists)(
+    "reports %s in a core team.md for that team only",
+    (_label, yaml) => {
+      const agentsDir = core();
+      put(
+        join(agentsDir, "..", "teams", "ct", "team.md"),
+        `---\nname: Dev\ndescription: A team. Use to test.\nlead: base\nmembers: [aide]\n${yaml}---\nCharter.\n`,
+      );
+      const r = load(agentsDir, []);
+      expect(r.failed).toHaveLength(1);
+      expect(r.failed[0]).toMatchObject({ kind: "team", id: "ct" });
+      expect(r.failed[0]?.errors[0]?.field).toBe("rules");
+      expect(r.failed[0]?.errors[0]?.file).toMatch(/team\.md$/);
+    },
+  );
+
+  it.each([
+    ["agent", /agents[/\\]base[/\\]agent\.md$/],
+    ["team", /teams[/\\]ct[/\\]team\.md$/],
+  ] as const)(
+    "names the core %s that has a bad list in `failed`, and no other",
+    (where, file) => {
+      const bad = [{ edit_only: { paths: ["src/ui"] } }, "no_such_rule"];
+      const agentsDir = core(where === "agent" ? { base: bad } : { team: bad });
+      const r = load(agentsDir, [plugin("audio", { plugin: [FIRM] })]);
+      expect(r.failed.map((f) => `${f.kind}:${f.id}`)).toEqual([
+        `${where}:${where === "agent" ? "base" : "ct"}`,
+      ]);
+      const errors = r.failed[0]?.errors ?? [];
+      expect(errors.length).toBeGreaterThan(0);
+      for (const e of errors) expect(e.file).toMatch(file);
+      // The same errors are still under `core`.
+      expect(errorsOf(r, "core")).toEqual(errors);
+      // A plugin's failure is not a core one.
+      const broken = load(core(), [
+        plugin("audio", { mixer: ["no_such_rule"] }),
+      ]);
+      expect(broken.failed).toEqual([]);
+    },
+  );
+});
+
 describe("loadRuleAssignments: hostile values", () => {
   const COLON_DASH = ":- initialization(main).";
   const hostile: [string, unknown][] = [

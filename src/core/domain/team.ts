@@ -23,8 +23,8 @@ export type Team = {
   members: AgentId[];
   /** Workflows readable by every member, in the lead's prompt (ADR 0108). */
   workflowNames: string[];
-  /** `rules:` as written when the file has one; checked against the catalogue later (ADR 0154). */
-  rules?: unknown[];
+  /** `rules:` as written when the file has a non-empty one (not yet known to be a list); checked against the catalogue later (ADR 0154). */
+  rules?: unknown;
   /** The body of `team.md`: how the lead should route. */
   charter: string;
   dir: string;
@@ -37,6 +37,8 @@ const KEYS = ["name", "description", "lead", "members", "workflows", "rules"];
 const PLAIN = /^[a-z][a-z0-9_-]*$/;
 /** A lead or member as written: an agent's name, or `<plugin>.<name>`. */
 const AGENT_ID = qualified("[a-z][a-z0-9_-]*");
+
+const isEmptyList = (v: unknown): boolean => Array.isArray(v) && v.length === 0;
 /** A workflow name as written in `workflows:`, or `<plugin>.<name>`. */
 const WORKFLOW_REF = qualified("[a-z0-9-]+");
 
@@ -146,8 +148,10 @@ export function parseTeam(
   if (bad !== undefined) {
     fail("workflows", `"${bad}" must be lowercase letters, digits or -`);
   }
-  const rules = raw.rules ?? [];
-  if (!Array.isArray(rules)) fail("rules", "must be a list");
+  // Passed on as written, even when it is not a list: the rule loader reports
+  // that under the team's plugin and fails its agents closed (ADR 0154).
+  const rules = raw.rules;
+  const given = rules !== undefined && rules !== null && !isEmptyList(rules);
   return {
     id,
     name,
@@ -155,7 +159,7 @@ export function parseTeam(
     lead,
     members: all,
     workflowNames,
-    ...((rules as unknown[]).length > 0 && { rules: rules as unknown[] }),
+    ...(given && { rules }),
     charter: body,
     dir,
   };

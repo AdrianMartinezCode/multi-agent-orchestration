@@ -75,6 +75,8 @@ export class PrologRules {
   #teams = new Map<string, Loaded>();
   /** Per plugin whose `rules:` do not load: the error its agents and teams fail with. */
   #pluginErrors = new Map<string, RulesLoadError>();
+  /** Per core agent or team (`agent:<id>`, `team:<id>`) whose own `rules:` do not load. */
+  #coreErrors = new Map<string, RulesLoadError>();
 
   constructor(
     readonly engine: PrologEngine,
@@ -97,7 +99,8 @@ export class PrologRules {
    * same while its plugin's `rules:` do not load (ADR 0154).
    */
   checkAgent(id: string): void {
-    const error = this.#agents.get(id)?.error;
+    const error =
+      this.#agents.get(id)?.error ?? this.#coreErrors.get(`agent:${id}`);
     if (error) throw error;
     this.#checkPlugin(id);
   }
@@ -107,7 +110,8 @@ export class PrologRules {
    * member's decisions fail closed; other teams are not affected (ADR 0147).
    */
   checkTeam(id: string): void {
-    const error = this.#teams.get(id)?.error;
+    const error =
+      this.#teams.get(id)?.error ?? this.#coreErrors.get(`team:${id}`);
     if (error) throw error;
     this.#checkPlugin(id);
   }
@@ -173,11 +177,13 @@ export class PrologRules {
         : files.map((f) => f.name);
     }
     if (this.#error) throw this.#error;
-    const { rules: assigned, errors } = this.assigned?.() ?? {
-      rules: [],
-      errors: new Map(),
-    };
+    const {
+      rules: assigned,
+      errors,
+      failed = [],
+    } = this.assigned?.() ?? { rules: [], errors: new Map() };
     this.#setPluginErrors(errors);
+    this.#setCoreErrors(failed);
     if (this.agentsDir || assigned.some((a) => a.kind === "agent")) {
       this.#loadFolders("agent", this.agentsDir, assigned);
     }
@@ -206,6 +212,27 @@ export class PrologRules {
       next.set(plugin, error);
     }
     this.#pluginErrors = next;
+  }
+
+  /**
+   * The load errors of a core agent's or team's own `rules:`, as the error its
+   * decisions fail closed with (the same message once per change, printed once).
+   */
+  #setCoreErrors(failed: NonNullable<Assignments["failed"]>): void {
+    const next = new Map<string, RulesLoadError>();
+    for (const { kind, id, errors } of failed) {
+      if (errors.length === 0) continue;
+      const key = `${kind}:${id}`;
+      const message = `${kind}s/${id}/rules: ${errors.map((e) => e.message).join("\n")}`;
+      const before = this.#coreErrors.get(key);
+      const error =
+        before?.message === message ? before : new RulesLoadError(message);
+      if (error !== before) {
+        process.stderr.write(`rules: rules_error: ${error.message}\n`);
+      }
+      next.set(key, error);
+    }
+    this.#coreErrors = next;
   }
 
   /**
@@ -388,6 +415,8 @@ type Kind = "agent" | "team";
 export type Assignments = {
   rules: Assigned[];
   errors: ReadonlyMap<string, readonly Error[]>;
+  /** Core agents and teams whose own `rules:` do not load; each fails closed alone. */
+  failed?: readonly { kind: Kind; id: string; errors: readonly Error[] }[];
 };
 
 /** A generated rules file for one agent's or team's module. */

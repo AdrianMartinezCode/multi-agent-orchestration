@@ -39,6 +39,8 @@ export type RuleAssignments = {
   rules: AssignedRules[];
   /** Load errors by plugin id (`core` for core's own `rules:`). */
   errors: Map<string, AgentConfigError[]>;
+  /** The core agents and teams whose own `rules:` do not load, each with its errors; they fail closed alone. */
+  failed: { kind: "agent" | "team"; id: string; errors: AgentConfigError[] }[];
 };
 
 /** `rules/lib/catalogue.json` under `rulesDir`; throws when it is missing or not a catalogue. */
@@ -105,18 +107,27 @@ export function loadRuleAssignments(
   catalogue: Catalogue,
   teamsDir?: string,
 ): RuleAssignments {
-  const out: RuleAssignments = { rules: [], errors: new Map() };
+  const out: RuleAssignments = { rules: [], errors: new Map(), failed: [] };
   const fail = (plugin: string, errors: AgentConfigError[]): void => {
     if (errors.length > 0) {
       out.errors.set(plugin, [...(out.errors.get(plugin) ?? []), ...errors]);
     }
   };
   /** The valid assignments of one list, its errors kept under `plugin`. */
-  const checked = (raw: unknown, file: string, source: Source): Located[] => {
+  const checked = (
+    raw: unknown,
+    file: string,
+    source: Source,
+    owner?: { kind: "agent" | "team"; id: string },
+  ): Located[] => {
     const { assignments, errors } = parseRuleAssignments(raw, catalogue, file, {
       resolveAgent: source.resolveAgent,
     });
     fail(source.plugin ?? "core", errors);
+    // A core agent or team with a bad list fails closed on its own (a plugin's, with its plugin).
+    if (errors.length > 0 && owner && source.plugin === undefined) {
+      out.failed.push({ ...owner, errors });
+    }
     if (errors.length > 0) return [];
     let text = "";
     try {
@@ -176,7 +187,12 @@ export function loadRuleAssignments(
 function assign(
   source: Source,
   wide: Located[],
-  checked: (raw: unknown, file: string, source: Source) => Located[],
+  checked: (
+    raw: unknown,
+    file: string,
+    source: Source,
+    owner?: { kind: "agent" | "team"; id: string },
+  ) => Located[],
   emit: (
     kind: "agent" | "team",
     id: string,
@@ -192,7 +208,10 @@ function assign(
     try {
       const { data } = splitFrontmatter(readFileSync(file, "utf8"), file);
       const raw = (data as { rules?: unknown } | null)?.rules;
-      own = checked(raw, file, source);
+      own = checked(raw, file, source, {
+        kind: "agent",
+        id: `${prefix}${folder}`,
+      });
     } catch {
       // A broken agent.md is that agent's own error, shown where it loads.
     }
@@ -204,7 +223,10 @@ function assign(
       "team",
       team.id,
       source.plugin,
-      checked(team.rules, join(team.dir, "team.md"), source),
+      checked(team.rules, join(team.dir, "team.md"), source, {
+        kind: "team",
+        id: team.id,
+      }),
     );
   }
 }
