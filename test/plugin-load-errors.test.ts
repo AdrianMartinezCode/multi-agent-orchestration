@@ -289,8 +289,11 @@ describe("a plugin's code", () => {
         'import yaml from "yaml";\nexport default { tools: [], yaml };\n',
     });
     const root = plugin(files, { trustedHash: hashOf(files) });
-    expect(errorOf(agentsDir, [root], "audio.coder")).toMatch(
+    expect(errorOf(agentsDir, [root, other()], "audio.coder")).toMatch(
       /agent\.ts.*'yaml'.*package/s,
+    );
+    expect(ids(agentsDir, [root, other()])).toEqual(
+      ["audio.mixer", "audio.reviewer", "base", ...OTHER].sort(),
     );
   });
 
