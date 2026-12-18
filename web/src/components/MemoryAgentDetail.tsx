@@ -18,6 +18,7 @@ import {
   topicsMeta,
 } from "./MemoryDetail.tsx";
 import { ForkChip, pick } from "./MemoryItems.tsx";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { Avatar } from "./ui.tsx";
 
 /** "role and 2 projects", "role", "2 projects". */
@@ -50,6 +51,7 @@ export function AgentDetail({
       <div className="mem-agent-head">
         <Avatar id={id} />
         <h2 translate="no">{id}</h2>
+        <AgentOrigin id={id} />
         {team && <span className="chip mono">{`team:${team}`}</span>}
         <a className="mem-link" {...pick(go, { view: "agents", id })}>
           Agent details ›

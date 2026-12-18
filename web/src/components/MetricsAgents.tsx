@@ -6,6 +6,7 @@ import { useFetched } from "../hooks/useFetched.ts";
 import { bytes, seconds, tokens } from "../metrics.ts";
 import { contextText } from "../metrics-view.ts";
 import type { MetricsRow, MetricsTurnRow } from "../wire.ts";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { RouteLink } from "./RouteLink.tsx";
 import { Icon } from "./ui.tsx";
 
@@ -239,6 +240,7 @@ export function MetricsAgents({
                           aria-hidden="true"
                         />
                         <span>{r.key}</span>
+                        <AgentOrigin id={r.key} />
                       </button>
                     </th>
                     <td className="mx-model">{modelOf(r)}</td>

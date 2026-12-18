@@ -22,6 +22,7 @@ import {
   when,
 } from "./GateBits.tsx";
 import { LayerStrip } from "./LayerStrip.tsx";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { ProofTree } from "./ProofTree.tsx";
 
 type Props = {
@@ -178,8 +179,9 @@ export function TraceView({ id, query, onRoute }: Props) {
             )}
           </h2>
           <p className="muted">
-            #{d.id} · {d.agent} · {when(d.at)} · thread {d.threadId ?? "none"} ·
-            layer {d.layer ?? "unknown"} · rules {short(d.rulesVersion)}
+            #{d.id} · {d.agent} <AgentOrigin id={d.agent} /> · {when(d.at)} ·
+            thread {d.threadId ?? "none"} · layer {d.layer ?? "unknown"} · rules{" "}
+            {short(d.rulesVersion)}
           </p>
           <div className="gt-actions">
             <GateLink

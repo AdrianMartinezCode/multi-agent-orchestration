@@ -10,6 +10,7 @@ import {
   shortDay,
 } from "../memory-view.ts";
 import { formatRoute, type Route } from "../route.ts";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { Avatar } from "./ui.tsx";
 
 /** A link to an address: a plain click stays on the page, the rest is the browser's. */
@@ -111,6 +112,7 @@ export function AgentItem({
         <span className="mi-title" translate="no">
           {id}
         </span>
+        <AgentOrigin id={id} />
         <Date_ iso={stats.latest} />
       </span>
       <span className="mi-meta">

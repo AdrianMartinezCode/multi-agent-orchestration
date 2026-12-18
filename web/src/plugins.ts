@@ -223,3 +223,22 @@ export const loadingFact = (p: PluginView) =>
         label: "To load it again:",
         command: pluginCommand("enable", p.id),
       };
+
+/**
+ * The plugin an agent id is of, from the plugins listing alone: one that lists
+ * it, or whose `<plugin>.` prefix it carries (core ids are bare, ADR 0154), so
+ * an agent of a plugin that is off still shows where it came from in history.
+ */
+export function pluginOfId(
+  id: string,
+  plugins: Pick<PluginView, "id" | "agents" | "codeOff">[],
+): string | undefined {
+  return (
+    plugins.find((p) => p.agents.includes(id) || p.codeOff.includes(id)) ??
+    plugins.find((p) => id.startsWith(`${p.id}.`))
+  )?.id;
+}
+
+/** `pluginOfId` over the page's plugins listing. */
+export const useAgentPlugin = (id: string): string | undefined =>
+  pluginOfId(id, useContext(PluginsContext));

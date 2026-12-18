@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { OpenRouteContext } from "../hooks/openRoute.ts";
-import { usePlugin } from "../plugins.ts";
+import { useAgentPlugin, usePlugin } from "../plugins.ts";
 import { RouteLink } from "./RouteLink.tsx";
 import { Icon } from "./ui.tsx";
 
@@ -50,4 +50,9 @@ export function OriginChip({
       {body}
     </span>
   );
+}
+
+/** The origin chip for an agent known only by its id: views with no agent cards at hand (ADR 0158). */
+export function AgentOrigin({ id }: { id: string }) {
+  return <OriginChip plugin={useAgentPlugin(id)} />;
 }

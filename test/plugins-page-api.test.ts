@@ -1,6 +1,7 @@
 // What the page needs to tell a plugin's agents from this project's (ADR 0154,
 // epic E5): `plugin` on `/api/agents` and `/api/teams`, and `codeOff` on
-// `/api/plugins` for the agents whose code is not trusted.
+// `/api/plugins` for the agents whose code is not trusted; `plugin` on
+// `/api/workflows` and plugin agents' notes on `/api/memory` (ADR 0158).
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -36,7 +37,7 @@ const entry = (id: string, path: string, trustedHash = "") => ({
 });
 
 /** A registry file listing the fixtures, an app reading it, and a getter. */
-function appOver(entries: ReturnType<typeof entry>[]) {
+function appOver(entries: ReturnType<typeof entry>[], memoryRoot?: string) {
   const file = join(h.root, "data", "plugins.json");
   mkdirSync(join(h.root, "data"), { recursive: true });
   new FilePluginRegistry(file).write(entries);
@@ -56,6 +57,7 @@ function appOver(entries: ReturnType<typeof entry>[]) {
     port: 7777,
     pluginsFile: file,
     definitions: fsDefinitions(agentsDir, roots),
+    ...(memoryRoot !== undefined && { memoryRoot }),
     ...prolog(agentsDir),
   });
   return async <T>(path: string): Promise<T> =>
@@ -229,5 +231,34 @@ describe("the page's listings carry the plugin", () => {
     for (const t of teams.filter((t) => !t.id.includes("."))) {
       expect("plugin" in t).toBe(false);
     }
+  });
+
+  it("marks a plugin's workflows, and leaves core's unmarked", async () => {
+    const get = appOver([entry("audio", join(FIXTURES, "audio"))]);
+    const { workflows } = await get<{
+      workflows: { name: string; plugin?: string }[];
+    }>("/api/workflows");
+    expect(workflows.find((w) => w.name === "audio.change")?.plugin).toBe(
+      "audio",
+    );
+    for (const w of workflows.filter((w) => !w.name.includes("."))) {
+      expect("plugin" in w).toBe(false);
+    }
+    const detail = await get<{ plugin?: string }>(
+      "/api/workflows/audio.change",
+    );
+    expect(detail.plugin).toBe("audio");
+  });
+
+  it("lists a plugin agent's notes in the memory overview", async () => {
+    const memory = join(h.root, "memory");
+    mkdirSync(join(memory, "audio.mixer", "role"), { recursive: true });
+    writeFileSync(
+      join(memory, "audio.mixer", "role", "gain.md"),
+      "---\nname: gain\ndescription: how gain changes are made\n---\n\n- Ramp gain.\n",
+    );
+    const get = appOver([entry("audio", join(FIXTURES, "audio"))], memory);
+    const { roles } = await get<{ roles: { agent: string }[] }>("/api/memory");
+    expect(roles.map((r) => r.agent)).toContain("audio.mixer");
   });
 });

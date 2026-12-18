@@ -3,6 +3,7 @@ import { when } from "../format.ts";
 import { OpenRouteContext } from "../hooks/openRoute.ts";
 import type { BudgetRow, FailureRow } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { RouteLink } from "./RouteLink.tsx";
 import { Avatar, Icon } from "./ui.tsx";
 
@@ -32,6 +33,7 @@ export function MetricsFailures({
                 <span className="mx-fail-top">
                   <Avatar id={f.agent} />
                   <span className="name">{f.agent}</span>
+                  <AgentOrigin id={f.agent} />
                   <span className="chip bad">{f.kind}</span>
                   <RouteLink
                     to={{ view: "threads", id: f.thread }}

@@ -389,7 +389,18 @@ const toMixer = human(
 turn(
   toMixer,
   "Added a 20 ms linear ramp in `gain.ts`; the clip edges no longer click.",
-  { metrics: claude(9_800, 0.02, 4) },
+  {
+    // Gate decisions of a plugin's agent, for the Gate page's chip (ADR 0158).
+    steps: [
+      {
+        kind: "tool_call",
+        name: "Edit",
+        args: { file_path: "gain.ts" },
+        decision: { decision: "allow", rule: "edit_in_workspace/2" },
+      },
+    ],
+    metrics: claude(9_800, 0.02, 4),
+  },
 );
 
 // 5. Tasks: a finished research run, one working, one asking, one for a team (ADR 0070, 0096).
