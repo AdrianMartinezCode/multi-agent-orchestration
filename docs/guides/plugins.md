@@ -1,0 +1,137 @@
+# Project plugins
+
+How to give another repo its own agents, teams, workflows and skills, and have this server load them without a restart. For people who write a plugin, and for Claude Code sessions that write one for a user. Why it is built this way: [ADR 0154](../decisions/0154-project-plugins.md) and [ADR 0155](../decisions/0155-plugin-skill-names.md); the plan is in [plan/project-plugins](../plan/project-plugins/README.md).
+
+A **plugin** is a folder `.agentbus/` at the root of a git repo. This repo is the built-in plugin `core`; every other plugin is a repo registered on this server. One plugin per repo. Plugin agents look and behave like the ones in `agents/`: same tasks, same gate, same page. The differences are the id prefix, a few limits (below), and that a plugin carries no Prolog.
+
+## Quick start
+
+From a Claude Code session on the server's `agentbus` MCP (the [`orchestrate` skill](../../plugin/skills/orchestrate/SKILL.md) tells the session to do this when the user asks for agents for a project):
+
+1. `plugin_format`: read what is allowed.
+2. `scaffold_plugin(repo, id, agents?)`: get the starting files. **The tool writes nothing.**
+3. The session writes the files into `<repo>/.agentbus/` and edits them to fit the project.
+4. `validate_plugin(repo)`: fix every error it lists, then call it again.
+5. `register_plugin(repo)`: the agents appear in `list_agents` as `<id>.<name>`.
+6. If the plugin has code (`agent.ts` or `events.json`), the human runs `pnpm cli plugins trust <id>` once in a terminal.
+
+From a terminal the same flow is `pnpm cli plugins scaffold <repo> --id <id> [<agent>...]` (this one writes the files, and refuses to overwrite), `plugins validate <repo>`, `plugins add <repo>`. The starting files are the template in `templates/plugin/.agentbus/`; it is itself a valid plugin (a test checks it).
+
+## Layout
+
+```
+<repo>/.agentbus/
+  plugin.md                    # the manifest (required)
+  agents/<name>/agent.md       # frontmatter = config, body = prompt
+  agents/<name>/SOUL.md        # stance and voice (every agent has one)
+  agents/<name>/skills/, subagents/, knowledge/    # optional; no rules/*.pl
+  teams/<name>/team.md         # a lead and members, all from this plugin
+  workflows/<name>/            # same format as this server's workflows
+  shared/skills/<name>/SKILL.md  # a skill shared by the plugin's agents
+  shared/...                   # code an agent.ts imports (pinned by trust)
+```
+
+The agent, team, workflow and skill formats are the ones of the rest of this project: [Adding an agent](adding-an-agent.md) for `agent.md` and `SOUL.md`, [Teams](teams.md), [Workflows](workflows.md). `plugin_format` (or `pnpm cli plugins format`) prints the layout and everything below, always matching the loader.
+
+## The manifest: `plugin.md`
+
+YAML frontmatter, then a description body.
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | 1 to 32 characters of `a-z`, `0-9` and `-`. Not `core`, `agent`, `team`, `external`, `shared` or `plugin`. Prefix of every id the plugin adds. |
+| `name` | yes | A short title shown in lists. |
+| `version` | yes | Your own, such as `0.1.0`. |
+| `description` | no | What the plugin is for; the file's body when absent. |
+| `contributes` | no | `{ agents?, teams?, workflows? }`: lists of folder names to load. Every folder found when absent. |
+| `rules` | no | Rules from the [catalogue](rule-catalogue.md), applied to every agent of the plugin. They only tighten what an agent may do. |
+| `workspaces` | no | Folders, relative to the repo, where its agents may work. The repo itself by default. Only the human widens it, from the CLI (`plugins add --workspace`). |
+
+```markdown
+---
+id: audio
+name: Audio project agents
+version: 0.1.0
+rules:
+  - no_verify_skip: { strength: firm }
+workspaces: [.]
+---
+Agents that work on the audio project: a mixer that changes DSP code and a reviewer.
+```
+
+## Ids
+
+An entity of plugin `audio` is `audio.<name>`: agent `audio.mixer`, team `team:audio.dev`, workflow `audio.change`, skill `shared:audio.eq`. You write the plain folder name; the loader adds the prefix. Folder names stay plain (`[a-z0-9-]{1,32}`), and an event name is plain too: event `tick` of `audio.mixer` is `audio.mixer.tick`.
+
+Inside a plugin a short name (in `can_message`, a team's `lead` and `members`, a workflow step's `agent:`) means the plugin's own agent first, then a core one. So `can_message: [reviewer]` in `audio.mixer` reaches `audio.reviewer`, and `[researcher]` reaches the core researcher. Nothing else changes: tasks, messages, delegation limits and the gate key on the full id.
+
+Skills are namespaced. List a core skill as `shared:<name>` and the plugin's own as `shared:<plugin>.<name>`; a plugin never overrides a core skill, and may not use another plugin's. Claude sees a plugin skill under a name of its own (`shared.<plugin>:<name>`), so two plugins with an `eq` skill do not collide ([ADR 0155](../decisions/0155-plugin-skill-names.md)).
+
+Memory, feedback and branches use the full id: notes of `audio.mixer` are in this server's `data/memory/audio.mixer/`, its task branches are `agent/audio.mixer@<thread>`, and its worktrees are under this server's `data/worktrees`, not in the plugin's repo.
+
+## Rules (`rules:`)
+
+A plugin carries no Prolog: any `.pl` file under `.agentbus/` is a load error. To restrict its agents it lists entries from the rule catalogue in `rules:`: [Rule catalogue](rule-catalogue.md) says which rules exist, their parameters and strengths, and `plugin_format` prints the same list. Entries only tighten what the gate allows. A rule or parameter the catalogue does not know, a value of the wrong type, or `strength: invariant` on a rule that can ask, is a load error for the plugin (see below).
+
+## Limits on a plugin's agents
+
+- `workspace` and `workspaces` must lie inside the manifest's `workspaces` (the repo by default). The default `workspace` is the repo.
+- `manages_tasks`, `handles_feedback` and `claude_memory` are for core agents only.
+- `capabilities: [devserver]` is not allowed (its command is markdown outside the trust hash).
+- `runner: code` needs trusted code.
+- A team's lead and members are all from the same plugin.
+
+## Trust
+
+Most of a plugin is markdown, which reloads by itself and needs no trust. Trust only covers the **runnable code**: every `agent.ts` under `.agentbus/`, the files under `.agentbus/` that they import (normally `.agentbus/shared/`), and every `events.json`. Nothing else in the repo is hashed, so changing other files never asks again.
+
+- A repo is registered **untrusted**. Until the human runs `pnpm cli plugins trust <id>`, an agent with `runner: code` does not load and `events.json` is ignored; the rest of the plugin works.
+- `plugins trust <id>` prints the files it pins and their hash, and stores the hash. Editing any pinned file makes the plugin `stale`: that code is off again until `plugins trust <id>` runs again. `plugins untrust <id>` forgets the hash.
+- `plugins` and `list_plugins` show `trust`: `none` (never trusted), `current` or `stale`.
+- **Trust is human-only.** It is a CLI command; no agentbus tool and no HTTP route can set it (a test lists them). A session should tell the user to run it, not look for a way around.
+- An `agent.ts` (or a file it imports) that imports anything outside `.agentbus/`, such as `../src/x.ts` or a bare package, or uses a computed or dynamic `import()`, is a load error even when trusted, so no unpinned code runs. `node:*` built-ins are allowed. A path through a symlink is an error too.
+
+## What makes a plugin fail to load
+
+Each error names the file and the field, and affects only the entity or plugin that has it; core and other plugins keep loading.
+
+- A `.pl` file anywhere under `.agentbus/`.
+- `manages_tasks`, `handles_feedback` or `claude_memory` in a plugin agent.
+- A `workspace` or `workspaces` entry outside the manifest's `workspaces`.
+- A team lead or member from another plugin or from core.
+- A skill reference to another plugin's shared skill.
+- `capabilities: [devserver]`.
+- `runner: code` or an `agent.ts` while the code is untrusted or stale (the agent is off; the rest works).
+- An `agent.ts` import outside `.agentbus/`, a bare package, or a non-literal or dynamic `import()`.
+- A `rules:` entry the catalogue does not allow. Every agent of the plugin is then denied everything (`rules_error`) until it is fixed.
+- A reserved or duplicate plugin id.
+
+`validate_plugin` shows these as a list of `{ file, field, problem }`.
+
+## The six tools
+
+On `/mcp/external` and the stdio bridge for an `external:<name>` session; each has a twin under `pnpm cli plugins`. None of them needs a confirmation on the page.
+
+| Tool | CLI | Use it when |
+| --- | --- | --- |
+| `plugin_format` | `plugins format [--json]` | Before writing or editing a plugin by hand: layout, manifest fields, load errors, frontmatter limits and the rule catalogue. |
+| `scaffold_plugin(repo, id, agents?)` | `plugins scaffold <repo> --id <id> [<agent>...]` | Starting agents for a repo that has none. The tool returns the files (absolute path and content, and which exist already) and writes nothing; the CLI writes them and refuses to overwrite. `agents` names the agents to create, the first leading the team. |
+| `validate_plugin(repo or id)` | `plugins validate <repo\|id> [--json]` | After any edit, before registering, or when an agent of a plugin behaves unexpectedly. Errors by file and field, without registering. Exits 1 on errors. |
+| `register_plugin(repo)` | `plugins add <repo> [--workspace <dir>]...` | Once a plugin validates. Adds it untrusted, with workspaces limited to the repo. Refuses a path that is not a git repo or lies outside the human's home folder (no override), a repo with no valid `plugin.md`, and a second plugin with the same id or the same repo. |
+| `unregister_plugin(id, force?)` | `plugins remove <id> [--force]` | To remove a repo's agents. With open tasks it refuses and names them; `force` cancels them (and their subtasks) with `plugin removed`. The repo and the agents' memory notes stay. |
+| `list_plugins()` | `plugins [--json]` | To see which repos are loaded: id, path, enabled, trust, agents and load errors. A moved or deleted repo shows as broken. |
+
+The CLI has more for the human: `plugins enable <id>` and `plugins disable <id>` (stop loading a plugin without forgetting it), and `plugins trust <id>` and `plugins untrust <id>`. There is no `reload` tool: loaders read the files on every call, so an edit to markdown shows at once and `validate_plugin` shows the current state.
+
+## Removing and moving
+
+`unregister_plugin` drops the plugin; its agents disappear from `list_agents` on the next call. Removing is refused while an agent of the plugin has an open task, unless forced. If the repo is moved or deleted, `plugins` shows it as broken with its path and loads nothing; remove it and add it again from its new place. A plugin whose manifest `id` changed after registering shows an error until it is removed and added again.
+
+## Checklist
+
+- [ ] `plugin_format` read; `plugin.md` with `id`, `name`, `version`.
+- [ ] Each agent has a one-line `description` (what it does, when to use it), a prompt with a stop condition, and a `SOUL.md`.
+- [ ] Least privilege: `can_message`, `bash`, `workspace` only as needed.
+- [ ] No `.pl`, no `devserver`, no core-only fields.
+- [ ] `validate_plugin` shows no errors; then `register_plugin`.
+- [ ] If there is `agent.ts` or `events.json`: the human has run `pnpm cli plugins trust <id>`.
