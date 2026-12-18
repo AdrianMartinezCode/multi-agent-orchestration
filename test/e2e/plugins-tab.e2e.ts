@@ -93,8 +93,10 @@ describe("the nav entry", () => {
     const count = nav().locator("#nav-count-plugins");
     await expect.poll(() => count.textContent()).toBe("2 to fix");
     expect(await count.getAttribute("class")).toBe("nav-count warn");
-    const pill = await page.locator(".needs-pill").getAttribute("title");
-    expect(pill).toMatch(/need/);
+    const pillTitle = () => page.locator(".needs-pill").getAttribute("title");
+    // The pill reads "Loading…" until the needs list arrives.
+    await expect.poll(pillTitle).toMatch(/need/);
+    const pill = await pillTitle();
     await nav().getByRole("link", { name: "Plugins" }).click();
     await page.waitForURL(/\/plugins/);
     expect(await page.locator(".needs-pill").getAttribute("title")).toBe(pill);
@@ -267,15 +269,17 @@ describe("a plugin turned off from the terminal", () => {
       "--db",
       db,
     ]);
+    // The server sees the CLI's write by a one-second poll, and the page reads again after a pause.
+    const slow = { timeout: 20_000 };
     await expect
-      .poll(async () => (await pane().textContent()) ?? "")
+      .poll(async () => (await pane().textContent()) ?? "", slow)
       .toContain("Turned off.");
-    await expect.poll(() => count.textContent()).toBe("1 to fix");
+    await expect.poll(() => count.textContent(), slow).toBe("1 to fix");
     const row = list().getByRole("link").filter({ hasText: "Video project" });
     expect(await row.textContent()).toContain("off");
     execFileSync(TSX, ["src/cli.ts", "plugins", "enable", "video", "--db", db]);
-    await expect.poll(() => count.textContent()).toBe("2 to fix");
-  });
+    await expect.poll(() => count.textContent(), slow).toBe("2 to fix");
+  }, 60_000);
 });
 
 describe("layout", () => {

@@ -136,11 +136,12 @@ describe("plugins on the Agents tab", () => {
   });
 
   it("titles the chip with the plugin's path", async () => {
+    // The chip on an agent's card links to the plugin's page (ADR 0159).
     const chip = band("audio")
       .getByRole("article", { name: "Mixer" })
       .locator(".origin-chip");
     expect(await chip.getAttribute("title")).toBe(
-      `From plugin audio · ${FIXTURE_PATH}`,
+      `Open plugin audio · ${FIXTURE_PATH}`,
     );
   });
 
