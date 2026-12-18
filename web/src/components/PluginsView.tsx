@@ -260,7 +260,7 @@ export function PluginsView({
   );
   return (
     <ListDetail
-      className="plugins"
+      className="plugins-view"
       list={list}
       picked={selected !== null}
       back={{ view: "plugins", id: null }}

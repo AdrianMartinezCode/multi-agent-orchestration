@@ -3,6 +3,7 @@ import { agentActivity, ago, plainTitle } from "../thread.ts";
 import type { AgentCard } from "../wire.ts";
 import { LiveMetrics } from "./LiveMetrics.tsx";
 import { OriginChip } from "./OriginChip.tsx";
+import { Cmd } from "./PluginBand.tsx";
 import { Avatar, Status } from "./ui.tsx";
 import { AgentWorkflows } from "./WorkflowChip.tsx";
 
@@ -87,7 +88,7 @@ export function Card({
           {stale
             ? "Its code changed since you trusted it."
             : "Its code is not trusted yet."}{" "}
-          Run <code>pnpm cli plugins trust {agent.plugin}</code>.
+          Run <Cmd>{`pnpm cli plugins trust ${agent.plugin}`}</Cmd>.
         </p>
       ) : agent.error ? (
         <p className="error">{agent.error}</p>

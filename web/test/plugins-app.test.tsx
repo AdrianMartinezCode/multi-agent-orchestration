@@ -40,6 +40,7 @@ const plugins = [
 ];
 const agents = [
   { id: "audio.mixer", plugin: "audio", state: "idle", pending: 0, queued: 0 },
+  { id: "video.enc", plugin: "video", state: "idle", pending: 0, queued: 0 },
 ];
 
 beforeEach(() => {
@@ -134,5 +135,22 @@ describe("the Plugins tab in the page", () => {
     expect(card.querySelector("a.origin-chip")?.getAttribute("href")).toBe(
       "/plugins/audio",
     );
+  });
+
+  it("shows an untrusted agent's trust command as an unbreakable .cmd on its card", async () => {
+    window.history.replaceState(null, "", "/agents");
+    render(<App />);
+    const card = await screen.findByRole("article", { name: "video.enc" });
+    const cmd = card.querySelector(".code-off-text code");
+    expect(cmd?.className).toBe("cmd");
+    expect(cmd?.textContent).toBe("pnpm cli plugins trust video");
+  });
+
+  it("names the Plugins view's two-pane grid apart from the Agents tab's .plugins index", async () => {
+    window.history.replaceState(null, "", "/plugins/audio");
+    const { container } = render(<App />);
+    await screen.findByRole("navigation", { name: "Plugins" });
+    expect(container.querySelector(".plugins-view")).toBeTruthy();
+    expect(container.querySelector(".plugins")).toBeNull();
   });
 });

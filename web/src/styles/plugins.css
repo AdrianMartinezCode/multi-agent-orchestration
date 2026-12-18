@@ -17,7 +17,7 @@
   user-select: all;
 }
 
-.plugins {
+.plugins-view {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   min-height: 0;
@@ -67,7 +67,7 @@
   gap: var(--s-3);
   padding: var(--s-3);
 }
-.plugins .skeleton {
+.plugins-view .skeleton {
   height: 12px;
   border-radius: 4px;
   background: var(--line);
@@ -293,7 +293,7 @@ a.origin-chip.link:hover {
 
 /* Phones: one pane at a time (ListDetail); a fact's command drops under it; groups stack. */
 @media (max-width: 699px) {
-  .plugins {
+  .plugins-view {
     grid-template-columns: minmax(0, 1fr);
   }
   .pl-list {
