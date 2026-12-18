@@ -24,17 +24,52 @@ const catalogue: Record<string, Entry> = JSON.parse(
   readFileSync(join(RULES_DIR, "lib", "catalogue.json"), "utf8"),
 );
 
-/** The heads of lib_restrict/5 clauses in rules/lib/*.pl: rule name and arity. */
-function heads(): Map<string, number> {
-  const out = new Map<string, number>();
+/** The arguments of a call's text, split at the commas outside any brackets. */
+function topLevelArgs(text: string): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === "," && depth === 0) {
+      args.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  args.push(text.slice(start).trim());
+  return args;
+}
+
+/**
+ * The lib_restrict/5 clause heads in rules/lib/*.pl, per rule: its arity and
+ * the decisions (4th argument) its clauses give. A head sits on one line.
+ */
+function heads(): Map<string, { arity: number; decisions: string[] }> {
+  const out = new Map<string, { arity: number; decisions: Set<string> }>();
   const dir = join(RULES_DIR, "lib");
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".pl"))) {
     for (const line of readFileSync(join(dir, file), "utf8").split("\n")) {
-      const m = line.match(/^lib_restrict\((\w+)(?:\(([^)]*)\))?,/);
-      if (m) out.set(m[1] as string, m[2] ? m[2].split(",").length : 0);
+      const m = line.match(/^lib_restrict\((.*?)\)(?: :-.*|\.)$/);
+      if (!m) continue;
+      const [rule, , , decision] = topLevelArgs(m[1] as string);
+      const call = (rule as string).match(/^(\w+)(?:\((.*)\))?$/);
+      if (!call) throw new Error(`cannot read the head: ${line}`);
+      const entry = out.get(call[1] as string) ?? {
+        arity: call[2] ? topLevelArgs(call[2]).length : 0,
+        decisions: new Set<string>(),
+      };
+      entry.decisions.add(decision as string);
+      out.set(call[1] as string, entry);
     }
   }
-  return out;
+  return new Map(
+    [...out].map(([k, v]) => [
+      k,
+      { arity: v.arity, decisions: [...v.decisions].sort() },
+    ]),
+  );
 }
 
 /** The uses(...) lines of agents/<id>/rules/*.pl, as written. */
@@ -144,7 +179,7 @@ describe("rule catalogue", () => {
   });
 
   it("gives each entry as many parameters as its head has arguments", () => {
-    for (const [rule, arity] of heads()) {
+    for (const [rule, { arity }] of heads()) {
       expect(catalogue[rule]?.params.length, rule).toBe(arity);
     }
   });
@@ -175,11 +210,19 @@ describe("rule catalogue", () => {
   });
 
   it("gives the decisions the clauses give", () => {
-    expect(catalogue.heldout_ask?.decisions).toEqual(["ask"]);
-    for (const rule of Object.keys(catalogue)) {
-      if (rule !== "heldout_ask") {
-        expect(catalogue[rule]?.decisions, rule).toEqual(["deny"]);
-      }
+    for (const [rule, { decisions }] of heads()) {
+      expect([...(catalogue[rule]?.decisions ?? [])].sort(), rule).toEqual(
+        decisions,
+      );
+    }
+  });
+
+  it("offers invariant only for rules whose clauses give nothing but deny", () => {
+    for (const [rule, { decisions }] of heads()) {
+      const denyOnly = decisions.every((d) => d === "deny");
+      expect(catalogue[rule]?.strengths.includes("invariant"), rule).toBe(
+        denyOnly,
+      );
     }
   });
 });
