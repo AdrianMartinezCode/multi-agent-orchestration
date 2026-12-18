@@ -239,6 +239,7 @@ export function createApp(deps: AppDeps): Hono {
   agentRoutes(app, {
     store,
     agentsDir,
+    plugins: () => definitions.plugins().plugins,
     reaches: deps.reaches,
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
     ...(deps.worktreesDir !== undefined && {

@@ -126,6 +126,31 @@ describe("the page's listings carry the plugin", () => {
     expect(agents.find((a) => a.id === "video.editor")?.plugin).toBe("video");
   });
 
+  it("serves a plugin agent's details, as it does core's", async () => {
+    const get = appOver([entry("audio", join(FIXTURES, "audio"))]);
+    const mixer = await get<{
+      id: string;
+      error?: string;
+      definition: { frontmatter?: { id: string; team?: string } };
+      workflows: string[];
+    }>("/api/agents/audio.mixer");
+    expect(mixer.error).toBeUndefined();
+    expect(mixer.id).toBe("audio.mixer");
+    expect(mixer.definition.frontmatter).toMatchObject({
+      id: "audio.mixer",
+      team: "audio.dev",
+    });
+    const reviewer = await get<{ id: string }>("/api/agents/audio.reviewer");
+    expect(reviewer.id).toBe("audio.reviewer");
+  });
+
+  it("still answers 404 for an agent no folder holds", async () => {
+    const get = appOver([entry("audio", join(FIXTURES, "audio"))]);
+    expect(await get<{ error: string }>("/api/agents/audio.nobody")).toEqual({
+      error: "no agent 'audio.nobody'",
+    });
+  });
+
   it("marks a plugin's teams, and leaves core's unmarked", async () => {
     const get = appOver([entry("audio", join(FIXTURES, "audio"))]);
     const teams = await get<{ id: string; plugin?: string }[]>("/api/teams");
