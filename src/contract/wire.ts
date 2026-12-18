@@ -60,6 +60,7 @@ export type {
   PlanStepView,
   PlanView,
 } from "../features/plans/app/plan-view.ts";
+export type { PluginView } from "../features/plugins/app/list.ts";
 export type { Approval } from "../ports/store/approval.ts";
 export type { AuditEntry } from "../ports/store/audit.ts";
 export type { DbTable, TablePage } from "../ports/store/browse.ts";
@@ -79,6 +80,11 @@ export type { Question } from "../ports/store/question.ts";
 export type { StoredMessage } from "../ports/store/queue.ts";
 export type { Task, TaskEvent, TaskState } from "../ports/store/task.ts";
 export type { ThreadSummary } from "../ports/store/thread.ts";
+import type { PluginView as ListedPlugin } from "../features/plugins/app/list.ts";
+
+/** `GET /api/plugins`: the shape of `PluginListingView` in the plugins feature's route. */
+export type PluginListing = { plugins: ListedPlugin[] };
+
 export type {
   TeamView,
   WorkflowDetailView as WorkflowDetail,

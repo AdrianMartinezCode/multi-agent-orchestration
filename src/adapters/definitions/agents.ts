@@ -10,6 +10,7 @@ import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
 import { within } from "../../core/domain/plugin-code.ts";
 import { type PluginScope, qualify } from "../../core/domain/plugin-ids.ts";
+import type { LoadedPlugin } from "../../core/domain/plugin-manifest.ts";
 import {
   agentsDirOf,
   type PluginRoot,
@@ -90,6 +91,11 @@ export class FsAgent implements Agent {
     this.id = qualify(opts.plugin?.id, basename(this.dir));
     this.modelOverride = opts.model;
     this.memoryRoot = resolve(opts.memoryRoot ?? defaultMemoryRoot());
+  }
+
+  /** The plugin the agent is in; unset for core's agents. */
+  get pluginId(): string | undefined {
+    return this.scope?.id;
   }
 
   private get agentFile(): string {
@@ -260,13 +266,21 @@ export function loadAllAgents(
 ): FsAgent[] {
   return [
     ...loadAgents(agentsDir, memoryRoot),
-    // Every part of a plugin is optional, `agents/` too.
-    ...loadPlugins(pluginRoots).plugins.flatMap((p) =>
-      existsSync(p.agentsDir)
-        ? loadAgents(p.agentsDir, memoryRoot, p.root, scopeOf(p, agentsDir))
-        : [],
-    ),
+    ...pluginAgents(loadPlugins(pluginRoots).plugins, agentsDir, memoryRoot),
   ];
+}
+
+/** The agents of each loaded plugin; every part of a plugin is optional, `agents/` too. */
+export function pluginAgents(
+  plugins: LoadedPlugin[],
+  agentsDir: string,
+  memoryRoot?: string,
+): FsAgent[] {
+  return plugins.flatMap((p) =>
+    existsSync(p.agentsDir)
+      ? loadAgents(p.agentsDir, memoryRoot, p.root, scopeOf(p, agentsDir))
+      : [],
+  );
 }
 
 function loadable(agents: FsAgent[]): AgentSpec[] {
