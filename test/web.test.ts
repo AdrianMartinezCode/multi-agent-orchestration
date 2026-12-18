@@ -103,6 +103,8 @@ describe("the built page", () => {
       "/agents/lead",
       "/db/tasks",
       "/workflows/dev-change",
+      "/plugins",
+      "/plugins/faulty",
       "/threads",
       "/tasks",
       "/workflows",

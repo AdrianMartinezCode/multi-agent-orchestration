@@ -1,11 +1,12 @@
 // The page's address (ADR 0112): `/threads/:id`, `/tasks/:id`, `/workflows/:name`,
-// `/agents/:id`, `/db/:table`.
+// `/agents/:id`, `/plugins/:id` (the registered id), `/db/:table`.
 
 export type View =
   | "threads"
   | "tasks"
   | "workflows"
   | "agents"
+  | "plugins"
   | "memory"
   | "gate"
   | "metrics"
@@ -26,6 +27,7 @@ const PREFIX: Record<View, string> = {
   tasks: "tasks",
   workflows: "workflows",
   agents: "agents",
+  plugins: "plugins",
   memory: "memory",
   gate: "gate",
   metrics: "metrics",

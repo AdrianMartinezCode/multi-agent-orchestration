@@ -32,6 +32,7 @@ import type {
   Inspection,
   ManifestInfo,
   PluginSource,
+  RuleName,
 } from "../ports/source.ts";
 
 /** The error as file, field and the problem alone (the message repeats the first two). */
@@ -47,6 +48,39 @@ function issueOf(err: unknown, fallbackFile: string): PluginIssue {
     };
   }
   return { file: fallbackFile, field: null, problem: (err as Error).message };
+}
+
+const NOTHING = {
+  manifest: null,
+  agents: [],
+  teams: [],
+  workflows: [],
+  skills: [],
+  rules: [],
+};
+
+/** `shared:<plugin>.<name>` for each folder of `<definitionsDir>/shared/skills` holding a SKILL.md. */
+function sharedSkillsOf(definitionsDir: string, plugin: string): string[] {
+  const dir = join(definitionsDir, "shared", "skills");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "SKILL.md")))
+    .map((e) => `shared:${plugin}.${e.name}`)
+    .sort();
+}
+
+/** A `rules:` entry as a name and a strength: `name`, or `{ name: { strength } }`. */
+function ruleName(entry: unknown): RuleName {
+  if (typeof entry === "string") return { rule: entry, strength: "default" };
+  const [rule, value] = Object.entries(entry as Record<string, unknown>)[0] ?? [
+    "?",
+    null,
+  ];
+  const strength = (value as { strength?: unknown } | null)?.strength;
+  return {
+    rule,
+    strength: typeof strength === "string" ? strength : "default",
+  };
 }
 
 export class DiskPluginSource implements PluginSource {
@@ -102,7 +136,7 @@ export class DiskPluginSource implements PluginSource {
       issueOf(e, join(root.definitionsDir, "plugin.md")),
     );
     const plugin = load.plugins[0];
-    if (!plugin) return { manifest: null, agents: [], errors };
+    if (!plugin) return { ...NOTHING, errors };
     const scope = scopeOf(plugin, join(serverRoot, "agents"));
     const agents: string[] = [];
     const agentFolders = existsSync(plugin.agentsDir)
@@ -115,14 +149,24 @@ export class DiskPluginSource implements PluginSource {
         errors.push(issueOf(err, plugin.agentsDir));
       }
     }
-    for (const e of loadTeams(plugin.agentsDir, undefined, scope).errors) {
+    const teamLoad = loadTeams(plugin.agentsDir, undefined, scope);
+    for (const e of teamLoad.errors) {
       errors.push(issueOf(e, plugin.agentsDir));
     }
-    for (const e of listWorkflows(plugin.agentsDir, scope).errors) {
+    const workflowLoad = listWorkflows(plugin.agentsDir, scope);
+    for (const e of workflowLoad.errors) {
       errors.push({ file: e.file, field: null, problem: e.message });
     }
     const { id, name, version } = plugin.manifest;
-    return { manifest: { id, name, version }, agents, errors };
+    return {
+      manifest: { id, name, version },
+      agents,
+      teams: teamLoad.teams.map((t) => t.id),
+      workflows: workflowLoad.workflows.map((w) => w.name),
+      skills: sharedSkillsOf(root.definitionsDir, id),
+      rules: plugin.manifest.rules.map(ruleName),
+      errors,
+    };
   }
 
   template(): TemplateFile[] {
