@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { loadAllSpecs } from "../src/adapters/definitions/agents.ts";
 import { readPluginManifest } from "../src/adapters/definitions/plugin-manifest.ts";
 import { DiskPluginSource } from "../src/features/plugins/adapters/disk-source.ts";
 import {
@@ -77,5 +78,16 @@ describe("the plugin template", () => {
     } finally {
       drop();
     }
+  });
+
+  // E6: an agent scaffolded from the template could neither take a task nor commit.
+  it("gives an agent that takes tasks from anyone and commits its change", () => {
+    const spec = loadAllSpecs(join(repo, "agents"), [
+      { definitionsDir: DEFS, repoDir: TEMPLATE_REPO, serverRoot: repo },
+    ]).find((s) => s.id === `${TEMPLATE_PLUGIN}.assistant`);
+    expect(spec?.acceptsTasksFrom).toEqual(["*"]);
+    expect(spec?.bash).toEqual(
+      expect.arrayContaining(["git add", "git commit"]),
+    );
   });
 });
