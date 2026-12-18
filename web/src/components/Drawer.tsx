@@ -7,6 +7,9 @@ type Props = {
   /** Which edge it slides from: the right by default, the left for the rail on phones. */
   side?: "left" | "right";
   onClose: () => void;
+  /** Before the title and after it in the head: an avatar, an origin chip. */
+  before?: ReactNode;
+  after?: ReactNode;
   children: ReactNode;
 };
 
@@ -23,6 +26,8 @@ export function Drawer({
   label,
   side = "right",
   onClose,
+  before,
+  after,
   children,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -74,7 +79,9 @@ export function Drawer({
         tabIndex={-1}
       >
         <div className="drawer-head">
+          {before}
           <h2>{title}</h2>
+          {after}
           <button type="button" className="btn ghost sm" onClick={onClose}>
             Close
           </button>

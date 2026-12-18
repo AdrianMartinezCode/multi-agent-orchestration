@@ -12,7 +12,23 @@ export type PluginView = PluginEntry & {
   /** The ids of the agents that load. */
   agents: string[];
   errors: PluginIssue[];
+  /**
+   * The ids of its code agents that do not run because the code is not trusted
+   * (trust `none` or `stale`). Trust alone cannot say: a plugin of markdown
+   * agents needs none. Their load errors stay in `errors`.
+   */
+  codeOff: string[];
 };
+
+/** The load errors `checkPluginAgent` raises for code that is not trusted (ADR 0154). */
+const CODE_OFF = /^its code (is not trusted|changed since it was trusted)/;
+
+/** The agent of a trust error: its file is `agents/<folder>/agent.md` or `agent.ts`. */
+function codeOffIds(plugin: string, errors: PluginIssue[]): string[] {
+  return errors
+    .filter((e) => CODE_OFF.test(e.problem))
+    .map((e) => `${plugin}.${e.file.split(/[/\\]/).at(-2)}`);
+}
 
 /** Every registered plugin with its trust, agents and load errors, read fresh. */
 export function list(deps: PluginsDeps): PluginView[] {
@@ -27,6 +43,7 @@ export function list(deps: PluginsDeps): PluginView[] {
         broken,
         agents: [],
         errors: [],
+        codeOff: [],
       };
     }
     const found = deps.source.inspect(
@@ -50,6 +67,7 @@ export function list(deps: PluginsDeps): PluginView[] {
       broken: null,
       agents: found.agents,
       errors,
+      codeOff: codeOffIds(entry.id, errors),
     };
   });
 }

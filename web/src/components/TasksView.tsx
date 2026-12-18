@@ -82,6 +82,7 @@ export function TasksView({
       )}
       <TaskList
         tasks={tasks}
+        agents={agents}
         teams={teams}
         selected={selected}
         onSelect={setSelected}

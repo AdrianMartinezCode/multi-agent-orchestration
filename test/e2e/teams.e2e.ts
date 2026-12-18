@@ -107,6 +107,9 @@ describe("teams on the page", () => {
       "Machine learning",
       "UI quality",
       "No team",
+      // The demo's plugins follow core's groups, named after their plugin (ADR 0154).
+      "audio · Audio development",
+      "video · No team",
     ]);
     await select.selectOption("team:dev");
     await page.getByPlaceholder("Message Software development…").waitFor();

@@ -1,4 +1,5 @@
 import { onEvent, withRows } from "./live-events.ts";
+import type { PluginsLoad } from "./plugins.ts";
 import { threads } from "./selectors.ts";
 import type {
   AgentCard,
@@ -31,6 +32,8 @@ export type UiState = {
   agents: AgentCard[];
   /** Teams, read on load and on reconnect only (ADR 0096). */
   teams: TeamView[];
+  /** Outside project plugins, from `/api/plugins` (ADR 0154); loading until it answers. */
+  plugins: PluginsLoad;
   /** Store log rows plus rows built from live events, oldest first. */
   rows: Row[];
   /** Message id → thread, for rows that only carry a message id. */
@@ -54,6 +57,7 @@ export type UiState = {
 export const initialState: UiState = {
   agents: [],
   teams: [],
+  plugins: { status: "loading" },
   rows: [],
   threadOf: {},
   thinking: {},
@@ -77,6 +81,7 @@ export type Action =
   // The pieces of "loaded", each applied when its own request returns.
   | { type: "agents"; agents: AgentCard[] }
   | { type: "teams"; teams: TeamView[] }
+  | { type: "plugins"; plugins: PluginsLoad }
   | { type: "pending"; approvals: Approval[]; questions: Question[] }
   | { type: "log"; rows: LogRow[] }
   | { type: "tasks"; tasks: Task[] }
@@ -111,6 +116,8 @@ export function reducer(state: UiState, action: Action): UiState {
     }
     case "teams":
       return { ...state, teams: action.teams };
+    case "plugins":
+      return { ...state, plugins: action.plugins };
     case "pending":
       return {
         ...state,

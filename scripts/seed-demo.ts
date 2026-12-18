@@ -17,6 +17,7 @@ import { wireFeatures } from "../src/main/features.ts";
 import { seedGate } from "./seed-gate.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
+import { seedPlugins } from "./seed-plugins.ts";
 import { seedTasks } from "./seed-tasks.ts";
 import { seedVerificationLoop } from "./seed-verification-loop.ts";
 
@@ -379,8 +380,22 @@ turn(
   { metrics: claude(11_200, 0.02, 4) },
 );
 
+// 4b. A thread with an agent from a plugin (ADR 0154).
+const toMixer = human(
+  "audio.mixer",
+  "Ramp the master gain over 20 ms when a clip starts.",
+  "t-demo-plugin",
+);
+turn(
+  toMixer,
+  "Added a 20 ms linear ramp in `gain.ts`; the clip edges no longer click.",
+  { metrics: claude(9_800, 0.02, 4) },
+);
+
 // 5. Tasks: a finished research run, one working, one asking, one for a team (ADR 0070, 0096).
 seedTasks(store);
+// 5b. Plugins: the sandbox's registry and a task for a plugin's agent (ADR 0154).
+seedPlugins(store, path);
 // 6. Verification-loop runs of verify-change (ADR 0119).
 seedVerificationLoop(store);
 // 7. Adaptive workflow runs with their plans (ADR 0120).

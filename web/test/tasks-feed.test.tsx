@@ -11,6 +11,7 @@ vi.mock("../src/api.ts", () => ({
   api: {
     agents: vi.fn(),
     teams: vi.fn(),
+    plugins: vi.fn(),
     log: vi.fn(),
     approvals: vi.fn(),
     questions: vi.fn(),
@@ -52,6 +53,7 @@ beforeEach(() => {
   vi.stubGlobal("EventSource", FakeSource);
   vi.mocked(api.agents).mockResolvedValue([]);
   vi.mocked(api.teams).mockResolvedValue([]);
+  vi.mocked(api.plugins).mockResolvedValue({ plugins: [] });
   vi.mocked(api.log).mockResolvedValue([]);
   vi.mocked(api.approvals).mockResolvedValue([]);
   vi.mocked(api.questions).mockResolvedValue([]);

@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import type { AgentDetails } from "../../contract/views.ts";
 import type { LiveTurn } from "../../core/domain/events.ts";
+import type { LoadedPlugin } from "../../core/domain/plugin-manifest.ts";
 import { teamRoles } from "../../core/domain/team.ts";
 import { attachedNames } from "../../core/domain/workflows/listing.ts";
 import { registry } from "../../features/registry.ts";
@@ -8,7 +9,7 @@ import type { AgentDetailsQueries } from "../../ports/store/agent-activity.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { defaultWorktreesDir, listInstances } from "../claude/instances.ts";
-import { loadAgents } from "../definitions/agents.ts";
+import { loadAgents, pluginAgents } from "../definitions/agents.ts";
 import { loadTeams } from "../definitions/teams.ts";
 import { listWorkflows } from "../definitions/workflow-listing.ts";
 import { agentFacts } from "../swipl/facts.ts";
@@ -22,6 +23,8 @@ type Deps = {
     Pick<ThreadQueries, "threadMessages"> &
     Pick<Repositories, "approvals" | "tasks">;
   agentsDir: string;
+  /** The loaded plugins, whose agents this route serves with core's. */
+  plugins?: () => LoadedPlugin[];
   reaches: Reaches;
   /** The gate's rules folder, to list the files every decision consults. */
   rulesDir?: string;
@@ -49,12 +52,15 @@ function ruleFiles(dir: string | undefined): string[] {
 export function agentRoutes(app: Hono, deps: Deps): void {
   app.get("/api/agents/:id", (c) => {
     const id = c.req.param("id");
-    const agent = loadAgents(deps.agentsDir, deps.memoryRoot).find(
-      (a) => a.id === id,
-    );
+    // Core's agents, then each loaded plugin's, as `/api/agents` lists them.
+    const agent = [
+      ...loadAgents(deps.agentsDir, deps.memoryRoot),
+      ...pluginAgents(deps.plugins?.() ?? [], deps.agentsDir, deps.memoryRoot),
+    ].find((a) => a.id === id);
     if (!agent) return c.json({ error: `no agent '${id}'` }, 404);
     let definition: AgentDetails["definition"];
     let facts: string[] = [];
+    let specTeam: string | undefined;
     try {
       const spec = agent.load();
       const {
@@ -67,11 +73,13 @@ export function agentRoutes(app: Hono, deps: Deps): void {
       } = spec;
       definition = { frontmatter, systemPrompt, soul, user };
       facts = agentFacts([spec]).map(fact);
+      specTeam = spec.team;
     } catch (e) {
       // A broken agent.md still shows its activity.
       definition = { error: e instanceof Error ? e.message : String(e) };
     }
-    const team = teamRoles(loadTeams(deps.agentsDir).teams).get(id)?.team;
+    const team =
+      teamRoles(loadTeams(deps.agentsDir).teams).get(id)?.team ?? specTeam;
     const details: AgentDetails = {
       id,
       definition,

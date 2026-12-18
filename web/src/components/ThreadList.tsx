@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { elapsed, money } from "../format.ts";
 import type { UiState } from "../model.ts";
+import { pluginOfAgent } from "../plugins.ts";
 import { statusOf } from "../status.ts";
 import { plainTitle, threadMarks } from "../thread.ts";
 import {
@@ -17,6 +18,7 @@ import {
   sortEntries,
 } from "../thread-list.ts";
 import type { ThreadSummary } from "../wire.ts";
+import { OriginChip } from "./OriginChip.tsx";
 import { Avatar } from "./ui.tsx";
 import { WorkflowChip } from "./WorkflowChip.tsx";
 
@@ -42,7 +44,11 @@ const SORTS: { id: ListSort; label: string }[] = [
 ];
 
 /** Who works on the thread now and for how long, or who answered last and when. */
-function activity(state: UiState, e: ListEntry, now: number): string {
+function activity(
+  state: UiState,
+  e: ListEntry,
+  now: number,
+): { agent?: string; rest: string } {
   const t = e.thread;
   // The word is the status map's word for the thread's state, the same one the
   // header and the People tab read.
@@ -53,10 +59,15 @@ function activity(state: UiState, e: ListEntry, now: number): string {
       .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     const agent = mine[0]?.to ?? t.activeAgents[0] ?? t.lastAgent;
     const since = mine[0]?.createdAt ?? t.lastAt;
-    return `${agent ? `${agent} ${word}` : "working"} · ${elapsed(since, now)}`;
+    return agent
+      ? { agent, rest: ` ${word} · ${elapsed(since, now)}` }
+      : { rest: `working · ${elapsed(since, now)}` };
   }
-  if (!t.lastAgent) return e.needsYou > 0 ? word : "no reply yet";
-  return `${t.lastAgent} · ${word} · ${elapsed(t.lastAt, now)}`;
+  if (!t.lastAgent) return { rest: e.needsYou > 0 ? word : "no reply yet" };
+  return {
+    agent: t.lastAgent,
+    rest: ` · ${word} · ${elapsed(t.lastAt, now)}`,
+  };
 }
 
 function Row({
@@ -83,6 +94,10 @@ function Row({
       t.activeAgents[0])
     : undefined;
   const who = agent ?? t.lastAgent;
+  const last = activity(state, e, now);
+  const lastPlugin = last.agent
+    ? pluginOfAgent(last.agent, state.agents)
+    : undefined;
   return (
     <li>
       <button
@@ -126,7 +141,16 @@ function Row({
             </span>
           )}
           {who && <Avatar id={who} />}
-          <span className="who">{activity(state, e, now)}</span>
+          <span className="who">
+            {last.agent}
+            {lastPlugin && (
+              <>
+                {" "}
+                <OriginChip plugin={lastPlugin} />
+              </>
+            )}
+            {last.rest}
+          </span>
         </span>
       </button>
     </li>

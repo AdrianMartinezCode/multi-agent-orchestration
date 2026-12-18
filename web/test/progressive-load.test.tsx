@@ -18,6 +18,7 @@ vi.mock("../src/api.ts", () => ({
   api: {
     agents: vi.fn(),
     teams: vi.fn(),
+    plugins: vi.fn(),
     log: vi.fn(),
     approvals: vi.fn(),
     questions: vi.fn(),
@@ -85,6 +86,7 @@ describe("useWorld loads each piece when its own request returns", () => {
     );
     vi.mocked(api.agents).mockResolvedValue([architect]);
     vi.mocked(api.teams).mockResolvedValue([]);
+    vi.mocked(api.plugins).mockResolvedValue({ plugins: [] });
     vi.mocked(api.approvals).mockResolvedValue([]);
     vi.mocked(api.questions).mockResolvedValue([]);
     vi.mocked(api.threads).mockResolvedValue([summary("t1"), summary("t2")]);

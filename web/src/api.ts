@@ -26,6 +26,7 @@ import type {
   MetricsBy,
   MetricsResult,
   MetricsTurnRow,
+  PluginListing,
   Question,
   StoredMessage,
   SubagentRun,
@@ -62,6 +63,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   agents: () => call<AgentCard[]>("/api/agents"),
   teams: () => call<TeamView[]>("/api/teams"),
+  plugins: () => call<PluginListing>("/api/plugins"),
   workflows: () => call<WorkflowListing>("/api/workflows"),
   workflow: (name: string) =>
     call<WorkflowDetail>(`/api/workflows/${encodeURIComponent(name)}`),
