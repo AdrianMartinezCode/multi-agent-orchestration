@@ -78,6 +78,8 @@ export type TeamView = {
 /** A workflow as the page lists it: counts, who attaches it, its own errors (ADR 0108). */
 export type WorkflowRowView = {
   name: string;
+  /** The plugin the workflow comes from (ADR 0158); absent for core's. */
+  plugin?: string;
   owner: "shared" | "agent" | "team";
   ownerId?: string;
   description?: string;
