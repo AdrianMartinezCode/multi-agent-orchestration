@@ -50,7 +50,10 @@ const names = (agent: string) =>
 
 /** A context for `onb` with a registry in the world's folder and a task whose workspace is `workspace`. */
 function onb(workspace?: string) {
-  const made = world.context(ALLOW, { agent: "onb", thread: "task:t_onb00001" });
+  const made = world.context(ALLOW, {
+    agent: "onb",
+    thread: "task:t_onb00001",
+  });
   made.ctx.plugins = {
     file: join(world.root, "plugins.json"),
     serverRoot: world.root,
@@ -94,19 +97,28 @@ describe("the task a call works on", () => {
 describe("running the tools", () => {
   it("list_plugins without a registry says there is none", async () => {
     const { ctx } = world.context(ALLOW, { agent: "onb" });
-    const out = await runTool({ id: "c1", name: "list_plugins", args: {} }, ctx);
+    const out = await runTool(
+      { id: "c1", name: "list_plugins", args: {} },
+      ctx,
+    );
     expect(out.content).toMatch(/error: .*no plugin registry/);
   });
 
   it("list_plugins with a registry lists none at first", async () => {
     const { ctx } = onb();
-    const out = await runTool({ id: "c1", name: "list_plugins", args: {} }, ctx);
+    const out = await runTool(
+      { id: "c1", name: "list_plugins", args: {} },
+      ctx,
+    );
     expect(JSON.parse(out.content)).toEqual({ plugins: [] });
   });
 
   it("plugin_format returns the format text", async () => {
     const { ctx } = onb();
-    const out = await runTool({ id: "c1", name: "plugin_format", args: {} }, ctx);
+    const out = await runTool(
+      { id: "c1", name: "plugin_format", args: {} },
+      ctx,
+    );
     expect(out.content).toContain("manages_plugins");
   });
 
@@ -119,7 +131,10 @@ describe("running the tools", () => {
       ctx,
     );
     expect(out.content).toMatch(/^error: .*workspace/);
-    const listed = await runTool({ id: "c2", name: "list_plugins", args: {} }, ctx);
+    const listed = await runTool(
+      { id: "c2", name: "list_plugins", args: {} },
+      ctx,
+    );
     expect(JSON.parse(listed.content)).toEqual({ plugins: [] });
   });
 
@@ -141,7 +156,10 @@ describe("running the tools", () => {
       ctx,
     );
     expect(out.content).not.toMatch(/^error/);
-    const listed = await runTool({ id: "c2", name: "list_plugins", args: {} }, ctx);
+    const listed = await runTool(
+      { id: "c2", name: "list_plugins", args: {} },
+      ctx,
+    );
     const { plugins } = JSON.parse(listed.content) as {
       plugins: { path: string }[];
     };

@@ -2,7 +2,7 @@
 // of outside sessions (`mcp.ts`) and of agents with `manages_plugins`
 // (`tools.ts`, ADR 0160), so both refuse in the same words.
 import { isAbsolute } from "node:path";
-import { type PluginsEnv } from "../../../core/app/act.ts";
+import type { PluginsEnv } from "../../../core/app/act.ts";
 import type { PluginsDeps } from "../app/deps.ts";
 import { pluginFormat } from "../app/format.ts";
 import { list } from "../app/list.ts";

@@ -187,10 +187,9 @@ describe("trust is reachable from the CLI alone", () => {
       names.push(...tools);
       // Plugin tools only for an agent that has the field; none of core's has it yet.
       const hasField = (spec as { managesPlugins?: boolean }).managesPlugins;
-      expect(
-        tools.filter((n) => /plugin/i.test(n)).length > 0,
-        spec.id,
-      ).toBe(hasField === true);
+      expect(tools.filter((n) => /plugin/i.test(n)).length > 0, spec.id).toBe(
+        hasField === true,
+      );
     }
     expect(names.filter((n) => /trust/i.test(n))).toEqual([]);
     // Outside sessions have the six plugin tools of ADR 0154 (E3), never trust.

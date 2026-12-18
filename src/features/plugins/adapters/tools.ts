@@ -12,8 +12,8 @@ import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { managesPlugins } from "../app/field.ts";
 import { absolute } from "./args.ts";
 import {
-  PLUGIN_FORMAT,
   LIST_PLUGINS,
+  PLUGIN_FORMAT,
   SCAFFOLD_PLUGIN,
   VALIDATE_PLUGIN,
 } from "./mcp.ts";
@@ -29,7 +29,12 @@ import {
 /** One call of a plugin tool. */
 export type PluginAction = {
   kind: "plugins";
-  op: "plugin_format" | "scaffold_plugin" | "validate_plugin" | "list_plugins" | "register_plugin";
+  op:
+    | "plugin_format"
+    | "scaffold_plugin"
+    | "validate_plugin"
+    | "list_plugins"
+    | "register_plugin";
   args: Record<string, unknown>;
 };
 
@@ -79,7 +84,8 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
   description: t.description,
   inputSchema: t.inputSchema,
   offered: managesPlugins,
-  toAction: (call) => toPluginAction(call.name as PluginAction["op"], call.args),
+  toAction: (call) =>
+    toPluginAction(call.name as PluginAction["op"], call.args),
   // `plugin_read(Op)` for the reads, `register_plugin(Repo)` for the one that asks.
   term(action) {
     const a = asPlugin(action);

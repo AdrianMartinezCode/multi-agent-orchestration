@@ -5,8 +5,8 @@
 // terminal, and `test/plugins-api.test.ts` checks that nothing here reaches it.
 // The agents' own tools (ADR 0160) are in `tools.ts`.
 import {
-  pluginsEnv,
   type PluginsEnvSource,
+  pluginsEnv,
 } from "../../../core/app/plugins-env.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import type { ExternalPart, ExternalTool } from "../../types.ts";
@@ -15,8 +15,8 @@ import { absolute, bad, refusing, text } from "./args.ts";
 import {
   formatOp,
   listOp,
-  registerOp,
   type Registry,
+  registerOp,
   registryOf,
   scaffoldOp,
   validateOp,
@@ -25,8 +25,10 @@ import {
 /** The use cases' deps for this server's registry; a server without one (a sandbox) says so. */
 const registryDeps = (deps: TaskServiceDeps) =>
   registryOf(pluginsEnv(deps as PluginsEnvSource))();
-const registryFor = (deps: TaskServiceDeps): Registry => () =>
-  registryDeps(deps);
+const registryFor =
+  (deps: TaskServiceDeps): Registry =>
+  () =>
+    registryDeps(deps);
 
 export const PLUGIN_FORMAT: ExternalTool = {
   name: "plugin_format",
