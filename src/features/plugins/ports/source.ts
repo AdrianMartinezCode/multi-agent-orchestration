@@ -1,6 +1,7 @@
 // What a use case asks of a repo on disk (ADR 0154): its git state, its folder
 // of the human's home, its manifest and the code the trust hash pins.
 import type { PluginIssue, Trust } from "../domain/plugin.ts";
+import type { TemplateFile } from "../domain/scaffold.ts";
 
 /** What the plugin's manifest says, as the registry needs it. */
 export type ManifestInfo = { id: string; name: string; version: string };
@@ -24,4 +25,8 @@ export interface PluginSource {
   trustOf(repo: string, trustedHash: string): Trust;
   /** Loads the plugin in `<repo>/.agentbus` for what is wrong with it; registers nothing. */
   inspect(repo: string, serverRoot: string, trustedHash: string): Inspection;
+  /** The files of `templates/plugin/.agentbus/`, the starting point of `scaffold`. */
+  template(): TemplateFile[];
+  /** `rules/lib/catalogue.json`: the rules a plugin may assign, by name. */
+  catalogue(): Record<string, unknown>;
 }

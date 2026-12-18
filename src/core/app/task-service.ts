@@ -91,6 +91,8 @@ export type TaskServiceDeps = {
   path?: "external" | "http";
   /** Records the effects the chain applied; tests pass one. */
   effects?: EffectSink;
+  /** The plugin registry file the plugin tools read and write (ADR 0154); none means this server has no registry. */
+  pluginsFile?: string;
 };
 
 export class TaskError extends Error {

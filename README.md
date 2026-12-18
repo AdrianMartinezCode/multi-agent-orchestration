@@ -56,6 +56,7 @@ Nineteen agents, all Claude-backed, grouped in teams. Each has skills adapted fr
 - **Prolog gate** with message permissions, hop and turn limits, delegation guards, approvals, rules per feature, team and agent with strengths (`default`, `firm`, `invariant`), and recorded proof trees that explain each decision ([guide](docs/guides/rules-and-approvals.md)).
 - **Scoped memory**: each agent's notes by role and by project, loaded selectively and read with `recall`; your own Claude Code notes shown beside them, read-only ([guide](docs/guides/memory.md)).
 - **Feedback** on finished tasks: a rating and a comment that the `feedback` agent turns into a memory note or a system change, each approved by you ([guide](docs/guides/feedback.md)).
+- **Project plugins**: another repo carries its own agents, teams and workflows in `.agentbus/`, and this server loads it without a restart, added from the CLI or from your Claude session ([guide](docs/guides/plugins.md)).
 - **Webhooks and schedules** that wake agents, their content treated as untrusted ([guide](docs/guides/outside-events.md)).
 - **Web page** (React) with threads, tasks, workflows, agents, memory, gate decisions, metrics and a read-only database view, all live over SSE ([guide](docs/guides/web-page.md)).
 
