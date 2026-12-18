@@ -10,6 +10,8 @@ export type CapabilityUse = { name: string; options: unknown };
 /** An agent folder read from disk, fresh on every turn. */
 export type AgentSpec = {
   id: AgentId; // folder name
+  /** The plugin it comes from (ADR 0154); unset for core's agents. */
+  plugin?: string;
   name: string;
   /** One line on what the agent does (ADR 0066). */
   description?: string;
@@ -95,11 +97,13 @@ export type CodeToolDef = ToolSpec & {
 
 /** A skill the agent owns, from `skills/<name>/SKILL.md` (ADR 0078), or a shared one (ADR 0127). */
 export type SkillDef = {
-  /** As listed in `skills:`: `<name>`, or `shared:<name>`. */
+  /** As listed in `skills:`: `<name>`, `shared:<name>`, or `shared:<plugin>.<name>` (ADR 0154). */
   name: string;
   description: string;
   /** A shared skill, loaded from the plugin `<root>/shared` (ADR 0127). */
   shared?: true;
+  /** The `shared/` folder it is in, set for a plugin agent's shared skills; core's agents use their own root's. */
+  sharedDir?: string;
 };
 
 /** A workflow an agent may read: where it lives and what it is (ADR 0108). */
