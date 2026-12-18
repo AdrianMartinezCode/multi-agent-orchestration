@@ -33,7 +33,8 @@ const REGEX_AFTER = new Set([
 // Regexes, not strings: the layers test reads a quoted word followed by a quote as an import.
 const IMPORT = /^import$/;
 const EXPORT = /^export$/;
-const ID_START =/^[\p{ID_Start}$_#]$/u;
+
+const ID_START = /^[\p{ID_Start}$_#]$/u;
 const ID_PART = /^[\p{ID_Continue}$‌‍]$/u;
 const HEX = /^[0-9a-fA-F]+$/;
 
