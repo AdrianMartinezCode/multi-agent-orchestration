@@ -1,6 +1,6 @@
 # Plan: project plugins
 
-Decision: [ADR 0154](../../decisions/0154-project-plugins.md). Research: [docs/research/project-plugins](../../research/project-plugins/README.md). Status: proposed, not built.
+Decision: [ADR 0154](../../decisions/0154-project-plugins.md). Research: [docs/research/project-plugins](../../research/project-plugins/README.md). Status: accepted, not built.
 
 Each epic is one builder task on its own branch, leaves `pnpm check` green, and gets its own ADR only if it changes a choice in ADR 0154. The examples use a small `audio` project. Constraint: one plugin per repo.
 
@@ -52,9 +52,9 @@ A load error names file and field, affects only the entity or plugin that has it
 - a `workspace`/`workspaces` entry outside the manifest's `workspaces`;
 - a team member (or lead) from another plugin or from core;
 - a skill reference to another plugin's shared skill;
-- `capabilities: [devserver]` (until open question 1 is decided);
+- `capabilities: [devserver]` (decided: no outside plugin runs a devserver);
 - `runner: code` (and any `agent.ts`) while the code is untrusted or its hash is stale; its `events.json` is ignored then. The plugin's other parts keep working;
-- an `agent.ts` (or a file it imports) that imports anything outside `.agentbus/`, such as `../src/x.ts`, with a non-literal or dynamic `import()`, or with a bare package specifier (open question 2); this is an error even when the plugin is trusted, so no unpinned code can run;
+- an `agent.ts` (or a file it imports) that imports anything outside `.agentbus/`, such as `../src/x.ts`, with a non-literal or dynamic `import()`, or with a bare package specifier (`node:*` is allowed; decided); this is an error even when the plugin is trusted, so no unpinned code can run;
 - a `rules:` entry with an unknown rule, a parameter the catalogue does not declare or of the wrong type, or `strength: invariant` on an ask rule (E4);
 - a reserved or duplicate plugin id.
 
@@ -205,8 +205,8 @@ Acceptance:
 3. `'*'` in `accepts_tasks_from` keeps covering other plugins' agents; `'<plugin>.*'` only when a real case needs it.
 4. Skills are namespaced (`<plugin>.<name>`); a plugin never overrides a core skill; default agents keep the default skills (E1b).
 5. One plugin per repo for now (a constraint).
+6. `devserver` in an outside plugin is a load error: its command is in markdown, outside the trust hash, and the hash is not extended to it (E1b).
+7. A bare package import in an outside `agent.ts` is a load error: packages sit outside `.agentbus/`, so outside the hash. `node:*` is allowed (E1b).
+8. Registering a repo outside the human's home folder, or a path that is not a git repo, is refused with no override flag (E2).
 
-## Open questions
-
-1. **`devserver` in an outside plugin.** Its command is in markdown, which the trust hash does not cover. Until decided it is a load error. Alternative: extend the hash to the `devserver` commands of `agent.md`.
-2. **Bare package imports in an outside `agent.ts`.** Packages from the plugin's `node_modules` sit outside `.agentbus/`, so outside the hash. Until decided it is a load error (`node:*` is allowed). Alternative: allow only packages this server already depends on.
+No open questions remain.

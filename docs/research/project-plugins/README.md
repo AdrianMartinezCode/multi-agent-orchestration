@@ -114,7 +114,7 @@ Frontmatter permissions that become facts (`can_message`, `accepts_tasks_from`, 
 
 - `workspace`/`workspaces` must lie inside the manifest's `workspaces`, which default to the plugin's repo (`repoDir`) and can be widened only by the human (`pnpm cli plugins add --workspace`).
 - `manages_tasks`, `handles_feedback` and `claude_memory` are core-only; in a plugin they are a load error for that agent.
-- `capabilities: [devserver]` runs a command the agent file names. The agent file is markdown and is not pinned by the trust hash, so letting it run would execute unpinned text: for now it is a load error in an outside plugin (open question 1). `browser` is allowed.
+- `capabilities: [devserver]` runs a command the agent file names. The agent file is markdown and is not pinned by the trust hash, so letting it run would execute unpinned text: it is a load error in an outside plugin (decided by the human). `browser` is allowed.
 
 ### 8. Trust for code
 
@@ -123,7 +123,7 @@ An outside `agent.ts` runs inside the server process with its full rights, and `
 - **What is hashed.** SHA-256 over the sorted list of relative path and content of every `.agentbus/**/agent.ts`, every file under `.agentbus/` that those files reach by a static relative `import` (followed transitively; normally `.agentbus/shared/**`), and every `.agentbus/**/events.json`. Nothing else in the repo.
 - **Off by default.** Until `pnpm cli plugins trust <id>` (CLI only, like `trust-answers`; no agentbus tool can set it) records the hash in the registry, an agent with `runner: code` fails to load and the plugin's `events.json` files are ignored; the plugin's other agents, teams, workflows and skills work. `plugins trust` prints the files and the hash it pins before writing.
 - **Hash changes.** The state becomes `stale`: the code is off as when untrusted, everything else keeps working, `list_plugins` and the page say so, and `plugins trust <id>` pins the new hash. Edits to markdown, to rules lists, or to anything outside the hashed files change nothing.
-- **No unpinned code.** An `agent.ts` (or a file it imports) that imports a relative path leaving `.agentbus/`, uses a non-literal or dynamic `import()`, or a bare package specifier is a load error (the last depends on open question 2). So the hashed files are exactly the code that can run.
+- **No unpinned code.** An `agent.ts` (or a file it imports) that imports a relative path leaving `.agentbus/`, uses a non-literal or dynamic `import()`, or a bare package specifier is a load error (decided by the human; `node:*` built-ins are allowed). So the hashed files are exactly the code that can run.
 
 ## Interaction defaults
 
@@ -134,17 +134,20 @@ An outside `agent.ts` runs inside the server process with its full rights, and `
 - **Memory** (ADR 0125): `data/memory/audio.mixer/`, role and project topics as for any agent; the project scope of a turn is its task workspace, by default the plugin's repo. Removing a plugin keeps its notes; adding it again finds them.
 - **Feedback** (ADR 0126): records store the qualified id; the core `feedback` agent triages and `amend_memory` targets `audio.mixer`. A plugin agent cannot be `handles_feedback`.
 - **USER.md and souls**: every plugin agent reads this server's `user/USER.md` (the server root); its own `SOUL.md` is in its folder.
-- **Registering from an outside session** needs no confirmation on the page (decided, item 2). `register_plugin` and `plugins add` share one use case that refuses a path that is not a git repo or lies outside the human's home folder, and registers untrusted, with workspaces limited to the repo.
+- **Registering from an outside session** needs no confirmation on the page (decided, item 2). `register_plugin` and `plugins add` share one use case that refuses a path that is not a git repo or lies outside the human's home folder (decided: no override flag), and registers untrusted, with workspaces limited to the repo.
 - **One plugin per repo** (decided, item 5).
 
 ## Removing a plugin with work in flight
 
 `unregister` refuses while any of the plugin's agents has an open task, listing them; `--force` cancels them (the cascade of ADR 0090) with reason `plugin removed`. Messages still queued to a removed agent fail as unclaimed through the watchdog (ADR 0117). `disable` keeps the entry and its notes and makes the agents unknown until enabled again.
 
-## Open questions
+## Decided by the human (2026-12-18)
 
-1. **`devserver` in an outside plugin.** The command lives in markdown that the trust hash does not cover. Default until decided: a load error. Options: keep it off for plugins; or extend the hash to the `devserver` commands of `agent.md` (a change to the human's decision 1, hence asked).
-2. **Bare package imports in an outside `agent.ts`.** `node:*` built-ins are not plugin code and are allowed. Packages from the plugin's `node_modules` would sit outside `.agentbus/` and so outside the hash. Default until decided: a load error; the alternative is to allow only packages this server already depends on.
+1. **`devserver` in an outside plugin** is a load error. The command lives in markdown that the trust hash does not cover, and the hash is not extended to it.
+2. **Bare package imports in an outside `agent.ts`** are a load error. `node:*` built-ins are not plugin code and are allowed; packages from the plugin's `node_modules` sit outside `.agentbus/` and so outside the hash.
+3. **Registering a repo outside the human's home folder, or a path that is not a git repo,** is refused. There is no override flag.
+
+No open questions remain.
 
 Event-name splitting is not open: event names stay plain, so `<agent id>.<name>` splits on the last dot.
 
