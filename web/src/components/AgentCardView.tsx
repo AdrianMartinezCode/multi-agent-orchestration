@@ -65,7 +65,7 @@ export function Card({
       <div className="card-head">
         <Avatar id={agent.id} />
         <h3>{agent.name ?? agent.id}</h3>
-        <OriginChip plugin={agent.plugin} />
+        <OriginChip plugin={agent.plugin} link />
         <span className="card-tags">
           {lead && <span className="badge">lead</span>}
           {agent.route === "claude-code" && (

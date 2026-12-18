@@ -1,10 +1,10 @@
 import type { UiState } from "../model.ts";
-import { indexWord } from "../plugins.ts";
+import { indexCount, stateWord } from "../plugins.ts";
 import { type PluginGroup, pluginGroups, type RosterGroup } from "../teams.ts";
 import type { AgentCard, ThreadSummary } from "../wire.ts";
 import { Card } from "./AgentCardView.tsx";
 import { OriginChip } from "./OriginChip.tsx";
-import { PluginHead, PluginNotices } from "./PluginBand.tsx";
+import { PluginHead, PluginNotices, PluginStatus } from "./PluginBand.tsx";
 import { TeamWorkflows } from "./WorkflowChip.tsx";
 
 export { handsTo, takesFrom } from "./AgentCardView.tsx";
@@ -163,20 +163,23 @@ export function AgentBoard({
         <ul className="team-index plugins" aria-label="Plugins">
           <li>From plugins ·</li>
           {plugins.map((p) => {
-            const word = p.plugin
-              ? indexWord(p.plugin, shownIn(p))
+            const shown = p.plugin
+              ? indexCount(p.plugin, shownIn(p))
               : String(shownIn(p));
+            const state = p.plugin ? stateWord(p.plugin) : "";
             return (
               <li key={p.id}>
                 <button
                   type="button"
                   className="btn ghost sm"
-                  // The visible text (the id, then the word) stays whole in the name.
-                  aria-label={`${p.id} ${word}, go to plugin`}
+                  // The visible text (the id, the count, then the state) stays whole in the name.
+                  aria-label={`${[p.id, shown, state].filter(Boolean).join(" ")}, go to plugin`}
                   onClick={() => goTo(`agents-plugin-${p.id}`)}
                 >
+                  {/* A span, not a link: a link does not belong inside a button. */}
                   <OriginChip plugin={p.id} />{" "}
-                  <span className="muted count">{word}</span>
+                  {shown && <span className="muted count">{shown}</span>}{" "}
+                  {p.plugin && <PluginStatus plugin={p.plugin} />}
                 </button>
               </li>
             );

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { indexWord, metaText, pluginState, stateWord } from "../src/plugins.ts";
+import {
+  indexCount,
+  metaText,
+  pluginState,
+  stateWord,
+} from "../src/plugins.ts";
 import { pluginGroups, recipientOptions } from "../src/teams.ts";
 import type { AgentCard, TeamView } from "../src/wire.ts";
 import { plugin } from "./plugin-fixtures.ts";
@@ -99,14 +104,16 @@ describe("one count for a plugin's agents", () => {
 
   it("gives the head and the index that count, not the loaded agents'", () => {
     expect(metaText(video, 2)).toBe("v0.1.0 · 2 agents");
-    expect(indexWord(video, 2)).toBe("2 · code off");
+    expect(indexCount(video, 2)).toBe("2");
     expect(metaText(plugin(), 1)).toBe("v0.1.0 · 1 agent");
-    expect(indexWord(plugin(), 1)).toBe("1");
+    expect(indexCount(plugin(), 1)).toBe("1");
+    expect(indexCount(plugin({ broken: "gone" }))).toBeNull();
+    expect(indexCount(plugin({ enabled: false }))).toBeNull();
   });
 
   it("falls back to the loaded agents when no count is given", () => {
     expect(metaText(plugin())).toBe("v0.1.0 · 1 agent");
-    expect(indexWord(plugin())).toBe("1");
+    expect(indexCount(plugin())).toBe("1");
   });
 });
 
