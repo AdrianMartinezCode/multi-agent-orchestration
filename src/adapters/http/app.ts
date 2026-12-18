@@ -390,6 +390,10 @@ export function createApp(deps: AppDeps): Hono {
       definitions,
       ids: deps.ids,
       clock: deps.clock,
+      ...(deps.cancels && { cancels: deps.cancels }),
+      ...(deps.pluginsFile !== undefined && {
+        pluginsFile: deps.pluginsFile,
+      }),
     });
   });
 

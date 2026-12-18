@@ -102,7 +102,7 @@ export const PLUGIN_FORMAT: FormatSection = {
   ],
   loadErrors: [
     "A .pl file anywhere under .agentbus/: plugins carry no Prolog; use rules: from the catalogue.",
-    "manages_tasks, handles_feedback or claude_memory in a plugin agent: they are for core agents only.",
+    "manages_tasks, handles_feedback, claude_memory or manages_plugins in a plugin agent: they are for core agents only.",
     "A workspace or workspaces entry outside the manifest's workspaces.",
     "A team lead or member from another plugin or from core: a team stays inside its plugin.",
     "A skill reference to another plugin's shared skill.",
@@ -114,7 +114,7 @@ export const PLUGIN_FORMAT: FormatSection = {
   ],
   frontmatterLimits: [
     "workspace and workspaces: inside the manifest's workspaces; default the repo.",
-    "manages_tasks, handles_feedback, claude_memory: not allowed.",
+    "manages_tasks, handles_feedback, claude_memory, manages_plugins: not allowed.",
     "capabilities: devserver is not allowed.",
     "runner: code needs trusted code.",
     "A short name in can_message, team members or workflow steps means this plugin's agent first, then core's.",

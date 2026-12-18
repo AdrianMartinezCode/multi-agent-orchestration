@@ -17,6 +17,7 @@ import { turnInfo } from "../../domain/agent-code.ts";
 import type { Envelope } from "../../domain/types.ts";
 import type { ActStore } from "../act.ts";
 import type { ActionKey } from "../approvals.ts";
+import type { CancelRegistry } from "../cancel.ts";
 import { type CommitStore, commitTurn } from "../commit.ts";
 import { HISTORY_LIMIT } from "../context.ts";
 import { threadContext } from "../thread-context.ts";
@@ -35,6 +36,9 @@ export type CodeRunnerDeps = {
   workspace: Workspace;
   definitions: Definitions;
   events?: EventPublisher;
+  /** For the plugin tools (ADR 0160). */
+  pluginsFile?: string;
+  cancels?: CancelRegistry;
 };
 
 export class CodeRunner implements AgentRunner {

@@ -230,6 +230,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     models: opts.models ?? ((name) => (catalog as ModelCatalog).get(name)),
     clock,
     events,
+    cancels,
+    ...(opts.pluginsFile !== undefined && { pluginsFile: opts.pluginsFile }),
   });
   const claudeDeps = {
     store,
@@ -252,6 +254,8 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       workspace,
       definitions,
       events,
+      cancels,
+      ...(opts.pluginsFile !== undefined && { pluginsFile: opts.pluginsFile }),
     }),
     "claude-sdk": new ClaudeSdkRunner({
       ...claudeDeps,

@@ -7,6 +7,8 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { runTool } from "../../core/app/act.ts";
 import type { ActionKey } from "../../core/app/approvals.ts";
+import type { CancelRegistry } from "../../core/app/cancel.ts";
+import { pluginsEnv, taskOfThread } from "../../core/app/plugins-env.ts";
 import type { ServiceStore } from "../../core/app/task-service.ts";
 import { threadContext } from "../../core/app/thread-context.ts";
 import { agentToolSpecs } from "../../core/app/tools.ts";
@@ -31,6 +33,9 @@ export type AgentbusDeps = {
   definitions: Definitions;
   ids: Ids;
   clock: Clock;
+  /** For the plugin tools (ADR 0160). */
+  pluginsFile?: string;
+  cancels?: CancelRegistry;
 };
 
 /**
@@ -76,6 +81,8 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       args: req.params.arguments ?? {},
     };
     const { spec, tools } = await loaded(turn);
+    const plugins = pluginsEnv(deps);
+    const task = taskOfThread(deps.store, turn.message.thread);
     const { content, decision } = await runTool(call, {
       trigger: turn.message,
       spec,
@@ -95,6 +102,8 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       taskOps: turn.taskOps,
       tools,
       path: "agentbus",
+      ...(plugins && { plugins }),
+      ...(task && { task }),
     });
     turn.toolCalls.push(call);
     turn.steps.push({

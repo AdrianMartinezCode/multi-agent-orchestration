@@ -3,90 +3,40 @@
 // `pnpm cli plugins`. Registering needs no confirmation on the page (decision 5).
 // There is no tool for trust or untrust: pinning code stays a human act at the
 // terminal, and `test/plugins-api.test.ts` checks that nothing here reaches it.
-import { isAbsolute } from "node:path";
+// The agents' own tools (ADR 0160) are in `tools.ts`.
 import {
-  TaskError,
-  type TaskServiceDeps,
-} from "../../../core/app/task-service.ts";
+  pluginsEnv,
+  type PluginsEnvSource,
+} from "../../../core/app/plugins-env.ts";
+import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import type { ExternalPart, ExternalTool } from "../../types.ts";
-import { pluginFormat } from "../app/format.ts";
-import { list } from "../app/list.ts";
-import { register } from "../app/register.ts";
-import { scaffold } from "../app/scaffold.ts";
 import { unregister } from "../app/unregister.ts";
-import { validate } from "../app/validate.ts";
-import { PluginError } from "../domain/plugin.ts";
-import { diskSource, pluginsDeps } from "./wiring.ts";
-
-const bad = (message: string): never => {
-  throw new TaskError(message, "bad_request");
-};
-
-/** A required string argument. */
-function text(args: Record<string, unknown>, key: string): string {
-  const v = args[key];
-  if (typeof v !== "string" || v.trim() === "") {
-    return bad(`${key} is required and must be a non-empty string`);
-  }
-  return v;
-}
-
-/** An optional string argument. */
-function optionalText(
-  args: Record<string, unknown>,
-  key: string,
-): string | undefined {
-  const v = args[key];
-  if (v === undefined) return undefined;
-  if (typeof v !== "string" || v.trim() === "") {
-    return bad(`${key} must be a non-empty string`);
-  }
-  return v;
-}
-
-/** An absolute path: a session knows its own, and the server's working folder means nothing to it. */
-function absolute(args: Record<string, unknown>, key: string): string {
-  const v = text(args, key);
-  if (!isAbsolute(v)) bad(`${key} must be an absolute path, got '${v}'`);
-  return v;
-}
-
-/** A use case's refusal as the tool's error text. */
-function refusing<T>(run: () => T): T {
-  try {
-    return run();
-  } catch (e) {
-    if (e instanceof PluginError) throw new TaskError(e.message, "bad_request");
-    throw e;
-  }
-}
+import { absolute, bad, refusing, text } from "./args.ts";
+import {
+  formatOp,
+  listOp,
+  registerOp,
+  type Registry,
+  registryOf,
+  scaffoldOp,
+  validateOp,
+} from "./ops.ts";
 
 /** The use cases' deps for this server's registry; a server without one (a sandbox) says so. */
-function registryDeps(deps: TaskServiceDeps) {
-  if (deps.pluginsFile === undefined) {
-    return bad(
-      "this server has no plugin registry (it runs without a database file); use the server started with `pnpm cli serve`",
-    );
-  }
-  return pluginsDeps({
-    file: deps.pluginsFile,
-    serverRoot: deps.definitions.root.serverRoot,
-    store: deps.store,
-    clock: deps.clock,
-    ...(deps.events && { events: deps.events }),
-    ...(deps.cancels && { cancels: deps.cancels }),
-  });
-}
+const registryDeps = (deps: TaskServiceDeps) =>
+  registryOf(pluginsEnv(deps as PluginsEnvSource))();
+const registryFor = (deps: TaskServiceDeps): Registry => () =>
+  registryDeps(deps);
 
-const PLUGIN_FORMAT: ExternalTool = {
+export const PLUGIN_FORMAT: ExternalTool = {
   name: "plugin_format",
   description:
     "Returns how to write a project plugin: the .agentbus/ layout, the plugin.md manifest fields, what makes a plugin fail to load, the limits on an outside agent's frontmatter, and the catalogue of rules a plugin may assign. Use it before writing or editing a plugin by hand, to learn what is allowed.",
   inputSchema: { type: "object", properties: {} },
-  call: async () => pluginFormat({ source: diskSource() }),
+  call: async () => formatOp(),
 };
 
-const SCAFFOLD_PLUGIN: ExternalTool = {
+export const SCAFFOLD_PLUGIN: ExternalTool = {
   name: "scaffold_plugin",
   description:
     "Returns the starting files of a plugin for a repo, with absolute paths and their text, and which of them already exist. It writes nothing: you write the files, then call validate_plugin. Use it to start agents for a repo that has none; to extend a plugin that exists, edit its files and call validate_plugin.",
@@ -111,28 +61,10 @@ const SCAFFOLD_PLUGIN: ExternalTool = {
     },
     required: ["repo", "id"],
   },
-  call: async (_deps, _caller, args) => {
-    const { agents } = args;
-    if (
-      agents !== undefined &&
-      (!Array.isArray(agents) || agents.some((a) => typeof a !== "string"))
-    ) {
-      bad("agents must be a list of strings");
-    }
-    return refusing(() =>
-      scaffold(
-        { source: diskSource() },
-        {
-          repo: absolute(args, "repo"),
-          id: text(args, "id"),
-          ...(Array.isArray(agents) && { agents: agents as string[] }),
-        },
-      ),
-    );
-  },
+  call: async (_deps, _caller, args) => scaffoldOp(args),
 };
 
-const VALIDATE_PLUGIN: ExternalTool = {
+export const VALIDATE_PLUGIN: ExternalTool = {
   name: "validate_plugin",
   description:
     "Loads a plugin and reports its agents and every load error by file and field, without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
@@ -143,18 +75,7 @@ const VALIDATE_PLUGIN: ExternalTool = {
       id: { type: "string", description: "Id of a registered plugin" },
     },
   },
-  call: async (deps, _caller, args) => {
-    const repo = optionalText(args, "repo");
-    const id = optionalText(args, "id");
-    if ((repo === undefined) === (id === undefined)) {
-      bad("give exactly one of repo or id");
-    }
-    const target = repo ?? (id as string);
-    if (repo !== undefined && !isAbsolute(repo)) {
-      bad(`repo must be an absolute path, got '${repo}'`);
-    }
-    return refusing(() => validate(registryDeps(deps), target));
-  },
+  call: async (deps, _caller, args) => validateOp(args, registryFor(deps)),
 };
 
 const REGISTER_PLUGIN: ExternalTool = {
@@ -169,8 +90,7 @@ const REGISTER_PLUGIN: ExternalTool = {
     required: ["repo"],
   },
   call: async (deps, _caller, args) => {
-    const repo = absolute(args, "repo");
-    const plugin = refusing(() => register(registryDeps(deps), { path: repo }));
+    const plugin = registerOp(absolute(args, "repo"), registryFor(deps));
     return {
       plugin,
       next: `list_agents shows ${plugin.id}.<name> agents now; give one a task with create_task. Code (agent.ts) stays off until the human runs: pnpm cli plugins trust ${plugin.id}`,
@@ -206,12 +126,12 @@ const UNREGISTER_PLUGIN: ExternalTool = {
   },
 };
 
-const LIST_PLUGINS: ExternalTool = {
+export const LIST_PLUGINS: ExternalTool = {
   name: "list_plugins",
   description:
     "Lists the repos whose agents this server loads: each plugin's id, path, enabled state, trust (none, current or stale), agents and load errors. Use it to see what is loaded, to find the id for unregister_plugin, or to check a plugin after register_plugin.",
   inputSchema: { type: "object", properties: {} },
-  call: async (deps) => ({ plugins: list(registryDeps(deps)) }),
+  call: async (deps) => listOp(registryFor(deps)),
 };
 
 export const PLUGINS_EXTERNAL: ExternalPart = {
