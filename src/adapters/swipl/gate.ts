@@ -218,6 +218,7 @@ function tracedJson(
         agentFacts: mine,
         decisionPreds,
         plain,
+        sources: options.rules.clauseSources(),
       }),
     );
   } catch (err) {

@@ -13,6 +13,14 @@ import type {
 import { loosenedRule } from "../../core/domain/gate.ts";
 import { clauseRefOf } from "./trace.ts";
 
+/** Where the clauses of rules written as `rules:` entries (ADR 0154) really came from. */
+export type ClauseSources = {
+  /** A ref into a generated file as the entry that wrote it; any other ref as it is. */
+  relocate(ref: ClauseRef): ClauseRef;
+  /** The entry of `module` (`agent:<id>`) that gives a candidate this name. */
+  assigned(module: string, name: string): ClauseRef | undefined;
+};
+
 /** The answer after each step of `decide_steps/5`, from the plain query. */
 export type PlainSteps = {
   /** After decide_rule/4, after the levels, after taint. */
@@ -33,7 +41,12 @@ const same = (a: Answer, b: Answer) =>
 const VIA = new Set(["restrict", "uses", "rule"]);
 
 /** `[D, S, N, K]` rows of candidates, joined with the `cand` rows logged as they were found. */
-function candidates(rows: unknown[], found: unknown[][]): Candidate[] {
+function candidates(
+  rows: unknown[],
+  found: unknown[][],
+  module = "",
+  sources?: ClauseSources,
+): Candidate[] {
   return rows.map((row, i) => {
     const [d, s, n, k] = list(row);
     const c: Candidate = {
@@ -48,6 +61,9 @@ function candidates(rows: unknown[], found: unknown[][]): Candidate[] {
       if (VIA.has(str(f[6]))) c.via = str(f[6]) as Candidate["via"];
       const clause = clauseRefOf(str(f[7]), num(f[8]), c.via, num(f[9]));
       if (clause) c.clause = clause;
+      // A library rule an entry of `rules:` assigned: the entry is the source.
+      const entry = c.via === "uses" && sources?.assigned(module, c.name);
+      if (entry) c.clause = entry;
     }
     return c;
   });
@@ -62,6 +78,7 @@ export function buildSteps(
   rows: unknown[][],
   plain: PlainSteps,
   byId: Map<number, TraceNode>,
+  sources?: ClauseSources,
 ): LayerStep[] {
   let rule: LayerStep | undefined;
   let taint: LayerStep | undefined;
@@ -90,7 +107,7 @@ export function buildSteps(
         batch = [];
         break;
       case "level":
-        levels.push(levelStep(r, found));
+        levels.push(levelStep(r, found, sources));
         found = [];
         break;
       case "taint":
@@ -167,9 +184,13 @@ export function buildSteps(
   return steps;
 }
 
-function levelStep(r: unknown[], found: unknown[][]): LayerStep {
+function levelStep(
+  r: unknown[],
+  found: unknown[][],
+  sources?: ClauseSources,
+): LayerStep {
   const module = str(r[2]);
-  const cands = candidates(list(r[12]), found);
+  const cands = candidates(list(r[12]), found, module, sources);
   const entered = candidates(list(r[13]), []).map(
     (e) =>
       cands.find((c) => c.name === e.name && c.decision === e.decision) ?? e,

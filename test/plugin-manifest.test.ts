@@ -200,7 +200,7 @@ describe("readPluginManifest", () => {
       description:
         "Agents that work on the audio project: a mixer that changes DSP code and a reviewer.",
       contributes: {},
-      rules: [],
+      rules: [{ no_verify_skip: { strength: "firm" } }],
       workspaces: ["."],
     });
   });

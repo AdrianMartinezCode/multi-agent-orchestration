@@ -13,7 +13,10 @@
 // or a team, changes this golden on purpose: re-record it.
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
+import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
+import type { GateInput } from "../src/ports/gate.ts";
 import { golden } from "./features/golden.ts";
 import { prolog } from "./prolog.ts";
 import { AGENTS, casesFor, specs } from "./rules-golden-cases.ts";
@@ -40,11 +43,28 @@ vi.mock("../src/adapters/definitions/agents.ts", async (importOriginal) => {
   };
 });
 
+const PLUGIN_FIXTURE = join(
+  import.meta.dirname,
+  "fixtures",
+  "plugins",
+  "audio",
+);
+
 const check = golden(join(import.meta.dirname, "rules-golden.json"));
 
 /** Whether the next decision has an approved grant (the `granted` fact). */
 let grant = false;
-const { gate } = prolog(AGENTS, { granted: () => grant });
+// The fixture audio plugin (ADR 0154): its agents are `audio.mixer` and
+// `audio.reviewer`, and its rules come from plugin.md and mixer/agent.md.
+const AUDIO: PluginRoot = {
+  definitionsDir: join(PLUGIN_FIXTURE, ".agentbus"),
+  repoDir: PLUGIN_FIXTURE,
+  serverRoot: join(import.meta.dirname, ".."),
+};
+const { gate } = prolog(AGENTS, {
+  granted: () => grant,
+  plugins: [AUDIO],
+});
 
 describe("the gate's decisions over the real agents/ and teams/", () => {
   it("loads the agents with their teams, as the server does", () => {
@@ -78,3 +98,73 @@ describe("the gate's decisions over the real agents/ and teams/", () => {
     60_000,
   );
 });
+
+// A few cases for the plugin's agents, on purpose and small: the mixer's own
+// edit_only (named audio.mixer:own_area) and the plugin-wide no_verify_skip
+// (firm, so it reaches both agents). Each answer is "<decision> <rule>".
+describe("the gate's decisions over the fixture audio plugin's agents", () => {
+  const defs = fsDefinitions(AGENTS, [AUDIO]);
+  const edit = (rel: string) => (workspace: string) => ({
+    action: {
+      kind: "tool" as const,
+      tool: "Edit",
+      input: { file_path: join(workspace, rel) },
+    },
+  });
+  const bash = (command: string) => () => ({
+    action: { kind: "tool" as const, tool: "Bash", input: { command } },
+  });
+  const PLUGIN_CASES: [string, (workspace: string) => Partial<GateInput>][] = [
+    ["Edit src/audio/eq.ts", edit("src/audio/eq.ts")],
+    ["Edit runs/t_1/out.md", edit("runs/t_1/out.md")],
+    ["Edit src/ui/x.ts", edit("src/ui/x.ts")],
+    ["bash git status", bash("git status")],
+    ["bash git commit -m fix", bash("git commit -m fix")],
+    ["send to reviewer", () => ({ action: send("audio.reviewer") })],
+    ["send to builder", () => ({ action: send("builder") })],
+  ];
+  // The fixture's agents may not commit, so these ask the same agent with
+  // `git` added to its bash list: only no_verify_skip tells the two apart.
+  const GIT_CASES: [string, (workspace: string) => Partial<GateInput>][] = [
+    ["bash git commit -m fix (bash: git)", bash("git commit -m fix")],
+    [
+      "bash git commit --no-verify -m fix (bash: git)",
+      bash("git commit --no-verify -m fix"),
+    ],
+    ["bash git commit -n -m fix (bash: git)", bash("git commit -n -m fix")],
+  ];
+
+  it.each(["audio.mixer", "audio.reviewer"])(
+    "%s",
+    async (id) => {
+      const spec = defs.spec(id);
+      if (!spec?.workspace) throw new Error(`no plugin agent ${id}`);
+      const answers: Record<string, string> = {};
+      for (const [label, make] of PLUGIN_CASES) {
+        const result = await gate({
+          agent: id,
+          spec,
+          workdir: spec.workspace,
+          ...(make(spec.workspace) as Pick<GateInput, "action">),
+        });
+        answers[label] = `${result.decision} ${result.rule}`;
+      }
+      const withGit = { ...spec, bash: [...(spec.bash ?? []), "git"] };
+      for (const [label, make] of GIT_CASES) {
+        const result = await gate({
+          agent: id,
+          spec: withGit,
+          workdir: spec.workspace,
+          ...(make(spec.workspace) as Pick<GateInput, "action">),
+        });
+        answers[label] = `${result.decision} ${result.rule}`;
+      }
+      check(id, answers);
+    },
+    60_000,
+  );
+});
+
+function send(to: string): GateInput["action"] {
+  return { kind: "send_message", to, body: "hi" };
+}
