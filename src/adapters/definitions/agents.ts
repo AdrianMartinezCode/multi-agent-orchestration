@@ -24,6 +24,7 @@ import { agentNamesFor, scopeOf } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { defaultMemoryRoot } from "./memory-root.ts";
 import { checkPluginAgent } from "./plugin-checks.ts";
+import { loadPluginAgentCode } from "./plugin-snapshot.ts";
 import { loadPlugins } from "./plugins.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skills.ts";
@@ -208,7 +209,15 @@ export class FsAgent implements Agent {
 
   async loadWithCode(): Promise<LoadedAgent> {
     const spec = this.load();
-    const code = await loadAgentCode(this.dir);
+    // A plugin's code loads from a copy of its trusted code, under the import guard (ADR 0154).
+    const code =
+      this.scope && existsSync(join(this.dir, "agent.ts"))
+        ? await loadPluginAgentCode(
+            this.pluginRoot ?? pluginRootOfAgent(this.dir),
+            this.scope.id,
+            this.dir,
+          )
+        : await loadAgentCode(this.dir);
     const { tools } = code;
     if (tools.size === 0) return { spec, tools, code };
     return { spec: { ...spec, tools: toolDefs(tools) }, tools, code };
