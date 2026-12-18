@@ -19,10 +19,17 @@ export const sharedSkillsPlugin = (agentDir: string) =>
 export const qualifiedSkill = (agentId: string, skill: string) =>
   skill.startsWith(SHARED_SKILL_PREFIX) ? skill : `${agentId}:${skill}`;
 
-/** The plugin folders to load: the agent's own folder if it has an own skill, then `shared/` if it has a shared one. */
+/**
+ * The plugin folders to load: the agent's own folder if it has an own skill,
+ * then each `shared/` folder a shared skill is in (core's, and the plugin's for
+ * a plugin agent that lists `shared:<plugin>.<name>`).
+ */
 export function skillPlugins(agentDir: string, skills: SkillDef[]): string[] {
+  const shared = skills
+    .filter((s) => s.shared)
+    .map((s) => s.sharedDir ?? sharedSkillsPlugin(agentDir));
   return [
     ...(skills.some((s) => !s.shared) ? [agentDir] : []),
-    ...(skills.some((s) => s.shared) ? [sharedSkillsPlugin(agentDir)] : []),
+    ...new Set(shared),
   ];
 }

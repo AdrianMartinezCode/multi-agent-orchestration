@@ -91,6 +91,7 @@ function specFacts(specs: AgentSpec[]): Fact[] {
     { name: "agent", args: [s.id] },
     { name: "route", args: [s.id, s.route.replace("-", "_")] },
     { name: "kind", args: [s.id, s.kind ?? "static"] },
+    ...(s.plugin ? [{ name: "plugin_of", args: [s.id, s.plugin] }] : []),
     ...s.canMessage.map((to) => ({ name: "can_message", args: [s.id, to] })),
     ...(s.acceptsTasksFrom ?? []).map((from) => ({
       name: "accepts_tasks_from",

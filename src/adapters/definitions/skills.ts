@@ -5,6 +5,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import type { PluginScope } from "../../core/domain/plugin-ids.ts";
+import { corePluginRoot } from "../../core/domain/plugin-root.ts";
 import {
   SHARED_SKILL_PREFIX as SHARED,
   sharedSkillsPlugin,
@@ -12,19 +14,45 @@ import {
 import type { SkillDef } from "../../core/domain/types.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 
-/** The agent's named skills in `dir`, in the order listed; throws `AgentConfigError` on a bad one. */
-export function loadSkills(dir: string, names: string[]): SkillDef[] {
+/**
+ * The agent's named skills in `dir`, in the order listed; throws `AgentConfigError` on a bad one.
+ * `shared:<name>` is core's, whoever lists it; `shared:<plugin>.<name>` is the
+ * agent's own plugin's (`scope`), and nothing else (ADR 0154).
+ */
+export function loadSkills(
+  dir: string,
+  names: string[],
+  scope?: PluginScope,
+): SkillDef[] {
   return names.map((listed) => {
     const shared = listed.startsWith(SHARED);
-    const name = shared ? listed.slice(SHARED.length) : listed;
-    if (!/^[a-z0-9-]+$/.test(name)) {
+    const ref = shared ? listed.slice(SHARED.length) : listed;
+    const dot = shared ? ref.indexOf(".") : -1;
+    const owner = dot < 0 ? undefined : ref.slice(0, dot);
+    const name = dot < 0 ? ref : ref.slice(dot + 1);
+    if (!/^[a-z0-9-]+$/.test(name) || owner === "") {
       throw new AgentConfigError(
         join(dir, "agent.md"),
         "skills",
-        `'${listed}' must use lowercase letters, digits and hyphens, or shared:<name>`,
+        `'${listed}' must use lowercase letters, digits and hyphens, or shared:<name>, or shared:<plugin>.<name>`,
       );
     }
-    const plugin = shared ? sharedSkillsPlugin(dir) : dir;
+    if (owner !== undefined && owner !== scope?.id) {
+      throw new AgentConfigError(
+        join(dir, "agent.md"),
+        "skills",
+        `'${listed}' is not one of this agent's shared skills: only the plugin's own are shared:<plugin>.<name>`,
+      );
+    }
+    // The plugin's shared folder, or core's: a plugin agent's `shared:<name>` is core's.
+    const sharedDir = !shared
+      ? undefined
+      : owner !== undefined
+        ? sharedSkillsPlugin(dir)
+        : scope
+          ? join(corePluginRoot(scope.coreAgentsDir).definitionsDir, "shared")
+          : sharedSkillsPlugin(dir);
+    const plugin = sharedDir ?? dir;
     const file = join(plugin, "skills", name, "SKILL.md");
     let text: string;
     try {
@@ -63,6 +91,7 @@ export function loadSkills(dir: string, names: string[]): SkillDef[] {
       name: listed,
       description: raw.description.trim(),
       ...(shared && { shared: true as const }),
+      ...(sharedDir && scope && { sharedDir }),
     };
   });
 }

@@ -8,8 +8,11 @@ import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
 import { toolDefs } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
+import { within } from "../../core/domain/plugin-code.ts";
+import { type PluginScope, qualify } from "../../core/domain/plugin-ids.ts";
 import {
   agentsDirOf,
+  type PluginRoot,
   pluginRootOfAgent,
 } from "../../core/domain/plugin-root.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
@@ -17,8 +20,12 @@ import { featureContext } from "../../features/context.ts";
 import { parseCapabilities } from "../capabilities/registry.ts";
 import { projectPath } from "../git/workspace.ts";
 import { loadAgentCode } from "./agent-code.ts";
+import { agentNamesFor, scopeOf } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { defaultMemoryRoot } from "./memory-root.ts";
+import { checkPluginAgent } from "./plugin-checks.ts";
+import { loadPluginAgentCode } from "./plugin-snapshot.ts";
+import { loadPlugins } from "./plugins.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skills.ts";
 import { loadSubagents } from "./subagents.ts";
@@ -31,6 +38,10 @@ export type AgentOptions = {
   model?: string;
   /** Where notes live; `data/memory` under the process root by default (ADR 0125). */
   memoryRoot?: string;
+  /** The roots of the plugin this agent belongs to; derived from `dir` (core's) when unset. */
+  root?: PluginRoot;
+  /** Its plugin's id and core's agents; the agent's id is then `<plugin>.<folder>` (ADR 0154). */
+  plugin?: PluginScope;
 };
 
 /** The feature fields set to something but false, by spec key (ADR 0130). */
@@ -40,16 +51,42 @@ function setFields(fields: Record<string, unknown> = {}) {
   );
 }
 
+/** A plugin agent's `workspace` and `workspaces` must lie inside the manifest's, below its repo (ADR 0154). */
+function checkPluginWorkspaces(
+  file: string,
+  config: { workspace?: string | undefined; workspaces: string[] },
+  repoDir: string,
+  scope: PluginScope,
+): void {
+  const allowed = scope.workspaces.map((w) => projectPath(repoDir, w));
+  const check = (field: string, value: string) => {
+    const path = projectPath(repoDir, value);
+    if (!allowed.some((dir) => within(dir, path))) {
+      throw new AgentConfigError(
+        file,
+        field,
+        `'${value}' is outside the workspaces of plugin '${scope.id}' (${scope.workspaces.join(", ")})`,
+      );
+    }
+  };
+  if (config.workspace) check("workspace", config.workspace);
+  for (const w of config.workspaces) check("workspaces", w);
+}
+
 /** An agent read from its folder. */
 export class FsAgent implements Agent {
   readonly id: AgentId;
   readonly dir: string;
   readonly memoryRoot: string;
   private readonly modelOverride: string | undefined;
+  private readonly pluginRoot: PluginRoot | undefined;
+  private readonly scope: PluginScope | undefined;
 
   constructor(opts: AgentOptions) {
     this.dir = resolve(opts.dir);
-    this.id = basename(this.dir);
+    this.pluginRoot = opts.root;
+    this.scope = opts.plugin;
+    this.id = qualify(opts.plugin?.id, basename(this.dir));
     this.modelOverride = opts.model;
     this.memoryRoot = resolve(opts.memoryRoot ?? defaultMemoryRoot());
   }
@@ -66,8 +103,22 @@ export class FsAgent implements Agent {
     const { data, body } = splitFrontmatter(readFileSync(file, "utf8"), file);
     const config = parseAgentConfig(data, file, parseCapabilities);
     if (this.modelOverride) config.model = this.modelOverride;
+    const root = this.pluginRoot ?? pluginRootOfAgent(this.dir);
+    const scope = this.scope;
+    if (scope) {
+      checkPluginWorkspaces(file, config, root.repoDir, scope);
+      checkPluginAgent(this.dir, config, root, scope);
+      // A plugin agent that works in a folder defaults to the plugin's repo.
+      if (
+        RUNNER_KINDS[config.runner].route === "claude-code" &&
+        !config.workspace &&
+        config.workspaces.length === 0
+      ) {
+        config.workspace = ".";
+      }
+    }
     checkAgentConfig(config, file);
-    const skills = loadSkills(this.dir, config.skillNames);
+    const skills = loadSkills(this.dir, config.skillNames, scope);
     const subagentDefs = loadSubagents(this.dir, config.subagentNames);
     for (const def of subagentDefs) {
       const unknown = (def.skills ?? []).find(
@@ -81,8 +132,7 @@ export class FsAgent implements Agent {
         );
       }
     }
-    const root = pluginRootOfAgent(this.dir);
-    const team = teamFields(agentsDirOf(this.dir), this.id);
+    const team = teamFields(agentsDirOf(this.dir), this.id, scope);
     const wf = workflowFields(
       root.definitionsDir,
       this.id,
@@ -92,11 +142,15 @@ export class FsAgent implements Agent {
         role: team.teamRole,
         workflowNames: team.workflowNames,
       },
+      scope,
     );
+    // A short agent name in a plugin's frontmatter means its own agent, else core's.
+    const names = agentNamesFor(agentsDirOf(this.dir), scope);
     const soul = readSoul(this.dir);
     const user = readUser(root.serverRoot);
     const spec: AgentSpec = {
       id: this.id,
+      ...(scope && { plugin: scope.id, serverRoot: root.serverRoot }),
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
       route: RUNNER_KINDS[config.runner].route,
@@ -108,9 +162,9 @@ export class FsAgent implements Agent {
       ...(config.workspaces.length > 0 && {
         workspaces: config.workspaces.map((w) => projectPath(root.repoDir, w)),
       }),
-      canMessage: config.canMessage,
+      canMessage: config.canMessage.map(names.resolve),
       ...(config.acceptsTasksFrom.length > 0 && {
-        acceptsTasksFrom: config.acceptsTasksFrom,
+        acceptsTasksFrom: config.acceptsTasksFrom.map(names.resolve),
       }),
       ...(config.maxBudgetUsd !== undefined && {
         maxBudgetUsd: config.maxBudgetUsd,
@@ -155,15 +209,31 @@ export class FsAgent implements Agent {
 
   async loadWithCode(): Promise<LoadedAgent> {
     const spec = this.load();
-    const code = await loadAgentCode(this.dir);
+    // A plugin's code loads from a copy of its trusted code, under the import guard (ADR 0154).
+    const code =
+      this.scope && existsSync(join(this.dir, "agent.ts"))
+        ? await loadPluginAgentCode(
+            this.pluginRoot ?? pluginRootOfAgent(this.dir),
+            this.scope.id,
+            this.dir,
+          )
+        : await loadAgentCode(this.dir);
     const { tools } = code;
     if (tools.size === 0) return { spec, tools, code };
     return { spec: { ...spec, tools: toolDefs(tools) }, tools, code };
   }
 }
 
-/** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
-export function loadAgents(root: string, memoryRoot?: string): FsAgent[] {
+/**
+ * One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id.
+ * `pluginRoot` names the plugin the folder belongs to (core's when unset).
+ */
+export function loadAgents(
+  root: string,
+  memoryRoot?: string,
+  pluginRoot?: PluginRoot,
+  plugin?: PluginScope,
+): FsAgent[] {
   return readdirSync(root, { withFileTypes: true })
     .filter(
       (e) => e.isDirectory() && existsSync(join(root, e.name, "agent.md")),
@@ -175,17 +245,49 @@ export function loadAgents(root: string, memoryRoot?: string): FsAgent[] {
         new FsAgent({
           dir: join(root, name),
           ...(memoryRoot && { memoryRoot }),
+          ...(pluginRoot && { root: pluginRoot }),
+          ...(plugin && { plugin }),
         }),
     );
 }
 
-/** Every agent spec that loads; a broken agent.md is left out, not fatal. */
-export function loadSpecs(root: string, memoryRoot?: string): AgentSpec[] {
-  return loadAgents(root, memoryRoot).flatMap((agent) => {
+/** The agents of core, then of each plugin root in the list (E2 fills it from the registry). */
+export function loadAllAgents(
+  agentsDir: string,
+  pluginRoots: readonly PluginRoot[],
+  memoryRoot?: string,
+): FsAgent[] {
+  return [
+    ...loadAgents(agentsDir, memoryRoot),
+    // Every part of a plugin is optional, `agents/` too.
+    ...loadPlugins(pluginRoots).plugins.flatMap((p) =>
+      existsSync(p.agentsDir)
+        ? loadAgents(p.agentsDir, memoryRoot, p.root, scopeOf(p, agentsDir))
+        : [],
+    ),
+  ];
+}
+
+function loadable(agents: FsAgent[]): AgentSpec[] {
+  return agents.flatMap((agent) => {
     try {
       return [agent.load()];
     } catch {
       return [];
     }
   });
+}
+
+/** Every agent spec that loads; a broken agent.md is left out, not fatal. */
+export function loadSpecs(root: string, memoryRoot?: string): AgentSpec[] {
+  return loadable(loadAgents(root, memoryRoot));
+}
+
+/** `loadSpecs` over core and every plugin root. */
+export function loadAllSpecs(
+  agentsDir: string,
+  pluginRoots: readonly PluginRoot[],
+  memoryRoot?: string,
+): AgentSpec[] {
+  return loadable(loadAllAgents(agentsDir, pluginRoots, memoryRoot));
 }

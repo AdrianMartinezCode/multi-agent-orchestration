@@ -4,6 +4,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import {
+  type AgentNames,
+  folderName,
+  type PluginScope,
+  qualify,
+} from "../../core/domain/plugin-ids.ts";
+import { corePluginRoot } from "../../core/domain/plugin-root.ts";
 import type {
   AgentId,
   TeamId,
@@ -32,6 +39,7 @@ import {
   type Workflow,
   type WorkflowFile,
 } from "../../core/domain/workflows/workflow.ts";
+import { agentNamesFor } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 
 /** Every `.md` below `dir`, and the subfolders that hold their own `WORKFLOW.md`. */
@@ -50,7 +58,7 @@ function scan(dir: string, rel: string, out: { md: string[]; subs: string[] }) {
 function readFile(
   dir: string,
   path: string,
-  agentsDir: string | undefined,
+  names: AgentNames | undefined,
   kindKeys: readonly string[],
 ): WorkflowFile {
   const file = join(dir, path);
@@ -61,16 +69,22 @@ function readFile(
     path,
     basename(path, ".md"),
     kindKeys,
-    agentsDir ? (id) => existsSync(join(agentsDir, id, "agent.md")) : undefined,
+    names,
   );
 }
 
-/** Loads the workflow in `dir`; `agentsDir` makes `agent:` keys checked against it. */
+/**
+ * Loads the workflow in `dir`; `agentsDir` makes `agent:` keys checked against
+ * it. In a plugin (`scope`) a short `agent:` or `planner:` means the plugin's
+ * agent, else core's, and loads as its full id (ADR 0154).
+ */
 export function loadWorkflow(
   dir: string,
   depth = 1,
   agentsDir?: string,
+  scope?: PluginScope,
 ): Workflow {
+  const names = agentsDir ? agentNamesFor(agentsDir, scope) : undefined;
   const file = join(dir, "WORKFLOW.md");
   if (!existsSync(file)) {
     throw new AgentConfigError(file, null, "not found");
@@ -88,11 +102,16 @@ export function loadWorkflow(
   scan(dir, "", found);
   const files = found.md
     .sort()
-    .map((p) => readFile(dir, p, agentsDir, head.def.fileKeys));
+    .map((p) => readFile(dir, p, names, head.def.fileKeys));
   const subs = found.subs
     .sort()
-    .map((p) => loadWorkflow(join(dir, p), depth + 1, agentsDir));
-  return buildWorkflow(head, file, { body, dir, depth, files, subs });
+    .map((p) => loadWorkflow(join(dir, p), depth + 1, agentsDir, scope));
+  const wf = buildWorkflow(head, file, { body, dir, depth, files, subs });
+  const { planner } = wf.settings;
+  if (names && typeof planner === "string") {
+    wf.settings.planner = names.resolve(planner);
+  }
+  return wf;
 }
 
 /**
@@ -118,8 +137,12 @@ export function resolveWorkflow(
 }
 
 /** The root files of the workflow in `dir` as steps; throws when it fails to load. */
-export function workflowSteps(dir: string, agentsDir: string): WorkflowStep[] {
-  return stepsOf(loadWorkflow(dir, 1, agentsDir));
+export function workflowSteps(
+  dir: string,
+  agentsDir: string,
+  scope?: PluginScope,
+): WorkflowStep[] {
+  return stepsOf(loadWorkflow(dir, 1, agentsDir, scope));
 }
 
 /** The workflow `path` (`dev-change/hotfix`) in the folder of its root, or undefined. */
@@ -127,8 +150,12 @@ export function workflowAt(
   def: Pick<WorkflowDef, "dir">,
   path: string,
   agentsDir?: string,
+  scope?: PluginScope,
 ): Workflow | undefined {
-  return findSub(loadWorkflow(def.dir, 1, agentsDir), path.split("/").slice(1));
+  return findSub(
+    loadWorkflow(def.dir, 1, agentsDir, scope),
+    path.split("/").slice(1),
+  );
 }
 
 /**
@@ -141,12 +168,17 @@ export function workflowFields(
   agentId: AgentId,
   own: string[],
   team?: { id: TeamId; role: TeamRole; workflowNames: string[] },
+  scope?: PluginScope,
 ): { workflows: WorkflowDef[]; workflowContext?: string } {
   const agentsDir = join(root, "agents");
-  const agentOwner: WorkflowOwner = { kind: "agent", id: agentId };
+  // In a plugin the ids are `<plugin>.<folder>`; the folders are plain.
+  const agentOwner: WorkflowOwner = {
+    kind: "agent",
+    id: folderName(scope?.id, agentId),
+  };
   const teamOwner: WorkflowOwner | undefined = team && {
     kind: "team",
-    id: team.id,
+    id: folderName(scope?.id, team.id),
   };
   const wanted: {
     owners: WorkflowOwner[];
@@ -166,11 +198,27 @@ export function workflowFields(
   ];
   const seen = new Set<string>();
   const workflows: WorkflowDef[] = [];
-  for (const { owners, name, inPrompt } of wanted) {
+  for (const { owners, name: written, inPrompt } of wanted) {
+    // A short name is the plugin's workflow first, then core's shared one (ADR 0154).
+    const short = folderName(scope?.id, written);
+    let found: ReturnType<typeof resolveWorkflow> & { own: boolean };
+    try {
+      found = { ...resolveWorkflow(root, owners, short), own: true };
+    } catch (err) {
+      if (!scope || short.includes(".")) throw err;
+      try {
+        const coreRoot = corePluginRoot(scope.coreAgentsDir).definitionsDir;
+        found = { ...resolveWorkflow(coreRoot, [], short), own: false };
+      } catch {
+        throw err;
+      }
+    }
+    const name = scope && found.own ? qualify(scope.id, short) : short;
     if (seen.has(name)) continue;
     seen.add(name);
-    const found = resolveWorkflow(root, owners, name);
-    const wf = loadWorkflow(found.dir, 1, agentsDir);
+    const wf = found.own
+      ? loadWorkflow(found.dir, 1, agentsDir, scope)
+      : loadWorkflow(found.dir, 1, scope?.coreAgentsDir);
     workflows.push({
       name,
       description: wf.description,

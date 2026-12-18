@@ -64,11 +64,11 @@ export function parseCapabilities(
 
 /** `data/capabilities/<name>/<agent>` in the project that holds `agents/`. */
 export function capabilityOutputDir(
-  spec: Pick<AgentSpec, "id" | "dir">,
+  spec: Pick<AgentSpec, "id" | "dir" | "serverRoot">,
   name: string,
 ): string {
   return join(
-    pluginRootOfAgent(spec.dir).serverRoot,
+    spec.serverRoot ?? pluginRootOfAgent(spec.dir).serverRoot,
     "data",
     "capabilities",
     name,
@@ -78,7 +78,7 @@ export function capabilityOutputDir(
 
 /** Each capability the agent uses, with its MCP server. */
 export function capabilityServers(
-  spec: Pick<AgentSpec, "id" | "dir" | "capabilities">,
+  spec: Pick<AgentSpec, "id" | "dir" | "serverRoot" | "capabilities">,
   opts: { images: boolean },
 ): { name: string; server: StdioServer }[] {
   return (spec.capabilities ?? []).flatMap(({ name, options }) => {
@@ -95,7 +95,7 @@ export function capabilityServers(
 
 /** MCP server entries (`type: stdio`) for Claude's `--mcp-config` or the SDK's `mcpServers`. */
 export function claudeCapabilityServers(
-  spec: Pick<AgentSpec, "id" | "dir" | "capabilities">,
+  spec: Pick<AgentSpec, "id" | "dir" | "serverRoot" | "capabilities">,
 ): Record<string, StdioServer & { type: "stdio" }> {
   return Object.fromEntries(
     capabilityServers(spec, { images: true }).map(({ name, server }) => [

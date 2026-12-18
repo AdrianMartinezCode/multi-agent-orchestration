@@ -8,6 +8,8 @@
 :- dynamic agent/1, route/2, kind/2, can_message/2, bash_prefix/2, web/1, subagents/1.
 :- dynamic accepts_tasks_from/2, named_subagent/2, own_skill/2, workspace_root/2.
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1, own_workflow/2.
+% plugin_of(Agent, Plugin): a project plugin's agent; core's agents have none (ADR 0154).
+:- dynamic plugin_of/2.
 % handles_feedback(Agent): it triages feedback on task results (ADR 0126).
 :- dynamic handles_feedback/1.
 % claude_memory(Agent, read): it may recall the human's Claude Code notes (ADR 0151).

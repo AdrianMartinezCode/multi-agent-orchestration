@@ -2,6 +2,7 @@
 // agent's `agents/<id>/events.json` (ADR 0085): the rules. Each bad entry is
 // reported and skipped; the rest still load. The files are read in
 // adapters/definitions/sources.ts.
+import { qualified } from "./plugin-ids.ts";
 import type { AgentId } from "./types.ts";
 
 export type Webhook = { name: string; to: AgentId; secret: string };
@@ -22,9 +23,21 @@ export type Sources = {
   errors: string[];
 };
 
-export const NAME = /^[\w-]+$/;
+/** An event's own name and an agent's folder name: always plain. */
+export const EVENT_NAME = /^[\w-]+$/;
+/** An event's `to`: an agent's id, plain or `<plugin>.<name>` (ADR 0154). */
+const AGENT_ID = qualified("[\\w-]+");
 const EVERY = /^([1-9]\d*)([mhd])$/;
 const AT = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * The agent and own name of an agent's event (`audio.mixer.tick` is agent
+ * `audio.mixer`, name `tick`). The own name is plain, so the split is at the last dot.
+ */
+export function splitEventName(full: string): { agent: string; name: string } {
+  const dot = full.lastIndexOf(".");
+  return { agent: full.slice(0, dot), name: full.slice(dot + 1) };
+}
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -44,7 +57,7 @@ export function parseSources(
   // An agent's own entry wakes that agent and is named after it.
   const scoped = (name: string, entry: unknown): [string, unknown] | string => {
     if (agent === undefined) return [name, entry];
-    if (!NAME.test(name)) return "name must be letters, digits, _ or -";
+    if (!EVENT_NAME.test(name)) return "name must be letters, digits, _ or -";
     if (isObject(entry) && entry.to !== undefined) {
       return '"to" is not allowed: an agent\'s events wake that agent';
     }
@@ -68,12 +81,12 @@ export function parseSources(
       continue;
     }
     const [name, entry] = named;
-    if (agent === undefined && !NAME.test(name))
+    if (agent === undefined && !EVENT_NAME.test(name))
       problem("name must be letters, digits, _ or -");
     else if (
       !isObject(entry) ||
       typeof entry.to !== "string" ||
-      !NAME.test(entry.to)
+      !AGENT_ID.test(entry.to)
     )
       problem('"to" must be an agent id');
     else if (typeof entry.secretEnv !== "string" || !entry.secretEnv)
@@ -106,10 +119,10 @@ function parseSchedule(
   agent?: AgentId,
 ): Schedule | string {
   // An agent's own name is already checked and scoped (`<agent>.<name>`).
-  if (agent === undefined && !NAME.test(name))
+  if (agent === undefined && !EVENT_NAME.test(name))
     return "name must be letters, digits, _ or -";
   if (!isObject(entry)) return "must be an object";
-  if (typeof entry.to !== "string" || !NAME.test(entry.to))
+  if (typeof entry.to !== "string" || !AGENT_ID.test(entry.to))
     return '"to" must be an agent id';
   if (typeof entry.body !== "string" || !entry.body.trim())
     return '"body" must be a non-empty string';

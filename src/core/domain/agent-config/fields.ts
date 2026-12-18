@@ -2,6 +2,7 @@
 // reads its key into an `AgentConfig`; runner kinds (runners.ts) say which
 // fields they read beyond the common ones.
 
+import { qualified } from "../plugin-ids.ts";
 import type { AgentKind, CapabilityUse, Effort } from "../types.ts";
 import type { AgentConfig } from "./config.ts";
 import type { FieldSpec } from "./field-spec.ts";
@@ -166,8 +167,8 @@ const featureField = (spec: FieldSpec): Field => ({
   },
 });
 
-/** Workflows the agent may read, by folder name (ADR 0108). */
-const WORKFLOW_NAME = /^[a-z0-9-]+$/;
+/** Workflows the agent may read, by folder name or `<plugin>.<name>` (ADR 0108, 0154). */
+const WORKFLOW_NAME = qualified("[a-z0-9-]+");
 const workflows: Field = {
   key: "workflows",
   read(value, config, fail) {
