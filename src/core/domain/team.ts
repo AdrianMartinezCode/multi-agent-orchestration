@@ -2,8 +2,9 @@
 // charter as its body (ADR 0096). Parsing follows ADR 0011: hand-written checks,
 // every problem an AgentConfigError. One team's error never stops another.
 // The folders are read in adapters/definitions/teams.ts.
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { AgentConfigError } from "./agent-config/errors.ts";
+import { corePluginRoot } from "./plugin-root.ts";
 import type { AgentId, TeamId, TeamRole } from "./types.ts";
 
 export type Team = {
@@ -28,7 +29,7 @@ const PLAIN = /^[a-z][a-z0-9_-]*$/;
 
 /** `teams/` sits next to `agents/`, like `projectPath`'s root (src/agent.ts). */
 export function teamsDirFor(agentsDir: string): string {
-  return join(dirname(resolve(agentsDir)), "teams");
+  return join(corePluginRoot(agentsDir).definitionsDir, "teams");
 }
 
 /** Each agent's team and role. */

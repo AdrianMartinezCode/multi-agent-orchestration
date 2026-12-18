@@ -1,7 +1,8 @@
 // The capabilities an agent may name in `capabilities:` (ADR 0100), and the
 // helpers every runner shares: options parsing, MCP server configs, prompt
 // lines, the gate's view of a capability tool call and its static facts.
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { pluginRootOfAgent } from "../../core/domain/plugin-root.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import type {
   Capability,
@@ -67,7 +68,7 @@ export function capabilityOutputDir(
   name: string,
 ): string {
   return join(
-    dirname(dirname(spec.dir)),
+    pluginRootOfAgent(spec.dir).serverRoot,
     "data",
     "capabilities",
     name,

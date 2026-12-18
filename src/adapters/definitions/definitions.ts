@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { corePluginRoot } from "../../core/domain/plugin-root.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import { FsAgent, loadSpecs } from "./agents.ts";
 import { teamSource } from "./teams.ts";
@@ -15,6 +16,7 @@ import {
 export function fsDefinitions(agentsDir: string): Definitions {
   return {
     agentsDir,
+    root: corePluginRoot(agentsDir),
     ...teamSource(agentsDir),
     hasAgent: (id) =>
       /^[\w-]+$/.test(id) && existsSync(join(agentsDir, id, "agent.md")),

@@ -1,6 +1,6 @@
 // The gate and reachability over one rules folder and one agents folder.
 
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { loadSpecs } from "../adapters/definitions/agents.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { PrologExplainer } from "../adapters/swipl/explain.ts";
@@ -15,6 +15,7 @@ import {
 import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
 import type { Mode } from "../core/domain/gate-traces.ts";
+import { corePluginRoot } from "../core/domain/plugin-root.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
@@ -31,7 +32,7 @@ export type PrologDeps = {
 /** An engine over the rules next to `agentsDir`, for the `gate` command; read-only. */
 export async function startExplainer(
   agentsDir: string,
-  rulesDir = join(dirname(resolve(agentsDir)), "rules"),
+  rulesDir = join(corePluginRoot(agentsDir).serverRoot, "rules"),
 ): Promise<GateExplainer> {
   const { explainer } = prologDeps({
     engine: await PrologEngine.start(),

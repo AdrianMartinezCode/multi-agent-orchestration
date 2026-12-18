@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, relative } from "node:path";
 import type { InstanceInfo } from "../../contract/views.ts";
 import { workspaceOf } from "../../core/app/task-workspace.ts";
+import { corePluginRoot } from "../../core/domain/plugin-root.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import type { Repositories } from "../../ports/store/store.ts";
@@ -11,7 +12,7 @@ import { git, instanceWorktrees } from "../git/worktree.ts";
 
 /** `data/worktrees` next to the agents folder, as the runner uses it. */
 export const defaultWorktreesDir = (agentsDir: string) =>
-  join(dirname(resolve(agentsDir)), "data", "worktrees");
+  join(corePluginRoot(agentsDir).serverRoot, "data", "worktrees");
 
 export type { InstanceInfo };
 

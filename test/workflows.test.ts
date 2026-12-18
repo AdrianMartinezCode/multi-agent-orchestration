@@ -14,6 +14,7 @@ import {
 } from "../src/adapters/definitions/workflows.ts";
 import { systemMessage } from "../src/core/app/context.ts";
 import { AgentConfigError } from "../src/core/domain/agent-config/errors.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import { renderRouter } from "../src/core/domain/workflows/router.ts";
 import type { FeatureAction } from "../src/features/types.ts";
 import { readWorkflow } from "../src/features/workflows/app/tool.ts";
@@ -440,6 +441,33 @@ describe("gate", () => {
       expect(await read("other/x")).toBe("deny");
       expect(await read("dev-change/emergency", "ops")).toBe("deny");
     });
+  });
+});
+
+describe("an agents folder not named agents (--agents ./crew)", () => {
+  it("gives the agent its team and workflows, and read_workflow checks agent: against that folder", () => {
+    put(
+      "crew/lead/agent.md",
+      "---\nrunner: native\nmodel: fake\n---\nYou are lead.\n",
+    );
+    put(
+      "teams/dev/team.md",
+      "---\nname: Team dev\ndescription: Does things\nlead: lead\nmembers: []\nworkflows: [flow]\n---\nCharter.\n",
+    );
+    wf("workflows", "flow");
+    const defs = fsDefinitions(join(root, "crew"));
+    const spec = defs.spec("lead");
+    expect(spec?.team).toBe("dev");
+    expect(spec?.teamRole).toBe("lead");
+    expect(spec?.workflows?.map((w) => w.name)).toEqual(["flow"]);
+    // Added after the load, as in the sub-workflow tests above.
+    md("workflows/flow/a.md", "name: a\ndescription: d\nagent: lead");
+    expect(
+      readWorkflow(defs, spec as AgentSpec, {
+        kind: "read_workflow",
+        workflow: "flow",
+      }),
+    ).toContain("Agent: lead");
   });
 });
 
