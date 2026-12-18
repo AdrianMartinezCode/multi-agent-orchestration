@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { money, when } from "../format.ts";
 import { plainTitle } from "../thread.ts";
+import { OriginChip } from "./OriginChip.tsx";
 import { Avatar, Icon, Status } from "./ui.tsx";
 import { WorkflowChip } from "./WorkflowChip.tsx";
 
@@ -19,6 +20,11 @@ export type ThreadInfo = {
   /** The workflow the thread is in, and its step (ADR 0115). */
   workflow?: string | undefined;
   step?: string | undefined;
+  /**
+   * Who the thread is with: the first message's recipient. A team is `team:x`
+   * with its `name`; an agent of a plugin carries `plugin`.
+   */
+  recipient?: { id: string; plugin?: string; name?: string } | undefined;
 };
 
 type Props = {
@@ -98,6 +104,22 @@ export function ThreadHeader({
         )}
         <div className="thread-facts muted">
           {info && <Status state={info.state} />}
+          {info?.recipient && (
+            <span className="fact recipient">
+              with{" "}
+              {info.recipient.id.startsWith("team:") ? (
+                <>
+                  {info.recipient.name ?? info.recipient.id}{" "}
+                  <span className="mono">{info.recipient.id}</span>
+                </>
+              ) : (
+                <>
+                  <Avatar id={info.recipient.id} /> {info.recipient.id}
+                  <OriginChip plugin={info.recipient.plugin} />
+                </>
+              )}
+            </span>
+          )}
           {info?.workflow && (
             <WorkflowChip workflow={info.workflow} step={info.step} link />
           )}

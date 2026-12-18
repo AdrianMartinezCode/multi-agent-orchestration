@@ -4,8 +4,8 @@
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { pluginCodeHash } from "../src/adapters/definitions/plugin-code.ts";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
+import { pluginCodeHash } from "../src/adapters/definitions/plugin-code.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
@@ -59,7 +59,9 @@ function appOver(entries: ReturnType<typeof entry>[]) {
     ...prolog(agentsDir),
   });
   return async <T>(path: string): Promise<T> =>
-    (await (await app.request(`${BASE}${path}`, { headers: auth })).json()) as T;
+    (await (
+      await app.request(`${BASE}${path}`, { headers: auth })
+    ).json()) as T;
 }
 
 type Listed = { plugins: { id: string; codeOff: string[]; trust: string }[] };

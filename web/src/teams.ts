@@ -1,4 +1,5 @@
-import type { AgentCard, TeamView } from "./wire.ts";
+import { pluginState } from "./plugins.ts";
+import type { AgentCard, PluginView, TeamView } from "./wire.ts";
 
 // Teams on the page: roster groups and the "To" options (ADR 0096). Pure, so
 // the components stay small.
@@ -30,6 +31,78 @@ export function rosterGroups(
   return groups.filter((g) => g.agents.length > 0);
 }
 
+/** One band of the roster: core's, or a plugin's with its own teams and "No team" (ADR 0154). */
+export type PluginGroup = {
+  /** The plugin's id; unset for core. */
+  id?: string;
+  /** Its listing; unset for core and while `/api/plugins` has not answered. */
+  plugin?: PluginView;
+  groups: RosterGroup[];
+};
+
+/** The agents `rosterGroups` should show for a plugin: none while it is broken, and a card for each code agent that is off. */
+function agentsOfPlugin(
+  id: string,
+  agents: AgentCard[],
+  plugin: PluginView | undefined,
+): AgentCard[] {
+  const own = agents.filter((a) => a.plugin === id);
+  if (!plugin) return own;
+  if (pluginState(plugin) === "broken") return [];
+  const missing = plugin.codeOff.filter((c) => !own.some((a) => a.id === c));
+  return [
+    ...own,
+    ...missing.map(
+      (c): AgentCard => ({
+        id: c,
+        plugin: id,
+        state: "idle",
+        pending: 0,
+        queued: 0,
+        error: "code off",
+      }),
+    ),
+  ];
+}
+
+/**
+ * Core first, as `rosterGroups` shows it, then one entry per plugin in registry
+ * order, each with its own teams and its own "No team". A plugin with no agents
+ * (broken, off) still gets an entry. Until `/api/plugins` answers (`plugins`
+ * null) the entries come from the agents' `plugin` field.
+ */
+export function pluginGroups(
+  agents: AgentCard[],
+  teams: TeamView[],
+  plugins: PluginView[] | null,
+  opts: { keepBroken?: boolean } = {},
+): PluginGroup[] {
+  const ids = plugins
+    ? plugins.map((p) => p.id)
+    : [...new Set(agents.flatMap((a) => (a.plugin ? [a.plugin] : [])))];
+  return [
+    {
+      groups: rosterGroups(
+        agents.filter((a) => !a.plugin),
+        teams.filter((t) => !t.plugin),
+        opts,
+      ),
+    },
+    ...ids.map((id): PluginGroup => {
+      const plugin = plugins?.find((p) => p.id === id);
+      return {
+        id,
+        ...(plugin && { plugin }),
+        groups: rosterGroups(
+          agentsOfPlugin(id, agents, plugin),
+          teams.filter((t) => t.plugin === id),
+          opts,
+        ),
+      };
+    }),
+  ];
+}
+
 /** "Software development — team:dev (lead: lead)". */
 export const teamLabel = (t: TeamView) =>
   `${t.name} — team:${t.id} (lead: ${t.lead})`;
@@ -47,13 +120,17 @@ export function recipientOptions(
 ): RecipientOptions {
   return {
     teams: teams.map((t) => ({ value: `team:${t.id}`, label: teamLabel(t) })),
-    groups: rosterGroups(
+    // A plugin's group is named after it: "audio · Audio development".
+    groups: pluginGroups(
       agents.filter((a) => !a.error),
       teams,
-    ).map((g) => ({
-      label: g.team?.name ?? "No team",
-      options: g.agents.map((a) => ({ value: a.id, label: a.id })),
-    })),
+      null,
+    ).flatMap((p) =>
+      p.groups.map((g) => ({
+        label: `${p.id ? `${p.id} · ` : ""}${g.team?.name ?? "No team"}`,
+        options: g.agents.map((a) => ({ value: a.id, label: a.id })),
+      })),
+    ),
   };
 }
 

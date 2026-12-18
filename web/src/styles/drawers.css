@@ -40,12 +40,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--s-2);
   padding: 14px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .drawer-head h2 {
   font-size: 16px;
+  /* With an avatar and an origin chip beside it, the Close button stays on the right. */
+  margin-right: auto;
 }
 .drawer-body {
   flex: 1;

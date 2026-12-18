@@ -2,6 +2,7 @@ import { agentState, liveUse, runningTurns, type UiState } from "../model.ts";
 import { agentActivity, ago, plainTitle } from "../thread.ts";
 import type { AgentCard } from "../wire.ts";
 import { LiveMetrics } from "./LiveMetrics.tsx";
+import { OriginChip } from "./OriginChip.tsx";
 import { Avatar, Status } from "./ui.tsx";
 import { AgentWorkflows } from "./WorkflowChip.tsx";
 
@@ -10,6 +11,10 @@ type CardProps = {
   agent: AgentCard;
   /** The lead of the team whose section shows this card. */
   lead?: boolean;
+  /** Its code is not trusted, so it does not run: the card says so instead of the error (ADR 0154). */
+  codeOff?: boolean;
+  /** The code was trusted once and has changed since. */
+  stale?: boolean;
   titles: Map<string, string>;
   onDetails: (id: string) => void;
   onThread: (thread: string) => void;
@@ -41,6 +46,8 @@ export function Card({
   state,
   agent,
   lead,
+  codeOff = false,
+  stale = false,
   titles,
   onDetails,
   onThread,
@@ -51,18 +58,36 @@ export function Card({
     .filter((a) => !a.error && a.id !== agent.id)
     .map((a) => a.id);
   return (
-    <article className="card agent-card" aria-label={agent.name ?? agent.id}>
+    <article
+      className={`card agent-card${codeOff ? " code-off" : ""}`}
+      aria-label={agent.name ?? agent.id}
+    >
       <div className="card-head">
         <Avatar id={agent.id} />
         <h3>{agent.name ?? agent.id}</h3>
+        <OriginChip plugin={agent.plugin} />
         {lead && <span className="badge">lead</span>}
         {agent.route === "claude-code" && (
           <span className="badge">claude-code</span>
         )}
-        <Status state={agentState(state, agent)} count={running} />
+        {codeOff ? (
+          <span className="status tone-warn">
+            <span className="dot" aria-hidden="true" />
+            code off
+          </span>
+        ) : (
+          <Status state={agentState(state, agent)} count={running} />
+        )}
       </div>
       <AgentWorkflows workflows={agent.workflows} />
-      {agent.error ? (
+      {codeOff ? (
+        <p className="code-off-text">
+          {stale
+            ? "Its code changed since you trusted it."
+            : "Its code is not trusted yet."}{" "}
+          Run <code>pnpm cli plugins trust {agent.plugin}</code>.
+        </p>
+      ) : agent.error ? (
         <p className="error">{agent.error}</p>
       ) : (
         <dl className="facts">
