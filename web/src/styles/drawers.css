@@ -47,8 +47,10 @@
 }
 .drawer-head h2 {
   font-size: 16px;
-  /* With an avatar and an origin chip beside it, the Close button stays on the right. */
-  margin-right: auto;
+}
+/* An avatar before the title and an origin chip right after it; Close stays on the right. */
+.drawer-head .btn {
+  margin-left: auto;
 }
 .drawer-body {
   flex: 1;

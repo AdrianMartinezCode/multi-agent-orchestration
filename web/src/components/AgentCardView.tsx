@@ -66,18 +66,20 @@ export function Card({
         <Avatar id={agent.id} />
         <h3>{agent.name ?? agent.id}</h3>
         <OriginChip plugin={agent.plugin} />
-        {lead && <span className="badge">lead</span>}
-        {agent.route === "claude-code" && (
-          <span className="badge">claude-code</span>
-        )}
-        {codeOff ? (
-          <span className="status tone-warn">
-            <span className="dot" aria-hidden="true" />
-            code off
-          </span>
-        ) : (
-          <Status state={agentState(state, agent)} count={running} />
-        )}
+        <span className="card-tags">
+          {lead && <span className="badge">lead</span>}
+          {agent.route === "claude-code" && (
+            <span className="badge">claude-code</span>
+          )}
+          {codeOff ? (
+            <span className="status tone-warn">
+              <span className="dot" aria-hidden="true" />
+              code off
+            </span>
+          ) : (
+            <Status state={agentState(state, agent)} count={running} />
+          )}
+        </span>
       </div>
       <AgentWorkflows workflows={agent.workflows} />
       {codeOff ? (

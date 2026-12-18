@@ -55,9 +55,13 @@
   font-size: 15px;
   font-weight: 600;
 }
-.agent-card .card-head h3 {
-  overflow-wrap: normal;
-  word-break: normal;
+/* The badges and the status wrap as one line, so a chip after the name never
+   leaves "claude-code" or the status alone on the first line. */
+.agent-card .card-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .team-head .id {
   font: var(--mono);
@@ -118,6 +122,11 @@
   font-size: 16px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+/* After the lower-specificity h3 rules above, so the cascade only ever grows. */
+.agent-card .card-head h3 {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .plugin-head .meta {
   font-size: 13px;
