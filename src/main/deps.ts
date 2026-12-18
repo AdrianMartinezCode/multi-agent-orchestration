@@ -79,13 +79,14 @@ export function prologDeps(opts: {
     opts.agentsDir,
     teamsDir,
     // The `rules:` of every plugin, team and agent, as uses/1,2 files (ADR 0154).
+    // A plugin whose `rules:` do not load has its agents denied as rules_error.
     () =>
       loadRuleAssignments(
         opts.agentsDir,
         opts.plugins ?? [],
         catalogueIn(opts.rulesDir),
         teamsDir,
-      ).rules,
+      ),
   );
   const agents = () => loadAllSpecs(opts.agentsDir, opts.plugins ?? []);
   return {

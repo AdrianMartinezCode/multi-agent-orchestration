@@ -133,6 +133,7 @@ describe("hostile rules: values", () => {
   const roots = [plain, valid, hostile];
 
   it("never reach a module as Prolog, and leave the decisions as the valid rules alone make them", async () => {
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const agents = vi.spyOn(engine, "consultAgent");
     const teams = vi.spyOn(engine, "consultTeam");
     const { gate } = prolog(agentsDir, { plugins: roots });
@@ -181,12 +182,19 @@ describe("hostile rules: values", () => {
     // Without rules: the fixture's can_message, edits in the workspace.
     expect(got.plain.send).toBe("allow can_message/2");
     expect(got.plain.editOut).toBe(got.plain.editIn);
-    // The hostile plugin decides as the plugin with the valid entry only.
-    expect(got.hostile).toEqual(got.valid);
-    expect(got.hostile.send).toBe(got.plain.send);
-    expect(got.hostile.reviewerEdit).toBe(got.plain.reviewerEdit);
-    expect(got.hostile.editOut).toBe("deny mixer:own_area");
-    expect(got.hostile.editIn).toBe(got.plain.editIn);
+    // The valid plugin decides by its valid entry alone.
+    expect(got.valid.send).toBe(got.plain.send);
+    expect(got.valid.reviewerEdit).toBe(got.plain.reviewerEdit);
+    expect(got.valid.editOut).toBe("deny mixer:own_area");
+    expect(got.valid.editIn).toBe(got.plain.editIn);
+    // The hostile values are load errors: every action of that plugin is a
+    // rules_error, whatever its valid entries say; the others are unchanged.
+    expect(got.hostile).toEqual({
+      send: "deny rules_error/0",
+      editOut: "deny rules_error/0",
+      editIn: "deny rules_error/0",
+      reviewerEdit: "deny rules_error/0",
+    });
   });
 });
 
@@ -229,6 +237,102 @@ describe("valid rules: assignments", () => {
     expect(await decide(gate, roots, "base", edit("src/ui/x.ts"))).toBe(
       "allow edit_in_workspace/2",
     );
+  });
+});
+
+describe("load errors of rules: deny the plugin's agents", () => {
+  // Every action of an agent of a plugin whose `rules:` do not load.
+  const everything = async (
+    gate: ReturnType<typeof prolog>["gate"],
+    roots: PluginRoot[],
+    agent: string,
+  ) => {
+    const other = agent.endsWith(".mixer") ? "reviewer" : "mixer";
+    const mine = send(`${agent.split(".")[0]}.${other}`);
+    return Promise.all(
+      [mine, edit("src/audio/eq.ts"), bash("git status")].map((make) =>
+        decide(gate, roots, agent, make),
+      ),
+    );
+  };
+
+  const cases: [string, Lists, RegExp][] = [
+    [
+      "an unknown rule in agent.md",
+      { mixer: ["no_such_rule"] },
+      /agents\/mixer\/agent\.md.*rules\[0\]/,
+    ],
+    [
+      "a bad parameter in agent.md",
+      { mixer: [{ edit_only: { name: "own_area", paths: "/src/audio" } }] },
+      /agents\/mixer\/agent\.md.*rules\[0\]\.edit_only\.paths/,
+    ],
+    [
+      "an unknown rule in plugin.md",
+      { plugin: [{ no_such_rule: {} }] },
+      /plugin\.md.*rules\[0\]/,
+    ],
+    [
+      "a bad parameter in team.md",
+      { team: [{ delegate_only: { name: "x", agents: "mixer" } }] },
+      /teams\/dev\/team\.md.*rules\[0\]\.delegate_only\.agents/,
+    ],
+  ];
+
+  it.each(cases)(
+    "%s: every action of the plugin's agents is rules_error/0, core and another plugin decide as before",
+    async (_name, lists, message) => {
+      const broken = plugin("broken", lists);
+      const fine = plugin("fine", { mixer: [OWN_AREA] });
+      const roots = [broken, fine];
+      const written = vi
+        .spyOn(process.stderr, "write")
+        .mockImplementation(() => true);
+      const { gate } = prolog(agentsDir, { plugins: roots });
+
+      for (const agent of ["broken.mixer", "broken.reviewer"]) {
+        for (const got of await everything(gate, roots, agent)) {
+          expect(got, agent).toBe("deny rules_error/0");
+        }
+      }
+      // The load error names file and field, once.
+      const printed = written.mock.calls.map(([t]) => String(t));
+      expect(printed.filter((t) => message.test(t))).toHaveLength(1);
+
+      // The other plugin and core decide exactly as without the broken one.
+      expect(await decide(gate, roots, "fine.mixer", edit("src/ui/x.ts"))).toBe(
+        "deny fine.mixer:own_area",
+      );
+      expect(
+        await decide(gate, roots, "fine.mixer", edit("src/audio/eq.ts")),
+      ).toBe("allow edit_in_workspace/2");
+      expect(
+        await decide(gate, roots, "fine.reviewer", send("fine.mixer")),
+      ).toBe("deny can_message/2");
+      expect(await decide(gate, roots, "base", bash("git status"))).toBe(
+        "allow bash_allowed/2",
+      );
+    },
+  );
+
+  it("is lifted when the file is fixed: the next decision is not a rules_error", async () => {
+    const broken = plugin("fixable", { mixer: ["no_such_rule"] });
+    const roots = [broken];
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const { gate } = prolog(agentsDir, { plugins: roots });
+    expect(
+      await decide(gate, roots, "fixable.mixer", edit("src/audio/eq.ts")),
+    ).toBe("deny rules_error/0");
+    put(
+      join(broken.definitionsDir, "agents", "mixer", "agent.md"),
+      agentMd("[reviewer]", [OWN_AREA]),
+    );
+    expect(
+      await decide(gate, roots, "fixable.mixer", edit("src/audio/eq.ts")),
+    ).toBe("allow edit_in_workspace/2");
+    expect(
+      await decide(gate, roots, "fixable.mixer", edit("src/ui/x.ts")),
+    ).toBe("deny fixable.mixer:own_area");
   });
 });
 

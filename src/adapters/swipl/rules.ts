@@ -72,6 +72,8 @@ export class PrologRules {
   /** Per agent or team with a rules folder: signature, files loaded, error. */
   #agents = new Map<string, Loaded>();
   #teams = new Map<string, Loaded>();
+  /** Per plugin whose `rules:` do not load: the error its agents and teams fail with. */
+  #pluginErrors = new Map<string, RulesLoadError>();
 
   constructor(
     readonly engine: PrologEngine,
@@ -85,16 +87,18 @@ export class PrologRules {
      * (ADR 0154); each is consulted into its module beside the folder's own
      * .pl files. Called on every `load()`.
      */
-    readonly assigned?: () => Assigned[],
+    readonly assigned?: () => Assignments,
   ) {}
 
   /**
    * Throws a `RulesLoadError` while this agent's own rules do not load, so
-   * its decisions fail closed; other agents are not affected (ADR 0083).
+   * its decisions fail closed; other agents are not affected (ADR 0083). The
+   * same while its plugin's `rules:` do not load (ADR 0154).
    */
   checkAgent(id: string): void {
     const error = this.#agents.get(id)?.error;
     if (error) throw error;
+    this.#checkPlugin(id);
   }
 
   /**
@@ -103,6 +107,15 @@ export class PrologRules {
    */
   checkTeam(id: string): void {
     const error = this.#teams.get(id)?.error;
+    if (error) throw error;
+    this.#checkPlugin(id);
+  }
+
+  /** A plugin's agents and teams are `<plugin>.<name>`; core's have no dot. */
+  #checkPlugin(id: string): void {
+    const dot = id.indexOf(".");
+    const error =
+      dot > 0 ? this.#pluginErrors.get(id.slice(0, dot)) : undefined;
     if (error) throw error;
   }
 
@@ -159,13 +172,39 @@ export class PrologRules {
         : files.map((f) => f.name);
     }
     if (this.#error) throw this.#error;
-    const assigned = this.assigned?.() ?? [];
+    const { rules: assigned, errors } = this.assigned?.() ?? {
+      rules: [],
+      errors: new Map(),
+    };
+    this.#setPluginErrors(errors);
     if (this.agentsDir || assigned.some((a) => a.kind === "agent")) {
       this.#loadFolders("agent", this.agentsDir, assigned);
     }
     if (this.teamsDir || assigned.some((a) => a.kind === "team")) {
       this.#loadFolders("team", this.teamsDir, assigned);
     }
+  }
+
+  /**
+   * The load errors of each plugin's `rules:`, as the error its agents' and
+   * teams' decisions fail closed with; printed once per change, not per decision.
+   */
+  #setPluginErrors(errors: ReadonlyMap<string, readonly Error[]>): void {
+    const next = new Map<string, RulesLoadError>();
+    for (const [plugin, list] of errors) {
+      if (plugin === "core" || list.length === 0) continue;
+      const text = list.map((e) => e.message).join("\n");
+      const before = this.#pluginErrors.get(plugin);
+      const error =
+        before?.message === `plugins/${plugin}/rules: ${text}`
+          ? before
+          : new RulesLoadError(`plugins/${plugin}/rules: ${text}`);
+      if (error !== before) {
+        process.stderr.write(`rules: rules_error: ${error.message}\n`);
+      }
+      next.set(plugin, error);
+    }
+    this.#pluginErrors = next;
   }
 
   /**
@@ -247,6 +286,12 @@ export class PrologRules {
 }
 
 type Kind = "agent" | "team";
+
+/** The `rules:` of plugins, teams and agents, and the load errors by plugin id (`core` for core's own). */
+export type Assignments = {
+  rules: Assigned[];
+  errors: ReadonlyMap<string, readonly Error[]>;
+};
 
 /** A generated rules file for one agent's or team's module. */
 export type Assigned = {
