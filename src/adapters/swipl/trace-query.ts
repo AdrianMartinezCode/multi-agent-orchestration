@@ -2,6 +2,7 @@
 // and turns what it logged into the contract's Trace.
 import type {
   Answer,
+  ClauseRef,
   FactGroup,
   Trace,
   TraceNode,
@@ -10,7 +11,11 @@ import type { Fact, PlValue } from "../../core/domain/gate.ts";
 import type { PrologEngine } from "./engine.ts";
 import { factText } from "./fact-text.ts";
 import { buildTree, errorSite, type RawTrace } from "./trace.ts";
-import { buildSteps, type PlainSteps } from "./trace-steps.ts";
+import {
+  buildSteps,
+  type ClauseSources,
+  type PlainSteps,
+} from "./trace-steps.ts";
 
 /** Nodes logged before the tracer stops and the rest runs plain. */
 export const DEFAULT_NODE_CAP = 5000;
@@ -66,15 +71,47 @@ export type TraceInput = {
   /** `name/arity` of the facts that come with the decision, not the agent. */
   decisionPreds: Set<string>;
   plain: PlainSteps;
+  /** Where the rules assigned by `rules:` entries came from (ADR 0154). */
+  sources?: ClauseSources;
 };
 
 /** The proof tree, the five layer steps and the facts of one traced decision. */
 export function buildTrace(raw: RawTrace, input: TraceInput): Trace {
+  const trace = buildPlainTrace(raw, input);
+  if (input.sources) relocateClauses(trace, input.sources.relocate);
+  return trace;
+}
+
+/** Every clause ref of the trace, replaced by `relocate`'s answer. */
+function relocateClauses(
+  trace: Trace,
+  relocate: (ref: ClauseRef) => ClauseRef,
+): void {
+  const visit = (node: TraceNode) => {
+    if (node.clause) node.clause = relocate(node.clause);
+    if (node.cut) node.cut.at = relocate(node.cut.at);
+    for (const c of node.children) visit(c);
+  };
+  visit(trace.root);
+  for (const step of trace.steps) {
+    if (step.clause) step.clause = relocate(step.clause);
+    for (const c of [
+      ...(step.level?.candidates ?? []),
+      ...(step.level?.entered ?? []),
+      ...(step.level?.chosen ? [step.level.chosen] : []),
+    ]) {
+      if (c.clause) c.clause = relocate(c.clause);
+    }
+  }
+  if (trace.error?.at) trace.error.at = relocate(trace.error.at);
+}
+
+function buildPlainTrace(raw: RawTrace, input: TraceInput): Trace {
   const tree = buildTree(raw, input.decisionPreds);
   const stepRows = raw.steps.filter((r) => r[0] !== "error");
   const trace: Trace = {
     rulesVersion: input.rulesVersion,
-    steps: buildSteps(stepRows, input.plain, tree.byId),
+    steps: buildSteps(stepRows, input.plain, tree.byId, input.sources),
     facts: {
       decision: input.decisionFacts,
       agent: factGroups(input.agentFacts, tree.root, tree.byId, tree.parentOf),

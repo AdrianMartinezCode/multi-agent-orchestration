@@ -129,6 +129,7 @@ describe("loadRuleAssignments: where the rules go", () => {
         id,
         plugin: "audio",
         file: { name: ASSIGNED_FILE, text: expect.any(String) },
+        sources: expect.any(Array),
       });
       expect(lines(got)).toEqual([FIRM_LINE]);
     }
@@ -154,6 +155,7 @@ describe("loadRuleAssignments: where the rules go", () => {
       id: "audio.dev",
       plugin: "audio",
       file: { name: ASSIGNED_FILE, text: expect.any(String) },
+      sources: expect.any(Array),
     });
     expect(lines(team)).toEqual([OWN_AREA_LINE]);
     expect(keys(r)).toEqual(["team:audio.dev"]);
@@ -186,6 +188,51 @@ describe("loadRuleAssignments: where the rules go", () => {
     );
     const r = load(agentsDir, [], teamsDir);
     expect(keys(r)).toEqual(["team:elsewhere"]);
+  });
+
+  it("records for each clause of the file the real file and line of its entry", () => {
+    const root = plugin("audio", {
+      plugin: [FIRM],
+      mixer: [OWN_AREA, READ_ONLY],
+      team: [OWN_AREA],
+    });
+    const defs = root.definitionsDir;
+    const at = (file: string, text: string) => ({
+      file,
+      line:
+        readFileSync(file, "utf8")
+          .split("\n")
+          .findIndex((l) => l.includes(text)) + 1,
+    });
+    const pluginMd = join(defs, "plugin.md");
+    const mixerMd = join(defs, "agents", "mixer", "agent.md");
+    const r = load(core(), [root]);
+    expect(find(r, "agent", "audio.mixer")?.sources).toEqual([
+      at(pluginMd, "no_verify_skip"),
+      at(mixerMd, "edit_only"),
+      at(mixerMd, "no_edit"),
+    ]);
+    expect(find(r, "agent", "audio.reviewer")?.sources).toEqual([
+      at(pluginMd, "no_verify_skip"),
+    ]);
+    expect(find(r, "team", "audio.dev")?.sources).toEqual([
+      at(join(defs, "teams", "dev", "team.md"), "edit_only"),
+    ]);
+    expect(at(mixerMd, "edit_only").line).toBeGreaterThan(1);
+  });
+
+  it("gives the line of the rules key to an entry of a flow-style list", () => {
+    const root = plugin("audio");
+    const mixerMd = join(root.definitionsDir, "agents", "mixer", "agent.md");
+    put(
+      mixerMd,
+      "---\nname: X\ndescription: d\nrunner: claude-sdk\nmodel: sonnet\nworkspace: .\ncan_message: [reviewer]\nrules: [no_delegation, no_heldout]\n---\nBody.\n",
+    );
+    const mixer = find(load(core(), [root]), "agent", "audio.mixer");
+    expect(mixer?.sources).toEqual([
+      { file: mixerMd, line: 8 },
+      { file: mixerMd, line: 8 },
+    ]);
   });
 
   it("gives nothing, not an empty file, to what has no rules", () => {

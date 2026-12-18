@@ -11,13 +11,19 @@ export type Origin =
   | `team:${string}`
   | `agent:${string}`;
 
-/** A source clause: repo path, line, predicate, 1-based index in it, origin. */
+/**
+ * A source clause: repo path, line, predicate, 1-based index in it, origin.
+ * A rule assigned by a `rules:` entry (ADR 0154) names the plugin.md, team.md
+ * or agent.md that has the entry as `file`, its path as read, and the plugin
+ * that owns it, if any.
+ */
 export type ClauseRef = {
   file: string;
   line: number;
   pred: string;
   index: number;
   origin: Origin;
+  plugin?: string;
 };
 
 export type Answer = { decision: D; rule: string };

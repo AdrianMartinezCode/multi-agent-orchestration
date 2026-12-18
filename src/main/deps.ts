@@ -48,11 +48,13 @@ function catalogueIn(rulesDir: string): Catalogue {
 export async function startExplainer(
   agentsDir: string,
   rulesDir = join(corePluginRoot(agentsDir).serverRoot, "rules"),
+  plugins: readonly PluginRoot[] = [],
 ): Promise<GateExplainer> {
   const { explainer } = prologDeps({
     engine: await PrologEngine.start(),
     rulesDir,
     agentsDir,
+    plugins,
   });
   return explainer;
 }

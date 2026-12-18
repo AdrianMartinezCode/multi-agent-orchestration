@@ -28,7 +28,12 @@ export type AssignedRules = {
   /** The plugin's id; none for core. */
   plugin?: string;
   file: { name: string; text: string };
+  /** Where each clause of `file` (one per line, in order) was written: the plugin.md, team.md or agent.md and the line of its `rules:` entry. */
+  sources: AssignedSource[];
 };
+
+/** A real file of the project and a 1-based line of it. */
+export type AssignedSource = { file: string; line: number };
 
 export type RuleAssignments = {
   rules: AssignedRules[];
@@ -44,6 +49,41 @@ export function readCatalogue(rulesDir: string): Catalogue {
     throw new Error(`${file}: must be a JSON object of rules`);
   }
   return data as Catalogue;
+}
+
+/** An assignment, and where its entry is written. */
+type Located = { assignment: RuleAssignment; source: AssignedSource };
+
+/**
+ * The 1-based line of each of the first `count` entries of the `rules:` list
+ * in a markdown file's frontmatter. A block list gives each item's line; a
+ * flow list (`rules: [a, b]`), or a list the scan cannot follow, gives the
+ * line of the `rules:` key for every entry; with no key, line 1.
+ */
+export function entryLines(text: string, count: number): number[] {
+  const lines = text.split("\n");
+  let end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
+  if (lines[0]?.trim() !== "---") end = -1;
+  const front = end < 0 ? [] : lines.slice(0, end);
+  const key = front.findIndex((l) => /^rules:/.test(l));
+  if (key < 0) return Array.from({ length: count }, () => 1);
+  const items: number[] = [];
+  let indent = -1;
+  for (let i = key + 1; i < front.length; i++) {
+    const line = front[i] as string;
+    const item = /^(\s*)-(\s|$)/.exec(line);
+    if (!item) {
+      if (/^\S/.test(line)) break;
+      continue;
+    }
+    const at = (item[1] as string).length;
+    if (indent < 0) indent = at;
+    if (at === indent) items.push(i + 1);
+  }
+  return Array.from(
+    { length: count },
+    (_, i) => (items.length === count ? items[i] : undefined) ?? key + 1,
+  );
 }
 
 /** Where each `rules:` list is read, and what a short agent name in it means. */
@@ -72,22 +112,29 @@ export function loadRuleAssignments(
     }
   };
   /** The valid assignments of one list, its errors kept under `plugin`. */
-  const checked = (
-    raw: unknown,
-    file: string,
-    source: Source,
-  ): RuleAssignment[] => {
+  const checked = (raw: unknown, file: string, source: Source): Located[] => {
     const { assignments, errors } = parseRuleAssignments(raw, catalogue, file, {
       resolveAgent: source.resolveAgent,
     });
     fail(source.plugin ?? "core", errors);
-    return errors.length > 0 ? [] : assignments;
+    if (errors.length > 0) return [];
+    let text = "";
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      // The file was read to get here; a line of 1 is the fallback.
+    }
+    const at = entryLines(text, assignments.length);
+    return assignments.map((assignment, i) => ({
+      assignment,
+      source: { file, line: at[i] ?? 1 },
+    }));
   };
   const emit = (
     kind: "agent" | "team",
     id: string,
     plugin: string | undefined,
-    lists: RuleAssignment[],
+    lists: Located[],
   ): void => {
     if (lists.length === 0) return;
     out.rules.push({
@@ -96,8 +143,9 @@ export function loadRuleAssignments(
       ...(plugin !== undefined && { plugin }),
       file: {
         name: ASSIGNED_FILE,
-        text: `${lists.map(usesClause).join("\n")}\n`,
+        text: `${lists.map((l) => usesClause(l.assignment)).join("\n")}\n`,
       },
+      sources: lists.map((l) => l.source),
     });
   };
 
@@ -127,20 +175,20 @@ export function loadRuleAssignments(
 /** One project's agents and teams: `wide` goes before each agent's own list. */
 function assign(
   source: Source,
-  wide: RuleAssignment[],
-  checked: (raw: unknown, file: string, source: Source) => RuleAssignment[],
+  wide: Located[],
+  checked: (raw: unknown, file: string, source: Source) => Located[],
   emit: (
     kind: "agent" | "team",
     id: string,
     plugin: string | undefined,
-    lists: RuleAssignment[],
+    lists: Located[],
   ) => void,
   scope?: ReturnType<typeof scopeOf>,
 ): void {
   const prefix = source.plugin ? `${source.plugin}.` : "";
   for (const folder of agentFolders(source.agentsDir)) {
     const file = join(source.agentsDir, folder, "agent.md");
-    let own: RuleAssignment[] = [];
+    let own: Located[] = [];
     try {
       const { data } = splitFrontmatter(readFileSync(file, "utf8"), file);
       const raw = (data as { rules?: unknown } | null)?.rules;

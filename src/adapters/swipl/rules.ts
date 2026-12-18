@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import type { ClauseRef, Origin } from "../../contract/gate.ts";
 import type { PrologEngine } from "./engine.ts";
 
 /** Thrown by `load()` while the rules do not load; already printed once. */
@@ -218,7 +219,7 @@ export class PrologRules {
   ): void {
     const loaded = kind === "agent" ? this.#agents : this.#teams;
     const extra = new Map(
-      assigned.filter((a) => a.kind === kind).map((a) => [a.id, a.file]),
+      assigned.filter((a) => a.kind === kind).map((a) => [a.id, a]),
     );
     const seen = new Set<string>();
     const ids = new Set([
@@ -244,17 +245,20 @@ export class PrologRules {
     kind: Kind,
     id: string,
     dir: string | null,
-    generated?: { name: string; text: string },
+    assigned?: Assigned,
   ): void {
     const loaded = kind === "agent" ? this.#agents : this.#teams;
+    const generated = assigned?.file;
     let sig: string;
     try {
       sig = dir ? signature(dir, false) : "";
     } catch (err) {
       sig = `unreadable: ${String(err)}`;
     }
-    // The generated file has no mtime: its text is its signature.
-    if (generated) sig += `|${generated.name}:${sha256(generated.text)}`;
+    // The generated file has no mtime: its text and where its entries sit are its signature.
+    if (assigned && generated) {
+      sig += `|${generated.name}:${sha256(generated.text)}:${sha256(JSON.stringify(assigned.sources ?? []))}`;
+    }
     const before = loaded.get(id);
     if (before?.signature === sig) return;
     let files: { name: string; text: string }[] = [];
@@ -280,7 +284,100 @@ export class PrologRules {
     if (sig === "" && !error) loaded.delete(id);
     else {
       const hashes = error ? (before?.hashes ?? {}) : hashesOf(files, "");
-      loaded.set(id, { signature: sig, files: names, error, hashes });
+      const entries =
+        !error && assigned ? this.#entriesOf(kind, id, assigned) : [];
+      loaded.set(id, {
+        signature: sig,
+        files: names,
+        error,
+        hashes,
+        entries,
+      });
+    }
+  }
+
+  /** `relocate` and `assignedClause`, for the trace builder. */
+  clauseSources(): {
+    relocate(ref: ClauseRef): ClauseRef;
+    assigned(module: string, name: string): ClauseRef | undefined;
+  } {
+    return {
+      relocate: (ref) => this.relocate(ref),
+      assigned: (module, name) => this.assignedClause(module, name),
+    };
+  }
+
+  /**
+   * Where a rules file's clause came from, when it is one a `rules:` entry
+   * generated: the entry's own file and line, with its plugin. Any other ref is
+   * given back as it is.
+   */
+  relocate(ref: ClauseRef): ClauseRef {
+    const own = /^(agents|teams)\/([^/]+)\/rules\//.exec(ref.file);
+    if (!own) return ref;
+    const loaded = own[1] === "agents" ? this.#agents : this.#teams;
+    const hit = loaded
+      .get(own[2] as string)
+      ?.entries.find(
+        (e) => e.generated.file === ref.file && e.generated.line === ref.line,
+      );
+    return hit ? { ...hit.source } : ref;
+  }
+
+  /**
+   * The `rules:` entry behind a candidate named `name` in `module`
+   * (`agent:<id>` or `team:<id>`, as a trace names it), or undefined when the
+   * module has no entry that gives that name.
+   */
+  assignedClause(module: string, name: string): ClauseRef | undefined {
+    const at = module.indexOf(":");
+    const loaded = module.startsWith("team:") ? this.#teams : this.#agents;
+    const entries = loaded.get(module.slice(at + 1))?.entries ?? [];
+    const hit = entries.find((e) =>
+      e.names.some((n) => name === n || name.endsWith(`:${n}`)),
+    );
+    return hit ? { ...hit.source } : undefined;
+  }
+
+  /** One entry per clause of the generated file, from its sources. */
+  #entriesOf(kind: Kind, id: string, assigned: Assigned): Entry[] {
+    const sources = assigned.sources ?? [];
+    const generated = `${kind}s/${id}/rules/${assigned.file.name}`;
+    const clauses = assigned.file.text.split("\n").filter((l) => l !== "");
+    const counts = new Map<string, number>();
+    return clauses.flatMap((text, i) => {
+      const source = sources[i];
+      if (!source) return [];
+      const pred = /, (?:firm|invariant)\)\.$/.test(text) ? "uses/2" : "uses/1";
+      const index = (counts.get(pred) ?? 0) + 1;
+      counts.set(pred, index);
+      return [
+        {
+          generated: { file: generated, line: i + 1 },
+          names: this.#namesOf(text),
+          source: {
+            file: source.file,
+            line: source.line,
+            pred,
+            index,
+            origin: `${kind}:${id}` as Origin,
+            ...(assigned.plugin !== undefined && { plugin: assigned.plugin }),
+          },
+        },
+      ];
+    });
+  }
+
+  /** The names the library rule of a generated `uses` clause gives its candidates. */
+  #namesOf(clause: string): string[] {
+    try {
+      const found = this.engine.once(
+        "term_string(U, T), ( U = uses(R) ; U = uses(R, _) ), !, findall(N, clause(lib_restrict(R, _, _, _, N), _), Ns0), sort(Ns0, Ns)",
+        { T: clause.replace(/\.$/, "") },
+      );
+      return Array.isArray(found?.Ns) ? found.Ns.map(String) : [];
+    } catch {
+      return [];
     }
   }
 }
@@ -297,7 +394,11 @@ export type Assignments = {
 export type Assigned = {
   kind: Kind;
   id: string;
+  /** The plugin the entries belong to; none for core. */
+  plugin?: string;
   file: { name: string; text: string };
+  /** The file and line each clause of `file` was written at, one per line. */
+  sources?: { file: string; line: number }[];
 };
 type Loaded = {
   signature: string;
@@ -305,6 +406,15 @@ type Loaded = {
   error: RulesLoadError | null;
   /** sha256 of each file loaded, by name in the folder. */
   hashes: Record<string, string>;
+  /** The clauses of the generated file, with where each was written. */
+  entries: Entry[];
+};
+
+/** One clause of a generated file: where it sits, the names it gives, and its entry. */
+type Entry = {
+  generated: { file: string; line: number };
+  names: string[];
+  source: ClauseRef;
 };
 
 function hashesOf(
