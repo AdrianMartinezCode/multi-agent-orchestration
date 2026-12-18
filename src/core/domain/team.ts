@@ -23,8 +23,8 @@ export type Team = {
   members: AgentId[];
   /** Workflows readable by every member, in the lead's prompt (ADR 0108). */
   workflowNames: string[];
-  /** `rules:` as written, checked against the catalogue later (ADR 0154). */
-  rules: unknown[];
+  /** `rules:` as written when the file has one; checked against the catalogue later (ADR 0154). */
+  rules?: unknown[];
   /** The body of `team.md`: how the lead should route. */
   charter: string;
   dir: string;
@@ -155,7 +155,7 @@ export function parseTeam(
     lead,
     members: all,
     workflowNames,
-    rules: rules as unknown[],
+    ...((rules as unknown[]).length > 0 && { rules: rules as unknown[] }),
     charter: body,
     dir,
   };

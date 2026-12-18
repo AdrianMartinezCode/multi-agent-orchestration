@@ -18,8 +18,8 @@ import {
   ASSIGNED_FILE,
   type AssignedRules,
   loadRuleAssignments,
-  readCatalogue,
   type RuleAssignments,
+  readCatalogue,
 } from "../src/adapters/definitions/rule-assignments.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
 import type { Catalogue } from "../src/core/domain/rule-assignments.ts";
@@ -210,21 +210,23 @@ describe("loadRuleAssignments: where the rules go", () => {
   it("reads the files on every call, with no cache", () => {
     const root = plugin("audio", { mixer: [READ_ONLY] });
     const agentsDir = core();
-    expect(lines(find(load(agentsDir, [root]), "agent", "audio.mixer"))).toEqual(
-      [READ_ONLY_LINE],
-    );
+    expect(
+      lines(find(load(agentsDir, [root]), "agent", "audio.mixer")),
+    ).toEqual([READ_ONLY_LINE]);
     put(
       join(root.definitionsDir, "agents", "mixer", "agent.md"),
       agentMd([OWN_AREA], "[reviewer]"),
     );
-    expect(lines(find(load(agentsDir, [root]), "agent", "audio.mixer"))).toEqual(
-      [OWN_AREA_LINE],
-    );
+    expect(
+      lines(find(load(agentsDir, [root]), "agent", "audio.mixer")),
+    ).toEqual([OWN_AREA_LINE]);
     put(
       join(root.definitionsDir, "agents", "mixer", "agent.md"),
       agentMd(undefined, "[reviewer]"),
     );
-    expect(find(load(agentsDir, [root]), "agent", "audio.mixer")).toBeUndefined();
+    expect(
+      find(load(agentsDir, [root]), "agent", "audio.mixer"),
+    ).toBeUndefined();
   });
 });
 
@@ -304,18 +306,21 @@ describe("loadRuleAssignments: errors", () => {
   it.each([
     ["agent", /agents[/\\]base[/\\]agent\.md$/],
     ["team", /teams[/\\]ct[/\\]team\.md$/],
-  ] as const)("reports a bad core %s list under core, leaving plugins loading", (where, file) => {
-    const bad = [{ heldout_ask: { strength: "invariant" } }, MARKER];
-    const agentsDir = core(where === "agent" ? { base: bad } : { team: bad });
-    const r = load(agentsDir, [plugin("audio", { plugin: [FIRM] })]);
-    const errors = errorsOf(r, "core");
-    expect(errors).toHaveLength(1);
-    expect(errors[0]?.file).toMatch(file);
-    expect(errors[0]?.field).toBe("rules[0].heldout_ask.strength");
-    expect(errorsOf(r, "audio")).toEqual([]);
-    expect(keys(r)).toEqual(["agent:audio.mixer", "agent:audio.reviewer"]);
-    expect(r.rules.some((a) => lines(a).includes(MARKER_LINE))).toBe(false);
-  });
+  ] as const)(
+    "reports a bad core %s list under core, leaving plugins loading",
+    (where, file) => {
+      const bad = [{ heldout_ask: { strength: "invariant" } }, MARKER];
+      const agentsDir = core(where === "agent" ? { base: bad } : { team: bad });
+      const r = load(agentsDir, [plugin("audio", { plugin: [FIRM] })]);
+      const errors = errorsOf(r, "core");
+      expect(errors).toHaveLength(1);
+      expect(errors[0]?.file).toMatch(file);
+      expect(errors[0]?.field).toBe("rules[0].heldout_ask.strength");
+      expect(errorsOf(r, "audio")).toEqual([]);
+      expect(keys(r)).toEqual(["agent:audio.mixer", "agent:audio.reviewer"]);
+      expect(r.rules.some((a) => lines(a).includes(MARKER_LINE))).toBe(false);
+    },
+  );
 });
 
 describe("loadRuleAssignments: hostile values", () => {

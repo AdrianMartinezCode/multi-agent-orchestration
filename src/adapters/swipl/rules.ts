@@ -80,6 +80,12 @@ export class PrologRules {
     readonly agentsDir?: string,
     /** Where team folders live; their `rules/` are loaded when given. */
     readonly teamsDir?: string,
+    /**
+     * The `rules:` of plugins, teams and agents as generated uses/1,2 files
+     * (ADR 0154); each is consulted into its module beside the folder's own
+     * .pl files. Called on every `load()`.
+     */
+    readonly assigned?: () => Assigned[],
   ) {}
 
   /**
@@ -153,27 +159,54 @@ export class PrologRules {
         : files.map((f) => f.name);
     }
     if (this.#error) throw this.#error;
-    if (this.agentsDir) this.#loadFolders("agent", this.agentsDir);
-    if (this.teamsDir) this.#loadFolders("team", this.teamsDir);
+    const assigned = this.assigned?.() ?? [];
+    if (this.agentsDir || assigned.some((a) => a.kind === "agent")) {
+      this.#loadFolders("agent", this.agentsDir, assigned);
+    }
+    if (this.teamsDir || assigned.some((a) => a.kind === "team")) {
+      this.#loadFolders("team", this.teamsDir, assigned);
+    }
   }
 
   /**
-   * Reconsult each agent (or team) in `root` whose rules changed; a removed
-   * file is consulted empty.
+   * Reconsult each agent (or team) in `root`, or with assigned rules, whose
+   * rules changed; a removed file is consulted empty.
    */
-  #loadFolders(kind: Kind, root: string): void {
+  #loadFolders(
+    kind: Kind,
+    root: string | undefined,
+    assigned: Assigned[],
+  ): void {
     const loaded = kind === "agent" ? this.#agents : this.#teams;
+    const extra = new Map(
+      assigned.filter((a) => a.kind === kind).map((a) => [a.id, a.file]),
+    );
     const seen = new Set<string>();
-    for (const id of foldersWithRules(root)) {
+    const ids = new Set([
+      ...(root ? foldersWithRules(root) : []),
+      ...extra.keys(),
+    ]);
+    for (const id of ids) {
       seen.add(id);
-      this.#loadFolder(kind, id, join(root, id, "rules"));
+      const folder = root && existsSync(join(root, id, "rules"));
+      this.#loadFolder(
+        kind,
+        id,
+        folder && root ? join(root, id, "rules") : null,
+        extra.get(id),
+      );
     }
     for (const id of [...loaded.keys()]) {
       if (!seen.has(id)) this.#loadFolder(kind, id, null);
     }
   }
 
-  #loadFolder(kind: Kind, id: string, dir: string | null): void {
+  #loadFolder(
+    kind: Kind,
+    id: string,
+    dir: string | null,
+    generated?: { name: string; text: string },
+  ): void {
     const loaded = kind === "agent" ? this.#agents : this.#teams;
     let sig: string;
     try {
@@ -181,12 +214,17 @@ export class PrologRules {
     } catch (err) {
       sig = `unreadable: ${String(err)}`;
     }
+    // The generated file has no mtime: its text is its signature.
+    if (generated) sig += `|${generated.name}:${sha256(generated.text)}`;
     const before = loaded.get(id);
     if (before?.signature === sig) return;
     let files: { name: string; text: string }[] = [];
     let error: RulesLoadError | null = null;
     try {
-      files = dir ? readRules(dir, false) : [];
+      files = [
+        ...(dir ? readRules(dir, false) : []),
+        ...(generated ? [generated] : []),
+      ];
       const names = new Set(files.map((f) => f.name));
       const gone = (before?.files ?? []).filter((n) => !names.has(n));
       const all = [...gone.map((name) => ({ name, text: "" })), ...files];
@@ -209,6 +247,13 @@ export class PrologRules {
 }
 
 type Kind = "agent" | "team";
+
+/** A generated rules file for one agent's or team's module. */
+export type Assigned = {
+  kind: Kind;
+  id: string;
+  file: { name: string; text: string };
+};
 type Loaded = {
   signature: string;
   files: string[];

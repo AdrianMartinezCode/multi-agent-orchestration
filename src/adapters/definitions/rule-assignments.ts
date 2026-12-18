@@ -5,7 +5,7 @@
 // problem, named by file and field. Nothing is cached: every call rereads.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import type { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import type { PluginRoot } from "../../core/domain/plugin-root.ts";
 import {
   type Catalogue,
@@ -77,12 +77,9 @@ export function loadRuleAssignments(
     file: string,
     source: Source,
   ): RuleAssignment[] => {
-    const { assignments, errors } = parseRuleAssignments(
-      raw,
-      catalogue,
-      file,
-      { resolveAgent: source.resolveAgent },
-    );
+    const { assignments, errors } = parseRuleAssignments(raw, catalogue, file, {
+      resolveAgent: source.resolveAgent,
+    });
     fail(source.plugin ?? "core", errors);
     return errors.length > 0 ? [] : assignments;
   };

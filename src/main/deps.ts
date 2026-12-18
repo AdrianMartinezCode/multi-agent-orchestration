@@ -2,6 +2,10 @@
 
 import { join } from "node:path";
 import { loadAllSpecs } from "../adapters/definitions/agents.ts";
+import {
+  loadRuleAssignments,
+  readCatalogue,
+} from "../adapters/definitions/rule-assignments.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { PrologExplainer } from "../adapters/swipl/explain.ts";
 import { actionKey } from "../adapters/swipl/facts.ts";
@@ -16,6 +20,7 @@ import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
 import type { Mode } from "../core/domain/gate-traces.ts";
 import { corePluginRoot, type PluginRoot } from "../core/domain/plugin-root.ts";
+import type { Catalogue } from "../core/domain/rule-assignments.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
@@ -28,6 +33,16 @@ export type PrologDeps = {
   /** Explain, matrix and the rules browser over the same rules (ADR 0153). */
   explainer: GateExplainer;
 };
+
+/** The rule catalogue of `rulesDir`; a folder with none offers no rule, so any `rules:` entry is an error. */
+function catalogueIn(rulesDir: string): Catalogue {
+  try {
+    return readCatalogue(rulesDir);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw err;
+  }
+}
 
 /** An engine over the rules next to `agentsDir`, for the `gate` command; read-only. */
 export async function startExplainer(
@@ -57,11 +72,20 @@ export function prologDeps(opts: {
   /** How an agent's decisions are traced; every decision then carries its detail (ADR 0153). */
   traceMode?: (agent: string) => Mode;
 }): PrologDeps {
+  const teamsDir = opts.teamsDir ?? teamsDirFor(opts.agentsDir);
   const rules = new PrologRules(
     opts.engine,
     opts.rulesDir,
     opts.agentsDir,
-    opts.teamsDir ?? teamsDirFor(opts.agentsDir),
+    teamsDir,
+    // The `rules:` of every plugin, team and agent, as uses/1,2 files (ADR 0154).
+    () =>
+      loadRuleAssignments(
+        opts.agentsDir,
+        opts.plugins ?? [],
+        catalogueIn(opts.rulesDir),
+        teamsDir,
+      ).rules,
   );
   const agents = () => loadAllSpecs(opts.agentsDir, opts.plugins ?? []);
   return {
