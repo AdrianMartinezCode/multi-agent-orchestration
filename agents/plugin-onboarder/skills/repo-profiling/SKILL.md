@@ -23,7 +23,7 @@ Send at most 4 scouts in parallel, one question each, with the target as `worksp
 3. Conventions and recorded decisions.
 4. The riskiest modules: the ones that are coupled, flaky or hard to change.
 
-Ask each scout to return facts with a path or a command beside each, and to say "not found" instead of guessing. Use the researcher only for knowledge about the stack that the code does not hold.
+Ask each scout to return facts with a path or a command beside each, and to say "not found" instead of guessing. Send no other task before the human has answered.
 
 ## Keep or cut
 
