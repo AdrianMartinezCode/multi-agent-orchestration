@@ -929,6 +929,36 @@
     "adrs": ["0148"]
   },
   {
+    "name": "uses(edit_only(own_area,['/src/audio','/runs']))",
+    "kind": "assignment",
+    "scope": "agent:audio.mixer",
+    "file": "test/fixtures/plugins/audio/.agentbus/agents/mixer/agent.md",
+    "line": 11,
+    "plugin": "audio",
+    "strength": "default",
+    "adrs": []
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "assignment",
+    "scope": "agent:audio.mixer",
+    "file": "test/fixtures/plugins/audio/.agentbus/plugin.md",
+    "line": 7,
+    "plugin": "audio",
+    "strength": "firm",
+    "adrs": []
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "assignment",
+    "scope": "agent:audio.reviewer",
+    "file": "test/fixtures/plugins/audio/.agentbus/plugin.md",
+    "line": 7,
+    "plugin": "audio",
+    "strength": "firm",
+    "adrs": []
+  },
+  {
     "name": "agent/1",
     "kind": "fact",
     "scope": "global",

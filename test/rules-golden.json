@@ -5480,5 +5480,29 @@
     "mcp__other__do_it": "deny default_deny/0",
     "KillShell": "deny default_deny/0",
     "unknown action kind": "deny default_deny/0"
+  },
+  "audio.mixer": {
+    "Edit src/audio/eq.ts": "allow edit_in_workspace/2",
+    "Edit runs/t_1/out.md": "allow edit_in_workspace/2",
+    "Edit src/ui/x.ts": "deny audio.mixer:own_area",
+    "bash git status": "allow bash_allowed/2",
+    "bash git commit -m fix": "deny bash_allowed/2",
+    "send to reviewer": "allow can_message/2",
+    "send to builder": "deny can_message/2",
+    "bash git commit -m fix (bash: git)": "allow bash_allowed/2",
+    "bash git commit --no-verify -m fix (bash: git)": "deny audio.mixer:no_verify_skip",
+    "bash git commit -n -m fix (bash: git)": "deny audio.mixer:no_verify_skip"
+  },
+  "audio.reviewer": {
+    "Edit src/audio/eq.ts": "allow edit_in_workspace/2",
+    "Edit runs/t_1/out.md": "allow edit_in_workspace/2",
+    "Edit src/ui/x.ts": "allow edit_in_workspace/2",
+    "bash git status": "allow bash_allowed/2",
+    "bash git commit -m fix": "deny bash_allowed/2",
+    "send to reviewer": "deny can_message/2",
+    "send to builder": "deny can_message/2",
+    "bash git commit -m fix (bash: git)": "allow bash_allowed/2",
+    "bash git commit --no-verify -m fix (bash: git)": "deny audio.reviewer:no_verify_skip",
+    "bash git commit -n -m fix (bash: git)": "deny audio.reviewer:no_verify_skip"
   }
 }
