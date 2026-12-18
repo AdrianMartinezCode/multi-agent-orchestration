@@ -1,7 +1,14 @@
 // The load errors of a plugin (ADR 0154, step E1b): each names file and field,
 // affects only the plugin or entity that has it, and leaves core and the other
 // plugins loading. Code errors leave the plugin's markdown-only agents loading.
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -327,6 +334,79 @@ describe("a plugin's code", () => {
     );
   });
 
+  // Imports a regex scan misses and Node still loads: each is an error, never a load.
+  it.each([
+    [
+      "a comment with quotes between import and from",
+      "import { x /* the 'fast' path; (really) */ } from \"../../../src/x.ts\";\n",
+      /outside/,
+    ],
+    [
+      "an escaped specifier",
+      'import { x } from "\\u002e\\u002e/\\u002e\\u002e/\\u002e\\u002e/src/x.ts";\n',
+      /outside/,
+    ],
+    [
+      "a hex-escaped specifier",
+      "import { x } from '\\x2e\\x2e/\\x2e\\x2e/\\x2e\\x2e/src/x.ts';\n",
+      /outside/,
+    ],
+    [
+      "a comment inside import()",
+      'const m = () => import /* */ ("../../../src/x.ts");\n',
+      /import\(\)/,
+    ],
+    [
+      "a file: URL",
+      'import { x } from "file:///etc/x.ts";\n',
+      /'file:\/\/\/etc\/x\.ts'.*(?:package|URL)/s,
+    ],
+    [
+      "a data: URL",
+      'import { x } from "data:text/javascript,export const x = 1";\n',
+      /'data:.*(?:package|URL)/s,
+    ],
+    [
+      "a relative import of a file that does not exist",
+      'import { x } from "../../shared/missing.ts";\n',
+      /missing\.ts.*does not exist/s,
+    ],
+  ])("errors on %s even when trusted", (_label, line, message) => {
+    const agentsDir = coreProject();
+    const files = withCode({
+      "agents/coder/agent.ts": `${line}export default { tools: [] };\n`,
+    });
+    const root = plugin(files, { trustedHash: hashOf(files) });
+    expect(errorOf(agentsDir, [root, other()], "audio.coder")).toMatch(message);
+    expect(ids(agentsDir, [root, other()])).toEqual(
+      ["audio.mixer", "audio.reviewer", "base", ...OTHER].sort(),
+    );
+  });
+
+  it("errors on an escaped import found in an imported file", () => {
+    const agentsDir = coreProject();
+    const files = withCode({
+      "agents/coder/agent.ts":
+        'import { help } from "../../shared/help.ts";\nexport default { tools: [], help };\n',
+      "shared/help.ts":
+        'import x from "\\u002e\\u002e/\\u002e\\u002e/\\u002e\\u002e/src/x.ts";\nexport const help = x;\n',
+    });
+    const root = plugin(files, { trustedHash: hashOf(files) });
+    expect(errorOf(agentsDir, [root], "audio.coder")).toMatch(
+      /help\.ts.*outside/s,
+    );
+  });
+
+  it("does not take import text in a string or comment for an import", () => {
+    const agentsDir = coreProject();
+    const files = withCode({
+      "agents/coder/agent.ts":
+        '// import "../../../src/x.ts"\nconst text = \'import y from "yaml"\';\nexport default { tools: [], text };\n',
+    });
+    const root = plugin(files, { trustedHash: hashOf(files) });
+    expect(ids(agentsDir, [root])).toContain("audio.coder");
+  });
+
   it("errors on an import outside .agentbus in a re-export", () => {
     const agentsDir = coreProject();
     const files = withCode({
@@ -336,6 +416,48 @@ describe("a plugin's code", () => {
     const root = plugin(files, { trustedHash: hashOf(files) });
     expect(errorOf(agentsDir, [root], "audio.coder")).toMatch(/outside/);
   });
+});
+
+describe("a plugin folder that is not a folder", () => {
+  it.each(["agents", "workflows"])(
+    "reports %s as a regular file as that plugin's error, leaving core and the others",
+    (name) => {
+      const agentsDir = coreProject();
+      const broken = plugin();
+      rmSync(join(broken.definitionsDir, name), { recursive: true });
+      writeFileSync(join(broken.definitionsDir, name), "not a folder\n");
+      const roots = [broken, other()];
+
+      expect(() => loadAllAgents(agentsDir, roots)).not.toThrow();
+      expect(ids(agentsDir, roots)).toEqual(["base", ...OTHER]);
+      const defs = fsDefinitions(agentsDir, roots);
+      expect(() => defs.workflows()).not.toThrow();
+      expect(defs.workflows().workflows.map((w) => w.name)).toContain(
+        "video.change",
+      );
+      const { errors } = defs.plugins();
+      expect(errors.map((e) => e.message).join("\n")).toMatch(
+        new RegExp(`${name}.*(?:folder|directory)`, "s"),
+      );
+    },
+  );
+
+  it.skipIf(process.getuid?.() === 0)(
+    "reports an unreadable agents folder as that plugin's error",
+    () => {
+      const agentsDir = coreProject();
+      const broken = plugin();
+      const dir = join(broken.definitionsDir, "agents");
+      chmodSync(dir, 0o000);
+      try {
+        const roots = [broken, other()];
+        expect(() => loadAllAgents(agentsDir, roots)).not.toThrow();
+        expect(ids(agentsDir, roots)).toEqual(["base", ...OTHER]);
+      } finally {
+        chmodSync(dir, 0o755);
+      }
+    },
+  );
 });
 
 describe("the trust hash", () => {
@@ -355,7 +477,7 @@ describe("the trust hash", () => {
     expect(hash()).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("ignores a markdown file and a file nobody imports", () => {
+  it("ignores markdown and files that are not code", () => {
     const base = hash();
     expect(hash({ "agents/mixer/agent.md": agentMd("tags: [a]\n") })).toBe(
       base,
@@ -366,10 +488,29 @@ describe("the trust hash", () => {
           "---\nid: audio\nname: A\nversion: 9\ndescription: d\n---\n",
       }),
     ).toBe(base);
-    expect(hash({ "shared/unused.ts": "export const unused = 2;\n" })).toBe(
+    expect(hash({ "shared/skills/eq/NOTES.md": "changed\n" })).toBe(base);
+    expect(hash({ "notes.txt": "x" })).toBe(base);
+  });
+
+  it.each([
+    "shared/unused.ts",
+    "shared/helper.mts",
+    "lib/other.js",
+    "lib/other.mjs",
+    "agents/mixer/extra.ts",
+    "notes/deep/er/still.ts",
+  ])("changes with a code file nothing imports: %s", (file) => {
+    const base = hash();
+    const added = hash({ [file]: "export const a = 1;\n" });
+    expect(added).not.toBe(base);
+    expect(hash({ [file]: "export const a = 2;\n" })).not.toBe(added);
+  });
+
+  it("changes with a code file nobody imports being edited", () => {
+    const base = hash();
+    expect(hash({ "shared/unused.ts": "export const unused = 2;\n" })).not.toBe(
       base,
     );
-    expect(hash({ "notes.txt": "x" })).toBe(base);
   });
 
   it("changes with agent.ts, an imported shared file or an events.json", () => {

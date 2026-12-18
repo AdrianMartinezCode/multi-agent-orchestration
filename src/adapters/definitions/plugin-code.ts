@@ -1,6 +1,8 @@
-// The code a plugin ships and what the trust hash pins (ADR 0154): each
-// `agents/<name>/agent.ts`, the files it imports inside `.agentbus/`, and each
-// `agents/<name>/events.json`; nothing else, so markdown reloads without trust.
+// The code a plugin ships and what the trust hash pins (ADR 0154): every code
+// file below `.agentbus/` (.ts, .mts, .js, .mjs and the like), each
+// `agents/<name>/events.json` and the files an agent's code imports; markdown
+// and other files stay out, so they reload without trust. The import check
+// below is for early errors: the hash covers the code whatever it imports.
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -10,11 +12,8 @@ import {
   statSync,
 } from "node:fs";
 import { join, relative, sep } from "node:path";
-import {
-  importRefs,
-  importTarget,
-  within,
-} from "../../core/domain/plugin-code.ts";
+import { importTarget, within } from "../../core/domain/plugin-code.ts";
+import { importRefs } from "../../core/domain/plugin-imports.ts";
 
 /** A file the plugin's code reaches, and what is wrong with it. */
 export type CodeProblem = { file: string; problem: string };
@@ -30,7 +29,7 @@ const sha256 = (data: Buffer | string): string =>
 /** The agent folders of the plugin that have an `agent.ts` or an `events.json`. */
 function agentFolders(definitionsDir: string): string[] {
   const agents = join(definitionsDir, "agents");
-  if (!existsSync(agents)) return [];
+  if (!existsSync(agents) || !statSync(agents).isDirectory()) return [];
   return readdirSync(agents, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
@@ -72,28 +71,46 @@ export function agentCode(definitionsDir: string, folder: string): AgentCode {
         flag(`imports '${ref.specifier}', which is outside .agentbus/`);
         continue;
       }
-      if (existsSync(real) && statSync(real).isFile()) visit(real);
+      if (!existsSync(real) || !statSync(real).isFile()) {
+        flag(`imports '${ref.specifier}', which does not exist`);
+        continue;
+      }
+      visit(real);
     }
   };
   visit(realpathSync(entry));
   return code;
 }
 
+/** Every code file below `dir`, whether or not anything imports it; not into `node_modules` or `.git`. */
+function codeBelow(dir: string): string[] {
+  const found: string[] = [];
+  const walk = (at: string): void => {
+    for (const e of readdirSync(at, { withFileTypes: true })) {
+      const path = join(at, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== "node_modules" && e.name !== ".git") walk(path);
+      } else if (SOURCE.test(e.name)) found.push(path);
+    }
+  };
+  walk(dir);
+  return found;
+}
+
 /** Every file the trust hash pins, as paths relative to the plugin's folder, sorted. */
 export function pluginCodeFiles(definitionsDir: string): string[] {
   const realDefs = realpathSync(definitionsDir);
-  const files = new Set<string>();
+  const files = new Set<string>(
+    codeBelow(realDefs).map((f) => relative(realDefs, f)),
+  );
   for (const folder of agentFolders(definitionsDir)) {
     for (const file of agentCode(definitionsDir, folder).files) {
-      files.add(file);
+      if (within(realDefs, file)) files.add(relative(realDefs, file));
     }
     const events = join(definitionsDir, "agents", folder, "events.json");
-    if (existsSync(events)) files.add(realpathSync(events));
+    if (existsSync(events)) files.add(relative(realDefs, realpathSync(events)));
   }
-  return [...files]
-    .filter((f) => within(realDefs, f))
-    .map((f) => relative(realDefs, f).split(sep).join("/"))
-    .sort();
+  return [...files].map((f) => f.split(sep).join("/")).sort();
 }
 
 /** One hash of the pinned code: file names and contents in a fixed order. */
