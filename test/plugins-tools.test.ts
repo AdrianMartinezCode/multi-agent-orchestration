@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -331,6 +332,24 @@ describe("register_plugin", () => {
       expect(r.error).toContain("outside the home folder");
       expect((await call("list_plugins")).plugins).toEqual([]);
     } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a git repo beside the home folder, and a symlink in home to outside", async () => {
+    const beside = `${home}-evil`;
+    const outside = mkdtempSync(join(tmpdir(), "plugins-outside-"));
+    try {
+      mkdirSync(join(beside, ".git"), { recursive: true });
+      const r = await call("register_plugin", { repo: beside });
+      expect(r.error).toContain("outside the home folder");
+      mkdirSync(join(outside, ".git"));
+      symlinkSync(outside, join(home, "link"));
+      const l = await call("register_plugin", { repo: join(home, "link") });
+      expect(l.error).toContain("outside the home folder");
+      expect((await call("list_plugins")).plugins).toEqual([]);
+    } finally {
+      rmSync(beside, { recursive: true, force: true });
       rmSync(outside, { recursive: true, force: true });
     }
   });
