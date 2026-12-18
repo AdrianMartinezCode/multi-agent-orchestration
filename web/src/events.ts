@@ -19,6 +19,7 @@ const SUBSCRIBED: Record<LiveEvent["type"], true> = {
   question_answered: true,
   question_proposed: true,
   thread_cancelled: true,
+  plugins_changed: true,
 };
 
 export const EVENT_TYPES = Object.keys(SUBSCRIBED) as LiveEvent["type"][];

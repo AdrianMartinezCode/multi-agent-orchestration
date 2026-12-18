@@ -40,6 +40,8 @@ export type LiveEventBody =
       messageId: string;
       metrics: TurnMetrics;
     }
+  /** The plugin registry changed: a plugin was added, removed, enabled, disabled or trusted (ADR 0154). */
+  | { type: "plugins_changed" }
   /** The human stopped a thread: these messages will not run (ADR 0058). */
   | { type: "thread_cancelled"; thread: string; messageIds: string[] }
   /** An agent's question to the human is pending (ADR 0055). */

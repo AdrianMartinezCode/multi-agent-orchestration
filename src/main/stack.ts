@@ -37,6 +37,7 @@ import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import { modeFor } from "../core/domain/gate-traces.ts";
 import type { PluginRoot } from "../core/domain/plugin-root.ts";
 import type { RunnerName } from "../core/domain/types.ts";
+import { watchRegistryFile } from "../features/plugins/adapters/watch.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Ids } from "../ports/ids.ts";
 import type { ModelAdapter } from "../ports/model.ts";
@@ -50,6 +51,11 @@ export type StackOptions = {
   agentsDir: string;
   /** Plugin roots loaded besides core (ADR 0154); the registry fills it later, tests pass it now. */
   pluginRoots?: readonly PluginRoot[];
+  /**
+   * The plugin registry file `GET /api/plugins` lists and the server watches
+   * for `plugins_changed` (ADR 0154). None, as in the sandbox scripts: no plugins.
+   */
+  pluginsFile?: string;
   /** Prolog rules; defaults to `rules/` next to the agents folder. */
   rulesDir?: string;
   /** Outside event sources; defaults to `config/events.json` next to the agents folder. */
@@ -183,7 +189,12 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     webhooks: sources.webhooks,
     ...(catalog && { models: catalog }),
     ...(opts.memoryDir !== undefined && { memoryRoot: opts.memoryDir }),
+    ...(opts.pluginsFile !== undefined && { pluginsFile: opts.pluginsFile }),
   });
+  // The CLI writes the registry from another process: poll its mtime (ADR 0154).
+  const stopPluginsWatch = opts.pluginsFile
+    ? watchRegistryFile(opts.pluginsFile, events, clock)
+    : () => {};
   const server = await listenLocal(app, port);
 
   const native = new NativeRunner({
@@ -270,6 +281,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     token,
     close: () => {
       stopWatchdog();
+      stopPluginsWatch();
       return server.close();
     },
   };

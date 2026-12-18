@@ -25,7 +25,7 @@ export type CliCommand = {
     ctx: CommandContext & {
       json: boolean;
       /** The parsed global options, such as `--memory` (ADR 0132). */
-      flags: Readonly<Record<string, string | boolean | undefined>>;
+      flags: Readonly<Record<string, string | boolean | string[] | undefined>>;
       /** A line to stderr, as written: no `error: ` prefix. */
       err: (line: string) => void;
     },
@@ -38,6 +38,8 @@ export type RouteEnv = {
   agentsDir: string;
   /** Where agents' notes live; default `data/memory` (ADR 0125). */
   memoryRoot?: string;
+  /** The plugin registry file (ADR 0154); a server without one lists no plugins. */
+  pluginsFile?: string;
 };
 
 /** What a feature adds on the outside: HTTP routes, schema steps, CLI commands, its repositories. */
