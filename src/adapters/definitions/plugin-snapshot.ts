@@ -15,12 +15,16 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import type { AgentCode } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import type { PluginRoot } from "../../core/domain/plugin-root.ts";
 import { loadAgentCode } from "./agent-code.ts";
-import { pluginCodeFiles, pluginCodeHash } from "./plugin-code.ts";
+import {
+  linkProblems,
+  pluginCodeFiles,
+  pluginCodeHash,
+} from "./plugin-code.ts";
 import { installImportGuard } from "./plugin-import-guard.ts";
 
 /** The folder that holds the copy of the plugin's code pinned by `hash`. */
@@ -55,6 +59,13 @@ export function snapshotPluginCode(root: PluginRoot, pluginId: string): string {
   const dest = snapshotDirOf(root.serverRoot, pluginId, pinned);
   if (hashIs(dest, pinned)) return dest;
 
+  // No copy of code that reaches through a link: the copy would not hold what the import names.
+  const bad = linkProblems(root.definitionsDir)[0];
+  if (bad) {
+    throw new Error(
+      `${relative(root.definitionsDir, bad.file)}: ${bad.problem}`,
+    );
+  }
   const from = realpathSync(root.definitionsDir);
   mkdirSync(dirname(dest), { recursive: true });
   const work = `${dest}.copy-${randomUUID()}`;

@@ -106,6 +106,8 @@ export type AppDeps = {
   taskPollMs?: number;
   /** Where agents' notes live; default `data/memory` under the process root (ADR 0125). */
   memoryRoot?: string;
+  /** The plugin registry file, listed by `GET /api/plugins` (ADR 0154); none lists no plugins. */
+  pluginsFile?: string;
   /** Explain, matrix and the rules browser (ADR 0153); those endpoints answer 503 without it. */
   explainer?: GateExplainer;
 };
@@ -348,7 +350,13 @@ export function createApp(deps: AppDeps): Hono {
         ...(deps.cancels && { cancels: deps.cancels }),
         ...(deps.taskPollMs !== undefined && { pollMs: deps.taskPollMs }),
       },
-      { agentsDir, ...withMemory },
+      {
+        agentsDir,
+        ...withMemory,
+        ...(deps.pluginsFile !== undefined && {
+          pluginsFile: deps.pluginsFile,
+        }),
+      },
     );
   }
   dbRoutes(app, { store });

@@ -52,7 +52,13 @@ export type TaskOp =
       /** How the reply reached a task its sender did not create (ADR 0114). */
       via?: string;
     }
-  | { op: "cancel"; taskId: string; by: Caller };
+  | {
+      op: "cancel";
+      taskId: string;
+      by: Caller;
+      /** Replaces `canceled by <by>` as the task's error and its subtasks' (ADR 0154: `plugin removed`). */
+      reason?: string;
+    };
 
 /** What the task operations read and write: the queue, tasks, and what waits on the human. */
 export type TaskOpsStore = Pick<
@@ -317,13 +323,12 @@ export function applyTaskOps(
         );
       }
     } else {
-      const task = move(store, op.taskId, "canceled", {
-        error: `canceled by ${op.by}`,
-      });
+      const why = op.reason ?? `canceled by ${op.by}`;
+      const task = move(store, op.taskId, "canceled", { error: why });
       if (task) {
-        const own = endThread(store, task.thread, `canceled by ${op.by}`);
+        const own = endThread(store, task.thread, why);
         if (changed(own)) cancelled.push(own);
-        cancelled.push(...cancelSubtasks(store, task.id));
+        cancelled.push(...cancelSubtasks(store, task.id, op.reason));
       }
     }
   }
@@ -361,9 +366,11 @@ function dismissFailed(
 export function cancelSubtasks(
   store: TaskOpsStore,
   taskId: string,
+  /** Their error, instead of `canceled with task <id>`. */
+  reason?: string,
 ): CancelledThread[] {
   const out: CancelledThread[] = [];
-  const why = `canceled with task ${taskId}`;
+  const why = reason ?? `canceled with task ${taskId}`;
   const seen = new Set([taskId]);
   const todo = [...store.tasks.children(taskId)];
   for (let task = todo.shift(); task; task = todo.shift()) {

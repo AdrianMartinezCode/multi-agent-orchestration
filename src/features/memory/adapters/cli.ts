@@ -13,7 +13,7 @@ import { memoryDir } from "../app/names.ts";
 import { type MemoryTopicView, memoryView } from "../app/view.ts";
 import { memoryClaude, memoryProjects } from "./cli-views.ts";
 
-const optional = (v: string | boolean | undefined) =>
+const optional = (v: string | boolean | string[] | undefined) =>
   typeof v === "string" ? v : undefined;
 
 /** `pnpm cli memory [<agent>] [--json]` and `pnpm cli memory import`. */

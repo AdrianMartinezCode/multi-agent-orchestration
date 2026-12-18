@@ -14064,5 +14064,15 @@
         "error": "path is required"
       }
     }
+  ],
+  "GET /api/plugins": [
+    {
+      "url": "/api/plugins",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "plugins": []
+      }
+    }
   ]
 }

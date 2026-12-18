@@ -16,10 +16,13 @@ import { importTarget, within } from "../../core/domain/plugin-code.ts";
 import { importRefs } from "../../core/domain/plugin-imports.ts";
 
 /** A file the plugin's code reaches, and what is wrong with it. */
-export type CodeProblem = { file: string; problem: string };
+export type CodeProblem = { file: string; problem: string; link?: true };
 
 /** The files an agent's code reaches inside the plugin, and what it imports that it may not. */
 export type AgentCode = { files: string[]; problems: CodeProblem[] };
+
+const LINKED =
+  "goes through a symlink: links inside .agentbus/ are not followed, put the file there instead";
 
 const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 
@@ -42,6 +45,13 @@ export function agentCode(definitionsDir: string, folder: string): AgentCode {
   const code: AgentCode = { files: [], problems: [] };
   if (!existsSync(entry)) return code;
   const realDefs = realpathSync(definitionsDir);
+  // The hash and the snapshot copy are made from paths, so a link in the way
+  // would put the code somewhere the import no longer finds it (or outside
+  // the plugin): such a layout is an error, and nothing is followed (ADR 0154).
+  if (realpathSync(entry) !== join(realDefs, "agents", folder, "agent.ts")) {
+    code.problems.push({ file: entry, problem: LINKED, link: true });
+    return code;
+  }
   const seen = new Set<string>();
   const visit = (file: string): void => {
     if (seen.has(file)) return;
@@ -67,6 +77,14 @@ export function agentCode(definitionsDir: string, folder: string): AgentCode {
       const real = existsSync(target.path)
         ? realpathSync(target.path)
         : target.path;
+      if (real !== target.path) {
+        code.problems.push({
+          file,
+          problem: `imports '${ref.specifier}', which ${LINKED}`,
+          link: true,
+        });
+        continue;
+      }
       if (!within(realDefs, real)) {
         flag(`imports '${ref.specifier}', which is outside .agentbus/`);
         continue;
@@ -80,6 +98,13 @@ export function agentCode(definitionsDir: string, folder: string): AgentCode {
   };
   visit(realpathSync(entry));
   return code;
+}
+
+/** The links the code of any agent of the plugin goes through, for the snapshot to refuse. */
+export function linkProblems(definitionsDir: string): CodeProblem[] {
+  return agentFolders(definitionsDir).flatMap((folder) =>
+    agentCode(definitionsDir, folder).problems.filter((p) => p.link),
+  );
 }
 
 /** Every code file below `dir`, whether or not anything imports it; not into `node_modules` or `.git`. */

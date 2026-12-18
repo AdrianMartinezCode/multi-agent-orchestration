@@ -317,6 +317,8 @@ function parse(argv: string[]) {
       reason: { type: "string" },
       json: { type: "boolean", default: false },
       fact: { type: "string", multiple: true },
+      workspace: { type: "string", multiple: true },
+      force: { type: "boolean", default: false },
       once: { type: "boolean", default: false },
       prune: { type: "boolean", default: false },
       save: { type: "boolean", default: false },

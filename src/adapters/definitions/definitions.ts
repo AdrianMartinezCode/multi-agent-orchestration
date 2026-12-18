@@ -4,7 +4,7 @@ import { type PluginScope, qualified } from "../../core/domain/plugin-ids.ts";
 import type { LoadedPlugin } from "../../core/domain/plugin-manifest.ts";
 import {
   corePluginRoot,
-  type PluginRoot,
+  type PluginRoots,
 } from "../../core/domain/plugin-root.ts";
 import type { TeamLoad } from "../../core/domain/team.ts";
 import type { Definitions } from "../../ports/definitions.ts";
@@ -30,7 +30,7 @@ const AGENT_ID = qualified("[\\w-]+");
  */
 export function fsDefinitions(
   agentsDir: string,
-  pluginRoots: readonly PluginRoot[] = [],
+  pluginRoots: PluginRoots = [],
 ): Definitions {
   const core = teamSource(agentsDir);
   const plugins = (): LoadedPlugin[] => loadPlugins(pluginRoots).plugins;

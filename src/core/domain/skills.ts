@@ -12,12 +12,27 @@ export const sharedSkillsPlugin = (agentDir: string) =>
   join(pluginRootOfAgent(agentDir).definitionsDir, "shared");
 
 /**
- * A skill's name as Claude Code knows it: the agent's folder is loaded as a
- * local plugin named after the folder, so its skills are `<agent>:<skill>`;
- * a shared skill is already `shared:<skill>`, the plugin `shared/` (ADR 0127).
+ * The folder name, and so Claude Code's plugin name, of a plugin's shared
+ * skills: `shared.<plugin>`. Core's is `shared`; a plugin id has no dot and
+ * is never `shared`, so the names cannot meet (ADR 0155).
  */
-export const qualifiedSkill = (agentId: string, skill: string) =>
-  skill.startsWith(SHARED_SKILL_PREFIX) ? skill : `${agentId}:${skill}`;
+export const pluginSharedFolder = (plugin: string) => `shared.${plugin}`;
+
+/**
+ * A skill's name as Claude Code knows it: Claude names a local plugin after
+ * its folder, so an own skill is `<agent>:<skill>` (a plugin agent's folder
+ * is staged under its qualified id), core's shared skill is `shared:<skill>`
+ * (ADR 0127), and a plugin's `shared:<plugin>.<skill>` is
+ * `shared.<plugin>:<skill>` (ADR 0155).
+ */
+export function qualifiedSkill(agentId: string, skill: string): string {
+  if (!skill.startsWith(SHARED_SKILL_PREFIX)) return `${agentId}:${skill}`;
+  const ref = skill.slice(SHARED_SKILL_PREFIX.length);
+  const dot = ref.indexOf(".");
+  return dot < 0
+    ? skill
+    : `${pluginSharedFolder(ref.slice(0, dot))}:${ref.slice(dot + 1)}`;
+}
 
 /**
  * The plugin folders to load: the agent's own folder if it has an own skill,

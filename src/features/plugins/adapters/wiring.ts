@@ -1,0 +1,46 @@
+// Builds the use cases' deps from a server's files: the registry next to the
+// database, the repos on disk, the human's home folder (ADR 0154).
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { systemClock } from "../../../adapters/system/clock.ts";
+import type { CancelRegistry } from "../../../core/app/cancel.ts";
+import type { TaskOpsStore } from "../../../core/app/tasks.ts";
+import type { Clock } from "../../../ports/clock.ts";
+import type { EventPublisher } from "../../../ports/events.ts";
+import type { PluginsDeps } from "../app/deps.ts";
+import type { PluginRegistry } from "../ports/registry.ts";
+import { DiskPluginSource } from "./disk-source.ts";
+import { EmittingRegistry } from "./emitting-registry.ts";
+import { FilePluginRegistry } from "./file-registry.ts";
+
+/**
+ * Where a server keeps its registry: `plugins.json` beside its database, so
+ * `data/agents.db` has `data/plugins.json` and a sandbox's own database has
+ * its own, empty one.
+ */
+export const registryFileFor = (db: string | undefined): string =>
+  join(dirname(db ?? join("data", "agents.db")), "plugins.json");
+
+export function pluginsDeps(opts: {
+  file: string;
+  serverRoot: string;
+  store: TaskOpsStore;
+  clock?: Clock;
+  /** Set where the server's event bus is; the CLI has none and the server polls the file instead. */
+  events?: EventPublisher;
+  cancels?: CancelRegistry;
+}): PluginsDeps {
+  const file: PluginRegistry = new FilePluginRegistry(opts.file);
+  return {
+    registry: opts.events ? new EmittingRegistry(file, opts.events) : file,
+    // `os.homedir()` reads $HOME on each call, so a test points it at a temp folder.
+    source: new DiskPluginSource({ home: homedir() }),
+    clock: opts.clock ?? systemClock,
+    serverRoot: opts.serverRoot,
+    tasks: {
+      store: opts.store,
+      ...(opts.events && { events: opts.events }),
+      ...(opts.cancels && { cancels: opts.cancels }),
+    },
+  };
+}

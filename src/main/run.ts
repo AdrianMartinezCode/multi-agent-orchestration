@@ -11,6 +11,7 @@ import {
   restart,
 } from "../adapters/system/self-update.ts";
 import { lockDatabase } from "../adapters/system/server-lock.ts";
+import { registryFileFor } from "../features/plugins/adapters/wiring.ts";
 import { type Stack, startStack } from "./stack.ts";
 
 /** The CLI adapter takes its clock and ids from here until `main/` builds them (phase 6). */
@@ -74,6 +75,9 @@ function recoverAndStart(
     ...(dev.stallMinutes !== undefined && { stallMinutes: dev.stallMinutes }),
     ...(dev.noAuth && { noAuth: true }),
     ...(dev.memoryDir !== undefined && { memoryDir: dev.memoryDir }),
+    // The registry sits beside the database, so a sandbox's own database has its own (ADR 0154).
+    ...(ctx.db !== undefined &&
+      ctx.db !== ":memory:" && { pluginsFile: registryFileFor(ctx.db) }),
     onTurn: (o) => ctx.out(formatOutcome(o)),
     ...(dev.modelsConfig !== undefined && { modelsConfig: dev.modelsConfig }),
     claude: {

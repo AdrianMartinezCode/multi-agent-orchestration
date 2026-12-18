@@ -1,11 +1,11 @@
-// The plugins a server loads, from a list of plugin roots (ADR 0154). E2 fills
-// the list from the registry; until then the stack is given it.
+// The plugins a server loads, from its plugin roots (ADR 0154): a fixed list,
+// or the registry's loadable roots read on every call.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { within } from "../../core/domain/plugin-code.ts";
 import type { PluginLoad } from "../../core/domain/plugin-manifest.ts";
-import type { PluginRoot } from "../../core/domain/plugin-root.ts";
+import { type PluginRoots, rootsNow } from "../../core/domain/plugin-root.ts";
 import { plFiles } from "./plugin-code.ts";
 import { readPluginManifest } from "./plugin-manifest.ts";
 
@@ -27,9 +27,9 @@ function mustBeFolder(dir: string): void {
 }
 
 /** Every root whose manifest loads, in order; a bad or duplicate one is an error and leaves the others loading. */
-export function loadPlugins(roots: readonly PluginRoot[]): PluginLoad {
+export function loadPlugins(roots: PluginRoots): PluginLoad {
   const load: PluginLoad = { plugins: [], errors: [] };
-  for (const root of roots) {
+  for (const root of rootsNow(roots)) {
     try {
       const manifest = readPluginManifest(root.definitionsDir);
       if (load.plugins.some((p) => p.manifest.id === manifest.id)) {
