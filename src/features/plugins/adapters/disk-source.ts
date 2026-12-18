@@ -1,7 +1,13 @@
 // A repo's plugin read from disk: git state, the home folder, the manifest, the
 // pinned code and what loading it says (ADR 0154). Reuses the E1b loaders.
-import { existsSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { join, resolve, sep } from "node:path";
 import { scopeOf } from "../../../adapters/definitions/agent-names.ts";
 import { loadAgents } from "../../../adapters/definitions/agents.ts";
 import { trustOf } from "../../../adapters/definitions/plugin-checks.ts";
@@ -21,6 +27,7 @@ import {
   PluginError,
   type PluginIssue,
 } from "../domain/plugin.ts";
+import type { TemplateFile } from "../domain/scaffold.ts";
 import type {
   Inspection,
   ManifestInfo,
@@ -117,7 +124,25 @@ export class DiskPluginSource implements PluginSource {
     const { id, name, version } = plugin.manifest;
     return { manifest: { id, name, version }, agents, errors };
   }
+
+  template(): TemplateFile[] {
+    return (readdirSync(TEMPLATE_DIR, { recursive: true }) as string[])
+      .filter((f) => statSync(join(TEMPLATE_DIR, f)).isFile())
+      .map((f) => ({
+        path: f.split(sep).join("/"),
+        content: readFileSync(join(TEMPLATE_DIR, f), "utf8"),
+      }));
+  }
+
+  catalogue(): Record<string, unknown> {
+    return JSON.parse(readFileSync(CATALOGUE_FILE, "utf8"));
+  }
 }
+
+// The template and the catalogue ship with this code, not with a server's data.
+const CODE_ROOT = join(import.meta.dirname, "..", "..", "..", "..");
+const TEMPLATE_DIR = join(CODE_ROOT, "templates", "plugin", ".agentbus");
+const CATALOGUE_FILE = join(CODE_ROOT, "rules", "lib", "catalogue.json");
 
 function rootOf(
   repo: string,

@@ -1,15 +1,18 @@
-// Project plugins (ADR 0154, epic E2): the registry `data/plugins.json` and its
-// use cases in `app/` (register, unregister, enable, disable, trust, untrust,
-// list, validate). Reached from `pnpm cli plugins ...` (the only way to trust a
-// plugin) and `GET /api/plugins` (read-only). There is no agentbus tool for
-// trust, and no `external` slot is filled yet (E3 adds the register and
-// validate tools).
+// Project plugins (ADR 0154, epics E2 and E3): the registry `data/plugins.json`
+// and its use cases in `app/` (register, unregister, enable, disable, trust,
+// untrust, list, validate, plus format and scaffold). Reached from `pnpm cli
+// plugins ...` (the only way to trust a plugin), `GET /api/plugins` (read-only)
+// and six agentbus tools for outside sessions: plugin_format, scaffold_plugin,
+// validate_plugin, register_plugin, unregister_plugin, list_plugins. There is
+// no tool or route for trust.
 import { defineFeature } from "../adapter-types.ts";
 import { PLUGINS_CLI } from "./adapters/cli.ts";
+import { PLUGINS_EXTERNAL } from "./adapters/mcp.ts";
 import { pluginsRoutes } from "./adapters/route.ts";
 
 export const plugins = defineFeature({
   id: "plugins",
   cli: PLUGINS_CLI,
   routes: pluginsRoutes,
+  external: PLUGINS_EXTERNAL,
 });

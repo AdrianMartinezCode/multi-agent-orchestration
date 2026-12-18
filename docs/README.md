@@ -20,6 +20,7 @@ How to use it.
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |
 | [Capabilities](guides/capabilities.md) | `capabilities:` (the browser, the dev server), their options and gate rules, adding a new one |
 | [Adding an agent](guides/adding-an-agent.md) | When to add one, the design card, every frontmatter field, the checklist |
+| [Project plugins](guides/plugins.md) | Agents from another repo: `.agentbus/` layout, `plugin.md`, ids, trust, the six agentbus tools and `pnpm cli plugins` |
 
 The `agentbus` Claude Code plugin has its own setup notes in [plugin/README.md](../plugin/README.md).
 

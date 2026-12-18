@@ -2,6 +2,8 @@
 
 How to add an agent to this repo: decide whether you need one, design it on one card, write its folder, wire its permissions, and check it. The checklist at the end is enforced by `test/agents-folder.test.ts`. Claude Code sessions in this repo follow the same steps through the `add-agent` skill (`.claude/skills/add-agent/`). Why it is shaped this way: [ADR 0074](../decisions/0074-adding-an-agent-guide.md) and [the research behind it](#background).
 
+This guide is for agents in this repo's `agents/`. An agent for another project lives in that project's own `.agentbus/` folder as a plugin the server loads: see [Project plugins](plugins.md), whose layout, ids and limits differ in a few places (no `rules/*.pl`, no `manages_tasks`, ids prefixed with the plugin's).
+
 ## 1. Do you need a new agent?
 
 An agent costs a context window, a queue identity, gate facts and a place in the page. Most needs are cheaper:
