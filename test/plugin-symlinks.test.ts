@@ -168,7 +168,9 @@ describe("a symlink inside .agentbus/", () => {
     const agentsDir = coreProject();
     const root = plugin("export default { tools: [] };\n", {}, (repo) => {
       const folder = join(repo, ".agentbus", "agents", "coder");
-      cpSync(folder, join(repo, ".agentbus", "real-coder"), { recursive: true });
+      cpSync(folder, join(repo, ".agentbus", "real-coder"), {
+        recursive: true,
+      });
       rmSync(folder, { recursive: true });
       symlinkSync(join(repo, ".agentbus", "real-coder"), folder);
     });

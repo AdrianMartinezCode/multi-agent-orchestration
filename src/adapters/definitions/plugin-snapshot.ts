@@ -62,7 +62,9 @@ export function snapshotPluginCode(root: PluginRoot, pluginId: string): string {
   // No copy of code that reaches through a link: the copy would not hold what the import names.
   const bad = linkProblems(root.definitionsDir)[0];
   if (bad) {
-    throw new Error(`${relative(root.definitionsDir, bad.file)}: ${bad.problem}`);
+    throw new Error(
+      `${relative(root.definitionsDir, bad.file)}: ${bad.problem}`,
+    );
   }
   const from = realpathSync(root.definitionsDir);
   mkdirSync(dirname(dest), { recursive: true });
