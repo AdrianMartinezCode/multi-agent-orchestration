@@ -1,6 +1,7 @@
 // What a plugin's `.agentbus/plugin.md` says (ADR 0154, decision 3). Pure: the
 // adapter reads the file and splits the frontmatter, this checks the values.
 import { AgentConfigError } from "./agent-config/errors.ts";
+import type { PluginRoot } from "./plugin-root.ts";
 
 /** Ids a plugin may not take: they are prefixes or schemes the system uses. */
 export const RESERVED_PLUGIN_IDS = [
@@ -29,6 +30,20 @@ export type PluginManifest = {
   readonly rules: unknown[];
   /** Allowed workspaces, relative to the repo; the repo itself by default. */
   readonly workspaces: string[];
+};
+
+/** A plugin whose manifest loaded, with the roots its definitions are read from. */
+export type LoadedPlugin = {
+  readonly manifest: PluginManifest;
+  readonly root: PluginRoot;
+  /** `<definitionsDir>/agents`: a plugin's layout is fixed, unlike core's `--agents`. */
+  readonly agentsDir: string;
+};
+
+/** The plugins that loaded, and an error for each root that did not. */
+export type PluginLoad = {
+  plugins: LoadedPlugin[];
+  errors: AgentConfigError[];
 };
 
 /** `data` is the frontmatter, `body` the text after it, `file` the path errors name. */

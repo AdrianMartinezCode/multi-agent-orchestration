@@ -10,6 +10,7 @@ import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
 import {
   agentsDirOf,
+  type PluginRoot,
   pluginRootOfAgent,
 } from "../../core/domain/plugin-root.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
@@ -19,6 +20,7 @@ import { projectPath } from "../git/workspace.ts";
 import { loadAgentCode } from "./agent-code.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { defaultMemoryRoot } from "./memory-root.ts";
+import { loadPlugins } from "./plugins.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skills.ts";
 import { loadSubagents } from "./subagents.ts";
@@ -31,6 +33,8 @@ export type AgentOptions = {
   model?: string;
   /** Where notes live; `data/memory` under the process root by default (ADR 0125). */
   memoryRoot?: string;
+  /** The roots of the plugin this agent belongs to; derived from `dir` (core's) when unset. */
+  root?: PluginRoot;
 };
 
 /** The feature fields set to something but false, by spec key (ADR 0130). */
@@ -46,9 +50,11 @@ export class FsAgent implements Agent {
   readonly dir: string;
   readonly memoryRoot: string;
   private readonly modelOverride: string | undefined;
+  private readonly pluginRoot: PluginRoot | undefined;
 
   constructor(opts: AgentOptions) {
     this.dir = resolve(opts.dir);
+    this.pluginRoot = opts.root;
     this.id = basename(this.dir);
     this.modelOverride = opts.model;
     this.memoryRoot = resolve(opts.memoryRoot ?? defaultMemoryRoot());
@@ -81,7 +87,7 @@ export class FsAgent implements Agent {
         );
       }
     }
-    const root = pluginRootOfAgent(this.dir);
+    const root = this.pluginRoot ?? pluginRootOfAgent(this.dir);
     const team = teamFields(agentsDirOf(this.dir), this.id);
     const wf = workflowFields(
       root.definitionsDir,
@@ -162,8 +168,15 @@ export class FsAgent implements Agent {
   }
 }
 
-/** One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id. */
-export function loadAgents(root: string, memoryRoot?: string): FsAgent[] {
+/**
+ * One `Agent` per subfolder of `root` that has an `agent.md`, sorted by id.
+ * `pluginRoot` names the plugin the folder belongs to (core's when unset).
+ */
+export function loadAgents(
+  root: string,
+  memoryRoot?: string,
+  pluginRoot?: PluginRoot,
+): FsAgent[] {
   return readdirSync(root, { withFileTypes: true })
     .filter(
       (e) => e.isDirectory() && existsSync(join(root, e.name, "agent.md")),
@@ -175,17 +188,48 @@ export function loadAgents(root: string, memoryRoot?: string): FsAgent[] {
         new FsAgent({
           dir: join(root, name),
           ...(memoryRoot && { memoryRoot }),
+          ...(pluginRoot && { root: pluginRoot }),
         }),
     );
 }
 
-/** Every agent spec that loads; a broken agent.md is left out, not fatal. */
-export function loadSpecs(root: string, memoryRoot?: string): AgentSpec[] {
-  return loadAgents(root, memoryRoot).flatMap((agent) => {
+/** The agents of core, then of each plugin root in the list (E2 fills it from the registry). */
+export function loadAllAgents(
+  agentsDir: string,
+  pluginRoots: readonly PluginRoot[],
+  memoryRoot?: string,
+): FsAgent[] {
+  return [
+    ...loadAgents(agentsDir, memoryRoot),
+    // Every part of a plugin is optional, `agents/` too.
+    ...loadPlugins(pluginRoots).plugins.flatMap((p) =>
+      existsSync(p.agentsDir)
+        ? loadAgents(p.agentsDir, memoryRoot, p.root)
+        : [],
+    ),
+  ];
+}
+
+function loadable(agents: FsAgent[]): AgentSpec[] {
+  return agents.flatMap((agent) => {
     try {
       return [agent.load()];
     } catch {
       return [];
     }
   });
+}
+
+/** Every agent spec that loads; a broken agent.md is left out, not fatal. */
+export function loadSpecs(root: string, memoryRoot?: string): AgentSpec[] {
+  return loadable(loadAgents(root, memoryRoot));
+}
+
+/** `loadSpecs` over core and every plugin root. */
+export function loadAllSpecs(
+  agentsDir: string,
+  pluginRoots: readonly PluginRoot[],
+  memoryRoot?: string,
+): AgentSpec[] {
+  return loadable(loadAllAgents(agentsDir, pluginRoots, memoryRoot));
 }

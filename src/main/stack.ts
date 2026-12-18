@@ -9,7 +9,7 @@ import {
   ClaudeSdkRunner,
   type QueryFn,
 } from "../adapters/claude/sdk-runner.ts";
-import { loadAgents, loadSpecs } from "../adapters/definitions/agents.ts";
+import { loadAllAgents, loadAllSpecs } from "../adapters/definitions/agents.ts";
 import { fsDefinitions } from "../adapters/definitions/definitions.ts";
 import { loadModelsConfig } from "../adapters/definitions/models.ts";
 import {
@@ -35,6 +35,7 @@ import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import { modeFor } from "../core/domain/gate-traces.ts";
+import type { PluginRoot } from "../core/domain/plugin-root.ts";
 import type { RunnerName } from "../core/domain/types.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Ids } from "../ports/ids.ts";
@@ -47,6 +48,8 @@ import { wireFeatures } from "./features.ts";
 export type StackOptions = {
   store: Store;
   agentsDir: string;
+  /** Plugin roots loaded besides core (ADR 0154); the registry fills it later, tests pass it now. */
+  pluginRoots?: readonly PluginRoot[];
   /** Prolog rules; defaults to `rules/` next to the agents folder. */
   rulesDir?: string;
   /** Outside event sources; defaults to `config/events.json` next to the agents folder. */
@@ -101,8 +104,9 @@ export type Stack = {
  */
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
+  const pluginRoots = opts.pluginRoots ?? [];
   wireFeatures();
-  const definitions = fsDefinitions(agentsDir);
+  const definitions = fsDefinitions(agentsDir, pluginRoots);
   const clock = opts.clock ?? systemClock;
   const ids = opts.ids ?? systemIds;
   const workspace = gitWorkspace;
@@ -149,6 +153,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     engine: await PrologEngine.start(),
     rulesDir,
     agentsDir,
+    plugins: pluginRoots,
     granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
     // Read on each decision, so a changed setting applies to the next one (ADR 0153).
     traceMode: (agent) => modeFor(store.traceSettings.get(), agent),
@@ -226,11 +231,14 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const dispatcher = new Dispatcher({
     store,
     agents: (id) =>
-      loadAgents(agentsDir, opts.memoryDir).find((a) => a.id === id),
-    instantiated: () => instantiatedAgents(agentsDir, opts.memoryDir),
+      loadAllAgents(agentsDir, pluginRoots, opts.memoryDir).find(
+        (a) => a.id === id,
+      ),
+    instantiated: () =>
+      instantiatedAgents(agentsDir, pluginRoots, opts.memoryDir),
     taskLimits: () =>
       Object.fromEntries(
-        loadSpecs(agentsDir, opts.memoryDir).flatMap((s) =>
+        loadAllSpecs(agentsDir, pluginRoots, opts.memoryDir).flatMap((s) =>
           s.maxConcurrentTasks ? [[s.id, s.maxConcurrentTasks]] : [],
         ),
       ),
@@ -268,8 +276,12 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
 }
 
 /** Agents whose `agent.md` says `kind: instantiated`; a broken one counts as static. */
-function instantiatedAgents(agentsDir: string, memoryRoot?: string): string[] {
-  return loadAgents(agentsDir, memoryRoot).flatMap((a) => {
+function instantiatedAgents(
+  agentsDir: string,
+  pluginRoots: readonly PluginRoot[],
+  memoryRoot?: string,
+): string[] {
+  return loadAllAgents(agentsDir, pluginRoots, memoryRoot).flatMap((a) => {
     try {
       return a.load().kind === "instantiated" ? [a.id] : [];
     } catch {

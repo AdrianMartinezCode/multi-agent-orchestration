@@ -28,11 +28,17 @@ function rootWith(text?: string): PluginRoot {
   const dir = join(tmp, `p${counter++}`);
   const definitionsDir = join(dir, ".agentbus");
   mkdirSync(definitionsDir, { recursive: true });
-  if (text !== undefined) writeFileSync(join(definitionsDir, "plugin.md"), text);
+  if (text !== undefined)
+    writeFileSync(join(definitionsDir, "plugin.md"), text);
   return { definitionsDir, repoDir: dir, serverRoot: repo };
 }
 
-const valid = { id: "audio", name: "Audio", version: "1.2.3", description: "d" };
+const valid = {
+  id: "audio",
+  name: "Audio",
+  version: "1.2.3",
+  description: "d",
+};
 const FILE = "/x/.agentbus/plugin.md";
 const parse = (data: unknown, body = "") =>
   parsePluginManifest(data, body, FILE);
@@ -101,22 +107,21 @@ describe("parsePluginManifest", () => {
     expect(err.file).toBe(FILE);
   });
 
-  it.each(["audio", "a", "a-b-1", "0", "x".repeat(32)])("accepts id %s", (id) => {
-    expect(parse({ ...valid, id }).id).toBe(id);
-  });
+  it.each(["audio", "a", "a-b-1", "0", "x".repeat(32)])(
+    "accepts id %s",
+    (id) => {
+      expect(parse({ ...valid, id }).id).toBe(id);
+    },
+  );
 
-  it.each([
-    "Audio",
-    "has space",
-    "under_score",
-    "",
-    "x".repeat(33),
-    "dot.ted",
-  ])("rejects id %j", (id) => {
-    const err = failure(() => parse({ ...valid, id }));
-    expect(err.field).toBe("id");
-    expect(err.file).toBe(FILE);
-  });
+  it.each(["Audio", "has space", "under_score", "", "x".repeat(33), "dot.ted"])(
+    "rejects id %j",
+    (id) => {
+      const err = failure(() => parse({ ...valid, id }));
+      expect(err.field).toBe("id");
+      expect(err.file).toBe(FILE);
+    },
+  );
 
   it.each(["core", "agent", "team", "external", "shared", "plugin"])(
     "rejects the reserved id %s",

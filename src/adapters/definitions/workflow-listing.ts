@@ -44,7 +44,10 @@ function agentNames(agentsDir: string, id: string): string[] {
 /** Lists every workflow folder below the project that owns `agentsDir`. */
 export function listWorkflows(agentsDir: string): WorkflowListing {
   const root = corePluginRoot(agentsDir).definitionsDir;
-  const agentIds = loadAgents(agentsDir).map((a) => a.id);
+  // A plugin's `agents/` is optional; core's is not.
+  const agentIds = (existsSync(agentsDir) ? loadAgents(agentsDir) : []).map(
+    (a) => a.id,
+  );
   const teams = loadTeams(agentsDir).teams;
   const rows = new Map<string, WorkflowEntry>();
   const errors: WorkflowLoadError[] = [];

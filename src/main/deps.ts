@@ -1,7 +1,7 @@
 // The gate and reachability over one rules folder and one agents folder.
 
 import { join } from "node:path";
-import { loadSpecs } from "../adapters/definitions/agents.ts";
+import { loadAllSpecs } from "../adapters/definitions/agents.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { PrologExplainer } from "../adapters/swipl/explain.ts";
 import { actionKey } from "../adapters/swipl/facts.ts";
@@ -15,7 +15,7 @@ import {
 import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
 import type { Mode } from "../core/domain/gate-traces.ts";
-import { corePluginRoot } from "../core/domain/plugin-root.ts";
+import { corePluginRoot, type PluginRoot } from "../core/domain/plugin-root.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
@@ -51,6 +51,8 @@ export function prologDeps(opts: {
   rulesDir: string;
   agentsDir: string;
   teamsDir?: string;
+  /** Plugin roots whose agents the gate knows besides core's (ADR 0154); their rules come later. */
+  plugins?: readonly PluginRoot[];
   granted?: Granted;
   /** How an agent's decisions are traced; every decision then carries its detail (ADR 0153). */
   traceMode?: (agent: string) => Mode;
@@ -61,7 +63,7 @@ export function prologDeps(opts: {
     opts.agentsDir,
     opts.teamsDir ?? teamsDirFor(opts.agentsDir),
   );
-  const agents = () => loadSpecs(opts.agentsDir);
+  const agents = () => loadAllSpecs(opts.agentsDir, opts.plugins ?? []);
   return {
     gate: createPrologGate({
       rules,
