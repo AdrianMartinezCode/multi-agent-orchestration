@@ -2,7 +2,12 @@
 // agent's `agents/<id>/events.json` (ADR 0085). The rules are in the domain.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NAME, parseSources, type Sources } from "../../core/domain/sources.ts";
+import { qualify } from "../../core/domain/plugin-ids.ts";
+import {
+  EVENT_NAME,
+  parseSources,
+  type Sources,
+} from "../../core/domain/sources.ts";
 
 /** One events file into `sources`; with `agent`, its own file (ADR 0085). */
 function readSources(
@@ -35,12 +40,14 @@ export function loadSources(
 /**
  * Adds every agent's `events.json` to `sources` (ADR 0085): entries have no
  * `to` (they wake that agent) and are named `<agent>.<name>`. Only folders
- * with an `agent.md` are read.
+ * with an `agent.md` are read. A plugin's agent is `<plugin>.<folder>`.
  */
 export function addAgentSources(
   sources: Sources,
   agentsDir: string,
   env: NodeJS.ProcessEnv = process.env,
+  /** The plugin whose `agents/` this is: its agents are `<plugin>.<folder>` (ADR 0154). */
+  plugin?: string,
 ): Sources {
   let ids: string[] = [];
   try {
@@ -58,11 +65,11 @@ export function addAgentSources(
   }
   for (const id of ids) {
     const path = join(agentsDir, id, "events.json");
-    if (!NAME.test(id)) {
+    if (!EVENT_NAME.test(id)) {
       sources.errors.push(`${path}: agent id must be letters, digits, _ or -`);
       continue;
     }
-    readSources(path, env, sources, id);
+    readSources(path, env, sources, qualify(plugin, id));
   }
   return sources;
 }
