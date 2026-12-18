@@ -14,6 +14,7 @@ import { fsDefinitions } from "../adapters/definitions/definitions.ts";
 import { loadModelsConfig } from "../adapters/definitions/models.ts";
 import {
   addAgentSources,
+  addPluginSources,
   loadSources,
 } from "../adapters/definitions/sources.ts";
 import { gitWorkspace } from "../adapters/git/workspace.ts";
@@ -35,9 +36,15 @@ import { recordTaskToolCalls } from "../core/app/tasks.ts";
 import { TurnRegistry } from "../core/app/turns.ts";
 import { STALL_MINUTES_DEFAULT, startWatchdog } from "../core/app/watchdog.ts";
 import { modeFor } from "../core/domain/gate-traces.ts";
-import type { PluginRoot } from "../core/domain/plugin-root.ts";
+import {
+  corePluginRoot,
+  type PluginRoot,
+  type PluginRoots,
+} from "../core/domain/plugin-root.ts";
 import type { RunnerName } from "../core/domain/types.ts";
 import { watchRegistryFile } from "../features/plugins/adapters/watch.ts";
+import { pluginsDeps } from "../features/plugins/adapters/wiring.ts";
+import { loadableRoots } from "../features/plugins/app/roots.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Ids } from "../ports/ids.ts";
 import type { ModelAdapter } from "../ports/model.ts";
@@ -110,11 +117,22 @@ export type Stack = {
  */
 export async function startStack(opts: StackOptions): Promise<Stack> {
   const { store, agentsDir } = opts;
-  const pluginRoots = opts.pluginRoots ?? [];
   wireFeatures();
-  const definitions = fsDefinitions(agentsDir, pluginRoots);
   const clock = opts.clock ?? systemClock;
   const ids = opts.ids ?? systemIds;
+  const warn =
+    opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
+  // The given roots, then the registry's loadable ones with their trusted hash;
+  // read on every load, so add, remove, enable and trust apply without a restart.
+  const pluginRoots = registryRoots({
+    fixed: opts.pluginRoots ?? [],
+    file: opts.pluginsFile,
+    serverRoot: corePluginRoot(agentsDir).serverRoot,
+    store,
+    clock,
+    warn,
+  });
+  const definitions = fsDefinitions(agentsDir, pluginRoots);
   const workspace = gitWorkspace;
   const capabilities = capabilityHost();
   const port = opts.port === 0 ? await freePort() : opts.port;
@@ -125,15 +143,18 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   cancels.follow(events);
   const token = ids.token();
   const { serverRoot } = definitions.root;
-  const warn =
-    opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
-  // config/events.json, then each agent's own events.json (ADR 0085).
-  const sources = addAgentSources(
-    loadSources(
-      opts.eventsConfig ?? join(serverRoot, "config", "events.json"),
+  // config/events.json, then each agent's own events.json (ADR 0085), then
+  // those of the plugins whose code is trusted and current (ADR 0154).
+  const sources = addPluginSources(
+    addAgentSources(
+      loadSources(
+        opts.eventsConfig ?? join(serverRoot, "config", "events.json"),
+        opts.env,
+      ),
+      agentsDir,
       opts.env,
     ),
-    agentsDir,
+    pluginRoots,
     opts.env,
   );
   for (const error of sources.errors) warn(error);
@@ -287,10 +308,44 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   };
 }
 
+/**
+ * The plugin roots the stack loads: `fixed`, then the registry's enabled,
+ * unbroken plugins (E2). An unreadable registry file loads none of them and is
+ * reported once per message, so one bad file does not stop core.
+ */
+function registryRoots(opts: {
+  fixed: readonly PluginRoot[];
+  file: string | undefined;
+  serverRoot: string;
+  store: Store;
+  clock: Clock;
+  warn: (line: string) => void;
+}): () => readonly PluginRoot[] {
+  const { fixed, file } = opts;
+  if (file === undefined) return () => fixed;
+  const deps = pluginsDeps({
+    file,
+    serverRoot: opts.serverRoot,
+    store: opts.store,
+    clock: opts.clock,
+  });
+  let reported = "";
+  return () => {
+    try {
+      return [...fixed, ...loadableRoots(deps)];
+    } catch (err) {
+      const message = (err as Error).message;
+      if (message !== reported) opts.warn(message);
+      reported = message;
+      return fixed;
+    }
+  };
+}
+
 /** Agents whose `agent.md` says `kind: instantiated`; a broken one counts as static. */
 function instantiatedAgents(
   agentsDir: string,
-  pluginRoots: readonly PluginRoot[],
+  pluginRoots: PluginRoots,
   memoryRoot?: string,
 ): string[] {
   return loadAllAgents(agentsDir, pluginRoots, memoryRoot).flatMap((a) => {

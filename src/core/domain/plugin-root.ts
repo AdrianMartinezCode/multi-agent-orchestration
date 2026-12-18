@@ -20,6 +20,16 @@ export type PluginRoot = {
   readonly trustedHash?: string;
 };
 
+/**
+ * The plugin roots a server loads: a fixed list, or a function read on every
+ * load so a registry change applies at once (ADR 0154).
+ */
+export type PluginRoots = readonly PluginRoot[] | (() => readonly PluginRoot[]);
+
+/** The roots now. */
+export const rootsNow = (roots: PluginRoots): readonly PluginRoot[] =>
+  typeof roots === "function" ? roots() : roots;
+
 /** The roots of core, the project whose agents are in `agentsDir`. */
 export function corePluginRoot(agentsDir: string): PluginRoot {
   const root = dirname(resolve(agentsDir));

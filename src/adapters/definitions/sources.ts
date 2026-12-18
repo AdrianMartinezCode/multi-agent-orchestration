@@ -3,11 +3,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { qualify } from "../../core/domain/plugin-ids.ts";
+import type { PluginRoots } from "../../core/domain/plugin-root.ts";
 import {
   EVENT_NAME,
   parseSources,
   type Sources,
 } from "../../core/domain/sources.ts";
+import { trustOf } from "./plugin-checks.ts";
+import { loadPlugins } from "./plugins.ts";
 
 /** One events file into `sources`; with `agent`, its own file (ADR 0085). */
 function readSources(
@@ -34,6 +37,23 @@ export function loadSources(
 ): Sources {
   const sources: Sources = { webhooks: new Map(), schedules: [], errors: [] };
   readSources(path, env, sources);
+  return sources;
+}
+
+/**
+ * Adds the `events.json` of every agent of each loaded plugin whose code is
+ * trusted and current (ADR 0154): the file is pinned by the trust hash, since
+ * an event wakes an agent unasked. An untrusted or stale plugin adds none.
+ */
+export function addPluginSources(
+  sources: Sources,
+  roots: PluginRoots,
+  env: NodeJS.ProcessEnv = process.env,
+): Sources {
+  for (const p of loadPlugins(roots).plugins) {
+    if (trustOf(p.root) !== "current") continue;
+    addAgentSources(sources, p.agentsDir, env, p.manifest.id);
+  }
   return sources;
 }
 

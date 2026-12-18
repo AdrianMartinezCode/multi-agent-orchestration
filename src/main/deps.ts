@@ -15,7 +15,10 @@ import {
 import { PrologRules } from "../adapters/swipl/rules.ts";
 import type { ActionKey } from "../core/app/approvals.ts";
 import type { Mode } from "../core/domain/gate-traces.ts";
-import { corePluginRoot, type PluginRoot } from "../core/domain/plugin-root.ts";
+import {
+  corePluginRoot,
+  type PluginRoots,
+} from "../core/domain/plugin-root.ts";
 import { teamsDirFor } from "../core/domain/team.ts";
 import type { Gate } from "../ports/gate.ts";
 
@@ -52,7 +55,7 @@ export function prologDeps(opts: {
   agentsDir: string;
   teamsDir?: string;
   /** Plugin roots whose agents the gate knows besides core's (ADR 0154); their rules come later. */
-  plugins?: readonly PluginRoot[];
+  plugins?: PluginRoots;
   granted?: Granted;
   /** How an agent's decisions are traced; every decision then carries its detail (ADR 0153). */
   traceMode?: (agent: string) => Mode;

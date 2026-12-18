@@ -13,6 +13,7 @@ import { type PluginScope, qualify } from "../../core/domain/plugin-ids.ts";
 import {
   agentsDirOf,
   type PluginRoot,
+  type PluginRoots,
   pluginRootOfAgent,
 } from "../../core/domain/plugin-root.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
@@ -254,7 +255,7 @@ export function loadAgents(
 /** The agents of core, then of each plugin root in the list (E2 fills it from the registry). */
 export function loadAllAgents(
   agentsDir: string,
-  pluginRoots: readonly PluginRoot[],
+  pluginRoots: PluginRoots,
   memoryRoot?: string,
 ): FsAgent[] {
   return [
@@ -286,7 +287,7 @@ export function loadSpecs(root: string, memoryRoot?: string): AgentSpec[] {
 /** `loadSpecs` over core and every plugin root. */
 export function loadAllSpecs(
   agentsDir: string,
-  pluginRoots: readonly PluginRoot[],
+  pluginRoots: PluginRoots,
   memoryRoot?: string,
 ): AgentSpec[] {
   return loadable(loadAllAgents(agentsDir, pluginRoots, memoryRoot));
