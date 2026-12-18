@@ -310,10 +310,9 @@ describe("a plugin turned off or on from the terminal", () => {
     // The cards go when the agents list is read again, a moment after the head.
     await expect.poll(() => audio.getByRole("article").count()).toBe(0);
     plugins("enable");
+    // The head and the cards come from two reads, in either order.
+    await audio.locator(".plugin-head", { hasText: "loaded" }).waitFor();
     await audio.getByRole("article", { name: "Mixer" }).waitFor();
-    expect(await audio.locator(".plugin-head").textContent()).toContain(
-      "loaded",
-    );
   });
 });
 
