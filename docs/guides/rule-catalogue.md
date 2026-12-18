@@ -43,6 +43,7 @@ The clause is built only from values that passed their type, written as quoted P
 |---|---|---|---|---|
 | `no_delegation` | none | deny | default, firm, invariant | `no_delegation` → `uses(no_delegation).` |
 | `delegate_only` | `name`, `agents` | deny | default, firm, invariant | `delegate_only: { name: asks_scout, agents: [scout] }` → `uses(delegate_only(asks_scout, [scout])).` |
+| `delegate_only_or_ask` | `name`, `agents` | ask, deny | default, firm | `delegate_only_or_ask: { name: onboarder_delegates, agents: [scout, researcher] }` → `uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).` A task for a plugin agent (id with a `.`) asks; any other agent not listed is denied. |
 | `delegate_team_or` | `name`, `agents` | deny | default, firm, invariant | `delegate_team_or: { name: flow_only, agents: [researcher] }` → `uses(delegate_team_or(flow_only, [researcher])).` |
 | `edit_only` | `name`, `paths` | deny | default, firm, invariant | `edit_only: { name: own_area, paths: [/src/audio, /runs] }` → `uses(edit_only(own_area, ['/src/audio', '/runs'])).` |
 | `no_edit` | `name` | deny | default, firm, invariant | `no_edit: { name: read_only }` → `uses(no_edit(read_only)).` |

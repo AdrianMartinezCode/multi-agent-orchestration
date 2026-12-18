@@ -124,6 +124,31 @@ describe("uses/1 (ADR 0147)", () => {
   });
 });
 
+describe("delegate_only_or_ask (ADR 0160)", () => {
+  // The library's answer for one task, read straight from lib_restrict/5.
+  const answer = (to: string) => {
+    prolog(agentsDir, { rulesDir });
+    const found = engine.once(
+      "lib_restrict(delegate_only_or_ask(x, [scout, researcher]), A, create_task(To, _), D, N)",
+      { A: me, To: to },
+    );
+    return found === null ? null : { decision: found.D, name: found.N };
+  };
+
+  it("lets a listed agent through without a word", () => {
+    expect(answer("scout")).toBeNull();
+    expect(answer("researcher")).toBeNull();
+  });
+
+  it("asks for a plugin agent, which has a dot in its id", () => {
+    expect(answer("demo.dev")).toEqual({ decision: "ask", name: "x" });
+  });
+
+  it("denies a core agent that is not listed", () => {
+    expect(answer("builder")).toEqual({ decision: "deny", name: "x" });
+  });
+});
+
 describe("git commit flag helpers (no_verify_skip)", () => {
   // Loads rules/ into the shared engine, so the helpers can be asked directly.
   beforeEach(() => {

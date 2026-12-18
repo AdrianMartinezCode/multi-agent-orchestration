@@ -72,6 +72,7 @@ describe("registry", () => {
       "scaffold_plugin",
       "validate_plugin",
       "register_plugin",
+      "land_plugin",
       "list_plugins",
     ]);
     expect(registry.interceptors).toEqual([]);

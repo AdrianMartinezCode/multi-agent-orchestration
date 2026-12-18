@@ -1134,6 +1134,32 @@ const PLUGINS_CASES: GateCase[] = [
     expected: ask("register_plugin/1"),
   },
   {
+    name: "landing the task branch asks the human (ADR 0160)",
+    input: {
+      agent: "onboarder",
+      action: pluginTool("land_plugin", {
+        branch: "main",
+        checkout: "/r",
+        sha: "abc123",
+      }),
+      spec: onboarder(),
+    },
+    expected: ask("land_plugin/3"),
+  },
+  {
+    name: "other agents may not land a plugin (ADR 0160)",
+    input: {
+      agent: "scout",
+      action: pluginTool("land_plugin", {
+        branch: "main",
+        checkout: "/r",
+        sha: "abc123",
+      }),
+      spec: spec("scout", []),
+    },
+    expected: deny("land_plugin/3"),
+  },
+  {
     name: "other agents may not use the plugin tools (ADR 0160)",
     input: {
       agent: "scout",
