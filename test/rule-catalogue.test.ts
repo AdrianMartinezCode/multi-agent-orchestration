@@ -248,7 +248,9 @@ describe("rule catalogue to uses/1", () => {
         name: "onboarder_delegates",
         agents: ["scout", "researcher"],
       }),
-    ).toBe("uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).");
+    ).toBe(
+      "uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).",
+    );
     const covered = new Set([
       ...SAMPLES.map(([rule]) => rule),
       "no_verify_skip",
