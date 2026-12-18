@@ -64,7 +64,28 @@ Each is a load error that names the file and the field (`agents/mixer/agent.md: 
 - a value of the wrong type, such as a path without a leading `/`, a `..` part, or text that is not a word, an agent id or a path (`rules[0].edit_only.name`);
 - a `strength` the rule does not allow, such as `invariant` on `heldout_ask` (`rules[0].heldout_ask.strength`).
 
-Making the gate deny every action of a plugin's agents as `rules_error` while a list has errors is the next step of the plan; until then the errors are collected per plugin by `loadRuleAssignments`.
+While any `rules:` list of a plugin has an error, the gate denies every action of that plugin's agents and teams as `rules_error/0` (fail closed), the error prints once on the `serve`/`run` output as `rules: rules_error: plugins/<id>/rules: ...`. Core and the other plugins decide as before. Fix the file and the next decision is back to normal, with no restart.
+## Assigning rules in a plugin
+
+Where an entry is written decides who it applies to:
+
+| File | Applies to | Example |
+|---|---|---|
+| `plugin.md` | every agent of the plugin | `no_verify_skip: { strength: firm }` in the audio plugin: `audio.mixer` and `audio.reviewer` may not run `git commit --no-verify` or `-n` |
+| `team.md` | every member of that team | `no_edit: { name: read_only }` |
+| `agent.md` | that agent only | `edit_only: { name: own_area, paths: [/src/audio, /runs] }` in `agents/mixer/agent.md`: `audio.mixer` edits only under `/src/audio` and `/runs` of its workspace |
+
+- **The `name` field.** A rule with a `name` parameter shows it in the gate as `<agent id>:<name>`, so the audio mixer's refusal is `deny audio.mixer:own_area`. Rules without one (`no_verify_skip`, `no_delegation`, ...) show as `<agent id>:<rule>`, for example `audio.reviewer:no_verify_skip`. Pick a name that says what the rule protects. It is a lowercase word (`a-z`, `0-9`, `_`, starting with a letter).
+- **`strength`.** An optional key inside the entry's mapping (`no_verify_skip: { strength: firm }`); a rule that takes parameters writes it beside them. Without it the strength is `default`.
+- **A plugin can only tighten.** Every `rules:` entry is a restriction layered on the gate's decision for that agent; none can allow what the core rules or a stronger level above deny. A plugin's entry therefore makes its agents stricter than core would, never looser. A `firm` entry cannot be loosened by a level below it, and an `invariant` one cannot change its outcome at all ([ADR 0148](../decisions/0148-layered-rule-strengths.md)).
+- **An agent's entries come after the plugin's.** The agent gets `plugin.md`'s entries first, then its own `agent.md` entries.
+- **Errors.** See above: a mistake in any list of the plugin denies its agents as `rules_error/0` until it is fixed; the message names the file and the field.
+
+## Where to see them
+
+- **Gate trace.** The gate's stored trace and `pnpm cli gate explain <agent> <term>` name the rule as `audio.mixer:own_area` and the file and line of the entry that wrote it (`.../agents/mixer/agent.md:11`, or `.../plugin.md:7` for a plugin-wide entry), with the plugin's id. The generated `agentbus-rules.pl` never appears; the entry in your own `agent.md`, `team.md` or `plugin.md` does.
+- **Inventory.** `rules/inventory.json` records each assignment as an `assignment` entry with its `scope` (`agent:audio.mixer`), `file`, `line`, `plugin` and `strength`; `test/rules-inventory.test.ts` records the fixture plugin's.
+- **Golden.** `test/rules-golden.json` keeps the decisions of the fixture audio plugin's agents (`audio.mixer`, `audio.reviewer`): an edit outside `/src/audio` is `deny audio.mixer:own_area`, and `git commit --no-verify` is `deny audio.<agent>:no_verify_skip` for both.
 
 ## Adding a library rule
 
