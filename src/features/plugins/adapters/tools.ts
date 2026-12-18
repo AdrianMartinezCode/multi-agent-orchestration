@@ -12,12 +12,6 @@ import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { managesPlugins } from "../app/field.ts";
 import { absolute } from "./args.ts";
 import {
-  LIST_PLUGINS,
-  PLUGIN_FORMAT,
-  SCAFFOLD_PLUGIN,
-  VALIDATE_PLUGIN,
-} from "./mcp.ts";
-import {
   formatOp,
   listOp,
   registerOp,
@@ -25,6 +19,12 @@ import {
   scaffoldOp,
   validateOp,
 } from "./ops.ts";
+import {
+  LIST_PLUGINS_SPEC,
+  PLUGIN_FORMAT_SPEC,
+  SCAFFOLD_PLUGIN_SPEC,
+  VALIDATE_PLUGIN_SPEC,
+} from "./specs.ts";
 
 /** One call of a plugin tool. */
 export type PluginAction = {
@@ -57,11 +57,11 @@ const REGISTER_PLUGIN_SPEC = {
 };
 
 const specs = [
-  PLUGIN_FORMAT,
-  SCAFFOLD_PLUGIN,
-  VALIDATE_PLUGIN,
+  PLUGIN_FORMAT_SPEC,
+  SCAFFOLD_PLUGIN_SPEC,
+  VALIDATE_PLUGIN_SPEC,
   { name: "register_plugin", ...REGISTER_PLUGIN_SPEC },
-  LIST_PLUGINS,
+  LIST_PLUGINS_SPEC,
 ];
 
 function toPluginAction(
