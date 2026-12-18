@@ -4,6 +4,7 @@ import { api } from "../api.ts";
 import { useFetched } from "../hooks/useFetched.ts";
 import type { Route } from "../route.ts";
 import { DecisionChip, GateLink, when } from "./GateBits.tsx";
+import { AgentOrigin } from "./OriginChip.tsx";
 
 type Props = {
   query: Record<string, string>;
@@ -181,7 +182,9 @@ export function DecisionList({ query, agents, onRoute }: Props) {
                       </GateLink>
                     </td>
                     <td>{when(d.at)}</td>
-                    <td>{d.agent}</td>
+                    <td>
+                      {d.agent} <AgentOrigin id={d.agent} />
+                    </td>
                     <td className="gt-term" title={d.action}>
                       <code>{d.action}</code>
                     </td>

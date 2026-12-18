@@ -4,6 +4,7 @@ import { plainTitle } from "../thread.ts";
 import type { WorkflowListing, WorkflowRow } from "../wire.ts";
 import { ownerLabel, runsLine, searchWorkflows } from "../workflows.ts";
 import { ListDetail } from "./ListDetail.tsx";
+import { OriginChip } from "./OriginChip.tsx";
 import { Icon } from "./ui.tsx";
 import { WorkflowDetailPane } from "./WorkflowDetailPane.tsx";
 import { kindLabel } from "./workflow-kinds/index.ts";
@@ -49,6 +50,7 @@ function Row({
           <span className="wf-name" title={w.name}>
             {w.name}
           </span>
+          <OriginChip plugin={w.plugin} />
           <span className="chip">{ownerLabel(w)}</span>
           {w.kind && w.kind !== "sequence" && (
             <span className="chip kind">{kindLabel(w.kind)}</span>

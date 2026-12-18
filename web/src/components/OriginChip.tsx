@@ -1,4 +1,4 @@
-import { usePlugin } from "../plugins.ts";
+import { useAgentPlugin, usePlugin } from "../plugins.ts";
 import { Icon } from "./ui.tsx";
 
 /**
@@ -24,4 +24,9 @@ export function OriginChip({
       <span className="origin-chip-text">{plugin}</span>
     </span>
   );
+}
+
+/** The origin chip for an agent known only by its id: views with no agent cards at hand (ADR 0158). */
+export function AgentOrigin({ id }: { id: string }) {
+  return <OriginChip plugin={useAgentPlugin(id)} />;
 }
