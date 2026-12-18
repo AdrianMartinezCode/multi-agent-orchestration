@@ -4,7 +4,12 @@
 // The folders are read in adapters/definitions/teams.ts.
 import { dirname, join } from "node:path";
 import { AgentConfigError } from "./agent-config/errors.ts";
-import { type AgentNames, qualified, qualify } from "./plugin-ids.ts";
+import {
+  type AgentNames,
+  localName,
+  qualified,
+  qualify,
+} from "./plugin-ids.ts";
 import { corePluginRoot } from "./plugin-root.ts";
 import type { AgentId, TeamId, TeamRole } from "./types.ts";
 
@@ -107,6 +112,17 @@ export function parseTeam(
     }
   }
   const [lead = "", ...members] = written.map((name) => agents.resolve(name));
+  // A plugin's team is made of its own agents only, never core's or another plugin's.
+  if (plugin !== undefined) {
+    for (const [i, id] of [lead, ...members].entries()) {
+      if (localName(plugin, id) === undefined) {
+        fail(
+          i === 0 ? "lead" : "members",
+          `"${written[i]}" is not an agent of plugin '${plugin}': a plugin's team has its own agents only`,
+        );
+      }
+    }
+  }
   const dup = members.find((m, i) => members.indexOf(m) !== i);
   if (dup) fail("members", `"${dup}" is listed twice`);
   const all = [lead, ...members.filter((m) => m !== lead)];

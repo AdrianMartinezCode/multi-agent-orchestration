@@ -2,8 +2,10 @@
 // the list from the registry; until then the stack is given it.
 import { join } from "node:path";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import { within } from "../../core/domain/plugin-code.ts";
 import type { PluginLoad } from "../../core/domain/plugin-manifest.ts";
 import type { PluginRoot } from "../../core/domain/plugin-root.ts";
+import { plFiles } from "./plugin-code.ts";
 import { readPluginManifest } from "./plugin-manifest.ts";
 
 /** Every root whose manifest loads, in order; a bad or duplicate one is an error and leaves the others loading. */
@@ -17,6 +19,18 @@ export function loadPlugins(roots: readonly PluginRoot[]): PluginLoad {
           join(root.definitionsDir, "plugin.md"),
           "id",
           `duplicate plugin id '${manifest.id}'`,
+        );
+      }
+      // A .pl file in an agent's folder is that agent's error; anywhere else it is the plugin's.
+      const agents = join(root.definitionsDir, "agents");
+      const stray = plFiles(root.definitionsDir).find(
+        (f) => !within(agents, f),
+      );
+      if (stray) {
+        throw new AgentConfigError(
+          stray,
+          null,
+          `a .pl file is not allowed in plugin '${manifest.id}': its rules are declared in plugin.md, team.md and agent.md`,
         );
       }
       load.plugins.push({

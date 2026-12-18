@@ -12,6 +12,8 @@ export type AgentSpec = {
   id: AgentId; // folder name
   /** The plugin it comes from (ADR 0154); unset for core's agents. */
   plugin?: string;
+  /** The server's root (`data/`, `rules/`): set for a plugin's agents, whose folder is not below it. */
+  serverRoot?: string;
   name: string;
   /** One line on what the agent does (ADR 0066). */
   description?: string;

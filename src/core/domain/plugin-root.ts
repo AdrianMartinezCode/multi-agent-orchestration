@@ -13,6 +13,11 @@ export type PluginRoot = {
   readonly definitionsDir: string;
   readonly repoDir: string;
   readonly serverRoot: string;
+  /**
+   * The hash of the plugin's code the human trusted (ADR 0154); none means
+   * untrusted. The registry gives it (E2); core's code needs no trust.
+   */
+  readonly trustedHash?: string;
 };
 
 /** The roots of core, the project whose agents are in `agentsDir`. */

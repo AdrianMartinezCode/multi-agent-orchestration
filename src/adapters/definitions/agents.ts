@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import {
   checkAgentConfig,
   parseAgentConfig,
@@ -8,6 +8,7 @@ import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
 import { toolDefs } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
+import { within } from "../../core/domain/plugin-code.ts";
 import { type PluginScope, qualify } from "../../core/domain/plugin-ids.ts";
 import {
   agentsDirOf,
@@ -22,6 +23,7 @@ import { loadAgentCode } from "./agent-code.ts";
 import { agentNamesFor, scopeOf } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { defaultMemoryRoot } from "./memory-root.ts";
+import { checkPluginAgent } from "./plugin-checks.ts";
 import { loadPlugins } from "./plugins.ts";
 import { readSoul, readUser } from "./prompt-files.ts";
 import { loadSkills } from "./skills.ts";
@@ -46,12 +48,6 @@ function setFields(fields: Record<string, unknown> = {}) {
   return Object.fromEntries(
     Object.entries(fields).filter(([, v]) => v !== false && v !== undefined),
   );
-}
-
-/** Whether `path` is `dir` or below it. */
-function within(dir: string, path: string): boolean {
-  const rel = relative(dir, path);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
 /** A plugin agent's `workspace` and `workspaces` must lie inside the manifest's, below its repo (ADR 0154). */
@@ -110,6 +106,7 @@ export class FsAgent implements Agent {
     const scope = this.scope;
     if (scope) {
       checkPluginWorkspaces(file, config, root.repoDir, scope);
+      checkPluginAgent(this.dir, config, root, scope);
       // A plugin agent that works in a folder defaults to the plugin's repo.
       if (
         RUNNER_KINDS[config.runner].route === "claude-code" &&
@@ -152,7 +149,7 @@ export class FsAgent implements Agent {
     const user = readUser(root.serverRoot);
     const spec: AgentSpec = {
       id: this.id,
-      ...(scope && { plugin: scope.id }),
+      ...(scope && { plugin: scope.id, serverRoot: root.serverRoot }),
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
       route: RUNNER_KINDS[config.runner].route,
