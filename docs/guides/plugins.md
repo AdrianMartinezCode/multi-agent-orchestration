@@ -125,6 +125,10 @@ The CLI has more for the human: `plugins enable <id>` and `plugins disable <id>`
 
 An outside session reads the tool list when its agentbus connection starts. After a server update that adds tools, renew the connection (reconnect the `agentbus` MCP server, or start a new session) to see them ([ADR 0157](../decisions/0157-plugin-first-run-fixes.md)).
 
+## Asking the plugin onboarder
+
+Instead of writing a plugin by hand, give the core agent `plugin-onboarder` a task ([ADR 0160](../decisions/0160-plugin-onboarder-agent.md)): create a task for `plugin-onboarder` (`create_task("plugin-onboarder", …)` from a session) with the repo's absolute path as its workspace and a line on what the repo is for. It explores the repo through `scout`, proposes a very small roster and writes `.agentbus/` on its own branch. It asks the human at four points: to confirm the scope, roster and estimate, to review the files it wrote, at `land_plugin` (copying them into the repo's checkout) and at `register_plugin`. Its budget ceiling is 25 USD. It never trusts the plugin: if there is an `agent.ts` or `events.json`, the human runs `pnpm cli plugins trust <id>`.
+
 ## The Plugins tab
 
 The page has a Plugins tab (`/plugins`, and `/plugins/<registered id>` for one plugin) after Agents ([ADR 0159](../decisions/0159-plugins-tab.md)). The list shows every registered plugin, those to fix first, with its state and what it loads; a plugin's page shows what is wrong, its facts (registered id, the manifest's id when it differs, version, repo, loading, trust, workspaces) and what it brings (agents, teams, workflows, shared skills, rules). Next to each fact that a command changes the page shows the command as text to copy; the tab has no button that registers, trusts, enables, disables or removes a plugin. The nav count reads `N to fix` when a plugin is broken, has errors or has code off. `GET /api/plugins` carries `teams`, `workflows`, `skills`, `rules` and `manifestId` for it.
