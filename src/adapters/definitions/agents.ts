@@ -8,7 +8,10 @@ import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
 import { toolDefs } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
-import { pluginRootOfAgent } from "../../core/domain/plugin-root.ts";
+import {
+  agentsDirOf,
+  pluginRootOfAgent,
+} from "../../core/domain/plugin-root.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import { featureContext } from "../../features/context.ts";
 import { parseCapabilities } from "../capabilities/registry.ts";
@@ -79,7 +82,7 @@ export class FsAgent implements Agent {
       }
     }
     const root = pluginRootOfAgent(this.dir);
-    const team = teamFields(join(root.definitionsDir, "agents"), this.id);
+    const team = teamFields(agentsDirOf(this.dir), this.id);
     const wf = workflowFields(
       root.definitionsDir,
       this.id,

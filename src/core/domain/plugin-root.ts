@@ -26,5 +26,13 @@ export function corePluginRoot(agentsDir: string): PluginRoot {
  * only: a plugin's agent must be given its plugin's roots instead.
  */
 export function pluginRootOfAgent(agentDir: string): PluginRoot {
-  return corePluginRoot(dirname(resolve(agentDir)));
+  return corePluginRoot(agentsDirOf(agentDir));
+}
+
+/**
+ * The agents folder an agent folder is in, whatever it is named (`--agents
+ * ./crew`): the folder itself, not `<definitionsDir>/agents`.
+ */
+export function agentsDirOf(agentDir: string): string {
+  return dirname(resolve(agentDir));
 }

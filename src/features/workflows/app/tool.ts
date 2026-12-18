@@ -1,7 +1,6 @@
 // `read_workflow(workflow, file?)` (ADR 0108): the router of a workflow the
 // agent may read, or one of its files. The folder is reloaded on every call, so
 // an edit shows at once. The gate has already allowed the path.
-import { join } from "node:path";
 import type { AgentSpec } from "../../../core/domain/types.ts";
 import { renderRouter } from "../../../core/domain/workflows/router.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
@@ -22,7 +21,7 @@ const nonEmpty = (v: unknown): v is string =>
 
 /** The router or file text, or `error: ...`. */
 export function readWorkflow(
-  definitions: Pick<Definitions, "root" | "workflowAt" | "workflowFile">,
+  definitions: Pick<Definitions, "agentsDir" | "workflowAt" | "workflowFile">,
   spec: AgentSpec,
   action: ReadWorkflow,
 ): string {
@@ -33,7 +32,7 @@ export function readWorkflow(
     const wf = definitions.workflowAt(
       def.dir,
       action.workflow,
-      join(definitions.root.definitionsDir, "agents"),
+      definitions.agentsDir,
     );
     if (!wf) return `error: no workflow '${action.workflow}'`;
     return action.file === undefined
