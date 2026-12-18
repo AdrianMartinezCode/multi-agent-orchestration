@@ -46,14 +46,83 @@ export function ruleNames(dir: string, nested = true, below = ""): string[] {
   );
 }
 
-/** Names, sizes and modification times: changes when any file does. */
+/**
+ * Names, sizes and modification times: changes when any file does. For the
+ * rules folder (`nested`) it also covers the plugin registry `data/plugins.json`
+ * next to it and the rule-bearing files of the enabled plugins in it
+ * (`plugin.md`, `agent.md`, `team.md`, any `.pl`), so a plugin change re-consults
+ * (ADR 0154, decision 5).
+ */
 function signature(dir: string, nested = true): string {
-  return ruleNames(dir, nested)
+  const files = ruleNames(dir, nested)
     .map((name) => {
       const { size, mtimeMs } = statSync(join(dir, name));
       return `${name}:${size}:${mtimeMs}`;
     })
     .join("|");
+  if (!nested) return files;
+  const registry = join(dir, "..", "data", "plugins.json");
+  return [files, ...pluginParts(registry)].join("|");
+}
+
+/** The registry file's mtime and each enabled plugin's rule-bearing files, as signature parts. */
+function pluginParts(registry: string): string[] {
+  const stamp = (file: string): string => {
+    try {
+      const { size, mtimeMs } = statSync(file);
+      return `${file}:${size}:${mtimeMs}`;
+    } catch {
+      return `${file}:-`;
+    }
+  };
+  if (!existsSync(registry)) return [];
+  const parts = [stamp(registry)];
+  let rows: unknown;
+  try {
+    rows = (JSON.parse(readFileSync(registry, "utf8")) as { plugins?: unknown })
+      .plugins;
+  } catch {
+    return parts;
+  }
+  if (!Array.isArray(rows)) return parts;
+  for (const row of rows as { path?: unknown; enabled?: unknown }[]) {
+    if (row?.enabled !== true || typeof row.path !== "string") continue;
+    parts.push(...pluginRuleFiles(join(row.path, ".agentbus")).map(stamp));
+  }
+  return parts;
+}
+
+/** The manifest, each agent's `agent.md`, each team's `team.md` and every `.pl` in their rules folders. */
+function pluginRuleFiles(defs: string): string[] {
+  const files = [join(defs, "plugin.md")];
+  for (const [kind, manifest] of [
+    ["agents", "agent.md"],
+    ["teams", "team.md"],
+  ] as const) {
+    let entries: string[];
+    try {
+      entries = readdirSync(join(defs, kind), { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name)
+        .sort();
+    } catch {
+      continue;
+    }
+    for (const name of entries) {
+      const folder = join(defs, kind, name);
+      files.push(join(folder, manifest));
+      try {
+        files.push(
+          ...ruleNames(join(folder, "rules"), false).map((n) =>
+            join(folder, "rules", n),
+          ),
+        );
+      } catch {
+        // No rules folder: nothing to add.
+      }
+    }
+  }
+  return files;
 }
 
 const sha256 = (text: string): string =>
