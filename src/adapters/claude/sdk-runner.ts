@@ -15,7 +15,7 @@ import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
 import type { Agent } from "../../core/domain/agent.ts";
 import { contextText } from "../../core/domain/agent-code.ts";
-import { qualifiedSkill, skillPlugins } from "../../core/domain/skills.ts";
+import { qualifiedSkill } from "../../core/domain/skills.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
 import { withTurnContext } from "../../features/context.ts";
@@ -32,6 +32,7 @@ import {
   claudeSystemPrompt,
 } from "./args.ts";
 import { type ClaudeStore, DEFAULT_TIMEOUT_MS } from "./runner.ts";
+import { claudeSkillPlugins } from "./skill-plugins.ts";
 import { parseMessage } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
 import { turnWorkdir } from "./workdir.ts";
@@ -149,7 +150,7 @@ export function sdkOptions(opts: {
     // `shared/` a second one for shared skills (ADR 0127); only their
     // descriptions are in context until Claude uses one.
     ...(spec.skills && {
-      plugins: skillPlugins(spec.dir, spec.skills).map((path) => ({
+      plugins: claudeSkillPlugins(spec).map((path) => ({
         type: "local" as const,
         path,
         skipMcpDiscovery: true,

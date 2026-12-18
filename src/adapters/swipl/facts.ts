@@ -125,11 +125,12 @@ function specFacts(specs: AgentSpec[]): Fact[] {
     ...(s.workflows ?? [])
       .filter((w) => w.kind === "adaptive")
       .map((w) => ({ name: "adaptive_workflow", args: [s.id, w.name] })),
-    // An own skill by bare and plugin name; a shared one only as
-    // `shared:<name>`, so its bare name never matches an own skill (ADR 0127).
+    // An own skill by bare and plugin name; a shared one only by the name
+    // Claude uses (`shared:<name>`, or `shared.<plugin>:<name>` for a
+    // plugin's), so its bare name never matches an own skill (ADR 0127, 0155).
     ...(s.skills ?? []).flatMap((k) =>
       k.shared
-        ? [{ name: "own_skill", args: [s.id, k.name] }]
+        ? [{ name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] }]
         : [
             { name: "own_skill", args: [s.id, k.name] },
             { name: "own_skill", args: [s.id, qualifiedSkill(s.id, k.name)] },
