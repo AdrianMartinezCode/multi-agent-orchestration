@@ -109,6 +109,7 @@ export class PrologExplainer implements GateExplainer {
         agentFacts: agent.filter((f) => f.args[0] === req.agent),
         decisionPreds: new Set(DECISION_FACTS),
         plain: steps,
+        sources: this.rules.clauseSources(),
       });
       if (traced.decision !== answer.decision || traced.rule !== answer.rule) {
         trace.invalid = { decision: traced.decision, rule: traced.rule };

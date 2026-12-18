@@ -4,11 +4,17 @@
 // renamed or given another strength fails until the inventory is recorded:
 // INVENTORY_RECORD=1 pnpm vitest run test/rules-inventory.test.ts
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSpecs } from "../src/adapters/definitions/agents.ts";
+import {
+  loadRuleAssignments,
+  readCatalogue,
+} from "../src/adapters/definitions/rule-assignments.ts";
 import { agentFacts } from "../src/adapters/swipl/facts.ts";
 import { PrologRules } from "../src/adapters/swipl/rules.ts";
+import { clauseRefOf } from "../src/adapters/swipl/trace.ts";
+import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
 import { teamsDirFor } from "../src/core/domain/team.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 
@@ -16,13 +22,26 @@ const ROOT = join(import.meta.dirname, "..");
 const AGENTS = join(ROOT, "agents");
 const TEAMS = teamsDirFor(AGENTS);
 const FILE = join(RULES_DIR, "inventory.json");
+// The fixture plugin's `rules:` (ADR 0154): its assignments are recorded too.
+const FIXTURE = join(import.meta.dirname, "fixtures", "plugins", "audio");
+const PLUGINS: PluginRoot[] = [
+  {
+    definitionsDir: join(FIXTURE, ".agentbus"),
+    repoDir: FIXTURE,
+    serverRoot: ROOT,
+  },
+];
 
 type Strength = "default" | "firm" | "invariant";
 type Entry = {
   name: string;
-  kind: "decide" | "restrict" | "lib_rule" | "fact" | "limit";
+  kind: "decide" | "restrict" | "lib_rule" | "fact" | "limit" | "assignment";
   scope: string;
   file: string;
+  /** assignment: the line of the `rules:` entry in `file`. */
+  line?: number;
+  /** assignment: the plugin whose files hold it. */
+  plugin?: string;
   strength?: Strength;
   decisions?: string[];
   params?: string[];
@@ -192,6 +211,56 @@ function moduleEntries(): Entry[] {
   return out;
 }
 
+/**
+ * The `uses` clauses the `rules:` of plugin.md, team.md and agent.md generate
+ * (ADR 0154), each with the real file and line of its entry (never the generated
+ * agentbus-rules.pl) and its plugin; read from the engine like moduleEntries.
+ */
+function assignmentEntries(rules: PrologRules): Entry[] {
+  const out: Entry[] = [];
+  const found = loadRuleAssignments(
+    AGENTS,
+    PLUGINS,
+    readCatalogue(RULES_DIR),
+    TEAMS,
+  );
+  for (const a of found.rules) {
+    const module = `${a.kind}:${a.id}`;
+    const from = (goal: string) => rows(goal, { M: module });
+    const add = (
+      text: string,
+      path: string,
+      line: number,
+      strength: Strength,
+    ) => {
+      const ref = clauseRefOf(path, line, "uses", 1);
+      if (!ref) throw new Error(`${path} is not a rules file`);
+      const source = rules.relocate(ref);
+      out.push({
+        name: `uses(${text})`,
+        kind: "assignment",
+        scope: module,
+        file: relative(ROOT, source.file),
+        line: source.line,
+        ...(source.plugin !== undefined && { plugin: source.plugin }),
+        strength,
+        adrs: [],
+      });
+    };
+    for (const [text, path, line] of from(
+      "findall([T, File, L], (clause(M:uses(R), true, Ref), format(atom(T), '~q', [R]), clause_property(Ref, file(File)), clause_property(Ref, line_count(L))), Rows)",
+    )) {
+      add(text as string, path as string, line as number, "default");
+    }
+    for (const [text, strength, path, line] of from(
+      "findall([T, S, File, L], (clause(M:uses(R, S), true, Ref), format(atom(T), '~q', [R]), clause_property(Ref, file(File)), clause_property(Ref, line_count(L))), Rows)",
+    )) {
+      add(text as string, path as string, line as number, strength as Strength);
+    }
+  }
+  return out;
+}
+
 /** Facts the rules read: the `dynamic` declarations of core/gate.pl. */
 function factEntries(): Entry[] {
   const file = "rules/core/gate.pl";
@@ -233,11 +302,15 @@ function limitEntries(): Entry[] {
 }
 
 // The rule files load into the shared engine, for the clauses to inspect.
-new PrologRules(engine, RULES_DIR, AGENTS, TEAMS).load();
+const prologRules = new PrologRules(engine, RULES_DIR, AGENTS, TEAMS, () =>
+  loadRuleAssignments(AGENTS, PLUGINS, readCatalogue(RULES_DIR), TEAMS),
+);
+prologRules.load();
 const live: Entry[] = [
   ...decideEntries(),
   ...libEntries(),
   ...moduleEntries(),
+  ...assignmentEntries(prologRules),
   ...factEntries(),
   ...limitEntries(),
 ];
@@ -295,12 +368,57 @@ describe("rules/inventory.json", () => {
     }
   });
 
+  it("records each assignment of the fixture plugin with its real source file, line and plugin", () => {
+    const defs = "test/fixtures/plugins/audio/.agentbus";
+    const assigned = saved.filter((e) => e.kind === "assignment");
+    const brief = assigned.map((e) => ({
+      scope: e.scope,
+      name: e.name,
+      file: e.file,
+      plugin: e.plugin,
+      strength: e.strength,
+    }));
+    expect(brief).toEqual([
+      {
+        scope: "agent:audio.mixer",
+        name: "uses(edit_only(own_area,['/src/audio','/runs']))",
+        file: `${defs}/agents/mixer/agent.md`,
+        plugin: "audio",
+        strength: "default",
+      },
+      {
+        scope: "agent:audio.mixer",
+        name: "uses(no_verify_skip)",
+        file: `${defs}/plugin.md`,
+        plugin: "audio",
+        strength: "firm",
+      },
+      {
+        scope: "agent:audio.reviewer",
+        name: "uses(no_verify_skip)",
+        file: `${defs}/plugin.md`,
+        plugin: "audio",
+        strength: "firm",
+      },
+    ]);
+    for (const e of assigned) {
+      const text = lines(e.file)[(e.line as number) - 1] ?? "";
+      expect(text, `${e.scope} ${e.name}`).toMatch(
+        e.name.includes("edit_only") ? /edit_only/ : /no_verify_skip/,
+      );
+    }
+  });
+
   it("has no shipped rule/4 in agents or teams: nothing loosens", () => {
     for (const e of saved)
       expect(e.name.startsWith("rule("), e.name).toBe(false);
     const modules = saved
       .filter((e) => e.scope.includes(":") && !e.scope.startsWith("feature"))
       .map((e) => e.scope);
+    // The assignments' modules are among those checked.
+    expect(modules).toEqual(
+      expect.arrayContaining(["agent:audio.mixer", "agent:audio.reviewer"]),
+    );
     for (const module of new Set(modules)) {
       const some = rows("findall(A, clause(M:rule(A, _, _, _), _), Rows)", {
         M: module,
