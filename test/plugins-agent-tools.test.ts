@@ -264,6 +264,7 @@ describe("land_plugin", () => {
     ]);
     // A grant covers that commit only: the branch moving refuses the execute.
     commitOnTask(repo, (d) => put(d, ".agentbus/more.md"));
+    const before = state(repo);
     const out = tool.execute(
       prepared.action,
       full,
@@ -271,7 +272,7 @@ describe("land_plugin", () => {
       {},
     );
     expect(out).toMatch(/^error: .*moved/);
-    expect(sh(repo, "rev-parse", "HEAD")).not.toBe(sha);
+    expect(state(repo)).toEqual(before);
   });
 
   const refusals: [string, RegExp, (repo: string) => void, boolean?][] = [
