@@ -3,6 +3,7 @@ import { approvals } from "./approvals/index.ts";
 import { feedback } from "./feedback/index.ts";
 import { memory } from "./memory/index.ts";
 import { plans } from "./plans/index.ts";
+import { plugins } from "./plugins/index.ts";
 import { questions } from "./questions/index.ts";
 import { tasks } from "./tasks/index.ts";
 import { workflows } from "./workflows/index.ts";
@@ -20,4 +21,5 @@ export const FEATURES: FullFeature[] = [
   feedback,
   questions,
   approvals,
+  plugins,
 ];
