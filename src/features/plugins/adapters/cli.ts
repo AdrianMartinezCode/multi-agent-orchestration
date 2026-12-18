@@ -1,8 +1,12 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { UsageError } from "../../../adapters/cli/commands.ts";
 import type { CliCommand } from "../../adapter-types.ts";
 import { disable, enable } from "../app/enable.ts";
+import { type PluginFormat, pluginFormat } from "../app/format.ts";
 import { list } from "../app/list.ts";
 import { register } from "../app/register.ts";
+import { scaffold } from "../app/scaffold.ts";
 import { trust, untrust } from "../app/trust.ts";
 import { unregister } from "../app/unregister.ts";
 import { validate } from "../app/validate.ts";
@@ -13,7 +17,9 @@ const USAGE = `plugins [--json]                        projects whose agents thi
   plugins remove <id> [--force]           forget it; with open tasks it refuses, --force cancels them
   plugins enable|disable <id>             load or stop loading its agents
   plugins trust|untrust <id>              pin the hash of its agent.ts code, or forget it (CLI only)
-  plugins validate <repo|id> [--json]     what loading it says, without registering`;
+  plugins validate <repo|id> [--json]     what loading it says, without registering
+  plugins format [--json]                 how to write a plugin: layout, manifest, load errors, limits, rule catalogue
+  plugins scaffold <repo> --id <id> [<agent>...]  write the starting files into <repo>/.agentbus (never overwrites)`;
 
 /** `pnpm cli plugins ...` (ADR 0154, epic E2): the only way to trust a plugin. */
 export const PLUGINS_CLI: CliCommand[] = [
@@ -87,6 +93,36 @@ export const PLUGINS_CLI: CliCommand[] = [
           ctx.out(`untrusted ${id}`);
           return;
         }
+        case "format": {
+          if (rest.length > 0)
+            throw new UsageError("plugins format takes no argument");
+          const f = pluginFormat(deps);
+          if (ctx.json) ctx.out(JSON.stringify(f));
+          else for (const line of formatLines(f)) ctx.out(line);
+          return;
+        }
+        case "scaffold": {
+          const [repo, ...agents] = rest;
+          const id = ctx.flags.id;
+          if (!repo || typeof id !== "string") {
+            throw new UsageError("plugins scaffold needs <repo> and --id <id>");
+          }
+          const made = scaffold(deps, { repo: resolve(repo), id, agents });
+          if (made.existing.length > 0) {
+            throw new Error(
+              `not overwriting ${made.existing.length} existing file(s): ${made.existing.join(", ")}`,
+            );
+          }
+          for (const f of made.files) {
+            mkdirSync(dirname(f.path), { recursive: true });
+            writeFileSync(f.path, f.content);
+            ctx.out(`wrote ${f.path}`);
+          }
+          ctx.out(
+            `next: edit the files, then pnpm cli plugins validate ${made.repo} and pnpm cli plugins add ${made.repo}`,
+          );
+          return;
+        }
         case "validate": {
           const target = one("plugins validate");
           const v = validate(deps, target);
@@ -107,6 +143,37 @@ export const PLUGINS_CLI: CliCommand[] = [
     },
   },
 ];
+
+/** `plugins format` as text: the sections of `plugin_format`, one per heading. */
+function formatLines(f: PluginFormat): string[] {
+  return [
+    "Layout (in the repo):",
+    ...f.layout.map((l) => `  ${l.path}\n    ${l.what}`),
+    "",
+    "Manifest (.agentbus/plugin.md frontmatter):",
+    ...f.manifest.map(
+      (m) =>
+        `  ${m.field}${m.required ? " (required)" : ""}: ${m.type}\n    ${m.meaning}`,
+    ),
+    "",
+    "A plugin or an agent fails to load when:",
+    ...f.loadErrors.map((e) => `  - ${e}`),
+    "",
+    "Frontmatter limits for a plugin's agents:",
+    ...f.frontmatterLimits.map((e) => `  - ${e}`),
+    "",
+    "Rules a rules: entry may name:",
+    ...Object.entries(f.rules).map(([name, r]) => {
+      const rule = r as {
+        params: { name: string; type: string }[];
+        strengths: string[];
+        means: string;
+      };
+      const params = rule.params.map((p) => `${p.name}: ${p.type}`).join(", ");
+      return `  ${name}(${params})  [${rule.strengths.join(", ")}]\n    ${rule.means}`;
+    }),
+  ];
+}
 
 const issue = (e: { file: string; field: string | null; problem: string }) =>
   `${e.file}${e.field ? ` "${e.field}"` : ""}: ${e.problem}`;
