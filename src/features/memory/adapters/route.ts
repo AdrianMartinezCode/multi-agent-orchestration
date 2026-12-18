@@ -12,7 +12,14 @@ export function memoryRoutes(
   env: RouteEnv,
 ): void {
   app.get("/api/memory", (c) =>
-    c.json(loadOverview(env.agentsDir, env.memoryRoot, deps.store)),
+    c.json(
+      loadOverview(
+        env.agentsDir,
+        env.memoryRoot,
+        deps.store,
+        deps.definitions.plugins().plugins,
+      ),
+    ),
   );
 
   app.get("/api/memory/claude", (c) => {

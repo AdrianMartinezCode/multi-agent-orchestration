@@ -1916,6 +1916,20 @@
           }
         },
         {
+          "type": "audit",
+          "at": "<time>",
+          "entry": {
+            "agent": "audio.mixer",
+            "action": "tool:Edit",
+            "args": {
+              "file_path": "gain.ts"
+            },
+            "decision": "allow",
+            "rule": "edit_in_workspace/2",
+            "messageId": "<uuid11>"
+          }
+        },
+        {
           "type": "turn",
           "at": "<time>",
           "turn": {
@@ -6092,11 +6106,11 @@
         },
         {
           "name": "turn_steps",
-          "rows": 17
+          "rows": 18
         },
         {
           "name": "audit",
-          "rows": 17
+          "rows": 18
         },
         {
           "name": "sessions",
@@ -6620,6 +6634,22 @@
         "table": "turn_steps",
         "rows": [
           {
+            "_rowid": 18,
+            "message_id": "<uuid11>",
+            "seq": 0,
+            "kind": "tool_call",
+            "data_json": {
+              "name": "Edit",
+              "args": {
+                "file_path": "gain.ts"
+              },
+              "decision": {
+                "decision": "allow",
+                "rule": "edit_in_workspace/2"
+              }
+            }
+          },
+          {
             "_rowid": 17,
             "message_id": "<uuid2>",
             "seq": 1,
@@ -6887,8 +6917,8 @@
         "table": "audit",
         "rows": [
           {
-            "_rowid": 17,
-            "seq": 17,
+            "_rowid": 18,
+            "seq": 18,
             "agent": "builder",
             "action": "tool:Bash",
             "args_json": {
@@ -6916,8 +6946,8 @@
             "trace_id": null
           },
           {
-            "_rowid": 16,
-            "seq": 16,
+            "_rowid": 17,
+            "seq": 17,
             "agent": "builder",
             "action": "tool:Bash",
             "args_json": {
@@ -6944,8 +6974,8 @@
             "trace_id": 4
           },
           {
-            "_rowid": 15,
-            "seq": 15,
+            "_rowid": 16,
+            "seq": 16,
             "agent": "builder",
             "action": "tool:Bash",
             "args_json": {
@@ -6972,8 +7002,8 @@
             "trace_id": 3
           },
           {
-            "_rowid": 14,
-            "seq": 14,
+            "_rowid": 15,
+            "seq": 15,
             "agent": "builder",
             "action": "tool:Bash",
             "args_json": {
@@ -7001,8 +7031,8 @@
             "trace_id": 2
           },
           {
-            "_rowid": 13,
-            "seq": 13,
+            "_rowid": 14,
+            "seq": 14,
             "agent": "builder",
             "action": "tool:Bash",
             "args_json": {
@@ -7027,6 +7057,26 @@
             "rules_version": "eac64ca4c8809584db5b09f8a6f08a60108f8d6ac1e23fe993ac5171be2101f3",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 1
+          },
+          {
+            "_rowid": 13,
+            "seq": 13,
+            "agent": "audio.mixer",
+            "action": "tool:Edit",
+            "args_json": {
+              "file_path": "gain.ts"
+            },
+            "decision": "allow",
+            "rule": "edit_in_workspace/2",
+            "message_id": "<uuid11>",
+            "created_at": "<time>",
+            "facts_json": null,
+            "base_decision": null,
+            "base_rule": null,
+            "layer": null,
+            "rules_version": null,
+            "action_term": null,
+            "trace_id": null
           },
           {
             "_rowid": 12,
@@ -14262,7 +14312,7 @@
       "body": {
         "decisions": [
           {
-            "id": 17,
+            "id": 18,
             "at": "<time>",
             "agent": "builder",
             "threadId": null,
@@ -14290,7 +14340,7 @@
             "traced": false
           },
           {
-            "id": 16,
+            "id": 17,
             "at": "<time>",
             "agent": "builder",
             "threadId": null,
@@ -14317,7 +14367,7 @@
             "traced": true
           },
           {
-            "id": 15,
+            "id": 16,
             "at": "<time>",
             "agent": "builder",
             "threadId": null,
@@ -14344,7 +14394,7 @@
             "traced": true
           }
         ],
-        "next": 15
+        "next": 16
       }
     },
     {

@@ -2,6 +2,7 @@ import { statusOf } from "../status.ts";
 import { money, runsOf, type TaskDetail } from "../tasks.ts";
 import { targetName } from "../teams.ts";
 import type { Task, TeamView } from "../wire.ts";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { Avatar } from "./ui.tsx";
 import { WorkflowChip } from "./WorkflowChip.tsx";
 
@@ -81,6 +82,7 @@ export function TaskTree({
           <div className="run-row">
             <Avatar id={run.agent} />
             <span className="who">{run.agent}</span>
+            <AgentOrigin id={run.agent} />
             <span className="muted">run {i + 1}</span>
             <span
               className={`run-status ${run.status} tone-${statusOf(run.status).tone}`}
@@ -117,6 +119,7 @@ export function TaskTree({
           >
             Task for {child.agent}
           </button>
+          <AgentOrigin id={child.agent} />
           <TeamChip task={child} teams={teams} />
           {child.workflow && (
             <WorkflowChip

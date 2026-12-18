@@ -32,6 +32,7 @@ export function memoryProjects(
     ctx.agentsDir,
     memoryRoot,
     ctx.store,
+    ctx.definitions.plugins().plugins,
   );
   if (json) {
     ctx.out(JSON.stringify(view, null, 2));

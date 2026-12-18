@@ -25,8 +25,11 @@ export type {
 type RowFields = WorkflowRowFields;
 
 function rowOf(w: WorkflowEntry, listing: WorkflowListing): RowFields {
+  // A plugin's workflow is `<plugin>.<folder>`; core's names hold no dot (ADR 0154).
+  const dot = w.name.indexOf(".");
   return {
     name: w.name,
+    ...(dot > 0 && { plugin: w.name.slice(0, dot) }),
     owner: w.owner,
     ...(w.ownerId !== undefined && { ownerId: w.ownerId }),
     ...(w.description !== undefined && { description: w.description }),

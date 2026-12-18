@@ -59,6 +59,13 @@ export function seedMemory(root: string): void {
       "Errors are JSON with a code and a message.",
     ]);
   }
+  // A plugin's agent keeps notes under its qualified id (ADR 0154, 0158).
+  topic(
+    join(memoryDir(root, "audio.mixer"), "role"),
+    "gain",
+    "how gain changes are made",
+    ["Ramp gain over at least 10 ms; a step clicks."],
+  );
   topic(
     join(memoryDir(root, "architect"), "role"),
     "specs",

@@ -17,6 +17,7 @@ import type { Route } from "../route.ts";
 import type { AgentCard } from "../wire.ts";
 import { ForkChip, pick } from "./MemoryItems.tsx";
 import { ClaudeTopic, MemoryTopic } from "./MemoryTopic.tsx";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { Avatar } from "./ui.tsx";
 
 export type DetailProps = {
@@ -122,6 +123,7 @@ function AgentCardFor({
         <>
           <Avatar id={id} />
           <h4 translate="no">{id}</h4>
+          <AgentOrigin id={id} />
           {team && <span className="chip mono">{`team:${team}`}</span>}
           <span className="mem-meta">{topicsMeta(topics)}</span>
           <a className="mem-link" {...pick(go, agentRoute(id))}>

@@ -5,6 +5,7 @@ import type { TaskEvent, TeamView } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { AgentOrigin } from "./OriginChip.tsx";
 import { TaskState, TaskTree, TeamChip } from "./TaskTree.tsx";
 import { WorkflowChip } from "./WorkflowChip.tsx";
 
@@ -82,6 +83,7 @@ export function TaskPanel({
     <section className="task-panel" aria-label={`Task ${task.id}`}>
       <header className="task-head">
         <h2>Task for {task.agent}</h2>
+        <AgentOrigin id={task.agent} />
         <TeamChip task={task} teams={teams} />
         {task.workflow && (
           <WorkflowChip
