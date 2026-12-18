@@ -54,7 +54,7 @@ Acceptance:
   - it may edit `.agentbus/x` in its worktree, and may not edit `src/x` or `runs/x`;
   - a task to `scout` or `researcher` is allowed, a task to `demo.dev` asks, a task to `builder` is denied;
   - `git push`, `git merge` and `git checkout` are denied.
-- A scripted run that costs nothing (in the style of `pnpm sandbox:tasks`) reaches the first `ask_human` with scope, roster and budget in the fixed shape. It has created no task other than scouts and written no file.
+- Dropped: the scripted run that costs nothing (in the style of `pnpm sandbox:tasks`) reaching the first `ask_human`. The E3 real run covers it.
 
 ## E3. First real run on a throwaway repo (branch `claude/plugin-onboarder-e3-first-run`)
 

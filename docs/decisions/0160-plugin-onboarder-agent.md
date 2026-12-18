@@ -42,7 +42,7 @@ No existing field covers three things: calling plugin use cases from an agent, f
 7. **It reads the format live.** Its skills hold only judgement. Every format fact comes from `plugin_format`. A test checks that each rule name the skills mention exists in the catalogue.
 8. **Its budget has two phases, under one hard ceiling.**
    - `max_budget_usd: 25` is the only enforced limit. It becomes the task's budget ([0067](0067-delegation-guards.md); a task from the human or an outside caller has no parent). Each run stops at 80% of what is left and keeps the rest for wrap-up ([0079](0079-task-budget-wrap-up.md)).
-   - **Profiling** aims for $4. It runs at most 3 scouts (the `max_open_tasks(3)` limit, at most $1 each by the scout's own cap) and the agent's own reasoning.
+   - **Profiling** aims for about $5. It runs at most 4 scouts (the `max_open_tasks(4)` limit, at most $1 each by the scout's own cap, so about $4) and about $1 of the agent's own reasoning.
    - After profiling, one `ask_human` confirms the scope (repo parts, agents and team, whether to evaluate) together with a per-tier estimate for the rest: T0 $4, T1 $7, T2 $11, T3 $16. Nothing past profiling is spent before the answer.
    - The profiling target and the estimate are **advisory**: no code enforces them. The agent checks its cost (from the runtime message, [0079](0079-task-budget-wrap-up.md)) at each step. When the cost reaches the confirmed total, it stops with an `ask_human` (continue, narrow or stop). We add no mechanism: a task budget a caller sets does not exist today, and the ceiling already bounds the worst case.
 
