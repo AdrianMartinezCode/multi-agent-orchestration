@@ -3,6 +3,7 @@
 // `readAdaptive` throws an AgentConfigError naming file and field.
 import { join } from "node:path";
 import { AgentConfigError } from "../agent-config/errors.ts";
+import { qualified } from "../plugin-ids.ts";
 import type { Workflow, WorkflowFile } from "./workflow.ts";
 
 export const APPROVAL_POLICIES = ["always", "above-size", "never"] as const;
@@ -15,6 +16,8 @@ export const DEFAULT_SIZES = ["trivial", "small", "medium", "large"];
 export const DEFAULT_MAX_STEPS = 10;
 const MAX_STEPS_LIMIT = 30;
 const ID = /^[a-z0-9-]+$/;
+/** A `planner:` as written: an agent's name, or `<plugin>.<name>` (ADR 0154). */
+const AGENT_ID = qualified("[a-z0-9-]+");
 
 export type StepTemplate = {
   /** The file name: what a plan step's `template` names. */
@@ -125,7 +128,7 @@ export function readAdaptive(wf: Workflow): AdaptiveSettings {
   };
   if (
     s.planner !== undefined &&
-    (typeof s.planner !== "string" || !ID.test(s.planner))
+    (typeof s.planner !== "string" || !AGENT_ID.test(s.planner))
   ) {
     fail("planner", "must be an agent id");
   }

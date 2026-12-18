@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { teamContext } from "../../core/app/team-context.ts";
 import type { TeamSource } from "../../core/domain/address.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import type { PluginScope } from "../../core/domain/plugin-ids.ts";
 import {
   parseTeam,
   type TeamLoad,
@@ -11,27 +12,22 @@ import {
   teamsDirFor,
 } from "../../core/domain/team.ts";
 import type { AgentId, TeamId, TeamRole } from "../../core/domain/types.ts";
+import { agentDirOf, agentNamesFor } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 
-/** Ids of the agent folders: subfolders with an `agent.md`, even a broken one. */
-function agentIds(agentsDir: string): Set<AgentId> {
-  if (!existsSync(agentsDir)) return new Set();
-  return new Set(
-    readdirSync(agentsDir, { withFileTypes: true })
-      .filter(
-        (e) =>
-          e.isDirectory() && existsSync(join(agentsDir, e.name, "agent.md")),
-      )
-      .map((e) => e.name),
-  );
-}
-
-/** Every valid team, and an error for each folder that is not (missing `teams/` = none). */
-export function loadTeams(agentsDir: string, teamsDir?: string): TeamLoad {
+/**
+ * Every valid team, and an error for each folder that is not (missing `teams/` = none).
+ * In a plugin (`scope`) a team is `<plugin>.<folder>` and its agents are the plugin's.
+ */
+export function loadTeams(
+  agentsDir: string,
+  teamsDir?: string,
+  scope?: PluginScope,
+): TeamLoad {
   const root = teamsDir ?? teamsDirFor(agentsDir);
   const load: TeamLoad = { teams: [], errors: [] };
   if (!existsSync(root)) return load;
-  const agents = agentIds(agentsDir);
+  const agents = agentNamesFor(agentsDir, scope);
   const claimed = new Map<AgentId, TeamId>();
   let folders: string[];
   try {
@@ -60,6 +56,7 @@ export function loadTeams(agentsDir: string, teamsDir?: string): TeamLoad {
         () => splitFrontmatter(readFileSync(file, "utf8"), file),
         agents,
         claimed,
+        scope?.id,
       );
       for (const m of team.members) claimed.set(m, team.id);
       load.teams.push(team);
@@ -87,8 +84,12 @@ export function teamSource(agentsDir: string): TeamSource {
 }
 
 /** A member's `description` from its `agent.md`; none when missing or broken. */
-function describeFromFile(agentsDir: string, id: AgentId): string | undefined {
-  const file = join(agentsDir, id, "agent.md");
+function describeFromFile(
+  agentsDir: string,
+  id: AgentId,
+  scope?: PluginScope,
+): string | undefined {
+  const file = join(agentDirOf(agentsDir, id, scope), "agent.md");
   try {
     if (!existsSync(file)) return undefined;
     const { data } = splitFrontmatter(readFileSync(file, "utf8"), file);
@@ -106,6 +107,7 @@ function describeFromFile(agentsDir: string, id: AgentId): string | undefined {
 export function teamFields(
   agentsDir: string,
   id: AgentId,
+  scope?: PluginScope,
 ):
   | {
       team: TeamId;
@@ -114,14 +116,16 @@ export function teamFields(
       workflowNames: string[];
     }
   | undefined {
-  const { teams } = loadTeams(agentsDir);
+  const { teams } = loadTeams(agentsDir, undefined, scope);
   const role = teamRoles(teams).get(id);
   const team = teams.find((t) => t.id === role?.team);
   if (!role || !team) return undefined;
   return {
     team: role.team,
     teamRole: role.role,
-    teamContext: teamContext(team, id, (m) => describeFromFile(agentsDir, m)),
+    teamContext: teamContext(team, id, (m) =>
+      describeFromFile(agentsDir, m, scope),
+    ),
     workflowNames: team.workflowNames,
   };
 }

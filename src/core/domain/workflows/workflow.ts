@@ -5,6 +5,7 @@
 // file and field.
 import { join } from "node:path";
 import { AgentConfigError } from "../agent-config/errors.ts";
+import { type AgentNames, qualified } from "../plugin-ids.ts";
 import {
   DEFAULT_KIND,
   isWorkflowKind,
@@ -16,6 +17,8 @@ import {
 
 export const MAX_DEPTH = 3;
 export const NAME = /^[a-z0-9-]+$/;
+/** An `agent:` as written: an agent's name, or `<plugin>.<name>` (ADR 0154). */
+export const AGENT_ID = qualified("[a-z0-9-]+");
 const DESCRIPTION_MAX = 300;
 const ROOT_KEYS = ["name", "description", "kind"];
 const FILE_KEYS = ["name", "description", "agent", "gate", "next", "order"];
@@ -107,8 +110,8 @@ function kindOf(raw: Record<string, unknown>, file: string): WorkflowKind {
 }
 
 /**
- * One workflow file from its frontmatter. `agentExists` makes `agent:` keys
- * checked against the agents folder; leave it out to skip that check.
+ * One workflow file from its frontmatter. `agents` makes `agent:` keys
+ * resolved and checked against the agents folders; leave it out to skip that.
  */
 export function parseWorkflowFile(
   data: unknown,
@@ -116,7 +119,7 @@ export function parseWorkflowFile(
   path: string,
   base: string,
   kindKeys: readonly string[],
-  agentExists?: (id: string) => boolean,
+  agents?: AgentNames,
 ): WorkflowFile {
   const raw = mapping(data, file, [...FILE_KEYS, ...kindKeys]);
   checkName(raw, file, base);
@@ -129,13 +132,15 @@ export function parseWorkflowFile(
   };
   const { agent, gate, next, order } = raw;
   if (agent !== undefined) {
-    if (typeof agent !== "string" || !NAME.test(agent)) {
+    if (typeof agent !== "string" || !AGENT_ID.test(agent)) {
       fail(file, "agent", "must be an agent id");
     }
-    if (agentExists && !agentExists(agent as string)) {
+    // A short name means the plugin's agent first, then core's (ADR 0154).
+    const id = agents ? agents.resolve(agent as string) : (agent as string);
+    if (agents && !agents.has(id)) {
       fail(file, "agent", `"${agent}" is not an agent in agents/`);
     }
-    out.agent = agent as string;
+    out.agent = id;
   }
   if (gate !== undefined) {
     if (gate !== "human") fail(file, "gate", "must be human");

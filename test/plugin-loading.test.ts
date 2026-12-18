@@ -36,35 +36,35 @@ function coreProject(name: string): string {
 describe("fsDefinitions with plugin roots", () => {
   const defs = fsDefinitions(coreProject("specs"), [ROOT]);
 
-  it("lists the core agents and the plugin's agents by their folder names", () => {
+  it("lists the core agents bare and the plugin's agents as <plugin>.<name>", () => {
     expect(
       defs
         .specs()
         .map((s) => s.id)
         .sort(),
-    ).toEqual(["base", "mixer", "reviewer"]);
+    ).toEqual(["audio.mixer", "audio.reviewer", "base"]);
   });
 
   it("finds a plugin agent with spec and hasAgent", () => {
-    expect(defs.hasAgent("mixer")).toBe(true);
+    expect(defs.hasAgent("audio.mixer")).toBe(true);
     expect(defs.hasAgent("base")).toBe(true);
     expect(defs.hasAgent("nobody")).toBe(false);
-    expect(defs.spec("mixer")?.id).toBe("mixer");
+    expect(defs.spec("audio.mixer")?.id).toBe("audio.mixer");
     expect(defs.spec("base")?.id).toBe("base");
     expect(defs.spec("nobody")).toBeNull();
   });
 
   it("keeps a plugin agent's folder under the plugin", () => {
-    expect(defs.spec("mixer")?.dir).toBe(join(DEFS, "agents", "mixer"));
+    expect(defs.spec("audio.mixer")?.dir).toBe(join(DEFS, "agents", "mixer"));
   });
 
   it("resolves a plugin agent's workspace against the plugin's repoDir", () => {
-    expect(defs.spec("mixer")?.workspace).toBe(resolve(FIXTURE));
+    expect(defs.spec("audio.mixer")?.workspace).toBe(resolve(FIXTURE));
     expect(defs.spec("base")?.workspace).not.toBe(resolve(FIXTURE));
   });
 
   it("gives a plugin agent the plugin's shared skill", () => {
-    expect(defs.spec("mixer")?.skills).toEqual([
+    expect(defs.spec("audio.mixer")?.skills).toEqual([
       expect.objectContaining({ name: "shared:eq", shared: true }),
     ]);
   });
@@ -72,13 +72,13 @@ describe("fsDefinitions with plugin roots", () => {
   it("includes the plugin's teams", () => {
     const { teams, errors } = defs.teams();
     expect(errors).toEqual([]);
-    expect(teams.map((t) => t.lead)).toEqual(["mixer"]);
-    expect(teams[0]?.members).toContain("reviewer");
+    expect(teams.map((t) => t.lead)).toEqual(["audio.mixer"]);
+    expect(teams[0]?.members).toContain("audio.reviewer");
   });
 
   it("includes the plugin's workflows", () => {
     const { workflows } = defs.workflows();
-    expect(workflows.map((w) => w.name)).toContain("change");
+    expect(workflows.map((w) => w.name)).toContain("audio.change");
   });
 
   it("lists the loaded plugins and their errors with plugins()", () => {
@@ -118,17 +118,17 @@ describe("the gate over plugin roots", () => {
   });
 
   it("knows a plugin agent and who it can reach", () => {
-    expect(deps.reaches().mixer).toEqual(["reviewer"]);
+    expect(deps.reaches()["audio.mixer"]).toEqual(["audio.reviewer"]);
   });
 
   it("decides a plugin agent's message by its can_message", async () => {
     // Callers hand the gate the acting agent's spec, as the runners do.
-    const spec = fsDefinitions(agentsDir, [ROOT]).spec("mixer");
+    const spec = fsDefinitions(agentsDir, [ROOT]).spec("audio.mixer");
     expect(spec).not.toBeNull();
     const result = await deps.gate({
-      agent: "mixer",
+      agent: "audio.mixer",
       ...(spec && { spec }),
-      action: { kind: "send_message", to: "reviewer", body: "hi" },
+      action: { kind: "send_message", to: "audio.reviewer", body: "hi" },
     });
     expect(result).toEqual({ decision: "allow", rule: "can_message/2" });
   });

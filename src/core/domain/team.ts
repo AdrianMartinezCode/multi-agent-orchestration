@@ -4,6 +4,7 @@
 // The folders are read in adapters/definitions/teams.ts.
 import { dirname, join } from "node:path";
 import { AgentConfigError } from "./agent-config/errors.ts";
+import { type AgentNames, qualified, qualify } from "./plugin-ids.ts";
 import { corePluginRoot } from "./plugin-root.ts";
 import type { AgentId, TeamId, TeamRole } from "./types.ts";
 
@@ -25,7 +26,12 @@ export type Team = {
 export type TeamLoad = { teams: Team[]; errors: AgentConfigError[] };
 
 const KEYS = ["name", "description", "lead", "members", "workflows"];
+/** A team folder: always plain; the loader adds the plugin's prefix. */
 const PLAIN = /^[a-z][a-z0-9_-]*$/;
+/** A lead or member as written: an agent's name, or `<plugin>.<name>`. */
+const AGENT_ID = qualified("[a-z][a-z0-9_-]*");
+/** A workflow name as written in `workflows:`, or `<plugin>.<name>`. */
+const WORKFLOW_REF = qualified("[a-z0-9-]+");
 
 /** `teams/` sits next to `agents/`, like `projectPath`'s root (src/agent.ts). */
 export function teamsDirFor(agentsDir: string): string {
@@ -52,15 +58,18 @@ export function teamRoles(
 export function parseTeam(
   dir: string,
   read: () => { data: unknown; body: string },
-  agents: Set<AgentId>,
+  agents: AgentNames,
   claimed: Map<AgentId, TeamId>,
+  /** The plugin the team is in: its id is `<plugin>.<folder>`. */
+  plugin?: string,
 ): Team {
   const file = join(dir, "team.md");
-  const id = dir.slice(dirname(dir).length + 1);
+  const folder = dir.slice(dirname(dir).length + 1);
+  const id = qualify(plugin, folder);
   const fail = (field: string | null, problem: string): never => {
     throw new AgentConfigError(file, field, problem);
   };
-  if (!PLAIN.test(id)) {
+  if (!PLAIN.test(folder)) {
     fail(null, "folder name must be lowercase letters, digits, - or _");
   }
   const { data, body } = read();
@@ -82,20 +91,22 @@ export function parseTeam(
   const name = text("name");
   const description = text("description");
   if (description.includes("\n")) fail("description", "must be one line");
-  const lead = text("lead");
+  const leadName = text("lead");
   const listed = raw.members ?? [];
   if (!Array.isArray(listed) || listed.some((m) => typeof m !== "string")) {
     fail("members", "must be a list of agent ids");
   }
-  const members = (listed as string[]).map((m) => m.trim());
-  for (const [field, agent] of [
-    ["lead", lead],
-    ...members.map((m) => ["members", m] as const),
-  ] as const) {
-    if (!PLAIN.test(agent) || !agents.has(agent)) {
-      fail(field, `"${agent}" is not an agent in agents/`);
+  // A short name means the plugin's agent first, then core's (ADR 0154).
+  const written = [leadName, ...(listed as string[]).map((m) => m.trim())];
+  for (const [i, name] of written.entries()) {
+    if (!AGENT_ID.test(name) || !agents.has(agents.resolve(name))) {
+      fail(
+        i === 0 ? "lead" : "members",
+        `"${name}" is not an agent in agents/`,
+      );
     }
   }
+  const [lead = "", ...members] = written.map((name) => agents.resolve(name));
   const dup = members.find((m, i) => members.indexOf(m) !== i);
   if (dup) fail("members", `"${dup}" is listed twice`);
   const all = [lead, ...members.filter((m) => m !== lead)];
@@ -113,7 +124,7 @@ export function parseTeam(
     fail("workflows", "must be a list of workflow names");
   }
   const workflowNames = (wf as string[]).map((w) => w.trim());
-  const bad = workflowNames.find((w) => !/^[a-z0-9-]+$/.test(w));
+  const bad = workflowNames.find((w) => !WORKFLOW_REF.test(w));
   if (bad !== undefined) {
     fail("workflows", `"${bad}" must be lowercase letters, digits or -`);
   }
