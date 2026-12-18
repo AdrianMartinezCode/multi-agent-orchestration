@@ -79,25 +79,27 @@ export const stateTone = (p: PluginView): "ok" | "warn" | "bad" | "neutral" =>
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** The head's second fact: version and agents, or what to do about a plugin that is off. */
-export function metaText(p: PluginView): string {
+/**
+ * The head's second fact: version and agents, or what to do about a plugin that is off.
+ * `shown` is the number of its agent cards on the page, code-off placeholders
+ * included: the one count the head, the group and the index all use.
+ */
+export function metaText(p: PluginView, shown = p.agents.length): string {
   const state = pluginState(p);
   if (!p.enabled) {
     return `turned off · run \`pnpm cli plugins enable ${p.id}\``;
   }
   if (state === "broken") return "no agents loaded";
-  return [p.version && `v${p.version}`, plural(p.agents.length, "agent")]
+  return [p.version && `v${p.version}`, plural(shown, "agent")]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** The index's short word after the count. */
-export function indexWord(p: PluginView): string {
+/** The index's short word after the count: the cards shown, as `metaText` counts them. */
+export function indexWord(p: PluginView, shown = p.agents.length): string {
   const state = pluginState(p);
-  if (state === "loaded" || state === "errors") {
-    return String(p.agents.length);
-  }
-  if (state === "code-off") return `${p.agents.length} · code off`;
+  if (state === "loaded" || state === "errors") return String(shown);
+  if (state === "code-off") return `${shown} · code off`;
   return state;
 }
 

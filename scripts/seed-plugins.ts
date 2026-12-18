@@ -2,7 +2,7 @@
 // beside its database lists the fixture plugins, with paths relative to the
 // repo so nothing here names a real home folder, and a task for a plugin's
 // agent with a subtask. `audio` loads, `video` has code that is not trusted
-// (code off) and `broken` has an agent with an error.
+// (code off) and `faulty` has an agent with an error.
 import { dirname, join } from "node:path";
 import { pluginCodeHash } from "../src/adapters/definitions/plugin-code.ts";
 import { FilePluginRegistry } from "../src/features/plugins/adapters/file-registry.ts";
@@ -13,8 +13,8 @@ const REPO = join(import.meta.dirname, "..");
 const ADDED = "2026-12-18T09:00:00.000Z";
 
 export function seedPlugins(store: Store, db: string): void {
-  const entry = (id: string, trusted: boolean) => {
-    const path = join(FIXTURES, id);
+  const entry = (id: string, trusted: boolean, folder = id) => {
+    const path = join(FIXTURES, folder);
     return {
       id,
       path,
@@ -28,7 +28,8 @@ export function seedPlugins(store: Store, db: string): void {
   new FilePluginRegistry(join(dirname(db), "plugins.json")).write([
     entry("audio", true),
     entry("video", false),
-    entry("broken", false),
+    // The fixture folder is `broken`; its id is `faulty`, so the index does not read "broken broken".
+    entry("faulty", false, "broken"),
   ]);
 
   const t = store.tasks;

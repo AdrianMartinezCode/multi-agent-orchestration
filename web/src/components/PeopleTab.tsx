@@ -8,6 +8,7 @@ import type { UiState } from "../model.ts";
 import { threadPeople, threadTotal } from "../people.ts";
 import type { ThreadSummary } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
+import { OriginChip } from "./OriginChip.tsx";
 import { RouteLink } from "./RouteLink.tsx";
 import { Avatar, Status } from "./ui.tsx";
 import { WorkflowChip } from "./WorkflowChip.tsx";
@@ -65,6 +66,9 @@ export function PeopleTab({
                 <span className="person-main">
                   <span className="person-top">
                     <span className="name">{p.name}</span>
+                    <OriginChip
+                      plugin={state.agents.find((a) => a.id === p.id)?.plugin}
+                    />
                     {p.lead && <span className="badge">lead</span>}
                     {p.costUsd !== undefined && (
                       <span className="person-cost num">{usd(p.costUsd)}</span>

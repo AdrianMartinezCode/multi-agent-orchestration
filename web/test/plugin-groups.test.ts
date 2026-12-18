@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pluginState, stateWord } from "../src/plugins.ts";
+import { indexWord, metaText, pluginState, stateWord } from "../src/plugins.ts";
 import { pluginGroups, recipientOptions } from "../src/teams.ts";
 import type { AgentCard, PluginView, TeamView } from "../src/wire.ts";
 
@@ -91,6 +91,37 @@ describe("recipientOptions", () => {
       "audio · Team audio.dev",
       "audio · No team",
     ]);
+  });
+});
+
+describe("one count for a plugin's agents", () => {
+  // `video` lists 1 agent that loads and has a code agent that is off: its band shows 2 cards.
+  const video = plugin({
+    id: "video",
+    agents: ["video.editor"],
+    codeOff: ["video.encoder"],
+  });
+  const videoAgents = [agent("video.editor", "video")];
+
+  it("counts the code-off card, in the band's cards", () => {
+    const [, band] = pluginGroups(videoAgents, [], [video]);
+    const shown = (band?.groups ?? []).reduce(
+      (sum, g) => sum + g.agents.length,
+      0,
+    );
+    expect(shown).toBe(2);
+  });
+
+  it("gives the head and the index that count, not the loaded agents'", () => {
+    expect(metaText(video, 2)).toBe("v0.1.0 · 2 agents");
+    expect(indexWord(video, 2)).toBe("2 · code off");
+    expect(metaText(plugin(), 1)).toBe("v0.1.0 · 1 agent");
+    expect(indexWord(plugin(), 1)).toBe("1");
+  });
+
+  it("falls back to the loaded agents when no count is given", () => {
+    expect(metaText(plugin())).toBe("v0.1.0 · 1 agent");
+    expect(indexWord(plugin())).toBe("1");
   });
 });
 

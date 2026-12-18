@@ -25,11 +25,14 @@ export function PluginHead({
   id,
   plugin,
   heading,
+  shown,
 }: {
   id: string;
   /** Unset until `/api/plugins` answers: the head then names the id only. */
   plugin: PluginView | undefined;
   heading: string;
+  /** The agent cards the band shows, the count every place gives. */
+  shown: number;
 }) {
   return (
     <div className="plugin-head">
@@ -37,7 +40,7 @@ export function PluginHead({
       <h3 id={heading} tabIndex={-1}>
         {plugin?.name ?? id}
       </h3>
-      {plugin && <span className="meta">{metaText(plugin)}</span>}
+      {plugin && <span className="meta">{metaText(plugin, shown)}</span>}
       {plugin && <PluginStatus plugin={plugin} />}
       {plugin && <span className="repo">{plugin.path}</span>}
     </div>

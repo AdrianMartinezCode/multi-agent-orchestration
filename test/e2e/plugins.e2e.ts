@@ -107,6 +107,10 @@ describe("plugins on the Agents tab", () => {
       "plugin",
       "plugin",
     ]);
+    // The id of the broken plugin is not the word the index adds after it.
+    expect(
+      await board.getByRole("list", { name: "Plugins" }).textContent(),
+    ).not.toContain("broken broken");
   });
 
   it("shows the audio band with its team and chipped cards", async () => {
@@ -126,7 +130,7 @@ describe("plugins on the Agents tab", () => {
       .getByRole("article", { name: "Reviewer" })
       .locator(".origin-chip", { hasText: "audio" })
       .waitFor();
-    for (const id of ["audio", "video", "broken"]) {
+    for (const id of ["audio", "video", "faulty"]) {
       await band(id).screenshot({ path: `${SHOTS}/e5-band-${id}.png` });
     }
   });
@@ -141,15 +145,15 @@ describe("plugins on the Agents tab", () => {
   });
 
   it("shows a broken plugin with its error and how to remove it", async () => {
-    const broken = band("broken");
-    expect(await broken.locator(".plugin-head").textContent()).toContain(
-      "broken",
-    );
-    const notice = broken.locator(".notice.bad");
+    const faulty = band("faulty");
+    const head = (await faulty.locator(".plugin-head").textContent()) ?? "";
+    expect(head).toContain("faulty");
+    expect(head).toContain("broken");
+    const notice = faulty.locator(".notice.bad");
     const text = (await notice.textContent()) ?? "";
     expect(text).toContain("overseer/agent.md");
     expect(text).toContain("manages_tasks");
-    expect(text).toContain("pnpm cli plugins remove broken");
+    expect(text).toContain("pnpm cli plugins remove faulty");
   });
 
   it("shows code that is off, and the agent that does not run", async () => {
@@ -168,10 +172,29 @@ describe("plugins on the Agents tab", () => {
     expect(await video.locator(".notice.bad").count()).toBe(0);
   });
 
+  it("gives video one count of agents, the cards it shows, in the head, the group and the index", async () => {
+    const video = band("video");
+    expect(await video.locator(".plugin-head").textContent()).toContain(
+      "v0.2.0 · 2 agents",
+    );
+    expect(await video.getByRole("article").count()).toBe(2);
+    expect(await video.locator(".team-head").textContent()).toContain(
+      "2 agents",
+    );
+    const button = page
+      .getByRole("list", { name: "Plugins" })
+      .locator("button", { hasText: "video" });
+    expect((await button.textContent())?.trim()).toBe("video 2 · code off");
+    // The accessible name keeps the visible text whole (label in name).
+    expect(await button.getAttribute("aria-label")).toContain(
+      "video 2 · code off",
+    );
+  });
+
   it("jumps to a plugin from the index and moves focus to its heading", async () => {
     const index = page.getByRole("list", { name: "Plugins" });
     expect(await index.textContent()).toContain("From plugins ·");
-    await index.getByRole("button", { name: /Go to plugin audio/ }).click();
+    await index.getByRole("button", { name: /^audio 2, go to plugin/ }).click();
     const focused = await page
       .locator("#agents-plugin-audio")
       .evaluate((el) => el === el.ownerDocument.activeElement);
@@ -210,6 +233,11 @@ describe("the chip wherever an agent is named", () => {
       /^with\s*A\s*audio\.mixer/,
     );
     await facts.locator(".origin-chip", { hasText: "audio" }).waitFor();
+    // The People panel names the plugin's agent with the chip too.
+    await page
+      .locator(".person-card", { hasText: "Mixer" })
+      .locator(".origin-chip", { hasText: "audio" })
+      .waitFor();
   });
 
   it("says who a core thread is with, without a chip", async () => {
@@ -241,6 +269,22 @@ describe("the chip wherever an agent is named", () => {
     expect(text).toContain("Audio project agents");
     expect(text).toContain("v0.1.0");
     expect(text).toContain(FIXTURE_PATH);
+    // The chip follows the name, ahead of Close, and the panel has its sections.
+    const order = await dialog
+      .locator(".drawer-head")
+      .evaluate((head) =>
+        [...head.children].map((c) => c.tagName + (c.className || "")),
+      );
+    expect(order.slice(-3)).toEqual([
+      "H2",
+      "SPANorigin-chip",
+      "BUTTONbtn ghost sm",
+    ]);
+    for (const name of ["Role", "Can talk to", "Budget"]) {
+      await dialog.getByRole("region", { name }).waitFor();
+    }
+    expect(await dialog.locator(".error").count()).toBe(0);
+    expect(await dialog.textContent()).not.toContain("no agent");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "details of builder" }).click();
     const core = page.getByRole("dialog", { name: "Agent builder" });
@@ -263,7 +307,8 @@ describe("a plugin turned off or on from the terminal", () => {
     plugins("disable");
     const audio = band("audio");
     await audio.locator(".plugin-head", { hasText: "off" }).waitFor();
-    expect(await audio.getByRole("article").count()).toBe(0);
+    // The cards go when the agents list is read again, a moment after the head.
+    await expect.poll(() => audio.getByRole("article").count()).toBe(0);
     plugins("enable");
     await audio.getByRole("article", { name: "Mixer" }).waitFor();
     expect(await audio.locator(".plugin-head").textContent()).toContain(
@@ -297,7 +342,7 @@ describe("narrow screens", () => {
     await band("video").screenshot({
       path: `${SHOTS}/e5-band-video-narrow.png`,
     });
-    await band("broken").screenshot({
+    await band("faulty").screenshot({
       path: `${SHOTS}/e5-band-broken-narrow.png`,
     });
   });

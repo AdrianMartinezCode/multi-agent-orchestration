@@ -20,6 +20,10 @@ type Props = {
 
 const count = (n: number) => `${n} agent${n === 1 ? "" : "s"}`;
 
+/** The agent cards a plugin's band shows, code-off placeholders included: its one count. */
+const shownIn = (p: PluginGroup) =>
+  p.groups.reduce((sum, g) => sum + g.agents.length, 0);
+
 /** Scroll a team's or plugin's section into view and move focus to its heading. */
 function goTo(headingId: string) {
   const heading = document.getElementById(headingId);
@@ -120,7 +124,12 @@ export function AgentBoard({
     const heading = `agents-plugin-${id}`;
     return (
       <section key={id} className="plugin-section" aria-labelledby={heading}>
-        <PluginHead id={id} plugin={p.plugin} heading={heading} />
+        <PluginHead
+          id={id}
+          plugin={p.plugin}
+          heading={heading}
+          shown={shownIn(p)}
+        />
         {p.plugin && <PluginNotices plugin={p.plugin} />}
         {p.groups.map((g) => teamSection(g, id))}
       </section>
@@ -154,19 +163,20 @@ export function AgentBoard({
         <ul className="team-index plugins" aria-label="Plugins">
           <li>From plugins ·</li>
           {plugins.map((p) => {
-            const n = p.groups.reduce((sum, g) => sum + g.agents.length, 0);
+            const word = p.plugin
+              ? indexWord(p.plugin, shownIn(p))
+              : String(shownIn(p));
             return (
               <li key={p.id}>
                 <button
                   type="button"
                   className="btn ghost sm"
-                  aria-label={`Go to plugin ${p.id}, ${count(n)}`}
+                  // The visible text (the id, then the word) stays whole in the name.
+                  aria-label={`${p.id} ${word}, go to plugin`}
                   onClick={() => goTo(`agents-plugin-${p.id}`)}
                 >
                   <OriginChip plugin={p.id} />{" "}
-                  <span className="muted count">
-                    {p.plugin ? indexWord(p.plugin) : n}
-                  </span>
+                  <span className="muted count">{word}</span>
                 </button>
               </li>
             );
