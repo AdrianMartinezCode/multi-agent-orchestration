@@ -6,10 +6,19 @@ import type { TemplateFile } from "../domain/scaffold.ts";
 /** What the plugin's manifest says, as the registry needs it. */
 export type ManifestInfo = { id: string; name: string; version: string };
 
-/** What a plugin's folder loads as: its agents and every load error. */
+/** A `rules:` entry of plugin.md as the page shows it. */
+export type RuleName = { rule: string; strength: string };
+
+/** What a plugin's folder loads as: what it brings, and every load error. */
 export type Inspection = {
   manifest: ManifestInfo | null;
   agents: string[];
+  /** The full ids of its teams, workflows and shared skills (`audio.dev`, `audio.change`, `shared:audio.eq`). */
+  teams: string[];
+  workflows: string[];
+  skills: string[];
+  /** The rules plugin.md assigns to every agent of the plugin. */
+  rules: RuleName[];
   errors: PluginIssue[];
 };
 

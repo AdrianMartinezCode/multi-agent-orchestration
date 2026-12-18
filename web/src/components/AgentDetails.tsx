@@ -81,7 +81,7 @@ export function AgentDetails({
           <section aria-label="From plugin">
             <h3>From plugin</h3>
             <p>
-              {plugin.id}
+              <OriginChip plugin={plugin.id} link />
               {plugin.name && ` · ${plugin.name}`}
               {plugin.version && ` v${plugin.version}`}
             </p>

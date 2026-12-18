@@ -80,7 +80,7 @@ const renderNav = (over: Partial<NavProps> = {}) => {
 };
 
 describe("Nav", () => {
-  it("lists Threads, Tasks, Workflows, Agents, Memory, Metrics and Database in order, each linking to its address", () => {
+  it("lists Threads, Tasks, Workflows, Agents, Plugins, Memory, Metrics and Database in order, each linking to its address", () => {
     renderNav();
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const links = within(nav).getAllByRole("link");
@@ -89,6 +89,7 @@ describe("Nav", () => {
       "Tasks",
       "Workflows",
       "Agents",
+      "Plugins",
       "Memory",
       "Gate",
       "Metrics",
@@ -99,6 +100,7 @@ describe("Nav", () => {
       "/tasks",
       "/workflows",
       "/agents",
+      "/plugins",
       "/memory",
       "/gate",
       "/metrics",
@@ -109,6 +111,7 @@ describe("Nav", () => {
       "Tasks",
       "Workflows",
       "Agents",
+      "Plugins",
       "Memory",
       "Gate",
       "Metrics",
@@ -242,6 +245,49 @@ describe("Nav: Gate", () => {
     cleanup();
     render(<Nav {...props} counts={{ gateAsks: 1 }} />);
     expect(screen.getByText("1 ask")).toBeTruthy();
+  });
+});
+
+describe("Nav: Plugins", () => {
+  const props = {
+    view: "plugins" as const,
+    onView: () => {},
+    waiting: 3,
+    onNeedsYou: () => {},
+    conn: "live" as const,
+    updatedAt: null,
+  };
+  const count = (name: string) => {
+    const id = screen
+      .getByRole("link", { name })
+      .getAttribute("aria-describedby");
+    return id ? document.getElementById(id) : null;
+  };
+
+  it("reads N to fix in the warn style when a plugin needs fixing", () => {
+    render(<Nav {...props} counts={{ plugins: { total: 3, toFix: 2 } }} />);
+    const el = count("Plugins");
+    expect(el?.textContent?.trim()).toBe("2 to fix");
+    expect(el?.className).toBe("nav-count warn");
+  });
+
+  it("reads the plain total when none needs fixing, and 0 when there are none", () => {
+    render(<Nav {...props} counts={{ plugins: { total: 3, toFix: 0 } }} />);
+    expect(count("Plugins")?.textContent?.trim()).toBe("3");
+    expect(count("Plugins")?.className).toBe("nav-count");
+    cleanup();
+    render(<Nav {...props} counts={{ plugins: { total: 0, toFix: 0 } }} />);
+    expect(count("Plugins")?.textContent?.trim()).toBe("0");
+  });
+
+  it("shows no count until the plugins have loaded", () => {
+    render(<Nav {...props} counts={{}} />);
+    expect(count("Plugins")).toBeNull();
+  });
+
+  it("leaves the needs-you pill to what waits, not to plugins", () => {
+    render(<Nav {...props} counts={{ plugins: { total: 3, toFix: 2 } }} />);
+    expect(screen.getByRole("button", { name: "3 need you" })).toBeTruthy();
   });
 });
 

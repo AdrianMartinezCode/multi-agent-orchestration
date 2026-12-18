@@ -95,16 +95,31 @@ export function metaText(p: PluginView, shown = p.agents.length): string {
     .join(" · ");
 }
 
-/** The index's short word after the count: the cards shown, as `metaText` counts them. */
-export function indexWord(p: PluginView, shown = p.agents.length): string {
+/**
+ * The index's count before the state: the cards shown, as `metaText` counts
+ * them. None for a plugin that loads no agents (broken, off): the state says it.
+ */
+export function indexCount(
+  p: PluginView,
+  shown = p.agents.length,
+): string | null {
   const state = pluginState(p);
-  if (state === "loaded" || state === "errors") return String(shown);
-  if (state === "code-off") return `${shown} · code off`;
-  return state;
+  return state === "broken" || state === "off" ? null : String(shown);
 }
 
 /** Why the code is off: it changed after it was trusted, or it never was. */
 export const codeOffStale = (p: PluginView) => p.trust === "stale";
+
+/** The exact CLI line for a change to plugin `id` (ADR 0154: the page only shows it). */
+export const pluginCommand = (action: string, target: string): string =>
+  `pnpm cli plugins ${action} ${target}`;
+
+/** The error that says the manifest's id is not the one the plugin was registered under. */
+export const isIdMismatch = (
+  p: PluginView,
+  e: { file: string; field: string | null },
+): boolean =>
+  p.manifestId !== null && e.field === "id" && e.file.endsWith("plugin.md");
 
 /** A load error as one line: `<file relative to repo>` · field: problem. */
 export function issueLine(
@@ -117,6 +132,97 @@ export function issueLine(
   const file = at >= 0 ? e.file.slice(at + prefix.length) : e.file;
   return { file, text: `${e.field ? ` · ${e.field}` : ""}: ${e.problem}` };
 }
+
+/** Whether the plugin needs the human: it is broken, has errors, or has code off. */
+export const needsFix = (p: PluginView): boolean =>
+  ["broken", "errors", "code-off"].includes(pluginState(p));
+
+/** What the nav counts: every plugin, and those that need fixing. */
+export const pluginCounts = (plugins: PluginView[]) => ({
+  total: plugins.length,
+  toFix: plugins.filter(needsFix).length,
+});
+
+/** The list's order: plugins to fix first, then by id. */
+export const sortPlugins = (plugins: PluginView[]): PluginView[] =>
+  [...plugins].sort(
+    (a, b) =>
+      Number(needsFix(b)) - Number(needsFix(a)) || a.id.localeCompare(b.id),
+  );
+
+/** Plugins whose id, name or path holds `query` (case does not matter). */
+export function searchPlugins(
+  plugins: PluginView[],
+  query: string,
+): PluginView[] {
+  const q = query.trim().toLowerCase();
+  if (q === "") return plugins;
+  return plugins.filter((p) =>
+    [p.id, p.name ?? "", p.path].some((s) => s.toLowerCase().includes(q)),
+  );
+}
+
+/** A list row's second line, after the state: what loads, or why nothing does. */
+export function summaryText(p: PluginView): string {
+  const state = pluginState(p);
+  const n = shownErrors(p).length;
+  if (state === "off") return "turned off";
+  if (state === "broken") {
+    return ["no agents loaded", n > 0 && plural(n, "error")]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (state === "code-off") {
+    const total = p.agents.length + p.codeOff.length;
+    return `${plural(total, "agent")}, ${p.codeOff.length} off`;
+  }
+  const parts = [
+    ["agent", p.agents.length],
+    ["team", p.teams.length],
+    ["workflow", p.workflows.length],
+  ]
+    .filter(([, count]) => count !== 0)
+    .map(([word, count]) => plural(count as number, word as string));
+  if (state === "errors") parts.push(plural(n, "error"));
+  return parts.length > 0 ? parts.join(" · ") : "nothing loaded";
+}
+
+/** What the Trust fact says and the command that changes it. */
+export function trustFact(p: PluginView): {
+  text: string;
+  label: string;
+  command: string;
+} {
+  if (p.trust === "current") {
+    return {
+      text: "Trusted: its code runs",
+      label: "To stop its code:",
+      command: pluginCommand("untrust", p.id),
+    };
+  }
+  return {
+    text:
+      p.trust === "stale"
+        ? "Changed since trusted: its code does not run"
+        : "Not trusted: its code does not run",
+    label: p.trust === "stale" ? "To trust the new code:" : "To run its code:",
+    command: pluginCommand("trust", p.id),
+  };
+}
+
+/** What the Loading fact says and the command that changes it. */
+export const loadingFact = (p: PluginView) =>
+  p.enabled
+    ? {
+        text: "On",
+        label: "To stop loading it:",
+        command: pluginCommand("disable", p.id),
+      }
+    : {
+        text: "Off",
+        label: "To load it again:",
+        command: pluginCommand("enable", p.id),
+      };
 
 /**
  * The plugin an agent id is of, from the plugins listing alone: one that lists

@@ -147,6 +147,18 @@ describe("formatRoute", () => {
     for (const r of routes) expect(parseRoute(formatRoute(r))).toEqual(r);
   });
 
+  it("writes /plugins and /plugins/<registered id>", () => {
+    expect(formatRoute({ view: "plugins", id: null })).toBe("/plugins");
+    expect(formatRoute({ view: "plugins", id: "faulty" })).toBe(
+      "/plugins/faulty",
+    );
+    expect(parseRoute("/plugins/video")).toEqual({
+      view: "plugins",
+      id: "video",
+    });
+    expect(parseRoute("/plugins")).toEqual({ view: "plugins", id: null });
+  });
+
   it("round-trips the memory view with and without a query", () => {
     for (const r of [
       { view: "memory", id: null },

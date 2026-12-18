@@ -1,4 +1,5 @@
 import type { PluginEntry, PluginIssue, Trust } from "../domain/plugin.ts";
+import type { RuleName } from "../ports/source.ts";
 import type { PluginsDeps } from "./deps.ts";
 import { brokenReason } from "./roots.ts";
 
@@ -11,6 +12,14 @@ export type PluginView = PluginEntry & {
   broken: string | null;
   /** The ids of the agents that load. */
   agents: string[];
+  /** What it brings besides agents, by full id: `audio.dev`, `audio.change`, `shared:audio.eq`. */
+  teams: string[];
+  workflows: string[];
+  skills: string[];
+  /** The rules plugin.md assigns to every one of its agents. */
+  rules: RuleName[];
+  /** The id its manifest declares, when that is not the one it was registered under. */
+  manifestId: string | null;
   errors: PluginIssue[];
   /**
    * The ids of its code agents that do not run because the code is not trusted
@@ -42,6 +51,11 @@ export function list(deps: PluginsDeps): PluginView[] {
         trust: entry.trustedHash ? "stale" : "none",
         broken,
         agents: [],
+        teams: [],
+        workflows: [],
+        skills: [],
+        rules: [],
+        manifestId: null,
         errors: [],
         codeOff: [],
       };
@@ -66,6 +80,14 @@ export function list(deps: PluginsDeps): PluginView[] {
       trust: deps.source.trustOf(entry.path, entry.trustedHash),
       broken: null,
       agents: found.agents,
+      teams: found.teams,
+      workflows: found.workflows,
+      skills: found.skills,
+      rules: found.rules,
+      manifestId:
+        found.manifest && found.manifest.id !== entry.id
+          ? found.manifest.id
+          : null,
       errors,
       codeOff: codeOffIds(entry.id, errors),
     };

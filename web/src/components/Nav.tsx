@@ -10,6 +10,7 @@ export const SECTIONS: { id: View; label: string }[] = [
   { id: "tasks", label: "Tasks" },
   { id: "workflows", label: "Workflows" },
   { id: "agents", label: "Agents" },
+  { id: "plugins", label: "Plugins" },
   { id: "memory", label: "Memory" },
   { id: "gate", label: "Gate" },
   { id: "metrics", label: "Metrics" },
@@ -21,6 +22,7 @@ const ICONS = {
   tasks: Icon.Tasks,
   workflows: Icon.Workflows,
   agents: Icon.Agents,
+  plugins: Icon.Plugin,
   memory: Icon.Memory,
   gate: Icon.Gate,
   metrics: Icon.Metrics,
@@ -39,6 +41,8 @@ export type Counts = {
   tasksOpen?: number;
   agentsBusy?: number;
   workflows?: number;
+  /** Registered plugins, and how many are broken, have errors or have code off. */
+  plugins?: { total: number; toFix: number };
   /** Every note an agent or the human's Claude Code has saved (ADR 0152). */
   memoryNotes?: number;
   /** Open asks: approvals that wait for the human. */
@@ -80,6 +84,12 @@ function countText(id: View, c: Counts): string | null {
     return c.workflows === undefined ? null : String(c.workflows);
   if (id === "agents")
     return c.agentsBusy === undefined ? null : `${c.agentsBusy} busy`;
+  if (id === "plugins") {
+    if (c.plugins === undefined) return null;
+    return c.plugins.toFix > 0
+      ? `${c.plugins.toFix} to fix`
+      : String(c.plugins.total);
+  }
   if (id === "memory")
     return c.memoryNotes === undefined
       ? null
@@ -139,7 +149,10 @@ export function Nav({
                 <Glyph size={18} />
                 <span className="nav-label">{s.label}</span>
                 {count && (
-                  <span className="nav-count" id={countId}>
+                  <span
+                    className={`nav-count${s.id === "plugins" && counts.plugins && counts.plugins.toFix > 0 ? " warn" : ""}`}
+                    id={countId}
+                  >
                     {count}
                   </span>
                 )}
