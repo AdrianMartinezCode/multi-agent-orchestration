@@ -12,6 +12,7 @@ import { MetricsView } from "./components/MetricsView.tsx";
 import { MobileBar } from "./components/MobileBar.tsx";
 import { type Counts, Nav, SECTIONS, type View } from "./components/Nav.tsx";
 import { NeedsDrawer } from "./components/NeedsDrawer.tsx";
+import { PluginsView } from "./components/PluginsView.tsx";
 import { SkipLink } from "./components/SkipLink.tsx";
 import { TasksView } from "./components/TasksView.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
@@ -28,7 +29,7 @@ import { useWorld } from "./hooks/useWorld.ts";
 import { noteCount, readAddress } from "./memory-view.ts";
 import { readRange } from "./metrics-view.ts";
 import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
-import { PluginsContext } from "./plugins.ts";
+import { PluginsContext, pluginCounts } from "./plugins.ts";
 import { foldRetries } from "./retries.ts";
 import { timelineLanes } from "./timeline.ts";
 import type { PluginView } from "./wire.ts";
@@ -139,6 +140,9 @@ export function App() {
     ...(workflows.data && { workflows: workflows.data.workflows.length }),
     ...(memory.data && { memoryNotes: noteCount(memory.data) }),
     ...(state.loaded && { gateAsks: state.approvals.length }),
+    ...(state.plugins.status === "ready" && {
+      plugins: pluginCounts(state.plugins.plugins),
+    }),
     ...(state.agents.length > 0 && {
       agentsBusy: state.agents.filter((a) =>
         BUSY.has(agentState(state, a, undefined)),
@@ -201,6 +205,15 @@ export function App() {
                   selected={route.id}
                   onSelect={(name) => navigate({ view: "workflows", id: name })}
                   onOpen={navigate}
+                  narrow={narrow}
+                />
+              ) : view === "plugins" ? (
+                <PluginsView
+                  load={state.plugins}
+                  selected={route.id}
+                  onSelect={(id, opts) =>
+                    navigate({ view: "plugins", id }, opts)
+                  }
                   narrow={narrow}
                 />
               ) : view === "memory" ? (

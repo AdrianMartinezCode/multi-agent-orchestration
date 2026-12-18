@@ -1,0 +1,332 @@
+/* Plugins tab (ADR 0158): a list on --rail, one plugin's page on --surface.
+   Reuses the tokens only; the violet rule is --origin, as on the Agents bands. */
+
+/* A command to run in a terminal (ADR 0154: shown, never a button). One line,
+   a click selects it whole, a long one scrolls inside its box. */
+.cmd {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  padding: 1px var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  font: var(--mono);
+  white-space: nowrap;
+  user-select: all;
+}
+
+.plugins {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* The list: a fixed search, its own scroll, a footer that teaches the CLI. */
+.pl-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+}
+.pl-list-head {
+  flex: none;
+  padding: var(--s-3) var(--s-2) var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.pl-search {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: var(--t-sm);
+}
+.pl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pl-scroll ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pl-scroll .empty {
+  margin: 0;
+  padding: var(--s-5) var(--s-3);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.pl-skeletons {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3);
+}
+.plugins .skeleton {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.pl-row {
+  display: grid;
+  gap: 3px;
+  padding: 10px var(--s-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.pl-row:hover {
+  background: var(--sunk);
+}
+.pl-row.selected {
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--origin);
+}
+.pl-row-top,
+.pl-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pl-name {
+  min-width: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-row-sub {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.pl-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-foot {
+  flex: none;
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+/* The page of one plugin. */
+.pl-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface);
+}
+.pl-note-pane {
+  margin: 0;
+  padding: var(--s-4);
+}
+.pl-detail,
+.pl-empty {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+  padding: var(--s-4) var(--s-5);
+}
+.pl-empty > *,
+.pl-detail > * {
+  margin: 0;
+  min-width: 0;
+}
+.pl-empty ol {
+  padding-left: var(--s-4);
+}
+.pl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.pl-head h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+  overflow-wrap: anywhere;
+}
+.pl-head .status {
+  margin-left: auto;
+}
+.pl-path {
+  font: var(--mono);
+  overflow-wrap: anywhere;
+}
+.pl-detail h3 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-md);
+}
+
+/* Facts: a label, the fact, and where a command changes it, what it does and the command. */
+.pl-facts {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.pl-fact {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--s-1) var(--s-3);
+  align-items: center;
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-sm);
+}
+.pl-fact:last-child {
+  border-bottom: 0;
+}
+.pl-fact dt {
+  color: var(--muted);
+}
+.pl-fact dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pl-fact-cmd {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.pl-cmd-label {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.pl-differs {
+  color: var(--bad);
+}
+.pl-remove {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+/* What it brings: five cards that wrap at 220px. */
+.pl-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--s-3);
+}
+.pl-group {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  min-width: 0;
+}
+.pl-group h4 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-sm);
+}
+.pl-none,
+.pl-note {
+  margin: 0;
+  font-size: var(--t-xs);
+}
+.pl-note {
+  margin-top: var(--s-2);
+}
+.pl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  max-width: 100%;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-xs);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+a.pl-chip {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+a.pl-chip:hover {
+  text-decoration: underline;
+}
+.pl-chip.off {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.pl-tag {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.pl-tag.warn {
+  color: var(--warn);
+}
+.pl-tag.bad {
+  color: var(--bad);
+}
+.origin-chip.link {
+  text-decoration: none;
+}
+a.origin-chip.link:hover {
+  text-decoration: underline;
+}
+
+/* Phones: one pane at a time (ListDetail); a fact's command drops under it; groups stack. */
+@media (max-width: 699px) {
+  .plugins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pl-list {
+    border-right: 0;
+  }
+  .pl-row {
+    min-height: 44px;
+  }
+  .pl-detail,
+  .pl-empty {
+    padding: var(--s-3);
+  }
+  .pl-fact {
+    grid-template-columns: 7em minmax(0, 1fr);
+  }
+  .pl-fact-cmd {
+    grid-column: 1 / -1;
+  }
+  .pl-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.notice.off {
+  background: var(--sunk);
+  box-shadow: inset 3px 0 0 var(--border);
+}
+.notice .fix {
+  margin-top: var(--s-2);
+}
+.notice .fix ul {
+  margin: var(--s-1) 0 0;
+}
+.nav-count.warn {
+  color: var(--warn);
+  font-weight: 600;
+}
