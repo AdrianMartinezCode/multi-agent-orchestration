@@ -28,8 +28,13 @@ import { useWorld } from "./hooks/useWorld.ts";
 import { noteCount, readAddress } from "./memory-view.ts";
 import { readRange } from "./metrics-view.ts";
 import { agentState, liveInThread, liveUse, needsYou } from "./model.ts";
+import { PluginsContext } from "./plugins.ts";
 import { foldRetries } from "./retries.ts";
 import { timelineLanes } from "./timeline.ts";
+import type { PluginView } from "./wire.ts";
+
+/** Before `/api/plugins` answers: no paths to show, one stable value for the context. */
+const NO_PLUGINS: PluginView[] = [];
 
 /** Agent states the nav counts as "busy". */
 const BUSY = new Set(["running", "thinking", "working", "retrying"]);
@@ -122,6 +127,8 @@ export function App() {
       onSelect={select}
     />
   );
+  const listedPlugins =
+    state.plugins.status === "ready" ? state.plugins.plugins : NO_PLUGINS;
   const waiting = needsYou(state).count;
   const details = view === "agents" ? route.id : null;
   const card = state.agents.find((a) => a.id === details);
@@ -150,137 +157,142 @@ export function App() {
 
   return (
     <RefreshContext.Provider value={refresh}>
-      <OpenRouteContext.Provider value={navigate}>
-        <div
-          className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
-        >
-          <SkipLink />
-          {narrow ? (
-            <MobileBar
-              title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
-              waiting={waiting}
-              menuOpen={menuOpen}
-              onMenu={() => setMenuOpen(true)}
-              onNeedsYou={() => setNeedsOpen(true)}
-            />
-          ) : (
-            <Nav {...nav} />
-          )}
-          <div className="stage">
-            {view === "database" ? (
-              <DatabaseTab
-                onError={showError}
-                table={route.id}
-                onTable={(id) => navigate({ view: "database", id })}
-                onBack={() => navigate({ view: "database", id: null })}
-              />
-            ) : view === "tasks" ? (
-              <TasksView
-                agents={state.agents}
-                teams={state.teams}
-                tasks={world.tasks}
-                onReload={world.loadTasks}
-                selected={route.id}
-                onSelect={(id) => navigate({ view: "tasks", id })}
-                onThread={select}
-                onError={showError}
-              />
-            ) : view === "workflows" ? (
-              <WorkflowsView
-                listing={workflows.data}
-                error={workflows.error}
-                onRetry={() => setWorkflowTries((n) => n + 1)}
-                selected={route.id}
-                onSelect={(name) => navigate({ view: "workflows", id: name })}
-                onOpen={navigate}
-                narrow={narrow}
-              />
-            ) : view === "memory" ? (
-              <MemoryView
-                data={memory.data}
-                error={memory.error}
-                onRetry={() => setMemoryTries((n) => n + 1)}
-                agents={state.agents}
-                address={readAddress(route.query)}
-                onRoute={navigate}
-              />
-            ) : view === "gate" ? (
-              <GateView
-                route={route}
-                onRoute={navigate}
-                agents={state.agents.map((a) => a.id)}
-              />
-            ) : view === "metrics" ? (
-              <MetricsView
-                scope={route.query?.scope ?? "all"}
-                range={readRange(route.query?.since)}
-                threads={threads}
-                agents={state.agents.map((a) => a.id)}
-              />
-            ) : view === "agents" ? (
-              <AgentBoard
-                state={state}
-                threads={threads}
-                onDetails={openAgent}
-                onThread={select}
+      <PluginsContext.Provider value={listedPlugins}>
+        <OpenRouteContext.Provider value={navigate}>
+          <div
+            className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
+          >
+            <SkipLink />
+            {narrow ? (
+              <MobileBar
+                title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
+                waiting={waiting}
+                menuOpen={menuOpen}
+                onMenu={() => setMenuOpen(true)}
+                onNeedsYou={() => setNeedsOpen(true)}
               />
             ) : (
-              <ThreadsView
+              <Nav {...nav} />
+            )}
+            <div className="stage">
+              {view === "database" ? (
+                <DatabaseTab
+                  onError={showError}
+                  table={route.id}
+                  onTable={(id) => navigate({ view: "database", id })}
+                  onBack={() => navigate({ view: "database", id: null })}
+                />
+              ) : view === "tasks" ? (
+                <TasksView
+                  agents={state.agents}
+                  teams={state.teams}
+                  tasks={world.tasks}
+                  onReload={world.loadTasks}
+                  selected={route.id}
+                  onSelect={(id) => navigate({ view: "tasks", id })}
+                  onThread={select}
+                  onError={showError}
+                />
+              ) : view === "workflows" ? (
+                <WorkflowsView
+                  listing={workflows.data}
+                  error={workflows.error}
+                  onRetry={() => setWorkflowTries((n) => n + 1)}
+                  selected={route.id}
+                  onSelect={(name) => navigate({ view: "workflows", id: name })}
+                  onOpen={navigate}
+                  narrow={narrow}
+                />
+              ) : view === "memory" ? (
+                <MemoryView
+                  data={memory.data}
+                  error={memory.error}
+                  onRetry={() => setMemoryTries((n) => n + 1)}
+                  agents={state.agents}
+                  address={readAddress(route.query)}
+                  onRoute={navigate}
+                />
+              ) : view === "gate" ? (
+                <GateView
+                  route={route}
+                  onRoute={navigate}
+                  agents={state.agents.map((a) => a.id)}
+                />
+              ) : view === "metrics" ? (
+                <MetricsView
+                  scope={route.query?.scope ?? "all"}
+                  range={readRange(route.query?.since)}
+                  threads={threads}
+                  agents={state.agents.map((a) => a.id)}
+                />
+              ) : view === "agents" ? (
+                <AgentBoard
+                  state={state}
+                  threads={threads}
+                  onDetails={openAgent}
+                  onThread={select}
+                  onRetryPlugins={() => void world.reloadPlugins()}
+                />
+              ) : (
+                <ThreadsView
+                  state={state}
+                  summary={threads.find((t) => t.id === state.selected)}
+                  rail={rail}
+                  narrow={narrow}
+                  showList={route.id === null}
+                  onBack={() => navigate({ view: "threads", id: null })}
+                  detailsHidden={detailsHidden}
+                  onHideDetails={() => setDetailsHidden(!detailsHidden)}
+                  flowOpen={flowOpen}
+                  onFlow={setFlowOpen}
+                  chat={chat}
+                  actions={actions}
+                  error={error}
+                  onError={showError}
+                  side={side}
+                  onSide={openSide}
+                  onOpenPair={(pair) => openSide({ kind: "pair", pair })}
+                  onDetails={openAgent}
+                  states={states}
+                  live={
+                    state.selected ? liveInThread(state, state.selected) : []
+                  }
+                  timeline={timeline}
+                />
+              )}
+            </div>
+            {menuOpen && narrow && (
+              <Drawer title="Menu" side="left" onClose={closeMenu}>
+                <Nav {...nav} className="in-drawer" onPick={closeMenu} />
+              </Drawer>
+            )}
+            {needsOpen && (
+              <NeedsDrawer
                 state={state}
-                summary={threads.find((t) => t.id === state.selected)}
-                rail={rail}
-                narrow={narrow}
-                showList={route.id === null}
-                onBack={() => navigate({ view: "threads", id: null })}
-                detailsHidden={detailsHidden}
-                onHideDetails={() => setDetailsHidden(!detailsHidden)}
-                flowOpen={flowOpen}
-                onFlow={setFlowOpen}
-                chat={chat}
+                count={waiting}
                 actions={actions}
-                error={error}
-                onError={showError}
-                side={side}
-                onSide={openSide}
-                onOpenPair={(pair) => openSide({ kind: "pair", pair })}
-                onDetails={openAgent}
-                states={states}
-                live={state.selected ? liveInThread(state, state.selected) : []}
-                timeline={timeline}
+                onClose={closeNeeds}
+                onThread={select}
+                onTask={(id) => navigate({ view: "tasks", id })}
+              />
+            )}
+            {details !== null && (
+              <AgentDetails
+                id={details}
+                live={liveUse(state, details)}
+                teams={state.teams}
+                {...(card && { card, status: agentState(state, card) })}
+                others={state.agents
+                  .filter((a) => !a.error && a.id !== details)
+                  .map((a) => a.id)}
+                questions={state.questions.filter((q) => q.agent === details)}
+                approvals={state.approvals.filter((a) => a.agent === details)}
+                onClose={closeDetails}
               />
             )}
           </div>
-          {menuOpen && narrow && (
-            <Drawer title="Menu" side="left" onClose={closeMenu}>
-              <Nav {...nav} className="in-drawer" onPick={closeMenu} />
-            </Drawer>
-          )}
-          {needsOpen && (
-            <NeedsDrawer
-              state={state}
-              count={waiting}
-              actions={actions}
-              onClose={closeNeeds}
-              onThread={select}
-              onTask={(id) => navigate({ view: "tasks", id })}
-            />
-          )}
-          {details !== null && (
-            <AgentDetails
-              id={details}
-              live={liveUse(state, details)}
-              teams={state.teams}
-              {...(card && { card })}
-              others={state.agents
-                .filter((a) => !a.error && a.id !== details)
-                .map((a) => a.id)}
-              questions={state.questions.filter((q) => q.agent === details)}
-              approvals={state.approvals.filter((a) => a.agent === details)}
-              onClose={closeDetails}
-            />
-          )}
-        </div>
-      </OpenRouteContext.Provider>
+        </OpenRouteContext.Provider>
+      </PluginsContext.Provider>
     </RefreshContext.Provider>
   );
 }

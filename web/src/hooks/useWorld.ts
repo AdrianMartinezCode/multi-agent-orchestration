@@ -66,10 +66,28 @@ export function useWorld() {
 
   // Each piece is applied when its own request returns, so a slow one (the
   // log) does not hold back the counts and the thread list.
+  const loadPlugins = useCallback(
+    () =>
+      api.plugins().then(
+        ({ plugins }) =>
+          dispatch({ type: "plugins", plugins: { status: "ready", plugins } }),
+        (e: unknown) =>
+          dispatch({
+            type: "plugins",
+            plugins: {
+              status: "failed",
+              reason: e instanceof Error ? e.message : String(e),
+            },
+          }),
+      ),
+    [],
+  );
+
   const reload = useCallback(async () => {
     await Promise.all([
       api.agents().then((agents) => dispatch({ type: "agents", agents })),
       api.teams().then((teams) => dispatch({ type: "teams", teams })),
+      loadPlugins(),
       Promise.all([api.approvals(), api.questions()]).then(
         ([approvals, questions]) =>
           dispatch({ type: "pending", approvals, questions }),
@@ -82,12 +100,21 @@ export function useWorld() {
       refreshTasks(),
     ]);
     setRefresh((v) => v + 1);
-  }, [refreshTasks]);
+  }, [refreshTasks, loadPlugins]);
 
   // Live events change queued counts and pending approvals: refetch the cards.
   const refreshAgentsSoon = useDebounced(() => {
     api.agents().then(
       (agents) => dispatch({ type: "agents", agents }),
+      () => {},
+    );
+  });
+  // A plugin added, removed, enabled or trusted from the terminal changes the
+  // plugins, the agents and the teams together (ADR 0154).
+  const refreshPluginsSoon = useDebounced(() => {
+    void loadPlugins();
+    api.teams().then(
+      (teams) => dispatch({ type: "teams", teams }),
       () => {},
     );
   });
@@ -101,6 +128,7 @@ export function useWorld() {
     (event: LiveEvent) => {
       dispatch({ type: "event", event });
       if (refreshesAgents(event)) refreshAgentsSoon();
+      if (event.type === "plugins_changed") refreshPluginsSoon();
       // A turn's subagents and steps are stored when it finishes, often with no message sent.
       if (
         event.type === "message_queued" ||
@@ -110,7 +138,7 @@ export function useWorld() {
         refreshThreadsSoon();
       }
     },
-    [refreshAgentsSoon, refreshThreadsSoon],
+    [refreshAgentsSoon, refreshPluginsSoon, refreshThreadsSoon],
   );
   const conn = useLiveEvents(onEvent, () => {
     reload().catch(showError);
@@ -132,6 +160,7 @@ export function useWorld() {
     setError,
     showError,
     reload,
+    reloadPlugins: loadPlugins,
     refreshTasks,
     loadTasks: loadAndApplyTasks,
     tasks,

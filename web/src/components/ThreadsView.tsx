@@ -54,7 +54,23 @@ function threadInfo(state: UiState, summary: ThreadSummary): ThreadInfo {
     startedAt: e?.startedAt,
     workflow: summary.workflow,
     step: summary.step,
+    recipient: recipientOf(state, summary.id),
   };
+}
+
+/** Who the thread is with: the first message's recipient, a team by name (ADR 0096, 0154). */
+function recipientOf(state: UiState, thread: string): ThreadInfo["recipient"] {
+  const first = state.rows.find(
+    (r) => r.type === "message" && r.message.thread === thread,
+  );
+  if (first?.type !== "message") return undefined;
+  const { to, team } = first.message;
+  if (team) {
+    const name = state.teams.find((t) => t.id === team)?.name;
+    return { id: `team:${team}`, ...(name && { name }) };
+  }
+  const plugin = state.agents.find((a) => a.id === to)?.plugin;
+  return { id: to, ...(plugin && { plugin }) };
 }
 
 /**

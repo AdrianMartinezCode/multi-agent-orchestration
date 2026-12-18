@@ -55,9 +55,13 @@
   font-size: 15px;
   font-weight: 600;
 }
-.agent-card .card-head h3 {
-  overflow-wrap: normal;
-  word-break: normal;
+/* The badges and the status wrap as one line, so a chip after the name never
+   leaves "claude-code" or the status alone on the first line. */
+.agent-card .card-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .team-head .id {
   font: var(--mono);
@@ -71,6 +75,150 @@
 .team-desc {
   flex-basis: 100%;
   margin: 0;
+}
+/* The origin chip: where an agent comes from when it is not this project
+   (ADR 0154). Core's agents get none. */
+.origin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  flex: none;
+  max-width: 14ch;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--origin-soft);
+  color: var(--origin);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.origin-chip.lg {
+  max-width: 20ch;
+}
+.origin-chip svg {
+  flex: none;
+}
+.origin-chip .origin-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A plugin's band: a violet rule on the left, its head, its state, its teams. */
+.plugin-section {
+  margin-top: var(--s-6);
+  padding-left: var(--s-4);
+  border-left: 3px solid var(--origin);
+  scroll-margin-top: 16px;
+}
+.plugin-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: var(--s-2);
+}
+.plugin-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* After the lower-specificity h3 rules above, so the cascade only ever grows. */
+.agent-card .card-head h3 {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.plugin-head .meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.plugin-head .status {
+  margin-left: auto;
+}
+.plugin-head .status.tone-ok {
+  color: var(--muted);
+}
+.plugin-head .repo {
+  flex-basis: 100%;
+  font: var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.plugin-section .team-section {
+  margin-top: var(--s-5);
+}
+.team-head h4 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.plugin-section .agent-grid {
+  margin-bottom: var(--s-2);
+}
+.team-index.plugins {
+  margin-bottom: var(--s-2);
+}
+/* A plugin's state in words: the inset edge of an approval card, on a soft tint. */
+.notice {
+  margin: 0 0 var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.notice.warn {
+  background: var(--warn-soft);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.notice.bad {
+  background: var(--bad-soft);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+.notice p {
+  margin: 0;
+}
+.notice p + p,
+.notice ul + p {
+  margin-top: var(--s-1);
+}
+.notice ul {
+  margin: var(--s-1) 0;
+  padding-left: var(--s-4);
+}
+.notice code,
+.notice .file {
+  font: var(--mono);
+}
+.notice-retry {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+}
+/* A code agent that does not run: its card is grey, its text warns. */
+.agent-card.code-off {
+  background: var(--sunk);
+}
+.agent-card.code-off .code-off-text {
+  color: var(--warn);
+  margin: 0;
+}
+.origin-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 599px) {
+  .plugin-section {
+    padding-left: 10px;
+  }
+  .plugin-head .status {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 .activity {
   display: grid;

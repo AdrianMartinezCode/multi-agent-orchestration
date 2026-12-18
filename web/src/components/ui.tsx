@@ -15,6 +15,7 @@ import {
   MessagesSquare,
   PanelRightClose,
   PanelRightOpen,
+  Plug,
   Repeat2,
   TriangleAlert,
 } from "lucide-react";
@@ -44,6 +45,7 @@ export const Icon = {
   Database,
   Gate: Lock,
   Loop: Repeat2,
+  Plugin: Plug,
   Alert: TriangleAlert,
 } as const;
 

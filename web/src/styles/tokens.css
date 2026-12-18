@@ -17,6 +17,9 @@
   --bad-soft: #fdecea;
   --ok: #1f6e3d;
   --ok-soft: #e6f3eb;
+  /* What comes from an outside project plugin (ADR 0154): the chip and the band's rule. */
+  --origin: #6b3fa0;
+  --origin-soft: #f1ebf8;
   --scrim: rgb(0 0 0 / 35%);
   --shadow: 0 8px 28px rgb(0 0 0 / 18%);
   /* Avatar hues and the colour of their initials (decorative; the name is shown). */
@@ -70,6 +73,8 @@
     --bad-soft: #3d1c18;
     --ok: #71c794;
     --ok-soft: #173223;
+    --origin: #c7a6f0;
+    --origin-soft: #2e2340;
     --shadow: 0 8px 28px rgb(0 0 0 / 55%);
   }
 }

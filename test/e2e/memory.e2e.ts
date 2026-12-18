@@ -94,9 +94,10 @@ describe("agent memory in the drawer", () => {
     it(`shows role and project topics (${label})`, async () => {
       const page = await memoryOf("builder", width);
       const memory = page.getByRole("region", { name: "Memory" });
-      const headings = await memory.locator("h4").allTextContents();
-      expect(headings[0]).toBe("Role");
-      expect(headings.some((h) => /^my-app-[0-9a-f]{6}/.test(h))).toBe(true);
+      // Each topic is a row that names its scope: Role, or the project.
+      const text = (await memory.textContent()) ?? "";
+      expect(text).toContain("Role · ");
+      expect(text).toContain("my-app · ");
       await memory.locator("summary", { hasText: "testing" }).click();
       expect(await memory.textContent()).toContain("2 notes");
       await shot(page, `filled-${label}`);

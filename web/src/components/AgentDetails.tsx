@@ -1,6 +1,7 @@
 import { openTaskSpend } from "../budget.ts";
 import { useAgent, useTasks } from "../hooks/data.ts";
 import type { LiveUse } from "../model.ts";
+import { pluginState, usePlugin } from "../plugins.ts";
 import type { AgentCard, Approval, Question, TeamView } from "../wire.ts";
 import { AgentActivity } from "./AgentActivity.tsx";
 import { handsTo as handsToText } from "./AgentCardView.tsx";
@@ -8,6 +9,9 @@ import { AgentDefinition } from "./AgentDefinition.tsx";
 import { AgentMemory } from "./AgentMemory.tsx";
 import { AgentSections } from "./AgentSections.tsx";
 import { Drawer } from "./Drawer.tsx";
+import { OriginChip } from "./OriginChip.tsx";
+import { PluginNotices } from "./PluginBand.tsx";
+import { Avatar, Status } from "./ui.tsx";
 import { AgentWorkflows } from "./WorkflowChip.tsx";
 
 type Props = {
@@ -18,6 +22,8 @@ type Props = {
   teams?: TeamView[];
   /** The agent's card, for who it hands tasks to; `others` are the other loaded agents. */
   card?: AgentCard;
+  /** The agent's shown state (a key of status.ts), as its card shows it. */
+  status?: string;
   others?: string[];
   /** What waits for the human from this agent: the same state the cards read. */
   questions?: Question[];
@@ -31,6 +37,7 @@ export function AgentDetails({
   live = [],
   teams = [],
   card,
+  status,
   others = [],
   questions = [],
   approvals = [],
@@ -52,9 +59,35 @@ export function AgentDetails({
             ? [{ messageId: t.messageId, thread: t.thread, metrics: t.metrics }]
             : [],
         );
+  const plugin = usePlugin(card?.plugin ?? "");
   return (
-    <Drawer title={`Agent ${id}`} onClose={onClose}>
+    <Drawer
+      title={card?.name ?? id}
+      label={`Agent ${id}`}
+      onClose={onClose}
+      before={<Avatar id={id} />}
+      after={<OriginChip plugin={card?.plugin} />}
+    >
       <div className="details">
+        <p className="origin-line">
+          <code className="mono">{id}</code>
+          {card?.route && <span>{card.route}</span>}
+          {status && <Status state={status} />}
+        </p>
+        {plugin && pluginState(plugin) !== "loaded" && (
+          <PluginNotices plugin={plugin} />
+        )}
+        {plugin && (
+          <section aria-label="From plugin">
+            <h3>From plugin</h3>
+            <p>
+              {plugin.id}
+              {plugin.name && ` · ${plugin.name}`}
+              {plugin.version && ` v${plugin.version}`}
+            </p>
+            <p className="mono">{plugin.path}</p>
+          </section>
+        )}
         <AgentWorkflows workflows={card?.workflows} />
         {error && <p className="error">{error}</p>}
         {!details ? (

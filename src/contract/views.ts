@@ -64,6 +64,8 @@ export type AgentDetails = AgentActivity & {
 /** A team as the page shows it: no charter, no folder (ADR 0096). */
 export type TeamView = {
   id: string;
+  /** The plugin the team comes from (ADR 0154); absent for core's. */
+  plugin?: string;
   name: string;
   description: string;
   lead: string;

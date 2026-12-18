@@ -31,10 +31,8 @@ import type { MessageQueue } from "../../ports/store/queue.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Workspace } from "../../ports/workspace.ts";
-import { loadAgents } from "../definitions/agents.ts";
+import { loadAgents, pluginAgents } from "../definitions/agents.ts";
 import { fsDefinitions } from "../definitions/definitions.ts";
-import { listWorkflows } from "../definitions/workflow-listing.ts";
-import { loadWorkflow } from "../definitions/workflows.ts";
 import { gitWorkspace } from "../git/workspace.ts";
 import { handleExternal } from "../mcp/external.ts";
 import { handleAgentbus } from "../mcp/server.ts";
@@ -177,9 +175,14 @@ export function createApp(deps: AppDeps): Hono {
       running: runs.get(id)?.running ?? 0,
       pending: pending[id] ?? 0,
     });
-    const listing = listWorkflows(agentsDir);
+    const listing = definitions.workflows();
     return c.json(
-      loadAgents(agentsDir, memoryRoot).map((agent) => {
+      [
+        ...loadAgents(agentsDir, memoryRoot),
+        ...pluginAgents(definitions.plugins().plugins, agentsDir, memoryRoot),
+      ].map((agent) => {
+        // Absent for core's agents; set for a plugin's, also when it fails to load.
+        const plugin = agent.pluginId;
         try {
           const {
             id,
@@ -197,12 +200,13 @@ export function createApp(deps: AppDeps): Hono {
               : undefined;
           const workflows = agentSteps(
             listing,
-            (dir) => loadWorkflow(dir, 1, agentsDir),
+            (dir) => definitions.workflow(dir),
             id,
             team,
           );
           return {
             id,
+            ...(plugin && { plugin }),
             name,
             route,
             ...(model && { model }),
@@ -220,6 +224,7 @@ export function createApp(deps: AppDeps): Hono {
           // One broken agent.md must not hide the others.
           return {
             id: agent.id,
+            ...(plugin && { plugin }),
             error: errorMessage(e),
             ...shown(agent.id),
             queued: queued[agent.id] ?? 0,
@@ -229,11 +234,12 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
 
-  teamsRoutes(app, { agentsDir });
+  teamsRoutes(app, { definitions });
 
   agentRoutes(app, {
     store,
     agentsDir,
+    plugins: () => definitions.plugins().plugins,
     reaches: deps.reaches,
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
     ...(deps.worktreesDir !== undefined && {
