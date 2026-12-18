@@ -13,7 +13,7 @@ For each plugin agent, two tasks, at most 5 in all:
 1. **Smoke.** "Run the verified test command and report the exit code and the last lines." Use the exact command a scout ran green.
 2. **Explain.** "Explain one module in 5 lines and name the test that covers it." Pick a module from the profile that has a test.
 
-Send each with `create_task`, the checkout as `workspace` and a $1 cap. Each task asks the human at the gate; that is expected. Run them one at a time.
+Send each with `create_task`, the checkout as `workspace`. `create_task` has no budget argument: the cost of a task is bounded by the plugin agent's own ceiling, and you stop evaluating if you estimate more than about $1 per task. Each task asks the human at the gate; that is expected. Run them one at a time.
 
 ## Grading
 

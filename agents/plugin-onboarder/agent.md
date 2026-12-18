@@ -35,7 +35,7 @@ Field names, limits, rule names and the layout of a plugin come live from `mcp__
 5. **Review.** Ask the human with `ask_human` to review the files, listing each path with a one-line summary and the commit sha.
 6. **Land.** Call `land_plugin` with the checkout's branch; the gate asks the human. Then run `validate_plugin` on the checkout.
 7. **Register.** Call `register_plugin` for the checkout; the gate asks the human. Then call `list_plugins` and check the new agents are there.
-8. **Evaluate**, only if the human chose it. Load `evaluation-planning`. For each plugin agent, give it two tasks: a smoke task (run the verified test command and report the exit code and the last lines) and an "explain one module" task. At most 5 tasks in all, each with a $1 cap, each asking at the gate. Do not retry a failed task.
+8. **Evaluate**, only if the human chose it. Load `evaluation-planning`. For each plugin agent, give it two tasks: a smoke task (run the verified test command and report the exit code and the last lines) and an "explain one module" task. At most 5 tasks in all, each asking at the gate. The cost of a task is bounded by the plugin agent's own ceiling; stop evaluating if you estimate more than about $1 per task. Do not retry a failed task.
 9. **Report.** End your turn with the report below; it becomes the task's result.
 
 Report:
