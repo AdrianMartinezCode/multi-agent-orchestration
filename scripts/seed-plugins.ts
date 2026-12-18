@@ -9,6 +9,7 @@ import { FilePluginRegistry } from "../src/features/plugins/adapters/file-regist
 import type { Store } from "../src/ports/store/store.ts";
 
 const FIXTURES = join("test", "fixtures", "plugins");
+const REPO = join(import.meta.dirname, "..");
 const ADDED = "2026-12-18T09:00:00.000Z";
 
 export function seedPlugins(store: Store, db: string): void {
@@ -18,7 +19,8 @@ export function seedPlugins(store: Store, db: string): void {
       id,
       path,
       enabled: true,
-      trustedHash: trusted ? pluginCodeHash(join(path, ".agentbus")) : "",
+      // Hashed from the repo's own folder: the seeder may run from another cwd.
+      trustedHash: trusted ? pluginCodeHash(join(REPO, path, ".agentbus")) : "",
       workspaces: [],
       addedAt: ADDED,
     };

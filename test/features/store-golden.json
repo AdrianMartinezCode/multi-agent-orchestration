@@ -1900,6 +1900,44 @@
           }
         },
         {
+          "type": "message",
+          "at": "<time>",
+          "message": {
+            "id": "<uuid11>",
+            "thread": "t-demo-plugin",
+            "from": "human",
+            "to": "audio.mixer",
+            "kind": "tell",
+            "body": "Ramp the master gain over 20 ms when a clip starts.",
+            "hops": 0,
+            "createdAt": "<time>",
+            "status": "done",
+            "attempts": 1
+          }
+        },
+        {
+          "type": "turn",
+          "at": "<time>",
+          "turn": {
+            "messageId": "<uuid11>",
+            "agent": "audio.mixer",
+            "outputText": "Added a 20 ms linear ramp in `gain.ts`; the clip edges no longer click.",
+            "toolCalls": [],
+            "metrics": {
+              "contextTokens": 9800,
+              "contextWindow": 1000000,
+              "inputTokens": 980,
+              "cachedTokens": 9800,
+              "outputTokens": 245,
+              "costUsd": 0.02,
+              "durationMs": "<ms>",
+              "peakRssBytes": 230000000,
+              "rssBytes": 210000000,
+              "cpuSeconds": 0.8
+            }
+          }
+        },
+        {
           "type": "audit",
           "at": "<time>",
           "entry": {
@@ -2433,6 +2471,19 @@
       "type": "application/json",
       "body": [
         {
+          "id": "t-demo-plugin",
+          "root": "human",
+          "messages": 1,
+          "lastAt": "<time>",
+          "active": 0,
+          "activeAgents": [],
+          "needsYou": 0,
+          "failed": false,
+          "lastAgent": "audio.mixer",
+          "costUsd": 0.02,
+          "title": "Ramp the master gain over 20 ms when a clip starts."
+        },
+        {
           "id": "t-demo-team",
           "root": "human",
           "messages": 1,
@@ -2501,6 +2552,19 @@
       "type": "application/json",
       "body": [
         {
+          "id": "t-demo-plugin",
+          "root": "human",
+          "messages": 1,
+          "lastAt": "<time>",
+          "active": 0,
+          "activeAgents": [],
+          "needsYou": 0,
+          "failed": false,
+          "lastAgent": "audio.mixer",
+          "costUsd": 0.02,
+          "title": "Ramp the master gain over 20 ms when a clip starts."
+        },
+        {
           "id": "t-demo-team",
           "root": "human",
           "messages": 1,
@@ -2512,17 +2576,6 @@
           "lastAgent": "lead",
           "costUsd": 0.02,
           "title": "Add a team filter to the task list."
-        },
-        {
-          "id": "t-demo-fail",
-          "root": "human",
-          "messages": 1,
-          "lastAt": "<time>",
-          "active": 0,
-          "activeAgents": [],
-          "needsYou": 0,
-          "failed": true,
-          "title": "Write a spec for a dark mode toggle."
         }
       ]
     },
@@ -2667,6 +2720,34 @@
       }
     },
     {
+      "url": "/api/threads/t-demo-plugin/graph",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "thread": "t-demo-plugin",
+        "root": "human",
+        "nodes": [
+          {
+            "id": "human",
+            "kind": "human"
+          },
+          {
+            "id": "audio.mixer",
+            "kind": "agent"
+          }
+        ],
+        "subconversations": [],
+        "edges": [
+          {
+            "from": "human",
+            "to": "audio.mixer",
+            "subconversation": null
+          }
+        ],
+        "subagents": []
+      }
+    },
+    {
       "url": "/api/threads/t-demo-stop/graph",
       "status": 200,
       "type": "application/json",
@@ -2779,6 +2860,12 @@
           "report": "Searching for the OWASP authentication cheat sheet."
         }
       ]
+    },
+    {
+      "url": "/api/threads/t-demo-plugin/subagents?agent=researcher&type=research-worker",
+      "status": 200,
+      "type": "application/json",
+      "body": []
     },
     {
       "url": "/api/threads/t-demo-stop/subagents?agent=researcher&type=research-worker",
@@ -2926,6 +3013,38 @@
             "peakRssBytes": 230000000,
             "rssBytes": 210000000,
             "cpuSeconds": 2.8
+          }
+        }
+      ]
+    },
+    {
+      "url": "/api/threads/t-demo-plugin/metrics",
+      "status": 200,
+      "type": "application/json",
+      "body": [
+        {
+          "agent": "audio.mixer",
+          "turns": 1,
+          "measured": 1,
+          "inputTokens": 980,
+          "cachedTokens": 9800,
+          "outputTokens": 245,
+          "durationMs": "<ms>",
+          "lastAt": "<time>",
+          "costUsd": 0.02,
+          "cpuSeconds": 0.8,
+          "peakRssBytes": 230000000,
+          "last": {
+            "contextTokens": 9800,
+            "contextWindow": 1000000,
+            "inputTokens": 980,
+            "cachedTokens": 9800,
+            "outputTokens": 245,
+            "costUsd": 0.02,
+            "durationMs": "<ms>",
+            "peakRssBytes": 230000000,
+            "rssBytes": 210000000,
+            "cpuSeconds": 0.8
           }
         }
       ]
@@ -3115,6 +3234,25 @@
       ]
     },
     {
+      "url": "/api/threads/t-demo-plugin/messages",
+      "status": 200,
+      "type": "application/json",
+      "body": [
+        {
+          "id": "<uuid11>",
+          "thread": "t-demo-plugin",
+          "from": "human",
+          "to": "audio.mixer",
+          "kind": "tell",
+          "body": "Ramp the master gain over 20 ms when a clip starts.",
+          "hops": 0,
+          "createdAt": "<time>",
+          "status": "done",
+          "attempts": 1
+        }
+      ]
+    },
+    {
       "url": "/api/threads/t-demo-stop/messages",
       "status": 200,
       "type": "application/json",
@@ -3211,24 +3349,24 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 18.65,
-          "budgetUsd": 100,
-          "turns": 10,
-          "agents": 4,
+          "costUsd": 18.79,
+          "budgetUsd": 103,
+          "turns": 11,
+          "agents": 5,
           "failedTurns": 1,
           "attempts": 6,
           "fallbacks": 0,
           "tokens": {
-            "in": 18500,
-            "cached": 185000,
-            "out": 4626
+            "in": 19480,
+            "cached": 194800,
+            "out": 4871
           },
           "durationMs": {
             "p50": 4000,
             "p95": 21000
           },
           "peakRssBytes": 230000000,
-          "cpuSeconds": 14.400000000000002
+          "cpuSeconds": 15.200000000000003
         },
         "rows": [
           {
@@ -3338,6 +3476,32 @@
               "window": 1000000
             },
             "configured": "default"
+          },
+          {
+            "key": "audio.mixer",
+            "costUsd": 0.02,
+            "budgetUsd": 2,
+            "turns": 1,
+            "agents": 1,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 980,
+              "cached": 9800,
+              "out": 245
+            },
+            "durationMs": {
+              "p50": 4000,
+              "p95": 4000
+            },
+            "peakRssBytes": 230000000,
+            "cpuSeconds": 0.8,
+            "models": [],
+            "context": {
+              "used": 9800,
+              "window": 1000000
+            }
           }
         ]
       }
@@ -3348,24 +3512,24 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 18.65,
-          "budgetUsd": 100,
-          "turns": 10,
-          "agents": 4,
+          "costUsd": 18.79,
+          "budgetUsd": 103,
+          "turns": 11,
+          "agents": 5,
           "failedTurns": 1,
           "attempts": 6,
           "fallbacks": 0,
           "tokens": {
-            "in": 18500,
-            "cached": 185000,
-            "out": 4626
+            "in": 19480,
+            "cached": 194800,
+            "out": 4871
           },
           "durationMs": {
             "p50": 4000,
             "p95": 21000
           },
           "peakRssBytes": 230000000,
-          "cpuSeconds": 14.400000000000002
+          "cpuSeconds": 15.200000000000003
         },
         "rows": [
           {
@@ -4030,6 +4194,26 @@
             "models": []
           },
           {
+            "key": "task:<task32>",
+            "costUsd": 0.12,
+            "budgetUsd": 2,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
             "key": "t-demo-code",
             "costUsd": 0.07,
             "turns": 2,
@@ -4055,7 +4239,7 @@
             }
           },
           {
-            "key": "task:<task32>",
+            "key": "task:<task33>",
             "costUsd": 0.05,
             "budgetUsd": 3,
             "turns": 0,
@@ -4073,6 +4257,31 @@
               "p95": 0
             },
             "models": []
+          },
+          {
+            "key": "t-demo-plugin",
+            "costUsd": 0.02,
+            "turns": 1,
+            "agents": 1,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 980,
+              "cached": 9800,
+              "out": 245
+            },
+            "durationMs": {
+              "p50": 4000,
+              "p95": 4000
+            },
+            "peakRssBytes": 230000000,
+            "cpuSeconds": 0.8,
+            "models": [],
+            "context": {
+              "used": 9800,
+              "window": 1000000
+            }
           },
           {
             "key": "t-demo-team",
@@ -4119,7 +4328,7 @@
             "models": []
           },
           {
-            "key": "task:<task33>",
+            "key": "task:<task34>",
             "costUsd": 0,
             "budgetUsd": 1,
             "turns": 0,
@@ -4139,7 +4348,27 @@
             "models": []
           },
           {
-            "key": "task:<task34>",
+            "key": "task:<task35>",
+            "costUsd": 0,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task36>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -4159,7 +4388,7 @@
             "models": []
           },
           {
-            "key": "task:<task35>",
+            "key": "task:<task37>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -4187,24 +4416,24 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 18.65,
-          "budgetUsd": 100,
-          "turns": 10,
-          "agents": 4,
+          "costUsd": 18.79,
+          "budgetUsd": 103,
+          "turns": 11,
+          "agents": 5,
           "failedTurns": 1,
           "attempts": 6,
           "fallbacks": 0,
           "tokens": {
-            "in": 18500,
-            "cached": 185000,
-            "out": 4626
+            "in": 19480,
+            "cached": 194800,
+            "out": 4871
           },
           "durationMs": {
             "p50": 4000,
             "p95": 21000
           },
           "peakRssBytes": 230000000,
-          "cpuSeconds": 14.400000000000002
+          "cpuSeconds": 15.200000000000003
         },
         "rows": [
           {
@@ -4845,6 +5074,26 @@
           },
           {
             "key": "<task32>",
+            "costUsd": 0.12,
+            "budgetUsd": 2,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task33>",
             "costUsd": 0.05,
             "budgetUsd": 3,
             "turns": 0,
@@ -4864,7 +5113,7 @@
             "models": []
           },
           {
-            "key": "<task33>",
+            "key": "<task34>",
             "costUsd": 0,
             "budgetUsd": 1,
             "turns": 0,
@@ -4884,7 +5133,27 @@
             "models": []
           },
           {
-            "key": "<task34>",
+            "key": "<task35>",
+            "costUsd": 0,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task36>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -4904,7 +5173,7 @@
             "models": []
           },
           {
-            "key": "<task35>",
+            "key": "<task37>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -4932,24 +5201,24 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 18.65,
-          "budgetUsd": 100,
-          "turns": 10,
-          "agents": 4,
+          "costUsd": 18.79,
+          "budgetUsd": 103,
+          "turns": 11,
+          "agents": 5,
           "failedTurns": 1,
           "attempts": 6,
           "fallbacks": 0,
           "tokens": {
-            "in": 18500,
-            "cached": 185000,
-            "out": 4626
+            "in": 19480,
+            "cached": 194800,
+            "out": 4871
           },
           "durationMs": {
             "p50": 4000,
             "p95": 21000
           },
           "peakRssBytes": 230000000,
-          "cpuSeconds": 14.400000000000002
+          "cpuSeconds": 15.200000000000003
         },
         "rows": []
       }
@@ -5122,24 +5391,24 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 18.65,
-          "budgetUsd": 100,
-          "turns": 10,
-          "agents": 4,
+          "costUsd": 18.79,
+          "budgetUsd": 103,
+          "turns": 11,
+          "agents": 5,
           "failedTurns": 1,
           "attempts": 6,
           "fallbacks": 0,
           "tokens": {
-            "in": 18500,
-            "cached": 185000,
-            "out": 4626
+            "in": 19480,
+            "cached": 194800,
+            "out": 4871
           },
           "durationMs": {
             "p50": 4000,
             "p95": 21000
           },
           "peakRssBytes": 230000000,
-          "cpuSeconds": 14.400000000000002
+          "cpuSeconds": 15.200000000000003
         },
         "rows": [
           {
@@ -5249,6 +5518,32 @@
               "window": 1000000
             },
             "configured": "default"
+          },
+          {
+            "key": "audio.mixer",
+            "costUsd": 0.02,
+            "budgetUsd": 2,
+            "turns": 1,
+            "agents": 1,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 980,
+              "cached": 9800,
+              "out": 245
+            },
+            "durationMs": {
+              "p50": 4000,
+              "p95": 4000
+            },
+            "peakRssBytes": 230000000,
+            "cpuSeconds": 0.8,
+            "models": [],
+            "context": {
+              "used": 9800,
+              "window": 1000000
+            }
           }
         ]
       }
@@ -5285,6 +5580,29 @@
       "type": "application/json",
       "body": {
         "rows": [
+          {
+            "message": "<uuid11>",
+            "agent": "audio.mixer",
+            "thread": "t-demo-plugin",
+            "at": "<time>",
+            "failed": false,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 980,
+              "cached": 9800,
+              "out": 245
+            },
+            "durationMs": "<ms>",
+            "costUsd": 0.02,
+            "context": {
+              "used": 9800,
+              "window": 1000000
+            },
+            "rssBytes": 210000000,
+            "peakRssBytes": 230000000,
+            "cpuSeconds": 0.8
+          },
           {
             "message": "<uuid4>",
             "agent": "lead",
@@ -5512,6 +5830,29 @@
       "body": {
         "rows": [
           {
+            "message": "<uuid11>",
+            "agent": "audio.mixer",
+            "thread": "t-demo-plugin",
+            "at": "<time>",
+            "failed": false,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 980,
+              "cached": 9800,
+              "out": 245
+            },
+            "durationMs": "<ms>",
+            "costUsd": 0.02,
+            "context": {
+              "used": 9800,
+              "window": 1000000
+            },
+            "rssBytes": 210000000,
+            "peakRssBytes": 230000000,
+            "cpuSeconds": 0.8
+          },
+          {
             "message": "<uuid4>",
             "agent": "lead",
             "thread": "t-demo-team",
@@ -5543,29 +5884,6 @@
             "attempts": 1,
             "fallbacks": 0,
             "error": "max attempts reached"
-          },
-          {
-            "message": "<uuid2>",
-            "agent": "builder",
-            "thread": "t-demo-code",
-            "at": "<time>",
-            "failed": false,
-            "attempts": 0,
-            "fallbacks": 0,
-            "tokens": {
-              "in": 2240,
-              "cached": 22400,
-              "out": 560
-            },
-            "durationMs": "<ms>",
-            "costUsd": 0.03,
-            "context": {
-              "used": 22400,
-              "window": 1000000
-            },
-            "rssBytes": 210000000,
-            "peakRssBytes": 230000000,
-            "cpuSeconds": 1.8
           }
         ]
       }
@@ -5766,11 +6084,11 @@
       "body": [
         {
           "name": "messages",
-          "rows": 11
+          "rows": 12
         },
         {
           "name": "turns",
-          "rows": 9
+          "rows": 10
         },
         {
           "name": "turn_steps",
@@ -5794,11 +6112,11 @@
         },
         {
           "name": "tasks",
-          "rows": 36
+          "rows": 38
         },
         {
           "name": "task_events",
-          "rows": 116
+          "rows": 122
         },
         {
           "name": "plans",
@@ -5827,6 +6145,27 @@
       "body": {
         "table": "messages",
         "rows": [
+          {
+            "_rowid": 12,
+            "seq": 12,
+            "id": "<uuid11>",
+            "thread": "t-demo-plugin",
+            "from_agent": "human",
+            "to_agent": "audio.mixer",
+            "kind": "tell",
+            "reply_to": null,
+            "body": "Ramp the master gain over 20 ms when a clip starts.",
+            "hops": 0,
+            "status": "done",
+            "attempts": 1,
+            "last_error": null,
+            "lease_until": null,
+            "cause": null,
+            "team": null,
+            "attempt_errors": null,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
           {
             "_rowid": 11,
             "seq": 11,
@@ -6069,6 +6408,26 @@
       "body": {
         "table": "turns",
         "rows": [
+          {
+            "_rowid": 10,
+            "message_id": "<uuid11>",
+            "agent": "audio.mixer",
+            "output_text": "Added a 20 ms linear ramp in `gain.ts`; the clip edges no longer click.",
+            "tool_calls_json": [],
+            "created_at": "<time>",
+            "metrics_json": {
+              "contextTokens": 9800,
+              "contextWindow": 1000000,
+              "inputTokens": 980,
+              "cachedTokens": 9800,
+              "outputTokens": 245,
+              "costUsd": 0.02,
+              "durationMs": "<ms>",
+              "peakRssBytes": 230000000,
+              "rssBytes": 210000000,
+              "cpuSeconds": 0.8
+            }
+          },
           {
             "_rowid": 9,
             "message_id": "<uuid4>",
@@ -6978,7 +7337,7 @@
         "table": "tasks",
         "rows": [
           {
-            "_rowid": 36,
+            "_rowid": 38,
             "id": "<task21>",
             "agent": "builder",
             "requested_by": "lead",
@@ -6998,7 +7357,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 35,
+            "_rowid": 37,
             "id": "<task20>",
             "agent": "architect",
             "requested_by": "lead",
@@ -7018,7 +7377,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 34,
+            "_rowid": 36,
             "id": "<task19>",
             "agent": "scout",
             "requested_by": "lead",
@@ -7038,7 +7397,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 33,
+            "_rowid": 35,
             "id": "<task0>",
             "agent": "lead",
             "requested_by": "human",
@@ -7058,11 +7417,11 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 32,
+            "_rowid": 34,
             "id": "<task18>",
             "agent": "builder",
             "requested_by": "lead",
-            "parent_task_id": "<task35>",
+            "parent_task_id": "<task37>",
             "thread": "task:<task18>",
             "reply_thread": null,
             "cause": null,
@@ -7078,12 +7437,12 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 31,
-            "id": "<task35>",
+            "_rowid": 33,
+            "id": "<task37>",
             "agent": "lead",
             "requested_by": "human",
             "parent_task_id": null,
-            "thread": "task:<task35>",
+            "thread": "task:<task37>",
             "reply_thread": null,
             "cause": null,
             "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
@@ -7098,12 +7457,12 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 30,
-            "id": "<task34>",
+            "_rowid": 32,
+            "id": "<task36>",
             "agent": "lead",
             "requested_by": "human",
             "parent_task_id": null,
-            "thread": "task:<task34>",
+            "thread": "task:<task36>",
             "reply_thread": null,
             "cause": null,
             "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
@@ -7118,7 +7477,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 29,
+            "_rowid": 31,
             "id": "<task14>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7138,7 +7497,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 28,
+            "_rowid": 30,
             "id": "<task30>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7158,7 +7517,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 27,
+            "_rowid": 29,
             "id": "<task8>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7178,7 +7537,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 26,
+            "_rowid": 28,
             "id": "<task13>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7198,7 +7557,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 25,
+            "_rowid": 27,
             "id": "<task29>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7218,7 +7577,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 24,
+            "_rowid": 26,
             "id": "<task12>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7238,7 +7597,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 23,
+            "_rowid": 25,
             "id": "<task7>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7258,7 +7617,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 22,
+            "_rowid": 24,
             "id": "<task28>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7278,7 +7637,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 21,
+            "_rowid": 23,
             "id": "<task2>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7298,7 +7657,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 20,
+            "_rowid": 22,
             "id": "<task6>",
             "agent": "lead",
             "requested_by": "external:term",
@@ -7318,7 +7677,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 19,
+            "_rowid": 21,
             "id": "<task27>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7338,7 +7697,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 18,
+            "_rowid": 20,
             "id": "<task26>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7358,7 +7717,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 17,
+            "_rowid": 19,
             "id": "<task17>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7378,7 +7737,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 16,
+            "_rowid": 18,
             "id": "<task11>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7398,7 +7757,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 15,
+            "_rowid": 17,
             "id": "<task25>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7418,7 +7777,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 14,
+            "_rowid": 16,
             "id": "<task3>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7438,7 +7797,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 13,
+            "_rowid": 15,
             "id": "<task24>",
             "agent": "lead",
             "requested_by": "external:term",
@@ -7458,7 +7817,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 12,
+            "_rowid": 14,
             "id": "<task10>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7478,7 +7837,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 11,
+            "_rowid": 13,
             "id": "<task23>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7498,7 +7857,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 10,
+            "_rowid": 12,
             "id": "<task9>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7518,7 +7877,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 9,
+            "_rowid": 11,
             "id": "<task5>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -7538,7 +7897,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 8,
+            "_rowid": 10,
             "id": "<task22>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -7558,7 +7917,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 7,
+            "_rowid": 9,
             "id": "<task4>",
             "agent": "builder",
             "requested_by": "lead",
@@ -7578,7 +7937,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 6,
+            "_rowid": 8,
             "id": "<task16>",
             "agent": "lead",
             "requested_by": "external:term",
@@ -7598,12 +7957,52 @@
             "updated_at": "<time>"
           },
           {
+            "_rowid": 7,
+            "id": "<task35>",
+            "agent": "audio.reviewer",
+            "requested_by": "audio.mixer",
+            "parent_task_id": "<task32>",
+            "thread": "task:<task35>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Review the gain ramp for clicks at the clip edges.",
+            "state": "working",
+            "result": null,
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 6,
+            "id": "<task32>",
+            "agent": "audio.mixer",
+            "requested_by": "human",
+            "parent_task_id": null,
+            "thread": "task:<task32>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Ramp the master gain over 20 ms when a clip starts.",
+            "state": "working",
+            "result": null,
+            "error": null,
+            "budget_usd": 2,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.12,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
             "_rowid": 5,
-            "id": "<task33>",
+            "id": "<task34>",
             "agent": "architect",
             "requested_by": "lead",
             "parent_task_id": "<task31>",
-            "thread": "task:<task33>",
+            "thread": "task:<task34>",
             "reply_thread": null,
             "cause": null,
             "input": "Spec a `team` filter for the Tasks view.",
@@ -7639,11 +8038,11 @@
           },
           {
             "_rowid": 3,
-            "id": "<task32>",
+            "id": "<task33>",
             "agent": "researcher",
             "requested_by": "human",
             "parent_task_id": null,
-            "thread": "task:<task32>",
+            "thread": "task:<task33>",
             "reply_thread": null,
             "cause": null,
             "input": "Research model routers.",
@@ -7709,7 +8108,7 @@
         "table": "task_events",
         "rows": [
           {
-            "_rowid": 116,
+            "_rowid": 122,
             "task_id": "<task0>",
             "seq": 3,
             "type": "plan.updated",
@@ -7720,7 +8119,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 115,
+            "_rowid": 121,
             "task_id": "<task21>",
             "seq": 2,
             "type": "task.state",
@@ -7731,7 +8130,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 114,
+            "_rowid": 120,
             "task_id": "<task21>",
             "seq": 1,
             "type": "task.state",
@@ -7741,7 +8140,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 113,
+            "_rowid": 119,
             "task_id": "<task20>",
             "seq": 3,
             "type": "task.state",
@@ -7753,7 +8152,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 112,
+            "_rowid": 118,
             "task_id": "<task20>",
             "seq": 2,
             "type": "task.state",
@@ -7764,7 +8163,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 111,
+            "_rowid": 117,
             "task_id": "<task20>",
             "seq": 1,
             "type": "task.state",
@@ -7774,8 +8173,74 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 110,
+            "_rowid": 116,
             "task_id": "<task19>",
+            "seq": 3,
+            "type": "task.state",
+            "data_json": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "created_at": "<time>"
+          },
+          {
+            "_rowid": 115,
+            "task_id": "<task19>",
+            "seq": 2,
+            "type": "task.state",
+            "data_json": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "created_at": "<time>"
+          },
+          {
+            "_rowid": 114,
+            "task_id": "<task19>",
+            "seq": 1,
+            "type": "task.state",
+            "data_json": {
+              "state": "submitted"
+            },
+            "created_at": "<time>"
+          },
+          {
+            "_rowid": 113,
+            "task_id": "<task0>",
+            "seq": 2,
+            "type": "task.state",
+            "data_json": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "created_at": "<time>"
+          },
+          {
+            "_rowid": 112,
+            "task_id": "<task0>",
+            "seq": 1,
+            "type": "task.state",
+            "data_json": {
+              "state": "submitted"
+            },
+            "created_at": "<time>"
+          },
+          {
+            "_rowid": 111,
+            "task_id": "<task37>",
+            "seq": 3,
+            "type": "task.state",
+            "data_json": {
+              "state": "completed",
+              "from": "working",
+              "result": "Branch claude/fix-typo."
+            },
+            "created_at": "<time>"
+          },
+          {
+            "_rowid": 110,
+            "task_id": "<task18>",
             "seq": 3,
             "type": "task.state",
             "data_json": {
@@ -7787,7 +8252,7 @@
           },
           {
             "_rowid": 109,
-            "task_id": "<task19>",
+            "task_id": "<task18>",
             "seq": 2,
             "type": "task.state",
             "data_json": {
@@ -7798,7 +8263,7 @@
           },
           {
             "_rowid": 108,
-            "task_id": "<task19>",
+            "task_id": "<task18>",
             "seq": 1,
             "type": "task.state",
             "data_json": {
@@ -7808,7 +8273,7 @@
           },
           {
             "_rowid": 107,
-            "task_id": "<task0>",
+            "task_id": "<task37>",
             "seq": 2,
             "type": "task.state",
             "data_json": {
@@ -7819,7 +8284,7 @@
           },
           {
             "_rowid": 106,
-            "task_id": "<task0>",
+            "task_id": "<task37>",
             "seq": 1,
             "type": "task.state",
             "data_json": {
@@ -7829,73 +8294,7 @@
           },
           {
             "_rowid": 105,
-            "task_id": "<task35>",
-            "seq": 3,
-            "type": "task.state",
-            "data_json": {
-              "state": "completed",
-              "from": "working",
-              "result": "Branch claude/fix-typo."
-            },
-            "created_at": "<time>"
-          },
-          {
-            "_rowid": 104,
-            "task_id": "<task18>",
-            "seq": 3,
-            "type": "task.state",
-            "data_json": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "created_at": "<time>"
-          },
-          {
-            "_rowid": 103,
-            "task_id": "<task18>",
-            "seq": 2,
-            "type": "task.state",
-            "data_json": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "created_at": "<time>"
-          },
-          {
-            "_rowid": 102,
-            "task_id": "<task18>",
-            "seq": 1,
-            "type": "task.state",
-            "data_json": {
-              "state": "submitted"
-            },
-            "created_at": "<time>"
-          },
-          {
-            "_rowid": 101,
-            "task_id": "<task35>",
-            "seq": 2,
-            "type": "task.state",
-            "data_json": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "created_at": "<time>"
-          },
-          {
-            "_rowid": 100,
-            "task_id": "<task35>",
-            "seq": 1,
-            "type": "task.state",
-            "data_json": {
-              "state": "submitted"
-            },
-            "created_at": "<time>"
-          },
-          {
-            "_rowid": 99,
-            "task_id": "<task34>",
+            "task_id": "<task36>",
             "seq": 3,
             "type": "plan.updated",
             "data_json": {
@@ -7905,8 +8304,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 98,
-            "task_id": "<task34>",
+            "_rowid": 104,
+            "task_id": "<task36>",
             "seq": 2,
             "type": "task.state",
             "data_json": {
@@ -7916,8 +8315,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 97,
-            "task_id": "<task34>",
+            "_rowid": 103,
+            "task_id": "<task36>",
             "seq": 1,
             "type": "task.state",
             "data_json": {
@@ -7926,7 +8325,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 96,
+            "_rowid": 102,
             "task_id": "<task6>",
             "seq": 3,
             "type": "task.state",
@@ -7938,7 +8337,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 95,
+            "_rowid": 101,
             "task_id": "<task14>",
             "seq": 3,
             "type": "task.state",
@@ -7950,7 +8349,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 94,
+            "_rowid": 100,
             "task_id": "<task14>",
             "seq": 2,
             "type": "task.state",
@@ -7961,7 +8360,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 93,
+            "_rowid": 99,
             "task_id": "<task14>",
             "seq": 1,
             "type": "task.state",
@@ -7971,7 +8370,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 92,
+            "_rowid": 98,
             "task_id": "<task30>",
             "seq": 3,
             "type": "task.state",
@@ -7983,7 +8382,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 91,
+            "_rowid": 97,
             "task_id": "<task30>",
             "seq": 2,
             "type": "task.state",
@@ -7994,7 +8393,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 90,
+            "_rowid": 96,
             "task_id": "<task30>",
             "seq": 1,
             "type": "task.state",
@@ -8004,7 +8403,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 89,
+            "_rowid": 95,
             "task_id": "<task8>",
             "seq": 3,
             "type": "task.state",
@@ -8016,7 +8415,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 88,
+            "_rowid": 94,
             "task_id": "<task8>",
             "seq": 2,
             "type": "task.state",
@@ -8027,7 +8426,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 87,
+            "_rowid": 93,
             "task_id": "<task8>",
             "seq": 1,
             "type": "task.state",
@@ -8037,7 +8436,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 86,
+            "_rowid": 92,
             "task_id": "<task13>",
             "seq": 3,
             "type": "task.state",
@@ -8049,7 +8448,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 85,
+            "_rowid": 91,
             "task_id": "<task13>",
             "seq": 2,
             "type": "task.state",
@@ -8060,7 +8459,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 84,
+            "_rowid": 90,
             "task_id": "<task13>",
             "seq": 1,
             "type": "task.state",
@@ -8070,7 +8469,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 83,
+            "_rowid": 89,
             "task_id": "<task29>",
             "seq": 3,
             "type": "task.state",
@@ -8082,7 +8481,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 82,
+            "_rowid": 88,
             "task_id": "<task29>",
             "seq": 2,
             "type": "task.state",
@@ -8093,7 +8492,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 81,
+            "_rowid": 87,
             "task_id": "<task29>",
             "seq": 1,
             "type": "task.state",
@@ -8103,7 +8502,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 80,
+            "_rowid": 86,
             "task_id": "<task12>",
             "seq": 3,
             "type": "task.state",
@@ -8115,7 +8514,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 79,
+            "_rowid": 85,
             "task_id": "<task12>",
             "seq": 2,
             "type": "task.state",
@@ -8126,7 +8525,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 78,
+            "_rowid": 84,
             "task_id": "<task12>",
             "seq": 1,
             "type": "task.state",
@@ -8136,7 +8535,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 77,
+            "_rowid": 83,
             "task_id": "<task7>",
             "seq": 3,
             "type": "task.state",
@@ -8148,7 +8547,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 76,
+            "_rowid": 82,
             "task_id": "<task7>",
             "seq": 2,
             "type": "task.state",
@@ -8159,7 +8558,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 75,
+            "_rowid": 81,
             "task_id": "<task7>",
             "seq": 1,
             "type": "task.state",
@@ -8169,7 +8568,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 74,
+            "_rowid": 80,
             "task_id": "<task28>",
             "seq": 3,
             "type": "task.state",
@@ -8181,7 +8580,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 73,
+            "_rowid": 79,
             "task_id": "<task28>",
             "seq": 2,
             "type": "task.state",
@@ -8192,7 +8591,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 72,
+            "_rowid": 78,
             "task_id": "<task28>",
             "seq": 1,
             "type": "task.state",
@@ -8202,7 +8601,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 71,
+            "_rowid": 77,
             "task_id": "<task2>",
             "seq": 3,
             "type": "task.state",
@@ -8214,7 +8613,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 70,
+            "_rowid": 76,
             "task_id": "<task2>",
             "seq": 2,
             "type": "task.state",
@@ -8225,7 +8624,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 69,
+            "_rowid": 75,
             "task_id": "<task2>",
             "seq": 1,
             "type": "task.state",
@@ -8235,7 +8634,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 68,
+            "_rowid": 74,
             "task_id": "<task6>",
             "seq": 2,
             "type": "task.state",
@@ -8246,7 +8645,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 67,
+            "_rowid": 73,
             "task_id": "<task6>",
             "seq": 1,
             "type": "task.state",
@@ -8256,7 +8655,7 @@
             "created_at": "<time>"
           }
         ],
-        "next": 67
+        "next": 73
       }
     },
     {
@@ -8280,7 +8679,7 @@
           },
           {
             "_rowid": 2,
-            "task_id": "<task35>",
+            "task_id": "<task37>",
             "workflow": "adaptive-change",
             "version": 1,
             "approval": "not-required",
@@ -8292,7 +8691,7 @@
           },
           {
             "_rowid": 1,
-            "task_id": "<task34>",
+            "task_id": "<task36>",
             "workflow": "adaptive-change",
             "version": 1,
             "approval": "pending",
@@ -8412,7 +8811,7 @@
           },
           {
             "_rowid": 2,
-            "task_id": "<task35>",
+            "task_id": "<task37>",
             "version": 1,
             "size": "trivial",
             "rationale": "One word in one markdown file; nothing to check beyond the diff.",
@@ -8432,7 +8831,7 @@
           },
           {
             "_rowid": 1,
-            "task_id": "<task34>",
+            "task_id": "<task36>",
             "version": 1,
             "size": "large",
             "rationale": "Touches team loading, the task store (a new column), the delegation guards in Prolog and the Teams view. Two outside questions: how other orchestrators split budgets.",
@@ -8524,6 +8923,27 @@
         "table": "messages",
         "rows": [
           {
+            "_rowid": 12,
+            "seq": 12,
+            "id": "<uuid11>",
+            "thread": "t-demo-plugin",
+            "from_agent": "human",
+            "to_agent": "audio.mixer",
+            "kind": "tell",
+            "reply_to": null,
+            "body": "Ramp the master gain over 20 ms when a clip starts.",
+            "hops": 0,
+            "status": "done",
+            "attempts": 1,
+            "last_error": null,
+            "lease_until": null,
+            "cause": null,
+            "team": null,
+            "attempt_errors": null,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
             "_rowid": 11,
             "seq": 11,
             "id": "<uuid4>",
@@ -8543,30 +8963,9 @@
             "attempt_errors": null,
             "created_at": "<time>",
             "updated_at": "<time>"
-          },
-          {
-            "_rowid": 10,
-            "seq": 10,
-            "id": "<uuid10>",
-            "thread": "t-demo-fail",
-            "from_agent": "human",
-            "to_agent": "architect",
-            "kind": "tell",
-            "reply_to": null,
-            "body": "Write a spec for a dark mode toggle.",
-            "hops": 0,
-            "status": "failed",
-            "attempts": 1,
-            "last_error": "max attempts reached",
-            "lease_until": null,
-            "cause": null,
-            "team": null,
-            "attempt_errors": "[\"claude exited with code 1: API overloaded (529)\"]",
-            "created_at": "<time>",
-            "updated_at": "<time>"
           }
         ],
-        "next": 10
+        "next": 11
       }
     },
     {
@@ -8704,7 +9103,7 @@
           "id": "<task18>",
           "agent": "builder",
           "requestedBy": "lead",
-          "parentTaskId": "<task35>",
+          "parentTaskId": "<task37>",
           "thread": "task:<task18>",
           "input": "Workflow: adaptive-change, step: build\n\nDo build.",
           "state": "completed",
@@ -8715,10 +9114,10 @@
           "workflow": "adaptive-change"
         },
         {
-          "id": "<task35>",
+          "id": "<task37>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task35>",
+          "thread": "task:<task37>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
           "state": "completed",
           "result": "Branch claude/fix-typo.",
@@ -8729,10 +9128,10 @@
           "workflow": "adaptive-change"
         },
         {
-          "id": "<task34>",
+          "id": "<task36>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task34>",
+          "thread": "task:<task36>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
           "state": "working",
           "budgetUsd": 14,
@@ -9101,11 +9500,36 @@
           "workflow": "verify-change"
         },
         {
-          "id": "<task33>",
+          "id": "<task35>",
+          "agent": "audio.reviewer",
+          "requestedBy": "audio.mixer",
+          "parentTaskId": "<task32>",
+          "thread": "task:<task35>",
+          "input": "Review the gain ramp for clicks at the clip edges.",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task32>",
+          "agent": "audio.mixer",
+          "requestedBy": "human",
+          "thread": "task:<task32>",
+          "input": "Ramp the master gain over 20 ms when a clip starts.",
+          "state": "working",
+          "budgetUsd": 2,
+          "costUsd": 0.12,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task34>",
           "agent": "architect",
           "requestedBy": "lead",
           "parentTaskId": "<task31>",
-          "thread": "task:<task33>",
+          "thread": "task:<task34>",
           "input": "Spec a `team` filter for the Tasks view.",
           "state": "working",
           "budgetUsd": 1,
@@ -9127,10 +9551,10 @@
           "updatedAt": "<time>"
         },
         {
-          "id": "<task32>",
+          "id": "<task33>",
           "agent": "researcher",
           "requestedBy": "human",
-          "thread": "task:<task32>",
+          "thread": "task:<task33>",
           "input": "Research model routers.",
           "state": "input-required",
           "budgetUsd": 3,
@@ -9526,7 +9950,7 @@
           "id": "<task18>",
           "agent": "builder",
           "requestedBy": "lead",
-          "parentTaskId": "<task35>",
+          "parentTaskId": "<task37>",
           "thread": "task:<task18>",
           "input": "Workflow: adaptive-change, step: build\n\nDo build.",
           "state": "completed",
@@ -9571,10 +9995,10 @@
         "children": [],
         "chain": [
           {
-            "id": "<task35>",
+            "id": "<task37>",
             "agent": "lead",
             "requestedBy": "human",
-            "thread": "task:<task35>",
+            "thread": "task:<task37>",
             "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
             "state": "completed",
             "result": "Branch claude/fix-typo.",
@@ -9588,15 +10012,15 @@
       }
     },
     {
-      "url": "/api/tasks/<task35>",
+      "url": "/api/tasks/<task37>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task35>",
+          "id": "<task37>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task35>",
+          "thread": "task:<task37>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
           "state": "completed",
           "result": "Branch claude/fix-typo.",
@@ -9608,7 +10032,7 @@
         },
         "events": [
           {
-            "taskId": "<task35>",
+            "taskId": "<task37>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -9617,7 +10041,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task35>",
+            "taskId": "<task37>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -9627,7 +10051,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task35>",
+            "taskId": "<task37>",
             "seq": 3,
             "type": "task.state",
             "data": {
@@ -9643,7 +10067,7 @@
             "id": "<task18>",
             "agent": "builder",
             "requestedBy": "lead",
-            "parentTaskId": "<task35>",
+            "parentTaskId": "<task37>",
             "thread": "task:<task18>",
             "input": "Workflow: adaptive-change, step: build\n\nDo build.",
             "state": "completed",
@@ -9658,15 +10082,15 @@
       }
     },
     {
-      "url": "/api/tasks/<task34>",
+      "url": "/api/tasks/<task36>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task34>",
+          "id": "<task36>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task34>",
+          "thread": "task:<task36>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
           "state": "working",
           "budgetUsd": 14,
@@ -9677,7 +10101,7 @@
         },
         "events": [
           {
-            "taskId": "<task34>",
+            "taskId": "<task36>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -9686,7 +10110,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task34>",
+            "taskId": "<task36>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -9696,7 +10120,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task34>",
+            "taskId": "<task36>",
             "seq": 3,
             "type": "plan.updated",
             "data": {
@@ -11685,17 +12109,17 @@
       }
     },
     {
-      "url": "/api/tasks/<task33>",
+      "url": "/api/tasks/<task35>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task33>",
-          "agent": "architect",
-          "requestedBy": "lead",
-          "parentTaskId": "<task31>",
-          "thread": "task:<task33>",
-          "input": "Spec a `team` filter for the Tasks view.",
+          "id": "<task35>",
+          "agent": "audio.reviewer",
+          "requestedBy": "audio.mixer",
+          "parentTaskId": "<task32>",
+          "thread": "task:<task35>",
+          "input": "Review the gain ramp for clicks at the clip edges.",
           "state": "working",
           "budgetUsd": 1,
           "costUsd": 0,
@@ -11704,7 +12128,7 @@
         },
         "events": [
           {
-            "taskId": "<task33>",
+            "taskId": "<task35>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -11713,7 +12137,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task33>",
+            "taskId": "<task35>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -11723,7 +12147,139 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task33>",
+            "taskId": "<task35>",
+            "seq": 3,
+            "type": "run.started",
+            "data": {
+              "messageId": "m-demo-p2",
+              "agent": "audio.reviewer"
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": [
+          {
+            "id": "<task32>",
+            "agent": "audio.mixer",
+            "requestedBy": "human",
+            "thread": "task:<task32>",
+            "input": "Ramp the master gain over 20 ms when a clip starts.",
+            "state": "working",
+            "budgetUsd": 2,
+            "costUsd": 0.12,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        ]
+      }
+    },
+    {
+      "url": "/api/tasks/<task32>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task32>",
+          "agent": "audio.mixer",
+          "requestedBy": "human",
+          "thread": "task:<task32>",
+          "input": "Ramp the master gain over 20 ms when a clip starts.",
+          "state": "working",
+          "budgetUsd": 2,
+          "costUsd": 0.12,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task32>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task32>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task32>",
+            "seq": 3,
+            "type": "run.started",
+            "data": {
+              "messageId": "m-demo-p1",
+              "agent": "audio.mixer"
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [
+          {
+            "id": "<task35>",
+            "agent": "audio.reviewer",
+            "requestedBy": "audio.mixer",
+            "parentTaskId": "<task32>",
+            "thread": "task:<task35>",
+            "input": "Review the gain ramp for clicks at the clip edges.",
+            "state": "working",
+            "budgetUsd": 1,
+            "costUsd": 0,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        ],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task34>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task34>",
+          "agent": "architect",
+          "requestedBy": "lead",
+          "parentTaskId": "<task31>",
+          "thread": "task:<task34>",
+          "input": "Spec a `team` filter for the Tasks view.",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task34>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task34>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task34>",
             "seq": 3,
             "type": "run.started",
             "data": {
@@ -11802,11 +12358,11 @@
         ],
         "children": [
           {
-            "id": "<task33>",
+            "id": "<task34>",
             "agent": "architect",
             "requestedBy": "lead",
             "parentTaskId": "<task31>",
-            "thread": "task:<task33>",
+            "thread": "task:<task34>",
             "input": "Spec a `team` filter for the Tasks view.",
             "state": "working",
             "budgetUsd": 1,
@@ -11819,15 +12375,15 @@
       }
     },
     {
-      "url": "/api/tasks/<task32>",
+      "url": "/api/tasks/<task33>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task32>",
+          "id": "<task33>",
           "agent": "researcher",
           "requestedBy": "human",
-          "thread": "task:<task32>",
+          "thread": "task:<task33>",
           "input": "Research model routers.",
           "state": "input-required",
           "budgetUsd": 3,
@@ -11837,7 +12393,7 @@
         },
         "events": [
           {
-            "taskId": "<task32>",
+            "taskId": "<task33>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -11846,7 +12402,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task32>",
+            "taskId": "<task33>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -11856,7 +12412,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task32>",
+            "taskId": "<task33>",
             "seq": 3,
             "type": "run.started",
             "data": {
@@ -11866,7 +12422,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task32>",
+            "taskId": "<task33>",
             "seq": 4,
             "type": "run.done",
             "data": {
@@ -11877,7 +12433,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task32>",
+            "taskId": "<task33>",
             "seq": 5,
             "type": "task.state",
             "data": {
@@ -12100,11 +12656,11 @@
       }
     },
     {
-      "url": "/api/tasks/<task36>",
+      "url": "/api/tasks/<task38>",
       "status": 404,
       "type": "application/json",
       "body": {
-        "error": "no task <task36>"
+        "error": "no task <task38>"
       }
     }
   ],
@@ -12244,11 +12800,11 @@
       }
     },
     {
-      "url": "/api/tasks/<task35>/plan",
+      "url": "/api/tasks/<task37>/plan",
       "status": 200,
       "type": "application/json",
       "body": {
-        "task": "<task35>",
+        "task": "<task37>",
         "workflow": "adaptive-change",
         "title": "Fix the typo 'recieve' in the tasks guide.",
         "state": "completed",
@@ -12289,11 +12845,11 @@
       }
     },
     {
-      "url": "/api/tasks/<task34>/plan",
+      "url": "/api/tasks/<task36>/plan",
       "status": 200,
       "type": "application/json",
       "body": {
-        "task": "<task34>",
+        "task": "<task36>",
         "workflow": "adaptive-change",
         "title": "Let a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
         "state": "working",
@@ -12576,7 +13132,23 @@
       }
     },
     {
-      "url": "/api/tasks/<task33>/plan",
+      "url": "/api/tasks/<task35>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task32>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task34>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -12592,7 +13164,7 @@
       }
     },
     {
-      "url": "/api/tasks/<task32>/plan",
+      "url": "/api/tasks/<task33>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -12616,7 +13188,7 @@
       }
     },
     {
-      "url": "/api/tasks/<task36>/plan",
+      "url": "/api/tasks/<task38>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -12656,13 +13228,13 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task18>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task18>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task18>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task35>/stream",
+      "url": "/api/tasks/<task37>/stream",
       "status": 200,
       "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Branch claude/fix-typo.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+      "body": "event: task_event\ndata: {\"taskId\":\"<task37>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task37>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task37>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Branch claude/fix-typo.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task34>/stream",
+      "url": "/api/tasks/<task36>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -12812,7 +13384,19 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task16>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task16>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task16>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Passed in 2 iterations on `claude/teams-json`; one minor finding left.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task33>/stream",
+      "url": "/api/tasks/<task35>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": null
+    },
+    {
+      "url": "/api/tasks/<task32>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": null
+    },
+    {
+      "url": "/api/tasks/<task34>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -12824,7 +13408,7 @@
       "body": null
     },
     {
-      "url": "/api/tasks/<task32>/stream",
+      "url": "/api/tasks/<task33>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -12842,11 +13426,11 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":3,\"type\":\"run.started\",\"data\":{\"messageId\":\"m-demo-r1\",\"agent\":\"researcher\"},\"at\":\"<time>\"}\nid: 3\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":4,\"type\":\"subagent.started\",\"data\":{\"subagent\":\"research-worker\",\"toolUseId\":\"tu-1\",\"description\":\"SQLite as a queue: locking, WAL, throughput\"},\"at\":\"<time>\"}\nid: 4\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":5,\"type\":\"subagent.started\",\"data\":{\"subagent\":\"research-worker\",\"toolUseId\":\"tu-2\",\"description\":\"Redis streams and NATS JetStream for one machine\"},\"at\":\"<time>\"}\nid: 5\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":6,\"type\":\"subagent.started\",\"data\":{\"subagent\":\"citation-checker\",\"toolUseId\":\"tu-3\",\"description\":\"Cite the report\"},\"at\":\"<time>\"}\nid: 6\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":7,\"type\":\"subagent.done\",\"data\":{\"subagent\":\"research-worker\",\"toolUseId\":\"tu-1\",\"status\":\"completed\",\"summary\":\"Found 6 sources; WAL handles our load.\"},\"at\":\"<time>\"}\nid: 7\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":8,\"type\":\"subagent.done\",\"data\":{\"subagent\":\"research-worker\",\"toolUseId\":\"tu-2\",\"status\":\"completed\",\"summary\":\"Both need a daemon; overkill locally.\"},\"at\":\"<time>\"}\nid: 8\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":9,\"type\":\"subagent.done\",\"data\":{\"subagent\":\"citation-checker\",\"toolUseId\":\"tu-3\",\"status\":\"completed\",\"summary\":\"Added 9 citations.\"},\"at\":\"<time>\"}\nid: 9\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":10,\"type\":\"run.done\",\"data\":{\"messageId\":\"m-demo-r1\",\"agent\":\"researcher\",\"status\":\"done\"},\"at\":\"<time>\"}\nid: 10\n\nevent: task_event\ndata: {\"taskId\":\"<task1>\",\"seq\":11,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Report: `runs/<task1>/report.md`.\\n\\n**SQLite** fits: one file, no daemon, WAL gives enough throughput; Redis and NATS add a process to run.\"},\"at\":\"<time>\"}\nid: 11\n\n"
     },
     {
-      "url": "/api/tasks/<task36>/stream",
+      "url": "/api/tasks/<task38>/stream",
       "status": 404,
       "type": "application/json",
       "body": {
-        "error": "no task <task36>"
+        "error": "no task <task38>"
       }
     }
   ],
@@ -12939,23 +13523,23 @@
             "createdAt": "<time>"
           },
           {
-            "task": "<task35>",
+            "task": "<task37>",
             "title": "Fix the typo 'recieve' in the tasks guide.",
             "state": "completed",
             "costUsd": 0,
             "budgetUsd": 14,
             "steps": 4,
-            "thread": "task:<task35>",
+            "thread": "task:<task37>",
             "createdAt": "<time>"
           },
           {
-            "task": "<task34>",
+            "task": "<task36>",
             "title": "Let a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
             "state": "working",
             "costUsd": 0,
             "budgetUsd": 14,
             "steps": 4,
-            "thread": "task:<task34>",
+            "thread": "task:<task36>",
             "createdAt": "<time>"
           }
         ],
@@ -13104,7 +13688,7 @@
               "updatedAt": "<time>"
             },
             {
-              "task": "<task35>",
+              "task": "<task37>",
               "workflow": "adaptive-change",
               "title": "Fix the typo 'recieve' in the tasks guide.",
               "state": "completed",
@@ -13144,7 +13728,7 @@
               "updatedAt": "<time>"
             },
             {
-              "task": "<task34>",
+              "task": "<task36>",
               "workflow": "adaptive-change",
               "title": "Let a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
               "state": "working",
