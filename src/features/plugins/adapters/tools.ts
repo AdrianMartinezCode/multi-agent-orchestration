@@ -10,7 +10,8 @@ import { resolve } from "node:path";
 import { TaskError } from "../../../core/app/task-service.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { managesPlugins } from "../app/field.ts";
-import { absolute } from "./args.ts";
+import { absolute, text } from "./args.ts";
+import { type LandArgs, land, prepareLand } from "./land.ts";
 import {
   formatOp,
   listOp,
@@ -34,7 +35,8 @@ export type PluginAction = {
     | "scaffold_plugin"
     | "validate_plugin"
     | "list_plugins"
-    | "register_plugin";
+    | "register_plugin"
+    | "land_plugin";
   args: Record<string, unknown>;
 };
 
@@ -56,11 +58,28 @@ const REGISTER_PLUGIN_SPEC = {
   },
 };
 
+const LAND_PLUGIN_SPEC = {
+  description:
+    "Lands your task branch's commit of the .agentbus/ folder in the task's workspace by fast-forward, after the human's approval, which names the workspace, the branch and the commit. It lands only plain files below .agentbus/: it refuses any other path, agent.ts, events.json, .pl files, links and submodules, a dirty or untracked checkout, a checkout that is not on the branch you name, and a commit that is not a fast-forward. Nothing is pushed.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      branch: {
+        type: "string",
+        description:
+          "The branch the workspace has checked out, the one to fast-forward (such as main)",
+      },
+    },
+    required: ["branch"],
+  },
+};
+
 const specs = [
   PLUGIN_FORMAT_SPEC,
   SCAFFOLD_PLUGIN_SPEC,
   VALIDATE_PLUGIN_SPEC,
   { name: "register_plugin", ...REGISTER_PLUGIN_SPEC },
+  { name: "land_plugin", ...LAND_PLUGIN_SPEC },
   LIST_PLUGINS_SPEC,
 ];
 
@@ -68,12 +87,11 @@ function toPluginAction(
   name: PluginAction["op"],
   args: Record<string, unknown>,
 ): { action: FeatureAction } | { error: string } {
-  if (name === "register_plugin") {
-    try {
-      absolute(args, "repo");
-    } catch (e) {
-      return { error: (e as Error).message };
-    }
+  try {
+    if (name === "register_plugin") absolute(args, "repo");
+    if (name === "land_plugin") text(args, "branch");
+  } catch (e) {
+    return { error: (e as Error).message };
   }
   return { action: asFeature({ kind: "plugins", op: name, args }) };
 }
@@ -86,16 +104,31 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
   offered: managesPlugins,
   toAction: (call) =>
     toPluginAction(call.name as PluginAction["op"], call.args),
-  // `plugin_read(Op)` for the reads, `register_plugin(Repo)` for the one that asks.
+  // `plugin_read(Op)` for the reads, `register_plugin(Repo)` and
+  // `land_plugin(Checkout, Branch, Sha)` for the two that ask.
   term(action) {
     const a = asPlugin(action);
-    return a.op === "register_plugin"
-      ? ["register_plugin", String(a.args.repo)]
-      : ["plugin_read", a.op];
+    if (a.op === "register_plugin")
+      return ["register_plugin", String(a.args.repo)];
+    if (a.op === "land_plugin") {
+      return [
+        "land_plugin",
+        String(a.args.checkout),
+        String(a.args.branch),
+        String(a.args.sha),
+      ];
+    }
+    return ["plugin_read", a.op];
   },
   // Only the task's own workspace: a worktree path is refused here, before the gate.
+  // `land_plugin` gets the checkout and the task branch's commit, so the approval names them.
   prepare(action, ctx) {
     const a = asPlugin(action);
+    if (a.op === "land_plugin") {
+      const landing = prepareLand(a.args, ctx);
+      if ("error" in landing) return landing;
+      return { action: asFeature({ ...a, args: { ...landing } }) };
+    }
     if (a.op !== "register_plugin") return { action };
     const workspace = ctx.task?.workspace;
     if (workspace === undefined) {
@@ -124,6 +157,8 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
           return JSON.stringify(validateOp(a.args, registry));
         case "list_plugins":
           return JSON.stringify(listOp(registry));
+        case "land_plugin":
+          return JSON.stringify(land(a.args as LandArgs, ctx));
         case "register_plugin": {
           const plugin = registerOp(String(a.args.repo), registry);
           return JSON.stringify({

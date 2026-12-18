@@ -176,11 +176,11 @@ describe("running the tools", () => {
 const TASK_BRANCH = "agent/onb@task@t_onb00001";
 
 const sh = (cwd: string, ...args: string[]) =>
-  execFileSync(
-    "git",
-    ["-c", "user.email=t@t", "-c", "user.name=t", ...args],
-    { cwd, encoding: "utf8", stdio: "pipe" },
-  ).trim();
+  execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], {
+    cwd,
+    encoding: "utf8",
+    stdio: "pipe",
+  }).trim();
 
 /** A workspace on `main` with `src/x`, and the caller's task branch at the same commit. */
 function workspace() {
@@ -312,7 +312,11 @@ describe("land_plugin", () => {
   });
 
   const diffs: [string, RegExp, (dir: string, repo: string) => void][] = [
-    ["a change to src/x.ts", /src\/x\.ts.*\.agentbus/s, (d) => put(d, "src/x.ts")],
+    [
+      "a change to src/x.ts",
+      /src\/x\.ts.*\.agentbus/s,
+      (d) => put(d, "src/x.ts"),
+    ],
     [
       "agent.ts",
       /agents\/a\/agent\.ts.*trust/s,

@@ -5,7 +5,7 @@ import { execFileSync, spawn } from "node:child_process";
 /** Runs a command in `cwd`; returns stdout, throws on a non-zero exit. */
 export type Exec = (cmd: string, args: string[], cwd: string) => string;
 
-const execReal: Exec = (cmd, args, cwd) =>
+export const execReal: Exec = (cmd, args, cwd) =>
   execFileSync(cmd, args, {
     cwd,
     encoding: "utf8",
