@@ -71,7 +71,7 @@ Memory, feedback and branches use the full id: notes of `audio.mixer` are in thi
 
 ## Rules (`rules:`)
 
-A plugin carries no Prolog: any `.pl` file under `.agentbus/` is a load error. To restrict its agents it lists entries from the rule catalogue in `rules:`: [Rule catalogue](rule-catalogue.md) says which rules exist, their parameters and strengths, and `plugin_format` prints the same list. Entries only tighten what the gate allows. A rule or parameter the catalogue does not know, a value of the wrong type, or `strength: invariant` on a rule that can ask, is a load error for the plugin (see below).
+A plugin carries no Prolog: any `.pl` file under `.agentbus/` is a load error. To restrict its agents it lists entries from the rule catalogue in `rules:`: [Rule catalogue](rule-catalogue.md) says which rules exist, their parameters and strengths, and `plugin_format` prints the same list. Entries only tighten what the gate allows. `pnpm cli gate explain <plugin>.<agent> '<term>'` loads the registered plugins and shows which entry decided, by file and line. A rule or parameter the catalogue does not know, a value of the wrong type, or `strength: invariant` on a rule that can ask, is a load error for the plugin (see below).
 
 ## Limits on a plugin's agents
 
@@ -122,6 +122,8 @@ On `/mcp/external` and the stdio bridge for an `external:<name>` session; each h
 | `list_plugins()` | `plugins [--json]` | To see which repos are loaded: id, path, enabled, trust, agents and load errors. A moved or deleted repo shows as broken. |
 
 The CLI has more for the human: `plugins enable <id>` and `plugins disable <id>` (stop loading a plugin without forgetting it), and `plugins trust <id>` and `plugins untrust <id>`. There is no `reload` tool: loaders read the files on every call, so an edit to markdown shows at once and `validate_plugin` shows the current state.
+
+An outside session reads the tool list when its agentbus connection starts. After a server update that adds tools, renew the connection (reconnect the `agentbus` MCP server, or start a new session) to see them ([ADR 0157](../decisions/0157-plugin-first-run-fixes.md)).
 
 ## Removing and moving
 

@@ -185,6 +185,8 @@ Acceptance:
 
 ## E6. End-to-end with a throwaway repo
 
+Done 2026-12-18: [first-run](../../research/project-plugins/first-run.md), fixes in [ADR 0157](../../decisions/0157-plugin-first-run-fixes.md).
+
 In a new git repo under `~` (not this one): from a Claude Code session, `scaffold_plugin`, write the files, `validate_plugin`, `register_plugin`; hand `audio.mixer` a small task; watch it in the page; give feedback; `unregister_plugin`. Record cost and findings in `docs/research/project-plugins/first-run.md` and the fixes in a new ADR.
 
 Acceptance:
