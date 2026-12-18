@@ -13,7 +13,7 @@ const read = (...p: string[]) => readFileSync(join(repo, ...p), "utf8");
 const SKILL = read("plugin", "skills", "orchestrate", "SKILL.md");
 const GUIDE = read("docs", "guides", "plugins.md");
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const regexEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 describe("the orchestrate skill", () => {
   const agents = readdirSync(join(repo, "agents"), { withFileTypes: true })
@@ -25,7 +25,7 @@ describe("the orchestrate skill", () => {
   });
 
   it.each(agents)("does not name the agent %s", (id) => {
-    const named = new RegExp(`(?<![\\w-])${escape(id)}(?![\\w-])`);
+    const named = new RegExp(`(?<![\\w-])${regexEscape(id)}(?![\\w-])`);
     expect(SKILL).not.toMatch(named);
   });
 
