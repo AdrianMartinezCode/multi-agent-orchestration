@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runTool } from "../src/core/app/act.ts";
+import { taskOfThread } from "../src/core/app/plugins-env.ts";
 import { agentToolSpecs } from "../src/core/app/tools.ts";
 import { wireFeatures } from "../src/main/features.ts";
 import { ALLOW, World } from "./chain/world.ts";
@@ -70,6 +71,23 @@ describe("which agents are offered the plugin tools", () => {
     expect(offered).toEqual(FIVE);
     expect(offered).not.toContain("unregister_plugin");
     expect(offered.filter((n) => /trust/.test(n))).toEqual([]);
+  });
+});
+
+describe("the task a call works on", () => {
+  it("is read from the task of the thread, with its stored workspace", () => {
+    const task = world.store.tasks.create({
+      agent: "onb",
+      requestedBy: "human",
+      input: "Set up the plugin",
+      workspace: "/some/repo",
+    });
+    expect(taskOfThread(world.store, task.thread)).toEqual({
+      id: task.id,
+      workspace: "/some/repo",
+    });
+    expect(taskOfThread(world.store, "t1")).toBeUndefined();
+    expect(taskOfThread(world.store, "task:t_nothere")).toBeUndefined();
   });
 });
 

@@ -68,6 +68,11 @@ describe("registry", () => {
       "amend_memory",
       "resolve_feedback",
       "ask_human",
+      "plugin_format",
+      "scaffold_plugin",
+      "validate_plugin",
+      "register_plugin",
+      "list_plugins",
     ]);
     expect(registry.interceptors).toEqual([]);
   });

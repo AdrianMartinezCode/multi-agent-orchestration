@@ -1110,6 +1110,48 @@ const amend = (agent: string) =>
     note: "Run the whole suite before reporting done.",
     agent,
   });
+const onboarder = () => ({ ...spec("onboarder", []), managesPlugins: true });
+/** A plugin tool's feature action, as its tools make them (ADR 0160). */
+const pluginTool = (op: string, args: Record<string, unknown> = {}) =>
+  ({ kind: "plugins", op, args }) as unknown as FeatureAction;
+const PLUGINS_CASES: GateCase[] = [
+  {
+    name: "an agent with manages_plugins may validate a plugin (ADR 0160)",
+    input: {
+      agent: "onboarder",
+      action: pluginTool("validate_plugin", { repo: "/r" }),
+      spec: onboarder(),
+    },
+    expected: allow("manages_plugins/1"),
+  },
+  {
+    name: "registering a plugin asks the human (ADR 0160)",
+    input: {
+      agent: "onboarder",
+      action: pluginTool("register_plugin", { repo: "/r" }),
+      spec: onboarder(),
+    },
+    expected: ask("register_plugin/1"),
+  },
+  {
+    name: "other agents may not use the plugin tools (ADR 0160)",
+    input: {
+      agent: "scout",
+      action: pluginTool("list_plugins"),
+      spec: spec("scout", []),
+    },
+    expected: deny("manages_plugins/1"),
+  },
+  {
+    name: "other agents may not register a plugin (ADR 0160)",
+    input: {
+      agent: "scout",
+      action: pluginTool("register_plugin", { repo: "/r" }),
+      spec: spec("scout", []),
+    },
+    expected: deny("register_plugin/1"),
+  },
+];
 const FEEDBACK_CASES: GateCase[] = [
   {
     name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
@@ -1276,4 +1318,5 @@ export const GATE_CASES: GateCase[] = [
   ...TASK_CASES,
   ...TEAM_CASES,
   ...FEEDBACK_CASES,
+  ...PLUGINS_CASES,
 ];

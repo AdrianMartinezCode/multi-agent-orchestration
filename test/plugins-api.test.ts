@@ -161,20 +161,38 @@ describe("trust is reachable from the CLI alone", () => {
     ]);
   });
 
-  it("no agent tool or feature tool is about plugins or trust, and no external tool is about trust", () => {
+  it("agent plugin tools are the six of ADR 0160, only for manages_plugins agents, and none is about trust", () => {
     wireFeatures();
     const external = featureRegistry.externalParts.flatMap((p) =>
       p.tools.map((t) => t.name),
     );
-    const names = [
-      ...[...featureRegistry.tools.keys()],
-      // The agentbus MCP tools of every agent in agents/ (a broad spec set).
-      ...loadAgents(join(import.meta.dirname, "..", "agents")).flatMap((a) =>
-        agentToolSpecs(a.load()).map((t) => t.name),
-      ),
+    const SIX = [
+      "land_plugin",
+      "list_plugins",
+      "plugin_format",
+      "register_plugin",
+      "scaffold_plugin",
+      "validate_plugin",
     ];
-    expect(names.length).toBeGreaterThan(20);
-    expect(names.filter((n) => /plugin|trust/i.test(n))).toEqual([]);
+    const registryTools = [...featureRegistry.tools.keys()];
+    expect(registryTools.length).toBeGreaterThan(20);
+    for (const name of registryTools.filter((n) => /plugin/i.test(n))) {
+      expect(SIX, name).toContain(name);
+    }
+    const agents = loadAgents(join(import.meta.dirname, "..", "agents"));
+    const names = [...registryTools];
+    for (const agent of agents) {
+      const spec = agent.load();
+      const tools = agentToolSpecs(spec).map((t) => t.name);
+      names.push(...tools);
+      // Plugin tools only for an agent that has the field; none of core's has it yet.
+      const hasField = (spec as { managesPlugins?: boolean }).managesPlugins;
+      expect(
+        tools.filter((n) => /plugin/i.test(n)).length > 0,
+        spec.id,
+      ).toBe(hasField === true);
+    }
+    expect(names.filter((n) => /trust/i.test(n))).toEqual([]);
     // Outside sessions have the six plugin tools of ADR 0154 (E3), never trust.
     expect(external.filter((n) => /trust/i.test(n))).toEqual([]);
     expect(external.filter((n) => /plugin/i.test(n)).sort()).toEqual([
