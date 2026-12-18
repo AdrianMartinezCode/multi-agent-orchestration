@@ -184,17 +184,21 @@ describe("plugins on the Agents tab", () => {
     const button = page
       .getByRole("list", { name: "Plugins" })
       .locator("button", { hasText: "video" });
-    expect((await button.textContent())?.trim()).toBe("video 2 · code off");
+    expect((await button.textContent())?.replace(/\s+/g, " ").trim()).toBe(
+      "video 2 code off",
+    );
+    // A dot comes before the state word (colour never stands alone).
+    expect(await button.locator(".status .dot").count()).toBe(1);
     // The accessible name keeps the visible text whole (label in name).
     expect(await button.getAttribute("aria-label")).toContain(
-      "video 2 · code off",
+      "video 2 code off",
     );
   });
 
   it("jumps to a plugin from the index and moves focus to its heading", async () => {
     const index = page.getByRole("list", { name: "Plugins" });
     expect(await index.textContent()).toContain("From plugins ·");
-    await index.getByRole("button", { name: /^audio 2, go to plugin/ }).click();
+    await index.getByRole("button", { name: /^audio 2 loaded, go to plugin/ }).click();
     const focused = await page
       .locator("#agents-plugin-audio")
       .evaluate((el) => el === el.ownerDocument.activeElement);
@@ -263,7 +267,7 @@ describe("the chip wherever an agent is named", () => {
       .click();
     const dialog = page.getByRole("dialog", { name: "Agent audio.mixer" });
     await dialog.getByRole("heading", { name: "Mixer" }).waitFor();
-    await dialog.locator(".origin-chip", { hasText: "audio" }).waitFor();
+    await dialog.locator(".origin-chip", { hasText: "audio" }).first().waitFor();
     const section = dialog.getByRole("region", { name: "From plugin" });
     const text = (await section.textContent()) ?? "";
     expect(text).toContain("Audio project agents");
