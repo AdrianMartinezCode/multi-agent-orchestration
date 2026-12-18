@@ -2,6 +2,7 @@ import { registry } from "../../features/registry.ts";
 import type { CapabilitySession } from "../../ports/capabilities.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
+import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate, ThreadContext } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
 import type { AuditEntry } from "../../ports/store/audit.ts";
@@ -17,6 +18,7 @@ import type {
   ToolCall,
 } from "../domain/types.ts";
 import type { ApprovalPorts, SettleDeps } from "./approvals.ts";
+import type { CancelRegistry } from "./cancel.ts";
 import { CORE_STEPS } from "./chain/core-steps.ts";
 import { newEffectSink, runChain } from "./chain/run.ts";
 import type { ChainState, EffectSink, ToolPath } from "./chain/types.ts";
@@ -30,6 +32,23 @@ export type ActStore = ApprovalPorts & TaskOpsStore & FeatureRepositories;
 
 /** A message a turn wants to send; enqueued only when the turn commits. */
 export type Outgoing = Omit<Envelope, "id" | "createdAt">;
+
+/**
+ * What the plugin tools of an agent with `manages_plugins` need to reach the
+ * registry: the inputs of `pluginsDeps` (ADR 0160). Unset on a server with no
+ * registry file.
+ */
+export type PluginsEnv = {
+  file: string;
+  serverRoot: string;
+  store: TaskOpsStore;
+  clock: Clock;
+  events?: EventPublisher;
+  cancels?: CancelRegistry;
+};
+
+/** The task of the trigger's thread, read from the store (ADR 0160). */
+export type TaskContext = { id: string; workspace?: string };
 
 export type ActContext = {
   trigger: Envelope;
@@ -63,6 +82,10 @@ export type ActContext = {
   path?: ToolPath;
   /** Records the effects the chain's execute stage performed (ADR 0128). */
   effects?: EffectSink;
+  /** The plugin registry's inputs, for the plugin tools (ADR 0160). */
+  plugins?: PluginsEnv;
+  /** The task this turn works on, for the plugin tools (ADR 0160). */
+  task?: TaskContext;
 };
 
 export type ToolOutcome = { content: string; decision?: GateResult };

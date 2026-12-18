@@ -76,7 +76,7 @@ A plugin carries no Prolog: any `.pl` file under `.agentbus/` is a load error. T
 ## Limits on a plugin's agents
 
 - `workspace` and `workspaces` must lie inside the manifest's `workspaces` (the repo by default). The default `workspace` is the repo.
-- `manages_tasks`, `handles_feedback` and `claude_memory` are for core agents only.
+- `manages_tasks`, `handles_feedback`, `claude_memory` and `manages_plugins` are for core agents only. `manages_plugins: true` gives a core agent the plugin tools (`plugin_format`, `scaffold_plugin`, `validate_plugin`, `list_plugins`, `register_plugin`, which asks the human and takes only the task's workspace, and `land_plugin(branch)`, which asks the human and fast-forwards the task's checkout to the caller's task branch commit only if the diff is plain files below `.agentbus/`, with no code, `.pl` file, link or submodule); there is no tool to unregister or to trust (ADR 0160).
 - `capabilities: [devserver]` is not allowed (its command is markdown outside the trust hash).
 - `runner: code` needs trusted code.
 - A team's lead and members are all from the same plugin.
@@ -96,7 +96,7 @@ Most of a plugin is markdown, which reloads by itself and needs no trust. Trust 
 Each error names the file and the field, and affects only the entity or plugin that has it; core and other plugins keep loading.
 
 - A `.pl` file anywhere under `.agentbus/`.
-- `manages_tasks`, `handles_feedback` or `claude_memory` in a plugin agent.
+- `manages_tasks`, `handles_feedback`, `claude_memory` or `manages_plugins` in a plugin agent.
 - A `workspace` or `workspaces` entry outside the manifest's `workspaces`.
 - A team lead or member from another plugin or from core.
 - A skill reference to another plugin's shared skill.

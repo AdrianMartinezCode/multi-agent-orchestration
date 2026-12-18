@@ -13,3 +13,12 @@ lib_restrict(delegate_team_or(Name, Cross), Agent, create_task(To, _), deny, Nam
 % uses(delegate_only(Name, Agents)): the agent creates tasks only for Agents.
 lib_restrict(delegate_only(Name, Agents), _, create_task(To, _), deny, Name) :-
     \+ memberchk(To, Agents).
+
+% uses(delegate_only_or_ask(Name, Agents)): like delegate_only, but a task for a
+% plugin agent (its id holds a '.') asks the human first, once per task (ADR 0160).
+lib_restrict(delegate_only_or_ask(Name, Agents), _, create_task(To, _), deny, Name) :-
+    \+ memberchk(To, Agents),
+    \+ sub_atom(To, _, _, _, '.').
+lib_restrict(delegate_only_or_ask(Name, Agents), _, create_task(To, _), ask, Name) :-
+    \+ memberchk(To, Agents),
+    sub_atom(To, _, _, _, '.').

@@ -108,6 +108,33 @@
     "adrs": ["0033", "0035"]
   },
   {
+    "name": "manages_plugins/1",
+    "kind": "decide",
+    "scope": "feature:plugins",
+    "file": "rules/features/plugins.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0160"]
+  },
+  {
+    "name": "register_plugin/1",
+    "kind": "decide",
+    "scope": "feature:plugins",
+    "file": "rules/features/plugins.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0160"]
+  },
+  {
+    "name": "land_plugin/3",
+    "kind": "decide",
+    "scope": "feature:plugins",
+    "file": "rules/features/plugins.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0160"]
+  },
+  {
     "name": "ask_human_any/0",
     "kind": "decide",
     "scope": "feature:questions",
@@ -385,6 +412,15 @@
     "strength": "default",
     "params": ["Name", "Agents"],
     "adrs": ["0086", "0147"]
+  },
+  {
+    "name": "delegate_only_or_ask/2",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/delegation.pl",
+    "strength": "default",
+    "params": ["Name", "Agents"],
+    "adrs": ["0160"]
   },
   {
     "name": "no_verify_skip/0",
@@ -1076,6 +1112,13 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0126"]
+  },
+  {
+    "name": "manages_plugins/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0160"]
   },
   {
     "name": "claude_memory/2",

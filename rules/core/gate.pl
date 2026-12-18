@@ -12,6 +12,8 @@
 :- dynamic plugin_of/2.
 % handles_feedback(Agent): it triages feedback on task results (ADR 0126).
 :- dynamic handles_feedback/1.
+% manages_plugins(Agent): it sets up project plugins with the plugin tools (ADR 0160).
+:- dynamic manages_plugins/1.
 % claude_memory(Agent, read): it may recall the human's Claude Code notes (ADR 0151).
 :- dynamic claude_memory/2.
 % adaptive_workflow(Agent, Name): an own workflow of kind adaptive (ADR 0120).
@@ -278,7 +280,7 @@ decide_rule(A, Act, D, R) :-
     feature_rule(F, A, Act, D, R), !.
 decide_rule(_, _, deny, 'default_deny/0').
 
-feature_order([messaging, turns, memory, tasks, workflows, feedback,
+feature_order([messaging, turns, memory, tasks, workflows, feedback, plugins,
                agent_code, questions, tools, capabilities]).
 
 % Claude Code's subagent tool (ADR 0048): Agent, called Task before. A

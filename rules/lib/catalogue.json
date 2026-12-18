@@ -14,6 +14,15 @@
     "strengths": ["default", "firm", "invariant"],
     "means": "The agent creates tasks only for the listed agents."
   },
+  "delegate_only_or_ask": {
+    "params": [
+      { "name": "name", "type": "name" },
+      { "name": "agents", "type": "agents" }
+    ],
+    "decisions": ["ask", "deny"],
+    "strengths": ["default", "firm"],
+    "means": "The agent creates tasks for the listed agents, asks the human first for any plugin agent, and creates none for another core agent."
+  },
   "delegate_team_or": {
     "params": [
       { "name": "name", "type": "name" },

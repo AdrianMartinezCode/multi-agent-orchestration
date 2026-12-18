@@ -124,6 +124,65 @@ describe("uses/1 (ADR 0147)", () => {
   });
 });
 
+describe("delegate_only_or_ask (ADR 0160)", () => {
+  // The library's answer for one task, read straight from lib_restrict/5.
+  const answer = (to: string) => {
+    prolog(agentsDir, { rulesDir });
+    const found = engine.once(
+      "lib_restrict(delegate_only_or_ask(x, [scout, researcher]), A, create_task(To, _), D, N)",
+      { A: me, To: to },
+    );
+    return found === null ? null : { decision: found.D, name: found.N };
+  };
+
+  it("lets a listed agent through without a word", () => {
+    expect(answer("scout")).toBeNull();
+    expect(answer("researcher")).toBeNull();
+  });
+
+  it("asks for a plugin agent, which has a dot in its id", () => {
+    expect(answer("demo.dev")).toEqual({ decision: "ask", name: "x" });
+  });
+
+  it("denies a core agent that is not listed", () => {
+    expect(answer("builder")).toEqual({ decision: "deny", name: "x" });
+  });
+
+  // The same three, as `create_task` through the whole gate: the agent declares
+  // the rule, the receivers exist and accept tasks from anyone.
+  describe("through the whole gate", () => {
+    const task = (to: string) => {
+      const { gate } = prolog(agentsDir, { rulesDir });
+      const spec = new Agent({ dir: join(agentsDir, me) }).load();
+      const action: Action = { kind: "create_task", agent: to, input: "go" };
+      return gate({ agent: me, action, spec, workdir: join(root, "work") });
+    };
+    const receiver = (id: string) =>
+      write(
+        agentsDir,
+        `${id}/agent.md`,
+        '---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\naccepts_tasks_from: ["*"]\n---\nWork.\n',
+      );
+
+    it("allows a task for a listed agent, asks for a plugin agent and denies another core agent", async () => {
+      const listed = `scout${count}x`;
+      const core = `builder${count}x`;
+      const plugin = `demo${count}.dev`;
+      for (const id of [listed, core, plugin]) receiver(id);
+      uses(`uses(delegate_only_or_ask(x, [${listed}])).\n`);
+      await expect(task(listed)).resolves.toMatchObject({ decision: "allow" });
+      await expect(task(plugin)).resolves.toEqual({
+        decision: "ask",
+        rule: `${me}:x`,
+      });
+      await expect(task(core)).resolves.toEqual({
+        decision: "deny",
+        rule: `${me}:x`,
+      });
+    });
+  });
+});
+
 describe("git commit flag helpers (no_verify_skip)", () => {
   // Loads rules/ into the shared engine, so the helpers can be asked directly.
   beforeEach(() => {

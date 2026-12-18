@@ -29,6 +29,13 @@ const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const sha256 = (data: Buffer | string): string =>
   createHash("sha256").update(data).digest("hex");
 
+/**
+ * Whether a path below `.agentbus/` (`agents/a/agent.ts`, as git names it) is code the
+ * trust hash pins whatever imports it: a source file or an agent's `events.json`.
+ */
+export const isPluginCodePath = (rel: string): boolean =>
+  SOURCE.test(rel) || /(?:^|\/)agents\/[^/]+\/events\.json$/.test(rel);
+
 /** The agent folders of the plugin that have an `agent.ts` or an `events.json`. */
 function agentFolders(definitionsDir: string): string[] {
   const agents = join(definitionsDir, "agents");

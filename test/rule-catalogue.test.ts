@@ -241,11 +241,20 @@ describe("rule catalogue to uses/1", () => {
   });
 
   it("covers every catalogue entry with a sample, or one no agent uses yet", () => {
-    // no_verify_skip is in the library but no agent declares it today
+    // no_verify_skip and delegate_only_or_ask (ADR 0160) are in the library but no agent declares them yet
     expect(uses("no_verify_skip", {})).toBe("uses(no_verify_skip).");
+    expect(
+      uses("delegate_only_or_ask", {
+        name: "onboarder_delegates",
+        agents: ["scout", "researcher"],
+      }),
+    ).toBe(
+      "uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).",
+    );
     const covered = new Set([
       ...SAMPLES.map(([rule]) => rule),
       "no_verify_skip",
+      "delegate_only_or_ask",
     ]);
     expect(covered).toEqual(new Set(Object.keys(catalogue)));
   });

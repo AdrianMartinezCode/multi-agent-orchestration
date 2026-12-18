@@ -30,8 +30,10 @@ import type {
 } from "../../domain/types.ts";
 import { type ActStore, type Outgoing, runTool } from "../act.ts";
 import type { ActionKey } from "../approvals.ts";
+import type { CancelRegistry } from "../cancel.ts";
 import { type CommitStore, commitTurn } from "../commit.ts";
 import { buildContext, HISTORY_LIMIT } from "../context.ts";
+import { pluginsEnv, taskOfThread } from "../plugins-env.ts";
 import type { TaskOp } from "../tasks.ts";
 import { threadContext } from "../thread-context.ts";
 import { agentToolSpecs } from "../tools.ts";
@@ -62,6 +64,9 @@ export type TurnDeps = {
   definitions: Definitions;
   /** Fresh ids for what a tool call creates, such as a task. */
   ids: Ids;
+  /** The plugin registry file and the cancel registry, for the plugin tools (ADR 0160). */
+  pluginsFile?: string;
+  cancels?: CancelRegistry;
 };
 
 /** Everything a turn produces, committed together at the end. */
@@ -115,9 +120,13 @@ export async function callTool(
     | "definitions"
     | "ids"
     | "clock"
+    | "pluginsFile"
+    | "cancels"
   >,
 ): Promise<string> {
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
+  const plugins = pluginsEnv(deps);
+  const task = taskOfThread(deps.store, trigger.thread);
   const { content, decision } = await runTool(call, {
     trigger,
     spec,
@@ -139,6 +148,8 @@ export async function callTool(
     taskOps: fx.taskOps,
     tools,
     ...(capabilities && { capabilities }),
+    ...(plugins && { plugins }),
+    ...(task && { task }),
   });
   fx.toolCalls.push(call);
   fx.steps.push({
