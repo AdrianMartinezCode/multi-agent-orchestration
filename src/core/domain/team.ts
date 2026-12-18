@@ -23,6 +23,8 @@ export type Team = {
   members: AgentId[];
   /** Workflows readable by every member, in the lead's prompt (ADR 0108). */
   workflowNames: string[];
+  /** `rules:` as written, checked against the catalogue later (ADR 0154). */
+  rules: unknown[];
   /** The body of `team.md`: how the lead should route. */
   charter: string;
   dir: string;
@@ -30,7 +32,7 @@ export type Team = {
 
 export type TeamLoad = { teams: Team[]; errors: AgentConfigError[] };
 
-const KEYS = ["name", "description", "lead", "members", "workflows"];
+const KEYS = ["name", "description", "lead", "members", "workflows", "rules"];
 /** A team folder: always plain; the loader adds the plugin's prefix. */
 const PLAIN = /^[a-z][a-z0-9_-]*$/;
 /** A lead or member as written: an agent's name, or `<plugin>.<name>`. */
@@ -144,6 +146,8 @@ export function parseTeam(
   if (bad !== undefined) {
     fail("workflows", `"${bad}" must be lowercase letters, digits or -`);
   }
+  const rules = raw.rules ?? [];
+  if (!Array.isArray(rules)) fail("rules", "must be a list");
   return {
     id,
     name,
@@ -151,6 +155,7 @@ export function parseTeam(
     lead,
     members: all,
     workflowNames,
+    rules: rules as unknown[],
     charter: body,
     dir,
   };
