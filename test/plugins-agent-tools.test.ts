@@ -1,17 +1,23 @@
 // The plugin tools an agent with `manages_plugins: true` has (ADR 0160, E1
 // part 1): offered only with the field, refusing without a registry, and
-// `register_plugin` taking only the task's workspace. `land_plugin` is the next task.
-import { mkdirSync, writeFileSync } from "node:fs";
+// `register_plugin` taking only the task's workspace, and `land_plugin` landing
+// the task branch by fast-forward after checking every file of the diff.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runTool } from "../src/core/app/act.ts";
+import { newEffectSink } from "../src/core/app/chain/run.ts";
 import { taskOfThread } from "../src/core/app/plugins-env.ts";
 import { agentToolSpecs } from "../src/core/app/tools.ts";
+import { PLUGINS_TOOLS } from "../src/features/plugins/adapters/tools.ts";
 import { wireFeatures } from "../src/main/features.ts";
 import { ALLOW, World } from "./chain/world.ts";
+import { gitRepo } from "./git.ts";
 import { pluginRepo, tempHome } from "./plugins-repo.ts";
 
-const FIVE = [
+const SIX = [
+  "land_plugin",
   "list_plugins",
   "plugin_format",
   "register_plugin",
@@ -71,7 +77,7 @@ describe("which agents are offered the plugin tools", () => {
 
   it("the plugin tools with it, and never unregister_plugin", () => {
     const offered = names("onb");
-    expect(offered).toEqual(FIVE);
+    expect(offered).toEqual(SIX);
     expect(offered).not.toContain("unregister_plugin");
     expect(offered.filter((n) => /trust/.test(n))).toEqual([]);
   });
@@ -164,5 +170,223 @@ describe("running the tools", () => {
       plugins: { path: string }[];
     };
     expect(plugins.map((p) => p.path)).toEqual([repo]);
+  });
+});
+
+const TASK_BRANCH = "agent/onb@task@t_onb00001";
+
+const sh = (cwd: string, ...args: string[]) =>
+  execFileSync(
+    "git",
+    ["-c", "user.email=t@t", "-c", "user.name=t", ...args],
+    { cwd, encoding: "utf8", stdio: "pipe" },
+  ).trim();
+
+/** A workspace on `main` with `src/x`, and the caller's task branch at the same commit. */
+function workspace() {
+  const repo = gitRepo(join(home.home, "ws"));
+  sh(repo, "branch", "-M", "main");
+  mkdirSync(join(repo, "src"));
+  writeFileSync(join(repo, "src", "x"), "x\n");
+  sh(repo, "add", ".");
+  sh(repo, "commit", "-qm", "src");
+  sh(repo, "branch", TASK_BRANCH);
+  return repo;
+}
+
+/** Commits what `write` puts in a worktree of the task branch, as the agent would. */
+function commitOnTask(repo: string, write: (dir: string) => void) {
+  const dir = join(home.home, "wt");
+  sh(repo, "worktree", "add", "-q", dir, TASK_BRANCH);
+  write(dir);
+  sh(dir, "add", "-A");
+  sh(dir, "commit", "-qm", "onboard");
+  sh(repo, "worktree", "remove", "--force", dir);
+  return sh(repo, "rev-parse", TASK_BRANCH);
+}
+
+const put = (dir: string, file: string, text = "x\n") => {
+  mkdirSync(join(dir, file, ".."), { recursive: true });
+  writeFileSync(join(dir, file), text);
+};
+
+const land = (repo: string, branch = "main") => {
+  const { ctx } = onb(repo);
+  return runTool({ id: "c1", name: "land_plugin", args: { branch } }, ctx);
+};
+
+/** The checkout's branch, HEAD and status, to see that a refusal changed nothing. */
+const state = (repo: string) => [
+  sh(repo, "branch", "--show-current"),
+  sh(repo, "rev-parse", "HEAD"),
+  sh(repo, "status", "--porcelain", "--untracked-files=all"),
+];
+
+describe("land_plugin", () => {
+  it("fast-forwards the checkout to the task branch commit", async () => {
+    const repo = workspace();
+    const sha = commitOnTask(repo, (d) => {
+      put(d, ".agentbus/plugin.md", "# plugin\n");
+      put(d, ".agentbus/agents/a/agent.md", "---\nmodel: default\n---\nHi\n");
+    });
+    const out = await land(repo);
+    expect(out.content).not.toMatch(/^error/);
+    expect(out.content).toContain(sha);
+    expect(sh(repo, "rev-parse", "HEAD")).toBe(sha);
+    expect(sh(repo, "branch", "--show-current")).toBe("main");
+  });
+
+  it("prepare names the checkout, the branch and the commit in the action", () => {
+    const repo = workspace();
+    const sha = commitOnTask(repo, (d) => put(d, ".agentbus/plugin.md"));
+    const { ctx } = onb(repo);
+    const tool = PLUGINS_TOOLS.find((t) => t.name === "land_plugin");
+    if (!tool?.prepare) throw new Error("land_plugin has no prepare");
+    const made = tool.toAction({
+      id: "c",
+      name: "land_plugin",
+      args: { branch: "main" },
+    });
+    if (!("action" in made)) throw new Error(made.error);
+    const full = {
+      ...ctx,
+      path: "native" as const,
+      effects: newEffectSink(),
+      agentId: "onb",
+    };
+    const prepared = tool.prepare(made.action, full);
+    if (!("action" in prepared)) throw new Error(prepared.error);
+    expect(tool.term(prepared.action, {} as never)).toEqual([
+      "land_plugin",
+      repo,
+      "main",
+      sha,
+    ]);
+    // A grant covers that commit only: the branch moving refuses the execute.
+    commitOnTask(repo, (d) => put(d, ".agentbus/more.md"));
+    const out = tool.execute(
+      prepared.action,
+      full,
+      { decision: "allow" } as never,
+      {},
+    );
+    expect(out).toMatch(/^error: .*moved/);
+    expect(sh(repo, "rev-parse", "HEAD")).not.toBe(sha);
+  });
+
+  const refusals: [string, RegExp, (repo: string) => void, boolean?][] = [
+    [
+      "an untracked file",
+      /untracked.*stray\.txt|stray\.txt.*untracked|uncommitted.*stray\.txt/s,
+      (repo) => writeFileSync(join(repo, "stray.txt"), "s\n"),
+    ],
+    [
+      "a change to a tracked file",
+      /uncommitted.*a\.txt/s,
+      (repo) => writeFileSync(join(repo, "a.txt"), "changed\n"),
+    ],
+    [
+      "the checkout on another branch",
+      /'dev'.*'main'|not 'main'/,
+      (repo) => sh(repo, "checkout", "-q", "-b", "dev"),
+    ],
+    [
+      "a commit on the checkout after the branch point",
+      /fast-forward/,
+      (repo) => {
+        writeFileSync(join(repo, "later.txt"), "l\n");
+        sh(repo, "add", ".");
+        sh(repo, "commit", "-qm", "later");
+      },
+    ],
+  ];
+  it.each(refusals)("refuses %s", async (_name, reason, setup) => {
+    const repo = workspace();
+    commitOnTask(repo, (d) => put(d, ".agentbus/plugin.md"));
+    setup(repo);
+    const before = state(repo);
+    const out = await land(repo);
+    expect(out.content).toMatch(/^error: /);
+    expect(out.content).toMatch(reason);
+    expect(state(repo)).toEqual(before);
+  });
+
+  const diffs: [string, RegExp, (dir: string, repo: string) => void][] = [
+    ["a change to src/x.ts", /src\/x\.ts.*\.agentbus/s, (d) => put(d, "src/x.ts")],
+    [
+      "agent.ts",
+      /agents\/a\/agent\.ts.*trust/s,
+      (d) => put(d, ".agentbus/agents/a/agent.ts"),
+    ],
+    [
+      "events.json",
+      /events\.json.*trust/s,
+      (d) => put(d, ".agentbus/agents/a/events.json", "{}"),
+    ],
+    [
+      "a .pl file",
+      /rules\/r\.pl.*trust/s,
+      (d) => put(d, ".agentbus/rules/r.pl", "a.\n"),
+    ],
+    [
+      "a symlink",
+      /link.*symlink|symlink.*link/s,
+      (d) => {
+        mkdirSync(join(d, ".agentbus"), { recursive: true });
+        symlinkSync("../a.txt", join(d, ".agentbus", "link"));
+      },
+    ],
+    [
+      "a gitlink",
+      /sub.*gitlink|gitlink.*sub/s,
+      // A repo inside the folder: `git add -A` records it as a gitlink.
+      (d) => gitRepo(join(d, ".agentbus", "sub")),
+    ],
+    [
+      "a rename from src/x to .agentbus/x",
+      /src\/x.*\.agentbus/s,
+      (d) => {
+        sh(d, "rm", "-q", "src/x");
+        put(d, ".agentbus/x");
+      },
+    ],
+  ];
+  it.each(diffs)("refuses a commit with %s", async (_name, reason, write) => {
+    const repo = workspace();
+    commitOnTask(repo, (d) => {
+      put(d, ".agentbus/plugin.md");
+      write(d, repo);
+    });
+    const before = state(repo);
+    const out = await land(repo);
+    expect(out.content).toMatch(/^error: /);
+    expect(out.content).toMatch(reason);
+    expect(state(repo)).toEqual(before);
+  });
+
+  it("refuses a branch with no changes", async () => {
+    const repo = workspace();
+    const before = state(repo);
+    const out = await land(repo);
+    expect(out.content).toMatch(/^error: .*no changes/);
+    expect(state(repo)).toEqual(before);
+  });
+
+  it("refuses when the caller's task branch is missing", async () => {
+    const repo = workspace();
+    sh(repo, "branch", "-D", TASK_BRANCH);
+    const before = state(repo);
+    const out = await land(repo);
+    expect(out.content).toMatch(/^error: .*task branch.*missing/);
+    expect(state(repo)).toEqual(before);
+  });
+
+  it("refuses when the task has no workspace", async () => {
+    const { ctx } = onb();
+    const out = await runTool(
+      { id: "c1", name: "land_plugin", args: { branch: "main" } },
+      ctx,
+    );
+    expect(out.content).toMatch(/^error: .*workspace/);
   });
 });
