@@ -126,10 +126,9 @@ describe("plugins on the Agents tab", () => {
       .getByRole("article", { name: "Reviewer" })
       .locator(".origin-chip", { hasText: "audio" })
       .waitFor();
-    await page.screenshot({
-      path: `${SHOTS}/e5-agents-desktop.png`,
-      fullPage: true,
-    });
+    for (const id of ["audio", "video", "broken"]) {
+      await band(id).screenshot({ path: `${SHOTS}/e5-band-${id}.png` });
+    }
   });
 
   it("titles the chip with the plugin's path", async () => {
@@ -285,9 +284,16 @@ describe("narrow screens", () => {
       .locator("html")
       .evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(over).toBe(false);
-    await page.screenshot({
-      path: `${SHOTS}/e5-agents-narrow.png`,
-      fullPage: true,
+    // The Agents view scrolls inside the page: it overflows nothing either.
+    const viewOver = await page
+      .getByRole("main", { name: "Agents" })
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(viewOver).toBe(false);
+    await band("video").screenshot({
+      path: `${SHOTS}/e5-band-video-narrow.png`,
+    });
+    await band("broken").screenshot({
+      path: `${SHOTS}/e5-band-broken-narrow.png`,
     });
   });
 });
