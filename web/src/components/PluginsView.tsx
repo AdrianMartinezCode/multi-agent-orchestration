@@ -7,7 +7,7 @@ import {
   summaryText,
 } from "../plugins.ts";
 import { formatRoute } from "../route.ts";
-import type { PluginView } from "../wire.ts";
+import type { PluginView, WorkflowListing } from "../wire.ts";
 import { ListDetail } from "./ListDetail.tsx";
 import { OriginChip } from "./OriginChip.tsx";
 import { Cmd, PluginStatus } from "./PluginBand.tsx";
@@ -22,6 +22,8 @@ type Props = {
   onSelect: (id: string | null, opts?: { replace?: boolean }) => void;
   /** A phone: one pane at a time, so nothing is picked for the human. */
   narrow?: boolean;
+  /** `GET /api/workflows`, for each plugin's workflows group (the `plugin` field, ADR 0158); until it loads the group uses the plugin listing's own names. */
+  workflows?: WorkflowListing;
 };
 
 function Row({
@@ -145,11 +147,13 @@ function Detail({
   load,
   selected,
   headRef,
+  workflows,
   onShowAll,
 }: {
   load: PluginsLoad;
   selected: string | null;
   headRef: React.RefObject<HTMLHeadingElement | null>;
+  workflows?: WorkflowListing;
   onShowAll: () => void;
 }) {
   if (load.status === "loading") {
@@ -185,7 +189,16 @@ function Detail({
     );
   }
   if (!plugin) return null;
-  return <PluginDetail key={plugin.id} plugin={plugin} headRef={headRef} />;
+  return (
+    <PluginDetail
+      key={plugin.id}
+      plugin={plugin}
+      headRef={headRef}
+      workflows={workflows?.workflows
+        .filter((w) => w.plugin === plugin.id)
+        .map((w) => w.name)}
+    />
+  );
 }
 
 /** Plugins: the registered ones on the left, the selected one's state, facts and contents on the right (ADR 0158). */
@@ -194,6 +207,7 @@ export function PluginsView({
   selected,
   onSelect,
   narrow = false,
+  workflows,
 }: Props) {
   const [query, setQuery] = useState("");
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -258,6 +272,7 @@ export function PluginsView({
             load={load}
             selected={selected}
             headRef={headRef}
+            workflows={workflows}
             onShowAll={() => onSelect(null)}
           />
         </main>

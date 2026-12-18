@@ -299,6 +299,31 @@ describe("a plugin's page", () => {
     ).toBeNull();
   });
 
+  it("takes the workflows group from /api/workflows by its plugin field once that list loads", () => {
+    const step = { name: "go", agent: "a", prompt: "p" };
+    const wf = (name: string, plugin?: string) => ({
+      name,
+      description: "",
+      steps: [step],
+      ...(plugin && { plugin }),
+    });
+    show(all, "audio", {
+      workflows: {
+        workflows: [
+          wf("ship"),
+          wf("audio.change", "audio"),
+          wf("video.cut", "video"),
+        ],
+      } as never,
+    });
+    const group = within(pane()).getByRole("region", { name: "Workflows" });
+    expect(group.querySelector("h4")?.textContent).toBe("Workflows · 1");
+    expect(
+      within(group).getByRole("link", { name: "audio.change" }),
+    ).toBeTruthy();
+    expect(within(group).queryByRole("link", { name: "video.cut" })).toBeNull();
+  });
+
   it("says None. for an empty group, and folds a long one behind Show all", () => {
     const many = plugin({
       workflows: Array.from({ length: 13 }, (_, i) => `audio.w${i}`),

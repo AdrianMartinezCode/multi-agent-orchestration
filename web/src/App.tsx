@@ -215,6 +215,7 @@ export function App() {
                     navigate({ view: "plugins", id }, opts)
                   }
                   narrow={narrow}
+                  workflows={workflows.data}
                 />
               ) : view === "memory" ? (
                 <MemoryView

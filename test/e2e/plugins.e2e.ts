@@ -198,7 +198,9 @@ describe("plugins on the Agents tab", () => {
   it("jumps to a plugin from the index and moves focus to its heading", async () => {
     const index = page.getByRole("list", { name: "Plugins" });
     expect(await index.textContent()).toContain("From plugins ·");
-    await index.getByRole("button", { name: /^audio 2 loaded, go to plugin/ }).click();
+    await index
+      .getByRole("button", { name: /^audio 2 loaded, go to plugin/ })
+      .click();
     const focused = await page
       .locator("#agents-plugin-audio")
       .evaluate((el) => el === el.ownerDocument.activeElement);
@@ -267,7 +269,10 @@ describe("the chip wherever an agent is named", () => {
       .click();
     const dialog = page.getByRole("dialog", { name: "Agent audio.mixer" });
     await dialog.getByRole("heading", { name: "Mixer" }).waitFor();
-    await dialog.locator(".origin-chip", { hasText: "audio" }).first().waitFor();
+    await dialog
+      .locator(".origin-chip", { hasText: "audio" })
+      .first()
+      .waitFor();
     const section = dialog.getByRole("region", { name: "From plugin" });
     const text = (await section.textContent()) ?? "";
     expect(text).toContain("Audio project agents");

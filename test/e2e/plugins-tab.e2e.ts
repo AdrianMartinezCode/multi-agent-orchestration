@@ -104,11 +104,9 @@ describe("the nav entry", () => {
 describe("the list", () => {
   it("lists faulty, video, audio in that order, with state and summary, and opens the first", async () => {
     await open("/plugins");
-    await expect.poll(() => hrefs()).toEqual([
-      "/plugins/faulty",
-      "/plugins/video",
-      "/plugins/audio",
-    ]);
+    await expect
+      .poll(() => hrefs())
+      .toEqual(["/plugins/faulty", "/plugins/video", "/plugins/audio"]);
     await page.waitForURL(/\/plugins\/faulty$/);
     const rows = list().getByRole("link");
     expect(await rows.nth(0).textContent()).toContain("broken");
@@ -137,7 +135,9 @@ describe("the list", () => {
     await page.goBack();
     await page.waitForURL(/\/plugins\/video$/);
     await page.reload();
-    await pane().getByRole("heading", { name: "Video project agents" }).waitFor();
+    await pane()
+      .getByRole("heading", { name: "Video project agents" })
+      .waitFor();
     expect(
       await list().getByRole("link").nth(1).getAttribute("aria-current"),
     ).toBe("page");
@@ -189,13 +189,15 @@ describe("a plugin's page", () => {
   it("shows what audio brings and links its items", async () => {
     await open("/plugins/audio");
     const heads = pane().locator(".pl-group h4");
-    await expect.poll(() => heads.allTextContents()).toEqual([
-      "Agents · 2",
-      "Teams · 1",
-      "Workflows · 1",
-      "Shared skills · 1",
-      "Rules · 1",
-    ]);
+    await expect
+      .poll(() => heads.allTextContents())
+      .toEqual([
+        "Agents · 2",
+        "Teams · 1",
+        "Workflows · 1",
+        "Shared skills · 1",
+        "Rules · 1",
+      ]);
     const rules = pane().getByRole("region", { name: "Rules" });
     expect(await rules.textContent()).toContain("no_verify_skip");
     expect(await rules.textContent()).toContain("firm");
@@ -208,10 +210,10 @@ describe("a plugin's page", () => {
 
   it("has no button that changes a plugin", async () => {
     await open("/plugins/audio");
-    await pane().getByRole("heading", { name: "Audio project agents" }).waitFor();
-    const buttons = await page
-      .locator("main button")
-      .allTextContents();
+    await pane()
+      .getByRole("heading", { name: "Audio project agents" })
+      .waitFor();
+    const buttons = await page.locator("main button").allTextContents();
     expect(
       buttons.filter((b) => /register|trust|enable|disable|remove/i.test(b)),
     ).toEqual([]);
@@ -257,7 +259,14 @@ describe("a plugin turned off from the terminal", () => {
     await open("/plugins/video");
     const count = nav().locator("#nav-count-plugins");
     await expect.poll(() => count.textContent()).toBe("2 to fix");
-    execFileSync(TSX, ["src/cli.ts", "plugins", "disable", "video", "--db", db]);
+    execFileSync(TSX, [
+      "src/cli.ts",
+      "plugins",
+      "disable",
+      "video",
+      "--db",
+      db,
+    ]);
     await expect
       .poll(async () => (await pane().textContent()) ?? "")
       .toContain("Turned off.");

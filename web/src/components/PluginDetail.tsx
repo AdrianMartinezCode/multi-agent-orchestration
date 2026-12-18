@@ -126,7 +126,13 @@ function Group({
 const FAILED_FOLDER = /agents[\\/]([^\\/]+)[\\/][^\\/]+$/;
 
 /** What a plugin brings: agents, teams, workflows, shared skills and rules. */
-function Brings({ plugin: p }: { plugin: PluginView }) {
+function Brings({
+  plugin: p,
+  workflows,
+}: {
+  plugin: PluginView;
+  workflows: string[];
+}) {
   const open = useContext(OpenRouteContext);
   const link = (to: Parameters<typeof RouteLink>[0]["to"], text: string) => (
     <RouteLink to={to} onOpen={open} className="pl-chip">
@@ -181,8 +187,8 @@ function Brings({ plugin: p }: { plugin: PluginView }) {
         />
         <Group
           title="Workflows"
-          count={String(p.workflows.length)}
-          items={p.workflows.map((name) =>
+          count={String(workflows.length)}
+          items={workflows.map((name) =>
             link({ view: "workflows", id: name }, name),
           )}
         />
@@ -215,9 +221,12 @@ function Brings({ plugin: p }: { plugin: PluginView }) {
 export function PluginDetail({
   plugin: p,
   headRef,
+  workflows,
 }: {
   plugin: PluginView;
   headRef: Ref<HTMLHeadingElement>;
+  /** Names from `GET /api/workflows` whose `plugin` is this one; absent until that list loads. */
+  workflows?: string[];
 }) {
   return (
     <article className="pl-detail" aria-labelledby="pl-title">
@@ -232,7 +241,7 @@ export function PluginDetail({
       <p className="mono muted pl-path">{p.path}</p>
       <PluginNotices plugin={p} showOff />
       <Facts plugin={p} />
-      <Brings plugin={p} />
+      <Brings plugin={p} workflows={workflows ?? p.workflows} />
       <p className="pl-remove">
         <span className="pl-cmd-label">To take it off this server:</span>
         <Cmd>{pluginCommand("remove", p.id)}</Cmd>
