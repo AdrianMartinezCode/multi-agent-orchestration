@@ -17,7 +17,12 @@ import { teams } from "../adapters/cli/teams-command.ts";
 import { fsDefinitions } from "../adapters/definitions/definitions.ts";
 import type { TraceLimits } from "../adapters/sqlite/gate-store.ts";
 import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
+import { corePluginRoot } from "../core/domain/plugin-root.ts";
 import { adapterRegistry } from "../features/adapter-registry.ts";
+import {
+  registeredRoots,
+  registryFileFor,
+} from "../features/plugins/adapters/wiring.ts";
 import { startExplainer } from "./deps.ts";
 import {
   DEFAULT_PARALLEL,
@@ -225,7 +230,19 @@ export async function main(
         break;
       case "gate":
         await gate(
-          { ...ctx, explainer: () => startExplainer(values.agents) },
+          {
+            ...ctx,
+            // The registry's plugins too, so `gate explain audio.mixer …` works (E6).
+            explainer: () =>
+              startExplainer(
+                values.agents,
+                undefined,
+                registeredRoots(
+                  registryFileFor(values.db),
+                  corePluginRoot(values.agents).serverRoot,
+                ),
+              ),
+          },
           rest,
           { json: values.json, facts: values.fact ?? [] },
         );
