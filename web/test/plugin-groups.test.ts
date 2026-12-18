@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { indexWord, metaText, pluginState, stateWord } from "../src/plugins.ts";
 import { pluginGroups, recipientOptions } from "../src/teams.ts";
-import type { AgentCard, PluginView, TeamView } from "../src/wire.ts";
+import type { AgentCard, TeamView } from "../src/wire.ts";
+import { plugin } from "./plugin-fixtures.ts";
 
 const agent = (id: string, plugin?: string): AgentCard => ({
   id,
@@ -18,22 +19,6 @@ const team = (id: string, members: string[], plugin?: string): TeamView => ({
   lead: members[0] as string,
   members,
   workflows: [],
-});
-const plugin = (over: Partial<PluginView> = {}): PluginView => ({
-  id: "audio",
-  path: "repos/audio",
-  enabled: true,
-  trustedHash: "",
-  workspaces: [],
-  addedAt: "",
-  name: "Audio",
-  version: "0.1.0",
-  trust: "current",
-  broken: null,
-  agents: ["audio.mixer"],
-  errors: [],
-  codeOff: [],
-  ...over,
 });
 
 const agents = [

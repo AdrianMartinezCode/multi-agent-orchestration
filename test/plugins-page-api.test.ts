@@ -102,6 +102,77 @@ describe("GET /api/plugins codeOff", () => {
   });
 });
 
+type Brings = {
+  plugins: {
+    id: string;
+    teams: string[];
+    workflows: string[];
+    skills: string[];
+    rules: { rule: string; strength: string }[];
+    manifestId: string | null;
+    addedAt: string;
+    workspaces: string[];
+  }[];
+};
+
+describe("GET /api/plugins says what each plugin brings", () => {
+  it("lists teams, workflows, shared skills and rules by their full names", async () => {
+    const get = appOver([
+      entry("audio", join(FIXTURES, "audio")),
+      entry("video", join(FIXTURES, "video")),
+    ]);
+    const { plugins } = await get<Brings>("/api/plugins");
+    const audio = plugins.find((p) => p.id === "audio");
+    expect(audio).toMatchObject({
+      teams: ["audio.dev"],
+      workflows: ["audio.change"],
+      skills: ["shared:audio.eq"],
+      rules: [{ rule: "no_verify_skip", strength: "firm" }],
+      manifestId: null,
+      addedAt: "2026-12-18T00:00:00.000Z",
+    });
+    expect(plugins.find((p) => p.id === "video")).toMatchObject({
+      teams: [],
+      workflows: [],
+      skills: [],
+      rules: [],
+    });
+  });
+
+  it("gives a rule named without parameters the default strength", async () => {
+    const repo = join(h.root, "rules-repo");
+    cpSync(join(FIXTURES, "audio"), repo, { recursive: true });
+    const manifest = join(repo, ".agentbus", "plugin.md");
+    writeFileSync(
+      manifest,
+      "---\nid: audio\nname: Audio\nversion: 0.1.0\nrules:\n  - no_verify_skip\n---\nAudio.\n",
+    );
+    const get = appOver([entry("audio", repo)]);
+    const { plugins } = await get<Brings>("/api/plugins");
+    expect(plugins[0]?.rules).toEqual([
+      { rule: "no_verify_skip", strength: "default" },
+    ]);
+  });
+
+  it("names the manifest's id when the plugin was registered under another", async () => {
+    const get = appOver([entry("faulty", join(FIXTURES, "broken"))]);
+    const { plugins } = await get<Brings>("/api/plugins");
+    expect(plugins[0]?.manifestId).toBe("broken");
+  });
+
+  it("brings nothing from a plugin that does not load", async () => {
+    const get = appOver([entry("gone", join(h.root, "nowhere"))]);
+    const { plugins } = await get<Brings>("/api/plugins");
+    expect(plugins[0]).toMatchObject({
+      teams: [],
+      workflows: [],
+      skills: [],
+      rules: [],
+      manifestId: null,
+    });
+  });
+});
+
 describe("the page's listings carry the plugin", () => {
   it("marks a plugin's agents, and leaves core's unmarked", async () => {
     const get = appOver([entry("audio", join(FIXTURES, "audio"))]);
