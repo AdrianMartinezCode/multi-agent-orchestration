@@ -23,7 +23,7 @@ type Props = {
   /** A phone: one pane at a time, so nothing is picked for the human. */
   narrow?: boolean;
   /** `GET /api/workflows`, for each plugin's workflows group (the `plugin` field, ADR 0158); until it loads the group uses the plugin listing's own names. */
-  workflows?: WorkflowListing;
+  workflows?: WorkflowListing | null | undefined;
 };
 
 function Row({
@@ -153,7 +153,7 @@ function Detail({
   load: PluginsLoad;
   selected: string | null;
   headRef: React.RefObject<HTMLHeadingElement | null>;
-  workflows?: WorkflowListing;
+  workflows?: WorkflowListing | null | undefined;
   onShowAll: () => void;
 }) {
   if (load.status === "loading") {

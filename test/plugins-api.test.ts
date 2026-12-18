@@ -153,11 +153,13 @@ describe("GET /api/plugins", () => {
 });
 
 describe("trust is reachable from the CLI alone", () => {
-  it("the only plugin route is GET /api/plugins; no route mentions trust", () => {
+  it("the only plugin API route is GET /api/plugins (the page's /plugins routes only serve HTML); no route mentions trust", () => {
     const app = appWith(dataFile("plugins.json"));
     const mine = app.routes.filter((r) => /plugin|trust/i.test(r.path));
-    expect(mine.map((r) => `${r.method} ${r.path}`)).toEqual([
+    expect(mine.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
       "GET /api/plugins",
+      "GET /plugins",
+      "GET /plugins/:id",
     ]);
   });
 

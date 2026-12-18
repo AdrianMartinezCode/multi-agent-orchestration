@@ -15,7 +15,7 @@
 4. **Loading and Trust are separate facts**, and "code off" is said once, in the notice, naming the agents that are off and the agents that run. An id mismatch (the manifest's id is not the registered one) says so in plain words and offers both fixes: set `id:` in `plugin.md`, or remove and add again.
 5. **`OriginChip` takes an opt-in `link`.** It renders a link to `/plugins/<id>` titled `Open plugin <id> · <path>`. The default stays a span, so chips on other tabs, and the index buttons of the Agents tab (a link does not belong inside a button), are unchanged. `link` is passed on the Agents tab (band heads and cards) and in the agent drawer's "From plugin" line.
 6. **The Agents tab's "From plugins ·" index** shows a dot and the state word, as the tab does, instead of grey text. Notices there gain the same id fix and `.cmd` commands.
-7. **`GET /api/plugins` adds** `teams`, `workflows` and `skills` (full ids: `audio.dev`, `audio.change`, `shared:audio.eq`), `rules` (`{ rule, strength }` from `plugin.md`) and `manifestId` (the manifest's id, only when it differs from the registered one). The server also serves `/plugins` as a page route.
+7. **`GET /api/plugins` adds** `teams`, `workflows` and `skills` (full ids: `audio.dev`, `audio.change`, `shared:audio.eq`), `rules` (`{ rule, strength }` from `plugin.md`) and `manifestId` (the manifest's id, only when it differs from the registered one). The server also serves `/plugins` as a page route. A plugin's page builds its Workflows group from the `plugin` field that [0158](0158-origin-chip-everywhere.md) added to `GET /api/workflows`, and falls back to the listing's `workflows` until that list loads.
 
 ## Consequences
 

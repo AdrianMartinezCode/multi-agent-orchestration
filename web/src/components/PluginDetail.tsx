@@ -226,7 +226,7 @@ export function PluginDetail({
   plugin: PluginView;
   headRef: Ref<HTMLHeadingElement>;
   /** Names from `GET /api/workflows` whose `plugin` is this one; absent until that list loads. */
-  workflows?: string[];
+  workflows?: string[] | undefined;
 }) {
   return (
     <article className="pl-detail" aria-labelledby="pl-title">
