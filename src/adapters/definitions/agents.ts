@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import {
   checkAgentConfig,
   parseAgentConfig,
@@ -8,6 +8,7 @@ import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
 import { toolDefs } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
+import { pluginRootOfAgent } from "../../core/domain/plugin-root.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import { featureContext } from "../../features/context.ts";
 import { parseCapabilities } from "../capabilities/registry.ts";
@@ -77,11 +78,10 @@ export class FsAgent implements Agent {
         );
       }
     }
-    // Relative to the project root: the folder that holds `agents/`.
-    const root = dirname(dirname(this.dir));
-    const team = teamFields(dirname(this.dir), this.id);
+    const root = pluginRootOfAgent(this.dir);
+    const team = teamFields(join(root.definitionsDir, "agents"), this.id);
     const wf = workflowFields(
-      root,
+      root.definitionsDir,
       this.id,
       config.workflowNames,
       team && {
@@ -91,7 +91,7 @@ export class FsAgent implements Agent {
       },
     );
     const soul = readSoul(this.dir);
-    const user = readUser(root);
+    const user = readUser(root.serverRoot);
     const spec: AgentSpec = {
       id: this.id,
       name: config.name ?? this.id,
@@ -100,10 +100,10 @@ export class FsAgent implements Agent {
       runner: config.runner,
       ...(config.model && { model: config.model }),
       ...(config.workspace && {
-        workspace: projectPath(root, config.workspace),
+        workspace: projectPath(root.repoDir, config.workspace),
       }),
       ...(config.workspaces.length > 0 && {
-        workspaces: config.workspaces.map((w) => projectPath(root, w)),
+        workspaces: config.workspaces.map((w) => projectPath(root.repoDir, w)),
       }),
       canMessage: config.canMessage,
       ...(config.acceptsTasksFrom.length > 0 && {

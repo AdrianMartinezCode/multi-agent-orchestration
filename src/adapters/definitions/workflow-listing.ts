@@ -1,8 +1,9 @@
 // Every workflow folder (shared, agent, team) with its owner, counts and who
 // attaches it, read fresh on each call (ADR 0108, 0110).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import type { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import { corePluginRoot } from "../../core/domain/plugin-root.ts";
 import { teamRoles } from "../../core/domain/team.ts";
 import type {
   WorkflowEntry,
@@ -42,7 +43,7 @@ function agentNames(agentsDir: string, id: string): string[] {
 
 /** Lists every workflow folder below the project that owns `agentsDir`. */
 export function listWorkflows(agentsDir: string): WorkflowListing {
-  const root = dirname(resolve(agentsDir));
+  const root = corePluginRoot(agentsDir).definitionsDir;
   const agentIds = loadAgents(agentsDir).map((a) => a.id);
   const teams = loadTeams(agentsDir).teams;
   const rows = new Map<string, WorkflowEntry>();

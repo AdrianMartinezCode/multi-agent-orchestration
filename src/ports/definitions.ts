@@ -1,4 +1,5 @@
 import type { TeamSource } from "../core/domain/address.ts";
+import type { PluginRoot } from "../core/domain/plugin-root.ts";
 import type { AgentId, AgentSpec } from "../core/domain/types.ts";
 import type {
   WorkflowListing,
@@ -15,6 +16,8 @@ import type { Workflow } from "../core/domain/workflows/workflow.ts";
 export interface Definitions extends TeamSource {
   /** The `agents/` folder: the project root is its parent. */
   readonly agentsDir: string;
+  /** The three roots of the plugin these definitions come from (ADR 0154). */
+  readonly root: PluginRoot;
   /** True when `id` is a plain name with an `agent.md` in `agents/`. */
   hasAgent(id: AgentId): boolean;
   /** The spec of one agent, or null when it does not load. */

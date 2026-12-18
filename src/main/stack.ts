@@ -1,4 +1,4 @@
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { capabilityHost } from "../adapters/capabilities/session.ts";
 import { defaultWorktreesDir } from "../adapters/claude/instances.ts";
 import {
@@ -114,13 +114,13 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const cancels = new CancelRegistry(clock);
   cancels.follow(events);
   const token = ids.token();
-  const root = dirname(resolve(agentsDir));
+  const { serverRoot } = definitions.root;
   const warn =
     opts.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
   // config/events.json, then each agent's own events.json (ADR 0085).
   const sources = addAgentSources(
     loadSources(
-      opts.eventsConfig ?? join(root, "config", "events.json"),
+      opts.eventsConfig ?? join(serverRoot, "config", "events.json"),
       opts.env,
     ),
     agentsDir,
@@ -144,7 +144,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
           opts.env ?? process.env,
           openaiModelFactory,
         ));
-  const rulesDir = opts.rulesDir ?? join(root, "rules");
+  const rulesDir = opts.rulesDir ?? join(serverRoot, "rules");
   const { gate, actionKey, reaches, handsTasks, explainer } = prologDeps({
     engine: await PrologEngine.start(),
     rulesDir,

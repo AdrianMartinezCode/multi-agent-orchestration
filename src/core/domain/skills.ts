@@ -1,14 +1,15 @@
 // How an agent's skills are named and where Claude Code finds them (ADR 0078,
 // 0127). Pure; reading the SKILL.md files is adapters/definitions/skills.ts.
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { SkillDef } from "./agent-spec.ts";
+import { pluginRootOfAgent } from "./plugin-root.ts";
 
 /** The prefix of a shared skill's name in `skills:` (ADR 0127). */
 export const SHARED_SKILL_PREFIX = "shared:";
 
 /** The folder shared skills live in, loaded as plugin `shared`: `<root>/shared`. */
 export const sharedSkillsPlugin = (agentDir: string) =>
-  join(dirname(dirname(agentDir)), "shared");
+  join(pluginRootOfAgent(agentDir).definitionsDir, "shared");
 
 /**
  * A skill's name as Claude Code knows it: the agent's folder is loaded as a

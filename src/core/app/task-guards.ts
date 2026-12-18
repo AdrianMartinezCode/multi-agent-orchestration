@@ -1,6 +1,5 @@
 // What the delegation guards (ADR 0067) need from the store, computed before
 // a decision: the parent chain, open tasks and budget left. Prolog decides.
-import { dirname, resolve } from "node:path";
 import type { Definitions } from "../../ports/definitions.ts";
 import type { TaskFacts } from "../../ports/gate.ts";
 import type { Repositories } from "../../ports/store/store.ts";
@@ -79,8 +78,11 @@ export function withTaskWorkspace(
 ): { action: CreateTask } | { error: string } {
   const target = siblingSpec(defs, action.agent);
   if (!target) return { action };
-  const root = dirname(resolve(defs.agentsDir));
-  const ws = workspace.taskWorkspace(root, target, action.workspace);
+  const ws = workspace.taskWorkspace(
+    defs.root.repoDir,
+    target,
+    action.workspace,
+  );
   if ("error" in ws) return ws;
   const { workspace: _, ...rest } = action;
   return { action: { ...rest, ...ws } };
