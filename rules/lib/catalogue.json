@@ -1,0 +1,77 @@
+{
+  "no_delegation": {
+    "params": [],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent creates no task for anyone."
+  },
+  "delegate_only": {
+    "params": [
+      { "name": "name", "type": "name" },
+      { "name": "agents", "type": "agents" }
+    ],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent creates tasks only for the listed agents."
+  },
+  "delegate_team_or": {
+    "params": [
+      { "name": "name", "type": "name" },
+      { "name": "agents", "type": "agents" }
+    ],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "A team's lead creates tasks only for the other members of its team and for the listed agents across teams."
+  },
+  "edit_only": {
+    "params": [
+      { "name": "name", "type": "name" },
+      { "name": "paths", "type": "paths" }
+    ],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent edits only inside one of the listed folders of its workspace."
+  },
+  "no_edit": {
+    "params": [{ "name": "name", "type": "name" }],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent edits no file."
+  },
+  "no_verify_skip": {
+    "params": [],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "A git commit runs the repo's hooks: no --no-verify or -n in any spelling."
+  },
+  "no_heldout": {
+    "params": [],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent may not read the ml-heldout folder or name it in a command."
+  },
+  "search_scope": {
+    "params": [],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "A Grep or Glob stays inside the worktree or the ML store, so it cannot reach the held-out folder."
+  },
+  "heldout_ask": {
+    "params": [],
+    "decisions": ["ask"],
+    "strengths": ["default", "firm"],
+    "means": "Every read, search or command that names the ml-heldout folder asks first, and a grant covers that one exact call."
+  },
+  "local_pages": {
+    "params": [{ "name": "name", "type": "name" }],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent's browser opens pages on this machine only (localhost and 127.0.0.1)."
+  },
+  "local_pages_and_mockups": {
+    "params": [{ "name": "name", "type": "name" }],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent's browser opens pages on this machine and its own .html mockups under a runs/ folder."
+  }
+}
