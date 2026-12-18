@@ -280,15 +280,20 @@ describe("narrow screens", () => {
     url.pathname = "/agents";
     await page.goto(url.href);
     await page.locator("#agents-plugin-audio").waitFor();
-    const over = await page
-      .locator("html")
-      .evaluate((el) => el.scrollWidth > el.clientWidth);
-    expect(over).toBe(false);
+    // Layout settles after the cards arrive, so poll rather than read once.
+    await expect
+      .poll(() =>
+        page.locator("html").evaluate((el) => el.scrollWidth > el.clientWidth),
+      )
+      .toBe(false);
     // The Agents view scrolls inside the page: it overflows nothing either.
-    const viewOver = await page
-      .getByRole("main", { name: "Agents" })
-      .evaluate((el) => el.scrollWidth > el.clientWidth);
-    expect(viewOver).toBe(false);
+    await expect
+      .poll(() =>
+        page
+          .getByRole("main", { name: "Agents" })
+          .evaluate((el) => el.scrollWidth > el.clientWidth),
+      )
+      .toBe(false);
     await band("video").screenshot({
       path: `${SHOTS}/e5-band-video-narrow.png`,
     });
