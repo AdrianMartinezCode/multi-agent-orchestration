@@ -315,6 +315,7 @@ function parse(argv: string[]) {
       claude: { type: "boolean", default: false },
       models: { type: "string" },
       reason: { type: "string" },
+      id: { type: "string" },
       json: { type: "boolean", default: false },
       fact: { type: "string", multiple: true },
       workspace: { type: "string", multiple: true },

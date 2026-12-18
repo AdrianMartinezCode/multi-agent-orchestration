@@ -13,7 +13,7 @@ export const RESERVED_PLUGIN_IDS = [
   "plugin",
 ] as const;
 
-const PLUGIN_ID = /^[a-z0-9-]{1,32}$/;
+export const PLUGIN_ID = /^[a-z0-9-]{1,32}$/;
 
 export type PluginManifest = {
   readonly id: string;

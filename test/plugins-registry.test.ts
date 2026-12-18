@@ -11,10 +11,11 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DiskPluginSource } from "../src/features/plugins/adapters/disk-source.ts";
 import { FilePluginRegistry } from "../src/features/plugins/adapters/file-registry.ts";
@@ -134,10 +135,42 @@ describe("register", () => {
   });
 
   it("refuses a repo whose path climbs out of home with ..", () => {
-    const err = refusal(() =>
-      register(deps, { path: join(home, "..", "elsewhere") }),
-    );
-    expect(["outside_home", "not_git_repo"]).toContain(err.code);
+    const outside = mkdtempSync(join(tmpdir(), "plugins-elsewhere-"));
+    try {
+      mkdirSync(join(outside, ".git"));
+      const err = refusal(() =>
+        register(deps, { path: join(home, "..", basename(outside)) }),
+      );
+      expect(err.code).toBe("outside_home");
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a repo beside home whose path starts with the home path", () => {
+    const beside = `${home}-evil`;
+    mkdirSync(join(beside, ".git"), { recursive: true });
+    try {
+      const err = refusal(() => register(deps, { path: beside }));
+      expect(err.code).toBe("outside_home");
+      expect(deps.registry.read()).toEqual([]);
+    } finally {
+      rmSync(beside, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a symlink in home that points outside it", () => {
+    const outside = mkdtempSync(join(tmpdir(), "plugins-outside-"));
+    try {
+      mkdirSync(join(outside, ".git"));
+      const link = join(home, "link");
+      symlinkSync(outside, link);
+      const err = refusal(() => register(deps, { path: link }));
+      expect(err.code).toBe("outside_home");
+      expect(deps.registry.read()).toEqual([]);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 
   it("refuses a repo with no .agentbus/plugin.md, naming the file", () => {

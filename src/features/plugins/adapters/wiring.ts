@@ -21,6 +21,11 @@ import { FilePluginRegistry } from "./file-registry.ts";
 export const registryFileFor = (db: string | undefined): string =>
   join(dirname(db ?? join("data", "agents.db")), "plugins.json");
 
+/** The repos on disk and the human's home folder, for use cases that need no registry. */
+export const diskSource = (): DiskPluginSource =>
+  // `os.homedir()` reads $HOME on each call, so a test points it at a temp folder.
+  new DiskPluginSource({ home: homedir() });
+
 export function pluginsDeps(opts: {
   file: string;
   serverRoot: string;
@@ -33,8 +38,7 @@ export function pluginsDeps(opts: {
   const file: PluginRegistry = new FilePluginRegistry(opts.file);
   return {
     registry: opts.events ? new EmittingRegistry(file, opts.events) : file,
-    // `os.homedir()` reads $HOME on each call, so a test points it at a temp folder.
-    source: new DiskPluginSource({ home: homedir() }),
+    source: diskSource(),
     clock: opts.clock ?? systemClock,
     serverRoot: opts.serverRoot,
     tasks: {
