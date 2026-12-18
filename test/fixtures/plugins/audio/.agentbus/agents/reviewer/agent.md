@@ -1,6 +1,6 @@
 ---
 name: Reviewer
-description: Reviews the mixer's changes.
+description: Reviews the mixer's changes and returns findings. Use after the mixer has changed audio code.
 runner: claude-sdk
 model: sonnet
 workspace: .
