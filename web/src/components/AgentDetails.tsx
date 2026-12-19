@@ -11,6 +11,7 @@ import { AgentDefinition } from "./AgentDefinition.tsx";
 import { AgentMemory } from "./AgentMemory.tsx";
 import { AgentSections } from "./AgentSections.tsx";
 import { Drawer } from "./Drawer.tsx";
+import { AgentEvals } from "./evals/AgentEvals.tsx";
 import { Tabs, tabIds } from "./evals/Tabs.tsx";
 import { OriginChip } from "./OriginChip.tsx";
 import { PluginNotices } from "./PluginBand.tsx";
@@ -38,7 +39,7 @@ type Props = {
   onClose: () => void;
 };
 
-const AGENT_TABS = ["overview", "activity", "memory"] as const;
+const AGENT_TABS = ["overview", "activity", "memory", "evals"] as const;
 type AgentTab = (typeof AGENT_TABS)[number];
 
 /** A tab named in the address; anything unknown opens Overview. */
@@ -104,6 +105,7 @@ export function AgentDetails({
           count: details ? running.length + queued : undefined,
         },
         { id: "memory", label: "Memory", count: notes },
+        { id: "evals", label: "Evals" },
       ]}
     />
   );
@@ -147,8 +149,10 @@ export function AgentDetails({
             <AgentWorkflows workflows={card?.workflows} />
           </>
         )}
-        {error && <p className="error">{error}</p>}
-        {!details ? (
+        {error && current !== "evals" && <p className="error">{error}</p>}
+        {current === "evals" ? (
+          <AgentEvals target={id} name={card?.name ?? id} />
+        ) : !details ? (
           !error && <p className="hint">Loading…</p>
         ) : current === "activity" ? (
           <AgentActivity details={details} running={running} />

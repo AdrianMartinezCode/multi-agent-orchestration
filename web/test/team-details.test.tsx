@@ -32,7 +32,10 @@ const dev: TeamView = {
   members: ["lead", "scout"],
   workflows: ["dev-change"],
 };
-const agents = [card("lead", { name: "Lead" }), card("scout", { name: "Scout" })];
+const agents = [
+  card("lead", { name: "Lead" }),
+  card("scout", { name: "Scout" }),
+];
 
 describe("the team route", () => {
   it("reads and writes /teams/<id>?tab=", () => {
@@ -91,7 +94,7 @@ describe("TeamDetails", () => {
       [...dialog.querySelectorAll(".drawer-head [role=tab]")].map(
         (t) => t.firstChild?.textContent,
       ),
-    ).toEqual(["Overview", "Members"]);
+    ).toEqual(["Overview", "Members", "Evals"]);
   });
 
   it("shows the description, the lead and the workflows on Overview", () => {

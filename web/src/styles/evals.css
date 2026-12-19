@@ -8,3 +8,287 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.ev-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.ev-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-bar .mx-range {
+  margin-left: auto;
+}
+.ev-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.ev-chip.dashed {
+  background: none;
+  border: 1px dashed var(--border);
+}
+
+/* A dimension: the same tile in the drawer, the table and the overview. */
+.ev-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.ev-tiles.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ev-tile {
+  display: grid;
+  gap: var(--s-1);
+  align-content: start;
+  min-width: 0;
+  padding: var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ev-tile.uncalibrated {
+  border-style: dashed;
+  border-color: var(--border);
+}
+.ev-tile-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ev-tile-value {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ev-tile.uncalibrated .ev-tile-value {
+  color: var(--muted);
+  font-weight: 500;
+}
+.ev-tile-sub {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ev-tile-sub a {
+  color: var(--accent);
+}
+.ev-spark {
+  display: block;
+  width: 64px;
+  height: 22px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.ev-spark.dashed {
+  stroke: var(--border);
+  stroke-dasharray: 3 2;
+}
+.ev-ci {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ev-none);
+}
+.ev-ci-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--ev-heat-3);
+}
+.ev-ci-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* Cards in the drawer: the same section style as the agent's Role and Budget. */
+.ev-card {
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ev-card h3 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ev-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+.ev-cell dt {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-cell dd {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ev-cell .ev-delta {
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+.ev-delta.good {
+  color: var(--ok);
+}
+.ev-delta.bad {
+  color: var(--bad);
+}
+.ev-empty {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-empty strong {
+  color: var(--ink);
+}
+.ev-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--warn-soft);
+  box-shadow: inset 3px 0 0 var(--warn);
+  font-size: var(--t-sm);
+}
+.ev-notice p {
+  flex: 1 1 240px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ev-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ev-skeleton {
+  border-radius: var(--r-card);
+  background: var(--sunk);
+}
+.ev-skeleton.tile {
+  height: 96px;
+}
+.ev-skeleton.chart {
+  height: 140px;
+}
+
+/* The weekly chart. */
+.ev-chart {
+  margin: 0;
+}
+.ev-chart figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.ev-chart figcaption h3 {
+  margin: 0;
+}
+.ev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-left: auto;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-chart-box {
+  width: 100%;
+  overflow: hidden;
+}
+.ev-chart svg {
+  display: block;
+  max-width: 100%;
+}
+.ev-grid {
+  stroke: var(--line);
+}
+.ev-tick {
+  fill: var(--muted);
+  font-size: var(--t-xs);
+}
+.ev-tick.n {
+  fill: var(--ink);
+}
+.ev-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ev-whisker {
+  stroke: var(--accent);
+  stroke-width: 6;
+  opacity: 0.28;
+}
+.ev-point {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ev-point.hollow {
+  fill: var(--surface);
+}
+.ev-version {
+  stroke: var(--border);
+  stroke-dasharray: 3 3;
+}
+.ev-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .ev-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ev-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ev-legend {
+    margin-left: 0;
+  }
+}

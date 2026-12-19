@@ -1,13 +1,14 @@
 import { useState } from "react";
 import type { AgentCard, TeamView } from "../wire.ts";
 import { Drawer } from "./Drawer.tsx";
+import { AgentEvals } from "./evals/AgentEvals.tsx";
 import { Tabs, tabIds } from "./evals/Tabs.tsx";
 import { OriginChip } from "./OriginChip.tsx";
 import { RouteLink } from "./RouteLink.tsx";
 import { Avatar, Status } from "./ui.tsx";
 import { TeamWorkflows } from "./WorkflowChip.tsx";
 
-const TEAM_TABS = ["overview", "members"] as const;
+const TEAM_TABS = ["overview", "members", "evals"] as const;
 type TeamTab = (typeof TEAM_TABS)[number];
 
 /** A tab named in the address; anything unknown opens Overview. */
@@ -60,6 +61,7 @@ export function TeamDetails({
           tabs={[
             { id: "overview", label: "Overview" },
             { id: "members", label: "Members", count: team.members.length },
+            { id: "evals", label: "Evals" },
           ]}
         />
       }
@@ -70,7 +72,9 @@ export function TeamDetails({
         id={tabIds(base, current).panel}
         aria-labelledby={tabIds(base, current).tab}
       >
-        {current === "overview" ? (
+        {current === "evals" ? (
+          <AgentEvals target={`team:${team.id}`} name={team.name} />
+        ) : current === "overview" ? (
           <>
             <p className="origin-line">
               <code className="mono">team:{team.id}</code>

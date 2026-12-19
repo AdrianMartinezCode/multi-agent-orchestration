@@ -100,6 +100,7 @@ describe("the drawer's tabs (step 1)", () => {
       "Overview",
       "Activity",
       "Memory",
+      "Evals",
     ]);
     // The tabs sit in the head, which does not scroll with the body.
     expect(dialog.querySelector(".drawer-head [role=tablist]")).toBeTruthy();
@@ -158,7 +159,11 @@ describe("the evals style sheet (check 19)", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla)\(/);
     const own = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    const classes = [...own.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]);
-    expect(classes.filter((c) => !c?.startsWith("ev-"))).toEqual([]);
+    // Every selector of every rule names an ev- class (`.ev-chip.dashed`, `.ev-bar .mx-range`).
+    const selectors = [...own.matchAll(/(?:^|})\s*([^{}@]+)\{/g)].flatMap((m) =>
+      (m[1] ?? "").split(",").map((s) => s.trim()),
+    );
+    expect(selectors.length).toBeGreaterThan(10);
+    expect(selectors.filter((s) => s && !/\.ev-/.test(s))).toEqual([]);
   });
 });
