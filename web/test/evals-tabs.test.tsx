@@ -163,11 +163,10 @@ describe("the evals style sheet (check 19)", () => {
       .map(([, body]) => body ?? "")
       .join(";");
 
-  it("keeps the sub-tab row at its content height inside the fixed-height grid (S4)", () => {
-    // overflow-x:auto makes the grid item's automatic minimum 0, so it must opt out.
-    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(
-      /min-height:\s*(min-content|max-content|fit-content|auto)\b|flex:\s*none/,
-    );
+  it("gives the sub-tab row a real minimum height inside the fixed-height grid (S4)", () => {
+    // overflow-x:auto makes the grid item's automatic minimum 0, and Chromium does not
+    // resolve min-content for it, so the row needs a length (jsdom cannot lay it out).
+    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(/min-height:\s*\d+px/);
     expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(/overflow-x:\s*auto/);
   });
 

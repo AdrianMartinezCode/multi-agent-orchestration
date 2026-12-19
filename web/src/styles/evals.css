@@ -283,9 +283,10 @@
 
 /* The /evals page: sub-tabs that scroll sideways, the heat table, the Pareto plot. */
 .ev-subtabs {
-  /* A scroll container's automatic minimum height is 0: without this the row
-     shrinks to 1px when the page is taller than the window. */
-  min-height: min-content;
+  /* A scroll container's automatic minimum height is 0, and Chromium ignores
+     min-content here: without a length the row shrinks to 1px when the page is
+     taller than the window. 34px is a tab (20px line, padding) plus its border. */
+  min-height: 34px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
 }
