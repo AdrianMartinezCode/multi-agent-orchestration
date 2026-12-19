@@ -78,7 +78,21 @@ export class RulesBrowser {
   }
 
   entity(id: string): Entity | null {
-    if (!this.ids().includes(id)) return null;
+    const specs = this.agents();
+    return this.entityIn(id, this.ids(specs), specs);
+  }
+
+  /**
+   * One entity from a snapshot of the ids and specs: affected() asks for every
+   * team and agent, and loading the rules and specs again for each of them
+   * made one request reload every agent's rules once per agent.
+   */
+  private entityIn(
+    id: string,
+    ids: string[],
+    specs: AgentSpec[],
+  ): Entity | null {
+    if (!ids.includes(id)) return null;
     const files = this.filesOf(id);
     const clauses = files.flatMap((f) => this.parsedOf(f.path).clauses);
     const kind = id.split(":")[0] as Entity["kind"];
@@ -105,23 +119,30 @@ export class RulesBrowser {
         .map((c) => restriction(c, id));
     }
     const name = id.slice(id.indexOf(":") + 1);
-    if (kind === "agent") entity.facts = this.factsOf(name);
+    if (kind === "agent") entity.facts = this.factsOf(name, specs);
     if (kind === "team") {
-      entity.members = this.agents()
-        .filter((s) => s.team === name)
-        .map((s) => s.id);
+      entity.members = specs.filter((s) => s.team === name).map((s) => s.id);
     }
     return entity;
   }
 
   affected(query: { rule?: string; pred?: string }): Affected | null {
-    const ids = this.ids();
-    if (query.rule !== undefined) return this.affectedRule(query.rule, ids);
-    if (query.pred !== undefined) return this.affectedPred(query.pred, ids);
+    const specs = this.agents();
+    const ids = this.ids(specs);
+    if (query.rule !== undefined) {
+      return this.affectedRule(query.rule, ids, specs);
+    }
+    if (query.pred !== undefined) {
+      return this.affectedPred(query.pred, ids, specs);
+    }
     return null;
   }
 
-  private affectedRule(rule: string, ids: string[]): Affected | null {
+  private affectedRule(
+    rule: string,
+    ids: string[],
+    specs: AgentSpec[],
+  ): Affected | null {
     const name = rule.replace(/\/\d+$/, "");
     // A library rule shows as uses(<name>) or uses(<name>(Args)[, Strength]);
     // the name is compared as text, never built into a pattern.
@@ -132,7 +153,7 @@ export class RulesBrowser {
     let first: { ref: ClauseRef; text: string } | undefined;
     const agents = new Map<string, string>();
     for (const id of ids.filter((i) => /^(team|agent):/.test(i))) {
-      const e = this.entity(id);
+      const e = this.entityIn(id, ids, specs);
       const mine = (e?.restricts ?? []).filter((r) => hit(r.name));
       if (!e || mine.length === 0) continue;
       first ??= mine[0];
@@ -152,7 +173,11 @@ export class RulesBrowser {
     };
   }
 
-  private affectedPred(pred: string, ids: string[]): Affected | null {
+  private affectedPred(
+    pred: string,
+    ids: string[],
+    specs: AgentSpec[],
+  ): Affected | null {
     for (const id of ids.filter((i) => !/^(team|agent):/.test(i))) {
       const clause = this.filesOf(id)
         .flatMap((f) => this.parsedOf(f.path).clauses)
@@ -162,7 +187,7 @@ export class RulesBrowser {
         rule: pred,
         clause: clause.ref,
         text: clause.text,
-        agents: this.agents().map((s) => ({
+        agents: specs.map((s) => ({
           id: s.id,
           through: id,
           changed7d: {},
@@ -172,9 +197,8 @@ export class RulesBrowser {
     return null;
   }
 
-  private ids(): string[] {
+  private ids(specs: AgentSpec[] = this.agents()): string[] {
     this.rules.load();
-    const specs = this.agents();
     const found = new Set(
       Object.keys(this.rules.version().files).map(entityOf),
     );
@@ -260,11 +284,9 @@ export class RulesBrowser {
     return join(this.rules.dir, repo.replace(/^rules\//, ""));
   }
 
-  private factsOf(agent: string): FactGroup[] {
+  private factsOf(agent: string, specs: AgentSpec[]): FactGroup[] {
     const groups = new Map<string, FactGroup>();
-    for (const f of agentFacts(this.agents()).filter(
-      (f) => f.args[0] === agent,
-    )) {
+    for (const f of agentFacts(specs).filter((f) => f.args[0] === agent)) {
       const pred = `${f.name}/${f.args.length}`;
       const g = groups.get(pred) ?? { pred, facts: [], usedBy: [] };
       g.facts.push(factText(f));
