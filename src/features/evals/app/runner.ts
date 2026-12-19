@@ -121,12 +121,14 @@ export function startRun(
     startedAt: new Date(deps.clock.now()).toISOString(),
     endedAt: null,
   });
-  const done = execute(deps, runId, req, cases, planned).catch(
+  // What the trials spent so far, so an error part way keeps the run row true.
+  const ledger = { spent: 0 };
+  const done = execute(deps, runId, req, cases, planned, ledger).catch(
     (err: unknown): RunReport => {
       const error = err instanceof Error ? err.message : String(err);
       deps.store.finishRun(runId, {
         status: "error",
-        costUsd: 0,
+        costUsd: ledger.spent,
         endedAt: new Date(deps.clock.now()).toISOString(),
       });
       return {
@@ -134,7 +136,7 @@ export function startRun(
         status: "error",
         summary: summarizeRun([], {}),
         kept: [],
-        costUsd: 0,
+        costUsd: ledger.spent,
         error,
       };
     },
@@ -148,11 +150,11 @@ async function execute(
   req: RunRequest,
   cases: EvalCase[],
   planned: Record<string, number>,
+  ledger: { spent: number },
 ): Promise<RunReport> {
   const budget = req.budgetUsd ?? DEFAULT_RUN_BUDGET_USD;
   const trials: TrialRow[] = [];
   const kept: RunReport["kept"] = [];
-  let spent = 0;
   const now = () => new Date(deps.clock.now()).toISOString();
   const record = (
     r: Omit<
@@ -170,7 +172,7 @@ async function execute(
   for (const c of cases) {
     const k = planned[c.id] as number;
     for (let trial = 1; trial <= k; trial++) {
-      if (spent >= budget) {
+      if (ledger.spent >= budget) {
         record({
           caseId: c.id,
           trial,
@@ -190,7 +192,7 @@ async function execute(
         });
         continue;
       }
-      const left = budget - spent;
+      const left = budget - ledger.spent;
       const out = await runTrial(
         deps,
         runId,
@@ -200,7 +202,7 @@ async function execute(
         left,
         record,
       );
-      spent += out.costUsd;
+      ledger.spent += out.costUsd;
       trials.push({
         caseId: c.id,
         trial,
@@ -213,8 +215,12 @@ async function execute(
   }
   const summary = summarizeRun(trials, planned);
   const status = summary.skipped > 0 ? "stopped" : "completed";
-  deps.store.finishRun(runId, { status, costUsd: spent, endedAt: now() });
-  return { runId, status, summary, kept, costUsd: spent };
+  deps.store.finishRun(runId, {
+    status,
+    costUsd: ledger.spent,
+    endedAt: now(),
+  });
+  return { runId, status, summary, kept, costUsd: ledger.spent };
 }
 
 type Record_ = (

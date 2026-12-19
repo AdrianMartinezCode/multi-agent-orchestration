@@ -224,6 +224,22 @@ describe("a run", () => {
     expect(cap.summary.cases.map((c) => c.caseId)).toEqual(["c"]);
   });
 
+  it("keeps the money spent in the run row when a trial throws part way", async () => {
+    const t = setup([makeCase({ trials: 3 })], (n) => {
+      if (n < 2) return {};
+      const hold = Promise.reject(new Error("boom"));
+      hold.catch(() => {});
+      return { hold };
+    });
+    const { runId, done } = start(t.deps);
+    const report = await done;
+    expect(report.status).toBe("error");
+    expect(report.error).toBe("boom");
+    expect(report.costUsd).toBeCloseTo(0.2);
+    expect(t.runs.get(runId)).toMatchObject({ status: "error" });
+    expect(t.runs.get(runId)?.costUsd).toBeCloseTo(0.2);
+  });
+
   it("takes the trial count from the request when given", async () => {
     const t = setup([makeCase({ trials: 3 })]);
     const { runId, done } = start(t.deps, { trials: 1 });
