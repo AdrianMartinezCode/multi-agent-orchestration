@@ -4,7 +4,12 @@ import { parse } from "../src/main/cli-main.ts";
 
 describe("the global CLI options", () => {
   it("accepts --target, as the evals help text lists it", () => {
-    const { values, positionals } = parse(["evals", "judge", "--target", "scout"]);
+    const { values, positionals } = parse([
+      "evals",
+      "judge",
+      "--target",
+      "scout",
+    ]);
     expect(values.target).toBe("scout");
     expect(positionals).toEqual(["evals", "judge"]);
   });
