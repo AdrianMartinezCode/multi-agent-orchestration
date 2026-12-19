@@ -75,9 +75,11 @@ export function taskOf(store: TaskOpsStore, message: Envelope): Task | null {
   return id ? store.tasks.get(id) : null;
 }
 
-/** Callers that hear back through their inbox: agents, not the human or outside sessions. */
+/** Callers that hear back through their inbox: agents, not the human, outside sessions or eval runs (ADR 0162). */
 const hasInbox = (caller: Caller) =>
-  caller !== "human" && !caller.startsWith("external:");
+  caller !== "human" &&
+  !caller.startsWith("external:") &&
+  !caller.startsWith("evals:");
 
 /**
  * Why `actor` may not take a task action, or null. Checked before the gate:

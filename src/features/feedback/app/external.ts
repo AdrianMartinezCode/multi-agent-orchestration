@@ -111,7 +111,14 @@ export const FEEDBACK_EXTERNAL: ExternalPart = {
   // A finished task shows the caller's feedback, or how to give it (ADR 0126).
   taskView(deps, caller, id) {
     const task = deps.store.tasks.get(id);
-    if (!task || !isFinal(task.state)) return {};
+    // An eval trial is never rated (ADR 0162).
+    if (
+      !task ||
+      !isFinal(task.state) ||
+      task.requestedBy.startsWith("evals:")
+    ) {
+      return {};
+    }
     const given = deps.store.feedback.of(task.id, caller);
     return given
       ? { feedback: feedbackView(deps.store, given) }

@@ -7,18 +7,33 @@ import type Database from "better-sqlite3";
 import type {
   EvalsStore,
   FactRating,
+  ResultRecord,
+  RunRecord,
   ScorecardFact,
   ScorecardScope,
+  TaskCounts,
 } from "../ports/store.ts";
+
+// The tasks of eval trials: those requested by an eval run, which is there
+// while the trial is still running, and everything below them. A trial that
+// ended is also named by `eval_results`.
+const EVAL_TASKS = `
+  eval_tasks(id) AS (
+    SELECT id FROM tasks WHERE requested_by LIKE 'evals:%'
+    UNION
+    SELECT task_id FROM eval_results
+    UNION
+    SELECT k.id FROM eval_tasks e JOIN tasks k ON k.parent_task_id = e.id
+  )`;
 
 // The scored tasks. An agent's are the tasks it was given. A team's are the
 // roots of its trees: tasks of the team whose parent has no task or belongs to
-// another team. A task named by `eval_results` is not scored.
+// another team. A task of an eval trial is not scored.
 const ROOTS = `
   roots(id) AS (
     SELECT t.id FROM tasks t
     WHERE (@since IS NULL OR t.created_at >= @since)
-      AND t.id NOT IN (SELECT task_id FROM eval_results)
+      AND t.id NOT IN (SELECT id FROM eval_tasks)
       AND CASE WHEN @team = 1
             THEN t.team = @id
                  AND NOT EXISTS (SELECT 1 FROM tasks p
@@ -89,7 +104,7 @@ const TOOL_CALLS = `coalesce(sum((SELECT count(*) FROM turn_steps st
                                      AND st.kind = 'tool_call')), 0)`;
 
 const SQL = `
-WITH RECURSIVE ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
+WITH RECURSIVE ${EVAL_TASKS}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
        (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
         ORDER BY (f.given_by = u.requested_by) DESC, f.updated_at DESC, f.rowid DESC
@@ -148,8 +163,158 @@ type Row = {
   approvals: number;
 };
 
+// The counts of one trial's task, or of its tree: the same events and
+// audit rows the scorecard counts (SQL above), for one task.
+const COUNTS = `
+WITH RECURSIVE tree(task_id) AS (
+  SELECT id FROM tasks WHERE id = @id
+  UNION ALL
+  SELECT k.id FROM tree JOIN tasks k ON k.parent_task_id = tree.task_id
+  WHERE @tree = 1
+),
+mem AS (SELECT t.id, t.thread, t.agent FROM tasks t JOIN tree ON tree.task_id = t.id)
+SELECT
+  (SELECT count(*) FROM mem
+     JOIN messages m ON m.thread = mem.thread
+     JOIN audit a ON a.message_id = m.id AND a.agent = mem.agent
+                 AND a.decision = 'deny') AS denials,
+  (SELECT count(*) FROM mem JOIN task_events e
+     ON e.task_id = mem.id AND e.type = 'run.timeout') AS timeouts,
+  (SELECT count(*) FROM mem JOIN task_events e
+     ON e.task_id = mem.id AND e.type = 'run.stalled') AS stalls,
+  (SELECT count(*) FROM mem JOIN messages m
+     ON m.thread = mem.thread AND m.to_agent = mem.agent AND m.attempts > 1) AS retries,
+  (SELECT count(*) FROM mem
+     JOIN messages m ON m.thread = mem.thread
+     JOIN turns tu ON tu.message_id = m.id AND tu.agent = mem.agent) AS turns,
+  (SELECT count(*) FROM questions q WHERE q.thread IN (SELECT thread FROM mem)) AS questions`;
+
+type RunRow = {
+  id: string;
+  target: string;
+  suite: string;
+  kind: "regression" | "capability";
+  git_sha: string | null;
+  dirty: number;
+  trials: number;
+  status: string;
+  cost_usd: number;
+  created_by: string;
+  started_at: string;
+  ended_at: string | null;
+};
+
+type ResultRow = {
+  id: string;
+  run_id: string | null;
+  case_id: string;
+  trial: number;
+  task_id: string;
+  dimension: string;
+  verdict: "pass" | "fail" | "unknown";
+  value: number | null;
+  grader: string;
+  reason: string | null;
+  created_at: string;
+};
+
+const toRun = (r: RunRow): RunRecord => ({
+  id: r.id,
+  target: r.target,
+  suite: r.suite,
+  kind: r.kind,
+  gitSha: r.git_sha,
+  dirty: r.dirty === 1,
+  trials: r.trials,
+  status: r.status,
+  costUsd: r.cost_usd,
+  createdBy: r.created_by,
+  startedAt: r.started_at,
+  endedAt: r.ended_at,
+});
+
 export class SqliteEvals implements EvalsStore {
   constructor(private readonly db: Database.Database) {}
+
+  createRun(r: RunRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO eval_runs (id, target, suite, kind, git_sha, dirty, trials, status,
+                                cost_usd, created_by, started_at, ended_at)
+         VALUES (@id, @target, @suite, @kind, @gitSha, @dirty, @trials, @status,
+                 @costUsd, @createdBy, @startedAt, @endedAt)`,
+      )
+      .run({ ...r, dirty: r.dirty ? 1 : 0 });
+  }
+
+  finishRun(
+    id: string,
+    end: { status: string; costUsd: number; endedAt: string },
+  ): void {
+    this.db
+      .prepare(
+        `UPDATE eval_runs SET status = @status, cost_usd = @costUsd, ended_at = @endedAt
+         WHERE id = @id`,
+      )
+      .run({ id, ...end });
+  }
+
+  getRun(id: string): RunRecord | null {
+    const r = this.db.prepare("SELECT * FROM eval_runs WHERE id = ?").get(id) as
+      | RunRow
+      | undefined;
+    return r ? toRun(r) : null;
+  }
+
+  listRuns(target?: string): RunRecord[] {
+    return (
+      this.db
+        .prepare(
+          `SELECT * FROM eval_runs WHERE @target IS NULL OR target = @target
+           ORDER BY started_at DESC, rowid DESC`,
+        )
+        .all({ target: target ?? null }) as RunRow[]
+    ).map(toRun);
+  }
+
+  addResult(r: ResultRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO eval_results (id, run_id, case_id, trial, task_id, dimension,
+                                   verdict, value, grader, reason, created_at)
+         VALUES (@id, @runId, @caseId, @trial, @taskId, @dimension,
+                 @verdict, @value, @grader, @reason, @createdAt)`,
+      )
+      .run(r);
+  }
+
+  results(runId: string): ResultRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM eval_results WHERE run_id = ?
+         ORDER BY case_id, trial, rowid`,
+      )
+      .all(runId) as ResultRow[];
+    return rows.map((r) => ({
+      id: r.id,
+      runId: r.run_id,
+      caseId: r.case_id,
+      trial: r.trial,
+      taskId: r.task_id,
+      dimension: r.dimension,
+      verdict: r.verdict,
+      value: r.value,
+      grader: r.grader,
+      reason: r.reason,
+      createdAt: r.created_at,
+    }));
+  }
+
+  taskCounts(taskId: string, tree: boolean): TaskCounts {
+    return this.db
+      .prepare(COUNTS)
+      .get({ id: taskId, tree: tree ? 1 : 0 }) as TaskCounts;
+  }
 
   scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[] {
     const rows = this.db.prepare(SQL).all({

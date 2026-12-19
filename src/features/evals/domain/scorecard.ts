@@ -38,8 +38,11 @@ export type ScorecardWeek = {
   success?: Rate & { failed: number };
   rating?: Rate & { good: number; mixed: number; bad: number };
   verified?: Rate;
+  /** Passes when the task had no timeout, stall or retry; gate denials are only counted. */
   policy?: Rate & {
     denials: number;
+    /** Denials over finished tasks; null when none finished. */
+    denialsPerTask: number | null;
     timeouts: number;
     stalls: number;
     retries: number;

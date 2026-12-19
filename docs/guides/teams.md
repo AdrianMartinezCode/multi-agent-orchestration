@@ -26,6 +26,7 @@ The charter: how the lead should route. Shown to the lead every turn.
 | `description` | One line: what the team does, then when to use it. `list_agents` shows it to outside sessions. |
 | `lead` | An agent id. |
 | `members` | Agent ids. |
+| `eval_profile` | Optional. The eval profile that scores the team: a file `evals/profiles/<name>.md`; default `team`. Its cases are `teams/<id>/evals/<suite>/<case>.md`, with suites `regression`, `capability` and the held-out `evals-holdout` ([guide](evals.md), [ADR 0162](../decisions/0162-evals.md)). |
 | body | The charter. |
 
 The load rules:

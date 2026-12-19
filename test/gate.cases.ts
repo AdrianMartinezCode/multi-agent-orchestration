@@ -339,6 +339,8 @@ export const CASE_AGENTS: AgentSpec[] = [
     workspaces: ["/repos"],
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
+  // The verifier's Bash list is what a case's `run:` command is checked against (ADR 0162).
+  spec("verifier", [], ["ls", "git diff", "pnpm test", "pnpm vitest"]),
   { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
   // Team dev (ADR 0096): devlead leads; coder, tester, linter and qa are members.
   { ...DEV_LEAD, acceptsTasksFrom: [] },
@@ -358,6 +360,70 @@ const createTask = (agent: string, workspace?: string): Action => ({
   input: "look into it",
   ...(workspace && { workspace }),
 });
+
+/** A case's command in a trial, as the suite runner asks it (ADR 0162). */
+const evalCheck = (agent: string, command: string): GateInput => ({
+  agent,
+  action: {
+    kind: "eval_check",
+    target: "builder",
+    command,
+  } as unknown as FeatureAction,
+});
+
+/** Eval runs (ADR 0162): their tasks and their commands. */
+const EVAL_CASES: GateCase[] = [
+  {
+    name: "an eval run hands a task to an agent that lists no one (ADR 0162)",
+    input: {
+      agent: "evals:e_1",
+      action: createTask("scout", "/data/evals/workspaces/e_1/add-1"),
+    },
+    expected: allow("accepts_tasks/2"),
+  },
+  {
+    name: "an eval run's task may name its trial folder only",
+    input: {
+      agent: "evals:e_1",
+      action: createTask("scout", "/elsewhere/repo"),
+    },
+    expected: deny("workspace_allowed/2"),
+  },
+  {
+    name: "another agent may not name an eval trial folder",
+    input: {
+      agent: "planner",
+      action: createTask("builder", "/data/evals/workspaces/e_1/add-1"),
+      spec: spec("planner", []),
+    },
+    expected: deny("workspace_allowed/2"),
+  },
+  {
+    name: "an eval run's command on the verifier's Bash list is allowed",
+    input: evalCheck("evals:e_1", "pnpm test"),
+    expected: allow("eval_check/2"),
+  },
+  {
+    name: "a command with arguments is allowed by its prefix",
+    input: evalCheck("evals:e_1", "pnpm vitest run test/slug.test.ts"),
+    expected: allow("eval_check/2"),
+  },
+  {
+    name: "a command off the list is denied",
+    input: evalCheck("evals:e_1", "curl http://example.com"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a chained command is denied though its first part is allowed",
+    input: evalCheck("evals:e_1", "pnpm test && curl http://example.com"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "an agent naming eval_check is denied",
+    input: { ...evalCheck("builder", "pnpm test"), spec: spec("builder", []) },
+    expected: deny("eval_check/2"),
+  },
+];
 
 /** Tasks (ADR 0065): the receiver's accepts_tasks_from decides. */
 const TASK_CASES: GateCase[] = [
@@ -712,6 +778,51 @@ const SECRET_CASES: GateCase[] = [
       command: "ls ~/.claude/projects/-home-u-repo/memory",
     }),
     expected: deny("claude_memory_path/1"),
+  },
+  // Held-out eval cases (ADR 0162 §4): no agent reads, searches or names them.
+  {
+    name: "no agent reads a case in an evals-holdout folder (ADR 0162)",
+    input: tool("Read", {
+      file_path: `${WORKDIR}/agents/builder/evals/evals-holdout/slug.md`,
+    }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a Grep rooted at an evals-holdout folder is denied (ADR 0162)",
+    input: tool("Grep", {
+      pattern: "x",
+      path: `${WORKDIR}/teams/dev/evals/evals-holdout`,
+    }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "an absolute Glob naming evals-holdout is denied (ADR 0162)",
+    input: tool("Glob", {
+      pattern: `${WORKDIR}/agents/*/evals/evals-holdout/*.md`,
+    }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a Grep with no path but a glob naming evals-holdout is denied (ADR 0162)",
+    input: tool("Grep", { pattern: ".", glob: "**/evals-holdout/**" }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a relative Glob pattern naming evals-holdout is denied (ADR 0162)",
+    input: tool("Glob", { pattern: "**/evals-holdout/*.md" }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "ls of an evals-holdout folder is denied though ls is allowed (ADR 0162)",
+    input: tool("Bash", { command: "ls agents/builder/evals/evals-holdout" }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a regression case is still read (ADR 0162)",
+    input: tool("Read", {
+      file_path: `${WORKDIR}/agents/builder/evals/regression/slug.md`,
+    }),
+    expected: allow("read_only_tool/1"),
   },
   // Other spellings of the same Bash path (ADR 0149): repeated or `./` steps,
   // quotes, and shell globs.
@@ -1372,6 +1483,7 @@ export const GATE_CASES: GateCase[] = [
   ...CODE_TOOL_CASES,
   ...CAPABILITY_CASES,
   ...TASK_CASES,
+  ...EVAL_CASES,
   ...TEAM_CASES,
   ...FEEDBACK_CASES,
   ...PLUGINS_CASES,

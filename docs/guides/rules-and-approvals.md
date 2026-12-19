@@ -27,7 +27,7 @@ The levels, least to most specific, are the core (the one `decide_rule/4` answer
 - `firm`: a more specific level may only make it stricter.
 - `invariant`: no level below changes it.
 
-Core strengths are the `rule_strength/3` facts in `rules/core/gate.pl`; what they do not list is `default`. `invariant` are `human_any/0` and the denies of `secret_path/1`, `claude_memory_path/1`, `human_answers_only/1`, `hop_limit/1`, `turn_limit/1`, `task_budget/1`, `task_depth/1`, `task_cycle/1`, `open_tasks/1` and `capability_denied/2`. `firm` are the denies of `bash_simple/1`, `edit_in_workspace/2`, `workspace_allowed/2` and `accepts_tasks/2`, and both answers of `amend_memory/4`.
+Core strengths are the `rule_strength/3` facts in `rules/core/gate.pl`; what they do not list is `default`. `invariant` are `human_any/0` and the denies of `secret_path/1`, `claude_memory_path/1`, `eval_holdout/1`, `human_answers_only/1`, `hop_limit/1`, `turn_limit/1`, `task_budget/1`, `task_depth/1`, `task_cycle/1`, `open_tasks/1` and `capability_denied/2`. `firm` are the denies of `bash_simple/1`, `edit_in_workspace/2`, `workspace_allowed/2` and `accepts_tasks/2`, and both answers of `amend_memory/4`.
 
 A team or agent file gives its candidates with:
 
