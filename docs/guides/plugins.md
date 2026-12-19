@@ -81,6 +81,15 @@ A plugin carries no Prolog: any `.pl` file under `.agentbus/` is a load error. T
 - `runner: code` needs trusted code.
 - A team's lead and members are all from the same plugin.
 
+## Who can reach a plugin's agents
+
+An agent hands a plugin's agent a task, or sends it a message, only in two cases (ADR 0162): it belongs to the same plugin, or it works in a task whose workspace is inside the plugin's repo. This covers core agents and the agents of other plugins, and it is checked before `accepts_tasks_from`, so `'*'` there does not open a plugin's agents to every agent, and no rule can loosen it.
+
+- The workspace that counts is the one of the caller's current task: the repo it was created with, else the agent's default workspace. The `workspace` argument of `create_task` does not grant reach: it only says where the new task works. A turn outside any task reaches no plugin agent.
+- `human` and `external:*` callers are not limited by workspace; `accepts_tasks_from` still applies to them.
+- A team lead with `delegate_team_or` may also hand a task to a plugin agent its task can reach.
+- To use a plugin's agents, create the task in its repo: for example, give the plugin's `workspace` when you ask the dev team for a change there.
+
 ## Trust
 
 Most of a plugin is markdown, which reloads by itself and needs no trust. Trust only covers the **runnable code**: every `agent.ts` under `.agentbus/`, the files under `.agentbus/` that they import (normally `.agentbus/shared/`), and every `events.json`. Nothing else in the repo is hashed, so changing other files never asks again.
