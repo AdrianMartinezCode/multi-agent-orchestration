@@ -8,7 +8,7 @@ Findings are the base of every proposal, so a wrong one costs more here than lat
 
 ## 1. Spot-check against the task
 
-Take a sample: every finding if there are ten or fewer, otherwise five and the three with the most weight. For each, read the task (its input, steps and result) and the finding's `note`. Does the note describe the first wrong step? Does the label say the same as the note? A finding whose note and label disagree goes back to the designer with the step quoted.
+Take a sample: every finding if there are ten or fewer, otherwise five and the three with the most weight. For each, read the task with `get_task_trace` (its input, steps and result) and the finding's `note`. Does the note describe the first wrong step? Does the label say the same as the note? A finding whose note and label disagree goes back to the designer with the step quoted.
 
 ## 2. Count by cause
 

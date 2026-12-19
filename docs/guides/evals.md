@@ -196,7 +196,8 @@ The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the othe
 | --- | --- | --- |
 | `record_finding(task_id, target, label, note?)` | Stores a failure label on a task. | designer, lead |
 | `list_findings(target?, label?, since?, limit?)` | Findings, newest first. | any role |
-| `get_scorecard`, `list_eval_runs`, `get_eval_run`, `get_calibration`, `get_self_measures` | The read side of the CLI commands above. | any role |
+| `get_scorecard`, `list_eval_runs`, `get_eval_run`, `get_calibration`, `get_self_measures` | The read side of the CLI commands above. A held-out run shows its row and totals only: no case ids, reasons, grades or task ids ([ADR 0167](../decisions/0167-evals-holdout-outside-checkout.md)). | any role |
+| `get_task_trace(task_id)` | One task's input, result and steps (its tool calls with the gate's decisions), cut to a readable size, also for a task the caller did not create. This is how error analysis reads tasks. A task made by a held-out run, or under one, is refused. | any role |
 | `run_eval(target, suite?, trials?)` | Starts a run and returns its id at once, as `pnpm cli evals run` does. Spends money. | lead |
 | `conclude_run(run_id, conclusions, proposal_id?, outcome?)` | Writes what a run shows. With `proposal_id` and `outcome: confirmed \| refuted` it also settles the proposal and links the run as its `after_run`. | lead |
 | `propose_change(proposals, case_changes)` | Asks you once for the whole batch (below). | lead, asks |

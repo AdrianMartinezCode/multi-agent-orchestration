@@ -1463,6 +1463,22 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("eval_read/1"),
   },
   {
+    name: "a designer reads one task's trace, whoever created it (ADR 0162)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "eval_read",
+      op: "task",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a builder may not read a task's trace (ADR 0162)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "task",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
     name: "an agent without runs_evals may not read the evals data (ADR 0162)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "eval_read",

@@ -105,6 +105,28 @@ export type RunView = {
   cases: CaseView[];
 };
 
+/** A held-out run as an agent may read it: the run row and totals, no case, grade, reason or task id. */
+export type HoldoutRunView = Pick<
+  RunView,
+  "run" | "passAt1" | "passHatK" | "skipped" | "costUsd"
+> & { policyRate: number | null; heldOut: true };
+
+/**
+ * The held-out cases are not read by the agents that write cases (ADR 0167), and
+ * a case id, a reason or a trial task would show them: so only totals pass.
+ */
+export function holdoutTotals(view: RunView): HoldoutRunView {
+  return {
+    run: view.run,
+    passAt1: view.passAt1,
+    passHatK: view.passHatK,
+    skipped: view.skipped,
+    costUsd: view.costUsd,
+    policyRate: view.policy.rate,
+    heldOut: true,
+  };
+}
+
 type Result = {
   caseId: string;
   trial: number;

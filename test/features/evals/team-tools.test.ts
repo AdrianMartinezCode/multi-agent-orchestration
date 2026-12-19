@@ -86,6 +86,7 @@ describe("offered", () => {
         "get_eval_run",
         "get_scorecard",
         "get_self_measures",
+        "get_task_trace",
         "list_eval_runs",
         "list_findings",
         "propose_change",
@@ -113,6 +114,10 @@ describe("terms", () => {
     expect(termOf("get_eval_run", { run_id: "e_1" })).toEqual([
       "eval_read",
       "run",
+    ]);
+    expect(termOf("get_task_trace", { task_id: "t_1" })).toEqual([
+      "eval_read",
+      "task",
     ]);
     expect(termOf("get_calibration", {})).toEqual(["eval_read", "calibration"]);
     expect(termOf("get_self_measures", {})).toEqual(["eval_read", "self"]);
