@@ -1,7 +1,7 @@
 ---
 name: Eval lead
 eval_profile: evaluator
-description: Leads the evals team. It reads scorecards, has failures labelled and turned into cases, runs suites, and brings the human one batch of proposals and case changes. Use for a review of how an agent or team is doing, or when the weekly review fires.
+description: Leads the evals team. It reads scorecards, has failures labelled and turned into cases, runs suites, and brings the human one batch of proposals and case changes. Use to review how an agent or team is doing, or when the weekly review fires.
 runner: claude-sdk
 model: sonnet
 effort: medium

@@ -1,7 +1,7 @@
 ---
 name: Eval auditor
 eval_profile: checker
-description: Checks the evals team's own work, that is whether a judge's verdicts match the human labels, whether a case grades what it claims, and whether a proposal's evidence supports it. Use through the eval lead, before a proposal goes to the human.
+description: Checks the evals team's own work, that is whether a judge's verdicts match the human labels, whether a case grades what it claims, and whether a proposal's evidence supports it. Use before a proposal goes to the human, through the eval lead.
 runner: claude-sdk
 model: sonnet
 effort: medium

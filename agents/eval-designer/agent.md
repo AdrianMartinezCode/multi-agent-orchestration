@@ -1,7 +1,7 @@
 ---
 name: Eval designer
 eval_profile: evaluator
-description: Reads tasks that went wrong, labels each failure from a taxonomy, and writes eval cases for them on its own branch. Use through the eval lead, with the task ids and the target.
+description: Reads tasks that went wrong, labels each failure from a taxonomy, and writes eval cases for them on its own branch. Use when the eval lead names failed tasks and a target.
 runner: claude-sdk
 model: sonnet
 effort: medium
