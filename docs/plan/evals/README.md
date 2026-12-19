@@ -7,7 +7,7 @@ Every epic is a task to a team through agentbus. The coordinating Claude session
 ## Dependencies
 
 ```
-E1 ─> E2 ─> E3 ─> E4 ─> E6
+E1 ─> E2 ─> E3 ─> E4 ─> E6 ─> E7
  │           │          ^
  └─> E5a ────┴─> E5b ───┘
 ```
@@ -15,7 +15,7 @@ E1 ─> E2 ─> E3 ─> E4 ─> E6
 - E1 first: it creates the feature, the tables and the scorecard API that every other epic reads.
 - E2 needs E1, E3 needs E2 and E4 needs E3. They run one after another because each one has the `dev` team's single writer, `builder`, editing `src/features/evals`.
 - E5a (design) can start once E1 is merged, while E2 is being built. E5b (build) needs E3, so that runs, verdicts and labels exist to show.
-- E6 needs E4 and E5b.
+- E6 needs E4 and E5b. E7 needs E6, so that the first real review has set up the failure taxonomy and cases that investigations reuse.
 
 ## E1. Evals feature and scorecards (team:dev)
 
@@ -74,15 +74,62 @@ E1 ─> E2 ─> E3 ─> E4 ─> E6
 - First proposals go through the human's one question. One of them is carried through to a confirmed or refuted outcome.
 - Write `docs/research/evals/first-run.md` (cost, what held, what broke), and an ADR for its fixes.
 
+## E7. Triggers and investigations (team:dev, then team:evals)
+
+The weekly review is not enough on its own. An eval should also start when someone sees something wrong: the human, a caller, or another agent. Every report then goes through one standard, short investigation. E7 writes its own ADR, amending ADR 0162.
+
+**Triggers.** Each trigger becomes a **report**: target, the tasks that show it, a kind (`bug`, `bad-decision`, `suspicious`, `regression`, `other`), what was expected and who reported it. Reports go to one inbox that the evals team reads.
+- **Human.** On the page, a "Report behaviour" action on a task, an agent or a team. In the CLI, `pnpm cli evals report <target> [--task <id>] --kind <k> "<what looked wrong>"`.
+- **Outside sessions.** An agentbus tool `report_behaviour` on `/mcp/external`, next to `give_feedback`. The server instructions and the `orchestrate` skill say when to use it.
+- **Agents.** A tool `report_behaviour` offered to every agent (gated, allowed by default, rate-limited per task). A shared skill, attached to every agent and read in its finish step, says when to use it. Examples:
+  - a subtask's result contradicts its own evidence;
+  - a peer ignored the spec or the role;
+  - steps repeat, or the agent was handed a wrong tool or path;
+  - gate denials repeat on the same thing;
+  - a result claims checks it did not run;
+  - something looks unsafe.
+
+  An agent may also rate its subtasks with `give_feedback` (the deferred item of ADR 0126), with `source: agent`.
+- **Automatic signals,** computed when the scorecards are read and checked once a day:
+  - a dimension falls below the lower bound of its previous 4 weeks;
+  - a regression case that passed starts failing;
+  - a target gets 2 or more `bad` ratings in a week;
+  - a task fails twice on timeout, or stalls.
+
+  These open a report with the reporter `system`.
+- **Noise control.** A report on a target with an open investigation joins it instead of opening a new one. Low-severity reports wait for the weekly review. Only `bug`, `bad-decision` and `regression` reports, or two or more reports on the same target in a week, start an investigation at once.
+
+**Workflow `workflows/eval-investigate/`** (ADR 0108), run by `eval-lead` with a budget of about $3:
+1. **Intake.** Read the report and the tasks it cites. Restate what was expected and what happened.
+2. **Classify.** `eval-designer` gives the cited tasks and the target's last 10 tasks failure labels from the taxonomy (`record_finding`).
+3. **Measure.** Read the target's scorecard. Run its regression suite (k = 3). Judge the cited tasks with the rubric that fits the kind.
+4. **Verdict.** One of:
+   - `confirmed`, with a severity;
+   - `not reproduced`;
+   - `one-off`, recorded but no change;
+   - `not an agent problem`, handed to `debugger` or `ops` as a task.
+5. **Act on a confirmed verdict.** The cited task becomes a capability case (`source:` the task id). The proposal goes to the human: one question, the same as in the weekly review. Once approved, it goes to the owning lead, and the target's re-run marks the proposal confirmed or refuted.
+6. **Close.** The reporter gets the verdict, through a task result for agents and outside callers or a notice for the human. The report and its verdict show on the page under Reports and in the agent's Evals tab.
+
+**Build:**
+- A `reports` part of the `evals` feature: a table or a kind on `eval_findings`, whichever is smaller, chosen in the spec.
+- The tools and the CLI.
+- The shared skill and a line in every agent's finish step.
+- The daily signal check.
+- The workflow.
+- A "Report behaviour" action and the report list on the page (team:ui, small).
+
+**Done when** each kind of trigger (human, outside session, agent, automatic) opens a report on the sandbox database, and one real report is investigated end to end with its verdict shown on the page.
+
 ## Budget
 
-E1–E4: about $5–10 each through `team:dev`. E5: about $5–8 through `team:ui`. E6: suites capped at $5 per run, and the review itself about $10. Total about $45–60.
+E1–E4: about $5–10 each through `team:dev`. E5: about $5–8 through `team:ui`. E6: suites capped at $5 per run, and the review itself about $10. E7: about $8 to build, and about $3 per investigation. Total about $55–70.
 
 ## Human questions
 
 1. This plan.
 2. The page design (E5a).
 3. Labels for calibration (E6).
-4. One proposal list per review.
+4. One proposal list per review, and one per confirmed investigation (E7).
 
 The leads are told that a spec inside ADR 0162 is already approved, so they ask again only when a spec departs from it.
