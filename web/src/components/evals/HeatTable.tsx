@@ -50,6 +50,13 @@ export function HeatTable({
                 key={r.target}
                 className={team ? "ev-team-row" : undefined}
                 title={r.why}
+                onClick={(e) => {
+                  // The name link handles its own click (and ctrl/meta/shift); a click
+                  // anywhere else in the row opens the same place. A keyboard user
+                  // reaches the row through that link: Enter opens it.
+                  if ((e.target as HTMLElement).closest("a")) return;
+                  onOpen(to);
+                }}
               >
                 <th scope="row">
                   <RouteLink to={to} onOpen={onOpen} className="ev-row-link">

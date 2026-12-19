@@ -232,6 +232,105 @@ export function paretoPoints(cards: EvalScorecard[]): Dot[] {
   return dots;
 }
 
+/** Round numbers along the cost axis: 0 and every 1, 2 or 5 × 10^k up to `max`, at most six of them. */
+export function costTicks(max: number): number[] {
+  if (!(max > 0)) return [0];
+  const raw = max / 5;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag;
+  const out: number[] = [];
+  for (let i = 0; i * step <= max + step * 1e-9; i++) {
+    out.push(Number((i * step).toFixed(10)));
+  }
+  return out;
+}
+
+export type LabelBox = { x: number; y: number; text: string };
+export type PlacedLabel = {
+  x: number;
+  y: number;
+  anchor: "start" | "end" | "middle";
+};
+
+const CHAR_W = 6.8;
+const LABEL_H = 13;
+const DOT_R = 6;
+
+/**
+ * Where each point's label goes so no label sits on a point or on another label:
+ * right of the point first, then left, above, below and the four diagonals. A label
+ * that fits nowhere keeps the first place.
+ */
+export function placeLabels(
+  boxes: LabelBox[],
+  bounds: { left: number; right: number; top: number; bottom: number },
+): PlacedLabel[] {
+  type Rect = { l: number; r: number; t: number; b: number };
+  const hit = (a: Rect, b: Rect) =>
+    a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const dots: Rect[] = boxes.map((p) => ({
+    l: p.x - DOT_R,
+    r: p.x + DOT_R,
+    t: p.y - DOT_R,
+    b: p.y + DOT_R,
+  }));
+  const taken: Rect[] = [];
+  return boxes.map((p, i) => {
+    const w = p.text.length * CHAR_W;
+    const options: { dx: number; dy: number; anchor: PlacedLabel["anchor"] }[] =
+      [
+        { dx: 9, dy: 0, anchor: "start" },
+        { dx: -9, dy: 0, anchor: "end" },
+        { dx: 0, dy: -12, anchor: "middle" },
+        { dx: 0, dy: 16, anchor: "middle" },
+        { dx: 9, dy: -11, anchor: "start" },
+        { dx: 9, dy: 13, anchor: "start" },
+        { dx: -9, dy: -11, anchor: "end" },
+        { dx: -9, dy: 13, anchor: "end" },
+      ];
+    const rectOf = (o: (typeof options)[number]): Rect => {
+      const x = p.x + o.dx;
+      const l =
+        o.anchor === "start" ? x : o.anchor === "end" ? x - w : x - w / 2;
+      const cy = p.y + o.dy;
+      return { l, r: l + w, t: cy - LABEL_H / 2, b: cy + LABEL_H / 2 };
+    };
+    const free = (r: Rect) =>
+      r.l >= bounds.left &&
+      r.r <= bounds.right &&
+      r.t >= bounds.top &&
+      r.b <= bounds.bottom &&
+      dots.every((d, j) => j === i || !hit(r, d)) &&
+      taken.every((t) => !hit(r, t));
+    const chosen =
+      options.find((o) => free(rectOf(o))) ??
+      options.find((o) =>
+        dots.every((d, j) => j === i || !hit(rectOf(o), d)),
+      ) ??
+      (options[0] as (typeof options)[number]);
+    taken.push(rectOf(chosen));
+    return { x: p.x + chosen.dx, y: p.y + chosen.dy, anchor: chosen.anchor };
+  });
+}
+
+/**
+ * Which version markers print their sha: scanning left to right, one whenever it
+ * is at least `gap` px past the last printed one. The others keep their dashed line
+ * (and their line in the list under the chart).
+ */
+export function labelledMarks(xs: number[], gap: number): boolean[] {
+  const order = xs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+  const shown = new Array<boolean>(xs.length).fill(false);
+  let last = Number.NEGATIVE_INFINITY;
+  for (const { x, i } of order) {
+    if (x - last >= gap) {
+      shown[i] = true;
+      last = x;
+    }
+  }
+  return shown;
+}
+
 /** The whole system's weeks for one dimension, summed over the agents shown. */
 export function systemWeeks(cards: EvalScorecard[]): EvalWeek[] {
   const names = [

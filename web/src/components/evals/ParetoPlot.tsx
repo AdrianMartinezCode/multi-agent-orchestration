@@ -1,11 +1,11 @@
 import { pct } from "../../evals.ts";
 import type { Dot } from "../../evals-view.ts";
-import { pluginOf } from "../../evals-view.ts";
+import { costTicks, placeLabels, pluginOf } from "../../evals-view.ts";
 import type { Route } from "../../route.ts";
 
 const W = 560;
 const H = 280;
-const M = { top: 16, right: 24, bottom: 36, left: 44 };
+const M = { top: 16, right: 24, bottom: 44, left: 44 };
 
 type Props = {
   dots: Dot[];
@@ -18,8 +18,19 @@ type Props = {
 /** Cost per success ($, x) against success (%, y): one labelled point per agent with n ≥ 5. */
 export function ParetoPlot({ dots, seriesOf, nameOf, onOpen }: Props) {
   const maxCost = Math.max(...dots.map((d) => d.cost), 0.01) * 1.15;
-  const x = (c: number) => (c / maxCost) * (W - M.left - M.right);
-  const y = (r: number) => (1 - r) * (H - M.top - M.bottom);
+  const PW = W - M.left - M.right;
+  const PH = H - M.top - M.bottom;
+  const x = (c: number) => (c / maxCost) * PW;
+  const y = (r: number) => (1 - r) * PH;
+  const labels = placeLabels(
+    dots.map((d) => ({ x: x(d.cost), y: y(d.rate), text: nameOf(d.target) })),
+    {
+      left: -M.left + 4,
+      right: PW + M.right - 2,
+      top: -M.top + 2,
+      bottom: PH + 4,
+    },
+  );
   const line = dots
     .filter((d) => d.frontier)
     .sort((a, b) => a.cost - b.cost)
@@ -58,18 +69,34 @@ export function ParetoPlot({ dots, seriesOf, nameOf, onOpen }: Props) {
               </text>
             </g>
           ))}
-          <text
-            className="ev-tick"
-            x={(W - M.left - M.right) / 2}
-            y={H - M.top - 4}
-            textAnchor="middle"
-          >
+          {costTicks(maxCost).map((c) => (
+            <g key={c}>
+              <line
+                className="ev-grid"
+                x1={x(c)}
+                x2={x(c)}
+                y1={PH}
+                y2={PH + 4}
+              />
+              <text
+                className="ev-tick"
+                x={x(c)}
+                y={PH + 16}
+                textAnchor="middle"
+              >
+                {`$${c}`}
+              </text>
+            </g>
+          ))}
+          <text className="ev-tick" x={PW / 2} y={PH + 34} textAnchor="middle">
             cost per success ($)
           </text>
           {line.length > 1 && (
             <polyline className="ev-frontier" points={line.join(" ")} />
           )}
-          {dots.map((d) => {
+          {dots.map((d, i) => {
+            const label = labels[i] as (typeof labels)[number];
+            const alt = `${nameOf(d.target)}: ${pct(d.rate)}% success, $${d.cost.toFixed(2)} per success`;
             const plugin = pluginOf(d.target) !== null;
             const cls = plugin ? "plugin" : `s${(seriesOf(d.target) % 4) + 1}`;
             const to: Route = {
@@ -82,6 +109,8 @@ export function ParetoPlot({ dots, seriesOf, nameOf, onOpen }: Props) {
                 key={d.target}
                 href={`/agents/${encodeURIComponent(d.target)}?tab=evals`}
                 className={`ev-dot ${cls}`}
+                tabIndex={0}
+                aria-label={alt}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
                     return;
@@ -92,13 +121,14 @@ export function ParetoPlot({ dots, seriesOf, nameOf, onOpen }: Props) {
                 <circle cx={x(d.cost)} cy={y(d.rate)} r={5} />
                 <text
                   className="ev-tick label"
-                  x={x(d.cost) + 8}
-                  y={y(d.rate)}
+                  x={label.x}
+                  y={label.y}
+                  textAnchor={label.anchor}
                   dy="0.32em"
                 >
                   {nameOf(d.target)}
                 </text>
-                <title>{`${nameOf(d.target)} · ${pct(d.rate)}% · $${d.cost.toFixed(2)} per success`}</title>
+                <title>{alt}</title>
               </a>
             );
           })}

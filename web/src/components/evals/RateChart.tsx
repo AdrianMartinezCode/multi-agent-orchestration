@@ -9,8 +9,12 @@ import {
   type RateDim,
   weekLabel,
 } from "../../evals.ts";
+import { labelledMarks } from "../../evals-view.ts";
 
-const MARGIN = { top: 22, right: 12, bottom: 40, left: 40 };
+// The right margin holds half of the last tick ("14 Dec") and of a sha at the end.
+const MARGIN = { top: 22, right: 28, bottom: 40, left: 40 };
+// A 7-character sha in the 12px mono tick is about 50px wide.
+const SHA_GAP = 56;
 const HEIGHT = 220;
 const FALLBACK_WIDTH = 640;
 const DAY = 86_400_000;
@@ -87,6 +91,10 @@ export function RateChart({
     .map((v) => ({ ...v, ms: Date.parse(v.date) }))
     .filter((v) => v.ms >= first - 7 * DAY && v.ms <= last + 7 * DAY)
     .map((v) => ({ ...v, x: Math.min(Math.max(x(v.ms), 0), plot.width) }));
+  const named = labelledMarks(
+    marks.map((m) => m.x),
+    SHA_GAP,
+  );
   return (
     <figure className="ev-chart">
       <figcaption>
@@ -150,7 +158,7 @@ export function RateChart({
                     </text>
                   </g>
                 ))}
-                {marks.map((m) => (
+                {marks.map((m, i) => (
                   <g key={m.sha}>
                     <line
                       className="ev-version"
@@ -158,16 +166,20 @@ export function RateChart({
                       x2={m.x}
                       y1={-8}
                       y2={plot.height}
-                    />
-                    <text
-                      className="ev-tick mono"
-                      x={m.x}
-                      y={-10}
-                      textAnchor="middle"
                     >
-                      {m.sha.slice(0, 7)}
-                      <title>{m.subject}</title>
-                    </text>
+                      <title>{`${m.sha.slice(0, 7)} ${m.subject}`}</title>
+                    </line>
+                    {named[i] && (
+                      <text
+                        className="ev-tick mono"
+                        x={m.x}
+                        y={-10}
+                        textAnchor="middle"
+                      >
+                        {m.sha.slice(0, 7)}
+                        <title>{m.subject}</title>
+                      </text>
+                    )}
                   </g>
                 ))}
                 {points.map((p) => {

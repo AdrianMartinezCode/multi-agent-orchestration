@@ -295,6 +295,7 @@
 }
 .ev-heat tbody tr {
   position: relative;
+  cursor: pointer;
 }
 .ev-heat tbody tr:hover,
 .ev-heat tbody tr:focus-within {

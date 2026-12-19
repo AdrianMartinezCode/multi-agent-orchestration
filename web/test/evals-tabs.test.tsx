@@ -166,8 +166,12 @@ describe("the evals style sheet (check 19)", () => {
   it("gives the sub-tab row a real minimum height inside the fixed-height grid (S4)", () => {
     // overflow-x:auto makes the grid item's automatic minimum 0, and Chromium does not
     // resolve min-content for it, so the row needs a length (jsdom cannot lay it out).
-    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(/min-height:\s*\d+px/);
-    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(/overflow-x:\s*auto/);
+    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(
+      /min-height:\s*\d+px/,
+    );
+    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(
+      /overflow-x:\s*auto/,
+    );
   });
 
   it("lets a team row keep the heat fill: only its name cell takes the sunk tint (S3)", () => {
