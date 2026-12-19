@@ -80,6 +80,7 @@ describe("plugins on the Agents tab", () => {
     expect(heads).toEqual([
       "Software development",
       "Machine learning",
+      "Onboarding",
       "UI quality",
       "No team",
     ]);
@@ -99,6 +100,7 @@ describe("plugins on the Agents tab", () => {
         ),
       );
     expect(order).toEqual([
+      "core",
       "core",
       "core",
       "core",
