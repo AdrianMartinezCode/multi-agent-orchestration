@@ -1,6 +1,6 @@
 # Plan: evals
 
-Decision: [ADR 0162](../../decisions/0162-evals.md). Research: [docs/research/evals](../../research/evals/README.md). Status: accepted. E1 to E4 are built; E5a onwards are not.
+Decision: [ADR 0162](../../decisions/0162-evals.md). Research: [docs/research/evals](../../research/evals/README.md). Status: accepted. E1 to E5 are built; E6 ran ([first run](../../research/evals/first-run.md)), with the human's first calibration labels and the [ADR 0168](../../decisions/0168-evals-first-review-fixes.md) fixes pending; E7 is not built.
 
 Every epic is a task to a team through agentbus. The coordinating Claude session splits the work, routes it, relays the human's decisions, checks each branch (`pnpm check`, the page in a browser) and merges it. Each epic leaves `pnpm check` green. An epic gets its own ADR only if it changes a choice in ADR 0162.
 
