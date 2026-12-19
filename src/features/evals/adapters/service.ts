@@ -1,0 +1,46 @@
+// The evals service over the real stack (ADR 0162 §6): the task service and the
+// gate of a server, git, trial folders under `<data>/evals/workspaces` and the
+// case files of core and of every plugin. The CLI, the HTTP routes and the
+// agentbus tools each build it from their `TaskServiceDeps`.
+import { join } from "node:path";
+import { defaultWorktreesDir } from "../../../adapters/claude/instances.ts";
+import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
+import type { Definitions } from "../../../ports/definitions.ts";
+import { createEvalsService, type EvalsService } from "../app/service.ts";
+import { type CaseSource, loadCases } from "./cases.ts";
+import { GitEvalGit } from "./eval-git.ts";
+import { evalCommands, evalTasks } from "./runner-ports.ts";
+import { GitWorkspaces } from "./workspaces.ts";
+
+/**
+ * Where case files are read from: core's folders, then each loaded plugin's with
+ * its id, so a plugin agent's cases belong to `<plugin>.<name>` (ADR 0154, 0162 §9).
+ */
+export function caseSources(definitions: Definitions): CaseSource[] {
+  return [
+    { definitionsDir: definitions.root.definitionsDir },
+    ...definitions.plugins().plugins.map((p) => ({
+      definitionsDir: p.root.definitionsDir,
+      plugin: p.manifest.id,
+    })),
+  ];
+}
+
+export function evalsService(deps: TaskServiceDeps): EvalsService {
+  const { definitions } = deps;
+  const { serverRoot, definitionsDir } = definitions.root;
+  return createEvalsService({
+    store: deps.store.evals,
+    clock: deps.clock,
+    ids: deps.ids,
+    git: new GitEvalGit(),
+    workspaces: new GitWorkspaces(
+      join(serverRoot, "data", "evals", "workspaces"),
+      join(definitionsDir, "evals", "fixtures"),
+    ),
+    tasks: evalTasks(deps, defaultWorktreesDir(definitions.agentsDir)),
+    commands: evalCommands(deps.gate),
+    // Read on each run, so an edited case applies at once.
+    cases: () => loadCases(caseSources(definitions)).cases,
+  });
+}
