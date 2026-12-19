@@ -93,6 +93,7 @@ describe("Nav", () => {
       "Memory",
       "Gate",
       "Metrics",
+      "Evals",
       "Database",
     ]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
@@ -104,6 +105,7 @@ describe("Nav", () => {
       "/memory",
       "/gate",
       "/metrics",
+      "/evals",
       "/db",
     ]);
     expect(links.map((a) => a.getAttribute("title"))).toEqual([
@@ -115,6 +117,7 @@ describe("Nav", () => {
       "Memory",
       "Gate",
       "Metrics",
+      "Evals",
       "Database",
     ]);
   });

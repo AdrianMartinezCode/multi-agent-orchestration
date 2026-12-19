@@ -5,6 +5,7 @@ import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
+import { EvalsView } from "./components/EvalsView.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
 import { GateView } from "./components/GateView.tsx";
 import { MemoryView } from "./components/MemoryView.tsx";
@@ -15,6 +16,7 @@ import { NeedsDrawer } from "./components/NeedsDrawer.tsx";
 import { PluginsView } from "./components/PluginsView.tsx";
 import { SkipLink } from "./components/SkipLink.tsx";
 import { TasksView } from "./components/TasksView.tsx";
+import { TeamDetails } from "./components/TeamDetails.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { ThreadsView } from "./components/ThreadsView.tsx";
 import type { Shown } from "./components/ui.tsx";
@@ -52,7 +54,8 @@ export function App() {
   }, [conn, state, threads]);
   const openTasks = world.openTasks;
   const [route, navigate] = useRoute();
-  const view = route.view;
+  // A team's drawer opens over the Agents board: that is the view the nav shows.
+  const view = route.view === "teams" ? "agents" : route.view;
   const [side, setSide] = useState<Side>(null);
   // The workflow list feeds the nav's count and the Workflows view; Try again
   // bumps the key, and so does the refresh signal, so its run counts stay live
@@ -131,7 +134,11 @@ export function App() {
   const listedPlugins =
     state.plugins.status === "ready" ? state.plugins.plugins : NO_PLUGINS;
   const waiting = needsYou(state).count;
-  const details = view === "agents" ? route.id : null;
+  const details = route.view === "agents" ? route.id : null;
+  const team =
+    route.view === "teams" && route.id !== null
+      ? state.teams.find((t) => t.id === route.id)
+      : undefined;
   const card = state.agents.find((a) => a.id === details);
   // A count appears once its own data has loaded: no false 0 while it loads.
   const counts: Counts = {
@@ -239,6 +246,16 @@ export function App() {
                   threads={threads}
                   agents={state.agents.map((a) => a.id)}
                 />
+              ) : view === "evals" ? (
+                <EvalsView
+                  sub={route.id}
+                  query={route.query}
+                  teams={state.teams}
+                  names={Object.fromEntries(
+                    state.agents.map((a) => [a.id, a.name ?? a.id]),
+                  )}
+                  onRoute={navigate}
+                />
               ) : view === "agents" ? (
                 <AgentBoard
                   state={state}
@@ -290,6 +307,26 @@ export function App() {
                 onTask={(id) => navigate({ view: "tasks", id })}
               />
             )}
+            {team && (
+              <TeamDetails
+                team={team}
+                agents={state.agents}
+                states={states}
+                tab={route.query?.tab}
+                onTab={(tab) =>
+                  navigate(
+                    {
+                      view: "teams",
+                      id: team.id,
+                      ...(tab !== "overview" && { query: { tab } }),
+                    },
+                    { replace: true },
+                  )
+                }
+                onOpenAgent={openAgent}
+                onClose={() => navigate({ view: "agents", id: null })}
+              />
+            )}
             {details !== null && (
               <AgentDetails
                 id={details}
@@ -301,6 +338,17 @@ export function App() {
                   .map((a) => a.id)}
                 questions={state.questions.filter((q) => q.agent === details)}
                 approvals={state.approvals.filter((a) => a.agent === details)}
+                tab={route.query?.tab}
+                onTab={(tab) =>
+                  navigate(
+                    {
+                      view: "agents",
+                      id: details,
+                      ...(tab !== "overview" && { query: { tab } }),
+                    },
+                    { replace: true },
+                  )
+                }
                 onClose={closeDetails}
               />
             )}

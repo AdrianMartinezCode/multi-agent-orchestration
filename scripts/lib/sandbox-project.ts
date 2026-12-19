@@ -8,6 +8,7 @@
 // branches live and die with `rm -rf` of the run folder.
 import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   rmSync,
@@ -48,13 +49,27 @@ export function initRepo(dir: string, file: string, text: string): void {
  * (the agents' `workspace: .`) and `data/sandbox` as another (the
  * researcher's). Replaces what was there. Returns the project folder.
  */
-export function sandboxProject(root: string, repo: string): string {
+export function sandboxProject(
+  root: string,
+  repo: string,
+  omitProfiles: string[] = [],
+): string {
   const project = resolve(root, "project");
   rmSync(project, { recursive: true, force: true });
   mkdirSync(project, { recursive: true });
   for (const name of LINKED) {
     const target = resolve(repo, name);
     if (existsSync(target)) symlinkSync(target, join(project, name));
+  }
+  // The eval profiles are copied, not linked, so the demo can leave some out:
+  // the agents that name them then show the "profile missing" state.
+  const evals = resolve(repo, "evals");
+  if (existsSync(evals)) {
+    cpSync(evals, join(project, "evals"), {
+      recursive: true,
+      filter: (src) =>
+        !omitProfiles.some((p) => src.endsWith(`profiles/${p}.md`)),
+    });
   }
   initRepo(project, "README.md", "The workspace of a sandbox run.\n");
   return project;

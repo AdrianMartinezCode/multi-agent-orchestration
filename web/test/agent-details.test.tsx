@@ -139,7 +139,19 @@ describe("AgentDetails", () => {
 
     expect(section("Definition").getByText("planner, researcher")).toBeTruthy();
     expect(section("Definition").getByText("You write code.")).toBeTruthy();
-    // Memory is its own section, shown without opening Raw definition.
+    expect(section("Rules").getByText("bash_prefix(coder, ls)")).toBeTruthy();
+    expect(
+      section("Rules").getByText("Rule files: rules/gate.pl, rules/limits.pl"),
+    ).toBeTruthy();
+    // "Waiting on you" reads the page's own state (what the cards show), not
+    // the fetched copy, so it never says "Nothing waiting" next to a card.
+    expect(
+      section("Waiting on you").getByText("Nothing waiting."),
+    ).toBeTruthy();
+    expect(section("Role").getByText("No description.")).toBeTruthy();
+    // Memory is its own tab; nothing of it shows on Overview.
+    expect(within(dialog).queryByRole("region", { name: "Memory" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Memory/ }));
     const memory = within(dialog).getByRole("region", { name: "Memory" });
     expect(memory.closest("details")).toBeNull();
     expect(
@@ -151,21 +163,9 @@ describe("AgentDetails", () => {
       ),
     ).toBeTruthy();
     expect(memory.textContent).not.toContain("data/memory/coder");
-    expect(
-      dialog.querySelector("details.raw-definition [aria-label='Memory']"),
-    ).toBeNull();
-    expect(section("Rules").getByText("bash_prefix(coder, ls)")).toBeTruthy();
-    expect(
-      section("Rules").getByText("Rule files: rules/gate.pl, rules/limits.pl"),
-    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Activity/ }));
     expect(section("Sessions").getByText("sess-1")).toBeTruthy();
     expect(section("Queued").getByText(/in t2: Fix the bug$/)).toBeTruthy();
-    // "Waiting on you" reads the page's own state (what the cards show), not
-    // the fetched copy, so it never says "Nothing waiting" next to a card.
-    expect(
-      section("Waiting on you").getByText("Nothing waiting."),
-    ).toBeTruthy();
-    expect(section("Role").getByText("No description.")).toBeTruthy();
 
     const loop = section("Loop");
     expect(loop.getByText(/in t1: Run the tests/)).toBeTruthy();
@@ -237,7 +237,7 @@ describe("AgentDetails", () => {
       ],
     };
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(withSub)));
-    render(<AgentDetails id="coder" onClose={() => {}} />);
+    render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
     const sub = await screen.findByRole("list", { name: "Subagent steps" });
     expect(within(sub).getByText("Searching.")).toBeTruthy();
     expect(within(sub).getByText(/allow by bash_allowed/)).toBeTruthy();
@@ -248,7 +248,7 @@ describe("AgentDetails", () => {
   });
 
   it("lists instance worktrees", async () => {
-    render(<AgentDetails id="coder" onClose={() => {}} />);
+    render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
     const box = await screen.findByRole("region", { name: "Instances" });
     expect(within(box).getByText("agent/coder@t5")).toBeTruthy();
     expect(within(box).getByText("running")).toBeTruthy();

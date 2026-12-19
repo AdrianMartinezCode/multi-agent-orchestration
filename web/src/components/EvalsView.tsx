@@ -1,0 +1,345 @@
+import { useState } from "react";
+import { api } from "../api.ts";
+import {
+  DIM_LABEL,
+  RANGE_LABEL,
+  RANGES,
+  readEvalRange,
+  sinceOf,
+  tileText,
+} from "../evals.ts";
+import {
+  filtered,
+  isTeam,
+  kpis,
+  missing,
+  paretoPoints,
+  pluginOf,
+  systemWeeks,
+  teamOf,
+  weakest,
+} from "../evals-view.ts";
+import { useFetched } from "../hooks/useFetched.ts";
+import type { Route } from "../route.ts";
+import type { TeamView } from "../wire.ts";
+import { HeatLegend, HeatTable } from "./evals/HeatTable.tsx";
+import { ParetoPlot } from "./evals/ParetoPlot.tsx";
+import { RateChart } from "./evals/RateChart.tsx";
+import { Tabs } from "./evals/Tabs.tsx";
+import { Icon } from "./ui.tsx";
+
+const SUBS = [
+  ["", "Overview"],
+  ["table", "Agents and teams"],
+  ["trends", "Trends"],
+  ["runs", "Runs"],
+  ["labels", "Labels"],
+  ["reports", "Reports"],
+] as const;
+
+type Props = {
+  /** The sub-tab: `table`, `trends`, … (the second part of the address). */
+  sub: string | null;
+  query: Record<string, string> | undefined;
+  teams: TeamView[];
+  /** Each agent's name, by id. */
+  names: Record<string, string>;
+  onRoute: (r: Route) => void;
+};
+
+/** `/evals`: scorecards of every agent and team, in sub-tabs (docs/design/evals). */
+export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
+  const range = readEvalRange(query?.range);
+  const team = query?.team ?? "all";
+  const source = query?.source ?? "all";
+  const [tries, setTries] = useState(0);
+  const [open, setOpen] = useState(false);
+  const { data, error } = useFetched(
+    () => api.evalScorecards({ since: sinceOf(range) }),
+    `evals:${range}:${tries}`,
+  );
+  const go = (next: {
+    sub?: string | null;
+    range?: string;
+    team?: string;
+    source?: string;
+  }) => {
+    const q = { range, team, source, ...next };
+    const params = Object.fromEntries(
+      Object.entries({ range: q.range, team: q.team, source: q.source }).filter(
+        ([k, v]) => v !== (k === "range" ? "8w" : "all"),
+      ),
+    );
+    const s = next.sub === undefined ? sub : next.sub;
+    onRoute({
+      view: "evals",
+      id: s || null,
+      ...(Object.keys(params).length > 0 && { query: params }),
+    });
+  };
+  const nameOf = (t: string) =>
+    isTeam(t)
+      ? (teams.find((x) => `team:${x.id}` === t)?.name ?? t)
+      : (names[t] ?? t);
+  const cards = filtered(data?.scorecards ?? [], teams, { team, source });
+  const absent = data
+    ? missing(data.errors).filter(
+        (m) =>
+          filtered([{ target: m.target } as never], teams, { team, source })
+            .length > 0,
+      )
+    : [];
+  const plugins = [
+    ...new Set(
+      (data?.scorecards ?? []).flatMap((c) => pluginOf(c.target) ?? []),
+    ),
+  ];
+  const current = SUBS.find(([id]) => id === (sub ?? ""))?.[0] ?? "";
+  const rows = [
+    ...teams.flatMap((t) => {
+      const card = cards.find((c) => c.target === `team:${t.id}`);
+      const members = cards.filter(
+        (c) => !isTeam(c.target) && teamOf(c.target, teams)?.id === t.id,
+      );
+      return card || members.length
+        ? [
+            { target: `team:${t.id}`, name: t.name, ...(card && { card }) },
+            ...members.map((c) => ({
+              target: c.target,
+              name: nameOf(c.target),
+              card: c,
+            })),
+          ]
+        : [];
+    }),
+    ...cards
+      .filter((c) => !isTeam(c.target) && !teamOf(c.target, teams))
+      .map((c) => ({ target: c.target, name: nameOf(c.target), card: c })),
+    ...absent.map((m) => ({
+      target: m.target,
+      name: nameOf(m.target),
+      why: `Profile "${m.name}" is missing: ${m.path}`,
+    })),
+  ];
+  const dots = paretoPoints(cards);
+  const weak = weakest(cards);
+  return (
+    <div className="metrics-view evals-view">
+      <div className="mx-controls">
+        <h2>Evals</h2>
+        <label className="mx-scope">
+          <span>Team</span>
+          <select value={team} onChange={(e) => go({ team: e.target.value })}>
+            <option value="all">All teams</option>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+            <option value="none">No team</option>
+          </select>
+        </label>
+        <label className="mx-scope">
+          <span>Source</span>
+          <select
+            value={source}
+            onChange={(e) => go({ source: e.target.value })}
+          >
+            <option value="all">Core and plugins</option>
+            <option value="core">Core</option>
+            <option value="plugins">Plugins</option>
+            {plugins.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="mx-range" role="radiogroup" aria-label="Range">
+          {RANGES.map((r) => (
+            <label key={r} className={r === range ? "on" : undefined}>
+              <input
+                type="radio"
+                name="evals-range"
+                aria-label={RANGE_LABEL[r]}
+                checked={r === range}
+                onChange={() => go({ range: r })}
+              />
+              {RANGE_LABEL[r]}
+            </label>
+          ))}
+        </div>
+      </div>
+      {error !== "" && !data && (
+        <div className="mx-error" role="alert">
+          <Icon.Alert size={16} aria-hidden="true" />
+          <p>{`Couldn't load evals: ${error}.`}</p>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => setTries((n) => n + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {absent.length > 0 && (
+        <div className="ev-notice" role="status">
+          <p>
+            {absent.length} agent{absent.length === 1 ? "" : "s"} can't be
+            scored: missing profiles
+          </p>
+          <button
+            type="button"
+            className="btn secondary sm"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "Hide" : "Show"}
+          </button>
+          {open && (
+            <ul>
+              {absent.map((m) => (
+                <li key={m.target}>
+                  {nameOf(m.target)}: profile "{m.name}" in{" "}
+                  <code>{m.path}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <Tabs
+        label="Evals sections"
+        className="ev-subtabs"
+        idBase="evals"
+        selected={current}
+        onSelect={(id) => go({ sub: id })}
+        tabs={SUBS.map(([id, label]) => ({ id, label }))}
+      />
+      {!data && error === "" && (
+        <div className="ev-skeletons" aria-busy="true">
+          <p className="ev-visually-hidden">Loading evals…</p>
+          <div className="ev-tiles">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="ev-skeleton tile" />
+            ))}
+          </div>
+        </div>
+      )}
+      {data && current === "" && (
+        <>
+          <div className="ev-tiles">
+            {kpis(cards, Date.now()).map((k) => (
+              <section key={k.label} className="ev-tile" aria-label={k.label}>
+                <p className="ev-tile-key">{k.label}</p>
+                <p className="ev-tile-value">{k.value}</p>
+                {k.change && <p className={`ev-delta ${k.tone}`}>{k.change}</p>}
+                <p className="ev-tile-sub">
+                  {k.sub}
+                  {k.unclear && " · interval overlaps: no clear change"}
+                </p>
+              </section>
+            ))}
+          </div>
+          <div className="mx-pair">
+            <section className="ev-card" aria-label="Weakest dimensions">
+              <h3>Weakest dimensions · lowest interval top, n ≥ 10</h3>
+              {weak.length === 0 ? (
+                <p className="ev-empty">No dimension has 10 tasks yet.</p>
+              ) : (
+                <ul className="ev-weak">
+                  {weak.map((w) => (
+                    <li key={`${w.target}-${w.dim}`}>
+                      {nameOf(w.target)} · {DIM_LABEL[w.dim]}:{" "}
+                      <strong>{tileText(w.rate, w.dim).value}</strong>{" "}
+                      <span className="ev-tile-sub">
+                        {tileText(w.rate, w.dim).sub}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="ev-card" aria-label="Latest review">
+              <h3>Latest review</h3>
+              <p className="ev-empty">No review yet.</p>
+            </section>
+          </div>
+          <div className="mx-pair">
+            <section
+              className="ev-card"
+              aria-label="Cost per success against success"
+            >
+              <h3>
+                Cost per success against success · one point per agent, n ≥ 5
+              </h3>
+              <ParetoPlot
+                dots={dots}
+                seriesOf={(a) =>
+                  Math.max(
+                    teams.findIndex((t) => t.members.includes(a)),
+                    0,
+                  )
+                }
+                nameOf={nameOf}
+                onOpen={onRoute}
+              />
+            </section>
+            <section className="ev-card" aria-label="Failure taxonomy">
+              <h3>Failure taxonomy</h3>
+              <p className="ev-empty">No labelled failures yet.</p>
+            </section>
+          </div>
+        </>
+      )}
+      {data && current === "table" && (
+        <>
+          <HeatTable rows={rows} onOpen={onRoute} />
+          <HeatLegend />
+        </>
+      )}
+      {data && current === "trends" && (
+        <>
+          <section className="ev-card" aria-label="Whole system">
+            <RateChart
+              weeks={systemWeeks(cards)}
+              dim="success"
+              title="Pass rate by week · whole system"
+            />
+          </section>
+          <div className="ev-small-multiples">
+            {teams.map((t) => {
+              const mine = cards.filter(
+                (c) =>
+                  !isTeam(c.target) && teamOf(c.target, teams)?.id === t.id,
+              );
+              return mine.length === 0 ? null : (
+                <section key={t.id} className="ev-card" aria-label={t.name}>
+                  <RateChart
+                    weeks={systemWeeks(mine)}
+                    dim="success"
+                    title={t.name}
+                  />
+                </section>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {data && ["runs", "labels", "reports"].includes(current) && (
+        <p className="ev-empty ev-card">
+          <strong>{SUBS.find(([id]) => id === current)?.[1]}</strong> come with
+          the next step. Suite runs are started from the CLI:{" "}
+          <code>pnpm cli evals run &lt;target&gt;</code>.
+        </p>
+      )}
+      {data &&
+        cards.length === 0 &&
+        current !== "" &&
+        !["runs", "labels", "reports"].includes(current) && (
+          <p className="ev-empty">No agent or team matches these filters.</p>
+        )}
+    </div>
+  );
+}
