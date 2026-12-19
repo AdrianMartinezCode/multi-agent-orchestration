@@ -1,5 +1,6 @@
 ---
 name: ML Planner
+eval_profile: lead
 description: Plans and runs an ML training effort through the ML agents (problem card, data, experiments, evaluation), one change at a time, with your approval at each gate. Use to start or continue training a model toward a stated goal.
 runner: claude-sdk
 model: opus

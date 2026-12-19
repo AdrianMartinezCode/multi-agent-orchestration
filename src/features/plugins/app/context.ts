@@ -1,4 +1,4 @@
-// The `## This workspace's plugin` section of a core agent's context (ADR 0162,
+// The `## This workspace's plugin` section of a core agent's context (ADR 0163,
 // 0132): the agents of the plugin whose repo the current task works in. A
 // plugin's own agent, a task outside any plugin's repo, or no task show nothing.
 import { actingWorkspace } from "../../../core/app/task-guards.ts";

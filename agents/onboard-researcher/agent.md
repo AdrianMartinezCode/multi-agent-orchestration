@@ -1,5 +1,6 @@
 ---
 name: Onboard researcher
+eval_profile: writer
 description: Finds the recurring tasks of a repo, with evidence from its git log, CI files, Makefile and scripts, and says which core agent already covers each. Use to profile a repo before a project plugin is proposed.
 runner: claude-sdk
 model: opus

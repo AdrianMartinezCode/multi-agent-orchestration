@@ -1,5 +1,6 @@
 ---
 name: Feedback
+eval_profile: operator
 description: Triages feedback on a task's result into a memory note for the rated agent (human-approved), a system change for lead or debugger, or a dismissal, and records the outcome. Use after a task ends, through give_feedback.
 runner: claude-sdk
 model: sonnet

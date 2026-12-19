@@ -41,7 +41,7 @@ export function taskFacts(
 }
 
 /**
- * The workspace an agent acts in (ADR 0162): its current task's, or the
+ * The workspace an agent acts in (ADR 0163): its current task's, or the
  * agent's default workspace when the task names none. A turn outside any
  * task has none.
  */

@@ -1,4 +1,4 @@
-# 0162. Workspace-scoped reach: an agent reaches a plugin's agents only from its own plugin or from a task in the plugin's repo
+# 0163. Workspace-scoped reach: an agent reaches a plugin's agents only from its own plugin or from a task in the plugin's repo
 
 - Status: accepted. Amends [0154](0154-project-plugins.md) section 10: `'*'` in `accepts_tasks_from` no longer covers every plugin's agents for an agent caller.
 - Date: 2026-12-19

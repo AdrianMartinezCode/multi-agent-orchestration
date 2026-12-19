@@ -1,5 +1,6 @@
 ---
 name: UI Lead
+eval_profile: lead
 description: Runs UI quality work end to end through the UI agents (evaluate, design, your approval, build, check) and returns findings or a checked branch. Use to hand off a page audit, a feature-coverage check, user feedback about the UI, or a redesign.
 runner: claude-sdk
 model: sonnet

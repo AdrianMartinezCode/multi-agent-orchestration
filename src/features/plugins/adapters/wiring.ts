@@ -29,7 +29,7 @@ export const diskSource = (): DiskPluginSource =>
   // `os.homedir()` reads $HOME on each call, so a test points it at a temp folder.
   new DiskPluginSource({ home: homedir() });
 
-/** The core agents: each folder of this server's `agents/` that has an `agent.md` (ADR 0163). */
+/** The core agents: each folder of this server's `agents/` that has an `agent.md` (ADR 0164). */
 function coreAgentIds(agentsDir: string): string[] {
   try {
     return readdirSync(agentsDir, { withFileTypes: true })

@@ -1,5 +1,6 @@
 ---
 name: Verifier
+eval_profile: checker
 description: "Checks one artifact (a branch, files or an output) against the criteria it is given, in a fresh context: runs the checks it can, judges the rest, and returns a verdict line (pass, fail or unknown) with findings by severity. Use to verify a step of a verification-loop workflow."
 runner: claude-sdk
 model: sonnet

@@ -1,5 +1,6 @@
 ---
 name: Ops
+eval_profile: operator
 description: Keeps this agent system running and changes it. Answers how it works, finds and cancels stuck tasks, and gets bugs and features in this repo built, reviewed, merged and applied to the running server. Use when a run is stuck, a task will not stop, or the system itself needs a fix.
 runner: claude-sdk
 model: sonnet

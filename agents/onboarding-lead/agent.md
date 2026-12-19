@@ -1,5 +1,6 @@
 ---
 name: Onboarding lead
+eval_profile: operator
 description: Leads the onboarding team that sets up a project plugin in a target repo. It routes profiling and challenge to its members, asks the human to confirm the roster, then lands and registers `.agentbus/`. Use when a repo has no plugin yet and you want its agents set up.
 runner: claude-sdk
 model: opus

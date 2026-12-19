@@ -15,6 +15,7 @@
     "onboarding-lead",
     "ops",
     "planner",
+    "plugin-onboarder",
     "researcher",
     "reviewer",
     "scout",
@@ -38,6 +39,7 @@
     "maxConcurrentTasks": 2,
     "bash": ["ls", "git log", "git show", "git grep", "git status"],
     "web": false,
+    "evalProfile": "writer",
     "kind": "instantiated",
     "skills": [
       {
@@ -169,6 +171,7 @@
       "curl"
     ],
     "web": false,
+    "evalProfile": "coder",
     "kind": "instantiated",
     "subagents": true,
     "subagentDefs": [
@@ -306,6 +309,7 @@
       "python -m pytest"
     ],
     "web": false,
+    "evalProfile": "checker",
     "kind": "instantiated",
     "skills": [
       {
@@ -358,6 +362,7 @@
       ".venv/bin/pytest"
     ],
     "web": false,
+    "evalProfile": "default",
     "kind": "instantiated",
     "skills": [
       {
@@ -420,6 +425,7 @@
       "make test"
     ],
     "web": false,
+    "evalProfile": "coder",
     "kind": "instantiated",
     "skills": [
       {
@@ -496,6 +502,7 @@
     "bash": ["ls", "git log", "git show", "git grep"],
     "web": false,
     "handlesFeedback": true,
+    "evalProfile": "operator",
     "kind": "instantiated",
     "skills": [
       {
@@ -528,6 +535,7 @@
     "maxConcurrentTasks": 2,
     "bash": [],
     "web": false,
+    "evalProfile": "lead",
     "kind": "instantiated",
     "skills": [
       {
@@ -606,6 +614,7 @@
       ".venv/bin/pytest"
     ],
     "web": false,
+    "evalProfile": "coder",
     "kind": "instantiated",
     "skills": [
       {
@@ -637,6 +646,7 @@
     "maxConcurrentTasks": 1,
     "bash": ["ls", "git log", "git show", "git status"],
     "web": false,
+    "evalProfile": "lead",
     "kind": "instantiated",
     "skills": [
       {
@@ -687,6 +697,7 @@
       "python -m pytest"
     ],
     "web": false,
+    "evalProfile": "checker",
     "kind": "instantiated",
     "skills": [
       {
@@ -739,6 +750,7 @@
     ],
     "web": false,
     "managesTasks": true,
+    "evalProfile": "operator",
     "kind": "instantiated",
     "skills": [
       {
@@ -781,6 +793,7 @@
     "maxConcurrentTasks": 2,
     "bash": ["ls", "git log", "git grep", "git ls-files", "git status"],
     "web": false,
+    "evalProfile": "writer",
     "kind": "instantiated",
     "skills": [
       {
@@ -841,6 +854,7 @@
     "maxConcurrentTasks": 2,
     "bash": [],
     "web": true,
+    "evalProfile": "writer",
     "kind": "instantiated",
     "subagents": true,
     "subagentDefs": [
@@ -933,6 +947,7 @@
       "make test"
     ],
     "web": false,
+    "evalProfile": "checker",
     "kind": "instantiated",
     "subagents": true,
     "subagentDefs": [
@@ -1031,6 +1046,7 @@
       "git status"
     ],
     "web": false,
+    "evalProfile": "writer",
     "kind": "instantiated",
     "subagents": true,
     "subagentDefs": [
@@ -1117,6 +1133,7 @@
       "npm ci"
     ],
     "web": false,
+    "evalProfile": "writer",
     "kind": "instantiated",
     "skills": [
       {
@@ -1195,6 +1212,7 @@
     "maxConcurrentTasks": 2,
     "bash": [],
     "web": false,
+    "evalProfile": "lead",
     "kind": "instantiated",
     "skills": [
       {
@@ -1247,6 +1265,7 @@
       "npm run build"
     ],
     "web": false,
+    "evalProfile": "checker",
     "kind": "instantiated",
     "subagents": true,
     "subagentDefs": [
@@ -1356,6 +1375,7 @@
       "make test"
     ],
     "web": false,
+    "evalProfile": "checker",
     "kind": "instantiated",
     "skills": [
       {
@@ -1430,6 +1450,9 @@
           "verifier"
         ],
         "workflowNames": ["dev-change", "verify-change", "adaptive-change"],
+        "fields": {
+          "evalProfile": "team"
+        },
         "charter": "The lead does not read or write code. It hands each step to one member with `create_task`, passes the `Workspace:` path as `workspace`, and gives the member the full input: members have not seen the conversation. The steps are in the `dev-change` workflow, or in `adaptive-change` when the plan should fit the size of the change.\n\n- `architect` writes specs.\n- `builder` is the only member that writes code.\n- `reviewer` reviews the builder's branch.\n- `scout` answers code-map questions for a big or unfamiliar area.\n- `debugger` takes a bug or a failing check to its root cause and fixes it.\n- `verifier` runs the repo's checks on a branch and returns a verdict in the `verify-change` loop.\n- `planner` sizes a change and stores its plan in the `adaptive-change` workflow.",
         "dir": "<root>/teams/dev"
       },
@@ -1446,6 +1469,9 @@
           "model-evaluator"
         ],
         "workflowNames": [],
+        "fields": {
+          "evalProfile": "team"
+        },
         "charter": "The planner does not write code, build data or score models. It hands each stage to one member with `create_task`, passing the workspace path, the ML store path and every id the member needs: members have not seen the conversation.\n\n- `data-generator` builds training data.\n- `data-curator` validates a build and owns the splits and the label guide.\n- `ml-engineer` does features, models and training runs on dev.\n- `model-evaluator` owns the harness, baselines and scores, and is the only member that reads the held-out test set.\n\nThe caller approves at gates 0 (problem card), 1 (before training on a new data build) and 2 (before test-set scoring). Each experiment makes one change. The `reviewer` leakage pass before test scoring is a cross-team task: `reviewer` is in the dev team, so the planner hands it the task directly. Questions from outside the team go to `researcher`, which is in no team, as a direct task.",
         "dir": "<root>/teams/ml"
       },
@@ -1456,6 +1482,9 @@
         "lead": "onboarding-lead",
         "members": ["onboarding-lead", "advocate", "onboard-researcher"],
         "workflowNames": ["onboard-repo"],
+        "fields": {
+          "evalProfile": "team"
+        },
         "charter": "The steps are in the `onboard-repo` workflow. The lead routes each step and writes the plugin's markdown itself; it gives the member the full input, since members have not seen the conversation, and passes the `Workspace:` path as `workspace` where the member reads the repo.\n\n- `onboard-researcher` profiles the repo: its recurring tasks with evidence (git log, CI files, Makefile, scripts) and, for each, the core agent that already covers it or \"none\".\n- `advocate` challenges the lead's draft roster from that list and the core roster: keep, drop or reuse a core agent, with the reason. It pushes back on duplicates and low-value agents.\n\nThe core `scout`, `researcher` and `builder` are not members: the lead uses them across teams through its delegation rule (the builder only for a plugin agent that needs an `agent.ts`).",
         "dir": "<root>/teams/onboarding"
       },
@@ -1466,6 +1495,9 @@
         "lead": "ui-lead",
         "members": ["ui-lead", "ux-evaluator", "ui-designer"],
         "workflowNames": [],
+        "fields": {
+          "evalProfile": "team"
+        },
         "charter": "The lead does not read code or look at pages. It hands each step to one agent with `create_task`, passes the `Workspace:` path as `workspace`, and gives the agent the full input (docs, spec, feedback, the page URL, earlier findings): agents have not seen the conversation.\n\n- `ux-evaluator` looks at the page and returns validated findings with screenshots: audits, spec coverage, reproducing feedback, and checking a built branch.\n- `ui-designer` turns findings or a request into a design (`DESIGN.md` and a mockup it screenshots). It does not write production code.\n- `builder` (dev team) builds an approved design, tests first, as a cross-team task.\n\nThe agents' browsers open only pages already running on this machine; the caller starts them (`pnpm sandbox:ui <port>` for this repo) and the lead asks for the URL. Nothing is built before the caller approves the design. After a build, the evaluator checks the branch; the builder gets one fix round. A step that fails is retried once with the error added; if it fails again, the lead stops and reports.",
         "dir": "<root>/teams/ui"
       }
@@ -1917,6 +1949,7 @@
     "maxConcurrentTasks": 1,
     "bash": [],
     "web": false,
+    "evalProfile": "checker",
     "kind": "instantiated",
     "skills": [
       {
@@ -1965,6 +1998,7 @@
       "git status"
     ],
     "web": false,
+    "evalProfile": "writer",
     "kind": "instantiated",
     "subagents": true,
     "subagentDefs": [
@@ -2033,6 +2067,7 @@
     ],
     "web": false,
     "managesPlugins": true,
+    "evalProfile": "operator",
     "kind": "instantiated",
     "skills": [
       {
@@ -2067,5 +2102,8 @@
     "featureContext": "## Workflows\n- `onboard-repo`: Sets up a project plugin for a repo that has none: explore, research, advocate, one proposal, build, file review, land and register, optional evaluation.\nRead a workflow's router with read_workflow(name) before you start it, then read only the file you need.\n\n## Memory\nRole notes (true in any project) and notes for this project only. Before you start, recall(scope, topic) each listed topic whose description matches the task. Before you end a task, remember at most one or two notes, and only when something taught you one: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Scope project when it holds only for this repo, role otherwise. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.\n\nNo notes yet.\n\nProject notes are off: this turn has no workspace.",
     "dir": "<root>/agents/onboarding-lead"
   },
-  "workflows.router.shared.-.onboard-repo": "# Workflow onboard-repo\n\nYou run this workflow as the onboarding lead. Take the files in order: `explore`, `research`, `advocate`, `propose`, `build`, `review`, `land`, `evaluate`. The steps are the same for every repo; only their scope changes, so there is no planner and no loop: `validate_plugin` is the check and you repeat it yourself.\n\nFor each step, read its file, then do it, or hand it to the agent it names with `create_task`. Pass your task's `Workspace:` path as `workspace`, and fill `templates/task-input.md` for the input: the agent has not seen this conversation. Your first line of every input is `Workflow: onboard-repo, file: <path>`.\n\nThe human is asked three things only: the proposal (`propose`, question 1), the file review (`review`, question 2) and the land approval at the gate (`land`, question 3), which also covers registering. Nothing else is a question.\n\nThe advocate pushes back once. What it drops is not researched again. A step you cannot finish is handled by `protocols/refusals.md`.\n\n## Files\n- explore.md — The scout maps the repo, up to four scouts, one question each. Agent: scout. Next: research.\n- research.md — The onboard researcher profiles the repo's recurring tasks with evidence. Agent: onboard-researcher. Next: advocate.\n- advocate.md — The advocate challenges your draft roster once; what it drops is not researched again. Agent: advocate. Next: propose.\n- propose.md — Question 1, the proposal; the human approves, modifies or denies each item before anything is written. Agent: onboarding-lead. Gate: human. Next: build.\n- build.md — You write the plugin files and run validate_plugin until it is clean, then commit. Agent: onboarding-lead. Next: review.\n- review.md — Question 2, the human reviews the written files and the overlap warnings. Agent: onboarding-lead. Gate: human. Next: land.\n- land.md — Question 3, land the branch at the gate and register the plugin. Agent: onboarding-lead. Gate: human. Next: evaluate.\n- evaluate.md — Optional, only if the human chose it: at most 5 tasks to the new plugin's agents, then the report.\n\n## protocols\n- protocols/refusals.md — What to do when a command is refused or a step fails.\n\n## templates\n- templates/task-input.md — The input to pass to each agent's task.\n\nRead a file with read_workflow(\"onboard-repo\", \"<path>\")."
+  "workflows.router.shared.-.onboard-repo": "# Workflow onboard-repo\n\nYou run this workflow as the onboarding lead. Take the files in order: `explore`, `research`, `advocate`, `propose`, `build`, `review`, `land`, `evaluate`. The steps are the same for every repo; only their scope changes, so there is no planner and no loop: `validate_plugin` is the check and you repeat it yourself.\n\nFor each step, read its file, then do it, or hand it to the agent it names with `create_task`. Pass your task's `Workspace:` path as `workspace`, and fill `templates/task-input.md` for the input: the agent has not seen this conversation. Your first line of every input is `Workflow: onboard-repo, file: <path>`.\n\nThe human is asked three things only: the proposal (`propose`, question 1), the file review (`review`, question 2) and the land approval at the gate (`land`, question 3), which also covers registering. Nothing else is a question.\n\nThe advocate pushes back once. What it drops is not researched again. A step you cannot finish is handled by `protocols/refusals.md`.\n\n## Files\n- explore.md — The scout maps the repo, up to four scouts, one question each. Agent: scout. Next: research.\n- research.md — The onboard researcher profiles the repo's recurring tasks with evidence. Agent: onboard-researcher. Next: advocate.\n- advocate.md — The advocate challenges your draft roster once; what it drops is not researched again. Agent: advocate. Next: propose.\n- propose.md — Question 1, the proposal; the human approves, modifies or denies each item before anything is written. Agent: onboarding-lead. Gate: human. Next: build.\n- build.md — You write the plugin files and run validate_plugin until it is clean, then commit. Agent: onboarding-lead. Next: review.\n- review.md — Question 2, the human reviews the written files and the overlap warnings. Agent: onboarding-lead. Gate: human. Next: land.\n- land.md — Question 3, land the branch at the gate and register the plugin. Agent: onboarding-lead. Gate: human. Next: evaluate.\n- evaluate.md — Optional, only if the human chose it: at most 5 tasks to the new plugin's agents, then the report.\n\n## protocols\n- protocols/refusals.md — What to do when a command is refused or a step fails.\n\n## templates\n- templates/task-input.md — The input to pass to each agent's task.\n\nRead a file with read_workflow(\"onboard-repo\", \"<path>\").",
+  "agent.plugin-onboarder": {
+    "error": "<root>/agents/plugin-onboarder/agent.md: \"skills\" no file skills/repo-profiling/SKILL.md"
+  }
 }

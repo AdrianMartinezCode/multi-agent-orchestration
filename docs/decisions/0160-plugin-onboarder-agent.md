@@ -1,6 +1,6 @@
 # 0160. A plugin onboarder agent sets up a project plugin, with plugin tools of its own and a gated `land_plugin`
 
-- Status: accepted. Amended by [0163](0163-onboarding-team.md): the agent is now `onboarding-lead`, the lead of team `onboarding`; it routes profiling to `onboard-researcher` and the roster challenge to `advocate` instead of sending scouts itself.
+- Status: accepted. Amended by [0164](0164-onboarding-team.md): the agent is now `onboarding-lead`, the lead of team `onboarding`; it routes profiling to `onboard-researcher` and the roster challenge to `advocate` instead of sending scouts itself.
 - Date: 2026-12-18
 - Amends: [0154](0154-project-plugins.md) (which agent tools may touch plugins)
 

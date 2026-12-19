@@ -157,12 +157,17 @@ const FIELD_CHECKS: Record<FieldSpec["type"], (v: unknown) => boolean> = {
   "string[]": isStringList,
 };
 
+/** What is wrong with `value` for a feature's key, or null when it fits the type. */
+export const fieldProblem = (spec: FieldSpec, value: unknown): string | null =>
+  FIELD_CHECKS[spec.type](value) ? null : FIELD_PROBLEMS[spec.type];
+
 /** A key a feature adds (ADR 0128); `null` leaves it unset. */
 const featureField = (spec: FieldSpec): Field => ({
   key: spec.key,
   read(value, config, fail) {
     if (value === null) return;
-    if (!FIELD_CHECKS[spec.type](value)) return fail(FIELD_PROBLEMS[spec.type]);
+    const problem = fieldProblem(spec, value);
+    if (problem !== null) return fail(problem);
     config.fields = { ...config.fields, [spec.specKey]: value };
   },
 });

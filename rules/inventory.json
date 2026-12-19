@@ -105,7 +105,7 @@
     "file": "rules/features/messaging.pl",
     "strength": "firm",
     "decisions": ["deny"],
-    "adrs": ["0162"]
+    "adrs": ["0163"]
   },
   {
     "name": "can_message/2",
@@ -168,7 +168,7 @@
     "file": "rules/features/tasks.pl",
     "strength": "firm",
     "decisions": ["deny"],
-    "adrs": ["0162"]
+    "adrs": ["0163"]
   },
   {
     "name": "accepts_tasks/2",
@@ -420,7 +420,7 @@
     "file": "rules/lib/delegation.pl",
     "strength": "default",
     "params": ["Name", "Cross"],
-    "adrs": ["0086", "0147", "0162"]
+    "adrs": ["0086", "0147", "0163"]
   },
   {
     "name": "delegate_only/2",
@@ -509,7 +509,7 @@
     "scope": "agent:advocate",
     "file": "agents/advocate/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "uses(no_delegation)",
@@ -517,7 +517,7 @@
     "scope": "agent:advocate",
     "file": "agents/advocate/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "uses(edit_only(spec_only,['/runs']))",
@@ -773,7 +773,7 @@
     "scope": "agent:onboard-researcher",
     "file": "agents/onboard-researcher/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "uses(delegate_only(onboard_researcher_delegates,[scout,researcher]))",
@@ -781,7 +781,7 @@
     "scope": "agent:onboard-researcher",
     "file": "agents/onboard-researcher/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "uses(edit_only(onboard_only,['/.agentbus']))",
@@ -789,7 +789,7 @@
     "scope": "agent:onboarding-lead",
     "file": "agents/onboarding-lead/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160", "0161", "0163"]
+    "adrs": ["0160", "0161", "0164"]
   },
   {
     "name": "uses(delegate_only_or_ask(onboarding_delegates,[advocate,'onboard-researcher',scout,researcher,builder]))",
@@ -797,7 +797,7 @@
     "scope": "agent:onboarding-lead",
     "file": "agents/onboarding-lead/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160", "0161", "0163"]
+    "adrs": ["0160", "0161", "0164"]
   },
   {
     "name": "push_claude_only",
@@ -1186,14 +1186,14 @@
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",
-    "adrs": ["0162"]
+    "adrs": ["0163"]
   },
   {
     "name": "acting_workspace/1",
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",
-    "adrs": ["0162"]
+    "adrs": ["0163"]
   },
   {
     "name": "handles_feedback/1",

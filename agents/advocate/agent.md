@@ -1,5 +1,6 @@
 ---
 name: Advocate
+eval_profile: checker
 description: Challenges a proposed roster for a project plugin. For each candidate agent, team or workflow it says keep, drop, or reuse a core agent, with the reason. Use before the human sees the onboarding lead's draft.
 runner: claude-sdk
 model: opus

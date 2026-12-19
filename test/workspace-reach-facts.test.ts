@@ -1,4 +1,4 @@
-// The facts behind workspace reach (ADR 0162): plugin_repo/2 from a plugin
+// The facts behind workspace reach (ADR 0163): plugin_repo/2 from a plugin
 // agent's repo, acting_workspace/1 from the task facts, and the workspace a
 // caller acts in.
 import { describe, expect, it } from "vitest";

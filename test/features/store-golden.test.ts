@@ -134,6 +134,12 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   "/api/questions": () => ["/api/questions"],
   "/api/feedback": () => ["/api/feedback"],
   "/api/feedback/:id": () => ["/api/feedback/fb_00000000"],
+  // A scorecard holds git history, so only the rejected calls are recorded;
+  // test/features/evals/scorecards-route.test.ts covers the rest.
+  "/api/evals/scorecards": () => [
+    "/api/evals/scorecards?target=nope",
+    "/api/evals/scorecards?bucket=day",
+  ],
   // The overview holds this machine's memory and Claude folders, so only the
   // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
   // covers the rest.

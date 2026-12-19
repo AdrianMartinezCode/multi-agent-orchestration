@@ -218,7 +218,7 @@ function acceptsFrom(spec: AgentSpec, caller: Caller): boolean {
 export function listAgents(
   deps: TaskServiceDeps,
   caller: Caller,
-  /** Leaves out plugin agents whose repo does not hold this folder (ADR 0162). */
+  /** Leaves out plugin agents whose repo does not hold this folder (ADR 0163). */
   opts: { workspace?: string } = {},
 ): AgentEntry[] {
   return deps.definitions.specs(opts.workspace).map((s) => ({

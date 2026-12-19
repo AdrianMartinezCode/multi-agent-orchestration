@@ -54,7 +54,7 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
   return [...teamFacts(specs), ...pluginRepoFacts(specs), ...specFacts(specs)];
 }
 
-/** Where each plugin agent says its repo is, once per plugin: `plugin_repo/2` (ADR 0162). */
+/** Where each plugin agent says its repo is, once per plugin: `plugin_repo/2` (ADR 0163). */
 function pluginRepoFacts(specs: AgentSpec[]): Fact[] {
   const repos = new Map<string, string>();
   for (const s of specs) {
@@ -180,7 +180,7 @@ export function contextFacts(input: GateInput): Fact[] {
   ];
 }
 
-/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0162). */
+/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0163). */
 function taskFacts({ task }: GateInput): Fact[] {
   if (!task) return [];
   return [

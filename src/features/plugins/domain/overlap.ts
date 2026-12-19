@@ -1,4 +1,4 @@
-// A plugin agent that a core agent could do the work of (ADR 0163). Pure: the
+// A plugin agent that a core agent could do the work of (ADR 0164). Pure: the
 // core agent ids come in as an argument. It only warns; it never refuses.
 
 /** Usual names for the work of a core agent, so `dev` is read as `builder`. */

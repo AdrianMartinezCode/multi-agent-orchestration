@@ -1,5 +1,6 @@
 ---
 name: Onboarding
+eval_profile: team
 description: Sets up a project plugin for a repo that has none (profile, challenge, proposal, files, land, register, optional evaluation). Use to hand a new repo's whole onboarding to one task.
 lead: onboarding-lead
 members: [advocate, onboard-researcher]

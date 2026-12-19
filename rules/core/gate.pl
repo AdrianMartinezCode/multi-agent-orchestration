@@ -11,7 +11,7 @@
 % plugin_of(Agent, Plugin): a project plugin's agent; core's agents have none (ADR 0154).
 :- dynamic plugin_of/2.
 % plugin_repo(Plugin, Dir): the repo of a loaded plugin; acting_workspace(Ws): the
-% workspace of the task the agent acts in, absent outside a task (ADR 0162).
+% workspace of the task the agent acts in, absent outside a task (ADR 0163).
 :- dynamic plugin_repo/2, acting_workspace/1.
 % handles_feedback(Agent): it triages feedback on task results (ADR 0126).
 :- dynamic handles_feedback/1.

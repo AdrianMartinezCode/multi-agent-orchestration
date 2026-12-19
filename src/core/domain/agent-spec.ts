@@ -12,7 +12,7 @@ export type AgentSpec = {
   id: AgentId; // folder name
   /** The plugin it comes from (ADR 0154); unset for core's agents. */
   plugin?: string;
-  /** The plugin's repo top (ADR 0162): set with `plugin`, the folder a task's workspace is inside to reach it. */
+  /** The plugin's repo top (ADR 0163): set with `plugin`, the folder a task's workspace is inside to reach it. */
   repoDir?: string;
   /** The server's root (`data/`, `rules/`): set for a plugin's agents, whose folder is not below it. */
   serverRoot?: string;

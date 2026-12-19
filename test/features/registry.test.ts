@@ -38,7 +38,7 @@ const cli = (name: string) => ({ name, usage: name, run: () => {} });
 const up = () => {};
 
 describe("registry", () => {
-  it("holds the tasks, workflows, plans, memory, feedback, questions, approvals and plugins features", () => {
+  it("holds the tasks, workflows, plans, memory, feedback, questions, approvals, plugins and evals features", () => {
     expect(FEATURES.map((f) => f.id)).toEqual([
       "tasks",
       "workflows",
@@ -48,6 +48,7 @@ describe("registry", () => {
       "questions",
       "approvals",
       "plugins",
+      "evals",
     ]);
     expect([...registry.tools.keys()]).toEqual([
       "create_task",
@@ -107,6 +108,7 @@ describe("registry", () => {
     expect(adapterRegistry.stores.map((s) => s.feature)).toEqual([
       "plans",
       "feedback",
+      "evals",
     ]);
     expect(adapterRegistry.routes.length).toBeGreaterThan(0);
     expect(adapterRegistry.cli.size).toBeGreaterThan(0);

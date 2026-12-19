@@ -9,7 +9,7 @@ export type Validation = {
   path: string;
   agents: string[];
   errors: PluginIssue[];
-  /** Things worth a look that never stop a registration (ADR 0163). */
+  /** Things worth a look that never stop a registration (ADR 0164). */
   warnings: PluginIssue[];
   trust: Trust;
 };

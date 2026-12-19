@@ -12,6 +12,7 @@ import {
   teamsDirFor,
 } from "../../core/domain/team.ts";
 import type { AgentId, TeamId, TeamRole } from "../../core/domain/types.ts";
+import { registry } from "../../features/registry.ts";
 import { agentDirOf, agentNamesFor } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 
@@ -57,6 +58,7 @@ export function loadTeams(
         agents,
         claimed,
         scope?.id,
+        [...registry.teamFields.values()],
       );
       for (const m of team.members) claimed.set(m, team.id);
       load.teams.push(team);

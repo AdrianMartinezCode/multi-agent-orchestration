@@ -108,7 +108,7 @@ export type TurnContext = {
   store: Pick<Repositories, "tasks"> | null;
   thread: string | null;
   /**
-   * The agents of the plugins whose repo holds `workspace` (ADR 0162), or null
+   * The agents of the plugins whose repo holds `workspace` (ADR 0163), or null
    * when none does or the agent has no plugin registry to ask.
    */
   pluginAgentsOf: (workspace: string) => PluginAgentInfo[] | null;
@@ -131,6 +131,8 @@ export type Feature = {
   tools?: FeatureTool[];
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
+  /** Keys `team.md` accepts besides the core ones; values go in `Team.fields` by `specKey`. */
+  teamFrontmatter?: FieldSpec[];
   /** Agent facts for one spec. */
   facts?: (spec: AgentSpec) => Fact[];
   /** The predicate names `facts` may assert; unique across features. */

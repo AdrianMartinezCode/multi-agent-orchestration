@@ -168,7 +168,7 @@ describe("the gate's decisions over the fixture audio plugin's agents", () => {
 });
 
 // Core agents outside any task have no workspace, so they reach no plugin
-// agent (ADR 0162); a task in the plugin's repo is in test/workspace-reach.test.ts.
+// agent (ADR 0163); a task in the plugin's repo is in test/workspace-reach.test.ts.
 describe("the gate's decisions for core agents reaching the audio plugin", () => {
   const CORE_IDS = ["builder", "lead", "scout", "onboarding-lead"];
   it.each(CORE_IDS)(
@@ -194,7 +194,7 @@ describe("the gate's decisions for core agents reaching the audio plugin", () =>
 // plugin agent, until a plugin is registered in its task; its task works in the
 // plugin's repo, so the reach rule lets it see the plugin's agents. The fixture
 // audio plugin's agents take no tasks, so a small plugin whose `x` takes tasks
-// from anyone stands in (ADR 0163).
+// from anyone stands in (ADR 0164).
 describe("the gate's decisions for the onboarding lead's delegation", () => {
   const ID = "onboarding-lead";
   const REPO = mkdtempSync(join(tmpdir(), "golden-onboarding-"));

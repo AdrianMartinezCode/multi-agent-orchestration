@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { RULES_DIR } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-// The onboarding team's skills (ADR 0160, 0163): the lead keeps three, the
+// The onboarding team's skills (ADR 0160, 0164): the lead keeps three, the
 // advocate has roster-sizing and the onboard researcher repo-profiling.
 const OWNER: Record<string, string> = {
   "repo-profiling": "onboard-researcher",
@@ -114,7 +114,7 @@ describe("onboarding team skills", () => {
     for (const usd of ["$4", "$7", "$11", "$16"]) expect(text).toContain(usd);
   });
 
-  it("gives the proposal its seven items and the per-agent overlap sentence (ADR 0164)", () => {
+  it("gives the proposal its seven items and the per-agent overlap sentence (ADR 0165)", () => {
     const text = skill("proposal");
     const items = [
       /detected recurring tasks.*evidence/is,

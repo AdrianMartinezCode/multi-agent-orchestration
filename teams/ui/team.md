@@ -1,5 +1,6 @@
 ---
 name: UI quality
+eval_profile: team
 description: "Evaluates and improves a web UI: audits a page against product docs, checks a feature is surfaced, acts on user feedback, or redesigns a view, with your approval before anything is built. Use to hand off any UI or UX quality work."
 lead: ui-lead
 members: [ux-evaluator, ui-designer]

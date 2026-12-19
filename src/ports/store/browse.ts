@@ -12,7 +12,12 @@ export type DbTable =
   | "plans"
   | "plan_revisions"
   | "plan_steps"
-  | "feedback";
+  | "feedback"
+  | "eval_runs"
+  | "eval_results"
+  | "eval_labels"
+  | "eval_findings"
+  | "eval_proposals";
 
 export type TablePage = {
   table: DbTable;
