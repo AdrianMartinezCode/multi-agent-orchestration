@@ -551,6 +551,132 @@
   color: var(--ink);
 }
 
+.ev-chip.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.ev-chip.accent {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* Failure labels, proposals and reports. */
+.ev-labels {
+  display: grid;
+  grid-auto-rows: minmax(24px, auto);
+  gap: var(--s-1);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.ev-labels li {
+  display: grid;
+  grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) 2.5ch;
+  align-items: center;
+  gap: var(--s-2);
+}
+.ev-label-name {
+  overflow-wrap: anywhere;
+}
+.ev-bar-track {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ev-none);
+}
+.ev-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ev-heat-4);
+}
+.ev-label-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ev-link {
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ev-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-prop,
+.ev-reports {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-prop li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-1) var(--s-3);
+  min-height: 40px;
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line);
+}
+.ev-prop-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ev-prop li .ev-chip {
+  justify-self: end;
+}
+.ev-prop-why {
+  grid-column: 1 / -1;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ev-reports-view {
+  display: grid;
+  gap: var(--s-3);
+}
+.ev-report-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ev-report-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-report-title {
+  flex: 1 1 200px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ev-report-body {
+  margin-top: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  background: var(--sunk);
+  border-radius: var(--r-card);
+  overflow-wrap: anywhere;
+}
+
 /* Labels: the calibration strip and the queue. */
 .ev-labels-view {
   display: flex;

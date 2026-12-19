@@ -372,6 +372,73 @@ export function runBefore(runs: EvalRun[], run: EvalRun): EvalRun | undefined {
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 }
 
+// ── Reports, proposals and failure labels (E4: not served yet) ───────────────
+// The shapes are the design's (docs/design/evals/DESIGN.md, Proposals and
+// FailureBars). Nothing serves them yet, so `findingsSource.load` answers with
+// empty lists; when E4 adds an endpoint, only this function changes.
+
+export type ProposalOutcome =
+  | "proposed"
+  | "waiting for you"
+  | "approved"
+  | "landed"
+  | "confirmed"
+  | "refuted";
+
+export type EvalProposal = {
+  id: string;
+  title: string;
+  outcome: ProposalOutcome;
+  /** The run or review that supports it: `run r_77aa`. */
+  evidence: string;
+  /** What it would change, when it is a paired change: `builder/SOUL.md`. */
+  change?: string;
+};
+
+export type EvalReport = {
+  id: string;
+  /** A weekly review by the eval lead, or an auditor's report. */
+  kind: "review" | "audit";
+  title: string;
+  /** ISO time. */
+  at: string;
+  /** The agent that wrote it. */
+  author: string;
+  markdown: string;
+};
+
+export type EvalFailure = { label: string; count: number };
+
+export type EvalFindings = {
+  reports: EvalReport[];
+  proposals: EvalProposal[];
+  /** Failure labels over labelled tasks, all agents. */
+  failures: EvalFailure[];
+  labelled: number;
+  agents: number;
+};
+
+export const NO_FINDINGS: EvalFindings = {
+  reports: [],
+  proposals: [],
+  failures: [],
+  labelled: 0,
+  agents: 0,
+};
+
+/** The one place the E4 data comes from. An object, so a test can replace `load`. */
+export const findingsSource = {
+  load: async (): Promise<EvalFindings> => NO_FINDINGS,
+};
+
+/** The failure labels by count, most first; the top `n` (the rest sit behind "By agent"). */
+export const topFailures = (failures: EvalFailure[], n = 5): EvalFailure[] =>
+  [...failures].sort((a, b) => b.count - a.count).slice(0, n);
+
+/** Reports, newest first. */
+export const newestFirst = (reports: EvalReport[]): EvalReport[] =>
+  [...reports].sort((a, b) => b.at.localeCompare(a.at));
+
 // ── Labels and calibration (GET /api/evals/labels/queue, /calibration) ───────
 
 /** A judge counts as calibrated from this many dev labels (src/features/evals/domain/calibration.ts). */

@@ -254,6 +254,33 @@ describe("runs", () => {
   }
 });
 
+describe("reports", () => {
+  for (const [label, width] of [
+    ["1440", 1440],
+    ["390", 390],
+  ] as const) {
+    it(`shows the empty reports and proposals, and the overview's review card (${label})`, async () => {
+      const page = await open("/evals/reports", width);
+      await page.getByText("No reports yet.").waitFor();
+      await page.getByText("No proposals yet.").waitFor();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await page.screenshot({
+        path: `${SHOTS}/e2e-evals-reports-${label}.png`,
+      });
+      await page.close();
+      const over = await open("/evals", width);
+      await over.getByRole("region", { name: "Latest review" }).waitFor();
+      await over.getByText("No labelled failures yet.").waitFor();
+      expect(
+        await over.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await over.close();
+    });
+  }
+});
+
 describe("labels and calibration", () => {
   for (const [label, width] of [
     ["1440", 1440],
