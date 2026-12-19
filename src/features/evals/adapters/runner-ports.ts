@@ -43,7 +43,7 @@ export function evalTasks(
         const task = await createTask(deps, req.requestedBy, {
           agent: req.target,
           input: req.input,
-          workspace: req.workspace,
+          ...(req.workspace !== undefined && { workspace: req.workspace }),
           ...(req.budgetUsd !== undefined && { budgetUsd: req.budgetUsd }),
         });
         return { id: task.id };

@@ -131,6 +131,17 @@ export interface EvalsStore {
   /** Runs, newest first, of one target or of all. */
   listRuns(target?: string): RunRecord[];
   addResult(result: ResultRecord): void;
+  /**
+   * The latest pass or fail row of this grader (`judge:<rubric>@<sha>`) on this
+   * task, by this model, for a result with this hash; null when none. An
+   * `unknown` row is never a hit.
+   */
+  cachedVerdict(
+    grader: string,
+    taskId: string,
+    judgeModel: string,
+    resultHash: string,
+  ): ResultRecord | null;
   /** A run's results, by trial then dimension. */
   results(runId: string): ResultRecord[];
   /**

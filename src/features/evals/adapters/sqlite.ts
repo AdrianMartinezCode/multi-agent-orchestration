@@ -255,6 +255,22 @@ type JudgeRow = {
   judge_model: string | null;
 };
 
+const toResult = (r: ResultRow): ResultRecord => ({
+  id: r.id,
+  runId: r.run_id,
+  caseId: r.case_id,
+  trial: r.trial,
+  taskId: r.task_id,
+  dimension: r.dimension,
+  verdict: r.verdict,
+  value: r.value,
+  grader: r.grader,
+  reason: r.reason,
+  createdAt: r.created_at,
+  judgeModel: r.judge_model,
+  resultHash: r.result_hash,
+});
+
 const toRun = (r: RunRow): RunRecord => ({
   id: r.id,
   target: r.target,
@@ -329,6 +345,23 @@ export class SqliteEvals implements EvalsStore {
       .run(r);
   }
 
+  cachedVerdict(
+    grader: string,
+    taskId: string,
+    judgeModel: string,
+    resultHash: string,
+  ): ResultRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT * FROM eval_results
+         WHERE task_id = @taskId AND grader = @grader AND judge_model = @judgeModel
+           AND result_hash = @resultHash AND verdict IN ('pass', 'fail')
+         ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .get({ grader, taskId, judgeModel, resultHash }) as ResultRow | undefined;
+    return row ? toResult(row) : null;
+  }
+
   results(runId: string): ResultRecord[] {
     const rows = this.db
       .prepare(
@@ -336,21 +369,7 @@ export class SqliteEvals implements EvalsStore {
          ORDER BY case_id, trial, rowid`,
       )
       .all(runId) as ResultRow[];
-    return rows.map((r) => ({
-      id: r.id,
-      runId: r.run_id,
-      caseId: r.case_id,
-      trial: r.trial,
-      taskId: r.task_id,
-      dimension: r.dimension,
-      verdict: r.verdict,
-      value: r.value,
-      grader: r.grader,
-      reason: r.reason,
-      createdAt: r.created_at,
-      judgeModel: r.judge_model,
-      resultHash: r.result_hash,
-    }));
+    return rows.map(toResult);
   }
 
   taskCounts(taskId: string, tree: boolean): TaskCounts {
