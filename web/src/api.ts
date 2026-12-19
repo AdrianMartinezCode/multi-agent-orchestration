@@ -1,3 +1,4 @@
+import type { ScorecardsView } from "../../src/contract/evals.ts";
 import type {
   ActionError,
   Affected,
@@ -72,6 +73,19 @@ export const api = {
   memory: () => call<MemoryOverview>("/api/memory"),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),
+  /** Scorecards of one target or of every agent and team (ADR 0162); `since` is `28d` or a date. */
+  evalScorecards: (
+    q: { target?: string | undefined; since?: string | undefined } = {},
+  ) =>
+    call<ScorecardsView>(
+      `/api/evals/scorecards${(() => {
+        const s = new URLSearchParams({
+          ...(q.target && { target: q.target }),
+          ...(q.since && { since: q.since }),
+        }).toString();
+        return s && `?${s}`;
+      })()}`,
+    ),
   log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
   approvals: () => call<Approval[]>("/api/approvals"),
   questions: () => call<Question[]>("/api/questions"),

@@ -26,7 +26,9 @@ const db = join(root, "agents.db");
 // The agents' workspaces are in a project of this run's own, so their
 // worktrees and branches never reach the checkout's repository: a second run,
 // or one beside it, would find the first one's branches taken.
-const project = sandboxProject(root, ".");
+// The `operator` profile is left out on purpose: the agents that use it show
+// the Evals "profile missing" state, beside the ones that score.
+const project = sandboxProject(root, ".", ["operator"]);
 execFileSync(tsx, [
   "scripts/seed-demo.ts",
   db,

@@ -18,6 +18,7 @@
 .app.view-workflows .stage,
 .app.view-plugins .stage,
 .app.view-metrics .stage,
+.app.view-evals .stage,
 .app.view-memory .stage,
 .app.view-gate .stage,
 .app.view-database .stage {

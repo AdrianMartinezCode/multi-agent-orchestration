@@ -1,0 +1,430 @@
+/* Evals views (docs/design/evals/DESIGN.md). Every class here starts with ev-;
+   every colour is a token (tokens.css), none is written here. */
+.ev-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ev-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.ev-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-bar .mx-range {
+  margin-left: auto;
+}
+.ev-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.ev-chip.dashed {
+  background: none;
+  border: 1px dashed var(--border);
+}
+
+/* A dimension: the same tile in the drawer, the table and the overview. */
+.ev-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.ev-tiles.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ev-tile {
+  display: grid;
+  gap: var(--s-1);
+  align-content: start;
+  min-width: 0;
+  padding: var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ev-tile.uncalibrated {
+  border-style: dashed;
+  border-color: var(--border);
+}
+.ev-tile-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ev-tile-value {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ev-tile.uncalibrated .ev-tile-value {
+  color: var(--muted);
+  font-weight: 500;
+}
+.ev-tile-sub {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ev-tile-sub a {
+  color: var(--accent);
+}
+.ev-spark {
+  display: block;
+  width: 64px;
+  height: 22px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.ev-spark.dashed {
+  stroke: var(--border);
+  stroke-dasharray: 3 2;
+}
+.ev-ci {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ev-none);
+}
+.ev-ci-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--ev-heat-3);
+}
+.ev-ci-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* Cards in the drawer: the same section style as the agent's Role and Budget. */
+.ev-card {
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ev-card h3 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ev-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+.ev-cell dt {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-cell dd {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ev-cell .ev-delta {
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+.ev-delta.good {
+  color: var(--ok);
+}
+.ev-delta.bad {
+  color: var(--bad);
+}
+.ev-empty {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-empty strong {
+  color: var(--ink);
+}
+.ev-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--warn-soft);
+  box-shadow: inset 3px 0 0 var(--warn);
+  font-size: var(--t-sm);
+}
+.ev-notice p {
+  flex: 1 1 240px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ev-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ev-skeleton {
+  border-radius: var(--r-card);
+  background: var(--sunk);
+}
+.ev-skeleton.tile {
+  height: 96px;
+}
+.ev-skeleton.chart {
+  height: 140px;
+}
+
+/* The weekly chart. */
+.ev-chart {
+  margin: 0;
+}
+.ev-chart figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.ev-chart figcaption h3 {
+  margin: 0;
+}
+.ev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-left: auto;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-chart-box {
+  width: 100%;
+  overflow: hidden;
+}
+.ev-chart svg {
+  display: block;
+  max-width: 100%;
+}
+.ev-grid {
+  stroke: var(--line);
+}
+.ev-tick {
+  fill: var(--muted);
+  font-size: var(--t-xs);
+}
+.ev-tick.n {
+  fill: var(--ink);
+}
+.ev-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ev-whisker {
+  stroke: var(--accent);
+  stroke-width: 6;
+  opacity: 0.28;
+}
+.ev-point {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ev-point.hollow {
+  fill: var(--surface);
+}
+.ev-version {
+  stroke: var(--border);
+  stroke-dasharray: 3 3;
+}
+.ev-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+/* The /evals page: sub-tabs that scroll sideways, the heat table, the Pareto plot. */
+.ev-subtabs {
+  /* A scroll container's automatic minimum height is 0, and Chromium ignores
+     min-content here: without a length the row shrinks to 1px when the page is
+     taller than the window. 34px is a tab (20px line, padding) plus its border. */
+  min-height: 34px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.ev-subtabs .tab {
+  white-space: nowrap;
+}
+.ev-heat tbody tr {
+  position: relative;
+  cursor: pointer;
+}
+.ev-heat tbody tr:hover,
+.ev-heat tbody tr:focus-within {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+/* Only the name cell is tinted: a data cell keeps its heat fill (and hatching),
+   so its ink always matches its fill. The selector is as specific as the sticky
+   `.mx-table tbody th[scope="row"]` rule (metrics.css) plus one class, so it wins. */
+.ev-heat tbody .ev-team-row th[scope="row"] {
+  background: var(--sunk);
+}
+.ev-row-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+/* The whole row is the link's target: the link stretches over it. */
+.ev-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ev-row-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ev-cell-1 {
+  background: var(--ev-heat-1);
+}
+.ev-cell-2 {
+  background: var(--ev-heat-2);
+}
+.ev-cell-3 {
+  background: var(--ev-heat-3);
+}
+.ev-cell-4 {
+  background: var(--ev-heat-4);
+}
+.ev-cell-5 {
+  background: var(--ev-heat-5);
+  color: var(--ev-heat-ink-5);
+}
+.ev-cell-none {
+  background: var(--ev-none);
+  color: var(--muted);
+}
+.ev-cell-small {
+  color: var(--muted);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--ev-none) 0 4px,
+    var(--surface) 4px 8px
+  );
+}
+.ev-cell-n {
+  font-size: var(--t-xs);
+  opacity: 0.8;
+}
+.ev-legend-scale {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-swatches {
+  display: inline-flex;
+}
+.ev-swatch {
+  width: 28px;
+  height: 14px;
+  border: 1px solid var(--line);
+}
+.ev-weak {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+}
+.ev-small-multiples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.ev-frontier {
+  fill: none;
+  stroke: var(--border);
+  stroke-dasharray: 4 3;
+}
+.ev-dot circle {
+  fill: var(--ev-s1);
+}
+.ev-dot.s2 circle {
+  fill: var(--ev-s2);
+}
+.ev-dot.s3 circle {
+  fill: var(--ev-s3);
+}
+.ev-dot.s4 circle {
+  fill: var(--ev-s4);
+}
+.ev-dot.plugin circle {
+  fill: var(--origin);
+}
+.ev-dot:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.ev-tick.label {
+  fill: var(--ink);
+}
+.ev-notice ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: var(--s-4);
+}
+
+@media (max-width: 700px) {
+  .ev-small-multiples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ev-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ev-legend {
+    margin-left: 0;
+  }
+}

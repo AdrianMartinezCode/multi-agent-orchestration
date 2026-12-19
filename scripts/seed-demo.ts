@@ -14,6 +14,7 @@ import type { TurnMetrics } from "../src/core/domain/metrics.ts";
 import type { TurnStep } from "../src/core/domain/steps.ts";
 import type { AgentId, Envelope } from "../src/core/domain/types.ts";
 import { wireFeatures } from "../src/main/features.ts";
+import { seedEvals } from "./seed-evals.ts";
 import { seedGate } from "./seed-gate.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
@@ -405,6 +406,8 @@ turn(
 
 // 5. Tasks: a finished research run, one working, one asking, one for a team (ADR 0070, 0096).
 seedTasks(store);
+// 5a. Evals: six weeks of scored tasks, small and empty samples, two suite runs (docs/design/evals).
+seedEvals(store, path);
 // 5b. Plugins: the sandbox's registry and a task for a plugin's agent (ADR 0154).
 seedPlugins(store, path);
 // 6. Verification-loop runs of verify-change (ADR 0119).

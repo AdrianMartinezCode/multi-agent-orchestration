@@ -20,6 +20,20 @@
   /* What comes from an outside project plugin (ADR 0154): the chip and the band's rule. */
   --origin: #6b3fa0;
   --origin-soft: #f1ebf8;
+  /* Evals data scales (docs/design/evals). The meaning colours (ok, warn, bad)
+     never double as a ramp: one accent-blue ramp, light to dark, and four
+     series colours that are always paired with a direct label. */
+  --ev-heat-1: #f4f6fc;
+  --ev-heat-2: #dfe7f9;
+  --ev-heat-3: #c0d0f3;
+  --ev-heat-4: #8eaaea;
+  --ev-heat-5: #3f62c4;
+  --ev-heat-ink-5: #ffffff;
+  --ev-none: #efefeb;
+  --ev-s1: #2a55c9;
+  --ev-s2: #b5591a;
+  --ev-s3: #1d7a72;
+  --ev-s4: #a1366f;
   --scrim: rgb(0 0 0 / 35%);
   --shadow: 0 8px 28px rgb(0 0 0 / 18%);
   /* Avatar hues and the colour of their initials (decorative; the name is shown). */
@@ -75,6 +89,17 @@
     --ok-soft: #173223;
     --origin: #c7a6f0;
     --origin-soft: #2e2340;
+    --ev-heat-1: #1b2030;
+    --ev-heat-2: #212c47;
+    --ev-heat-3: #2b3d6b;
+    --ev-heat-4: #3d5596;
+    --ev-heat-5: #86a6ff;
+    --ev-heat-ink-5: #10162a;
+    --ev-none: #262624;
+    --ev-s1: #86a6ff;
+    --ev-s2: #f0a060;
+    --ev-s3: #5cc4b8;
+    --ev-s4: #e58ab8;
     --shadow: 0 8px 28px rgb(0 0 0 / 55%);
   }
 }
