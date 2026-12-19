@@ -803,6 +803,16 @@ const SECRET_CASES: GateCase[] = [
     expected: deny("eval_holdout/1"),
   },
   {
+    name: "a Grep with no path but a glob naming evals-holdout is denied (ADR 0162)",
+    input: tool("Grep", { pattern: ".", glob: "**/evals-holdout/**" }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a relative Glob pattern naming evals-holdout is denied (ADR 0162)",
+    input: tool("Glob", { pattern: "**/evals-holdout/*.md" }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
     name: "ls of an evals-holdout folder is denied though ls is allowed (ADR 0162)",
     input: tool("Bash", { command: "ls agents/builder/evals/evals-holdout" }),
     expected: deny("eval_holdout/1"),
