@@ -297,7 +297,7 @@ describe("the profiles of this repo", () => {
 
   it("sets eval_profile explicitly on every core agent and team", () => {
     const specs = loadSpecs(AGENTS);
-    expect(specs).toHaveLength(20);
+    expect(specs).toHaveLength(21);
     for (const s of specs) {
       expect((s as { evalProfile?: string }).evalProfile, s.id).toBeTypeOf(
         "string",
