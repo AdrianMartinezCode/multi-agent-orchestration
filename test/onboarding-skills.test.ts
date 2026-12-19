@@ -24,8 +24,9 @@ const catalogue: Record<string, unknown> = JSON.parse(
   readFileSync(join(RULES_DIR, "lib", "catalogue.json"), "utf8"),
 );
 
-/** The bus tools the skills may name, which are not catalogue rules. */
+/** The bus tools and the warning code the skills may name, which are not catalogue rules. */
 const TOOLS = new Set([
+  "overlaps_core",
   "plugin_format",
   "scaffold_plugin",
   "validate_plugin",
@@ -111,6 +112,26 @@ describe("onboarding team skills", () => {
     const text = skill("roster-sizing");
     for (const tier of ["T0", "T1", "T2", "T3"]) expect(text).toContain(tier);
     for (const usd of ["$4", "$7", "$11", "$16"]) expect(text).toContain(usd);
+  });
+
+  it("gives the proposal its seven items and the per-agent overlap sentence (ADR 0164)", () => {
+    const text = skill("proposal");
+    const items = [
+      /detected recurring tasks.*evidence/is,
+      /proposed plugin agents.*tasks it takes/is,
+      /\bteams\b/i,
+      /\bworkflows\b/i,
+      /core agents reused/i,
+      /advocate dropped/i,
+      /overlaps_core/,
+      /evaluate now or later/i,
+      /cost estimate/i,
+    ];
+    for (const item of items) expect(text).toMatch(item);
+    expect(text).toMatch(/could maybe do the same work as/);
+    // one question: approve, modify or deny per item, no fourth ask
+    expect(text).toMatch(/approve, modify or deny/i);
+    expect(text).toMatch(/three things/i);
   });
 
   it("gives each skill an attribution line where it adapts a source", () => {
