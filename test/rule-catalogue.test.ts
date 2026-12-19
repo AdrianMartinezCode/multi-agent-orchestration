@@ -188,6 +188,7 @@ const SAMPLES: [string, Values][] = [
     { name: "ml_agents_only", agents: ["reviewer", "researcher"] },
   ],
   ["delegate_team_or", { name: "ui_flow_agents_only", agents: ["builder"] }],
+  ["delegate_team_or", { name: "eval_team_only", agents: [] }],
   ["local_pages_and_mockups", { name: "local_pages_only" }],
   ["local_pages", { name: "local_pages_only" }],
 ];

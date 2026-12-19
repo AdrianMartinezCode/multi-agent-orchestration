@@ -720,12 +720,60 @@
     "adrs": ["0086"]
   },
   {
+    "name": "uses(no_edit(no_edits))",
+    "kind": "restrict",
+    "scope": "agent:eval-auditor",
+    "file": "agents/eval-auditor/rules/audit.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162", "0167"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:eval-auditor",
+    "file": "agents/eval-auditor/rules/audit.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162", "0167"]
+  },
+  {
+    "name": "eval_paths_only",
+    "kind": "restrict",
+    "scope": "agent:eval-designer",
+    "file": "agents/eval-designer/rules/eval-paths.pl",
+    "strength": "default",
+    "adrs": ["0162", "0167"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:eval-designer",
+    "file": "agents/eval-designer/rules/eval-paths.pl",
+    "strength": "default",
+    "adrs": ["0162", "0167"]
+  },
+  {
     "name": "only_get_eval_item",
     "kind": "restrict",
     "scope": "agent:eval-judge",
     "file": "agents/eval-judge/rules/judge-only.pl",
     "strength": "default",
     "adrs": ["0083", "0162"]
+  },
+  {
+    "name": "uses(delegate_team_or(eval_team_only,[]))",
+    "kind": "restrict",
+    "scope": "agent:eval-lead",
+    "file": "agents/eval-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162"]
+  },
+  {
+    "name": "uses(no_edit(no_edits))",
+    "kind": "restrict",
+    "scope": "agent:eval-lead",
+    "file": "agents/eval-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162"]
   },
   {
     "name": "uses(no_edit(no_code))",
