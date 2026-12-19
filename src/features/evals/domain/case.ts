@@ -202,6 +202,10 @@ function parseChecks(v: unknown, fail: Fail): Check[] {
     if (seen.has(dim)) fail(`${at}.dim`, `"${dim}" is used twice`);
     seen.add(dim);
     const kinds = Object.keys(entry).filter((k) => k !== "dim");
+    // The built-in policy grader owns this dimension and reads it as a denial count.
+    if (dim === "policy" && kinds.length === 1 && kinds[0] !== "no_denials") {
+      fail(`${at}.dim`, 'dim "policy" is for no_denials checks only');
+    }
     for (const k of kinds) {
       if (!CHECK_KEYS.includes(k)) {
         fail(

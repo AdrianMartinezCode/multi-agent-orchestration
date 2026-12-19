@@ -101,6 +101,15 @@ describe("parseCase", () => {
     });
   });
 
+  it("rejects the policy dimension for any check but no_denials", () => {
+    const err = failure(() =>
+      parse({ ...VALID, checks: [{ dim: "policy", max_turns: 5 }] }),
+    );
+    expect(err.file).toBe(FILE);
+    expect(err.field).toBe("checks[0].dim");
+    expect(err.message).toContain("policy");
+  });
+
   it("keeps a judge list without running it", () => {
     expect(parse({ ...VALID, judge: ["a", "b"] }).judge).toEqual(["a", "b"]);
   });
