@@ -16,6 +16,7 @@ const SERVER_WIDE: readonly [string, (c: AgentConfig) => boolean][] = [
   ["claude_memory", (c) => c.fields?.claudeMemory !== undefined],
   ["manages_plugins", (c) => Boolean(c.fields?.managesPlugins)],
   ["judges_evals", (c) => Boolean(c.fields?.judgesEvals)],
+  ["runs_evals", (c) => c.fields?.runsEvals !== undefined],
 ];
 
 /** Whether the plugin's code is trusted: no hash pinned, the pinned one, or one that no longer matches. */

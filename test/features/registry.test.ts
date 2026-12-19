@@ -78,6 +78,17 @@ describe("registry", () => {
       // The suite runner's command check; offered to no agent (ADR 0162).
       "eval_check",
       "get_eval_item",
+      // The evals team's tools, offered to agents with runs_evals (E4).
+      "record_finding",
+      "list_findings",
+      "get_scorecard",
+      "list_eval_runs",
+      "get_eval_run",
+      "get_calibration",
+      "get_self_measures",
+      "conclude_run",
+      "propose_change",
+      "run_eval",
     ]);
     expect(registry.interceptors).toEqual([]);
   });

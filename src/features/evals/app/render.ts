@@ -2,6 +2,7 @@
 import type { CalibrationRow } from "../domain/calibration.ts";
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
+import type { SelfMeasures } from "../domain/self-measures.ts";
 
 const percent = (x: number | null) =>
   x === null ? "-" : `${Math.round(x * 100)}`;
@@ -45,6 +46,28 @@ export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
       .join("  ")
       .trimEnd(),
   );
+}
+
+/** The evals team's self-measures as text lines (ADR 0162 §7). */
+export function selfMeasuresLines(m: SelfMeasures): string[] {
+  const { proposals, findings } = m;
+  const share =
+    proposals.share === null
+      ? "-"
+      : `${percent(proposals.share)}%${proposals.interval ? ` [${percent(proposals.interval.low)}-${percent(proposals.interval.high)}%]` : ""}`;
+  return [
+    `proposals confirmed   ${proposals.confirmed}/${proposals.confirmed + proposals.refuted} ${share}`,
+    `findings -> cases     ${findings.becameCases}/${findings.total}`,
+    ...(m.judge.length === 0
+      ? ["judge agreement      no judged items"]
+      : m.judge.map(
+          (j) =>
+            `judge agreement      ${j.rubric}@${j.rubricSha.slice(0, 7)} ${j.judgeModel || "-"} n=${j.n} kappa=${num(j.kappa, 2)}`,
+        )),
+    ...(m.spend.length === 0
+      ? ["eval spend           no runs"]
+      : m.spend.map((w) => `eval spend           ${w.week} ${usd(w.costUsd)}`)),
+  ];
 }
 
 /** One line per dimension of the profile that the bucket holds. */

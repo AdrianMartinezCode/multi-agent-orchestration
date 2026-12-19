@@ -28,6 +28,8 @@ export type RunRecord = {
   /** The process and host that started the run; null for a run from before version 21. */
   pid: number | null;
   host: string | null;
+  /** What the evals team concluded from this run (`conclude_run`); absent until it writes one. */
+  conclusions?: string;
 };
 
 /** One grader's verdict on one dimension of a trial. */
