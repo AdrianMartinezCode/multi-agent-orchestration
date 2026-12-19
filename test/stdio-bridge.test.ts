@@ -82,6 +82,7 @@ describe("stdio bridge (ADR 0072)", () => {
         ...APPROVAL_TOOL_DEFS,
         // The granted tools of other features follow (ADR 0134, 0162).
         { name: "run_eval" },
+        { name: "judge_sample" },
       ].map((t) => t.name),
     );
     // Every feature's tools, not the tasks part only (ADR 0141).
