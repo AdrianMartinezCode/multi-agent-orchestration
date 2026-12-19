@@ -199,9 +199,9 @@ describe("the weekly sample: sampleTasks and sampledGrades", () => {
       ["ok", false],
       ["rated", true],
     ]);
-    expect(
-      store.sampleTasks("2026-12-01T00:00:00.000Z", "reviewer"),
-    ).toEqual([]);
+    expect(store.sampleTasks("2026-12-01T00:00:00.000Z", "reviewer")).toEqual(
+      [],
+    );
   });
 
   it("reads the latest judge row of a real task, by scope", () => {

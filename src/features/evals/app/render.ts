@@ -75,6 +75,11 @@ function dimensionLines(b: ScorecardWeek): string[] {
       `collaboration ${num(c.subtasksPerTask)} subtasks, depth ${num(c.meanDepth)} (max ${num(c.maxDepth, 0)}), rework ${num(c.reworkPerTask)}, questions ${num(c.questionsPerTask)}, approvals ${num(c.approvalsPerTask)} per task`,
     );
   }
+  for (const [name, tile] of Object.entries(b.judged ?? {})) {
+    lines.push(
+      `${name} (${tile.rubric}, judged) ${rate(tile)}${tile.calibrated ? "" : " (uncalibrated)"}`,
+    );
+  }
   return lines;
 }
 
@@ -95,6 +100,10 @@ export function runListLines(runs: RunRecord[]): string[] {
     ].join(" "),
   );
 }
+
+/** ` (uncalibrated)` beside a judge grade whose judge is not calibrated; nothing for other graders. */
+const flag = (g: { calibrated?: boolean }) =>
+  g.calibrated === false ? " (uncalibrated)" : "";
 
 /** How many lines of a failing check's output a grid shows. */
 const REASON_LINES = 6;
@@ -127,9 +136,15 @@ export function runLines(view: RunView): string[] {
       );
       for (const why of t.reasons) {
         const [first, ...more] = (why.reason ?? why.verdict).split("\n");
-        lines.push(`       ${why.dim}: ${first}`);
+        lines.push(`       ${why.dim}: ${first}${flag(why)}`);
         for (const l of more.slice(0, REASON_LINES - 1))
           lines.push(`         ${l}`);
+      }
+      // A judge grade that passed is not a reason, but its flag is still shown.
+      for (const g of t.grades) {
+        if (g.verdict === "pass" && g.calibrated === false) {
+          lines.push(`       ${g.dim}: pass${flag(g)}`);
+        }
       }
     }
   }

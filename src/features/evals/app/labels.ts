@@ -10,7 +10,19 @@ import {
   type LabelQueueItem,
 } from "../domain/calibration.ts";
 import { type Split, splitOf } from "../domain/judge.ts";
+import type { IsCalibrated } from "../domain/run-view.ts";
 import type { EvalsStore } from "../ports/store.ts";
+
+/** Whether a judge (rubric, version, model) is calibrated, from the rows of `calibrationRows`. */
+export function calibrationLookup(rows: CalibrationRow[]): IsCalibrated {
+  const calibrated = new Set(
+    rows
+      .filter((r) => r.calibrated)
+      .map((r) => [r.rubric, r.rubricSha, r.judgeModel].join("\0")),
+  );
+  return (rubric, sha, model) =>
+    calibrated.has([rubric, sha, model].join("\0"));
+}
 
 export type LabelDeps = {
   store: Pick<
@@ -128,7 +140,7 @@ export function labelQueue(
  * on the dev split only.
  */
 export function calibrationRows(
-  deps: LabelDeps,
+  deps: { store: Pick<EvalsStore, "labels" | "judgedItems"> },
   rubric?: string,
 ): CalibrationRow[] {
   const dev = new Map<string, "pass" | "fail">();

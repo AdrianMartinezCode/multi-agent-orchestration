@@ -4,10 +4,13 @@
 import { parseVerdict } from "../../../core/app/queries/verification-loop-runs.ts";
 import type { TaskState } from "../../../core/domain/task.ts";
 import { isFinal } from "../../../core/domain/task.ts";
+import { judgeGraderParts } from "../domain/judge.ts";
 import type { Profile } from "../domain/profile.ts";
+import type { IsCalibrated } from "../domain/run-view.ts";
 import type {
   Collaboration,
   Efficiency,
+  JudgeTile,
   Rate,
   Scorecard,
   ScorecardWeek,
@@ -16,9 +19,11 @@ import type {
 import { wilson } from "../domain/stats.ts";
 import type {
   EvalsStore,
+  SampledGrade,
   ScorecardFact,
   ScorecardScope,
 } from "../ports/store.ts";
+import { calibrationLookup, calibrationRows } from "./labels.ts";
 
 const TEAM = "team:";
 
@@ -169,15 +174,53 @@ function bucket(
   return out;
 }
 
+/** The weekly sample's judge rows of a target, and which judges are calibrated. */
+export type JudgedInput = {
+  grades: SampledGrade[];
+  calibrated: IsCalibrated;
+};
+
+/** One tile per judge dimension of the profile over `grades` (the bucket's own). */
+function judgeTiles(
+  profile: Profile,
+  grades: SampledGrade[],
+  calibrated: IsCalibrated,
+): Record<string, JudgeTile> | undefined {
+  const dims = profile.dimensions.filter((d) => d.grader === "judge");
+  if (dims.length === 0) return undefined;
+  const tiles: Record<string, JudgeTile> = {};
+  for (const d of dims) {
+    const known = grades.filter(
+      (g) => g.dimension === d.name && g.verdict !== "unknown",
+    );
+    tiles[d.name] = {
+      ...rateOf(known.filter((g) => g.verdict === "pass").length, known.length),
+      rubric: d.rubric ?? d.name,
+      // Every judge behind the tile must be calibrated, and some judge must be behind it.
+      calibrated:
+        known.length > 0 &&
+        known.every((g) => {
+          const parts = judgeGraderParts(g.grader);
+          return (
+            parts !== null && calibrated(parts.rubric, parts.sha, g.judgeModel)
+          );
+        }),
+    };
+  }
+  return tiles;
+}
+
 /**
  * The scorecard of `target` from its facts: one bucket per UTC week of task
- * creation, oldest first, and the whole range as `all`.
+ * creation, oldest first, and the whole range as `all`. With `judged`, each
+ * bucket also holds a tile per judge dimension of the profile.
  */
 export function buildScorecard(
   target: string,
   profile: Profile,
   facts: ScorecardFact[],
   versions: VersionMarker[] = [],
+  judged?: JudgedInput,
 ): Scorecard {
   const dimensions = profile.scorecard;
   const byWeek = new Map<string, ScorecardFact[]>();
@@ -185,26 +228,61 @@ export function buildScorecard(
     const week = weekOf(f.createdAt);
     byWeek.set(week, [...(byWeek.get(week) ?? []), f]);
   }
-  const weeks = [...byWeek.keys()]
-    .sort()
-    .map((w) => bucket(w, byWeek.get(w) as ScorecardFact[], dimensions));
+  const gradesByWeek = new Map<string, SampledGrade[]>();
+  for (const g of judged?.grades ?? []) {
+    const week = weekOf(g.taskCreatedAt);
+    gradesByWeek.set(week, [...(gradesByWeek.get(week) ?? []), g]);
+  }
+  const withTiles = (b: ScorecardWeek, grades: SampledGrade[]) => {
+    const tiles = judged && judgeTiles(profile, grades, judged.calibrated);
+    return tiles ? { ...b, judged: tiles } : b;
+  };
+  const weekNames = [
+    ...new Set([...byWeek.keys(), ...gradesByWeek.keys()]),
+  ].sort();
+  const weeks = weekNames.map((w) =>
+    withTiles(
+      bucket(w, byWeek.get(w) ?? [], dimensions),
+      gradesByWeek.get(w) ?? [],
+    ),
+  );
   return {
     target,
     profile: profile.name,
     dimensions: [...dimensions],
-    total: bucket("all", facts, dimensions),
+    total: withTiles(bucket("all", facts, dimensions), judged?.grades ?? []),
     weeks,
     versions,
   };
 }
 
+/** What `scorecardFor` reads: the facts, and for the judge tiles the sample and the calibration. */
+export type ScorecardReads = Pick<EvalsStore, "scorecardFacts"> &
+  Partial<Pick<EvalsStore, "sampledGrades" | "labels" | "judgedItems">>;
+
 /** The scorecard of one agent or `team:<id>`, read from the store. */
 export function scorecardFor(
-  store: Pick<EvalsStore, "scorecardFacts">,
+  store: ScorecardReads,
   target: string,
   profile: Profile,
   opts: { since?: string; versions?: VersionMarker[] } = {},
 ): Scorecard {
-  const facts = store.scorecardFacts(scopeOf(target), opts.since);
-  return buildScorecard(target, profile, facts, opts.versions ?? []);
+  const scope = scopeOf(target);
+  const facts = store.scorecardFacts(scope, opts.since);
+  const { sampledGrades, labels, judgedItems } = store;
+  const judged: JudgedInput | undefined =
+    sampledGrades && labels && judgedItems
+      ? {
+          grades: sampledGrades.call(store, scope, opts.since),
+          calibrated: calibrationLookup(
+            calibrationRows({
+              store: {
+                labels: labels.bind(store),
+                judgedItems: judgedItems.bind(store),
+              },
+            }),
+          ),
+        }
+      : undefined;
+  return buildScorecard(target, profile, facts, opts.versions ?? [], judged);
 }

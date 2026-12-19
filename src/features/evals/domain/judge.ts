@@ -28,6 +28,18 @@ export function splitOf(taskId: string): Split {
   return n < 15 ? "train" : n < 55 ? "dev" : "test";
 }
 
+/** The rubric and version of a grader `judge:<rubric>@<sha>`; null for any other grader. */
+export function judgeGraderParts(
+  grader: string,
+): { rubric: string; sha: string } | null {
+  if (!grader.startsWith("judge:")) return null;
+  const rest = grader.slice("judge:".length);
+  const at = rest.lastIndexOf("@");
+  return at < 0
+    ? { rubric: rest, sha: "" }
+    : { rubric: rest.slice(0, at), sha: rest.slice(at + 1) };
+}
+
 export type ParsedVerdict = {
   verdict: JudgeVerdict;
   reasoning: string;

@@ -20,6 +20,7 @@ export type {
 export type {
   Collaboration,
   Efficiency,
+  JudgeTile,
   Rate,
   Scorecard,
   ScorecardsView,

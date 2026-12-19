@@ -1,6 +1,7 @@
 // A suite run as the grid a person reads (ADR 0162 §2): cases by trials with
 // each verdict, its reasons and task, pass@1, pass^k and the policy rate with
 // the gate denials per task. Pure: built from the run row and its result rows.
+import { judgeGraderParts } from "./judge.ts";
 import { type Interval, type Verdict, wilson } from "./stats.ts";
 import { summarizeRun, type TrialRow } from "./summary.ts";
 
@@ -36,7 +37,20 @@ export type GradeView = {
   value: number | null;
   grader: string;
   reason: string | null;
+  /**
+   * Only on a judge grade (`judge:<rubric>@<sha>`): whether that rubric version
+   * and judge model agree with the human labels enough to trust (ADR 0162 §5).
+   * False is a flag to show, never a reason to hide the grade.
+   */
+  calibrated?: boolean;
 };
+
+/** Whether a judge (rubric, rubric version, judge model) is calibrated. */
+export type IsCalibrated = (
+  rubric: string,
+  sha: string,
+  judgeModel: string,
+) => boolean;
 
 export type TrialView = {
   trial: number;
@@ -98,18 +112,33 @@ type Result = {
   value: number | null;
   grader: string;
   reason: string | null;
+  judgeModel?: string | null;
 };
 
-const grade = (r: Result): GradeView => ({
-  dim: r.dimension,
-  verdict: r.verdict,
-  value: r.value,
-  grader: r.grader,
-  reason: r.reason,
-});
+const grade = (r: Result, isCalibrated?: IsCalibrated): GradeView => {
+  const judge = judgeGraderParts(r.grader);
+  return {
+    dim: r.dimension,
+    verdict: r.verdict,
+    value: r.value,
+    grader: r.grader,
+    reason: r.reason,
+    ...(judge && {
+      calibrated:
+        isCalibrated?.(judge.rubric, judge.sha, r.judgeModel ?? "") ?? false,
+    }),
+  };
+};
 
-/** `results` come ordered by case, trial and the order they were written. */
-export function runView(run: RunRecord, results: Result[]): RunView {
+/**
+ * `results` come ordered by case, trial and the order they were written.
+ * `isCalibrated` says which judges are calibrated; none are when it is absent.
+ */
+export function runView(
+  run: RunRecord,
+  results: Result[],
+  isCalibrated?: IsCalibrated,
+): RunView {
   const byTrial = new Map<string, Result[]>();
   for (const r of results) {
     const key = `${r.caseId}\u0000${r.trial}`;
@@ -126,7 +155,9 @@ export function runView(run: RunRecord, results: Result[]): RunView {
     // A trial still running has graders only after it ends; one without a roll-up is not shown yet.
     if (!roll) continue;
     const skipped = roll.grader === "runner:skipped";
-    const grades = mine.filter((r) => r.dimension !== "trial").map(grade);
+    const grades = mine
+      .filter((r) => r.dimension !== "trial")
+      .map((r) => grade(r, isCalibrated));
     const policy = mine.find((r) => r.dimension === "policy");
     const view: TrialView = {
       trial: first.trial,
