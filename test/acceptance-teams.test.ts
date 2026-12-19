@@ -81,6 +81,7 @@ it("team:dev → lead → architect under team_routes/2, and the result comes ba
   };
   expect(listed.teams.map((t) => t.id)).toEqual([
     "dev",
+    "evals",
     "ml",
     "onboarding",
     "ui",

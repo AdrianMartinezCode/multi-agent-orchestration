@@ -246,12 +246,13 @@ describe("the profiles of this repo", () => {
   const { profiles, errors } = loadProfiles(AGENTS);
   const names = (list: { name: string }[]) => list.map((p) => p.name).sort();
 
-  it("loads the seven profiles with no error", () => {
+  it("loads the eight profiles with no error", () => {
     expect(errors).toEqual([]);
     expect(names(profiles)).toEqual([
       "checker",
       "coder",
       "default",
+      "evaluator",
       "lead",
       "operator",
       "team",
@@ -297,7 +298,7 @@ describe("the profiles of this repo", () => {
 
   it("sets eval_profile explicitly on every core agent and team", () => {
     const specs = loadSpecs(AGENTS);
-    expect(specs).toHaveLength(23);
+    expect(specs).toHaveLength(26);
     for (const s of specs) {
       expect((s as { evalProfile?: string }).evalProfile, s.id).toBeTypeOf(
         "string",
@@ -315,6 +316,7 @@ describe("the profiles of this repo", () => {
     expect(teamErrors).toEqual([]);
     expect(teams.map((t) => t.id).sort()).toEqual([
       "dev",
+      "evals",
       "ml",
       "onboarding",
       "ui",
