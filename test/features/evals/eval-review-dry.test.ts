@@ -119,10 +119,10 @@ function seed() {
 
 function setup() {
   // Call 4 ends the turn on the ask; call 5, after the grant, repeats the batch.
-  const fake = new FakeModel((_req, call) => [
-    SCRIPT[call] ??
-      (call === SCRIPT.length + 1 ? SCRIPT[3] : text("end of turn")),
-  ]);
+  const fake = new FakeModel((_req, call) => {
+    const step = call === SCRIPT.length + 1 ? SCRIPT.at(-1) : SCRIPT[call];
+    return [step ?? text("end of turn")];
+  });
   const gate = prolog(AGENTS, {
     granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
   }).gate;
