@@ -4,8 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
 import type { ChainContext } from "../../../src/core/app/chain/types.ts";
-import { EVALS_TEAM_TOOLS } from "../../../src/features/evals/adapters/team-tools.ts";
 import { SqliteEvals } from "../../../src/features/evals/adapters/sqlite.ts";
+import { EVALS_TEAM_TOOLS } from "../../../src/features/evals/adapters/team-tools.ts";
 import type {
   ResultRecord,
   RunRecord,
@@ -84,7 +84,11 @@ function ctx(): ChainContext {
   };
   const chain = (id: string) => {
     const out = [];
-    for (let r = row(id); r; r = r.parent_task_id ? row(r.parent_task_id) : undefined) {
+    for (
+      let r = row(id);
+      r;
+      r = r.parent_task_id ? row(r.parent_task_id) : undefined
+    ) {
       out.push(get(r.id));
     }
     return out;
@@ -189,11 +193,12 @@ describe("get_task_trace", () => {
   it("is an eval_read of op task, offered like the other reads", () => {
     const t = tool("get_task_trace");
     expect(t.kind).toBe("eval_read");
-    expect(t.term(actionOf("get_task_trace", { task_id: "t_1" }), {} as never)).toEqual([
-      "eval_read",
-      "task",
-    ]);
-    expect("error" in t.toAction({ id: "c", name: "get_task_trace", args: {} })).toBe(true);
+    expect(
+      t.term(actionOf("get_task_trace", { task_id: "t_1" }), {} as never),
+    ).toEqual(["eval_read", "task"]);
+    expect(
+      "error" in t.toAction({ id: "c", name: "get_task_trace", args: {} }),
+    ).toBe(true);
   });
 
   it("returns the input, result and steps of a task the caller did not create", () => {
@@ -216,7 +221,12 @@ describe("get_task_trace", () => {
       result: "slugify added",
     });
     expect(out.steps).toEqual([
-      { tool: "tool:Bash", args: "x", decision: "deny", rule: "bash_allowed/2" },
+      {
+        tool: "tool:Bash",
+        args: "x",
+        decision: "deny",
+        rule: "bash_allowed/2",
+      },
     ]);
   });
 
@@ -245,8 +255,8 @@ describe("get_task_trace", () => {
 
   it("reads a task of a regression run", () => {
     seedRun("regression");
-    expect(JSON.parse(exec("get_task_trace", { task_id: "t_trial" })).input).toBe(
-      "add slugify",
-    );
+    expect(
+      JSON.parse(exec("get_task_trace", { task_id: "t_trial" })).input,
+    ).toBe("add slugify");
   });
 });

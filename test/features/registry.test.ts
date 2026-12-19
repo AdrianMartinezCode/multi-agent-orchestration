@@ -84,6 +84,7 @@ describe("registry", () => {
       "get_scorecard",
       "list_eval_runs",
       "get_eval_run",
+      "get_task_trace",
       "get_calibration",
       "get_self_measures",
       "conclude_run",

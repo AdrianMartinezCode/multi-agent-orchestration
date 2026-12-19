@@ -32,8 +32,8 @@ import { readSelfMeasures } from "../app/self-measures.ts";
 import { runsReader } from "../app/service.ts";
 import { taskTrace } from "../app/trace.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
-import { scorecardsInput } from "./scorecards.ts";
 import { holdoutTotals } from "../domain/run-view.ts";
+import { scorecardsInput } from "./scorecards.ts";
 import { loadAllCases } from "./service.ts";
 
 /** A read of the evals data; `op` names it for the gate (`eval_read(Op)`). */
