@@ -49,8 +49,8 @@ describe("core schema version 19", () => {
     old.close();
 
     const db = openDatabase(path);
-    // The feature migration of evals (version 20) runs after the core schema.
-    expect(db.pragma("user_version", { simple: true })).toBe(20);
+    // The feature migrations of evals (versions 20 and 21) run after the core schema.
+    expect(db.pragma("user_version", { simple: true })).toBe(21);
     for (const c of AUDIT_COLUMNS) expect(names(db, "audit")).toContain(c);
     const row = db.prepare("SELECT * FROM audit").get() as Record<
       string,
@@ -73,7 +73,7 @@ describe("core schema version 19", () => {
     const path = join(dir, "twice.db");
     openDatabase(path).close();
     const db = openDatabase(path);
-    expect(db.pragma("user_version", { simple: true })).toBe(20);
+    expect(db.pragma("user_version", { simple: true })).toBe(21);
     db.close();
   });
 

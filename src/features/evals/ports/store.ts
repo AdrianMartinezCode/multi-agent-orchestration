@@ -72,6 +72,9 @@ export type ResultRecord = {
   grader: string;
   reason: string | null;
   createdAt: string;
+  /** For a judge grade: the model that answered, and the hash of the result it judged (the cache keys). */
+  judgeModel: string | null;
+  resultHash: string | null;
 };
 
 /** What happened in one trial's task (and its subtasks for a team). */

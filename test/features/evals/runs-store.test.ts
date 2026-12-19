@@ -36,6 +36,8 @@ const run = (o: Partial<RunRecord> = {}): RunRecord => ({
   createdBy: "human",
   startedAt: NOW,
   endedAt: null,
+  pid: null,
+  host: null,
   ...o,
 });
 
@@ -51,6 +53,8 @@ const result = (o: Partial<ResultRecord> = {}): ResultRecord => ({
   grader: "code:state",
   reason: "task completed",
   createdAt: NOW,
+  judgeModel: null,
+  resultHash: null,
   ...o,
 });
 

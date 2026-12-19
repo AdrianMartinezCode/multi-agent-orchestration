@@ -29,6 +29,8 @@ const RUN: RunRecord = {
   createdBy: "external:term",
   startedAt: "2026-12-19T10:00:00.000Z",
   endedAt: null,
+  pid: null,
+  host: null,
 };
 
 const fake: EvalsService = {

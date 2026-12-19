@@ -59,6 +59,8 @@ const run = (id: string, target: string, startedAt: string): EvalRun => ({
   createdBy: "human",
   startedAt,
   endedAt: startedAt,
+  pid: null,
+  host: null,
 });
 
 const NOW = "2026-12-19T10:00:00.000Z";
@@ -84,6 +86,8 @@ function seed() {
       grader: "code:state",
       reason: "task completed",
       createdAt: NOW,
+      judgeModel: null,
+      resultHash: null,
       ...o,
     });
   add("er_1", "success", "pass");

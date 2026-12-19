@@ -202,6 +202,8 @@ type RunRow = {
   created_by: string;
   started_at: string;
   ended_at: string | null;
+  pid: number | null;
+  host: string | null;
 };
 
 type ResultRow = {
@@ -216,6 +218,8 @@ type ResultRow = {
   grader: string;
   reason: string | null;
   created_at: string;
+  judge_model: string | null;
+  result_hash: string | null;
 };
 
 const toRun = (r: RunRow): RunRecord => ({
@@ -231,6 +235,8 @@ const toRun = (r: RunRow): RunRecord => ({
   createdBy: r.created_by,
   startedAt: r.started_at,
   endedAt: r.ended_at,
+  pid: r.pid,
+  host: r.host,
 });
 
 export class SqliteEvals implements EvalsStore {
@@ -240,9 +246,9 @@ export class SqliteEvals implements EvalsStore {
     this.db
       .prepare(
         `INSERT INTO eval_runs (id, target, suite, kind, git_sha, dirty, trials, status,
-                                cost_usd, created_by, started_at, ended_at)
+                                cost_usd, created_by, started_at, ended_at, pid, host)
          VALUES (@id, @target, @suite, @kind, @gitSha, @dirty, @trials, @status,
-                 @costUsd, @createdBy, @startedAt, @endedAt)`,
+                 @costUsd, @createdBy, @startedAt, @endedAt, @pid, @host)`,
       )
       .run({ ...r, dirty: r.dirty ? 1 : 0 });
   }
@@ -281,9 +287,11 @@ export class SqliteEvals implements EvalsStore {
     this.db
       .prepare(
         `INSERT INTO eval_results (id, run_id, case_id, trial, task_id, dimension,
-                                   verdict, value, grader, reason, created_at)
+                                   verdict, value, grader, reason, created_at,
+                                   judge_model, result_hash)
          VALUES (@id, @runId, @caseId, @trial, @taskId, @dimension,
-                 @verdict, @value, @grader, @reason, @createdAt)`,
+                 @verdict, @value, @grader, @reason, @createdAt,
+                 @judgeModel, @resultHash)`,
       )
       .run(r);
   }
@@ -307,6 +315,8 @@ export class SqliteEvals implements EvalsStore {
       grader: r.grader,
       reason: r.reason,
       createdAt: r.created_at,
+      judgeModel: r.judge_model,
+      resultHash: r.result_hash,
     }));
   }
 

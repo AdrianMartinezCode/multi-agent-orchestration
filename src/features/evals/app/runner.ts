@@ -120,6 +120,8 @@ export function startRun(
     costUsd: 0,
     startedAt: new Date(deps.clock.now()).toISOString(),
     endedAt: null,
+    pid: null,
+    host: null,
   });
   // What the trials spent so far, so an error part way keeps the run row true.
   const ledger = { spent: 0 };
@@ -156,13 +158,10 @@ async function execute(
   const trials: TrialRow[] = [];
   const kept: RunReport["kept"] = [];
   const now = () => new Date(deps.clock.now()).toISOString();
-  const record = (
-    r: Omit<
-      Parameters<EvalsStore["addResult"]>[0],
-      "id" | "runId" | "createdAt"
-    >,
-  ) =>
+  const record = (r: Record_Input) =>
     deps.store.addResult({
+      judgeModel: null,
+      resultHash: null,
       ...r,
       id: `er_${deps.ids.shortId()}`,
       runId,
@@ -223,9 +222,16 @@ async function execute(
   return { runId, status, summary, kept, costUsd: ledger.spent };
 }
 
-type Record_ = (
-  r: Omit<Parameters<EvalsStore["addResult"]>[0], "id" | "runId" | "createdAt">,
-) => void;
+/** A result row as a trial writes it; the judge keys are set only by judge grades. */
+type Record_Input = Omit<
+  Parameters<EvalsStore["addResult"]>[0],
+  "id" | "runId" | "createdAt" | "judgeModel" | "resultHash"
+> &
+  Partial<
+    Pick<Parameters<EvalsStore["addResult"]>[0], "judgeModel" | "resultHash">
+  >;
+
+type Record_ = (r: Record_Input) => void;
 
 async function runTrial(
   deps: RunnerDeps,

@@ -2,7 +2,7 @@
 import { defineFeature } from "../adapter-types.ts";
 import { EVALS_CLI } from "./adapters/cli.ts";
 import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
-import { EVALS_MIGRATION } from "./adapters/migration.ts";
+import { EVALS_MIGRATION, EVALS_MIGRATION_V21 } from "./adapters/migration.ts";
 import { evalsRoutes } from "./adapters/route.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
@@ -13,7 +13,7 @@ export const evals = defineFeature({
   tools: EVALS_TOOLS,
   frontmatter: [EVAL_PROFILE],
   teamFrontmatter: [EVAL_PROFILE_TEAM],
-  migrations: [EVALS_MIGRATION],
+  migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,

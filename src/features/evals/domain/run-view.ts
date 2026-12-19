@@ -18,12 +18,15 @@ export type RunRecord = {
   dirty: boolean;
   /** Trials per case the run asked for. */
   trials: number;
-  /** `running`, `completed`, `stopped` (run budget spent) or `error`. */
+  /** `running`, `completed`, `stopped` (run budget spent), `error` or `interrupted` (its process died). */
   status: string;
   costUsd: number;
   createdBy: string;
   startedAt: string;
   endedAt: string | null;
+  /** The process and host that started the run; null for a run from before version 21. */
+  pid: number | null;
+  host: string | null;
 };
 
 /** One grader's verdict on one dimension of a trial. */

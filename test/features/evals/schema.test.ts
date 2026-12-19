@@ -1,4 +1,4 @@
-// The evals feature's schema, version 20 (ADR 0162 §6).
+// The evals feature's schema, versions 20 and 21 (ADR 0162 §6; v21 in migration-v21.test.ts).
 import { describe, expect, it } from "vitest";
 import { isDbTable } from "../../../src/adapters/sqlite/queries/browse.ts";
 import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
@@ -11,9 +11,9 @@ const columns = (
   (db.pragma(`table_info(${table})`) as { name: string }[]).map((c) => c.name);
 
 describe("evals schema", () => {
-  it("a fresh store has the five tables at user_version 20", () => {
+  it("a fresh store has the five tables at user_version 21", () => {
     const db = openDatabase(":memory:");
-    expect(db.pragma("user_version", { simple: true })).toBe(20);
+    expect(db.pragma("user_version", { simple: true })).toBe(21);
     expect(columns(db, "eval_runs")).toEqual([
       "id",
       "target",
@@ -28,6 +28,8 @@ describe("evals schema", () => {
       "started_at",
       "ended_at",
       "conclusions",
+      "pid",
+      "host",
     ]);
     expect(columns(db, "eval_results")).toEqual([
       "id",
@@ -41,6 +43,8 @@ describe("evals schema", () => {
       "grader",
       "reason",
       "created_at",
+      "judge_model",
+      "result_hash",
     ]);
     expect(columns(db, "eval_labels")).toEqual([
       "id",

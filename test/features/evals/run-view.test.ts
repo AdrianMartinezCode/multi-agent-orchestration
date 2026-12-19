@@ -24,6 +24,8 @@ const run: RunRecord = {
   createdBy: "human",
   startedAt: NOW,
   endedAt: NOW,
+  pid: null,
+  host: null,
 };
 
 let seq = 0;
@@ -39,6 +41,8 @@ const row = (o: Partial<ResultRecord>): ResultRecord => ({
   grader: "code:state",
   reason: "task completed",
   createdAt: NOW,
+  judgeModel: null,
+  resultHash: null,
   ...o,
 });
 

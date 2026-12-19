@@ -42,6 +42,12 @@ beforeEach(() => {
       join(root, "evals", "profiles", `${p}.md`),
     );
   }
+  // The profiles name the `overall` rubric, which must have a file (ADR 0162 §5).
+  mkdirSync(join(root, "evals", "rubrics"), { recursive: true });
+  copyFileSync(
+    resolve("evals", "rubrics", "overall.md"),
+    join(root, "evals", "rubrics", "overall.md"),
+  );
   const db = openDatabase(join(root, "data", "agents.db"));
   const seed = (id: string, state: string, day: number) =>
     db

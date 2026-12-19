@@ -5,7 +5,12 @@ import { join } from "node:path";
 import { splitFrontmatter } from "../../../adapters/definitions/frontmatter.ts";
 import { AgentConfigError } from "../../../core/domain/agent-config/errors.ts";
 import { corePluginRoot } from "../../../core/domain/plugin-root.ts";
-import { type Profile, parseProfile } from "../domain/profile.ts";
+import {
+  checkRubricNames,
+  type Profile,
+  parseProfile,
+} from "../domain/profile.ts";
+import { loadRubrics } from "./rubrics.ts";
 
 export type ProfileLoad = { profiles: Profile[]; errors: AgentConfigError[] };
 
@@ -33,12 +38,18 @@ export function loadProfiles(agentsDir: string): ProfileLoad {
     );
     return load;
   }
+  const known = new Set(
+    loadRubrics(corePluginRoot(agentsDir).definitionsDir).rubrics.keys(),
+  );
   for (const f of files) {
     const file = join(dir, f);
     try {
-      load.profiles.push(
-        parseProfile(file, splitFrontmatter(readFileSync(file, "utf8"), file)),
+      const profile = parseProfile(
+        file,
+        splitFrontmatter(readFileSync(file, "utf8"), file),
       );
+      checkRubricNames(file, profile, known);
+      load.profiles.push(profile);
     } catch (err) {
       load.errors.push(
         err instanceof AgentConfigError

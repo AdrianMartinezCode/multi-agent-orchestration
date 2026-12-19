@@ -119,6 +119,35 @@ export function parseProfile(
   };
 }
 
+/**
+ * Every rubric the profile names (in `rubrics:` or on a judge dimension) must
+ * be one of `known`, the rubrics that have a file; throws an `AgentConfigError`.
+ */
+export function checkRubricNames(
+  file: string,
+  profile: Profile,
+  known: ReadonlySet<string>,
+): void {
+  const have = `${known.size} rubric(s): ${[...known].sort().join(", ") || "none"}`;
+  for (const d of profile.dimensions) {
+    if (d.rubric !== undefined && !known.has(d.rubric)) {
+      throw new AgentConfigError(
+        file,
+        "dimensions",
+        `dimension "${d.name}" names the rubric "${d.rubric}", which has no file in evals/rubrics (${have})`,
+      );
+    }
+  }
+  const missing = profile.rubrics.find((r) => !known.has(r));
+  if (missing !== undefined) {
+    throw new AgentConfigError(
+      file,
+      "rubrics",
+      `names the rubric "${missing}", which has no file in evals/rubrics (${have})`,
+    );
+  }
+}
+
 /** One entry of `dimensions:`; problems are reported on the `dimensions` field. */
 function parseDimension(
   entry: unknown,

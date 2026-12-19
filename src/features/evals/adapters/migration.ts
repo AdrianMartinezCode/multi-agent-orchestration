@@ -85,3 +85,28 @@ export const EVALS_MIGRATION: Migration = {
     db.exec(EVALS_SQL);
   },
 };
+
+/**
+ * Version 21 (E3, ADR 0162 §5): what the judge cache is keyed on
+ * (`judge_model`, `result_hash`) and what tells a run a dead process left
+ * `running` (`pid`, `host`). Each column is added only when it is missing.
+ */
+export const EVALS_MIGRATION_V21: Migration = {
+  version: 21,
+  up: (db) => {
+    for (const [table, column, type] of [
+      ["eval_results", "judge_model", "TEXT"],
+      ["eval_results", "result_hash", "TEXT"],
+      ["eval_runs", "pid", "INTEGER"],
+      ["eval_runs", "host", "TEXT"],
+    ]) {
+      const have = db.pragma(`table_info(${table})`) as { name: string }[];
+      if (!have.some((c) => c.name === column)) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+      }
+    }
+    db.exec(
+      "CREATE INDEX IF NOT EXISTS eval_results_task_grader ON eval_results (task_id, grader)",
+    );
+  },
+};

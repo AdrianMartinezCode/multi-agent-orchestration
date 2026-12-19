@@ -5,7 +5,7 @@ import { adapterRegistry } from "../../features/adapter-registry.ts";
 
 /**
  * The version the core schema below reaches (ADR 0153). Feature migrations hold
- * 16-18 and 20, so the next feature migration must use 21.
+ * 16-18, 20 and 21, so the next feature migration must use 22.
  */
 export const CORE_SCHEMA_VERSION = 19;
 
