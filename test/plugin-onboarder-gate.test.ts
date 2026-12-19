@@ -39,13 +39,15 @@ const DEMO: PluginRoot = {
 
 const { gate } = prolog(AGENTS, { plugins: [DEMO] });
 const spec = new Agent({ dir: join(AGENTS, ID) }).load() as PluginsSpec;
+// The onboarder's task works in the repo it onboards, so its workspace is inside
+// the plugin's repo and it reaches the plugin's agents (ADR 0162).
 const decide = (action: Action | FeatureAction, task?: GateInput["task"]) =>
   gate({
     agent: ID,
     action,
     spec,
     workdir: WORK,
-    ...(task && { task }),
+    task: { workspace: REPO, ...task },
   } as GateInput);
 
 const tool = (name: string, input: Record<string, unknown>): Action => ({

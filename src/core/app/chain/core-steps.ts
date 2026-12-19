@@ -8,6 +8,7 @@ import type { ToolOutcome } from "../act.ts";
 import { type SettleDeps, settle } from "../approvals.ts";
 import { runCapabilityTool } from "../capability-tool.ts";
 import { runCodeTool } from "../code-tool.ts";
+import { actingWorkspace } from "../task-guards.ts";
 import { toAction } from "../tools.ts";
 import type {
   BaseContext,
@@ -84,6 +85,12 @@ const guards: Interceptor = {
     // Code and capability tools get no guards and no facts.
     if (action.kind === "custom_tool" || action.kind === "tool") return next();
     if (isFeatureAction(action)) return featureGuards(state, action, next);
+    // A message to a plugin's agent needs the task's workspace (ADR 0162).
+    if (action.kind === "send_message") {
+      const { spec, trigger, approvals } = state.ctx;
+      const workspace = actingWorkspace(approvals.store, trigger.thread, spec);
+      if (workspace) state.facts = { workspace };
+    }
     await next();
   },
 };

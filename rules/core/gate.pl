@@ -10,6 +10,9 @@
 :- dynamic own_tool/2, risky_tool/2, manages_tasks/1, own_workflow/2.
 % plugin_of(Agent, Plugin): a project plugin's agent; core's agents have none (ADR 0154).
 :- dynamic plugin_of/2.
+% plugin_repo(Plugin, Dir): the repo of a loaded plugin; acting_workspace(Ws): the
+% workspace of the task the agent acts in, absent outside a task (ADR 0162).
+:- dynamic plugin_repo/2, acting_workspace/1.
 % handles_feedback(Agent): it triages feedback on task results (ADR 0126).
 :- dynamic handles_feedback/1.
 % manages_plugins(Agent): it sets up project plugins with the plugin tools (ADR 0160).
@@ -130,6 +133,7 @@ rule_strength('bash_simple/1', deny, firm).
 rule_strength('edit_in_workspace/2', deny, firm).
 rule_strength('workspace_allowed/2', deny, firm).
 rule_strength('accepts_tasks/2', deny, firm).
+rule_strength('workspace_reach/2', deny, firm).
 rule_strength('amend_memory/4', ask, firm).
 rule_strength('amend_memory/4', deny, firm).
 

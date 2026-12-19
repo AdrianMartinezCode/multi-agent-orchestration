@@ -157,7 +157,11 @@ export class FsAgent implements Agent {
     const user = readUser(root.serverRoot);
     const spec: AgentSpec = {
       id: this.id,
-      ...(scope && { plugin: scope.id, serverRoot: root.serverRoot }),
+      ...(scope && {
+        plugin: scope.id,
+        repoDir: root.repoDir,
+        serverRoot: root.serverRoot,
+      }),
       name: config.name ?? this.id,
       ...(config.description && { description: config.description }),
       route: RUNNER_KINDS[config.runner].route,

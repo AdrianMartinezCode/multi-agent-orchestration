@@ -37,6 +37,8 @@ export type TaskFacts = {
   landedCheckouts?: string[];
   /** Ids of the plugins this task registered (ADR 0161). */
   registeredPlugins?: string[];
+  /** The workspace of the task the caller acts in; unset outside a task (ADR 0162). */
+  workspace?: string;
   /** The task this turn belongs to has spent its budget. */
   overBudget?: boolean;
   /** How the task a reply_task, cancel_task or get_task names relates to the caller (ADR 0090). */

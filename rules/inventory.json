@@ -99,6 +99,15 @@
     "adrs": ["0033", "0035"]
   },
   {
+    "name": "workspace_reach/2",
+    "kind": "decide",
+    "scope": "feature:messaging",
+    "file": "rules/features/messaging.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "can_message/2",
     "kind": "decide",
     "scope": "feature:messaging",
@@ -151,6 +160,15 @@
     "strength": "invariant",
     "decisions": ["deny"],
     "adrs": ["0144"]
+  },
+  {
+    "name": "workspace_reach/2",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0162"]
   },
   {
     "name": "accepts_tasks/2",
@@ -402,7 +420,7 @@
     "file": "rules/lib/delegation.pl",
     "strength": "default",
     "params": ["Name", "Cross"],
-    "adrs": ["0086", "0147"]
+    "adrs": ["0086", "0147", "0162"]
   },
   {
     "name": "delegate_only/2",
@@ -1130,6 +1148,20 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0154"]
+  },
+  {
+    "name": "plugin_repo/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0162"]
+  },
+  {
+    "name": "acting_workspace/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0162"]
   },
   {
     "name": "handles_feedback/1",

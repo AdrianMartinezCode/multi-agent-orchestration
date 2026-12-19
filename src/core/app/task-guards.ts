@@ -36,7 +36,24 @@ export function taskFacts(
     chainAgents: [...new Set(chain.flatMap((t) => [t.agent, t.requestedBy]))],
     openTasks: store.tasks.openCount(caller),
     ...(left !== undefined && { budgetLeft: left }),
+    ...(parent?.workspace && { workspace: parent.workspace }),
   };
+}
+
+/**
+ * The workspace an agent acts in (ADR 0162): its current task's, or the
+ * agent's default workspace when the task names none. A turn outside any
+ * task has none.
+ */
+export function actingWorkspace(
+  store: Pick<Repositories, "tasks">,
+  thread: string,
+  spec: Pick<AgentSpec, "workspace">,
+): string | undefined {
+  const id = taskIdOf(thread);
+  const task = id ? store.tasks.get(id) : null;
+  if (!task) return undefined;
+  return task.workspace ?? spec.workspace;
 }
 
 /**
