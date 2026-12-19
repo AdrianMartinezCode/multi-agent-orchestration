@@ -82,6 +82,12 @@ const EVENTS = (type: string) =>
 const TURNS = `JOIN messages m ON m.thread = mt.thread
                JOIN turns tu ON tu.message_id = m.id AND tu.agent = mt.agent`;
 
+// Every tool call of a turn is a turn_steps row; turns.tool_calls_json holds only
+// the bus calls. One correlated count per turn, so the turn rows are not fanned out.
+const TOOL_CALLS = `coalesce(sum((SELECT count(*) FROM turn_steps st
+                                   WHERE st.message_id = tu.message_id
+                                     AND st.kind = 'tool_call')), 0)`;
+
 const SQL = `
 WITH RECURSIVE ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
@@ -102,7 +108,7 @@ SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
          "JOIN messages m ON m.thread = mt.thread AND m.to_agent = mt.agent AND m.attempts > 1",
        )} AS retries,
        ${OVER_MEMBERS("count(*)", TURNS)} AS turns,
-       ${OVER_MEMBERS("coalesce(sum(json_array_length(tu.tool_calls_json)), 0)", TURNS)} AS tool_calls,
+       ${OVER_MEMBERS(TOOL_CALLS, TURNS)} AS tool_calls,
        s.size AS tree_size, s.depth_sum, s.max_depth, s.size - s.agents AS rework,
        (SELECT count(*) FROM questions q WHERE q.thread IN
          (SELECT k.thread FROM tree JOIN tasks k ON k.id = tree.task_id

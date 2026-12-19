@@ -62,16 +62,28 @@ function message(taskId: string, to: string, attempts = 1, id?: string) {
   return mid;
 }
 
-function turn(messageId: string, agent: string, toolCalls: number) {
+// A committed turn: `toolCalls` tool_call steps (built-in and bus calls alike),
+// one model_call step, and `busCalls` entries in tool_calls_json (a subset of the steps).
+function turn(
+  messageId: string,
+  agent: string,
+  toolCalls: number,
+  busCalls = 0,
+) {
   db.prepare(
     `INSERT INTO turns (message_id, agent, output_text, tool_calls_json, created_at)
      VALUES (?, ?, 'out', ?, ?)`,
   ).run(
     messageId,
     agent,
-    JSON.stringify(Array(toolCalls).fill({ n: 1 })),
+    JSON.stringify(Array(busCalls).fill({ n: 1 })),
     at(2),
   );
+  const step = db.prepare(
+    `INSERT INTO turn_steps (message_id, seq, kind, data_json) VALUES (?, ?, ?, '{}')`,
+  );
+  step.run(messageId, 0, "model_call");
+  for (let i = 0; i < toolCalls; i++) step.run(messageId, i + 1, "tool_call");
 }
 
 function audit(agent: string, decision: string, messageId: string | null) {
@@ -260,6 +272,15 @@ describe("scorecardFacts: a team's trees", () => {
     turn(message("G", "reviewer"), "reviewer", 9);
     const [r] = store.scorecardFacts(team("dev"));
     expect(r).toMatchObject({ turns: 3, toolCalls: 5 });
+  });
+
+  it("counts built-in tool calls once, not only the bus calls", () => {
+    tree();
+    // 30 built-in calls and one bus call: the bus call is in both places.
+    turn(message("G", "builder"), "builder", 31, 1);
+    turn(message("C", "builder"), "builder", 4, 1);
+    const [r] = store.scorecardFacts(team("dev"));
+    expect(r).toMatchObject({ turns: 2, toolCalls: 35 });
   });
 
   it("counts questions and approvals asked in the tree's threads", () => {
