@@ -39,8 +39,22 @@ const SUITES: readonly string[] = ["regression", "capability", "holdout"];
 /** More trials than this per case is a mistake, not a measurement. */
 export const MAX_TRIALS = 50;
 
+/** The reads alone, for a caller that starts nothing (`evals runs` and `evals show`). */
+export function runsReader(
+  store: Pick<EvalsStore, "getRun" | "listRuns" | "results">,
+): Pick<EvalsService, "getRun" | "listRuns"> {
+  return {
+    getRun(id) {
+      const run = store.getRun(id);
+      return run ? runView(run, store.results(id)) : null;
+    },
+    listRuns: (target) => store.listRuns(target),
+  };
+}
+
 export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
   return {
+    ...runsReader(deps.store),
     startRun(target, opts) {
       if (opts.suite !== undefined && !SUITES.includes(opts.suite)) {
         return {
@@ -71,10 +85,5 @@ export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
         ...(opts.budgetUsd !== undefined && { budgetUsd: opts.budgetUsd }),
       });
     },
-    getRun(id) {
-      const run = deps.store.getRun(id);
-      return run ? runView(run, deps.store.results(id)) : null;
-    },
-    listRuns: (target) => deps.store.listRuns(target),
   };
 }

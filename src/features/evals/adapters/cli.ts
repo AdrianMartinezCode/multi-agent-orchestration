@@ -6,60 +6,186 @@ import {
   registeredRoots,
   registryFileFor,
 } from "../../plugins/adapters/wiring.ts";
-import { scorecardLines } from "../app/render.ts";
+import {
+  runLines,
+  runListLines,
+  scorecardLines,
+} from "../app/render.ts";
+import type { RunSuite } from "../app/runner.ts";
+import { MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
 import { scorecardsInput } from "./scorecards.ts";
+import { evalsService } from "./service.ts";
 
-/** `pnpm cli evals scorecard [<target>] [--since <ISO or Nd>] [--json]`. */
+type Flags = Readonly<Record<string, string | boolean | string[] | undefined>>;
+
+const SUITES = ["regression", "capability", "holdout"];
+
+/** A flag that holds one value, or undefined; a bare flag or a list is a usage error. */
+function one(flags: Flags, name: string): string | undefined {
+  const v = flags[name];
+  if (v === undefined) return undefined;
+  if (typeof v !== "string") throw new UsageError(`--${name} needs a value`);
+  return v;
+}
+
+/** A number flag; `ok` says what a good one is, `what` names it in the error. */
+function numberFlag(
+  flags: Flags,
+  name: string,
+  ok: (n: number) => boolean,
+  what: string,
+): number | undefined {
+  const raw = one(flags, name);
+  if (raw === undefined) return undefined;
+  const n = Number(raw);
+  if (raw.trim() === "" || !ok(n)) {
+    throw new UsageError(`--${name} must be ${what}, got '${raw}'`);
+  }
+  return n;
+}
+
+/** `pnpm cli evals scorecard | run | runs | show` (ADR 0162 §2, §6). */
 export const EVALS_CLI: CliCommand = {
   name: "evals",
   usage:
     "evals scorecard [<target>]              scorecards of agents and teams: success, rating, policy, weeks, versions\n" +
-    "      [--since <ISO or Nd>] [--json]    (target: an agent id or team:<id>; none = all)",
-  run(ctx, rest) {
-    const [sub, target, ...extra] = rest;
-    if (sub !== "scorecard" || extra.length > 0) {
-      throw new UsageError("evals needs: scorecard [<target>]");
+    "      [--since <ISO or Nd>] [--json]    (target: an agent id or team:<id>; none = all)\n" +
+    "  evals run <target> [--suite <s>]      run a target's cases as real tasks; prints the run id at once,\n" +
+    "      [--trials <k>] [--budget <usd>]   then waits for the grades (needs `serve` on this database)\n" +
+    "  evals runs [<target>] [--json]        runs, newest first\n" +
+    "  evals show <run_id> [--json]          one run: cases by trials, verdicts, reasons, pass@1, pass^k, policy and denials",
+  async run(ctx, rest) {
+    const [sub, ...args] = rest;
+    switch (sub) {
+      case "scorecard":
+        return scorecard(ctx, args);
+      case "run":
+        return startRun(ctx, args);
+      case "runs":
+        return runs(ctx, args);
+      case "show":
+        return show(ctx, args);
+      default:
+        throw new UsageError("evals needs: scorecard | run | runs | show");
     }
-    const since = ctx.flags.since;
-    if (since !== undefined && typeof since !== "string") {
-      throw new UsageError("--since needs a value");
-    }
-    let view: ReturnType<typeof scorecardsView>;
-    try {
-      // The registry's plugins too, so a plugin agent has a scorecard (E6).
-      const definitions = fsDefinitions(
-        ctx.agentsDir,
-        ctx.db === ":memory:"
-          ? []
-          : registeredRoots(
-              registryFileFor(ctx.db),
-              corePluginRoot(ctx.agentsDir).serverRoot,
-            ),
-      );
-      view = scorecardsView(scorecardsInput(definitions, ctx.store.evals), {
-        ...(target && { target }),
-        since: parseSince(since, Date.now()),
-      });
-    } catch (e) {
-      if (e instanceof ScorecardsError && e.code === "bad_request") {
-        throw new UsageError(e.message);
-      }
-      throw e;
-    }
-    for (const e of view.errors) {
-      ctx.err(`${e.file}${e.field ? ` ${e.field}` : ""}: ${e.problem}`);
-    }
-    // A named target whose profile is not there has no scorecard to show.
-    if (target && view.scorecards.length === 0) return 1;
-    if (ctx.json) {
-      ctx.out(JSON.stringify(view, null, 2));
-      return;
-    }
-    view.scorecards.forEach((card, i) => {
-      if (i > 0) ctx.out("");
-      for (const line of scorecardLines(card)) ctx.out(line);
-    });
-    if (view.scorecards.length === 0) ctx.out("no scorecards");
   },
 };
+
+type Ctx = Parameters<CliCommand["run"]>[0];
+
+function scorecard(ctx: Ctx, args: string[]): number | undefined {
+  const [target, ...extra] = args;
+  if (extra.length > 0) {
+    throw new UsageError("evals scorecard needs at most one <target>");
+  }
+  const since = ctx.flags.since;
+  if (since !== undefined && typeof since !== "string") {
+    throw new UsageError("--since needs a value");
+  }
+  let view: ReturnType<typeof scorecardsView>;
+  try {
+    // The registry's plugins too, so a plugin agent has a scorecard (E6).
+    const definitions = fsDefinitions(
+      ctx.agentsDir,
+      ctx.db === ":memory:"
+        ? []
+        : registeredRoots(
+            registryFileFor(ctx.db),
+            corePluginRoot(ctx.agentsDir).serverRoot,
+          ),
+    );
+    view = scorecardsView(scorecardsInput(definitions, ctx.store.evals), {
+      ...(target && { target }),
+      since: parseSince(since, Date.now()),
+    });
+  } catch (e) {
+    if (e instanceof ScorecardsError && e.code === "bad_request") {
+      throw new UsageError(e.message);
+    }
+    throw e;
+  }
+  for (const e of view.errors) {
+    ctx.err(`${e.file}${e.field ? ` ${e.field}` : ""}: ${e.problem}`);
+  }
+  // A named target whose profile is not there has no scorecard to show.
+  if (target && view.scorecards.length === 0) return 1;
+  if (ctx.json) {
+    ctx.out(JSON.stringify(view, null, 2));
+    return;
+  }
+  view.scorecards.forEach((card, i) => {
+    if (i > 0) ctx.out("");
+    for (const line of scorecardLines(card)) ctx.out(line);
+  });
+  if (view.scorecards.length === 0) ctx.out("no scorecards");
+}
+
+
+function runs(ctx: Ctx, args: string[]): void {
+  const [target, ...extra] = args;
+  if (extra.length > 0) {
+    throw new UsageError("evals runs needs at most one <target>");
+  }
+  const list = runsReader(ctx.store.evals).listRuns(target);
+  if (ctx.json) {
+    ctx.out(JSON.stringify({ runs: list }, null, 2));
+    return;
+  }
+  for (const line of runListLines(list)) ctx.out(line);
+  if (list.length === 0) ctx.out("no runs");
+}
+
+function show(ctx: Ctx, args: string[]): number | undefined {
+  const [id, ...extra] = args;
+  if (!id || extra.length > 0) throw new UsageError("evals show needs <run_id>");
+  const view = runsReader(ctx.store.evals).getRun(id);
+  if (!view) {
+    ctx.err(`no run ${id}`);
+    return 1;
+  }
+  if (ctx.json) {
+    ctx.out(JSON.stringify(view, null, 2));
+    return;
+  }
+  for (const line of runLines(view)) ctx.out(line);
+}
+
+async function startRun(ctx: Ctx, args: string[]): Promise<number | undefined> {
+  const [target, ...extra] = args;
+  if (!target || extra.length > 0) {
+    throw new UsageError("evals run needs <target>");
+  }
+  const suite = one(ctx.flags, "suite");
+  if (suite !== undefined && !SUITES.includes(suite)) {
+    throw new UsageError(`--suite must be one of ${SUITES.join(", ")}, got '${suite}'`);
+  }
+  const trials = numberFlag(
+    ctx.flags,
+    "trials",
+    (n) => Number.isInteger(n) && n >= 1 && n <= MAX_TRIALS,
+    `a whole number from 1 to ${MAX_TRIALS}`,
+  );
+  const budgetUsd = numberFlag(
+    ctx.flags,
+    "budget",
+    (n) => Number.isFinite(n) && n > 0,
+    "a number of USD above 0",
+  );
+  const started = evalsService(await ctx.taskDeps()).startRun(target, {
+    createdBy: "human",
+    ...(suite !== undefined && { suite: suite as RunSuite }),
+    ...(trials !== undefined && { trials }),
+    ...(budgetUsd !== undefined && { budgetUsd }),
+  });
+  if ("error" in started) {
+    ctx.err(started.error);
+    return 1;
+  }
+  // The id first: it is the contract, and the run goes on after this line.
+  ctx.out(started.runId);
+  // The trials are tasks that a running `serve` carries out; this process grades them.
+  const report = await started.done;
+  if (report.error) ctx.err(`run ${report.runId} failed: ${report.error}`);
+  return report.status === "error" ? 1 : 0;
+}

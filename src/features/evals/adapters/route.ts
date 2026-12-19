@@ -1,9 +1,9 @@
 // Scorecards over HTTP (ADR 0162 §2): one target's, or every agent's and team's.
 import type { Hono } from "hono";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
+import { runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
 import { scorecardsInput } from "./scorecards.ts";
-import { evalsService } from "./service.ts";
 
 const STATUS = { not_found: 404, bad_request: 400 } as const;
 
@@ -29,11 +29,13 @@ export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
 
   // Runs are read from the store only; starting one is the CLI's and agentbus's.
   app.get("/api/evals/runs", (c) =>
-    c.json({ runs: evalsService(deps).listRuns(c.req.query("target")) }),
+    c.json({
+      runs: runsReader(deps.store.evals).listRuns(c.req.query("target")),
+    }),
   );
 
   app.get("/api/evals/runs/:id", (c) => {
-    const view = evalsService(deps).getRun(c.req.param("id"));
+    const view = runsReader(deps.store.evals).getRun(c.req.param("id"));
     return view ? c.json(view) : c.json({ error: "no such run" }, 404);
   });
 }
