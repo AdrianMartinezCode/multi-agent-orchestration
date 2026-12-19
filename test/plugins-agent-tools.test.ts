@@ -56,10 +56,10 @@ const names = (agent: string) =>
     .sort();
 
 /** A context for `onb` with a registry in the world's folder and a task whose workspace is `workspace`. */
-function onb(workspace?: string) {
+function onb(workspace?: string, id = "t_onb00001") {
   const made = world.context(ALLOW, {
     agent: "onb",
-    thread: "task:t_onb00001",
+    thread: `task:${id}`,
   });
   made.ctx.plugins = {
     file: join(world.root, "plugins.json"),
@@ -67,10 +67,10 @@ function onb(workspace?: string) {
     store: world.store,
     clock: made.ctx.clock,
   };
-  made.ctx.task = { id: "t_onb00001", ...(workspace && { workspace }) };
-  if (!world.store.tasks.get("t_onb00001")) {
+  made.ctx.task = { id, ...(workspace && { workspace }) };
+  if (!world.store.tasks.get(id)) {
     world.store.tasks.create({
-      id: "t_onb00001",
+      id,
       agent: "onb",
       requestedBy: "human",
       input: "Set up the plugin",
@@ -211,6 +211,11 @@ describe("running the tools", () => {
     expect(taskGateFacts(create as never, ctx as never)).toMatchObject({
       registeredPlugins: ["audio"],
     });
+    // Another onboarding starts with none: the mark belongs to one task.
+    const second = onb(repo, "t_onb00002").ctx;
+    const facts = taskGateFacts(create as never, second as never);
+    expect(facts).not.toHaveProperty("registeredPlugins");
+    expect(facts).not.toHaveProperty("landedCheckouts");
   });
 });
 
@@ -283,6 +288,9 @@ describe("land_plugin", () => {
     expect(register?.facts?.(action as never, ctx as never)).toEqual({
       landedCheckouts: [repo],
     });
+    // Another onboarding of the same checkout has landed nothing of its own.
+    const second = onb(repo, "t_onb00002").ctx;
+    expect(register?.facts?.(action as never, second as never)).toEqual({});
   });
 
   it("prepare names the checkout, the branch and the commit in the action", () => {

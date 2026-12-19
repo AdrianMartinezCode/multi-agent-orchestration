@@ -331,6 +331,11 @@ describe("load errors of rules: deny the plugin's agents", () => {
       /agents\/mixer\/agent\.md.*rules\[0\]\.edit_only\.paths/,
     ],
     [
+      "a bad edit_except parameter in agent.md",
+      { mixer: [{ edit_except: { name: "keep_out", paths: "/docs" } }] },
+      /agents\/mixer\/agent\.md.*rules\[0\]\.edit_except\.paths/,
+    ],
+    [
       "an unknown rule in plugin.md",
       { plugin: [{ no_such_rule: {} }] },
       /plugin\.md.*rules\[0\]/,
@@ -441,6 +446,7 @@ describe("a rules: that is not a list fails closed", () => {
 
   const coreCases: [string, unknown[]][] = [
     ["edit_only with no name", [{ edit_only: { paths: ["src/ui"] } }]],
+    ["edit_except with no name", [{ edit_except: { paths: ["src/ui"] } }]],
     ["an unknown rule name", ["no_such_rule"]],
   ];
 
