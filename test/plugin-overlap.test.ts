@@ -68,8 +68,9 @@ describe("validate warns when a plugin agent overlaps a core agent", () => {
     expect(out.warnings).toHaveLength(1);
     const [warning] = out.warnings;
     expect(warning).toMatchObject({ code: "overlaps_core" });
-    expect(warning?.problem).toContain("audio.dev");
-    expect(warning?.problem).toContain("builder");
+    expect(warning?.problem).toBe(
+      "agent audio.dev could maybe do the same work as default agent builder",
+    );
   });
 
   it("has no warning for an agent whose name overlaps nothing", () => {
@@ -83,8 +84,9 @@ describe("validate warns when a plugin agent overlaps a core agent", () => {
     expect(out.errors).toEqual([]);
     expect(out.warnings).toHaveLength(1);
     expect(out.warnings[0]).toMatchObject({ code: "overlaps_core" });
-    expect(out.warnings[0]?.problem).toContain("audio.scout");
-    expect(out.warnings[0]?.problem).toContain("scout");
+    expect(out.warnings[0]?.problem).toBe(
+      "agent audio.scout could maybe do the same work as default agent scout",
+    );
   });
 
   it("never blocks: the plugin registers with an overlapping agent", () => {

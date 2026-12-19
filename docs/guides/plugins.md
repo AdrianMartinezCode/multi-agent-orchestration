@@ -118,7 +118,7 @@ Each error names the file and the field, and affects only the entity or plugin t
 
 `validate_plugin` shows these as a list of `{ file, field, problem }`.
 
-It also returns `warnings`, a list of the same shape, that never block registering ([ADR 0163](../decisions/0163-onboarding-team.md)). A plugin agent whose bare name is a core agent's id, or a usual alias of one (`dev`, `developer`, `coder`, `implementer` for `builder`; `review`, `code-reviewer` for `reviewer`; `explorer`, `mapper` for `scout`; `tester`, `qa` for `verifier`; `spec`, `designer` for `architect`; `research` for `researcher`), gets an `overlaps_core` warning that reads "plugin agent audio.dev could maybe do the same work as core agent builder". `plugins validate` prints it as `warning: ...`. Keep the agent only for domain value a core agent given the repo as its workspace cannot give: tools or permissions, knowledge, a repeated procedure.
+It also returns `warnings`, a list of the same shape, that never block registering ([ADR 0163](../decisions/0163-onboarding-team.md)). A plugin agent whose bare name is a core agent's id, or a usual alias of one (`dev`, `developer`, `coder`, `implementer` for `builder`; `review`, `code-reviewer` for `reviewer`; `explorer`, `mapper` for `scout`; `tester`, `qa` for `verifier`; `spec`, `designer` for `architect`; `research` for `researcher`), gets an `overlaps_core` warning that reads "agent audio.dev could maybe do the same work as default agent builder". `plugins validate` prints it as `warning: ...`. Keep the agent only for domain value a core agent given the repo as its workspace cannot give: tools or permissions, knowledge, a repeated procedure.
 
 ## The six tools
 

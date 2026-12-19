@@ -33,5 +33,5 @@ export function overlapsCore(
 
 /** The warning a person reads, one sentence per plugin agent. */
 export function overlapSentence(pluginAgent: string, coreId: string): string {
-  return `plugin agent ${pluginAgent} could maybe do the same work as core agent ${coreId}`;
+  return `agent ${pluginAgent} could maybe do the same work as default agent ${coreId}`;
 }
