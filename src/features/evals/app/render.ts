@@ -24,7 +24,7 @@ function dimensionLines(b: ScorecardWeek): string[] {
   if (b.success) lines.push(`success ${rate(b.success)}`);
   if (b.rating) {
     lines.push(
-      `rating ${rate(b.rating)} good ${b.rating.good} mixed ${b.rating.mixed} bad ${b.rating.bad}`,
+      `rating ${rate(b.rating)}${b.rating.n === 0 ? "" : ` good ${b.rating.good} mixed ${b.rating.mixed} bad ${b.rating.bad}`}`,
     );
   }
   if (b.verified) lines.push(`verified ${rate(b.verified)}`);
