@@ -165,6 +165,33 @@ describe("the gate's decisions over the fixture audio plugin's agents", () => {
   );
 });
 
+// Core agents outside any task have no workspace, so they reach no plugin
+// agent (ADR 0162); a task in the plugin's repo is in test/workspace-reach.test.ts.
+describe("the gate's decisions for core agents reaching the audio plugin", () => {
+  const CORE_IDS = ["builder", "lead", "scout", "plugin-onboarder"];
+  it.each(CORE_IDS)(
+    "%s",
+    async (id) => {
+      const spec = specs.find((s) => s.id === id);
+      if (!spec) throw new Error(`no agent ${id}`);
+      const answers: Record<string, string> = {};
+      for (const [label, action] of [
+        ["create_task audio.mixer, no task", createTask("audio.mixer")],
+        ["send to audio.mixer, no task", send("audio.mixer")],
+      ] as const) {
+        const result = await gate({ agent: id, spec, action });
+        answers[label] = `${result.decision} ${result.rule}`;
+      }
+      check(`reach ${id}`, answers);
+    },
+    60_000,
+  );
+});
+
+function createTask(agent: string): GateInput["action"] {
+  return { kind: "create_task", agent, input: "do it" };
+}
+
 function send(to: string): GateInput["action"] {
   return { kind: "send_message", to, body: "hi" };
 }

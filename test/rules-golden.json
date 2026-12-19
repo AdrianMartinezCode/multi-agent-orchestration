@@ -5804,5 +5804,21 @@
     "mcp__other__do_it": "deny default_deny/0",
     "KillShell": "deny default_deny/0",
     "unknown action kind": "deny default_deny/0"
+  },
+  "reach builder": {
+    "create_task audio.mixer, no task": "deny workspace_reach/2",
+    "send to audio.mixer, no task": "deny workspace_reach/2"
+  },
+  "reach lead": {
+    "create_task audio.mixer, no task": "deny workspace_reach/2",
+    "send to audio.mixer, no task": "deny workspace_reach/2"
+  },
+  "reach scout": {
+    "create_task audio.mixer, no task": "deny workspace_reach/2",
+    "send to audio.mixer, no task": "deny workspace_reach/2"
+  },
+  "reach plugin-onboarder": {
+    "create_task audio.mixer, no task": "deny workspace_reach/2",
+    "send to audio.mixer, no task": "deny workspace_reach/2"
   }
 }

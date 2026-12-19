@@ -84,7 +84,9 @@ describe("the workspace a caller acts in", () => {
     expect(actingWorkspace(s, "task:t_1", { workspace: "/nowhere/core" })).toBe(
       "/nowhere/audio",
     );
-    expect(taskFacts(s, "builder", "task:t_1").workspace).toBe("/nowhere/audio");
+    expect(taskFacts(s, "builder", "task:t_1").workspace).toBe(
+      "/nowhere/audio",
+    );
   });
 
   it("is the agent's default workspace when the task names none", () => {
