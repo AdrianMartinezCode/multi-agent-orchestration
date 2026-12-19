@@ -1,6 +1,6 @@
 # 0154. Project plugins: outside repos bring agents, teams, workflows, skills and rule assignments
 
-- Status: accepted. Amended by [0160](0160-plugin-onboarder-agent.md): a core agent with `manages_plugins` has plugin tools (`register_plugin` asks at the gate), and `manages_plugins` is core-only like `manages_tasks`. Amended by [0163](0163-workspace-scoped-reach.md): an agent reaches a plugin's agents only from its own plugin or from a task in the plugin's repo, so `'*'` in `accepts_tasks_from` (section 10) no longer covers every plugin's agents.
+- Status: accepted. Amended by [0160](0160-plugin-onboarder-agent.md): a core agent with `manages_plugins` has plugin tools (`register_plugin` asks at the gate), and `manages_plugins` is core-only like `manages_tasks`. Amended by [0164](0164-workspace-scoped-reach.md): an agent reaches a plugin's agents only from its own plugin or from a task in the plugin's repo, so `'*'` in `accepts_tasks_from` (section 10) no longer covers every plugin's agents.
 - Date: 2026-12-18
 
 ## Context

@@ -24,20 +24,27 @@ const READ_TOOLS = new Set(["Read", "Grep", "Glob", "LS", "NotebookRead"]);
 
 /**
  * The path a read tool reads, undefined when it names none (it then reads
- * its working directory). An absolute Glob pattern is its own path.
+ * its working directory). A Glob pattern or a Grep glob is part of the path:
+ * absolute, it is the path; relative, it sits under `path` or the working
+ * directory, so a rule on the path sees `**\/evals-holdout/*.md` too.
  */
 function readPath(
   tool: string,
   args: Record<string, unknown>,
 ): string | undefined {
+  let base: string | undefined;
   for (const key of ["file_path", "notebook_path", "path"]) {
     const value = args[key];
-    if (typeof value === "string" && value) return value;
+    if (typeof value === "string" && value) {
+      base = value;
+      break;
+    }
   }
-  if (tool === "Glob" && typeof args.pattern === "string") {
-    if (args.pattern.startsWith("/")) return args.pattern;
-  }
-  return undefined;
+  const extra =
+    tool === "Glob" ? args.pattern : tool === "Grep" ? args.glob : undefined;
+  if (typeof extra !== "string" || !extra) return base;
+  if (extra.startsWith("/")) return extra;
+  return base === undefined ? extra : `${base.replace(/\/+$/, "")}/${extra}`;
 }
 
 export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
@@ -54,7 +61,7 @@ export function agentFacts(specs: AgentSpec[]): Fact[] {
   return [...teamFacts(specs), ...pluginRepoFacts(specs), ...specFacts(specs)];
 }
 
-/** Where each plugin agent says its repo is, once per plugin: `plugin_repo/2` (ADR 0163). */
+/** Where each plugin agent says its repo is, once per plugin: `plugin_repo/2` (ADR 0164). */
 function pluginRepoFacts(specs: AgentSpec[]): Fact[] {
   const repos = new Map<string, string>();
   for (const s of specs) {
@@ -180,7 +187,7 @@ export function contextFacts(input: GateInput): Fact[] {
   ];
 }
 
-/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0163). */
+/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0164). */
 function taskFacts({ task }: GateInput): Fact[] {
   if (!task) return [];
   return [

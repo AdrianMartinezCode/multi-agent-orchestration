@@ -1,6 +1,6 @@
-# 0164. The onboarding team: a lead that routes, an advocate that pushes back, a researcher that profiles, and an overlap warning
+# 0165. The onboarding team: a lead that routes, an advocate that pushes back, a researcher that profiles, and an overlap warning
 
-- Status: accepted. Amends [0160](0160-plugin-onboarder-agent.md): the core agent `plugin-onboarder` is now `onboarding-lead`, the lead of a team, and it no longer profiles repos itself. The three-question flow of [0161](0161-plugin-onboarder-first-run-fixes.md) is unchanged. The workflow `onboard-repo`, named as the next step below, is [0165](0165-onboarding-workflow.md).
+- Status: accepted. Amends [0160](0160-plugin-onboarder-agent.md): the core agent `plugin-onboarder` is now `onboarding-lead`, the lead of a team, and it no longer profiles repos itself. The three-question flow of [0161](0161-plugin-onboarder-first-run-fixes.md) is unchanged. The workflow `onboard-repo`, named as the next step below, is [0166](0166-onboarding-workflow.md).
 - Date: 2026-12-19
 
 ## Context

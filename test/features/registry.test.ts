@@ -75,6 +75,8 @@ describe("registry", () => {
       "register_plugin",
       "land_plugin",
       "list_plugins",
+      // The suite runner's command check; offered to no agent (ADR 0162).
+      "eval_check",
     ]);
     expect(registry.interceptors).toEqual([]);
   });

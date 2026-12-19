@@ -36,6 +36,15 @@
     "adrs": ["0100"]
   },
   {
+    "name": "eval_check/2",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "firm",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "handles_feedback/1",
     "kind": "decide",
     "scope": "feature:feedback",
@@ -105,7 +114,7 @@
     "file": "rules/features/messaging.pl",
     "strength": "firm",
     "decisions": ["deny"],
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "can_message/2",
@@ -168,7 +177,7 @@
     "file": "rules/features/tasks.pl",
     "strength": "firm",
     "decisions": ["deny"],
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "accepts_tasks/2",
@@ -186,7 +195,7 @@
     "file": "rules/features/tasks.pl",
     "strength": "firm",
     "decisions": ["deny"],
-    "adrs": ["0073"]
+    "adrs": ["0073", "0162"]
   },
   {
     "name": "task_depth/1",
@@ -268,6 +277,15 @@
     "strength": "invariant",
     "decisions": ["deny"],
     "adrs": ["0149"]
+  },
+  {
+    "name": "eval_holdout/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0162"]
   },
   {
     "name": "read_only_tool/1",
@@ -420,7 +438,7 @@
     "file": "rules/lib/delegation.pl",
     "strength": "default",
     "params": ["Name", "Cross"],
-    "adrs": ["0086", "0147", "0163"]
+    "adrs": ["0086", "0147", "0164"]
   },
   {
     "name": "delegate_only/2",
@@ -509,7 +527,7 @@
     "scope": "agent:advocate",
     "file": "agents/advocate/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0164"]
+    "adrs": ["0165"]
   },
   {
     "name": "uses(no_delegation)",
@@ -517,7 +535,7 @@
     "scope": "agent:advocate",
     "file": "agents/advocate/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0164"]
+    "adrs": ["0165"]
   },
   {
     "name": "uses(edit_only(spec_only,['/runs']))",
@@ -773,7 +791,7 @@
     "scope": "agent:onboard-researcher",
     "file": "agents/onboard-researcher/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0164"]
+    "adrs": ["0165"]
   },
   {
     "name": "uses(delegate_only(onboard_researcher_delegates,[scout,researcher]))",
@@ -781,7 +799,7 @@
     "scope": "agent:onboard-researcher",
     "file": "agents/onboard-researcher/rules/read-only.pl",
     "strength": "default",
-    "adrs": ["0164"]
+    "adrs": ["0165"]
   },
   {
     "name": "uses(edit_only(onboard_only,['/.agentbus']))",
@@ -789,7 +807,7 @@
     "scope": "agent:onboarding-lead",
     "file": "agents/onboarding-lead/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160", "0161", "0164"]
+    "adrs": ["0160", "0161", "0165"]
   },
   {
     "name": "uses(delegate_only_or_ask(onboarding_delegates,[advocate,'onboard-researcher',scout,researcher,builder]))",
@@ -797,7 +815,7 @@
     "scope": "agent:onboarding-lead",
     "file": "agents/onboarding-lead/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160", "0161", "0164"]
+    "adrs": ["0160", "0161", "0165"]
   },
   {
     "name": "push_claude_only",
@@ -1186,14 +1204,14 @@
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "acting_workspace/1",
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",
-    "adrs": ["0163"]
+    "adrs": ["0164"]
   },
   {
     "name": "handles_feedback/1",

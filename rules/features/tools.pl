@@ -17,6 +17,12 @@ feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'claude_memory_path/1') :-
     shell_words(Raw, Words),
     member(Word, Words),
     claude_memory_text(Word), !.
+% Held-out eval cases (a folder named evals-holdout) are read, searched or
+% named by no agent; only the eval runner reads them (ADR 0162, lib/eval_holdout.pl).
+feature_rule(tools, _, tool(_, read(Path, _)), deny, 'eval_holdout/1') :-
+    names_eval_holdout(Path), !.
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'eval_holdout/1') :-
+    names_eval_holdout(Raw), !.
 feature_rule(tools, _, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
 feature_rule(tools, _, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,

@@ -1,4 +1,4 @@
-// What a core agent sees of a plugin's agents (ADR 0163): its context lists the
+// What a core agent sees of a plugin's agents (ADR 0164): its context lists the
 // agents of the plugin whose repo its task works in, and nothing else. Two
 // throwaway plugins, `audio` and `text`, and `list_agents` filtered the same way.
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -67,7 +67,7 @@ function contextOf(id: string, workspace: string | undefined): string {
   ).featureContext;
 }
 
-describe("a core agent's context in a plugin's repo (ADR 0163)", () => {
+describe("a core agent's context in a plugin's repo (ADR 0164)", () => {
   it("lists only that plugin's agents", () => {
     const text = contextOf("builder", AUDIO.repo);
     expect(text).toContain("## This workspace's plugin: audio");
@@ -113,7 +113,7 @@ describe("a core agent's context in a plugin's repo (ADR 0163)", () => {
   });
 });
 
-describe("list_agents with a workspace (ADR 0163)", () => {
+describe("list_agents with a workspace (ADR 0164)", () => {
   const defs = fsDefinitions(AGENTS, ROOTS);
   const deps = { definitions: defs } as never;
   const caller = "external:s";

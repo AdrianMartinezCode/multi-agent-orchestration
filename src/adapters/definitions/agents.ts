@@ -44,13 +44,13 @@ export type AgentOptions = {
   root?: PluginRoot;
   /** Its plugin's id and core's agents; the agent's id is then `<plugin>.<folder>` (ADR 0154). */
   plugin?: PluginScope;
-  /** The registry's plugin roots, so a core agent's turn can list the plugin agents of its workspace (ADR 0163). */
+  /** The registry's plugin roots, so a core agent's turn can list the plugin agents of its workspace (ADR 0164). */
   pluginRoots?: PluginRoots;
 };
 
 /**
  * `specs` without the plugin agents whose repo does not hold `workspace`
- * (ADR 0163); core's agents stay. Same test as the gate's `inside/2`: both
+ * (ADR 0164); core's agents stay. Same test as the gate's `inside/2`: both
  * paths with symlinks followed, the workspace is the repo or below it.
  */
 export function specsAt(specs: AgentSpec[], workspace: string): AgentSpec[] {

@@ -12,7 +12,7 @@ export interface Agent {
   /** Where agents' notes live (ADR 0125). */
   readonly memoryRoot: string;
   /**
-   * The plugin agents a core agent's turn in `workspace` may see (ADR 0163),
+   * The plugin agents a core agent's turn in `workspace` may see (ADR 0164),
    * or null; unset when the agent has no plugin registry to ask.
    */
   readonly pluginAgentsOf?: (

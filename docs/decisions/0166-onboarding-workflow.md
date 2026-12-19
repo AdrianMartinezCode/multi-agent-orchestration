@@ -1,11 +1,11 @@
-# 0165. The onboard-repo workflow and what the proposal shows
+# 0166. The onboard-repo workflow and what the proposal shows
 
-- Status: accepted. Completes [0164](0164-onboarding-team.md) (the workflow it named as the next step) and changes the content of question 1 of [0161](0161-plugin-onboarder-first-run-fixes.md); the three questions stay.
+- Status: accepted. Completes [0165](0165-onboarding-team.md) (the workflow it named as the next step) and changes the content of question 1 of [0161](0161-plugin-onboarder-first-run-fixes.md); the three questions stay.
 - Date: 2026-12-19
 
 ## Context
 
-The onboarding team ([0164](0164-onboarding-team.md)) had its agents but no written order of steps: the lead's prompt held them as a numbered list. The first run ([first-run](../research/plugin-onboarder/first-run.md)) also showed a proposal that did not say which core agents were reused, what the advocate dropped or which agent overlapped a core one. The human decided that an overlap with a core agent is a warning, and that when the proposal asks the user it says so clearly for each agent, in plain words.
+The onboarding team ([0165](0165-onboarding-team.md)) had its agents but no written order of steps: the lead's prompt held them as a numbered list. The first run ([first-run](../research/plugin-onboarder/first-run.md)) also showed a proposal that did not say which core agents were reused, what the advocate dropped or which agent overlapped a core one. The human decided that an overlap with a core agent is a warning, and that when the proposal asks the user it says so clearly for each agent, in plain words.
 
 ## Decision
 
@@ -15,7 +15,7 @@ The onboarding team ([0164](0164-onboarding-team.md)) had its agents but no writ
    - Not a verification loop ([0119](0119-verification-loop-workflows.md)). That kind needs a verifier that gives a verdict on a branch's checks. Here the check is `validate_plugin`, which is deterministic and which the lead already repeats itself, and evaluation tasks are not retried ([0161](0161-plugin-onboarder-first-run-fixes.md)).
 3. **The advocate pushes back once.** The lead applies its verdicts and does not ask again. What it drops is not researched again.
 4. **Question 1 shows seven items**, with approve, modify or deny per item: the detected recurring tasks with evidence; the proposed plugin agents, each with the tasks it takes; the teams; the workflows; the core agents reused, and for which tasks; what the advocate dropped and every `overlaps_core` warning, as a plain sentence per agent ("agent x could maybe do the same work as default agent y") with the advocate's reason for keeping the agent or the decision to drop or reuse; and evaluate now or later with the cost estimate. It is still one question; there is no fourth. The `proposal` skill, which stays in `agents/onboarding-lead/skills/proposal/`, holds this shape, and the file review (question 2) repeats each overlap sentence from `validate_plugin`.
-5. **Nothing in the gate changes.** The lead's rules, `rules/inventory.json`, `test/rules-golden.json` and the store golden are as in 0164. Only `test/features/definitions-golden.json` changes: the new workflow, the team's `workflows` and the workflow listed on the team's members.
+5. **Nothing in the gate changes.** The lead's rules, `rules/inventory.json`, `test/rules-golden.json` and the store golden are as in 0165. Only `test/features/definitions-golden.json` changes: the new workflow, the team's `workflows` and the workflow listed on the team's members.
 
 ## Consequences
 

@@ -27,7 +27,7 @@ export interface Definitions extends TeamSource {
   spec(id: AgentId): AgentSpec | null;
   /**
    * Every agent spec that loads, sorted by id. With `workspace`, a plugin's
-   * agents whose repo does not hold it are left out (ADR 0163).
+   * agents whose repo does not hold it are left out (ADR 0164).
    */
   specs(workspace?: string): AgentSpec[];
   /** Every workflow folder with its owner, counts and who attaches it. */

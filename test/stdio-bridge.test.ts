@@ -76,9 +76,13 @@ describe("stdio bridge (ADR 0072)", () => {
     const client = await bridged(token);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      [...externalTools(), ...NOTICE_TOOLS, ...APPROVAL_TOOL_DEFS].map(
-        (t) => t.name,
-      ),
+      [
+        ...externalTools(),
+        ...NOTICE_TOOLS,
+        ...APPROVAL_TOOL_DEFS,
+        // The granted tools of other features follow (ADR 0134, 0162).
+        { name: "run_eval" },
+      ].map((t) => t.name),
     );
     // Every feature's tools, not the tasks part only (ADR 0141).
     expect(tools.map((t) => t.name)).toEqual(

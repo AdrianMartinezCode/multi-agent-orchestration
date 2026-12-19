@@ -148,12 +148,14 @@ function bucket(
       const done = facts.filter(finished);
       const total = (pick: (f: ScorecardFact) => number) =>
         done.reduce((s, f) => s + pick(f), 0);
-      const clean = done.filter(
-        (f) => f.denials + f.timeouts + f.stalls + f.retries === 0,
-      );
+      // A gate denial is counted, not failed: the human decided that policy
+      // passes when the task had no timeout, stall or retry.
+      const clean = done.filter((f) => f.timeouts + f.stalls + f.retries === 0);
       out.policy = {
         ...rateOf(clean.length, done.length),
         denials: total((f) => f.denials),
+        denialsPerTask:
+          done.length === 0 ? null : total((f) => f.denials) / done.length,
         timeouts: total((f) => f.timeouts),
         stalls: total((f) => f.stalls),
         retries: total((f) => f.retries),

@@ -11,7 +11,7 @@
 % plugin_of(Agent, Plugin): a project plugin's agent; core's agents have none (ADR 0154).
 :- dynamic plugin_of/2.
 % plugin_repo(Plugin, Dir): the repo of a loaded plugin; acting_workspace(Ws): the
-% workspace of the task the agent acts in, absent outside a task (ADR 0163).
+% workspace of the task the agent acts in, absent outside a task (ADR 0164).
 :- dynamic plugin_repo/2, acting_workspace/1.
 % handles_feedback(Agent): it triages feedback on task results (ADR 0126).
 :- dynamic handles_feedback/1.
@@ -48,6 +48,7 @@
 % plan(Op, Workflow) with Op get | set | update (ADR 0120),
 % feedback(Op) with Op get | list | resolve, amend_memory(Target, Scope,
 % Op, NoteJson) with Op remember | forget (ADR 0126),
+% eval_check(Target, Cmd) for a case's command in a trial (ADR 0162),
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -121,6 +122,7 @@ core_strength(R, D, S) :-
 rule_strength('human_any/0', allow, invariant).
 rule_strength('secret_path/1', deny, invariant).
 rule_strength('claude_memory_path/1', deny, invariant).
+rule_strength('eval_holdout/1', deny, invariant).
 rule_strength('human_answers_only/1', deny, invariant).
 rule_strength('hop_limit/1', deny, invariant).
 rule_strength('turn_limit/1', deny, invariant).
@@ -134,6 +136,7 @@ rule_strength('edit_in_workspace/2', deny, firm).
 rule_strength('workspace_allowed/2', deny, firm).
 rule_strength('accepts_tasks/2', deny, firm).
 rule_strength('workspace_reach/2', deny, firm).
+rule_strength('eval_check/2', deny, firm).
 rule_strength('amend_memory/4', ask, firm).
 rule_strength('amend_memory/4', deny, firm).
 
@@ -288,7 +291,7 @@ decide_rule(A, Act, D, R) :-
 decide_rule(_, _, deny, 'default_deny/0').
 
 feature_order([messaging, turns, memory, tasks, workflows, feedback, plugins,
-               agent_code, questions, tools, capabilities]).
+               agent_code, questions, tools, capabilities, evals]).
 
 % Claude Code's subagent tool (ADR 0048): Agent, called Task before. A
 % subagent's own tool calls reach the gate as the same agent's.

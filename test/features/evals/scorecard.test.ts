@@ -148,22 +148,40 @@ describe("verified", () => {
 });
 
 describe("policy", () => {
-  it("passes a task with no denial, timeout, stall or retry, and counts each", () => {
+  it("passes a task with no timeout, stall or retry, and counts each", () => {
     const c = card([
       fact(),
-      fact({ denials: 2 }),
       fact({ timeouts: 1, stalls: 1 }),
       fact({ retries: 3 }),
-      fact({ state: "working", denials: 9 }), // open: not judged yet
+      fact({ state: "working", timeouts: 9 }), // open: not judged yet
     ]);
     expect(c.total.policy).toMatchObject({
-      n: 4,
+      n: 3,
       pass: 1,
-      denials: 2,
       timeouts: 1,
       stalls: 1,
       retries: 3,
     });
+  });
+
+  it("does not fail a task for gate denials, and shows them per task", () => {
+    const c = card([
+      fact(),
+      fact({ denials: 2 }),
+      fact({ denials: 4, retries: 1 }),
+      fact({ state: "working", denials: 9 }), // open: not judged yet
+    ]);
+    expect(c.total.policy).toMatchObject({
+      n: 3,
+      pass: 2,
+      denials: 6,
+      denialsPerTask: 2,
+    });
+  });
+
+  it("has no denials per task when nothing finished", () => {
+    const c = card([fact({ state: "working" })]);
+    expect(c.total.policy?.denialsPerTask).toBeNull();
   });
 });
 

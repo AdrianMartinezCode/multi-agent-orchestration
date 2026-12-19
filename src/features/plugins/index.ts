@@ -16,7 +16,7 @@ import { MANAGES_PLUGINS, pluginsFacts } from "./app/field.ts";
 
 export const plugins = defineFeature({
   id: "plugins",
-  // A core agent sees the agents of the plugin its task's repo holds (ADR 0163).
+  // A core agent sees the agents of the plugin its task's repo holds (ADR 0164).
   context: pluginAgentsContext,
   tools: PLUGINS_TOOLS,
   frontmatter: [MANAGES_PLUGINS],

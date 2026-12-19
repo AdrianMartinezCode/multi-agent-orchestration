@@ -420,6 +420,9 @@ export function createApp(deps: AppDeps): Hono {
         ...(deps.pluginsFile !== undefined && {
           pluginsFile: deps.pluginsFile,
         }),
+        ...(deps.worktreesDir !== undefined && {
+          worktreesDir: deps.worktreesDir,
+        }),
       },
       session,
     );

@@ -19,7 +19,7 @@ export type TeamEntry = {
 /**
  * Every valid team; `agents` is what `listAgents` returned for the same caller.
  * `scoped` leaves out the teams whose lead is not in `agents`, as when
- * `listAgents` was given a workspace (ADR 0163).
+ * `listAgents` was given a workspace (ADR 0164).
  */
 export function listTeams(
   defs: Definitions,

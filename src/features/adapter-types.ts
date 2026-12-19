@@ -28,6 +28,11 @@ export type CliCommand = {
       flags: Readonly<Record<string, string | boolean | string[] | undefined>>;
       /** A line to stderr, as written: no `error: ` prefix. */
       err: (line: string) => void;
+      /**
+       * The task service and the gate of this database and its plugins, for a
+       * command that starts work; the rules engine starts on the first call.
+       */
+      taskDeps: () => Promise<TaskServiceDeps>;
     },
     args: string[],
   ) => Promise<number | undefined> | Promise<void> | number | undefined | void;

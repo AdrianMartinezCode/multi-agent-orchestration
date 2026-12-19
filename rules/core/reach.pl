@@ -23,7 +23,7 @@ hands_task(From, To) :-
     D \== deny.
 
 % workspace_reach(From, To): From may reach To; a plugin's agent only from its own
-% plugin or from a task in its repo (ADR 0163). The workspace is the one of the
+% plugin or from a task in its repo (ADR 0164). The workspace is the one of the
 % task From acts in; outside a task there is none, so no plugin agent is reached.
 workspace_reach(_, To)    :- \+ plugin_of(To, _), !.
 workspace_reach(From, To) :- plugin_of(To, P), plugin_of(From, P), !.

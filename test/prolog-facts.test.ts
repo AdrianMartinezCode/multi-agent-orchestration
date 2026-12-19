@@ -281,11 +281,17 @@ describe("actionTerm", () => {
     expect(actionTerm(tool("Glob", { pattern: "/data/**/*.json" }, W))).toEqual(
       ["tool", "Glob", ["read", "/data/**/*.json", W]],
     );
+    // A relative pattern or Grep glob is part of the path, under `path` or the worktree.
     expect(actionTerm(tool("Glob", { pattern: "src/**" }, W))).toEqual([
       "tool",
       "Glob",
-      ["read", W, W],
+      ["read", "/work/coder/src/**", W],
     ]);
+    expect(
+      actionTerm(
+        tool("Grep", { pattern: "x", path: "docs/", glob: "*.md" }, W),
+      ),
+    ).toEqual(["tool", "Grep", ["read", "/work/coder/docs/*.md", W]]);
   });
 
   it("carries how the task relates to the caller for reply_task (ADR 0090)", () => {

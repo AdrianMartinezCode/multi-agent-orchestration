@@ -1,4 +1,4 @@
-// Workspace-scoped reach (ADR 0163): an agent reaches a plugin's agent only
+// Workspace-scoped reach (ADR 0164): an agent reaches a plugin's agent only
 // from the same plugin, or from a task whose workspace is inside that plugin's
 // repo. Two throwaway plugins, `audio` and `text`, both accepting tasks from
 // anyone, so only the reach rule answers.
@@ -69,7 +69,7 @@ const decide = (
     ...(task && { task }),
   });
 
-describe("who reaches a plugin's agents (ADR 0163)", () => {
+describe("who reaches a plugin's agents (ADR 0164)", () => {
   it("lets a core agent create a task from a task in the plugin's repo", async () => {
     await expect(
       decide("lead", create("audio.mixer"), { workspace: AUDIO.repo }),

@@ -6,7 +6,7 @@ lib_restrict(no_delegation, _, create_task(_, _), deny, no_delegation).
 
 % uses(delegate_team_or(Name, Cross)): a team's lead creates tasks only for the
 % other members of its team, for the agents in Cross (across teams), and for a
-% plugin's agent its task can reach (workspace_reach/2, ADR 0086, 0147, 0163).
+% plugin's agent its task can reach (workspace_reach/2, ADR 0086, 0147, 0164).
 lib_restrict(delegate_team_or(Name, Cross), Agent, create_task(To, _), deny, Name) :-
     \+ ( team_lead(T, Agent), team_member(T, To), To \== Agent ),
     \+ memberchk(To, Cross),

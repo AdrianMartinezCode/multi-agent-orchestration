@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { mcpStdio } from "../adapters/cli/bridge-command.ts";
 import {
@@ -15,15 +15,18 @@ import { models } from "../adapters/cli/models-command.ts";
 import { waitNoticesCommand } from "../adapters/cli/notices-command.ts";
 import { teams } from "../adapters/cli/teams-command.ts";
 import { fsDefinitions } from "../adapters/definitions/definitions.ts";
+import { gitWorkspace } from "../adapters/git/workspace.ts";
 import type { TraceLimits } from "../adapters/sqlite/gate-store.ts";
 import { SqliteStore } from "../adapters/sqlite/sqlite-store.ts";
+import { PrologEngine } from "../adapters/swipl/engine.ts";
+import type { TaskServiceDeps } from "../core/app/task-service.ts";
 import { corePluginRoot } from "../core/domain/plugin-root.ts";
 import { adapterRegistry } from "../features/adapter-registry.ts";
 import {
   registeredRoots,
   registryFileFor,
 } from "../features/plugins/adapters/wiring.ts";
-import { startExplainer } from "./deps.ts";
+import { prologDeps, startExplainer } from "./deps.ts";
 import {
   DEFAULT_PARALLEL,
   DEFAULT_PORT,
@@ -89,7 +92,10 @@ options:
                     whichever is reached first (default 200 MB, 30 days; audit rows stay)
   --models <path>   models, chains and routers (default config/models.json)
   --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)
-  --since <time>    for evals scorecard: only tasks created since an ISO date or Nd (7d = a week)`;
+  --since <time>    for evals scorecard: only tasks created since an ISO date or Nd (7d = a week)
+  --suite <s>, --trials <k>, --budget <usd>
+                    for evals run: regression (default), capability or holdout; trials per case
+                    instead of each case's own; the most the run may spend (default 5)`;
 }
 
 export type MainIO = {
@@ -293,6 +299,8 @@ export async function main(
             // --fact is the gate command's, a list; features read single flags.
             flags: { ...values, fact: undefined },
             err: io.err,
+            taskDeps: () =>
+              taskDeps(store, values.agents, values.db, values.worktrees),
           },
           rest,
         );
@@ -307,6 +315,36 @@ export async function main(
   } finally {
     store.close();
   }
+}
+
+/**
+ * The task service and the gate of `db` and its registered plugins, for a command
+ * that starts tasks. The tasks run in a `serve` on the same database.
+ */
+async function taskDeps(
+  store: SqliteStore,
+  agentsDir: string,
+  db: string,
+  worktreesDir?: string,
+): Promise<TaskServiceDeps> {
+  const { serverRoot } = corePluginRoot(agentsDir);
+  const plugins = registeredRoots(registryFileFor(db), serverRoot);
+  const { gate } = prologDeps({
+    engine: await PrologEngine.start(),
+    rulesDir: join(serverRoot, "rules"),
+    agentsDir,
+    plugins,
+    granted: (agent, key) => store.approvals.grantFor(agent, key) !== null,
+  });
+  return {
+    store,
+    gate,
+    definitions: fsDefinitions(agentsDir, plugins),
+    workspace: gitWorkspace,
+    clock: systemClock,
+    ids: systemIds,
+    ...(worktreesDir !== undefined && { worktreesDir }),
+  };
 }
 
 function parse(argv: string[]) {
@@ -328,6 +366,9 @@ function parse(argv: string[]) {
       worktrees: { type: "string" },
       memory: { type: "string" },
       since: { type: "string" },
+      suite: { type: "string" },
+      trials: { type: "string" },
+      budget: { type: "string" },
       agent: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       projects: { type: "boolean", default: false },

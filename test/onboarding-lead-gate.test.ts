@@ -1,4 +1,4 @@
-// The onboarding lead's own rules (ADR 0160, 0164), on the real agents/ folder:
+// The onboarding lead's own rules (ADR 0160, 0165), on the real agents/ folder:
 // it writes only under .agentbus/, hands tasks to its two members and the core
 // scout, researcher and builder, asks before a task for a plugin agent, and
 // lands or registers only through the gate.
@@ -40,7 +40,7 @@ const DEMO: PluginRoot = {
 const { gate } = prolog(AGENTS, { plugins: [DEMO] });
 const spec = new Agent({ dir: join(AGENTS, ID) }).load() as PluginsSpec;
 // The onboarder's task works in the repo it onboards, so its workspace is inside
-// the plugin's repo and it reaches the plugin's agents (ADR 0163).
+// the plugin's repo and it reaches the plugin's agents (ADR 0164).
 const decide = (action: Action | FeatureAction, task?: GateInput["task"]) =>
   gate({
     agent: ID,
@@ -65,7 +65,7 @@ const task = (agent: string): Action => ({
 const plugins = (op: string, args: Record<string, unknown>) =>
   ({ kind: "plugins", op, args }) as unknown as FeatureAction;
 
-describe("the onboarding lead's agent file (ADR 0160, 0164)", () => {
+describe("the onboarding lead's agent file (ADR 0160, 0165)", () => {
   it("is a core agent that manages plugins under a hard ceiling", () => {
     expect(spec.id).toBe(ID);
     expect(spec.managesPlugins).toBe(true);

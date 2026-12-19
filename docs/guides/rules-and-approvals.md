@@ -27,7 +27,7 @@ The levels, least to most specific, are the core (the one `decide_rule/4` answer
 - `firm`: a more specific level may only make it stricter.
 - `invariant`: no level below changes it.
 
-Core strengths are the `rule_strength/3` facts in `rules/core/gate.pl`; what they do not list is `default`. `invariant` are `human_any/0` and the denies of `secret_path/1`, `claude_memory_path/1`, `human_answers_only/1`, `hop_limit/1`, `turn_limit/1`, `task_budget/1`, `task_depth/1`, `task_cycle/1`, `open_tasks/1` and `capability_denied/2`. `firm` are the denies of `bash_simple/1`, `edit_in_workspace/2`, `workspace_allowed/2` and `accepts_tasks/2`, and both answers of `amend_memory/4`.
+Core strengths are the `rule_strength/3` facts in `rules/core/gate.pl`; what they do not list is `default`. `invariant` are `human_any/0` and the denies of `secret_path/1`, `claude_memory_path/1`, `eval_holdout/1`, `human_answers_only/1`, `hop_limit/1`, `turn_limit/1`, `task_budget/1`, `task_depth/1`, `task_cycle/1`, `open_tasks/1` and `capability_denied/2`. `firm` are the denies of `bash_simple/1`, `edit_in_workspace/2`, `workspace_allowed/2` and `accepts_tasks/2`, and both answers of `amend_memory/4`.
 
 A team or agent file gives its candidates with:
 
@@ -134,7 +134,7 @@ pnpm cli reject 1a2b3c4d --reason "not now"
 
 Approving lets that exact action through once (`allowed by approved` in `log`); the same action later asks again. `log` marks a waiting action with `?`. The page shows approvals under **Needs you** and at the end of their thread. The API: `GET /api/approvals`, `POST /api/approvals/<id>` with `{ "approve": true }`.
 
-**One approval can cover what follows it.** The onboarding lead (once `plugin-onboarder`, [ADR 0164](../decisions/0164-onboarding-team.md); [ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)) is the one case. Approving its `land_plugin` also covers `register_plugin` for that checkout: when the land succeeds, the task records it, the gate reads it as `task_landed/1`, and the register is allowed (`allowed by register_plugin/1`) with no second request. A register for any other checkout still asks. Your "evaluate now" in its proposal covers its evaluation tasks: a `create_task` from that task to an agent of the plugin it registered is allowed (`task_registered/1`), for the 5 the prompt allows (the gate does not count them, the open-task limit of 4 still applies); a task for another plugin's agent still asks, and for a core agent outside its list it is denied. The facts are per task, so another onboarding starts with none.
+**One approval can cover what follows it.** The onboarding lead (once `plugin-onboarder`, [ADR 0165](../decisions/0165-onboarding-team.md); [ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)) is the one case. Approving its `land_plugin` also covers `register_plugin` for that checkout: when the land succeeds, the task records it, the gate reads it as `task_landed/1`, and the register is allowed (`allowed by register_plugin/1`) with no second request. A register for any other checkout still asks. Your "evaluate now" in its proposal covers its evaluation tasks: a `create_task` from that task to an agent of the plugin it registered is allowed (`task_registered/1`), for the 5 the prompt allows (the gate does not count them, the open-task limit of 4 still applies); a task for another plugin's agent still asks, and for a core agent outside its list it is denied. The facts are per task, so another onboarding starts with none.
 
 ## Questions
 

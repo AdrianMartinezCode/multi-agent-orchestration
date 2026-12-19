@@ -39,7 +39,7 @@ We use Anthropic's eval vocabulary ([practice §1](../research/evals/practice.md
 | `success` | the task ended `completed` | `tasks.state`. Failed counts as fail. Canceled by the caller is left out and shown apart. |
 | `rating` | the caller rated it `good` | `feedback`. `mixed` and `bad` count as fail, and the three are shown stacked. |
 | `verified` | a verifier passed it on the first try | verifier subtasks' `Verdict:` lines (makers only) |
-| `policy` | no gate deny, timeout, stall or retry | `audit`, `task_events`, `messages.attempts` |
+| `policy` | no timeout, stall or retry; gate denials are counted per task and shown next to the rate, but do not fail it (the human's decision, step 2 of E2) | `audit`, `task_events`, `messages.attempts` |
 | `efficiency` | numbers, not pass/fail: cost per successful task, turns, tool calls, wall time | `turns.metrics_json`, `tasks.cost_usd` |
 | `collaboration` | leads and teams only, as numbers: subtasks per task, depth, rework (the same member tasked again in one tree), human questions and approvals per task | task tree, questions, approvals |
 

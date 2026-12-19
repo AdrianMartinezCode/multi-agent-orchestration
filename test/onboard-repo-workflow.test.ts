@@ -1,4 +1,4 @@
-// The onboard-repo workflow (ADR 0165): a fixed sequence the onboarding lead
+// The onboard-repo workflow (ADR 0166): a fixed sequence the onboarding lead
 // follows, every step handed to an agent that resolves.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -2,7 +2,7 @@
 
 E3 of [the plan](../../plan/plugin-onboarder/README.md), design in [ADR 0160](../../decisions/0160-plugin-onboarder-agent.md), fixes in [ADR 0161](../../decisions/0161-plugin-onboarder-first-run-fixes.md). Date 2026-12-18. The repo is a small throwaway Node URL shortener (a web service with a test command and a linter), called "the shortener repo" here.
 
-Later rework: the single agent of this run became the onboarding team and a fixed workflow, with a proposal that names each overlap with a core agent ([ADR 0163](../../decisions/0163-workspace-scoped-reach.md), [0164](../../decisions/0164-onboarding-team.md), [0165](../../decisions/0165-onboarding-workflow.md)). The text below is the run as it happened, with the old agent name.
+Later rework: the single agent of this run became the onboarding team and a fixed workflow, with a proposal that names each overlap with a core agent ([ADR 0164](../../decisions/0164-workspace-scoped-reach.md), [0165](../../decisions/0165-onboarding-team.md), [0166](../../decisions/0166-onboarding-workflow.md)). The text below is the run as it happened, with the old agent name.
 
 Sources: the run's task ids are `t_f5e7cb4d` (the onboarder run), `t_32ac7ad4` (smoke) and `t_19e6b2b7` (explain one module). The builder who wrote this note could not read them (`get_task` is denied to it), so the figures below are the ones the lead gave in the task brief. Where a per-step cost is not in the brief it says "not recorded here"; read it from the task tree.
 

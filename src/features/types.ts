@@ -108,7 +108,7 @@ export type TurnContext = {
   store: Pick<Repositories, "tasks"> | null;
   thread: string | null;
   /**
-   * The agents of the plugins whose repo holds `workspace` (ADR 0163), or null
+   * The agents of the plugins whose repo holds `workspace` (ADR 0164), or null
    * when none does or the agent has no plugin registry to ask.
    */
   pluginAgentsOf: (workspace: string) => PluginAgentInfo[] | null;

@@ -6,22 +6,29 @@
 :- discontiguous feature_rule/5.
 
 % An agent hands a plugin's agent a task only from its own plugin or from a task
-% in the plugin's repo (ADR 0163); outside callers are not limited.
+% in the plugin's repo (ADR 0164); outside callers are not limited.
 feature_rule(tasks, Agent, create_task(To, _), deny, 'workspace_reach/2') :-
     agent(Agent), \+ workspace_reach(Agent, To), !.
 feature_rule(tasks, Agent, create_task(To, _), deny, 'accepts_tasks/2') :-
     \+ ( agent(To), accepts_task(To, Agent) ), !.
 % 'external:*' takes every outside session, and no agent (ADR 0090).
+% An eval run (ADR 0162) hands its trials to the agent under test.
+accepts_task(_, Agent) :- eval_caller(Agent), !.
 accepts_task(To, Agent) :- accepts_tasks_from(To, Agent), !.
 accepts_task(To, _) :- accepts_tasks_from(To, '*'), !.
 accepts_task(To, Agent) :-
     accepts_tasks_from(To, 'external:*'),
     sub_atom(Agent, 0, _, _, 'external:').
 % A task that names a folder (ADR 0073): the agent's default or one of its
-% workspaces, or inside one. TypeScript already made it a repo's top.
-feature_rule(tasks, _, create_task(To, Ws), deny, 'workspace_allowed/2') :-
+% workspaces, or inside one. TypeScript already made it a repo's top. An eval
+% run may also name its own trial folder, under .../evals/workspaces/ (ADR 0162).
+feature_rule(tasks, Agent, create_task(To, Ws), deny, 'workspace_allowed/2') :-
     Ws \== none,
+    \+ eval_trial_folder(Agent, Ws),
     \+ ( workspace_root(To, Dir), inside(Dir, Ws) ), !.
+eval_trial_folder(Agent, Ws) :-
+    eval_caller(Agent),
+    sub_atom(Ws, _, _, _, '/evals/workspaces/').
 feature_rule(tasks, _, create_task(_, _), deny, 'task_depth/1') :-
     task_depth(D), max_task_depth(Max), D + 1 > Max, !.
 feature_rule(tasks, _, create_task(To, _), deny, 'task_cycle/1') :-
