@@ -54,7 +54,69 @@ export type ScorecardFact = {
   approvals: number;
 };
 
+/** One suite run (`eval_runs`, ADR 0162 §6). */
+export type RunRecord = {
+  id: string;
+  /** An agent id or `team:<id>`. */
+  target: string;
+  /** `regression`, `capability` or `holdout`. */
+  suite: string;
+  /** The kind of the suite's cases. */
+  kind: "regression" | "capability";
+  /** The last commit that touched the target's folder, and whether it has uncommitted changes. */
+  gitSha: string | null;
+  dirty: boolean;
+  /** Trials per case the run asked for. */
+  trials: number;
+  /** `running`, `completed`, `stopped` (run budget spent) or `error`. */
+  status: string;
+  costUsd: number;
+  createdBy: string;
+  startedAt: string;
+  endedAt: string | null;
+};
+
+/** One grader's verdict on one dimension of one trial (`eval_results`). */
+export type ResultRecord = {
+  id: string;
+  runId: string | null;
+  caseId: string;
+  trial: number;
+  /** "" for a trial that never became a task. */
+  taskId: string;
+  dimension: string;
+  verdict: "pass" | "fail" | "unknown";
+  value: number | null;
+  grader: string;
+  reason: string | null;
+  createdAt: string;
+};
+
+/** What happened in one trial's task (and its subtasks for a team). */
+export type TaskCounts = {
+  denials: number;
+  timeouts: number;
+  stalls: number;
+  retries: number;
+  turns: number;
+  questions: number;
+};
+
 export interface EvalsStore {
+  createRun(run: RunRecord): void;
+  finishRun(
+    id: string,
+    end: { status: string; costUsd: number; endedAt: string },
+  ): void;
+  getRun(id: string): RunRecord | null;
+  addResult(result: ResultRecord): void;
+  /** A run's results, by trial then dimension. */
+  results(runId: string): ResultRecord[];
+  /**
+   * The counts of one trial's task: its own, or with every subtask under it
+   * when `tree` (a team's trial).
+   */
+  taskCounts(taskId: string, tree: boolean): TaskCounts;
   /**
    * The scored tasks of `scope`, oldest first, created at or after `since`
    * when given. A task in `eval_results` is left out, and a team's tree with
