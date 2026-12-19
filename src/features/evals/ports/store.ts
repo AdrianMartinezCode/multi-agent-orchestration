@@ -151,6 +151,10 @@ export interface EvalsStore {
     id: string,
     end: { status: string; costUsd: number; endedAt: string },
   ): void;
+  /** Every run whose status is still `running`. */
+  runningRuns(): RunRecord[];
+  /** Marks a run `interrupted`: its process died before it finished. */
+  interruptRun(id: string, endedAt: string): void;
   getRun(id: string): RunRecord | null;
   /** Runs, newest first, of one target or of all. */
   listRuns(target?: string): RunRecord[];

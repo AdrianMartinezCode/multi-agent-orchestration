@@ -104,6 +104,15 @@ describe("registry", () => {
     ]);
   });
 
+  it("collects each feature's onStart hook once", () => {
+    const onStart = () => {};
+    const reg = buildAdapterRegistry([
+      defineFeature({ id: "a", onStart }),
+      defineFeature({ id: "b" }),
+    ]);
+    expect(reg.starts).toEqual([{ feature: "a", run: onStart }]);
+  });
+
   it("reads the adapter slots of the real features through the second lookup", () => {
     expect(adapterRegistry.migrations.map((m) => m.feature).sort()).toEqual(
       FEATURES.flatMap((f) => (f.migrations ?? []).map(() => f.id)).sort(),

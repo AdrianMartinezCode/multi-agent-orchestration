@@ -42,6 +42,7 @@ import {
   type PluginRoots,
 } from "../core/domain/plugin-root.ts";
 import type { RunnerName } from "../core/domain/types.ts";
+import { adapterRegistry } from "../features/adapter-registry.ts";
 import { watchRegistryFile } from "../features/plugins/adapters/watch.ts";
 import { pluginsDeps } from "../features/plugins/adapters/wiring.ts";
 import { loadableRoots } from "../features/plugins/app/roots.ts";
@@ -285,6 +286,20 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     cancels,
     ...(opts.onTurn && { onTurn: opts.onTurn }),
   });
+  // What each feature does once at start, such as marking dead eval runs (E3).
+  for (const { run } of adapterRegistry.starts) {
+    run({
+      store,
+      gate,
+      definitions,
+      workspace,
+      clock,
+      ids,
+      events,
+      cancels,
+      worktreesDir,
+    });
+  }
   // Tasks whose work stopped moving are resumed once or failed (ADR 0117).
   const stopWatchdog = startWatchdog({
     store,

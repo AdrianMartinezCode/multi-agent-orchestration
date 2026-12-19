@@ -4,6 +4,7 @@ import { EVALS_CLI } from "./adapters/cli.ts";
 import { GET_EVAL_ITEM } from "./adapters/item-tool.ts";
 import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
 import { EVALS_MIGRATION, EVALS_MIGRATION_V21 } from "./adapters/migration.ts";
+import { interruptDeadRuns } from "./adapters/recover.ts";
 import { evalsRoutes } from "./adapters/route.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
@@ -26,4 +27,5 @@ export const evals = defineFeature({
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,
   cli: [EVALS_CLI],
+  onStart: interruptDeadRuns,
 });

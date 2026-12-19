@@ -178,6 +178,22 @@ describe("a run", () => {
     expect(t.runs.get(runId)?.costUsd).toBeCloseTo(0.6);
   });
 
+  it("records the pid and host of the process that runs it", async () => {
+    const t = setup([makeCase({ trials: 1 })], () => ({}), {
+      proc: { pid: 4242, host: "box" },
+    });
+    const { runId, done } = start(t.deps);
+    expect(t.runs.get(runId)).toMatchObject({ pid: 4242, host: "box" });
+    await done;
+  });
+
+  it("leaves pid and host empty without a proc port", async () => {
+    const t = setup([makeCase({ trials: 1 })]);
+    const { runId, done } = start(t.deps);
+    expect(t.runs.get(runId)).toMatchObject({ pid: null, host: null });
+    await done;
+  });
+
   it("sends a team target to the task service as it is named", async () => {
     const t = setup([makeCase({ target: "team:dev" })]);
     await start(t.deps, { target: "team:dev" }).done;

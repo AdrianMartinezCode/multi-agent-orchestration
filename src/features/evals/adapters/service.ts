@@ -2,6 +2,7 @@
 // gate of a server, git, trial folders under `<data>/evals/workspaces` and the
 // case files of core and of every plugin. The CLI, the HTTP routes and the
 // agentbus tools each build it from their `TaskServiceDeps`.
+import { hostname } from "node:os";
 import { join } from "node:path";
 import { defaultWorktreesDir } from "../../../adapters/claude/instances.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
@@ -64,6 +65,7 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
       deps.worktreesDir ?? defaultWorktreesDir(definitions.agentsDir),
     ),
     commands: evalCommands(deps.gate),
+    proc: { pid: process.pid, host: hostname() },
     // Read on each run, so an edited case applies at once.
     cases: () => loadAllCases(definitions).cases,
     judge: evalJudge(definitions),

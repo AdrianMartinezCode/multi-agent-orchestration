@@ -53,6 +53,8 @@ export type RunnerDeps = {
   /** Every valid case, read fresh on each run. */
   cases: () => EvalCase[];
   trialTimeoutMs?: number;
+  /** The process that runs the suite, recorded on the run so a restart can tell a dead run from a live one. */
+  proc?: { pid: number; host: string };
   /** Grades a case's `judge:` rubrics; without it they grade `unknown`. */
   judge?: EvalJudge;
   /** How long one judge task may run; 5 minutes by default. */
@@ -130,8 +132,8 @@ export function startRun(
     costUsd: 0,
     startedAt: new Date(deps.clock.now()).toISOString(),
     endedAt: null,
-    pid: null,
-    host: null,
+    pid: deps.proc?.pid ?? null,
+    host: deps.proc?.host ?? null,
   });
   // What the trials spent so far, so an error part way keeps the run row true.
   const ledger = { spent: 0 };

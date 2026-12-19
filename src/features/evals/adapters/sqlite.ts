@@ -317,6 +317,24 @@ export class SqliteEvals implements EvalsStore {
       .run({ id, ...end });
   }
 
+  runningRuns(): RunRecord[] {
+    return (
+      this.db
+        .prepare(
+          "SELECT * FROM eval_runs WHERE status = 'running' ORDER BY started_at, rowid",
+        )
+        .all() as RunRow[]
+    ).map(toRun);
+  }
+
+  interruptRun(id: string, endedAt: string): void {
+    this.db
+      .prepare(
+        "UPDATE eval_runs SET status = 'interrupted', ended_at = ? WHERE id = ? AND status = 'running'",
+      )
+      .run(endedAt, id);
+  }
+
   getRun(id: string): RunRecord | null {
     const r = this.db.prepare("SELECT * FROM eval_runs WHERE id = ?").get(id) as
       | RunRow

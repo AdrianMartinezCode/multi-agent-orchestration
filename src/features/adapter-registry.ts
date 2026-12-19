@@ -15,6 +15,8 @@ export type AdapterRegistry = {
   }[];
   routes: { feature: string; mount: NonNullable<FullFeature["routes"]> }[];
   cli: Map<string, CliCommand & { feature: string }>;
+  /** The start hooks, in load order. */
+  starts: { feature: string; run: NonNullable<FullFeature["onStart"]> }[];
 };
 
 /** Builds the adapter lookups; throws `RegistryError` on a clash. */
@@ -24,6 +26,7 @@ export function buildAdapterRegistry(features: FullFeature[]): AdapterRegistry {
     stores: [],
     routes: [],
     cli: new Map(),
+    starts: [],
   };
   const versions = new Map<string, string>();
   for (const f of features) {
@@ -44,6 +47,7 @@ export function buildAdapterRegistry(features: FullFeature[]): AdapterRegistry {
     }
     if (f.stores) reg.stores.push({ feature, build: f.stores });
     if (f.routes) reg.routes.push({ feature, mount: f.routes });
+    if (f.onStart) reg.starts.push({ feature, run: f.onStart });
   }
   reg.migrations.sort((a, b) => a.version - b.version);
   return reg;
