@@ -79,7 +79,7 @@ Built 2026-12-18 ([ADR 0154](docs/decisions/0154-project-plugins.md), [plan](doc
 
 ## Evals (proposed)
 
-Decided on 2026-12-19, not built yet ([ADR 0162](docs/decisions/0162-evals.md), [plan](docs/plan/evals/README.md), [research](docs/research/evals/README.md)). We measure our own agents and teams, not base models. Every agent and team gets a scorecard computed from stored traces. Case suites live in `agents/<id>/evals/` and `teams/<id>/evals/` and run as real tasks with k trials. Code graders come first; binary rubric judges come second and count only once calibrated against the human's labels. A role profile is chosen with `eval_profile:`. The team `evals` runs a weekly `eval-review` and sends proposals to the owning lead, then re-runs to confirm or refute them. The page gets an Evals tab per agent and an Evals view. Epics E1 to E6 go through agentbus (`team:dev`, `team:ui`, `team:evals`).
+Decided on 2026-12-19, not built yet ([ADR 0162](docs/decisions/0162-evals.md), [plan](docs/plan/evals/README.md), [research](docs/research/evals/README.md)). We measure our own agents and teams, not base models. Every agent and team gets a scorecard computed from stored traces. Case suites live in `agents/<id>/evals/` and `teams/<id>/evals/` and run as real tasks with k trials. Code graders come first; binary rubric judges come second and count only once calibrated against the human's labels. A role profile is chosen with `eval_profile:`. The team `evals` runs a weekly `eval-review` and sends proposals to the owning lead, then re-runs to confirm or refute them. The page gets an Evals tab per agent and a general Evals tab for the whole system. Epics E1 to E6 go through agentbus (`team:dev`, `team:ui`, `team:evals`).
 
 ## Adding an agent
 

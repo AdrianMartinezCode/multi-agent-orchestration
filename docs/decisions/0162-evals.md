@@ -11,7 +11,7 @@ The human wants:
 
 - a standard way to measure agents, with dimensions that may differ by role, and teams too;
 - a dedicated team that designs, audits, runs and judges evals, including its own, and proposes improvements to the other teams;
-- an Evals tab for each agent on the page, with scores, plots over time, runs and conclusions.
+- an Evals tab for each agent on the page, and a general Evals tab for the whole system, with scores, plots over time, runs and conclusions.
 
 It should be small, efficient and meaningful, not enterprise. It should fit the hexagonal layout ([0142](0142-full-hexagonal.md)) and project plugins ([0154](0154-project-plugins.md)). Base models (Anthropic's or others) are out of scope. Research: [docs/research/evals](../research/evals/README.md).
 
@@ -164,12 +164,15 @@ The statistics are pure functions in `domain/`: Wilson interval, pass^k from n t
   - the top failure labels;
   - conclusions and proposals with their outcome;
   - a calibration badge on judge-graded dimensions.
-- **A top-level Evals view** has:
-  - a table of agents and teams by dimension;
-  - cost per success against success (Pareto);
+- **A general Evals tab** sits in the page's main navigation (`/evals`), beside Tasks, Agents and Metrics, and covers the whole system, not one agent. It has:
+  - an overview: the system's success, rating and cost per success this week against last week; the weakest dimensions across all agents and teams; the latest review's conclusions;
+  - a table of every agent and team by dimension (a heat table, filterable by team and plugin), each row opening that agent's Evals tab;
+  - trends: pass rate over time for the whole system and per team;
+  - cost per success against success (Pareto), one point per agent;
+  - the failure taxonomy across all agents (labels counted by agent and team);
   - the run list and run detail (cases × trials);
   - the label queue (judged items without a human label, disagreements first);
-  - proposals and audit reports.
+  - proposals with their outcome, the weekly review reports and the auditor's reports.
 - **The `ui` team designs it** (evaluate, design, approval, build, check). The demo sandbox seeds eval data.
 
 ### 9. Plugins

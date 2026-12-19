@@ -59,7 +59,7 @@ E1 ─> E2 ─> E3 ─> E4 ─> E6
 ## E5a. Page design (team:ui)
 
 - Brief: ADR 0162 §8, the E1 API and the shapes of runs, calibration and proposals from ADR 0162 §6.
-- `ux-evaluator` checks how the agent drawer and the Metrics view look today. `ui-designer` writes `DESIGN.md` and a mockup covering the drawer tabs with Evals, the top-level Evals view (table, Pareto, runs, run detail, label queue, proposals), empty states, and the uncalibrated marking. It follows the `dataviz` skill.
+- `ux-evaluator` checks how the agent drawer and the Metrics view look today. `ui-designer` writes `DESIGN.md` and a mockup covering the drawer tabs with Evals, the general Evals tab in the main navigation (system overview, agents and teams table, trends, Pareto, failure taxonomy, runs, run detail, label queue, proposals, review and audit reports), empty states, and the uncalibrated marking. It follows the `dataviz` skill.
 - The human approves the design (the `ui` team's one question).
 
 ## E5b. Page build (team:ui, building through `builder`)
