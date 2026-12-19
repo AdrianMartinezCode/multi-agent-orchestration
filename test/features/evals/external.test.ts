@@ -209,6 +209,40 @@ describe("get_eval_run and list_eval_runs", () => {
     ).toEqual({ runs: [] });
   });
 
+  it("gives an outside caller only the totals of a held-out run", async () => {
+    const heldOut = {
+      run: { ...RUN, suite: "holdout" },
+      passAt1: 0.5,
+      passHatK: 0.25,
+      skipped: 1,
+      costUsd: 0.4,
+      policy: {
+        n: 1,
+        rate: 0.9,
+        denials: [{ caseId: "secret", taskId: "t_9" }],
+      },
+      cases: [
+        { caseId: "secret", trials: [{ taskId: "t_9", reasons: ["why"] }] },
+      ],
+    };
+    const redacting = evalsExternal(() => ({
+      ...fake,
+      getRun: () => heldOut as never,
+    }));
+    const get = redacting.tools.find((x) => x.name === "get_eval_run");
+    const out = await get?.call(deps(), "external:term", { run_id: "e_1" }, "");
+    expect(out).toEqual({
+      run: heldOut.run,
+      passAt1: 0.5,
+      passHatK: 0.25,
+      skipped: 1,
+      costUsd: 0.4,
+      policyRate: 0.9,
+      heldOut: true,
+    });
+    expect(JSON.stringify(out)).not.toMatch(/secret|t_9|why/);
+  });
+
   it("says a run is not there", async () => {
     await expect(
       call("external:term", "get_eval_run", { run_id: "e_nope" }),

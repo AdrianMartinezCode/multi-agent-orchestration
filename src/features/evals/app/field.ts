@@ -24,19 +24,42 @@ export const JUDGES_EVALS: FieldSpec = {
   specKey: "judgesEvals",
 };
 
+/** The roles of the evals team's agents (`runs_evals`, ADR 0162 §6). */
+export const EVAL_ROLES = ["lead", "designer", "auditor"] as const;
+export type EvalRole = (typeof EVAL_ROLES)[number];
+
+/** Gets the evals team's tools, as one of its roles; the gate decides by role. Core agents only. */
+export const RUNS_EVALS: FieldSpec = {
+  key: "runs_evals",
+  type: "string",
+  specKey: "runsEvals",
+};
+
 /** A spec with the keys this feature sets. */
 export type EvalSpec = AgentSpec & {
   evalProfile?: string;
   judgesEvals?: boolean;
+  runsEvals?: string;
 };
 
 /** Whether the agent has `judges_evals: true`. */
 export const judgesEvals = (spec: AgentSpec): boolean =>
   (spec as EvalSpec).judgesEvals === true;
 
-/** `judges_evals(Agent)` for an agent with the key set to true. */
-export const evalsFacts = (spec: AgentSpec): Fact[] =>
-  judgesEvals(spec) ? [{ name: "judges_evals", args: [spec.id] }] : [];
+/** The agent's `runs_evals` role; null when unset or not one of the roles. */
+export const runsEvals = (spec: AgentSpec): EvalRole | null => {
+  const role = (spec as EvalSpec).runsEvals;
+  return EVAL_ROLES.find((r) => r === role) ?? null;
+};
+
+/** `judges_evals(Agent)` and `runs_evals(Agent, Role)` for the agents with the keys. */
+export const evalsFacts = (spec: AgentSpec): Fact[] => {
+  const role = runsEvals(spec);
+  return [
+    ...(judgesEvals(spec) ? [{ name: "judges_evals", args: [spec.id] }] : []),
+    ...(role ? [{ name: "runs_evals", args: [spec.id, role] }] : []),
+  ];
+};
 
 /** The agent's profile name: its `eval_profile:`, else `default`. */
 export const profileOf = (spec: AgentSpec): string =>

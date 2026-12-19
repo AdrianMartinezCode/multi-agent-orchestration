@@ -1,6 +1,6 @@
 # Plan: evals
 
-Decision: [ADR 0162](../../decisions/0162-evals.md). Research: [docs/research/evals](../../research/evals/README.md). Status: accepted. E1, E2 and E3 are built; E4 onwards are not.
+Decision: [ADR 0162](../../decisions/0162-evals.md). Research: [docs/research/evals](../../research/evals/README.md). Status: accepted. E1 to E4 are built; E5a onwards are not.
 
 Every epic is a task to a team through agentbus. The coordinating Claude session splits the work, routes it, relays the human's decisions, checks each branch (`pnpm check`, the page in a browser) and merges it. Each epic leaves `pnpm check` green. An epic gets its own ADR only if it changes a choice in ADR 0162.
 
@@ -50,9 +50,11 @@ Status: done. Spec: [E3-spec.md](E3-spec.md); guide: [docs/guides/evals.md](../.
 
 ## E4. The evals team (team:dev, with the `add-agent` guide)
 
+Status: done. Spec: [E4-spec.md](E4-spec.md); guide: [docs/guides/evals.md](../../guides/evals.md#evals-team). The designer's edit rule is `edit_only`-style (`agents/eval-designer/rules/eval-paths.pl`), because the per-id folders need a match no wildcard gives.
+
 - Agents `eval-lead`, `eval-designer` and `eval-auditor` (with SOUL.md, skills and rules), plus `eval-judge` from E3, and `teams/evals/team.md`.
 - Feature tools: `record_finding`, `list_findings`, `conclude_run` and `propose_change` (asks the human every time; on approval it creates the task to the owning lead and records it), plus `get_eval_item`. Gate rules in `rules/features/evals.pl`, `feature_order`, `trace_steps` and `inventory.json`. The golden test is re-recorded for the new agents only.
-- `eval-designer` writes only eval paths (`edit_except`) and never reads `evals-holdout`.
+- `eval-designer` writes only eval paths (a custom `restrict` in `agents/eval-designer/rules/eval-paths.pl`) and never reads `evals-holdout`.
 - Workflow `workflows/eval-review/` (ADR 0108): scorecards, weakest dimensions, error analysis on about 30 tasks, findings, cases, runs, conclusions, then one human question per review that covers the proposals and the case changes. It ends with the re-run after a change lands.
 - The team's own profile `evaluator` and its self-measures (ADR 0162 §7).
 - Guides: `docs/guides/evals.md`, and the evals team in `docs/guides/teams.md`.

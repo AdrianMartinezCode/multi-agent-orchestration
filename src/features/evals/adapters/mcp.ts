@@ -14,6 +14,7 @@ import type { Caller } from "../../../ports/store/task.ts";
 import { mayApprove } from "../../approvals/adapters/mcp.ts";
 import type { ExternalPart, ExternalTool } from "../../types.ts";
 import type { EvalsService } from "../app/service.ts";
+import { holdoutTotals } from "../domain/run-view.ts";
 import { evalsService } from "./service.ts";
 
 const bad = (message: string): never => {
@@ -104,7 +105,9 @@ export function evalsExternal(
       const id = text(args, "run_id");
       const view = service(deps).getRun(id);
       if (!view) throw new TaskError(`no run ${id}`, "not_found");
-      return view;
+      // An outside session may hand text to agents in task inputs: a held-out
+      // run shows it totals only, as on the agents' own path (ADR 0167).
+      return view.run.suite === "holdout" ? holdoutTotals(view) : view;
     },
   };
 

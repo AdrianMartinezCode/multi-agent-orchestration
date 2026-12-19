@@ -135,6 +135,54 @@ export type SampledGrade = {
   verdict: "pass" | "fail" | "unknown";
 };
 
+/** A failure the evals team labelled in one task (`eval_findings`, ADR 0162 §6). */
+export type FindingRecord = {
+  id: string;
+  taskId: string;
+  /** An agent id or `team:<id>`. */
+  target: string;
+  label: string;
+  note: string | null;
+  /** The agent that recorded it. */
+  by: string;
+  at: string;
+};
+
+export type ProposalStatus =
+  | "proposed"
+  | "approved"
+  | "rejected"
+  | "landed"
+  | "confirmed"
+  | "refuted";
+
+/** One change proposed for an agent or team (`eval_proposals`, ADR 0162 §6). */
+export type ProposalRecord = {
+  id: string;
+  target: string;
+  /** Finding ids it answers. */
+  findings: string[];
+  change: string;
+  /** Run ids that show the problem. */
+  evidence: string[];
+  status: ProposalStatus;
+  /** The task that carries the change out. */
+  taskId: string | null;
+  beforeRun: string | null;
+  afterRun: string | null;
+  outcome: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** What a re-run decided about a proposal. */
+export type ProposalOutcome = {
+  status: "confirmed" | "refuted";
+  afterRun: string;
+  outcome: string;
+  updatedAt: string;
+};
+
 /** What happened in one trial's task (and its subtasks for a team). */
 export type TaskCounts = {
   denials: number;
@@ -215,6 +263,27 @@ export interface EvalsStore {
    * first (the audit rows the Gate view reads, ADR 0153); turn checks are left out.
    */
   trajectory(thread: string): TrajectoryStep[];
+  addFinding(finding: FindingRecord): void;
+  /** Findings, newest first; `since` is an ISO time, `limit` caps the list. */
+  findings(filter: {
+    target?: string;
+    label?: string;
+    since?: string;
+    limit?: number;
+  }): FindingRecord[];
+  addProposal(proposal: ProposalRecord): void;
+  getProposal(id: string): ProposalRecord | null;
+  /** Sets the status, the run that decided it and the outcome text. */
+  setProposalOutcome(id: string, outcome: ProposalOutcome): void;
+  /** Proposals, newest first. */
+  listProposals(filter?: {
+    target?: string;
+    status?: ProposalStatus;
+  }): ProposalRecord[];
+  /** Writes what the team concluded from a run (`eval_runs.conclusions`). */
+  setConclusions(runId: string, text: string): void;
+  /** When each run started and what it cost, oldest first, from `since` (an ISO time) on. */
+  runCosts(since?: string): { startedAt: string; costUsd: number }[];
 }
 
 /** What code that reads evals data takes: the evals repository, under the name callers use. */

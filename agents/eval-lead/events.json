@@ -1,0 +1,9 @@
+{
+  "schedules": {
+    "weekly-review": {
+      "every": "7d",
+      "at": "06:00",
+      "body": "Run the eval-review workflow for the past week."
+    }
+  }
+}

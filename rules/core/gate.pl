@@ -17,6 +17,8 @@
 :- dynamic handles_feedback/1.
 % judges_evals(Agent): it reads the items an eval judge task names (ADR 0162).
 :- dynamic judges_evals/1.
+% runs_evals(Agent, Role): the evals team's role, lead | designer | auditor (ADR 0162).
+:- dynamic runs_evals/2.
 % manages_plugins(Agent): it sets up project plugins with the plugin tools (ADR 0160).
 :- dynamic manages_plugins/1.
 % claude_memory(Agent, read): it may recall the human's Claude Code notes (ADR 0151).

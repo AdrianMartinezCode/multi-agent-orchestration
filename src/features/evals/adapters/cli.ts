@@ -12,13 +12,15 @@ import {
   runLines,
   runListLines,
   scorecardLines,
+  selfMeasuresLines,
 } from "../app/render.ts";
 import type { RunSuite } from "../app/runner.ts";
+import { readSelfMeasures } from "../app/self-measures.ts";
 import { type EvalsService, MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
 import { labelDeps } from "./label-deps.ts";
 import { scorecardsInput } from "./scorecards.ts";
-import { evalsService } from "./service.ts";
+import { evalsService, loadAllCases } from "./service.ts";
 
 type Flags = Readonly<Record<string, string | boolean | string[] | undefined>>;
 
@@ -60,7 +62,8 @@ export const EVALS_CLI: CliCommand = {
     "  evals show <run_id> [--json]          one run: cases by trials, verdicts, reasons, pass@1, pass^k, policy and denials\n" +
     "  evals label <task_id> <rubric> pass|fail   your label of a judged task; prints its split (train, dev or test)\n" +
     "  evals calibration [--rubric <r>] [--json]  each judge against the labels: n, TPR, TNR, kappa and the calibrated flag\n" +
-    "  evals judge [--target <t>] [--since <YYYY-MM-DD>]  judge the week's sample of real tasks (rated ones, up to 5 per target); costs money, capped at $1 a call",
+    "  evals judge [--target <t>] [--since <YYYY-MM-DD>]  judge the week's sample of real tasks (rated ones, up to 5 per target); costs money, capped at $1 a call\n" +
+    "  evals self [--since <ISO or Nd>] [--json]  how the evals team does: proposals confirmed, judge agreement, findings made cases, spend per week",
   async run(ctx, rest) {
     const [sub, ...args] = rest;
     switch (sub) {
@@ -78,15 +81,30 @@ export const EVALS_CLI: CliCommand = {
         return calibration(ctx, args);
       case "judge":
         return judgeCommand(ctx, args, evalsService(await ctx.taskDeps()));
+      case "self":
+        return self(ctx, args);
       default:
         throw new UsageError(
-          "evals needs: scorecard | run | runs | show | label | calibration | judge",
+          "evals needs: scorecard | run | runs | show | label | calibration | judge | self",
         );
     }
   },
 };
 
 type Ctx = Parameters<CliCommand["run"]>[0];
+
+/** The definitions of core and of the registry's plugins too, so a plugin agent has a scorecard and its cases are read (E6). */
+function definitionsOf(ctx: Ctx) {
+  return fsDefinitions(
+    ctx.agentsDir,
+    ctx.db === ":memory:"
+      ? []
+      : registeredRoots(
+          registryFileFor(ctx.db),
+          corePluginRoot(ctx.agentsDir).serverRoot,
+        ),
+  );
+}
 
 function scorecard(ctx: Ctx, args: string[]): number {
   const [target, ...extra] = args;
@@ -99,20 +117,13 @@ function scorecard(ctx: Ctx, args: string[]): number {
   }
   let view: ReturnType<typeof scorecardsView>;
   try {
-    // The registry's plugins too, so a plugin agent has a scorecard (E6).
-    const definitions = fsDefinitions(
-      ctx.agentsDir,
-      ctx.db === ":memory:"
-        ? []
-        : registeredRoots(
-            registryFileFor(ctx.db),
-            corePluginRoot(ctx.agentsDir).serverRoot,
-          ),
+    view = scorecardsView(
+      scorecardsInput(definitionsOf(ctx), ctx.store.evals),
+      {
+        ...(target && { target }),
+        since: parseSince(since, Date.now()),
+      },
     );
-    view = scorecardsView(scorecardsInput(definitions, ctx.store.evals), {
-      ...(target && { target }),
-      since: parseSince(since, Date.now()),
-    });
   } catch (e) {
     if (e instanceof ScorecardsError && e.code === "bad_request") {
       throw new UsageError(e.message);
@@ -202,6 +213,31 @@ function calibration(ctx: Ctx, args: string[]): number {
   }
   if (rows.length === 0) ctx.out("no judged items");
   else for (const line of calibrationLines(rows)) ctx.out(line);
+  return 0;
+}
+
+function self(ctx: Ctx, args: string[]): number {
+  if (args.length > 0) throw new UsageError("evals self takes no arguments");
+  let since: string | null;
+  try {
+    since = parseSince(one(ctx.flags, "since"), Date.now());
+  } catch (e) {
+    if (e instanceof ScorecardsError) throw new UsageError(e.message);
+    throw e;
+  }
+  const definitions = definitionsOf(ctx);
+  const measures = readSelfMeasures(
+    {
+      store: ctx.store.evals,
+      cases: () => loadAllCases(definitions).cases,
+    },
+    since === null ? {} : { since },
+  );
+  if (ctx.json) {
+    ctx.out(JSON.stringify(measures, null, 2));
+    return 0;
+  }
+  for (const line of selfMeasuresLines(measures)) ctx.out(line);
   return 0;
 }
 

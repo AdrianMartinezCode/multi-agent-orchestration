@@ -6,7 +6,9 @@ import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
 import { EVALS_MIGRATION, EVALS_MIGRATION_V21 } from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { evalsRoutes } from "./adapters/route.ts";
+import { RUN_EVAL, runStarterFor, setRunStarter } from "./adapters/run-tool.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
+import { EVALS_TEAM_TOOLS } from "./adapters/team-tools.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
 import {
   EVAL_PROFILE,
@@ -14,21 +16,26 @@ import {
   evalsFacts,
   JUDGES_EVALS,
   judgesEvals,
+  RUNS_EVALS,
 } from "./app/field.ts";
 
 export const evals = defineFeature({
   id: "evals",
-  tools: [...EVALS_TOOLS, GET_EVAL_ITEM],
+  tools: [...EVALS_TOOLS, GET_EVAL_ITEM, ...EVALS_TEAM_TOOLS, RUN_EVAL],
   // The judge reads its item in its task input and answers in text (ADR 0162 §5).
   toolless: judgesEvals,
-  frontmatter: [EVAL_PROFILE, JUDGES_EVALS],
+  frontmatter: [EVAL_PROFILE, JUDGES_EVALS, RUNS_EVALS],
   facts: evalsFacts,
-  factNames: ["judges_evals"],
+  factNames: ["judges_evals", "runs_evals"],
   teamFrontmatter: [EVAL_PROFILE_TEAM],
   migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,
   cli: [EVALS_CLI],
-  onStart: interruptDeadRuns,
+  onStart(deps) {
+    interruptDeadRuns(deps);
+    // `run_eval` starts runs from a turn, which has no task service of its own.
+    setRunStarter(runStarterFor(deps));
+  },
 });
