@@ -1,0 +1,180 @@
+// The facts a scorecard counts (ADR 0162 §2), read from the core tables and
+// `eval_results`. Same shape as the metrics roll-up
+// (src/adapters/sqlite/queries/metrics-facts.ts): `turns t JOIN messages m`
+// and `@since IS NULL OR ...` filters. What the numbers mean is decided in
+// app/scorecard.ts; this file only selects and counts.
+import type Database from "better-sqlite3";
+import type {
+  EvalsStore,
+  FactRating,
+  ScorecardFact,
+  ScorecardScope,
+} from "../ports/store.ts";
+
+// The scored tasks. An agent's are the tasks it was given. A team's are the
+// roots of its trees: tasks of the team whose parent has no task or belongs to
+// another team. A task named by `eval_results` is not scored.
+const ROOTS = `
+  roots(id) AS (
+    SELECT t.id FROM tasks t
+    WHERE (@since IS NULL OR t.created_at >= @since)
+      AND t.id NOT IN (SELECT task_id FROM eval_results)
+      AND CASE WHEN @team = 1
+            THEN t.team = @id
+                 AND NOT EXISTS (SELECT 1 FROM tasks p
+                                 WHERE p.id = t.parent_task_id AND p.team IS t.team)
+            ELSE t.agent = @id
+          END
+  )`;
+
+// Each root with its descendants and their depth.
+const TREE = `
+  tree(unit, task_id, depth) AS (
+    SELECT id, id, 0 FROM roots
+    UNION ALL
+    SELECT tree.unit, k.id, tree.depth + 1
+    FROM tree JOIN tasks k ON k.parent_task_id = tree.task_id
+  )`;
+
+// The tasks a unit's policy and effort are counted over: the task itself for
+// an agent, the whole tree for a team.
+const MEMBERS = `
+  mem(unit, task_id) AS (
+    SELECT unit, task_id FROM tree WHERE @team = 1 OR task_id = unit
+  )`;
+
+// Per root: tree size, depths and distinct agents.
+const SHAPE = `
+  shape(unit, size, depth_sum, max_depth, agents) AS (
+    SELECT tree.unit, count(*), sum(tree.depth), max(tree.depth), count(DISTINCT k.agent)
+    FROM tree JOIN tasks k ON k.id = tree.task_id GROUP BY tree.unit
+  )`;
+
+// The checker after a maker's first task under a parent: the earliest task of a
+// verifier or reviewer created after it, in that parent. Teams do not use it.
+const CHECKS = `
+  checks(task_id, check_id) AS (
+    SELECT t.id,
+           (SELECT s.id FROM tasks s
+            WHERE s.parent_task_id = t.parent_task_id
+              AND s.agent IN ('verifier', 'reviewer')
+              AND (s.created_at, s.rowid) > (t.created_at, t.rowid)
+            ORDER BY s.created_at, s.rowid LIMIT 1)
+    FROM tasks t
+    WHERE @team = 0 AND t.id IN (SELECT id FROM roots)
+      AND t.parent_task_id IS NOT NULL
+      AND t.agent NOT IN ('verifier', 'reviewer')
+      AND NOT EXISTS (SELECT 1 FROM tasks e
+                      WHERE e.parent_task_id = t.parent_task_id AND e.agent = t.agent
+                        AND (e.created_at, e.rowid) < (t.created_at, t.rowid))
+  )`;
+
+// A count over the unit's member tasks, from `FROM mem` joined to its task `mt`.
+const OVER_MEMBERS = (select: string, join: string) =>
+  `(SELECT ${select} FROM mem JOIN tasks mt ON mt.id = mem.task_id ${join} WHERE mem.unit = u.id)`;
+
+const EVENTS = (type: string) =>
+  OVER_MEMBERS(
+    "count(*)",
+    `JOIN task_events e ON e.task_id = mt.id AND e.type = '${type}'`,
+  );
+
+const TURNS = `JOIN messages m ON m.thread = mt.thread
+               JOIN turns tu ON tu.message_id = m.id AND tu.agent = mt.agent`;
+
+const SQL = `
+WITH RECURSIVE ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
+SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
+       (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
+        ORDER BY (f.given_by = u.requested_by) DESC, f.updated_at DESC, f.rowid DESC
+        LIMIT 1) AS rating,
+       c.state AS check_state, c.result AS check_result,
+       ck.check_id IS NOT NULL AND c.id IS NOT NULL AS checked,
+       ${OVER_MEMBERS(
+         "count(*)",
+         `JOIN messages m ON m.thread = mt.thread
+          JOIN audit a ON a.message_id = m.id AND a.agent = mt.agent AND a.decision = 'deny'`,
+       )} AS denials,
+       ${EVENTS("run.timeout")} AS timeouts,
+       ${EVENTS("run.stalled")} AS stalls,
+       ${OVER_MEMBERS(
+         "count(*)",
+         "JOIN messages m ON m.thread = mt.thread AND m.to_agent = mt.agent AND m.attempts > 1",
+       )} AS retries,
+       ${OVER_MEMBERS("count(*)", TURNS)} AS turns,
+       ${OVER_MEMBERS("coalesce(sum(json_array_length(tu.tool_calls_json)), 0)", TURNS)} AS tool_calls,
+       s.size AS tree_size, s.depth_sum, s.max_depth, s.size - s.agents AS rework,
+       (SELECT count(*) FROM questions q WHERE q.thread IN
+         (SELECT k.thread FROM tree JOIN tasks k ON k.id = tree.task_id
+          WHERE tree.unit = u.id)) AS questions,
+       (SELECT count(*) FROM approvals p WHERE p.thread IN
+         (SELECT k.thread FROM tree JOIN tasks k ON k.id = tree.task_id
+          WHERE tree.unit = u.id)) AS approvals
+FROM tasks u
+JOIN roots r ON r.id = u.id
+JOIN shape s ON s.unit = u.id
+LEFT JOIN checks ck ON ck.task_id = u.id
+LEFT JOIN tasks c ON c.id = ck.check_id AND c.state IN ('completed', 'failed', 'canceled')
+ORDER BY u.created_at, u.rowid`;
+
+type Row = {
+  id: string;
+  agent: string;
+  state: string;
+  created_at: string;
+  updated_at: string;
+  cost_usd: number;
+  rating: FactRating | null;
+  check_state: string | null;
+  check_result: string | null;
+  checked: number;
+  denials: number;
+  timeouts: number;
+  stalls: number;
+  retries: number;
+  turns: number;
+  tool_calls: number;
+  tree_size: number;
+  depth_sum: number;
+  max_depth: number;
+  rework: number;
+  questions: number;
+  approvals: number;
+};
+
+export class SqliteEvals implements EvalsStore {
+  constructor(private readonly db: Database.Database) {}
+
+  scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[] {
+    const rows = this.db.prepare(SQL).all({
+      id: scope.id,
+      team: scope.kind === "team" ? 1 : 0,
+      since: since ?? null,
+    }) as Row[];
+    return rows.map((r) => ({
+      id: r.id,
+      agent: r.agent,
+      state: r.state,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      costUsd: r.cost_usd,
+      rating: r.rating,
+      check:
+        r.checked === 1 && r.check_state !== null
+          ? { state: r.check_state, result: r.check_result }
+          : null,
+      denials: r.denials,
+      timeouts: r.timeouts,
+      stalls: r.stalls,
+      retries: r.retries,
+      turns: r.turns,
+      toolCalls: r.tool_calls,
+      treeSize: r.tree_size,
+      depthSum: r.depth_sum,
+      maxDepth: r.max_depth,
+      rework: r.rework,
+      questions: r.questions,
+      approvals: r.approvals,
+    }));
+  }
+}

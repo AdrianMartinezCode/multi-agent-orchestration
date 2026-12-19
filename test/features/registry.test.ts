@@ -108,6 +108,7 @@ describe("registry", () => {
     expect(adapterRegistry.stores.map((s) => s.feature)).toEqual([
       "plans",
       "feedback",
+      "evals",
     ]);
     expect(adapterRegistry.routes.length).toBeGreaterThan(0);
     expect(adapterRegistry.cli.size).toBeGreaterThan(0);
