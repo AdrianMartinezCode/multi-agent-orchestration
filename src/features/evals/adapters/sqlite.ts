@@ -14,14 +14,26 @@ import type {
   TaskCounts,
 } from "../ports/store.ts";
 
+// The tasks of eval trials: those requested by an eval run, which is there
+// while the trial is still running, and everything below them. A trial that
+// ended is also named by `eval_results`.
+const EVAL_TASKS = `
+  eval_tasks(id) AS (
+    SELECT id FROM tasks WHERE requested_by LIKE 'evals:%'
+    UNION
+    SELECT task_id FROM eval_results
+    UNION
+    SELECT k.id FROM eval_tasks e JOIN tasks k ON k.parent_task_id = e.id
+  )`;
+
 // The scored tasks. An agent's are the tasks it was given. A team's are the
 // roots of its trees: tasks of the team whose parent has no task or belongs to
-// another team. A task named by `eval_results` is not scored.
+// another team. A task of an eval trial is not scored.
 const ROOTS = `
   roots(id) AS (
     SELECT t.id FROM tasks t
     WHERE (@since IS NULL OR t.created_at >= @since)
-      AND t.id NOT IN (SELECT task_id FROM eval_results)
+      AND t.id NOT IN (SELECT id FROM eval_tasks)
       AND CASE WHEN @team = 1
             THEN t.team = @id
                  AND NOT EXISTS (SELECT 1 FROM tasks p
@@ -92,7 +104,7 @@ const TOOL_CALLS = `coalesce(sum((SELECT count(*) FROM turn_steps st
                                      AND st.kind = 'tool_call')), 0)`;
 
 const SQL = `
-WITH RECURSIVE ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
+WITH RECURSIVE ${EVAL_TASKS}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
        (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
         ORDER BY (f.given_by = u.requested_by) DESC, f.updated_at DESC, f.rowid DESC
