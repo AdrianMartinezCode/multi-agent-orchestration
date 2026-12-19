@@ -1587,6 +1587,43 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("propose_change/2"),
   },
   {
+    name: "a lead's batch of case changes alone, with no leads, asks the human once (ADR 0168)",
+    input: evalsCall(
+      "eval-lead",
+      evalsAgent("eval-lead", "lead", { id: "evals", role: "lead" }),
+      {
+        kind: "propose_change",
+        proposals: [],
+        leads: [],
+        hash: "abc123",
+      },
+    ),
+    expected: ask("propose_change/2"),
+  },
+  {
+    name: "a call with no leads and no hash is denied (ADR 0168)",
+    input: evalsCall(
+      "eval-lead",
+      evalsAgent("eval-lead", "lead", { id: "evals", role: "lead" }),
+      {
+        kind: "propose_change",
+        proposals: [],
+        leads: [],
+      },
+    ),
+    expected: deny("propose_change/2"),
+  },
+  {
+    name: "a designer may not propose case changes alone (ADR 0168)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "propose_change",
+      proposals: [],
+      leads: [],
+      hash: "abc123",
+    }),
+    expected: deny("propose_change/2"),
+  },
+  {
     name: "a designer may not propose changes (ADR 0162)",
     input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
       kind: "propose_change",

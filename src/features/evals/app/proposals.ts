@@ -64,13 +64,31 @@ const list = (v: unknown): v is string[] =>
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Parses the tool call; every proposal needs a target, a change, findings and evidence runs. */
+/** Whether a case file path points into the held-out cases, which no proposal names (ADR 0167). */
+const heldOutPath = (file: string) =>
+  file
+    .split("/")
+    .some((part) => part === "evals-holdout" || part === "holdout");
+
+/**
+ * Parses the tool call; every proposal needs a target, a change, findings and
+ * evidence runs. A batch may hold only case changes (ADR 0168 §4): there is no
+ * behaviour proposal to back with a run.
+ */
 export function parseProposeChange(
   args: Record<string, unknown>,
 ): { action: ProposeChange } | { error: string } {
-  const { proposals, case_changes } = args;
-  if (!Array.isArray(proposals) || proposals.length === 0) {
-    return { error: "propose_change needs a non-empty list 'proposals'" };
+  const { case_changes } = args;
+  const proposals = args.proposals ?? [];
+  if (!Array.isArray(proposals)) {
+    return { error: "propose_change: 'proposals' must be a list" };
+  }
+  const hasCases = case_changes !== undefined && case_changes !== null;
+  if (proposals.length === 0 && !hasCases) {
+    return {
+      error:
+        "propose_change needs a non-empty list 'proposals' or 'case_changes'",
+    };
   }
   const parsed: Proposal[] = [];
   for (const [i, p] of proposals.entries()) {
@@ -100,7 +118,7 @@ export function parseProposeChange(
     });
   }
   let caseChanges: CaseChanges | undefined;
-  if (case_changes !== undefined && case_changes !== null) {
+  if (hasCases) {
     if (
       !isObject(case_changes) ||
       !text(case_changes.branch) ||
@@ -111,10 +129,14 @@ export function parseProposeChange(
           "propose_change: 'case_changes' needs a non-empty 'branch' and a non-empty list 'files'",
       };
     }
-    caseChanges = {
-      branch: case_changes.branch.trim(),
-      files: case_changes.files.map((f) => f.trim()),
-    };
+    const files = case_changes.files.map((f) => f.trim());
+    const held = files.find(heldOutPath);
+    if (held !== undefined) {
+      return {
+        error: `propose_change: '${held}' is in a held-out folder; held-out cases are never proposed`,
+      };
+    }
+    caseChanges = { branch: case_changes.branch.trim(), files };
   }
   return {
     action: {
@@ -199,8 +221,13 @@ export function executeProposals(
   /** The budget cap of a new task for this agent, as `executeTask` works it out. */
   budgetFor: (agent: string) => number | undefined = () => undefined,
 ): { proposalIds: string[]; ops: TaskOp[] } {
-  if (action.proposals.some((p) => p.lead === undefined)) {
-    throw new Error("propose_change was not prepared: a proposal has no lead");
+  if (
+    action.hash === undefined ||
+    action.proposals.some((p) => p.lead === undefined)
+  ) {
+    throw new Error(
+      "propose_change was not prepared: no hash or a proposal has no lead",
+    );
   }
   const now = new Date(deps.clock.now()).toISOString();
   const proposalIds: string[] = [];

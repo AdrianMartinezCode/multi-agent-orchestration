@@ -277,6 +277,68 @@ describe("run_eval", () => {
   });
 });
 
+describe("propose_change with case changes alone (ADR 0168 §4)", () => {
+  const propose = tool("propose_change");
+  const caseOnly = { case_changes: { branch: "designer", files: ["a.md"] } };
+
+  it("takes a call with case_changes and no proposals, and none at all is refused", () => {
+    expect(
+      "error" in
+        propose.toAction({ id: "c", name: "propose_change", args: caseOnly }),
+    ).toBe(false);
+    expect(
+      "error" in
+        propose.toAction({ id: "c", name: "propose_change", args: {} }),
+    ).toBe(true);
+  });
+
+  it("does not require proposals in its schema", () => {
+    expect(propose.inputSchema.required).toBeUndefined();
+  });
+
+  it("carries no leads and the hash in the gate's term", () => {
+    const made = propose.prepare?.(actionOf("propose_change", caseOnly), {
+      definitions: {
+        teams: () => ({ teams: [] }),
+        spec: () => null,
+      },
+      approvals: { store: { evals: { getRun: () => null } } },
+    } as unknown as ChainContext);
+    if (!made || "error" in made) throw new Error("not prepared");
+    const [name, leads, hash] = propose.term(made.action, {} as never);
+    expect([name, leads]).toEqual(["propose_change", "[]"]);
+    expect(hash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("answers an approved case-only batch with the approval and no task", () => {
+    const taskOps: unknown[] = [];
+    const ctx = {
+      spec: { id: "eval-lead" },
+      trigger: { thread: "task:t_9", id: "m_1" },
+      // No proposal is recorded, so the store is never touched.
+      approvals: { store: { evals: {} } },
+      ids: { uuid: () => "u_1", taskId: () => "t_1" },
+      clock: { now: () => 0 },
+      taskOps,
+    } as unknown as ChainContext;
+    const action = {
+      ...(actionOf("propose_change", caseOnly) as object),
+      leads: [],
+      hash: "0123456789abcdef",
+    } as unknown as FeatureAction;
+    const out = propose.execute(
+      action,
+      ctx,
+      { decision: "allow", rule: "r" } as never,
+      {} as never,
+    );
+    expect(out).toContain("approved and recorded 0 proposal(s)");
+    expect(out).toContain("case changes of branch designer (1 file(s))");
+    expect(out).toContain("no task was made");
+    expect(taskOps).toEqual([]);
+  });
+});
+
 describe("cancel_eval_run (ADR 0168 §3)", () => {
   const runs = new Map<string, { createdBy: string; status: string }>();
   const ctxOf = (id: string) =>

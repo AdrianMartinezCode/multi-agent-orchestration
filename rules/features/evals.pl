@@ -36,12 +36,17 @@ feature_rule(evals, Agent, cancel_eval_run(_), D, 'cancel_eval_run/1') :- !,
     ( eval_role(Agent, lead) -> D = allow ; D = deny ).
 feature_rule(evals, Agent, conclude_run(_), D, 'conclude_run/1') :- !,
     ( eval_role(Agent, lead) -> D = allow ; D = deny ).
-feature_rule(evals, Agent, propose_change(LeadsJson, _), D, 'propose_change/2') :- !,
-    (   eval_role(Agent, lead), leads_of(LeadsJson, Leads), Leads \== [],
+feature_rule(evals, Agent, propose_change(LeadsJson, Hash), D, 'propose_change/2') :- !,
+    (   eval_role(Agent, lead), atom_length(Hash, HashLen), HashLen > 0,
+        proposal_leads(LeadsJson, Leads),
         forall(member(L, Leads), owning_lead(_, L))
     ->  D = ask
     ;   D = deny
     ).
+
+% A batch of case changes alone has no leads: its term holds [] and the hash.
+proposal_leads(Json, []) :- atom_string(Json, "[]"), !.
+proposal_leads(Json, Leads) :- leads_of(Json, Leads), Leads \== [].
 
 eval_role(Agent, Role) :- runs_evals(Agent, Role).
 

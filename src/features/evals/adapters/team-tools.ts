@@ -256,7 +256,7 @@ const SPECS: Spec[] = [
   {
     name: "propose_change",
     description:
-      "Propose changes to agents and teams, and the case changes of the designer's branch, in one call. Waits for the human's approval of exactly this batch; then call it again unchanged. Each approved proposal becomes a task for its owning lead.",
+      "Propose changes to agents and teams, and the case changes of the designer's branch, in one call. A batch may hold only case_changes: new cases need no evidence run. Waits for the human's approval of exactly this batch; then call it again unchanged. Each approved proposal becomes a task for its owning lead.",
     properties: {
       proposals: {
         type: "array",
@@ -291,7 +291,6 @@ const SPECS: Spec[] = [
         required: ["branch", "files"],
       },
     },
-    required: ["proposals"],
     parse: parseProposeChange,
   },
 ];
@@ -441,7 +440,14 @@ function execute(
           ? { proposal: proposalIds[i], task: op.id, lead: op.agent }
           : null,
       );
-      return `approved and recorded ${proposalIds.length} proposal(s): ${json(made)}; end your turn when you have nothing else to do, the leads' results arrive as messages`;
+      const cases = a.caseChanges
+        ? `; approved the case changes of branch ${a.caseChanges.branch} (${a.caseChanges.files.length} file(s))`
+        : "";
+      const next =
+        proposalIds.length === 0
+          ? "no task was made, so end your turn when you have nothing else to do"
+          : "end your turn when you have nothing else to do, the leads' results arrive as messages";
+      return `approved and recorded ${proposalIds.length} proposal(s): ${json(made)}${cases}; ${next}`;
     }
   }
 }
