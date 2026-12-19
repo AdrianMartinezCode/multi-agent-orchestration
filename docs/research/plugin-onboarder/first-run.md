@@ -18,7 +18,11 @@ Sources: the run's task ids are `t_f5e7cb4d` (the onboarder run), `t_32ac7ad4` (
 | Evaluate | smoke (lint clean, 7 of 7 tests passed) and explain-the-store (`t_19e6b2b7`), both passed | $0.10 for the two |
 | Total | | about $4.35 against the confirmed estimate of about $7.36 |
 
-Asks to the human: the proposal, the file review, the land approval and the register approval. The `max_budget_usd: 25` ceiling was never close.
+Asks to the human: the proposal, the file review, the land approval and the register approval, then one approval for each of the 2 evaluation tasks. The `max_budget_usd: 25` ceiling was never close.
+
+## What the human answered
+
+About 6 answers in this run: the proposal, the file review, the land approval, the register approval and the 2 evaluation tasks. With the most evaluation tasks the prompt allows (5), the same run would take about 9. That is more than the human wants for a plugin of one small agent, and the later ones add no information: "evaluate now" in the proposal had already said yes to the tasks, and register is the same decision as land. Target after [ADR 0161](../../decisions/0161-plugin-onboarder-first-run-fixes.md) items 5 to 7: **3**, the proposal, the file review and the land gate. Not yet run against a real repo; the next onboarding shows whether the count holds.
 
 ## Refusals
 
@@ -39,6 +43,9 @@ Good. It was short, specific to the shortener repo (its real commands, its real 
 | 2 | The commit with an angle-bracket trailer was refused twice | One line without brackets in the prompt and `plugin-writing`; a gate case in `test/rule-assignments-gate.test.ts` shows it passes `bash_simple` and the bracket form does not |
 | 3 | No catalogue rule excluded a path, so "keep off this folder" stayed prose for an agent that also edits root files | `edit_except(Name, Paths)`, restrict-only, same path handling as `edit_only` |
 | 4 | The run leaves `agent/plugin-onboarder@task@...` and the plugin agent's task branches in the human's repo | Read from the code, not run: `pnpm cli worktrees --prune` removes the worktree and branch of an instance whose task is done, clean, not ahead of the workspace and not timed out. A landed onboarder branch qualifies, so it is pruned; an onboarding that stopped before landing keeps its branch. No cleanup added; the human should run `--prune` once against the shortener repo to confirm |
+| 5 | Registering asked again right after the human approved the land of the same checkout | `register_plugin` for the checkout this task landed with an approved `land_plugin` is allowed without an ask; the land approval says it also registers |
+| 6 | Each evaluation task asked, after "evaluate now" | Tasks to agents of the plugin this task registered are allowed; another plugin's agent still asks; the prompt keeps the limit of 5 |
+| 7 | A refusal the agent could fix itself was a question to the human | Questions only for the proposal, the file review and the land gate; a refused command gets one corrected retry and goes in the report |
 
 ## Untested
 

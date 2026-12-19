@@ -114,7 +114,7 @@
     "file": "rules/features/plugins.pl",
     "strength": "default",
     "decisions": ["any"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "register_plugin/1",
@@ -132,7 +132,7 @@
     "file": "rules/features/plugins.pl",
     "strength": "default",
     "decisions": ["any"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "ask_human_any/0",
@@ -420,7 +420,7 @@
     "file": "rules/lib/delegation.pl",
     "strength": "default",
     "params": ["Name", "Agents"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "no_verify_skip/0",
@@ -803,7 +803,7 @@
     "scope": "agent:plugin-onboarder",
     "file": "agents/plugin-onboarder/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "uses(delegate_only_or_ask(onboarder_delegates,[scout,researcher]))",
@@ -811,7 +811,7 @@
     "scope": "agent:plugin-onboarder",
     "file": "agents/plugin-onboarder/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "uses(no_heldout)",

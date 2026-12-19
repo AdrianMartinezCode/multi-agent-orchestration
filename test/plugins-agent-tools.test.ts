@@ -305,6 +305,8 @@ describe("land_plugin", () => {
     };
     const prepared = tool.prepare(made.action, full);
     if (!("action" in prepared)) throw new Error(prepared.error);
+    // The approval the human reads says that it also registers (ADR 0161).
+    expect(JSON.stringify(prepared.action)).toMatch(/also registers/);
     expect(tool.term(prepared.action, {} as never)).toEqual([
       "land_plugin",
       repo,

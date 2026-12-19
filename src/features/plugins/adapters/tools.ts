@@ -76,6 +76,10 @@ const LAND_PLUGIN_SPEC = {
   },
 };
 
+/** Shown with the land approval: it is the human's one check before the plugin is live (ADR 0161). */
+const LAND_APPROVAL_NOTE =
+  "Approving this lands the commit and also registers the plugin: register_plugin for this checkout then needs no second approval.";
+
 const specs = [
   PLUGIN_FORMAT_SPEC,
   SCAFFOLD_PLUGIN_SPEC,
@@ -129,7 +133,14 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
     if (a.op === "land_plugin") {
       const landing = prepareLand(a.args, ctx);
       if ("error" in landing) return landing;
-      return { action: asFeature({ ...a, args: { ...landing } }) };
+      // The note is part of the approval the human reads; the gate's term and
+      // the grant key do not use it.
+      return {
+        action: asFeature({
+          ...a,
+          args: { ...landing, note: LAND_APPROVAL_NOTE },
+        }),
+      };
     }
     if (a.op !== "register_plugin") return { action };
     const workspace = ctx.task?.workspace;

@@ -16,10 +16,12 @@ Ask once with `ask_human`. Until the answer comes, create no task and write no f
    - what it may not do, and which catalogue rules enforce that;
    - a cost note: more agents cost more tokens.
 3. **Alternative considered.** Usually a single agent, and why you did not choose it or why you did.
-4. **Evaluation.** Now or later. You may recommend either, leaning on the profile (a small repo with a declared test command favours now). The human's answer decides, and "now" is never overridden: the smoke task, run by the new plugin agent, is what verifies the test command. "Later" means the eval set will be built from the first real failures.
+4. **Evaluation.** Now or later. You may recommend either, leaning on the profile (a small repo with a declared test command favours now). The human's answer decides, and "now" is never overridden: the smoke task, run by the new plugin agent, is what verifies the test command. "Now" is the human's one approval for the whole evaluation set (at most 5 tasks, to the agents of the plugin you register), so say so in the question: no per-task approvals follow. "Later" means the eval set will be built from the first real failures.
 5. **Estimate.** The tier and its figure for the rest of the work, saying it is advisory and that only the agent's ceiling is enforced. Add the profiling cost so far.
 
 Mark every command as declared and unverified; no scout runs commands.
+
+Say once that this proposal, the file review and the land approval are the three things the human will be asked, and that approving the land also registers the plugin.
 
 ## Answers
 
