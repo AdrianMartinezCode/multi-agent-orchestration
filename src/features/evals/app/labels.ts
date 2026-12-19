@@ -9,7 +9,7 @@ import {
   calibrate,
   type LabelQueueItem,
 } from "../domain/calibration.ts";
-import { type Split, splitOf } from "../domain/judge.ts";
+import { cutMiddle, type Split, splitOf } from "../domain/judge.ts";
 import type { IsCalibrated } from "../domain/run-view.ts";
 import type { EvalsStore } from "../ports/store.ts";
 
@@ -99,18 +99,25 @@ export function labelQueue(
   deps: LabelDeps,
   limit = DEFAULT_QUEUE_LIMIT,
 ): LabelQueueItem[] {
+  return waiting(deps.store).slice(0, limit);
+}
+
+type QueueStore = Pick<EvalsStore, "labels" | "judgedItems" | "taskRating">;
+
+/** Every item `labelQueue` holds, in its order. */
+function waiting(store: QueueStore): LabelQueueItem[] {
   const humans = new Set(
-    deps.store
+    store
       .labels()
       .filter((l) => l.by === "human")
       .map((l) => `${l.taskId}\0${l.rubric}`),
   );
   const ratings = new Map<string, LabelQueueItem["feedback"]>();
   const items: LabelQueueItem[] = [];
-  for (const j of deps.store.judgedItems({})) {
+  for (const j of store.judgedItems({})) {
     if (humans.has(`${j.taskId}\0${j.rubric}`)) continue;
     if (!ratings.has(j.taskId)) {
-      ratings.set(j.taskId, deps.store.taskRating(j.taskId));
+      ratings.set(j.taskId, store.taskRating(j.taskId));
     }
     const feedback = ratings.get(j.taskId) ?? null;
     items.push({
@@ -126,12 +133,71 @@ export function labelQueue(
       at: j.at,
     });
   }
-  return items
-    .sort(
-      (a, b) =>
-        Number(b.disagrees) - Number(a.disagrees) || b.at.localeCompare(a.at),
-    )
-    .slice(0, limit);
+  return items.sort(
+    (a, b) =>
+      Number(b.disagrees) - Number(a.disagrees) || b.at.localeCompare(a.at),
+  );
+}
+
+export const QUEUE_VIEW_DEFAULT = 10;
+export const QUEUE_VIEW_MAX = 50;
+const REASON_CAP = 300;
+
+export type LabelQueueView = {
+  /** Items waiting for the human's label. */
+  total: number;
+  /** Waiting items per rubric, most first; `disagreeing` is those the task's rating contradicts. */
+  byRubric: { rubric: string; count: number; disagreeing: number }[];
+  /** The longest waiting ones, oldest first. */
+  oldest: {
+    taskId: string;
+    agent: string;
+    rubric: string;
+    verdict: LabelQueueItem["verdict"];
+    reason: string | null;
+    feedback: LabelQueueItem["feedback"];
+    disagrees: boolean;
+    at: string;
+  }[];
+};
+
+/**
+ * What the evals team reads of the label queue (ADR 0168 §6): counts by rubric
+ * and the oldest items. `hidden` names the tasks left out whole, so a trial of
+ * a held-out run is neither counted nor listed (ADR 0167).
+ */
+export function labelQueueView(
+  deps: { store: QueueStore },
+  opts: { limit?: number; hidden: (taskId: string) => boolean },
+): LabelQueueView {
+  const items = waiting(deps.store).filter((i) => !opts.hidden(i.taskId));
+  const rubrics = new Map<string, { count: number; disagreeing: number }>();
+  for (const i of items) {
+    const r = rubrics.get(i.rubric) ?? { count: 0, disagreeing: 0 };
+    r.count++;
+    if (i.disagrees) r.disagreeing++;
+    rubrics.set(i.rubric, r);
+  }
+  const oldest = [...items]
+    .sort((a, b) => a.at.localeCompare(b.at) || (a.taskId < b.taskId ? -1 : 1))
+    .slice(0, opts.limit ?? QUEUE_VIEW_DEFAULT)
+    .map((i) => ({
+      taskId: i.taskId,
+      agent: i.agent,
+      rubric: i.rubric,
+      verdict: i.verdict,
+      reason: i.reason === null ? null : cutMiddle(i.reason, REASON_CAP),
+      feedback: i.feedback,
+      disagrees: i.disagrees,
+      at: i.at,
+    }));
+  return {
+    total: items.length,
+    byRubric: [...rubrics]
+      .map(([rubric, r]) => ({ rubric, ...r }))
+      .sort((a, b) => b.count - a.count || a.rubric.localeCompare(b.rubric)),
+    oldest,
+  };
 }
 
 /**

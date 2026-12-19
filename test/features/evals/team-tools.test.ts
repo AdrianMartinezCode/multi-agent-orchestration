@@ -92,6 +92,7 @@ describe("offered", () => {
         "get_task_trace",
         "list_eval_runs",
         "list_findings",
+        "list_label_queue",
         "propose_change",
         "record_finding",
         "run_eval",
@@ -127,6 +128,7 @@ describe("terms", () => {
       "eval_read",
       "sample",
     ]);
+    expect(termOf("list_label_queue", {})).toEqual(["eval_read", "queue"]);
     expect(termOf("get_calibration", {})).toEqual(["eval_read", "calibration"]);
     expect(termOf("get_self_measures", {})).toEqual(["eval_read", "self"]);
     expect(termOf("run_eval", { target: "builder" })).toEqual([

@@ -1479,6 +1479,22 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("eval_read/1"),
   },
   {
+    name: "a lead and a designer read the label queue, which is an eval read (ADR 0168)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "eval_read",
+      op: "queue",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a builder may not read the label queue (ADR 0168)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "queue",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
     name: "a builder may not sample tasks (ADR 0168)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "eval_read",

@@ -22,7 +22,8 @@ feature_rule(evals, Agent, get_eval_item(_), D, 'get_eval_item/1') :- !,
 % starts and concludes runs; eval_read(task) is get_task_trace, a task of any
 % requester (a held-out run's tasks are refused by the tool); eval_read(sample) is
 % sample_tasks, task ids of a target weighted to failures, read-only
-% and for the same roles (an agent with no runs_evals role is denied). propose_change always asks, once for the whole
+% and for the same roles; eval_read(queue) is list_label_queue, the judged items
+% waiting for the human's label, read-only for the same roles (an agent with no runs_evals role is denied). propose_change always asks, once for the whole
 % batch: its term holds the owning leads as JSON and a hash of the payload, so a
 % grant covers exactly that batch. Each lead must be a team lead, or ops.
 feature_rule(evals, Agent, record_finding(_), D, 'record_finding/1') :- !,
