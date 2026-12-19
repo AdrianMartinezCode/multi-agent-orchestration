@@ -75,6 +75,19 @@ describe("runs", () => {
     });
   });
 
+  it("keeps the ref and the tree a run read its cases from, and has neither for a run of the checkout", () => {
+    store.createRun(run({ id: "e_ref", ref: "agent/designer", tree: "t123" }));
+    expect(store.getRun("e_ref")).toMatchObject({
+      ref: "agent/designer",
+      tree: "t123",
+    });
+    store.createRun(run({ id: "e_plain", tree: "t456" }));
+    const plain = store.getRun("e_plain");
+    expect(plain?.tree).toBe("t456");
+    expect(plain && "ref" in plain).toBe(false);
+    expect(store.listRuns().map((r) => r.ref)).toContain("agent/designer");
+  });
+
   it("has no run for an unknown id", () => {
     expect(store.getRun("nope")).toBeNull();
   });

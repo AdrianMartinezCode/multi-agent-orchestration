@@ -178,6 +178,112 @@ describe("a run", () => {
     expect(t.runs.get(runId)?.costUsd).toBeCloseTo(0.6);
   });
 
+  it("records the tree of the commit the cases came from, and no ref, for a run of the checkout", async () => {
+    const t = setup([makeCase({ trials: 1 })], () => ({}), {
+      git: {
+        version: () => ({ sha: "head1", tree: "tree1", dirty: false }),
+        changedFiles: async () => [],
+      },
+    });
+    const { runId, done } = start(t.deps);
+    const run = t.runs.get(runId);
+    expect(run).toMatchObject({ gitSha: "head1", tree: "tree1" });
+    expect(run?.ref).toBeUndefined();
+    await done;
+  });
+
+  describe("with a ref (ADR 0168 §2)", () => {
+    const fromRef = (cases: EvalCase[]) => ({
+      casesAt: (ref: string, target: string) => {
+        seen.push([ref, target]);
+        return { cases, sha: "refsha", tree: "reftree" };
+      },
+    });
+    let seen: [string, string][] = [];
+
+    it("runs the cases of the ref, not of the checkout, and records the ref, its commit and its tree", async () => {
+      seen = [];
+      const t = setup(
+        [makeCase({ id: "in-checkout", trials: 1 })],
+        () => ({}),
+        fromRef([makeCase({ id: "on-branch", trials: 1 })]),
+      );
+      const { runId, done } = start(t.deps, { ref: "agent/designer" });
+      expect(seen).toEqual([["agent/designer", "builder"]]);
+      expect(t.runs.get(runId)).toMatchObject({
+        ref: "agent/designer",
+        gitSha: "refsha",
+        tree: "reftree",
+        dirty: false,
+      });
+      const report = await done;
+      expect(report.summary.cases.map((c) => c.caseId)).toEqual(["on-branch"]);
+    });
+
+    it("picks the suite's cases out of the ref's, as for the checkout", async () => {
+      const t = setup(
+        [],
+        () => ({}),
+        fromRef([
+          makeCase({ id: "reg", trials: 1 }),
+          makeCase({ id: "cap", suite: "capability", trials: 1 }),
+        ]),
+      );
+      const report = await start(t.deps, {
+        ref: "x",
+        suite: "capability",
+      }).done;
+      expect(report.summary.cases.map((c) => c.caseId)).toEqual(["cap"]);
+    });
+
+    it("says why when the ref cannot be read, and starts nothing", () => {
+      const t = setup([makeCase()], () => ({}), {
+        casesAt: () => ({ error: "no commit 'nope' in the server repository" }),
+      });
+      expect(
+        startRun(t.deps, {
+          target: "builder",
+          createdBy: "human",
+          ref: "nope",
+        }),
+      ).toEqual({
+        error: "no commit 'nope' in the server repository",
+      });
+      expect(t.runs.size).toBe(0);
+    });
+
+    it("says so when the ref has no cases for the suite", () => {
+      const t = setup([makeCase()], () => ({}), fromRef([]));
+      expect(
+        startRun(t.deps, { target: "builder", createdBy: "human", ref: "x" }),
+      ).toEqual({ error: "no regression cases for builder at x" });
+    });
+
+    it("refuses a ref when nothing can read one", () => {
+      const t = setup([makeCase()]);
+      expect(
+        startRun(t.deps, { target: "builder", createdBy: "human", ref: "x" }),
+      ).toMatchObject({ error: expect.stringContaining("ref") });
+    });
+
+    it("never takes held-out cases from a ref", () => {
+      const t = setup(
+        [makeCase({ heldout: true })],
+        () => ({}),
+        fromRef([makeCase({ heldout: true })]),
+      );
+      expect(
+        startRun(t.deps, {
+          target: "builder",
+          createdBy: "human",
+          ref: "x",
+          suite: "holdout",
+        }),
+      ).toMatchObject({ error: expect.stringMatching(/held-out.*ref/) });
+      expect(t.runs.size).toBe(0);
+    });
+  });
+
   it("records the pid and host of the process that runs it", async () => {
     const t = setup([makeCase({ trials: 1 })], () => ({}), {
       proc: { pid: 4242, host: "box" },
@@ -518,6 +624,71 @@ describe("workspaces", () => {
     });
     expect(rows(t.results, "trial")[0]?.reason).toContain("fixture small-ts");
     expect(report.kept).toEqual([]);
+  });
+});
+
+describe("cancel (ADR 0168 §3)", () => {
+  it("cancels the trial in flight, skips the rest and ends the run canceled", async () => {
+    let release: () => void = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    const t = setup(
+      [makeCase({ id: "a", trials: 2 }), makeCase({ id: "b", trials: 1 })],
+      (n) => (n === 1 ? { hold } : {}),
+    );
+    const { runId, done, cancel } = start(t.deps);
+    await expect.poll(() => t.created.length).toBe(1);
+    cancel();
+    expect(t.canceled).toContain("t_1");
+    release();
+    const report = await done;
+    expect(report.status).toBe("canceled");
+    expect(t.created).toHaveLength(1);
+    expect(t.runs.get(runId)).toMatchObject({ status: "canceled" });
+    const trials = rows(t.results, "trial");
+    expect(trials.map((r) => [r.caseId, r.trial, r.grader])).toEqual([
+      ["a", 1, "runner:skipped"],
+      ["a", 2, "runner:skipped"],
+      ["b", 1, "runner:skipped"],
+    ]);
+    expect(trials.every((r) => r.verdict === "unknown")).toBe(true);
+    expect(trials[0]?.reason).toBe("run canceled");
+    // The canceled task's state says nothing about the target: no grades, no rate.
+    expect(rows(t.results, "success")).toEqual([]);
+    expect(report.summary.skipped).toBe(3);
+    expect(report.summary.passAt1).toBeNull();
+    expect(t.runs.get(runId)?.costUsd).toBeCloseTo(0.2);
+  });
+
+  it("keeps the trials graded before the cancel", async () => {
+    let release: () => void = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    const t = setup([makeCase({ trials: 3 })], (n) =>
+      n === 2 ? { hold } : {},
+    );
+    const { done, cancel } = start(t.deps);
+    await expect.poll(() => t.created.length).toBe(2);
+    cancel();
+    release();
+    const report = await done;
+    expect(report.status).toBe("canceled");
+    expect(rows(t.results, "success")).toHaveLength(1);
+    expect(report.summary.cases[0]).toMatchObject({ n: 1, c: 1, skipped: 2 });
+  });
+
+  it("cancels a second time without effect", async () => {
+    const t = setup([makeCase({ trials: 1 })]);
+    const { done, cancel } = start(t.deps);
+    cancel();
+    cancel();
+    expect((await done).status).toBe("canceled");
+  });
+
+  it("leaves a finished run completed", async () => {
+    const t = setup([makeCase({ trials: 1 })]);
+    const { done, cancel } = start(t.deps);
+    expect((await done).status).toBe("completed");
+    cancel();
+    expect(t.canceled).toEqual([]);
   });
 });
 

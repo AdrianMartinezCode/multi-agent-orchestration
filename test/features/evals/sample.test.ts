@@ -8,6 +8,7 @@ import {
   SAMPLE_CAP_USD,
   type SampleTask,
 } from "../../../src/features/evals/app/sample.ts";
+import { createEvalsService } from "../../../src/features/evals/app/service.ts";
 import type { Profile } from "../../../src/features/evals/domain/profile.ts";
 import type { Rubric } from "../../../src/features/evals/domain/rubric.ts";
 import type {
@@ -231,6 +232,95 @@ describe("judgeSample", () => {
     const { deps } = setup([cand("a"), cand("b", { agent: "other" })]);
     const out = await judgeSample(deps, { target: "writer", since: SINCE });
     expect(out.judged).toBe(2);
+  });
+
+  // ADR 0168 §7: judge tasks run up to `parallel` at once.
+  function gated() {
+    let open = 0;
+    let peak = 0;
+    const release: (() => void)[] = [];
+    const waitFinal = async () => {
+      open++;
+      peak = Math.max(peak, open);
+      await new Promise<void>((resolve) => release.push(resolve));
+      open--;
+      return {
+        state: "completed",
+        costUsd: 0.01,
+        result: JSON.stringify({ reasoning: "ok", verdict: "pass" }),
+      };
+    };
+    /** Lets the waiting judge tasks finish, until none is left. */
+    const drain = async () => {
+      for (let guard = 0; guard < 200; guard++) {
+        await new Promise((r) => setTimeout(r, 0));
+        const next = release.splice(0);
+        if (next.length === 0 && open === 0) return;
+        for (const r of next) r();
+      }
+    };
+    return { waitFinal, drain, peak: () => peak };
+  }
+
+  it("judges one item at a time when no parallel limit is given", async () => {
+    const g = gated();
+    const { deps } = setup(Array.from({ length: 4 }, (_, i) => cand(`t${i}`)));
+    deps.tasks.waitFinal = g.waitFinal;
+    const run = judgeSample(deps, { since: SINCE });
+    await g.drain();
+    expect((await run).judged).toBe(8);
+    expect(g.peak()).toBe(1);
+  });
+
+  it("runs up to `parallel` judge tasks at once and grades every item", async () => {
+    const g = gated();
+    const { deps, results } = setup(
+      Array.from({ length: 4 }, (_, i) => cand(`t${i}`)),
+    );
+    deps.tasks.waitFinal = g.waitFinal;
+    const run = judgeSample({ ...deps, parallel: 3 }, { since: SINCE });
+    await g.drain();
+    const out = await run;
+    expect(g.peak()).toBe(3);
+    expect(out).toMatchObject({ judged: 8, unknown: 0, capped: false });
+    expect(results).toHaveLength(8);
+    expect(new Set(results.map((r) => `${r.taskId}:${r.grader}`)).size).toBe(8);
+  });
+
+  it("keeps the cap of one dollar when judges run in parallel", async () => {
+    const { deps, created } = setup(
+      Array.from({ length: 30 }, (_, i) => cand(`t${i}`, { rated: true })),
+      0.05,
+    );
+    const out = await judgeSample({ ...deps, parallel: 4 }, { since: SINCE });
+    expect(out.capped).toBe(true);
+    expect(out.costUsd).toBeLessThanOrEqual(SAMPLE_CAP_USD + 1e-9);
+    // No more judge tasks were started than the cap can pay for.
+    expect(created.length).toBeLessThanOrEqual(20);
+    expect(out.judged).toBe(created.length);
+  });
+
+  it("the evals service hands its parallel limit to the sample", async () => {
+    const g = gated();
+    const { deps } = setup(Array.from({ length: 4 }, (_, i) => cand(`t${i}`)));
+    deps.tasks.waitFinal = g.waitFinal;
+    const service = createEvalsService({ ...deps, parallel: 2 } as never);
+    const run = service.judgeSample({ since: SINCE });
+    await g.drain();
+    expect(await run).toMatchObject({ judged: 8 });
+    expect(g.peak()).toBe(2);
+  });
+
+  it("a judge task that fails does not stop the others", async () => {
+    const { deps } = setup(Array.from({ length: 3 }, (_, i) => cand(`t${i}`)));
+    const waitFinal = deps.tasks.waitFinal;
+    let n = 0;
+    deps.tasks.waitFinal = async (id, ms) =>
+      n++ === 1
+        ? { state: "failed", costUsd: 0.01, result: null }
+        : waitFinal(id, ms);
+    const out = await judgeSample({ ...deps, parallel: 3 }, { since: SINCE });
+    expect(out).toMatchObject({ judged: 6, unknown: 1 });
   });
 
   it("stops at the cap of one dollar and says so", async () => {

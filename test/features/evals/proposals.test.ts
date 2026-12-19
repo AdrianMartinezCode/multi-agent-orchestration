@@ -81,9 +81,32 @@ describe("parseProposeChange", () => {
     expect("error" in made).toBe(false);
   });
 
+  it("allows a case-only batch: case changes with no proposals, listed or left out", () => {
+    for (const over of [{ proposals: [] }, { proposals: undefined }]) {
+      const made = parseProposeChange(payload(over));
+      if ("error" in made) throw new Error(made.error);
+      expect(made.action.proposals).toEqual([]);
+      expect(made.action.caseChanges).toEqual({
+        branch: "agent/eval-designer@t_1",
+        files: ["a.md"],
+      });
+    }
+  });
+
   it.each([
-    ["no proposals", { proposals: [] }],
+    ["no proposals and no case changes", { proposals: [], case_changes: null }],
+    ["nothing at all", { proposals: undefined, case_changes: undefined }],
     ["proposals not a list", { proposals: "x" }],
+    [
+      "case changes naming a held-out folder",
+      {
+        proposals: [],
+        case_changes: {
+          branch: "b",
+          files: ["data/evals-holdout/builder/h.md"],
+        },
+      },
+    ],
     [
       "a proposal without a target",
       { proposals: [{ change: "x", findings: ["f"], evidence_runs: ["e"] }] },
@@ -157,6 +180,58 @@ describe("prepareProposeChange", () => {
     expect(hashOf(parsed())).toBe(hashOf(parsed()));
     const fewer = parsed({ proposals: payload().proposals.slice(0, 1) });
     expect(hashOf(fewer)).not.toBe(hashOf(parsed()));
+  });
+
+  describe("a case-only batch (ADR 0168 §4)", () => {
+    const caseOnly = () => parsed({ proposals: [] });
+
+    it("needs no evidence run and no target: no leads, a hash of the case changes", () => {
+      const made = prepareProposeChange(caseOnly(), {
+        ...known,
+        runExists: () => false,
+        hasAgent: () => false,
+      });
+      if ("error" in made) throw new Error(made.error);
+      expect(made.action.leads).toEqual([]);
+      expect(made.action.hash).toMatch(/^[0-9a-f]{16}$/);
+      expect(proposeTerm(made.action)).toEqual([
+        "propose_change",
+        "[]",
+        made.action.hash,
+      ]);
+    });
+
+    it("has a hash that changes with the branch or the files", () => {
+      const hashOf = (case_changes: { branch: string; files: string[] }) => {
+        const made = prepareProposeChange(
+          parsed({ proposals: [], case_changes }),
+          known,
+        );
+        if ("error" in made) throw new Error(made.error);
+        return made.action.hash;
+      };
+      const a = hashOf({ branch: "b", files: ["a.md"] });
+      expect(hashOf({ branch: "b", files: ["a.md"] })).toBe(a);
+      expect(hashOf({ branch: "b", files: ["a.md", "c.md"] })).not.toBe(a);
+      expect(hashOf({ branch: "other", files: ["a.md"] })).not.toBe(a);
+    });
+
+    it("still checks the proposals a mixed batch has", () => {
+      const made = prepareProposeChange(
+        parsed({
+          proposals: [
+            {
+              target: "builder",
+              change: "x",
+              findings: ["f"],
+              evidence_runs: ["e_9"],
+            },
+          ],
+        }),
+        known,
+      );
+      expect(made).toEqual({ error: expect.stringContaining("e_9") });
+    });
   });
 
   it("is an error for a target that is no agent or team", () => {
@@ -274,5 +349,27 @@ describe("executeProposals", () => {
       executeProposals(deps(), parsed(), { requestedBy: "x" }),
     ).toThrow();
     expect(store.listProposals()).toEqual([]);
+  });
+
+  it("given a case-only batch, then no row and no task: the grant is the whole effect", () => {
+    const prepared = prepareProposeChange(parsed({ proposals: [] }), {
+      teams,
+      hasAgent: () => true,
+      runExists: () => true,
+    });
+    if ("error" in prepared) throw new Error(prepared.error);
+    const out = executeProposals(deps(), prepared.action, {
+      requestedBy: "eval-lead",
+    });
+    expect(out).toEqual({ proposalIds: [], ops: [] });
+    expect(store.listProposals()).toEqual([]);
+  });
+
+  it("writes nothing for a case-only batch that was not prepared", () => {
+    expect(() =>
+      executeProposals(deps(), parsed({ proposals: [] }), {
+        requestedBy: "x",
+      }),
+    ).toThrow();
   });
 });

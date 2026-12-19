@@ -134,9 +134,10 @@ const REASON_LINES = 6;
 /** A run as the grid `pnpm cli evals show` prints: cases by trials, then why each one did not pass. */
 export function runLines(view: RunView): string[] {
   const r = view.run;
-  const sha = r.gitSha
-    ? `${r.gitSha.slice(0, 7)}${r.dirty ? " (dirty)" : ""}`
-    : "no git sha";
+  const sha =
+    (r.gitSha
+      ? `${r.gitSha.slice(0, 7)}${r.dirty ? " (dirty)" : ""}`
+      : "no git sha") + (r.ref ? ` ref ${r.ref}` : "");
   const lines = [
     `${r.id}  ${r.target}  ${r.suite}  ${r.status}  trials ${r.trials}  ${usd(r.costUsd)}  ${sha}  by ${r.createdBy}`,
     `pass@1 ${pct(view.passAt1)}  pass^k ${pct(view.passHatK)}  skipped ${view.skipped}`,

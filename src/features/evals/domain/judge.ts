@@ -130,12 +130,12 @@ export function judgeInput(item: EvalItem): string {
 }
 
 export const MAX_ITEM_CHARS = 24000;
-const TEXT_CAP = 6000;
-const ARGS_CAP = 200;
-const KEEP_FIRST_STEPS = 5;
+export const TEXT_CAP = 6000;
+export const ARGS_CAP = 200;
+export const KEEP_FIRST_STEPS = 5;
 
 /** `text` cut to `cap` chars: head and tail with `[…N chars cut…]` between. */
-function cutMiddle(text: string, cap: number): string {
+export function cutMiddle(text: string, cap: number): string {
   if (text.length <= cap) return text;
   const mark = (n: number) => `\n[…${n} chars cut…]\n`;
   // The marker is sized for the largest N it can hold, so the result never passes `cap`.

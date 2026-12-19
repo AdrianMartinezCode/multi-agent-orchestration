@@ -3,10 +3,20 @@ import { defineFeature } from "../adapter-types.ts";
 import { EVALS_CLI } from "./adapters/cli.ts";
 import { GET_EVAL_ITEM } from "./adapters/item-tool.ts";
 import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
-import { EVALS_MIGRATION, EVALS_MIGRATION_V21 } from "./adapters/migration.ts";
+import {
+  EVALS_MIGRATION,
+  EVALS_MIGRATION_V21,
+  EVALS_MIGRATION_V22,
+} from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { evalsRoutes } from "./adapters/route.ts";
-import { RUN_EVAL, runStarterFor, setRunStarter } from "./adapters/run-tool.ts";
+import {
+  CANCEL_EVAL_RUN,
+  RUN_EVAL,
+  runStarterFor,
+  setRunStarter,
+} from "./adapters/run-tool.ts";
+import { setServerParallel } from "./adapters/service.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
 import { EVALS_TEAM_TOOLS } from "./adapters/team-tools.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
@@ -21,14 +31,20 @@ import {
 
 export const evals = defineFeature({
   id: "evals",
-  tools: [...EVALS_TOOLS, GET_EVAL_ITEM, ...EVALS_TEAM_TOOLS, RUN_EVAL],
+  tools: [
+    ...EVALS_TOOLS,
+    GET_EVAL_ITEM,
+    ...EVALS_TEAM_TOOLS,
+    RUN_EVAL,
+    CANCEL_EVAL_RUN,
+  ],
   // The judge reads its item in its task input and answers in text (ADR 0162 §5).
   toolless: judgesEvals,
   frontmatter: [EVAL_PROFILE, JUDGES_EVALS, RUNS_EVALS],
   facts: evalsFacts,
   factNames: ["judges_evals", "runs_evals"],
   teamFrontmatter: [EVAL_PROFILE_TEAM],
-  migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21],
+  migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21, EVALS_MIGRATION_V22],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,
@@ -37,5 +53,7 @@ export const evals = defineFeature({
     interruptDeadRuns(deps);
     // `run_eval` starts runs from a turn, which has no task service of its own.
     setRunStarter(runStarterFor(deps));
+    // The judge sample runs no more judge tasks at once than the server runs turns (ADR 0168 §7).
+    setServerParallel(deps.parallel);
   },
 });

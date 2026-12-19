@@ -87,6 +87,23 @@ export const EVALS_MIGRATION: Migration = {
 };
 
 /**
+ * Version 22 (ADR 0168 §2): the ref a run read its cases from and the tree of the
+ * commit they came from (`ref` stays empty for a run of the checkout). Each
+ * column is added only when it is missing.
+ */
+export const EVALS_MIGRATION_V22: Migration = {
+  version: 22,
+  up: (db) => {
+    const have = db.pragma("table_info(eval_runs)") as { name: string }[];
+    for (const column of ["ref", "tree"]) {
+      if (!have.some((c) => c.name === column)) {
+        db.exec(`ALTER TABLE eval_runs ADD COLUMN ${column} TEXT`);
+      }
+    }
+  },
+};
+
+/**
  * Version 21 (E3, ADR 0162 §5): what the judge cache is keyed on
  * (`judge_model`, `result_hash`) and what tells a run a dead process left
  * `running` (`pid`, `host`). Each column is added only when it is missing.

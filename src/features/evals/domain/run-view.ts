@@ -14,12 +14,19 @@ export type RunRecord = {
   suite: string;
   /** The kind of the suite's cases. */
   kind: "regression" | "capability";
-  /** The last commit that touched the target's folder, and whether it has uncommitted changes. */
+  /**
+   * The commit the cases came from: the ref's, or the checkout's HEAD (ADR 0168).
+   * `dirty` is whether the target's folder has uncommitted changes; a ref is never dirty.
+   */
   gitSha: string | null;
   dirty: boolean;
+  /** The git ref the cases were read from; absent for a run of the checkout. */
+  ref?: string;
+  /** The tree of `gitSha`; absent for a run from before version 22. */
+  tree?: string;
   /** Trials per case the run asked for. */
   trials: number;
-  /** `running`, `completed`, `stopped` (run budget spent), `error` or `interrupted` (its process died). */
+  /** `running`, `completed`, `stopped` (run budget spent), `canceled` (its starter stopped it), `error` or `interrupted` (its process died). */
   status: string;
   costUsd: number;
   createdBy: string;

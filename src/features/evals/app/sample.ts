@@ -7,7 +7,12 @@ import type { Ids } from "../../../ports/ids.ts";
 import { resultHash } from "../domain/judge.ts";
 import type { Profile } from "../domain/profile.ts";
 import type { EvalsStore } from "../ports/store.ts";
-import { JUDGE_TARGET, type JudgeDeps, judgeItem } from "./judge.ts";
+import {
+  JUDGE_BUDGET_USD,
+  JUDGE_TARGET,
+  type JudgeDeps,
+  judgeItem,
+} from "./judge.ts";
 import { weekOf } from "./scorecard.ts";
 
 /** Unrated tasks judged per target and ISO week. */
@@ -18,6 +23,8 @@ export const SAMPLE_CAP_USD = 1;
 export const SAMPLE_REQUESTER = "evals:judge";
 
 const DAY_MS = 86_400_000;
+/** Sums of cents drift in floating point; the cap is met within this. */
+const CAP_EPSILON = 1e-9;
 
 export type SampleTask = {
   id: string;
@@ -72,6 +79,8 @@ export type SampleDeps = JudgeDeps & {
   ids: Pick<Ids, "shortId">;
   /** The eval profile of an agent; null when it has none. */
   profile: (agent: string) => Profile | null;
+  /** Judge tasks running at once; one by default (ADR 0168 §7). */
+  parallel?: number;
 };
 
 export type SampleReport = {
@@ -86,8 +95,9 @@ export type SampleReport = {
 };
 
 /**
- * Judges the week's sample, one item at a time, and writes each grade as a row
- * of no run (`case_id` "real"). Stops when the judges have spent the cap.
+ * Judges the week's sample, up to `parallel` items at a time, and writes each
+ * grade as a row of no run (`case_id` "real"). Stops when the judges have
+ * spent the cap, counting what the ones still running may spend.
  */
 export async function judgeSample(
   deps: SampleDeps,
@@ -121,13 +131,22 @@ export async function judgeSample(
     costUsd: 0,
     capped: false,
   };
-  for (const pick of picks) {
-    if (report.costUsd >= SAMPLE_CAP_USD) {
-      report.capped = true;
-      break;
-    }
+  // Up to `parallel` judge tasks run at once. Each one in flight may still
+  // spend its whole budget, so a new one starts only while what is spent plus
+  // what the running ones may spend is under the cap.
+  const parallel = Math.max(1, Math.floor(deps.parallel ?? 1));
+  let inflight = 0;
+  let next = 0;
+  let stopped = false;
+  const waiting: (() => void)[] = [];
+  const wake = () => {
+    for (const w of waiting.splice(0)) w();
+  };
+  const reserved = () => report.costUsd + inflight * JUDGE_BUDGET_USD;
+
+  const judgeOne = async (pick: { taskId: string; rubric: string }) => {
     const t = byId.get(pick.taskId);
-    if (!t) continue;
+    if (!t) return;
     // The profile dimension that names the rubric, else the rubric's own name.
     const dim =
       profileOf(t.agent)?.dimensions.find((d) => d.rubric === pick.rubric)
@@ -138,7 +157,7 @@ export async function judgeSample(
       rubric: pick.rubric,
       dim,
       requestedBy: SAMPLE_REQUESTER,
-      leftUsd: SAMPLE_CAP_USD - report.costUsd,
+      leftUsd: SAMPLE_CAP_USD - reserved() + JUDGE_BUDGET_USD,
     });
     deps.store.addResult({
       id: `er_${deps.ids.shortId()}`,
@@ -159,6 +178,30 @@ export async function judgeSample(
     report.costUsd += g.costUsd;
     if (g.cached) report.cached++;
     if (g.verdict === "unknown") report.unknown++;
-  }
+  };
+
+  const worker = async () => {
+    while (!stopped && next < picks.length) {
+      if (reserved() >= SAMPLE_CAP_USD - CAP_EPSILON) {
+        if (inflight === 0) {
+          report.capped = true;
+          stopped = true;
+          wake();
+          return;
+        }
+        await new Promise<void>((resolve) => waiting.push(resolve));
+        continue;
+      }
+      const pick = picks[next++] as (typeof picks)[number];
+      inflight++;
+      try {
+        await judgeOne(pick);
+      } finally {
+        inflight--;
+        wake();
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: parallel }, worker));
   return report;
 }

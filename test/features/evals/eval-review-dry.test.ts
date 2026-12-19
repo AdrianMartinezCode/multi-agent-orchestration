@@ -16,6 +16,11 @@ import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
 import { decideApproval } from "../../../src/core/app/approvals.ts";
 import { Dispatcher } from "../../../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../../../src/core/app/loop.ts";
+import {
+  liveRuns,
+  type RunStarter,
+  setRunStarter,
+} from "../../../src/features/evals/adapters/run-tool.ts";
 import { systemClock } from "../../clock.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
@@ -117,10 +122,11 @@ function seed() {
   });
 }
 
-function setup() {
-  // Call 4 ends the turn on the ask; call 5, after the grant, repeats the batch.
+function setup(script = SCRIPT) {
+  // The call after the last step ends the turn on the ask; the one after the
+  // grant repeats the batch.
   const fake = new FakeModel((_req, call) => {
-    const step = call === SCRIPT.length + 1 ? SCRIPT.at(-1) : SCRIPT[call];
+    const step = call === script.length + 1 ? script.at(-1) : script[call];
     return [step ?? text("end of turn")];
   });
   const gate = prolog(AGENTS, {
@@ -162,6 +168,176 @@ const sums = () => {
     db.close();
   }
 };
+
+// The flow of ADR 0168: the lead samples its own tasks, reads the label queue
+// and a trace, runs the designer's unmerged cases by ref, cancels its own run
+// only, and asks for the cases alone. Each tool goes through the real gate. A turn takes
+// five tool rounds, so the flow is two turns: reads and a run, then the batch.
+const BRANCH = "agent/eval-designer@t_1";
+const READS = [
+  toolCall("list_label_queue", { limit: 3 }),
+  toolCall("sample_tasks", { target: "builder", n: 5 }),
+  toolCall("get_task_trace", { task_id: "t_dry00002", offset: 0 }),
+  toolCall("run_eval", { target: "builder", ref: BRANCH }),
+  toolCall("cancel_eval_run", { run_id: "e_live" }),
+];
+const CASES = [
+  toolCall("cancel_eval_run", { run_id: "e_other" }),
+  toolCall("propose_change", {
+    case_changes: {
+      branch: BRANCH,
+      files: ["agents/builder/evals/regression/tests-first.md"],
+    },
+  }),
+];
+
+const runRow = (id: string, createdBy: string) => ({
+  id,
+  target: "builder",
+  suite: "regression",
+  kind: "regression" as const,
+  gitSha: null,
+  dirty: false,
+  trials: 1,
+  status: "running" as const,
+  costUsd: 0,
+  createdBy,
+  startedAt: NOW,
+  endedAt: null,
+  pid: null,
+  host: null,
+});
+
+/** The audit decisions of one action, in order. */
+const decisions = (action: string) =>
+  store
+    .log()
+    .flatMap((r) =>
+      r.type === "audit" && r.entry.action === action ? [r.entry.decision] : [],
+    );
+
+/** The tool results the model was given, in call order. */
+const resultsOf = (fake: FakeModel) =>
+  (fake.requests.at(-1)?.messages ?? [])
+    .filter((m) => m.role === "tool")
+    .map((m) => m.content);
+
+const tell = () =>
+  store.enqueue({
+    thread: "t1",
+    from: "human",
+    to: "eval-lead",
+    kind: "tell",
+    body: "Run the eval-review workflow for the past week.",
+    hops: 0,
+  });
+
+describe("a dry eval-review turn on the flow of ADR 0168", () => {
+  let stopped: string[];
+  let started: Parameters<RunStarter>[];
+  beforeEach(() => {
+    stopped = [];
+    started = [];
+    seed();
+    store.tasks.create({
+      id: "t_dry00002",
+      agent: "builder",
+      requestedBy: "human",
+      input: "Add titleCase",
+    });
+    store.tasks.setState("t_dry00002", "working");
+    store.tasks.setState("t_dry00002", "failed", { error: "tests failed" });
+    store.evals.createRun(runRow("e_live", "eval-lead"));
+    store.evals.createRun(runRow("e_other", "human"));
+    liveRuns.set("e_live", () => stopped.push("e_live"));
+    liveRuns.set("e_other", () => stopped.push("e_other"));
+    setRunStarter((target, opts) => {
+      started.push([target, opts]);
+      return { runId: "e_new" };
+    });
+  });
+  afterEach(() => {
+    setRunStarter(null);
+    liveRuns.clear();
+  });
+
+  it("samples tasks, reads the queue and a trace, runs a branch by ref and stops its own run", async () => {
+    const { runner, fake } = setup(READS);
+    tell();
+    await runner.runOnce();
+
+    // Every call went through the gate and was allowed: none asks or is denied.
+    expect(decisions("eval_read")).toEqual(["allow", "allow", "allow"]);
+    expect(decisions("run_eval")).toEqual(["allow"]);
+    expect(decisions("cancel_eval_run")).toEqual(["allow"]);
+
+    const results = resultsOf(fake);
+    expect(JSON.parse(results[0] as string)).toMatchObject({ total: 0 });
+    const sample = JSON.parse(results[1] as string) as {
+      tasks: { id: string; signals: string[] }[];
+    };
+    expect(sample.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "t_dry00002", signals: ["failed"] }),
+        expect.objectContaining({ id: "t_dry00001", signals: ["contrast"] }),
+      ]),
+    );
+    expect(JSON.parse(results[2] as string)).toMatchObject({
+      taskId: "t_dry00002",
+      totalSteps: 0,
+    });
+    // run_eval got the ref and the thread its end message goes to.
+    expect(started).toEqual([
+      [
+        "builder",
+        expect.objectContaining({
+          ref: BRANCH,
+          createdBy: "eval-lead",
+          replyThread: "t1",
+        }),
+      ],
+    ]);
+    expect(results[3]).toContain("started run e_new");
+    expect(results[4]).toContain("canceling run e_live");
+    expect(stopped).toEqual(["e_live"]);
+  });
+
+  it("stops no run of another agent, then asks once for case changes alone", async () => {
+    const { runner, fake } = setup(CASES);
+    tell();
+    await runner.runOnce();
+
+    expect(resultsOf(fake)[0]).toContain("was not started by you");
+    expect(stopped).toEqual([]);
+
+    // The case-only batch asks once and writes nothing before the grant.
+    expect(decisions("propose_change")).toEqual(["ask"]);
+    const pending = store.approvals.pending();
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toMatchObject({
+      agent: "eval-lead",
+      action: "propose_change",
+    });
+    expect(store.evals.listProposals()).toEqual([]);
+
+    decideApproval({ store }, pending[0]?.id as string, true);
+    await runner.runOnce(); // the lead calls propose_change again
+
+    // No behaviour proposal, so no task and no row: the grant covers the cases.
+    expect(store.evals.listProposals()).toEqual([]);
+    expect(
+      store.tasks
+        .list()
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(["t_dry00001", "t_dry00002"]);
+    expect(store.approvals.pending()).toEqual([]);
+    const last = (fake.requests.at(-1)?.messages ?? []).at(-1);
+    expect(last?.role === "tool" ? last.content : "").toContain(
+      `approved the case changes of branch ${BRANCH}`,
+    );
+  });
+});
 
 describe("a dry eval-review turn of eval-lead", () => {
   it("asks once for the batch, writes nothing, then records both proposals and their tasks after the grant", async () => {

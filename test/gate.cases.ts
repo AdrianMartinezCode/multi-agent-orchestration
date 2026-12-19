@@ -1471,6 +1471,38 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("eval_read/1"),
   },
   {
+    name: "a lead samples tasks of a target, which is an eval read (ADR 0168)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "eval_read",
+      op: "sample",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a lead and a designer read the label queue, which is an eval read (ADR 0168)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "eval_read",
+      op: "queue",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a builder may not read the label queue (ADR 0168)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "queue",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
+    name: "a builder may not sample tasks (ADR 0168)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "sample",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
     name: "a builder may not read a task's trace (ADR 0162)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "eval_read",
@@ -1501,6 +1533,30 @@ const EVAL_TEAM_CASES: GateCase[] = [
       target: "builder",
     }),
     expected: deny("run_eval/2"),
+  },
+  {
+    name: "a lead cancels a run (ADR 0168)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "cancel_eval_run",
+      runId: "e_1",
+    }),
+    expected: allow("cancel_eval_run/1"),
+  },
+  {
+    name: "a designer may not cancel a run (ADR 0168)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "cancel_eval_run",
+      runId: "e_1",
+    }),
+    expected: deny("cancel_eval_run/1"),
+  },
+  {
+    name: "an agent without runs_evals may not cancel a run (ADR 0168)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "cancel_eval_run",
+      runId: "e_1",
+    }),
+    expected: deny("cancel_eval_run/1"),
   },
   {
     name: "a lead concludes a run (ADR 0162)",
@@ -1544,6 +1600,43 @@ const EVAL_TEAM_CASES: GateCase[] = [
         hash: "abc123",
       },
     ),
+    expected: deny("propose_change/2"),
+  },
+  {
+    name: "a lead's batch of case changes alone, with no leads, asks the human once (ADR 0168)",
+    input: evalsCall(
+      "eval-lead",
+      evalsAgent("eval-lead", "lead", { id: "evals", role: "lead" }),
+      {
+        kind: "propose_change",
+        proposals: [],
+        leads: [],
+        hash: "abc123",
+      },
+    ),
+    expected: ask("propose_change/2"),
+  },
+  {
+    name: "a call with no leads and no hash is denied (ADR 0168)",
+    input: evalsCall(
+      "eval-lead",
+      evalsAgent("eval-lead", "lead", { id: "evals", role: "lead" }),
+      {
+        kind: "propose_change",
+        proposals: [],
+        leads: [],
+      },
+    ),
+    expected: deny("propose_change/2"),
+  },
+  {
+    name: "a designer may not propose case changes alone (ADR 0168)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "propose_change",
+      proposals: [],
+      leads: [],
+      hash: "abc123",
+    }),
     expected: deny("propose_change/2"),
   },
   {

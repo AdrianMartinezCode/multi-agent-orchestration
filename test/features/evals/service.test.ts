@@ -92,6 +92,49 @@ describe("evals service", () => {
     expect(service.listRuns("reviewer").map((r) => r.id)).toEqual([b.runId]);
   });
 
+  it("a run with a ref reads its cases from the ref and the store keeps the ref, the commit and the tree", async () => {
+    release();
+    const withRef = createEvalsService({
+      store: new SqliteEvals(db),
+      clock: { now: () => Date.parse("2026-12-19T10:00:00.000Z") },
+      ids: { shortId: () => `ref${ids++}` },
+      git: {
+        version: () => ({ sha: "abc1234", dirty: false }),
+        changedFiles: async () => [],
+      },
+      workspaces: {
+        create: async (r) => ({ path: `/ws/${r.runId}`, baseSha: "b" }),
+        cleanup: async () => {},
+      },
+      tasks: {
+        create: async () => ({ id: `t_${ids++}` }),
+        waitFinal: async () => ({ state: "completed", result: "", costUsd: 0 }),
+        cancel: async () => {},
+        workdir: () => null,
+      },
+      commands: {
+        run: async () => ({ allowed: true, exitCode: 0, output: "" }),
+      },
+      cases: () => [],
+      casesAt: () => ({
+        cases: [aCase("builder", "on-branch", 1)],
+        sha: "branchsha",
+        tree: "branchtree",
+      }),
+    });
+    const started = withRef.startRun("builder", {
+      createdBy: "eval-lead",
+      ref: "agent/designer",
+    });
+    if ("error" in started) throw new Error(started.error);
+    await started.done;
+    expect(withRef.getRun(started.runId)?.run).toMatchObject({
+      ref: "agent/designer",
+      gitSha: "branchsha",
+      tree: "branchtree",
+    });
+  });
+
   it("getRun is null for an unknown run", () => {
     expect(service.getRun("e_nope")).toBeNull();
   });

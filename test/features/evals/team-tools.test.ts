@@ -7,6 +7,8 @@ import "../../../src/features/evals/index.ts";
 import type { ChainContext } from "../../../src/core/app/chain/types.ts";
 import type { AgentSpec } from "../../../src/core/domain/types.ts";
 import {
+  CANCEL_EVAL_RUN,
+  liveRuns,
   RUN_EVAL,
   setRunStarter,
 } from "../../../src/features/evals/adapters/run-tool.ts";
@@ -25,7 +27,7 @@ import type {
 const base = { id: "eval-lead" } as AgentSpec;
 const as = (role: string) =>
   ({ ...base, runsEvals: role }) as unknown as AgentSpec;
-const tools = [...EVALS_TEAM_TOOLS, RUN_EVAL];
+const tools = [...EVALS_TEAM_TOOLS, RUN_EVAL, CANCEL_EVAL_RUN];
 const tool = (name: string): FeatureTool => {
   const t = tools.find((x) => x.name === name);
   if (!t) throw new Error(`no tool ${name}`);
@@ -81,6 +83,7 @@ describe("offered", () => {
   it("lists the tools of the spec by name, and the feature registers them", () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
+        "cancel_eval_run",
         "conclude_run",
         "get_calibration",
         "get_eval_run",
@@ -89,9 +92,11 @@ describe("offered", () => {
         "get_task_trace",
         "list_eval_runs",
         "list_findings",
+        "list_label_queue",
         "propose_change",
         "record_finding",
         "run_eval",
+        "sample_tasks",
       ].sort(),
     );
     const registered = new Set((evals.tools ?? []).map((t) => t.name));
@@ -119,6 +124,11 @@ describe("terms", () => {
       "eval_read",
       "task",
     ]);
+    expect(termOf("sample_tasks", { target: "builder" })).toEqual([
+      "eval_read",
+      "sample",
+    ]);
+    expect(termOf("list_label_queue", {})).toEqual(["eval_read", "queue"]);
     expect(termOf("get_calibration", {})).toEqual(["eval_read", "calibration"]);
     expect(termOf("get_self_measures", {})).toEqual(["eval_read", "self"]);
     expect(termOf("run_eval", { target: "builder" })).toEqual([
@@ -132,6 +142,10 @@ describe("terms", () => {
     expect(termOf("conclude_run", { run_id: "e_1", conclusions: "c" })).toEqual(
       ["conclude_run", "e_1"],
     );
+    expect(termOf("cancel_eval_run", { run_id: "e_1" })).toEqual([
+      "cancel_eval_run",
+      "e_1",
+    ]);
   });
 
   it("carries the leads and the hash of a prepared propose_change", () => {
@@ -161,6 +175,8 @@ describe("terms", () => {
       ["record_finding", { target: "builder" }],
       ["get_eval_run", {}],
       ["run_eval", {}],
+      ["cancel_eval_run", {}],
+      ["cancel_eval_run", { run_id: " " }],
       ["run_eval", { target: "builder", suite: "everything" }],
       ["run_eval", { target: "builder", trials: 0 }],
       ["conclude_run", { run_id: "e_1" }],
@@ -174,7 +190,10 @@ describe("terms", () => {
 });
 
 describe("run_eval", () => {
-  const ctx = { spec: { id: "eval-lead" } } as unknown as ChainContext;
+  const ctx = {
+    spec: { id: "eval-lead" },
+    trigger: { thread: "task:t_9" },
+  } as unknown as ChainContext;
   const run = (args: Record<string, unknown>) =>
     RUN_EVAL.execute(
       actionOf("run_eval", args),
@@ -198,9 +217,57 @@ describe("run_eval", () => {
       run({ target: "builder", suite: "capability", trials: 2 }),
     ).toContain("e_77");
     expect(seen).toEqual([
-      ["builder", { suite: "capability", trials: 2, createdBy: "eval-lead" }],
+      [
+        "builder",
+        {
+          suite: "capability",
+          trials: 2,
+          createdBy: "eval-lead",
+          replyThread: "task:t_9",
+        },
+      ],
     ]);
     setRunStarter(null);
+  });
+
+  it("tells the caller the run's end comes as a message, so it need not poll", () => {
+    setRunStarter(() => ({ runId: "e_79" }));
+    expect(run({ target: "builder" })).toMatch(/arrives as a message/);
+    setRunStarter(null);
+  });
+
+  it("passes a ref on to the starter, and the gate's term stays the same", () => {
+    const seen: unknown[] = [];
+    setRunStarter((target, opts) => {
+      seen.push([target, opts]);
+      return { runId: "e_78" };
+    });
+    run({ target: "builder", ref: "agent/designer" });
+    expect(seen).toEqual([
+      [
+        "builder",
+        {
+          ref: "agent/designer",
+          createdBy: "eval-lead",
+          replyThread: "task:t_9",
+        },
+      ],
+    ]);
+    expect(
+      termOf("run_eval", { target: "builder", ref: "agent/designer" }),
+    ).toEqual(["run_eval", "builder", "regression"]);
+    setRunStarter(null);
+  });
+
+  it("refuses a ref that is not a non-empty string", () => {
+    for (const ref of ["", "  ", 5, {}]) {
+      const made = RUN_EVAL.toAction({
+        id: "c",
+        name: "run_eval",
+        args: { target: "builder", ref },
+      });
+      expect("error" in made && made.error).toMatch(/'ref'/);
+    }
   });
 
   it("passes on why a run did not start", () => {
@@ -209,5 +276,113 @@ describe("run_eval", () => {
       "error: no regression cases for builder",
     );
     setRunStarter(null);
+  });
+});
+
+describe("propose_change with case changes alone (ADR 0168 §4)", () => {
+  const propose = tool("propose_change");
+  const caseOnly = { case_changes: { branch: "designer", files: ["a.md"] } };
+
+  it("takes a call with case_changes and no proposals, and none at all is refused", () => {
+    expect(
+      "error" in
+        propose.toAction({ id: "c", name: "propose_change", args: caseOnly }),
+    ).toBe(false);
+    expect(
+      "error" in
+        propose.toAction({ id: "c", name: "propose_change", args: {} }),
+    ).toBe(true);
+  });
+
+  it("does not require proposals in its schema", () => {
+    expect(propose.inputSchema.required).toBeUndefined();
+  });
+
+  it("carries no leads and the hash in the gate's term", () => {
+    const made = propose.prepare?.(actionOf("propose_change", caseOnly), {
+      definitions: {
+        teams: () => ({ teams: [] }),
+        spec: () => null,
+      },
+      approvals: { store: { evals: { getRun: () => null } } },
+    } as unknown as ChainContext);
+    if (!made || "error" in made) throw new Error("not prepared");
+    const [name, leads, hash] = propose.term(made.action, {} as never);
+    expect([name, leads]).toEqual(["propose_change", "[]"]);
+    expect(hash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("answers an approved case-only batch with the approval and no task", () => {
+    const taskOps: unknown[] = [];
+    const ctx = {
+      spec: { id: "eval-lead" },
+      trigger: { thread: "task:t_9", id: "m_1" },
+      // No proposal is recorded, so the store is never touched.
+      approvals: { store: { evals: {} } },
+      ids: { uuid: () => "u_1", taskId: () => "t_1" },
+      clock: { now: () => 0 },
+      taskOps,
+    } as unknown as ChainContext;
+    const action = {
+      ...(actionOf("propose_change", caseOnly) as object),
+      leads: [],
+      hash: "0123456789abcdef",
+    } as unknown as FeatureAction;
+    const out = propose.execute(
+      action,
+      ctx,
+      { decision: "allow", rule: "r" } as never,
+      {} as never,
+    );
+    expect(out).toContain("approved and recorded 0 proposal(s)");
+    expect(out).toContain("case changes of branch designer (1 file(s))");
+    expect(out).toContain("no task was made");
+    expect(taskOps).toEqual([]);
+  });
+});
+
+describe("cancel_eval_run (ADR 0168 §3)", () => {
+  const runs = new Map<string, { createdBy: string; status: string }>();
+  const ctxOf = (id: string) =>
+    ({
+      spec: { id },
+      approvals: {
+        store: { evals: { getRun: (r: string) => runs.get(r) ?? null } },
+      },
+    }) as unknown as ChainContext;
+  const cancel = (id: string, runId: string) =>
+    CANCEL_EVAL_RUN.execute(
+      actionOf("cancel_eval_run", { run_id: runId }),
+      ctxOf(id),
+      { decision: "allow", rule: "r" } as never,
+      {} as never,
+    );
+
+  it("stops a run its caller started and says the end comes as a message", () => {
+    runs.set("e_1", { createdBy: "eval-lead", status: "running" });
+    let stopped = 0;
+    liveRuns.set("e_1", () => void stopped++);
+    expect(cancel("eval-lead", "e_1")).toMatch(/^canceling run e_1/);
+    expect(stopped).toBe(1);
+    liveRuns.delete("e_1");
+  });
+
+  it("refuses a run another agent started, and does not stop it", () => {
+    runs.set("e_2", { createdBy: "someone-else", status: "running" });
+    let stopped = 0;
+    liveRuns.set("e_2", () => void stopped++);
+    expect(cancel("eval-lead", "e_2")).toMatch(/^error: .*not started by you/);
+    expect(stopped).toBe(0);
+    liveRuns.delete("e_2");
+  });
+
+  it("refuses a run that is over, one this server does not run, and one that does not exist", () => {
+    runs.set("e_3", { createdBy: "eval-lead", status: "completed" });
+    expect(cancel("eval-lead", "e_3")).toBe(
+      "error: run e_3 is already completed",
+    );
+    runs.set("e_4", { createdBy: "eval-lead", status: "running" });
+    expect(cancel("eval-lead", "e_4")).toMatch(/^error: .*not running on this/);
+    expect(cancel("eval-lead", "e_none")).toBe("error: no run e_none");
   });
 });

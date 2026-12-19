@@ -40,3 +40,14 @@ The eval-designer rule the human approved (run a case against its fixture before
 - **Watch:**
   - whether the weighting in `sample_tasks` over-picks timeouts, which dominate the builder's signals;
   - whether the first calibration (about 40 labels per rubric) agrees with the judge well enough to count.
+
+## As built
+
+Built through `team:dev` (task t_6cd658db, reviewed with no blocking findings). Where it differs from the decision above:
+
+- **Judge sample:** it runs in the server, up to the server's parallel limit, only through the agent tool `judge_sample`. `pnpm cli evals judge` still runs in the CLI process with 4 at once.
+- **Core change:** two lines outside `src/features/evals` pass the server's `parallel` limit through (`src/core/app/task-service.ts`, `src/main/stack.ts`).
+- **`ref`:** it is on the agent's `run_eval` only, not on the external MCP tool, the CLI or the page. Fixtures still come from the server checkout.
+- **Restarts:** a run interrupted by a restart sends no run-end message; it is marked `interrupted` as before.
+- **Case-only proposals:** they are recorded and approved, but nothing applies them, so the lead still merges the designer's branch.
+- **`get_task_trace`:** it keeps denied steps; the audit has no "failed" step to keep.

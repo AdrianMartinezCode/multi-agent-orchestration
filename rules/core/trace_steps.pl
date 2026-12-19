@@ -92,8 +92,9 @@ va(eval_check(T, C)) :- va_atom(T), va_atom(C).
 va(get_eval_item(I)) :- va_atom(I).
 va(record_finding(T)) :- va_atom(T).
 va(eval_read(Op)) :-
-    memberchk(Op, [findings, scorecard, runs, run, task, calibration, self]).
+    memberchk(Op, [findings, scorecard, runs, run, task, sample, queue, calibration, self]).
 va(run_eval(T, S)) :- va_atom(T), va_atom(S).
+va(cancel_eval_run(R)) :- va_atom(R).
 va(conclude_run(R)) :- va_atom(R).
 va(propose_change(L, H)) :- va_atom(L), va_atom(H).
 va(custom_tool(N, J)) :- va_atom(N), va_atom(J).

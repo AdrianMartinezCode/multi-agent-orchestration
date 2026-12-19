@@ -1,7 +1,7 @@
 // What the suite runner needs from outside (ADR 0162 §2, §4): git, trial
 // workspaces, the task service and commands. Time and ids are the core's
 // `Clock` and `Ids` ports. The runner is app/runner.ts; adapters/ has the real ones.
-import type { Workspace } from "../domain/case.ts";
+import type { EvalCase, Workspace } from "../domain/case.ts";
 import type { EvalItem } from "../domain/judge.ts";
 import type { Rubric } from "../domain/rubric.ts";
 
@@ -30,9 +30,25 @@ export interface EvalWorkspaces {
   cleanup(ws: TrialWorkspace, taskWorkdir: string | null): Promise<void>;
 }
 
+/**
+ * The cases of `target` at a git ref of the server repository, with the commit
+ * and the tree they came from; the error says why the ref could not be read.
+ */
+export type CasesAt = (
+  ref: string,
+  target: string,
+) => { cases: EvalCase[]; sha: string; tree: string } | { error: string };
+
 export interface EvalGit {
-  /** The last commit that touched `dir` and whether it holds uncommitted changes. */
-  version(dir: string): { sha: string | null; dirty: boolean };
+  /**
+   * The commit the repo of `dir` is at (what its case files are read from), its
+   * tree, and whether `dir` holds uncommitted changes (ADR 0168 §2).
+   */
+  version(dir: string): {
+    sha: string | null;
+    tree?: string | null;
+    dirty: boolean;
+  };
   /** Paths changed in `dir` against `baseSha`: commits, edits and new files. */
   changedFiles(dir: string, baseSha: string): Promise<string[]>;
 }

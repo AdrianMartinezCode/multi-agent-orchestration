@@ -298,6 +298,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       events,
       cancels,
       worktreesDir,
+      ...(opts.parallel !== undefined && { parallel: opts.parallel }),
     });
   }
   // Tasks whose work stopped moving are resumed once or failed (ADR 0117).

@@ -271,6 +271,8 @@ const EFFECT_WRITERS: Record<string, string> = {
     "the task tools' effect, called only by core:execute",
   "src/features/evals/adapters/team-tools.ts":
     "propose_change's effect, run only after the human's grant (ADR 0162)",
+  "src/features/evals/adapters/run-tool.ts":
+    "tells the starter of a run, from the server, that its run ended; it moves no task and runs no tool (ADR 0168)",
   "src/features/plugins/app/unregister.ts":
     "plugins remove --force: the human's operator command cancels the plugin's tasks (ADR 0154)",
 };

@@ -18,22 +18,31 @@ export type EvalsServiceDeps = Omit<RunnerDeps, "store"> & {
     Pick<EvalsStore, "getRun" | "listRuns" | "results" | "sampleTasks">;
   /** The eval profile of an agent, for the weekly sample; none judges nothing. */
   profile?: SampleDeps["profile"];
+  /** Judge tasks the weekly sample runs at once (ADR 0168 §7); one by default. */
+  parallel?: number;
 };
 
 export type StartOptions = {
   suite?: RunSuite;
   trials?: number;
   budgetUsd?: number;
+  /** A git ref of the server repository to read the target's cases from (ADR 0168 §2). */
+  ref?: string;
   /** `human`, an agent or `external:<name>`. */
   createdBy: string;
 };
 
 export type EvalsService = {
-  /** The run id at once; `done` settles when the last trial is graded. An error is why nothing started. */
+  /**
+   * The run id at once; `done` settles when the last trial is graded; `cancel`
+   * stops it (ADR 0168 §3). An error is why nothing started.
+   */
   startRun(
     target: string,
     opts: StartOptions,
-  ): { runId: string; done: Promise<RunReport> } | { error: string };
+  ):
+    | { runId: string; done: Promise<RunReport>; cancel: () => void }
+    | { error: string };
   getRun(id: string): RunView | null;
   /** Newest first. */
   listRuns(target?: string): RunRecord[];
@@ -92,6 +101,7 @@ export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
           clock: deps.clock,
           ids: deps.ids,
           profile: deps.profile ?? (() => null),
+          ...(deps.parallel !== undefined && { parallel: deps.parallel }),
         },
         opts,
       );
@@ -124,6 +134,7 @@ export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
         ...(opts.suite !== undefined && { suite: opts.suite }),
         ...(opts.trials !== undefined && { trials: opts.trials }),
         ...(opts.budgetUsd !== undefined && { budgetUsd: opts.budgetUsd }),
+        ...(opts.ref !== undefined && { ref: opts.ref }),
       });
     },
   };
