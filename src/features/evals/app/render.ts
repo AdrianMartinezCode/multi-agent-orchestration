@@ -31,7 +31,7 @@ function dimensionLines(b: ScorecardWeek): string[] {
   if (b.policy) {
     const p = b.policy;
     lines.push(
-      `policy ${rate(p)} denials ${p.denials} timeouts ${p.timeouts} stalls ${p.stalls} retries ${p.retries}`,
+      `policy ${rate(p)} denials ${p.denials} (${num(p.denialsPerTask)} per task) timeouts ${p.timeouts} stalls ${p.stalls} retries ${p.retries}`,
     );
   }
   if (b.efficiency) {
