@@ -13,6 +13,8 @@ export type PluginsDeps = {
   clock: Clock;
   /** This server's root: where `data/`, `rules/` and `config/` are (ADR 0154, decision 2). */
   serverRoot: string;
+  /** The ids of the core agents, for the overlap warning of `validate` (ADR 0163). */
+  coreAgents: () => string[];
   /** The tasks `unregister` looks at and cancels. */
   tasks: {
     store: TaskOpsStore;

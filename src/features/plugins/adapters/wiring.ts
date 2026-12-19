@@ -1,5 +1,6 @@
 // Builds the use cases' deps from a server's files: the registry next to the
 // database, the repos on disk, the human's home folder (ADR 0154).
+import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { systemClock } from "../../../adapters/system/clock.ts";
@@ -28,6 +29,20 @@ export const diskSource = (): DiskPluginSource =>
   // `os.homedir()` reads $HOME on each call, so a test points it at a temp folder.
   new DiskPluginSource({ home: homedir() });
 
+/** The core agents: each folder of this server's `agents/` that has an `agent.md` (ADR 0163). */
+function coreAgentIds(agentsDir: string): string[] {
+  try {
+    return readdirSync(agentsDir, { withFileTypes: true })
+      .filter(
+        (e) => e.isDirectory() && existsSync(join(agentsDir, e.name, "agent.md")),
+      )
+      .map((e) => e.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
 export function pluginsDeps(opts: {
   file: string;
   serverRoot: string;
@@ -43,6 +58,7 @@ export function pluginsDeps(opts: {
     source: diskSource(),
     clock: opts.clock ?? systemClock,
     serverRoot: opts.serverRoot,
+    coreAgents: () => coreAgentIds(join(opts.serverRoot, "agents")),
     tasks: {
       store: opts.store,
       ...(opts.events && { events: opts.events }),

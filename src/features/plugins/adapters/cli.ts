@@ -133,6 +133,7 @@ export const PLUGINS_CLI: CliCommand[] = [
             );
             ctx.out(`  agents: ${v.agents.join(", ") || "none"}`);
             for (const e of v.errors) ctx.out(`  error: ${issue(e)}`);
+            for (const w of v.warnings) ctx.out(`  warning: ${issue(w)}`);
             if (v.errors.length === 0) ctx.out("  ok");
           }
           return v.errors.length > 0 ? 1 : 0;
