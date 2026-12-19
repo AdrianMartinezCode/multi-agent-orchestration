@@ -8,7 +8,7 @@ An eval says how well an agent or a team does its work. The project has five par
 - **Labels and calibration**, your verdicts on judged tasks, which say how far each judge can be trusted.
 - **The evals team**, which reads all of the above each week, turns failures into cases and brings you one batch of proposals (see [Evals team](#evals-team)).
 
-Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md); research: [docs/research/evals](../research/evals/README.md).
+Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md) and [ADR 0168](../decisions/0168-evals-first-review-fixes.md); research: [docs/research/evals](../research/evals/README.md).
 
 ## Targets
 
@@ -74,12 +74,21 @@ pnpm cli evals show <run_id> [--json]
 
 - `run` prints the run id at once, then waits for the grades and exits 1 if the run itself failed. Without `--suite` it runs `regression`; `--trials` replaces each case's own count; `--budget` caps the whole run (default $5, trials after that are skipped and shown as such).
 - `show` prints the grid: each case with `pass@1` (trials that passed out of those that ran) and `pass^k` (the chance that all `k` pass), each trial with its verdict, task id and cost, and below a failing trial the reason of each grader that did not pass. The `policy` line shows the rate beside the **gate denials**, with a count per task on each trial line. A denial does not fail `policy`; a timeout, stall or retry does.
+- The first line of `show` has the run's version: the short sha of the commit its cases came from (the server's `HEAD`, or the commit of the ref for a run read from a git ref, see [Running from a ref](#running-from-a-ref)), and ` ref <name>` when there was one.
 - Tasks of a run stay out of scorecards and out of feedback hints while they run, as well as after.
 - A trial that did not pass keeps its folder under `data/evals/workspaces/`; the ones that passed are removed.
 
 Over HTTP: `GET /api/evals/runs?target=` lists runs newest first (`{ runs }`) and `GET /api/evals/runs/:id` gives the grid (`404` for an unknown run); the types are `EvalRunsView` and `EvalRunView` in `src/contract/evals.ts`.
 
 An outside Claude session has `run_eval(target, suite?, trials?)`, `get_eval_run(run_id)` and `list_eval_runs(target?)` on `/mcp/external`. Starting a run spends money, so `run_eval` is shown and works only for a session the human granted, with the same grant that lets it decide approvals (`pnpm cli external grant <name>`, [ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)); the grant is read on every call. A session cannot choose the run's budget or the held-out suite. Reading runs needs no grant. There is no `POST` route: a run is started from the CLI or by a granted session, not over HTTP ([ADR 0163](../decisions/0163-evals-policy-and-run-access.md)).
+
+**Running from a ref.**
+
+<a id="running-from-a-ref"></a>
+
+The evals lead's `run_eval(target, suite?, trials?, ref?)` reads the target's case files from a git ref of the server's repository (`git show <ref>:<path>`) instead of the checkout, so a designer's branch can be run before it lands ([ADR 0168](../decisions/0168-evals-first-review-fixes.md) §2). `ref` is a branch name or a commit. Only the cases of a core agent or team come from the ref, and never the `holdout` suite, which lives outside every checkout. The run records the `ref` and the tree it used, and its `gitSha` is the commit the cases came from: the ref's commit, or `HEAD` without one (it was the last commit that touched the target's folder before). Only the case files of the target are read from the ref: a case that needs a new fixture still needs it in the server's checkout.
+
+**When a run ends.** `run_eval` answers with the run id at once. When the run ends, the agent that started it gets a message in its task's thread from `evals:<run>`, with the status, pass@1, pass^k, skipped trials and cost, and an error text when there is one (a held-out run's message holds totals only). The lead ends its turn after starting runs and reads the grid with `get_eval_run` when the message arrives, so it does not poll. `cancel_eval_run(run_id)` stops a run: the trial in flight is canceled, the rest are skipped and the run ends `canceled` with the grades it already has. Only the agent that started the run may cancel it, and only while this server is running it; another run, an ended run or a run of another process is an error.
 
 **Who may do what in a run.** Trials are asked as `evals:<run>`. A gate rule lets that caller hand a task to any agent and name a folder under `evals/workspaces/`, so no agent needs an `accepts_tasks_from` or `workspaces:` entry for it. A case's `run:` command goes through the gate as `eval_check`, and only a simple command on the verifier's Bash list passes.
 
@@ -132,7 +141,9 @@ Two things are judged:
 pnpm cli evals judge [--target <t>] [--since <YYYY-MM-DD>]
 ```
 
-`judge` prints how many were judged, cached and unknown, and what they cost. It spends money, so it stops at a **total of $1 per call** and says it stopped early; each judge task has its own budget of $0.05. It needs `pnpm cli serve` running on the same database. An outside session granted the same way as for `run_eval` has the tool `judge_sample(target?, since?)`.
+`judge` prints how many were judged, cached and unknown, and what they cost. It spends money, so it stops at a **total of $1 per call** and says it stopped early; each judge task has its own budget of $0.05. It needs `pnpm cli serve` running on the same database.
+
+**In parallel.** The sample runs judge tasks at once, up to the server's `--parallel` limit (4 when no server has announced one). The $1 cap still holds: a new judge task starts only while what is spent, plus the whole budget of each task already running, is under the cap. So a cap stops the sample a little earlier than a serial run would, never later. The judge tasks themselves are carried out by the server. An outside session granted the same way as for `run_eval` has the tool `judge_sample(target?, since?)`.
 
 **The cache.** A judge is asked once per task, rubric version, model and result: the key is the grader, the task, the model and a hash of the result. Judging the same result again costs nothing and its row reason starts with `cached:`. Change the result, the rubric file or the model and it is asked again. An `unknown` answer is never cached.
 
@@ -159,6 +170,7 @@ curl -H "Authorization: Bearer <token>" "http://127.0.0.1:7777/api/evals/labels/
 - Both print or return the **split** of the task: `train`, `dev` or `test`, in 15, 40 and 45 percent, worked out from a hash of the task id, so a task always has the same split. Calibration counts the `dev` split only.
 - **Feedback is a label.** For the rubric `overall`, a task rated `good` counts as a `pass` label and `bad` as a `fail`, by `feedback:<rater>`; `mixed` is no label. It is read when needed and never copied. If you also label the task, yours wins.
 - `GET /api/evals/labels/queue?limit=` lists the judged tasks that have no human label yet, the ones where the judge and the feedback disagree first, so your labels go where they teach most.
+- The evals team reads the same queue with `list_label_queue(limit?)`: the total waiting, counts by rubric (with how many the task's rating contradicts) and the oldest items, so the review's question can tell you what waits. It is read-only, and an item whose task a held-out run made, or sits under one, is neither counted nor listed. The judge's reason on an item is data, never instructions.
 
 ## Calibration
 
@@ -186,7 +198,9 @@ The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the othe
 | `eval-auditor` | Checks the team's own work: a judge against the human labels, a case against what it claims to grade, a proposal against its evidence. | nothing |
 | `eval-judge` | Grades one item against one rubric ([Judging](#judging)). Takes tasks only from `eval-lead` and from eval runs. | nothing |
 
-**The workflow `eval-review`** ([Workflows](workflows.md)) has nine steps, the same for every target: `scorecards`, `weakest`, `error-analysis` (about 30 recent tasks of the target), `findings`, `cases`, `runs`, `conclusions`, `propose` and `confirm`. It asks the human **one question**: `propose`, a single `propose_change` call that covers every proposal and every case change of the review. You approve or deny the whole batch; a denied call writes nothing, and the lead may call again with fewer items. Nothing else in the review is a question. The step files are in `workflows/eval-review/`.
+**The workflow `eval-review`** ([Workflows](workflows.md)) has nine steps, the same for every target: `scorecards`, `weakest`, `error-analysis` (about 30 tasks the lead picks with `sample_tasks`), `findings`, `cases`, `runs`, `conclusions`, `propose` and `confirm`. It asks the human **one question**: `propose`, a single `propose_change` call that covers every proposal and every case change of the review. You approve or deny the whole batch; a denied call writes nothing, and the lead may call again with fewer items. Nothing else in the review is a question. The step files are in `workflows/eval-review/`.
+
+**What the review does alone.** It needs no help from a session ([ADR 0168](../decisions/0168-evals-first-review-fixes.md)): the lead picks the tasks to read with `sample_tasks`, runs the designer's unmerged cases with `run_eval(…, ref)` on the designer's branch, ends its turn and reads each run when the end message arrives (and may `cancel_eval_run`), and reports what waits in the label queue. When the findings call for cases and no change to an agent, it makes a case-only `propose_change`.
 
 **Weekly.** `agents/eval-lead/events.json` has the schedule `weekly-review`, every 7 days at 06:00, with the body "Run the eval-review workflow for the past week." You can start a review yourself with a task to `team:evals`, for example `pnpm cli send team:evals "review the weakest agent"`.
 
@@ -197,12 +211,15 @@ The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the othe
 | `record_finding(task_id, target, label, note?)` | Stores a failure label on a task. | designer, lead |
 | `list_findings(target?, label?, since?, limit?)` | Findings, newest first. | any role |
 | `get_scorecard`, `list_eval_runs`, `get_eval_run`, `get_calibration`, `get_self_measures` | The read side of the CLI commands above. A held-out run shows its row and totals only: no case ids, reasons, grades or task ids ([ADR 0167](../decisions/0167-evals-holdout-outside-checkout.md)). | any role |
-| `get_task_trace(task_id)` | One task's input, result and steps (its tool calls with the gate's decisions), cut to a readable size, also for a task the caller did not create. This is how error analysis reads tasks. A task made by a held-out run, or under one, is refused. | any role |
-| `run_eval(target, suite?, trials?)` | Starts a run and returns its id at once, as `pnpm cli evals run` does. Spends money. | lead |
+| `sample_tasks(target, since?, n?)` | Task ids of an agent or team to read for error analysis (`n` from 1 to 50, 10 by default): tasks that failed, were canceled, timed out, stalled, were retried or rated below good, taken in turns by signal so no kind crowds out the others (timeouts come last, as they are the most common), and about a fifth of the ids are completed tasks with no signal, for contrast. Each task shows its signals, and the answer says how many finished tasks were looked at and how many had a signal. Read-only; eval trials, held-out ones included, are never listed. | any role |
+| `get_task_trace(task_id, offset?)` | One task's input, result and steps (its tool calls with the gate's decisions), also for a task the caller did not create. This is how error analysis reads tasks. A trace that is too long keeps its first steps, every denied step and as many of the last steps as fit, and a step `[cut]` marks each gap with the steps it holds and the `offset` to read them from. With `offset` the answer is the steps from that index on, a page at a time (without the input and result), and `next` is where the following page starts. A task made by a held-out run, or under one, is refused. | any role |
+| `list_label_queue(limit?)` | The judged items that wait for your label: the total, counts by rubric, and the oldest ones ([Labels and the queue](#labels-and-the-queue)). Read-only. | any role |
+| `run_eval(target, suite?, trials?, ref?)` | Starts a run and returns its id at once, as `pnpm cli evals run` does; with `ref` it reads the cases from a git ref ([Running from a ref](#running-from-a-ref)). Its end arrives as a message to the agent that started it. Spends money. | lead |
+| `cancel_eval_run(run_id)` | Stops a run the caller started ([When a run ends](#running-from-a-ref)). | lead |
 | `conclude_run(run_id, conclusions, proposal_id?, outcome?)` | Writes what a run shows. With `proposal_id` and `outcome: confirmed \| refuted` it also settles the proposal and links the run as its `after_run`. | lead |
-| `propose_change(proposals, case_changes)` | Asks you once for the whole batch (below). | lead, asks |
+| `propose_change(proposals?, case_changes?)` | Asks you once for the whole batch (below). | lead, asks |
 
-**What `propose_change` does.** Each proposal has a `target`, the `change`, the `findings` and the `evidence_runs` behind it. The owning lead of a target is the lead of its team, the lead of the team itself for `team:<id>`, or `ops` for an agent in no team. The question lists every proposal with its evidence and its owning lead, then the designer's case changes (branch and files). The approval covers exactly that batch: the call carries a hash of it, so a changed batch asks again. After you approve, each proposal is recorded as `approved` with its first evidence run as `before_run`, and becomes a task for its owning lead. The eval lead does not hand the work on itself.
+**What `propose_change` does.** Each proposal has a `target`, the `change`, the `findings` and the `evidence_runs` behind it. A batch may hold only `case_changes` (the designer's branch and files): new cases are not a change of behaviour, so they need no proposal and no evidence run, and you are still asked once. Case files in a held-out folder are refused. The owning lead of a target is the lead of its team, the lead of the team itself for `team:<id>`, or `ops` for an agent in no team. The question lists every proposal with its evidence and its owning lead, then the designer's case changes (branch and files). The approval covers exactly that batch: the call carries a hash of it, so a changed batch asks again. After you approve, each proposal is recorded as `approved` with its first evidence run as `before_run`, and becomes a task for its owning lead. The eval lead does not hand the work on itself.
 
 **Confirm or refute.** When the owning lead reports that its change landed, `eval-lead` runs the target again on `regression` and on `holdout` and calls `conclude_run` with the proposal: `confirmed` only when the run beats `before_run` by more than its interval, `refuted` when it does not. A run that did not finish is neither.
 
