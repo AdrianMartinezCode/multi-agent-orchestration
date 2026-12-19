@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 import type { Check } from "../../../src/features/evals/domain/case.ts";
 import {
+  globMatches,
   gradeCheck,
   gradePolicy,
-  globMatches,
   type TrialFacts,
   trialVerdict,
 } from "../../../src/features/evals/domain/grade.ts";
@@ -114,9 +114,9 @@ describe("result_matches", () => {
   it("matches the result without regard to case", () => {
     const c = check({ kind: "result_matches", pattern: "ADDED\\s+slugify" });
     expect(gradeCheck(c, facts()).verdict).toBe("pass");
-    expect(
-      gradeCheck(c, facts({ result: "nothing to report" })).verdict,
-    ).toBe("fail");
+    expect(gradeCheck(c, facts({ result: "nothing to report" })).verdict).toBe(
+      "fail",
+    );
   });
 
   it("fails on a task with no result", () => {

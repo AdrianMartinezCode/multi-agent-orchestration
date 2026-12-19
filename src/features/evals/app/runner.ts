@@ -1,0 +1,374 @@
+// The suite runner (ADR 0162 §2, §4): k trials of each case as real tasks to the
+// target, graded by code, one `eval_results` row per trial and dimension plus one
+// roll-up row per trial. It runs in the background: `startRun` returns the run id
+// at once. Everything outside is a port (ports/runner.ts).
+import type { Clock } from "../../../ports/clock.ts";
+import type { Ids } from "../../../ports/ids.ts";
+import type { EvalCase, Suite } from "../domain/case.ts";
+import {
+  type Grade,
+  gradeCheck,
+  gradePolicy,
+  type TrialFacts,
+  trialVerdict,
+} from "../domain/grade.ts";
+import {
+  type RunSummary,
+  summarizeRun,
+  type TrialRow,
+} from "../domain/summary.ts";
+import type {
+  EvalCommands,
+  EvalGit,
+  EvalTasks,
+  EvalWorkspaces,
+  TrialWorkspace,
+} from "../ports/runner.ts";
+import type { EvalsStore } from "../ports/store.ts";
+
+/** `regression` and `capability` cases outside held-out folders, or the held-out ones. */
+export type RunSuite = Suite | "holdout";
+
+export const DEFAULT_RUN_BUDGET_USD = 5;
+/** How long a trial's task may run before the runner cancels it. */
+export const DEFAULT_TRIAL_TIMEOUT_MS = 30 * 60 * 1000;
+
+export type RunnerDeps = {
+  store: Pick<
+    EvalsStore,
+    "createRun" | "finishRun" | "addResult" | "taskCounts"
+  >;
+  clock: Pick<Clock, "now">;
+  ids: Pick<Ids, "shortId">;
+  git: EvalGit;
+  workspaces: EvalWorkspaces;
+  tasks: EvalTasks;
+  commands: EvalCommands;
+  /** Every valid case, read fresh on each run. */
+  cases: () => EvalCase[];
+  trialTimeoutMs?: number;
+};
+
+export type RunRequest = {
+  /** An agent id or `team:<id>`. */
+  target: string;
+  /** `regression` by default. */
+  suite?: RunSuite;
+  /** Trials per case, instead of each case's own. */
+  trials?: number;
+  /** The most the whole run may spend; 5 USD by default. */
+  budgetUsd?: number;
+  /** Who started it: `human`, an agent or `external:<name>`. */
+  createdBy: string;
+};
+
+export type RunReport = {
+  runId: string;
+  /** `completed`, `stopped` (the run budget was spent) or `error`. */
+  status: "completed" | "stopped" | "error";
+  summary: RunSummary;
+  /** Workspaces kept because their trial did not pass. */
+  kept: { caseId: string; trial: number; path: string }[];
+  costUsd: number;
+  /** Why the run ended with `error`. */
+  error?: string;
+};
+
+const FINAL = ["completed", "failed", "canceled"];
+
+/** The folder of the agent or team that owns a case file: `<owner>/<id>/evals/<suite>/<case>.md`. */
+const ownerDir = (file: string) => file.split("/").slice(0, -3).join("/");
+
+const selects = (c: EvalCase, suite: RunSuite) =>
+  suite === "holdout" ? c.heldout : !c.heldout && c.suite === suite;
+
+/**
+ * Starts a run and returns its id at once; `done` settles when the last trial
+ * is graded (it never rejects). An error is why nothing started.
+ */
+export function startRun(
+  deps: RunnerDeps,
+  req: RunRequest,
+): { runId: string; done: Promise<RunReport> } | { error: string } {
+  const suite = req.suite ?? "regression";
+  const cases = deps
+    .cases()
+    .filter((c) => c.target === req.target && selects(c, suite))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  if (cases.length === 0) {
+    return { error: `no ${suite} cases for ${req.target}` };
+  }
+  const runId = `e_${deps.ids.shortId()}`;
+  const planned = Object.fromEntries(
+    cases.map((c) => [c.id, req.trials ?? c.trials]),
+  );
+  const run = {
+    id: runId,
+    target: req.target,
+    suite,
+    kind: (cases[0] as EvalCase).suite,
+    trials: req.trials ?? Math.max(...cases.map((c) => c.trials)),
+    createdBy: req.createdBy,
+  };
+  const version = deps.git.version(ownerDir((cases[0] as EvalCase).file));
+  // The row exists before the first await, so the id is real when it returns.
+  deps.store.createRun({
+    ...run,
+    gitSha: version.sha,
+    dirty: version.dirty,
+    status: "running",
+    costUsd: 0,
+    startedAt: new Date(deps.clock.now()).toISOString(),
+    endedAt: null,
+  });
+  const done = execute(deps, runId, req, cases, planned).catch(
+    (err: unknown): RunReport => {
+      const error = err instanceof Error ? err.message : String(err);
+      deps.store.finishRun(runId, {
+        status: "error",
+        costUsd: 0,
+        endedAt: new Date(deps.clock.now()).toISOString(),
+      });
+      return {
+        runId,
+        status: "error",
+        summary: summarizeRun([], {}),
+        kept: [],
+        costUsd: 0,
+        error,
+      };
+    },
+  );
+  return { runId, done };
+}
+
+async function execute(
+  deps: RunnerDeps,
+  runId: string,
+  req: RunRequest,
+  cases: EvalCase[],
+  planned: Record<string, number>,
+): Promise<RunReport> {
+  const budget = req.budgetUsd ?? DEFAULT_RUN_BUDGET_USD;
+  const trials: TrialRow[] = [];
+  const kept: RunReport["kept"] = [];
+  let spent = 0;
+  const now = () => new Date(deps.clock.now()).toISOString();
+  const record = (
+    r: Omit<
+      Parameters<EvalsStore["addResult"]>[0],
+      "id" | "runId" | "createdAt"
+    >,
+  ) =>
+    deps.store.addResult({
+      ...r,
+      id: `er_${deps.ids.shortId()}`,
+      runId,
+      createdAt: now(),
+    });
+
+  for (const c of cases) {
+    const k = planned[c.id] as number;
+    for (let trial = 1; trial <= k; trial++) {
+      if (spent >= budget) {
+        record({
+          caseId: c.id,
+          trial,
+          taskId: "",
+          dimension: "trial",
+          verdict: "unknown",
+          value: 0,
+          grader: "runner:skipped",
+          reason: `run budget of $${budget} spent`,
+        });
+        trials.push({
+          caseId: c.id,
+          trial,
+          verdict: "unknown",
+          skipped: true,
+          costUsd: 0,
+        });
+        continue;
+      }
+      const left = budget - spent;
+      const out = await runTrial(
+        deps,
+        runId,
+        req.target,
+        c,
+        trial,
+        left,
+        record,
+      );
+      spent += out.costUsd;
+      trials.push({
+        caseId: c.id,
+        trial,
+        verdict: out.verdict,
+        skipped: false,
+        costUsd: out.costUsd,
+      });
+      if (out.kept) kept.push({ caseId: c.id, trial, path: out.kept });
+    }
+  }
+  const summary = summarizeRun(trials, planned);
+  const status = summary.skipped > 0 ? "stopped" : "completed";
+  deps.store.finishRun(runId, { status, costUsd: spent, endedAt: now() });
+  return { runId, status, summary, kept, costUsd: spent };
+}
+
+type Record_ = (
+  r: Omit<Parameters<EvalsStore["addResult"]>[0], "id" | "runId" | "createdAt">,
+) => void;
+
+async function runTrial(
+  deps: RunnerDeps,
+  runId: string,
+  target: string,
+  c: EvalCase,
+  trial: number,
+  left: number,
+  record: Record_,
+): Promise<{
+  verdict: "pass" | "fail" | "unknown";
+  costUsd: number;
+  kept?: string;
+}> {
+  const fail = (reason: string) => {
+    record({
+      caseId: c.id,
+      trial,
+      taskId: "",
+      dimension: "trial",
+      verdict: "fail",
+      value: 0,
+      grader: "runner:error",
+      reason,
+    });
+    return { verdict: "fail" as const, costUsd: 0 };
+  };
+
+  let ws: TrialWorkspace;
+  try {
+    ws = await deps.workspaces.create({
+      runId,
+      caseId: c.id,
+      trial,
+      workspace: c.workspace,
+    });
+  } catch (err) {
+    return fail(`workspace: ${(err as Error).message}`);
+  }
+
+  const made = await deps.tasks.create({
+    target,
+    input: c.input,
+    workspace: ws.path,
+    budgetUsd: Math.min(c.budgetUsd ?? Number.POSITIVE_INFINITY, left),
+    requestedBy: `evals:${runId}`,
+  });
+  if ("error" in made) {
+    await deps.workspaces.cleanup(ws, null);
+    return fail(`task: ${made.error}`);
+  }
+
+  const snap = await deps.tasks.waitFinal(
+    made.id,
+    deps.trialTimeoutMs ?? DEFAULT_TRIAL_TIMEOUT_MS,
+  );
+  if (!FINAL.includes(snap.state)) await deps.tasks.cancel(made.id);
+  const workdir = deps.tasks.workdir(made.id);
+  const counts = deps.store.taskCounts(made.id, target.startsWith("team:"));
+  const changedFiles = workdir
+    ? await deps.git.changedFiles(workdir, ws.baseSha).catch(() => null)
+    : null;
+  const facts: TrialFacts = {
+    state: snap.state,
+    result: snap.result,
+    costUsd: snap.costUsd,
+    turns: counts.turns,
+    questions: counts.questions,
+    denials: counts.denials,
+    timeouts: counts.timeouts,
+    stalls: counts.stalls,
+    retries: counts.retries,
+    changedFiles,
+  };
+
+  const grades: Grade[] = [];
+  for (const check of c.checks) {
+    grades.push(
+      check.kind === "run"
+        ? await gradeRun(deps, target, check.dim, check.run, workdir)
+        : gradeCheck(check, facts),
+    );
+  }
+  // Every trial has a policy grade, whether or not the case asks for one.
+  if (!grades.some((g) => g.dim === "policy")) grades.push(gradePolicy(facts));
+
+  for (const g of grades) {
+    record({
+      caseId: c.id,
+      trial,
+      taskId: made.id,
+      dimension: g.dim,
+      verdict: g.verdict,
+      value: g.value ?? null,
+      grader: g.grader,
+      reason: g.reason,
+    });
+  }
+  const verdict = trialVerdict(grades.map((g) => g.verdict));
+  const notPassed = grades
+    .filter((g) => g.verdict !== "pass")
+    .map((g) => g.dim);
+  record({
+    caseId: c.id,
+    trial,
+    taskId: made.id,
+    dimension: "trial",
+    verdict,
+    value: snap.costUsd,
+    grader: "runner",
+    reason:
+      verdict === "pass"
+        ? null
+        : `${notPassed.join(", ")} did not pass; workspace kept at ${ws.path}`,
+  });
+  if (verdict === "pass") {
+    await deps.workspaces.cleanup(ws, workdir);
+    return { verdict, costUsd: snap.costUsd };
+  }
+  return { verdict, costUsd: snap.costUsd, kept: ws.path };
+}
+
+/** A `run` check: the command in the task's worktree, through the gate; exit 0 passes. */
+async function gradeRun(
+  deps: RunnerDeps,
+  target: string,
+  dim: string,
+  command: string,
+  workdir: string | null,
+): Promise<Grade> {
+  const base = { dim, grader: "code:run" };
+  if (!workdir) {
+    return {
+      ...base,
+      verdict: "unknown",
+      reason: "the task left no workspace to run in",
+    };
+  }
+  const out = await deps.commands.run(target, command, workdir);
+  if (!out.allowed) {
+    return { ...base, verdict: "fail", reason: `not allowed: ${out.reason}` };
+  }
+  if (out.exitCode === 0) {
+    return { ...base, verdict: "pass", value: 0, reason: `${command}: exit 0` };
+  }
+  return {
+    ...base,
+    verdict: "fail",
+    ...(out.exitCode !== null && { value: out.exitCode }),
+    reason: `${command}: exit ${out.exitCode ?? "none"}\n${out.output}`.trim(),
+  };
+}

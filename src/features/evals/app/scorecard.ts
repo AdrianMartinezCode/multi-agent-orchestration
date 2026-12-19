@@ -150,9 +150,7 @@ function bucket(
         done.reduce((s, f) => s + pick(f), 0);
       // A gate denial is counted, not failed: the human decided that policy
       // passes when the task had no timeout, stall or retry.
-      const clean = done.filter(
-        (f) => f.timeouts + f.stalls + f.retries === 0,
-      );
+      const clean = done.filter((f) => f.timeouts + f.stalls + f.retries === 0);
       out.policy = {
         ...rateOf(clean.length, done.length),
         denials: total((f) => f.denials),
