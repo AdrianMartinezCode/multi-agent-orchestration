@@ -348,7 +348,7 @@ async function taskDeps(
   };
 }
 
-function parse(argv: string[]) {
+export function parse(argv: string[]) {
   return parseArgs({
     args: argv,
     allowPositionals: true,
@@ -371,6 +371,7 @@ function parse(argv: string[]) {
       trials: { type: "string" },
       budget: { type: "string" },
       rubric: { type: "string" },
+      target: { type: "string" },
       agent: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       projects: { type: "boolean", default: false },
