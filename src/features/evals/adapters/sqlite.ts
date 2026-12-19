@@ -218,6 +218,21 @@ type ResultRow = {
   created_at: string;
 };
 
+const toRun = (r: RunRow): RunRecord => ({
+  id: r.id,
+  target: r.target,
+  suite: r.suite,
+  kind: r.kind,
+  gitSha: r.git_sha,
+  dirty: r.dirty === 1,
+  trials: r.trials,
+  status: r.status,
+  costUsd: r.cost_usd,
+  createdBy: r.created_by,
+  startedAt: r.started_at,
+  endedAt: r.ended_at,
+});
+
 export class SqliteEvals implements EvalsStore {
   constructor(private readonly db: Database.Database) {}
 
@@ -248,21 +263,18 @@ export class SqliteEvals implements EvalsStore {
     const r = this.db.prepare("SELECT * FROM eval_runs WHERE id = ?").get(id) as
       | RunRow
       | undefined;
-    if (!r) return null;
-    return {
-      id: r.id,
-      target: r.target,
-      suite: r.suite,
-      kind: r.kind,
-      gitSha: r.git_sha,
-      dirty: r.dirty === 1,
-      trials: r.trials,
-      status: r.status,
-      costUsd: r.cost_usd,
-      createdBy: r.created_by,
-      startedAt: r.started_at,
-      endedAt: r.ended_at,
-    };
+    return r ? toRun(r) : null;
+  }
+
+  listRuns(target?: string): RunRecord[] {
+    return (
+      this.db
+        .prepare(
+          `SELECT * FROM eval_runs WHERE @target IS NULL OR target = @target
+           ORDER BY started_at DESC, rowid DESC`,
+        )
+        .all({ target: target ?? null }) as RunRow[]
+    ).map(toRun);
   }
 
   addResult(r: ResultRecord): void {

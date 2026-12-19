@@ -1,0 +1,182 @@
+// A suite run as the grid a person reads (ADR 0162 §2): cases by trials with
+// each verdict, its reasons and task, pass@1, pass^k and the policy rate with
+// the gate denials per task. Pure: built from the run row and its result rows.
+import { type Interval, type Verdict, wilson } from "./stats.ts";
+import { summarizeRun, type TrialRow } from "./summary.ts";
+
+/** One suite run's row (`eval_runs`, ADR 0162 §6). */
+export type RunRecord = {
+  id: string;
+  /** An agent id or `team:<id>`. */
+  target: string;
+  /** `regression`, `capability` or `holdout`. */
+  suite: string;
+  /** The kind of the suite's cases. */
+  kind: "regression" | "capability";
+  /** The last commit that touched the target's folder, and whether it has uncommitted changes. */
+  gitSha: string | null;
+  dirty: boolean;
+  /** Trials per case the run asked for. */
+  trials: number;
+  /** `running`, `completed`, `stopped` (run budget spent) or `error`. */
+  status: string;
+  costUsd: number;
+  createdBy: string;
+  startedAt: string;
+  endedAt: string | null;
+};
+
+/** One grader's verdict on one dimension of a trial. */
+export type GradeView = {
+  dim: string;
+  verdict: Verdict;
+  value: number | null;
+  grader: string;
+  reason: string | null;
+};
+
+export type TrialView = {
+  trial: number;
+  /** All graders as one; `unknown` for a skipped trial. */
+  verdict: Verdict;
+  /** The run's budget was spent before this trial. */
+  skipped: boolean;
+  /** "" when no task was made (a skipped trial, or a workspace or task that failed). */
+  taskId: string;
+  costUsd: number;
+  /** Gate denials in the trial's task, from its policy grade; null when it was not graded. */
+  denials: number | null;
+  /** The graders that did not pass, with why. A runner error or skip is one entry on `trial`. */
+  reasons: GradeView[];
+  /** Every grader, in the order they ran. */
+  grades: GradeView[];
+};
+
+export type CaseView = {
+  caseId: string;
+  planned: number;
+  /** Trials that ran, and those that passed every grader. */
+  n: number;
+  c: number;
+  skipped: number;
+  passAt1: number | null;
+  passHatK: number | null;
+  trials: TrialView[];
+};
+
+export type PolicyView = {
+  /** Trials with a policy verdict, and those that passed it. */
+  n: number;
+  pass: number;
+  rate: number | null;
+  interval: Interval | null;
+  /** Denials do not fail the policy dimension; they are shown beside the rate. */
+  totalDenials: number;
+  denialsPerTask: number | null;
+  denials: { caseId: string; trial: number; taskId: string; denials: number }[];
+};
+
+export type RunView = {
+  run: RunRecord;
+  passAt1: number | null;
+  passHatK: number | null;
+  skipped: number;
+  costUsd: number;
+  policy: PolicyView;
+  cases: CaseView[];
+};
+
+type Result = {
+  caseId: string;
+  trial: number;
+  taskId: string;
+  dimension: string;
+  verdict: Verdict;
+  value: number | null;
+  grader: string;
+  reason: string | null;
+};
+
+const grade = (r: Result): GradeView => ({
+  dim: r.dimension,
+  verdict: r.verdict,
+  value: r.value,
+  grader: r.grader,
+  reason: r.reason,
+});
+
+/** `results` come ordered by case, trial and the order they were written. */
+export function runView(run: RunRecord, results: Result[]): RunView {
+  const byTrial = new Map<string, Result[]>();
+  for (const r of results) {
+    const key = `${r.caseId}\u0000${r.trial}`;
+    byTrial.set(key, [...(byTrial.get(key) ?? []), r]);
+  }
+  const cases = new Map<string, TrialView[]>();
+  const rows: TrialRow[] = [];
+  const policyRows: PolicyView["denials"] = [];
+  let policyPass = 0;
+  let policyN = 0;
+  for (const mine of byTrial.values()) {
+    const first = mine[0] as Result;
+    const roll = mine.find((r) => r.dimension === "trial");
+    // A trial still running has graders only after it ends; one without a roll-up is not shown yet.
+    if (!roll) continue;
+    const skipped = roll.grader === "runner:skipped";
+    const grades = mine.filter((r) => r.dimension !== "trial").map(grade);
+    const policy = mine.find((r) => r.dimension === "policy");
+    const view: TrialView = {
+      trial: first.trial,
+      verdict: roll.verdict,
+      skipped,
+      taskId: roll.taskId,
+      costUsd: skipped ? 0 : (roll.value ?? 0),
+      denials: policy?.value ?? null,
+      reasons: [
+        ...grades.filter((g) => g.verdict !== "pass"),
+        ...(roll.grader.startsWith("runner:") ? [grade(roll)] : []),
+      ],
+      grades,
+    };
+    cases.set(first.caseId, [...(cases.get(first.caseId) ?? []), view]);
+    rows.push({
+      caseId: first.caseId,
+      trial: first.trial,
+      verdict: roll.verdict,
+      skipped,
+      costUsd: view.costUsd,
+    });
+    if (policy && policy.verdict !== "unknown") {
+      policyN++;
+      if (policy.verdict === "pass") policyPass++;
+      policyRows.push({
+        caseId: first.caseId,
+        trial: first.trial,
+        taskId: roll.taskId,
+        denials: policy.value ?? 0,
+      });
+    }
+  }
+  const summary = summarizeRun(rows, {});
+  const totalDenials = policyRows.reduce((s, d) => s + d.denials, 0);
+  return {
+    run,
+    passAt1: summary.passAt1,
+    passHatK: summary.passHatK,
+    skipped: summary.skipped,
+    costUsd: summary.costUsd,
+    policy: {
+      n: policyN,
+      pass: policyPass,
+      rate: policyN === 0 ? null : policyPass / policyN,
+      interval: wilson(policyPass, policyN),
+      totalDenials,
+      denialsPerTask: policyN === 0 ? null : totalDenials / policyN,
+      denials: policyRows,
+    },
+    cases: summary.cases.map((c) => ({
+      ...c,
+      trials: (cases.get(c.caseId) ?? []).sort((a, b) => a.trial - b.trial),
+    })),
+  };
+}

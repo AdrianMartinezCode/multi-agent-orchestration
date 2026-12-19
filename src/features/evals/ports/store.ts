@@ -2,6 +2,7 @@
 // from the tables the core already has. Turning them into weeks and rates is
 // app/scorecard.ts; the SQL is adapters/sqlite.ts.
 import type { AgentId } from "../../../core/domain/types.ts";
+import type { RunRecord } from "../domain/run-view.ts";
 
 /** What a scorecard covers: one agent's tasks, or a team's task trees. */
 export type ScorecardScope =
@@ -54,27 +55,8 @@ export type ScorecardFact = {
   approvals: number;
 };
 
-/** One suite run (`eval_runs`, ADR 0162 §6). */
-export type RunRecord = {
-  id: string;
-  /** An agent id or `team:<id>`. */
-  target: string;
-  /** `regression`, `capability` or `holdout`. */
-  suite: string;
-  /** The kind of the suite's cases. */
-  kind: "regression" | "capability";
-  /** The last commit that touched the target's folder, and whether it has uncommitted changes. */
-  gitSha: string | null;
-  dirty: boolean;
-  /** Trials per case the run asked for. */
-  trials: number;
-  /** `running`, `completed`, `stopped` (run budget spent) or `error`. */
-  status: string;
-  costUsd: number;
-  createdBy: string;
-  startedAt: string;
-  endedAt: string | null;
-};
+/** One suite run (`eval_runs`, ADR 0162 §6); the run view shows it as it is. */
+export type { RunRecord };
 
 /** One grader's verdict on one dimension of one trial (`eval_results`). */
 export type ResultRecord = {
@@ -109,6 +91,8 @@ export interface EvalsStore {
     end: { status: string; costUsd: number; endedAt: string },
   ): void;
   getRun(id: string): RunRecord | null;
+  /** Runs, newest first, of one target or of all. */
+  listRuns(target?: string): RunRecord[];
   addResult(result: ResultRecord): void;
   /** A run's results, by trial then dimension. */
   results(runId: string): ResultRecord[];
