@@ -26,6 +26,8 @@ export type Registry = {
   /** Feature tools by the action kind they make. */
   terms: Map<string, FeatureTool & { feature: string }>;
   fields: Map<string, FieldSpec & { feature: string }>;
+  /** The keys features add to `team.md`. */
+  teamFields: Map<string, FieldSpec & { feature: string }>;
   factNames: Map<string, string>;
   /** Typed against the base context, so they run on every path. */
   interceptors: Interceptor<BaseContext>[];
@@ -65,6 +67,7 @@ export function buildRegistry(features: Feature[]): Registry {
     tools: new Map(),
     terms: new Map(),
     fields: new Map(),
+    teamFields: new Map(),
     factNames: new Map(),
     interceptors: [],
     external: new Map(),
@@ -100,6 +103,15 @@ export function buildRegistry(features: Feature[]): Registry {
     }
     for (const s of f.frontmatter ?? []) {
       claim(reg.fields, s.key, { ...s, feature }, "frontmatter key", byFeature);
+    }
+    for (const s of f.teamFrontmatter ?? []) {
+      claim(
+        reg.teamFields,
+        s.key,
+        { ...s, feature },
+        "team frontmatter key",
+        byFeature,
+      );
     }
     for (const name of f.factNames ?? []) {
       claim(reg.factNames, name, feature, "fact name", (v) => v);

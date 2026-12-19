@@ -123,6 +123,8 @@ export type Feature = {
   tools?: FeatureTool[];
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
+  /** Keys `team.md` accepts besides the core ones; values go in `Team.fields` by `specKey`. */
+  teamFrontmatter?: FieldSpec[];
   /** Agent facts for one spec. */
   facts?: (spec: AgentSpec) => Fact[];
   /** The predicate names `facts` may assert; unique across features. */
