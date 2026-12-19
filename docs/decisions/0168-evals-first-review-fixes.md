@@ -1,6 +1,6 @@
 # 0168. Evals: fixes from the first real review
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-19
 
 ## Context
