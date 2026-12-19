@@ -121,9 +121,7 @@ export class RulesBrowser {
     const name = id.slice(id.indexOf(":") + 1);
     if (kind === "agent") entity.facts = this.factsOf(name, specs);
     if (kind === "team") {
-      entity.members = specs
-        .filter((s) => s.team === name)
-        .map((s) => s.id);
+      entity.members = specs.filter((s) => s.team === name).map((s) => s.id);
     }
     return entity;
   }
@@ -288,9 +286,7 @@ export class RulesBrowser {
 
   private factsOf(agent: string, specs: AgentSpec[]): FactGroup[] {
     const groups = new Map<string, FactGroup>();
-    for (const f of agentFacts(specs).filter(
-      (f) => f.args[0] === agent,
-    )) {
+    for (const f of agentFacts(specs).filter((f) => f.args[0] === agent)) {
       const pred = `${f.name}/${f.args.length}`;
       const g = groups.get(pred) ?? { pred, facts: [], usedBy: [] };
       g.facts.push(factText(f));
