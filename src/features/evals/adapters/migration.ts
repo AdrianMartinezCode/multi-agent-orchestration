@@ -1,0 +1,87 @@
+import type { Migration } from "../../adapter-types.ts";
+
+/**
+ * The five tables of evals (version 20, ADR 0162 §6). Scorecards are read from
+ * the existing tables; these hold suite runs, their results, labels, findings
+ * and proposals.
+ */
+const EVALS_SQL = `
+CREATE TABLE IF NOT EXISTS eval_runs (
+  id          TEXT PRIMARY KEY,
+  target      TEXT NOT NULL,
+  suite       TEXT NOT NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('regression', 'capability')),
+  git_sha     TEXT,
+  dirty       INTEGER NOT NULL DEFAULT 0,
+  trials      INTEGER NOT NULL,
+  status      TEXT NOT NULL,
+  cost_usd    REAL NOT NULL DEFAULT 0,
+  created_by  TEXT NOT NULL,
+  started_at  TEXT NOT NULL,
+  ended_at    TEXT,
+  conclusions TEXT
+);
+CREATE INDEX IF NOT EXISTS eval_runs_target ON eval_runs (target, started_at);
+
+CREATE TABLE IF NOT EXISTS eval_results (
+  id         TEXT PRIMARY KEY,
+  run_id     TEXT,
+  case_id    TEXT NOT NULL,
+  trial      INTEGER NOT NULL,
+  task_id    TEXT NOT NULL,
+  dimension  TEXT NOT NULL,
+  verdict    TEXT NOT NULL CHECK (verdict IN ('pass', 'fail', 'unknown')),
+  value      REAL,
+  grader     TEXT NOT NULL,
+  reason     TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS eval_results_task ON eval_results (task_id);
+CREATE INDEX IF NOT EXISTS eval_results_run ON eval_results (run_id);
+
+CREATE TABLE IF NOT EXISTS eval_labels (
+  id      TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  rubric  TEXT NOT NULL,
+  verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'fail')),
+  by      TEXT NOT NULL,
+  split   TEXT NOT NULL CHECK (split IN ('train', 'dev', 'test')),
+  at      TEXT NOT NULL,
+  UNIQUE (task_id, rubric, by)
+);
+
+CREATE TABLE IF NOT EXISTS eval_findings (
+  id      TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  target  TEXT NOT NULL,
+  label   TEXT NOT NULL,
+  note    TEXT,
+  by      TEXT NOT NULL,
+  at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS eval_findings_target ON eval_findings (target, at);
+
+CREATE TABLE IF NOT EXISTS eval_proposals (
+  id            TEXT PRIMARY KEY,
+  target        TEXT NOT NULL,
+  findings_json TEXT NOT NULL,
+  change        TEXT NOT NULL,
+  evidence_json TEXT NOT NULL,
+  status        TEXT NOT NULL CHECK (status IN
+                  ('proposed', 'approved', 'rejected', 'landed', 'confirmed', 'refuted')),
+  task_id       TEXT,
+  before_run    TEXT,
+  after_run     TEXT,
+  outcome       TEXT,
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
+);
+`;
+
+/** Idempotent: it may run on a fresh file right after the core schema. */
+export const EVALS_MIGRATION: Migration = {
+  version: 20,
+  up: (db) => {
+    db.exec(EVALS_SQL);
+  },
+};

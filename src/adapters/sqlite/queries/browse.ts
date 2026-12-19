@@ -17,6 +17,11 @@ export const DB_TABLES = allOf<DbTable>()([
   "plan_revisions",
   "plan_steps",
   "feedback",
+  "eval_runs",
+  "eval_results",
+  "eval_labels",
+  "eval_findings",
+  "eval_proposals",
 ]);
 
 export const isDbTable = (name: string): name is DbTable =>
