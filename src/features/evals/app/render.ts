@@ -1,4 +1,5 @@
 // A scorecard as text lines for `pnpm cli evals scorecard` (ADR 0162 §2).
+import type { CalibrationRow } from "../domain/calibration.ts";
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
 
@@ -18,6 +19,33 @@ const num = (x: number | null, digits = 1) =>
 const usd = (x: number | null) => (x === null ? "-" : `$${x.toFixed(2)}`);
 
 const seconds = (x: number | null) => (x === null ? "-" : `${Math.round(x)}s`);
+
+/** The calibration rows as a table: one line per rubric version and judge model. */
+export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
+  const body = rows.map((r) => [
+    r.rubric,
+    r.rubricSha.slice(0, 7),
+    r.judgeModel || "-",
+    String(r.n),
+    num(r.tpr, 2),
+    num(r.tnr, 2),
+    num(r.kappa, 2),
+    r.calibrated ? "calibrated" : `uncalibrated (${r.reason})`,
+  ]);
+  const table = [
+    ["rubric", "sha", "model", "n", "TPR", "TNR", "κ", "flag"],
+    ...body,
+  ];
+  const widths = table[0]?.map((_, i) =>
+    Math.max(...table.map((row) => (row[i] ?? "").length)),
+  );
+  return table.map((row) =>
+    row
+      .map((cell, i) => cell.padEnd(widths?.[i] ?? 0))
+      .join("  ")
+      .trimEnd(),
+  );
+}
 
 /** One line per dimension of the profile that the bucket holds. */
 function dimensionLines(b: ScorecardWeek): string[] {

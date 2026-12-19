@@ -2,6 +2,8 @@
 // from the tables the core already has. Turning them into weeks and rates is
 // app/scorecard.ts; the SQL is adapters/sqlite.ts.
 import type { AgentId } from "../../../core/domain/types.ts";
+import type { FactRating } from "../domain/calibration.ts";
+import type { Split } from "../domain/judge.ts";
 import type { RunRecord } from "../domain/run-view.ts";
 
 /** What a scorecard covers: one agent's tasks, or a team's task trees. */
@@ -9,7 +11,7 @@ export type ScorecardScope =
   | { kind: "agent"; id: AgentId }
   | { kind: "team"; id: string };
 
-export type FactRating = "good" | "mixed" | "bad";
+export type { FactRating };
 
 /**
  * One scored task: the agent's own task, or for a team the root of a tree.
@@ -77,6 +79,38 @@ export type ResultRecord = {
   resultHash: string | null;
 };
 
+/** A label as written (`eval_labels`): one per task, rubric and labeller. */
+export type LabelRecord = {
+  id: string;
+  taskId: string;
+  rubric: string;
+  verdict: "pass" | "fail";
+  /** `human`, an agent id or `external:<name>`. */
+  by: string;
+  split: Split;
+  at: string;
+};
+
+/**
+ * The label that counts for one task and rubric: the human's, else the latest
+ * written, else for `overall` the task's rating (`by: feedback:<rater>`). The
+ * split is worked out from the task id.
+ */
+export type ResolvedLabel = Omit<LabelRecord, "id">;
+
+/** The latest answer of one judge (a rubric at one version, one model) on one task. */
+export type JudgedItem = {
+  taskId: string;
+  /** The agent that ran the task. */
+  agent: string;
+  rubric: string;
+  rubricSha: string;
+  judgeModel: string;
+  verdict: "pass" | "fail" | "unknown";
+  reason: string | null;
+  at: string;
+};
+
 /** What happened in one trial's task (and its subtasks for a team). */
 export type TaskCounts = {
   denials: number;
@@ -110,6 +144,22 @@ export interface EvalsStore {
    * it.
    */
   scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[];
+  /** Writes a label; the same task, rubric and labeller replace the earlier one. */
+  addLabel(label: LabelRecord): void;
+  /**
+   * The resolved label of each task and rubric (of one rubric when named).
+   * Feedback counts for `overall` only, read now and never copied: good is
+   * pass, bad is fail, mixed has no label.
+   */
+  labels(rubric?: string): ResolvedLabel[];
+  /**
+   * The latest judge row of each task, rubric, rubric version and model
+   * (`eval_results` where the grader is `judge:<rubric>@<sha>`), oldest first.
+   */
+  judgedItems(filter: { rubric?: string; taskId?: string }): JudgedItem[];
+  /** The task's rating, as the scorecard reads it: the requester's, else the latest. */
+  taskRating(taskId: string): FactRating | null;
+  taskExists(taskId: string): boolean;
 }
 
 /** What code that reads evals data takes: the evals repository, under the name callers use. */

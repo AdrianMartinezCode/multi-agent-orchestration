@@ -14831,5 +14831,29 @@
         "error": "no such run"
       }
     }
+  ],
+  "GET /api/evals/labels/queue": [
+    {
+      "url": "/api/evals/labels/queue",
+      "status": 200,
+      "type": "application/json",
+      "body": []
+    },
+    {
+      "url": "/api/evals/labels/queue?limit=0",
+      "status": 400,
+      "type": "application/json",
+      "body": {
+        "error": "limit must be a whole number above 0"
+      }
+    }
+  ],
+  "GET /api/evals/calibration": [
+    {
+      "url": "/api/evals/calibration",
+      "status": 200,
+      "type": "application/json",
+      "body": []
+    }
   ]
 }

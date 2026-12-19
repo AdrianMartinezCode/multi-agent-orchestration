@@ -4,9 +4,13 @@
 // and `@since IS NULL OR ...` filters. What the numbers mean is decided in
 // app/scorecard.ts; this file only selects and counts.
 import type Database from "better-sqlite3";
+import { splitOf } from "../domain/judge.ts";
 import type {
   EvalsStore,
   FactRating,
+  JudgedItem,
+  LabelRecord,
+  ResolvedLabel,
   ResultRecord,
   RunRecord,
   ScorecardFact,
@@ -222,6 +226,31 @@ type ResultRow = {
   result_hash: string | null;
 };
 
+// A task's rating, the one the scorecard reads (SQL above): the requester's,
+// else the latest. `t` is the task; the row is the feedback chosen for it.
+const RATING_OF = `
+  (SELECT f.id FROM feedback f WHERE f.task_id = t.id
+   ORDER BY (f.given_by = t.requested_by) DESC, f.updated_at DESC, f.rowid DESC
+   LIMIT 1)`;
+
+type LabelRow = {
+  task_id: string;
+  rubric: string;
+  verdict: "pass" | "fail";
+  by: string;
+  at: string;
+};
+
+type JudgeRow = {
+  task_id: string;
+  agent: string;
+  grader: string;
+  verdict: "pass" | "fail" | "unknown";
+  reason: string | null;
+  created_at: string;
+  judge_model: string | null;
+};
+
 const toRun = (r: RunRow): RunRecord => ({
   id: r.id,
   target: r.target,
@@ -357,5 +386,120 @@ export class SqliteEvals implements EvalsStore {
       questions: r.questions,
       approvals: r.approvals,
     }));
+  }
+
+  addLabel(l: LabelRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO eval_labels (id, task_id, rubric, verdict, by, split, at)
+         VALUES (@id, @taskId, @rubric, @verdict, @by, @split, @at)
+         ON CONFLICT (task_id, rubric, by) DO UPDATE
+           SET verdict = excluded.verdict, split = excluded.split, at = excluded.at`,
+      )
+      .run(l);
+  }
+
+  labels(rubric?: string): ResolvedLabel[] {
+    const rows = this.db
+      .prepare(
+        `SELECT task_id, rubric, verdict, by, at FROM eval_labels
+         WHERE @rubric IS NULL OR rubric = @rubric ORDER BY at, rowid`,
+      )
+      .all({ rubric: rubric ?? null }) as LabelRow[];
+    // Rows come oldest first, so a later one replaces an earlier one unless
+    // the earlier one is the human's.
+    const resolved = new Map<string, LabelRow>();
+    for (const r of rows) {
+      const key = `${r.task_id}\0${r.rubric}`;
+      if (resolved.get(key)?.by !== "human") resolved.set(key, r);
+    }
+    const out: ResolvedLabel[] = [...resolved.values()].map((r) => ({
+      taskId: r.task_id,
+      rubric: r.rubric,
+      verdict: r.verdict,
+      by: r.by,
+      split: splitOf(r.task_id),
+      at: r.at,
+    }));
+    if (rubric === undefined || rubric === "overall") {
+      const rated = this.db
+        .prepare(
+          `SELECT t.id AS task_id, f.rating, f.given_by, f.updated_at
+           FROM tasks t JOIN feedback f ON f.id = ${RATING_OF}
+           WHERE f.rating IN ('good', 'bad')
+           ORDER BY f.updated_at, f.rowid`,
+        )
+        .all() as {
+        task_id: string;
+        rating: "good" | "bad";
+        given_by: string;
+        updated_at: string;
+      }[];
+      for (const r of rated) {
+        if (resolved.has(`${r.task_id}\0overall`)) continue;
+        out.push({
+          taskId: r.task_id,
+          rubric: "overall",
+          verdict: r.rating === "good" ? "pass" : "fail",
+          by: `feedback:${r.given_by}`,
+          split: splitOf(r.task_id),
+          at: r.updated_at,
+        });
+      }
+    }
+    return out;
+  }
+
+  judgedItems(filter: { rubric?: string; taskId?: string }): JudgedItem[] {
+    const rows = this.db
+      .prepare(
+        `SELECT r.task_id, coalesce(t.agent, '') AS agent, r.grader, r.verdict,
+                r.reason, r.created_at, r.judge_model
+         FROM eval_results r LEFT JOIN tasks t ON t.id = r.task_id
+         WHERE r.grader LIKE 'judge:%' AND r.task_id <> ''
+           AND (@taskId IS NULL OR r.task_id = @taskId)
+         ORDER BY r.created_at, r.rowid`,
+      )
+      .all({ taskId: filter.taskId ?? null }) as JudgeRow[];
+    // A later row replaces an earlier one of the same task, rubric version and model.
+    const latest = new Map<string, JudgedItem>();
+    for (const r of rows) {
+      const grader = r.grader.slice("judge:".length);
+      const at = grader.lastIndexOf("@");
+      const rubric = at < 0 ? grader : grader.slice(0, at);
+      if (filter.rubric !== undefined && rubric !== filter.rubric) continue;
+      const item: JudgedItem = {
+        taskId: r.task_id,
+        agent: r.agent,
+        rubric,
+        rubricSha: at < 0 ? "" : grader.slice(at + 1),
+        judgeModel: r.judge_model ?? "",
+        verdict: r.verdict,
+        reason: r.reason,
+        at: r.created_at,
+      };
+      latest.set(
+        [item.taskId, rubric, item.rubricSha, item.judgeModel].join("\0"),
+        item,
+      );
+    }
+    return [...latest.values()].sort((a, b) => a.at.localeCompare(b.at));
+  }
+
+  taskRating(taskId: string): FactRating | null {
+    const row = this.db
+      .prepare(
+        `SELECT f.rating FROM tasks t JOIN feedback f ON f.id = ${RATING_OF}
+         WHERE t.id = ?`,
+      )
+      .get(taskId) as { rating: FactRating } | undefined;
+    return row?.rating ?? null;
+  }
+
+  taskExists(taskId: string): boolean {
+    return (
+      this.db.prepare("SELECT 1 FROM tasks WHERE id = ?").get(taskId) !==
+      undefined
+    );
   }
 }

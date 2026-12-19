@@ -6,10 +6,17 @@ import {
   registeredRoots,
   registryFileFor,
 } from "../../plugins/adapters/wiring.ts";
-import { runLines, runListLines, scorecardLines } from "../app/render.ts";
+import { calibrationRows, LabelError, recordLabel } from "../app/labels.ts";
+import {
+  calibrationLines,
+  runLines,
+  runListLines,
+  scorecardLines,
+} from "../app/render.ts";
 import type { RunSuite } from "../app/runner.ts";
 import { MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
+import { labelDeps } from "./label-deps.ts";
 import { scorecardsInput } from "./scorecards.ts";
 import { evalsService } from "./service.ts";
 
@@ -50,7 +57,9 @@ export const EVALS_CLI: CliCommand = {
     "  evals run <target> [--suite <s>]      run a target's cases as real tasks; prints the run id at once,\n" +
     "      [--trials <k>] [--budget <usd>]   then waits for the grades (needs `serve` on this database)\n" +
     "  evals runs [<target>] [--json]        runs, newest first\n" +
-    "  evals show <run_id> [--json]          one run: cases by trials, verdicts, reasons, pass@1, pass^k, policy and denials",
+    "  evals show <run_id> [--json]          one run: cases by trials, verdicts, reasons, pass@1, pass^k, policy and denials\n" +
+    "  evals label <task_id> <rubric> pass|fail   your label of a judged task; prints its split (train, dev or test)\n" +
+    "  evals calibration [--rubric <r>] [--json]  each judge against the labels: n, TPR, TNR, kappa and the calibrated flag",
   async run(ctx, rest) {
     const [sub, ...args] = rest;
     switch (sub) {
@@ -62,8 +71,14 @@ export const EVALS_CLI: CliCommand = {
         return runs(ctx, args);
       case "show":
         return show(ctx, args);
+      case "label":
+        return label(ctx, args);
+      case "calibration":
+        return calibration(ctx, args);
       default:
-        throw new UsageError("evals needs: scorecard | run | runs | show");
+        throw new UsageError(
+          "evals needs: scorecard | run | runs | show | label | calibration",
+        );
     }
   },
 };
@@ -147,6 +162,43 @@ function show(ctx: Ctx, args: string[]): number {
     return 0;
   }
   for (const line of runLines(view)) ctx.out(line);
+  return 0;
+}
+
+function label(ctx: Ctx, args: string[]): number {
+  const [taskId, rubric, verdict, ...extra] = args;
+  if (!taskId || !rubric || extra.length > 0) {
+    throw new UsageError("evals label needs <task_id> <rubric> pass|fail");
+  }
+  if (verdict !== "pass" && verdict !== "fail") {
+    throw new UsageError(`verdict must be pass or fail, got '${verdict}'`);
+  }
+  try {
+    const { split } = recordLabel(labelDeps(ctx), {
+      taskId,
+      rubric,
+      verdict,
+      by: "human",
+    });
+    ctx.out(`labeled ${taskId} ${rubric} ${verdict} (split ${split})`);
+    return 0;
+  } catch (e) {
+    if (!(e instanceof LabelError)) throw e;
+    ctx.err(e.message);
+    return 1;
+  }
+}
+
+function calibration(ctx: Ctx, args: string[]): number {
+  if (args.length > 0)
+    throw new UsageError("evals calibration takes no arguments");
+  const rows = calibrationRows(labelDeps(ctx), one(ctx.flags, "rubric"));
+  if (ctx.json) {
+    ctx.out(JSON.stringify(rows, null, 2));
+    return 0;
+  }
+  if (rows.length === 0) ctx.out("no judged items");
+  else for (const line of calibrationLines(rows)) ctx.out(line);
   return 0;
 }
 

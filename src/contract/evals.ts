@@ -2,6 +2,12 @@
 // the CLI and the HTTP route. They are defined with the feature that builds them.
 import type { RunRecord } from "../features/evals/domain/run-view.ts";
 
+// A judge's agreement with the labels, and the judged items waiting for one.
+export type {
+  Calibration as EvalCalibration,
+  CalibrationRow as EvalCalibrationRow,
+  LabelQueueItem as EvalLabelQueueItem,
+} from "../features/evals/domain/calibration.ts";
 // A suite run: the list row, and the grid of cases by trials.
 export type {
   CaseView as EvalCaseView,

@@ -7,6 +7,39 @@ export const MIN_DEV_LABELS = 20;
 /** And this rate on passes (TPR) and on failures (TNR). */
 export const MIN_RATE = 0.8;
 
+/** A requester's rating of a finished task (`feedback`). */
+export type FactRating = "good" | "mixed" | "bad";
+
+/**
+ * One calibration row, as `GET /api/evals/calibration` gives it: how a judge
+ * (a rubric at one version, run by one model) agrees with the labels.
+ */
+export type CalibrationRow = {
+  rubric: string;
+  /** The git blob sha of the rubric file the judge read. */
+  rubricSha: string;
+  judgeModel: string;
+} & Calibration;
+
+/**
+ * One judged item waiting for the human's label, as
+ * `GET /api/evals/labels/queue` gives it. `feedback` is the task's rating;
+ * `disagrees` is set when it points the other way from the verdict.
+ */
+export type LabelQueueItem = {
+  taskId: string;
+  agent: string;
+  rubric: string;
+  rubricSha: string;
+  judgeModel: string;
+  verdict: "pass" | "fail" | "unknown";
+  reason: string | null;
+  feedback: FactRating | null;
+  disagrees: boolean;
+  /** When the judge answered. */
+  at: string;
+};
+
 export type CalibrationPair = {
   taskId: string;
   judge: "pass" | "fail" | "unknown";
