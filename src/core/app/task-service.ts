@@ -95,6 +95,8 @@ export type TaskServiceDeps = {
   pluginsFile?: string;
   /** The folder of the agents' instance worktrees when it is not the default, so an eval run finds a trial's folder (ADR 0162). */
   worktreesDir?: string;
+  /** Turns the server runs at once, when this process is the server; a feature may keep its own parallel work within it (ADR 0168). */
+  parallel?: number;
 };
 
 export class TaskError extends Error {

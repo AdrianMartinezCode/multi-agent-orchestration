@@ -16,6 +16,7 @@ import {
   runStarterFor,
   setRunStarter,
 } from "./adapters/run-tool.ts";
+import { setServerParallel } from "./adapters/service.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
 import { EVALS_TEAM_TOOLS } from "./adapters/team-tools.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
@@ -52,5 +53,7 @@ export const evals = defineFeature({
     interruptDeadRuns(deps);
     // `run_eval` starts runs from a turn, which has no task service of its own.
     setRunStarter(runStarterFor(deps));
+    // The judge sample runs no more judge tasks at once than the server runs turns (ADR 0168 §7).
+    setServerParallel(deps.parallel);
   },
 });

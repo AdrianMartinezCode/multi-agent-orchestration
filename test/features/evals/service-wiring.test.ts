@@ -4,7 +4,7 @@
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { fsDefinitions } from "../../../src/adapters/definitions/definitions.ts";
 import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../../../src/adapters/system/ids.ts";
@@ -13,7 +13,9 @@ import { loadCases } from "../../../src/features/evals/adapters/cases.ts";
 import {
   caseSources,
   evalsService,
+  judgeParallel,
   loadAllCases,
+  setServerParallel,
 } from "../../../src/features/evals/adapters/service.ts";
 import type { Definitions } from "../../../src/ports/definitions.ts";
 import { systemClock } from "../../clock.ts";
@@ -91,6 +93,25 @@ describe("loadAllCases", () => {
       ["scout", "r", false],
       ["scout", "h", true],
     ]);
+  });
+});
+
+// ADR 0168 §7: the judge sample runs as many judge tasks at once as the server runs turns.
+describe("judgeParallel", () => {
+  afterEach(() => setServerParallel(undefined));
+
+  it("is the deps' limit, else the one the server announced, else 4", () => {
+    expect(judgeParallel({})).toBe(4);
+    setServerParallel(7);
+    expect(judgeParallel({})).toBe(7);
+    expect(judgeParallel({ parallel: 2 })).toBe(2);
+  });
+
+  it("ignores a limit that is not a whole number from 1 up", () => {
+    setServerParallel(Number.POSITIVE_INFINITY);
+    expect(judgeParallel({})).toBe(4);
+    setServerParallel(0);
+    expect(judgeParallel({})).toBe(4);
   });
 });
 

@@ -51,6 +51,25 @@ export function loadAllCases(definitions: Definitions): CaseLoad {
   };
 }
 
+/** Judge tasks at once when neither the deps nor a server say; the default of `serve --parallel`. */
+const DEFAULT_JUDGE_PARALLEL = 4;
+
+let serverParallel: number | undefined;
+
+/** Records how many turns the server runs at once, so the judge sample uses no more (ADR 0168 §7); undefined clears it. */
+export function setServerParallel(n: number | undefined): void {
+  serverParallel = n;
+}
+
+const usable = (n: number | undefined): n is number =>
+  n !== undefined && Number.isInteger(n) && n >= 1;
+
+/** The judge tasks to run at once: the deps' limit, else the server's, else 4. */
+export function judgeParallel(deps: { parallel?: number }): number {
+  if (usable(deps.parallel)) return deps.parallel;
+  return usable(serverParallel) ? serverParallel : DEFAULT_JUDGE_PARALLEL;
+}
+
 export function evalsService(deps: TaskServiceDeps): EvalsService {
   const { definitions } = deps;
   const { serverRoot, definitionsDir } = definitions.root;
@@ -75,6 +94,7 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
     casesAt: casesAtOf(definitionsDir),
     judge: evalJudge(definitions, deps.store),
     profile: profileLookup(definitions),
+    parallel: judgeParallel(deps),
   });
 }
 
