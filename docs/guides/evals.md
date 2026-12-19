@@ -82,7 +82,9 @@ An outside Claude session has `run_eval(target, suite?, trials?)`, `get_eval_run
 
 **Denials per task.** A gate denial does not fail `policy`; it is counted. Scorecards print `policy 38/40 95% [..]  denials 7 (0.2 per task)` and `show` adds `denials N` to each trial line. A rate near 100% with many denials per task means the agent keeps trying things the rules forbid. To demand none, a case adds the check `no_denials: true`, which grades the case itself.
 
-**An interrupted run.** If the server stops while a run is going, the run is left `running` in the store until the service starts again, which marks it `error` with the reason `interrupted`. Start a new run to get its grades.
+**Trial folders.** The runner finds a trial's folder under the worktrees folder of the server: the default `data/worktrees`, or the one given as `--worktrees` (the CLI takes the same flag as `serve`, and a granted outside session gets the server's own).
+
+**An interrupted run.** A run is driven by the process that started it (the CLI, or the server for a granted session). If that process stops, its run stays `running` in the store; nothing marks it. Start a new run to get grades.
 
 ## Reading scorecards
 

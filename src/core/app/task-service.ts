@@ -93,6 +93,8 @@ export type TaskServiceDeps = {
   effects?: EffectSink;
   /** The plugin registry file the plugin tools read and write (ADR 0154); none means this server has no registry. */
   pluginsFile?: string;
+  /** The folder of the agents' instance worktrees when it is not the default, so an eval run finds a trial's folder (ADR 0162). */
+  worktreesDir?: string;
 };
 
 export class TaskError extends Error {

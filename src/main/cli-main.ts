@@ -299,7 +299,8 @@ export async function main(
             // --fact is the gate command's, a list; features read single flags.
             flags: { ...values, fact: undefined },
             err: io.err,
-            taskDeps: () => taskDeps(store, values.agents, values.db),
+            taskDeps: () =>
+              taskDeps(store, values.agents, values.db, values.worktrees),
           },
           rest,
         );
@@ -324,6 +325,7 @@ async function taskDeps(
   store: SqliteStore,
   agentsDir: string,
   db: string,
+  worktreesDir?: string,
 ): Promise<TaskServiceDeps> {
   const { serverRoot } = corePluginRoot(agentsDir);
   const plugins = registeredRoots(registryFileFor(db), serverRoot);
@@ -341,6 +343,7 @@ async function taskDeps(
     workspace: gitWorkspace,
     clock: systemClock,
     ids: systemIds,
+    ...(worktreesDir !== undefined && { worktreesDir }),
   };
 }
 

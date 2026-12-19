@@ -38,7 +38,10 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
       join(serverRoot, "data", "evals", "workspaces"),
       join(definitionsDir, "evals", "fixtures"),
     ),
-    tasks: evalTasks(deps, defaultWorktreesDir(definitions.agentsDir)),
+    tasks: evalTasks(
+      deps,
+      deps.worktreesDir ?? defaultWorktreesDir(definitions.agentsDir),
+    ),
     commands: evalCommands(deps.gate),
     // Read on each run, so an edited case applies at once.
     cases: () => loadCases(caseSources(definitions)).cases,
