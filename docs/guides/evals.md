@@ -1,13 +1,14 @@
 # Evals: scorecards, profiles, cases and runs
 
-An eval says how well an agent or a team does its work. The project has four parts so far:
+An eval says how well an agent or a team does its work. The project has five parts:
 
 - **Scorecards**, computed when you ask from what the system already stored, with no new runs and no model calls.
 - **Case suites**, run as real tasks with k trials each and graded by code checks.
 - **Judges**, which grade what code cannot (does the answer cover the request?) against a written rubric, in suite runs and on a weekly sample of real tasks.
 - **Labels and calibration**, your verdicts on judged tasks, which say how far each judge can be trusted.
+- **The evals team**, which reads all of the above each week, turns failures into cases and brings you one batch of proposals (see [Evals team](#evals-team)).
 
-The evals team comes later. Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md); research: [docs/research/evals](../research/evals/README.md).
+Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md); research: [docs/research/evals](../research/evals/README.md).
 
 ## Targets
 
@@ -171,6 +172,53 @@ One row per rubric version and judge model: `n` (the dev tasks where the judge s
 ## Held-out cases
 
 Held-out cases are at `<data>/evals-holdout/<target>/<case>.md`, outside the repo, and are read only by the runner (`--suite holdout`). Why: an agent that can read the cases it is tested on can be tuned to them, and a search such as `Grep(path="agents")` reached an in-repo folder even when the rules named the folder. Now there is nothing in a checkout to find, the loader refuses an `evals-holdout` folder inside `agents/` or `teams/`, and the gate's name deny stays as a second layer. See [ADR 0167](../decisions/0167-evals-holdout-outside-checkout.md).
+
+## Evals team
+
+<a id="evals-team"></a>
+
+The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the other agents and teams are doing and asks you for decisions. It never changes an agent or a team itself: a change goes through a proposal you approve, and then the lead that owns the target does it.
+
+| Agent | Does | Edits |
+| --- | --- | --- |
+| `eval-lead` | Leads the team and runs the `eval-review` workflow. Reads scorecards, runs suites, writes conclusions and makes the one `propose_change` call. Takes tasks only from `human` and outside sessions. | nothing |
+| `eval-designer` | Reads the tasks the lead names, labels each failure with `record_finding` and writes cases for them, on its own branch. | only `/evals`, `/agents/<id>/evals` and `/teams/<id>/evals` |
+| `eval-auditor` | Checks the team's own work: a judge against the human labels, a case against what it claims to grade, a proposal against its evidence. | nothing |
+| `eval-judge` | Grades one item against one rubric ([Judging](#judging)). Takes tasks only from `eval-lead` and from eval runs. | nothing |
+
+**The workflow `eval-review`** ([Workflows](workflows.md)) has nine steps, the same for every target: `scorecards`, `weakest`, `error-analysis` (about 30 recent tasks of the target), `findings`, `cases`, `runs`, `conclusions`, `propose` and `confirm`. It asks the human **one question**: `propose`, a single `propose_change` call that covers every proposal and every case change of the review. You approve or deny the whole batch; a denied call writes nothing, and the lead may call again with fewer items. Nothing else in the review is a question. The step files are in `workflows/eval-review/`.
+
+**Weekly.** `agents/eval-lead/events.json` has the schedule `weekly-review`, every 7 days at 06:00, with the body "Run the eval-review workflow for the past week." You can start a review yourself with a task to `team:evals`, for example `pnpm cli send team:evals "review the weakest agent"`.
+
+**The tools** are feature tools, offered only to an agent with `runs_evals: lead | designer | auditor` in `agent.md` (core agents only, like `judges_evals`). The gate decides by role:
+
+| Tool | What it does | Who |
+| --- | --- | --- |
+| `record_finding(task_id, target, label, note?)` | Stores a failure label on a task. | designer, lead |
+| `list_findings(target?, label?, since?, limit?)` | Findings, newest first. | any role |
+| `get_scorecard`, `list_eval_runs`, `get_eval_run`, `get_calibration`, `get_self_measures` | The read side of the CLI commands above. | any role |
+| `run_eval(target, suite?, trials?)` | Starts a run and returns its id at once, as `pnpm cli evals run` does. Spends money. | lead |
+| `conclude_run(run_id, conclusions, proposal_id?, outcome?)` | Writes what a run shows. With `proposal_id` and `outcome: confirmed \| refuted` it also settles the proposal and links the run as its `after_run`. | lead |
+| `propose_change(proposals, case_changes)` | Asks you once for the whole batch (below). | lead, asks |
+
+**What `propose_change` does.** Each proposal has a `target`, the `change`, the `findings` and the `evidence_runs` behind it. The owning lead of a target is the lead of its team, the lead of the team itself for `team:<id>`, or `ops` for an agent in no team. The question lists every proposal with its evidence and its owning lead, then the designer's case changes (branch and files). The approval covers exactly that batch: the call carries a hash of it, so a changed batch asks again. After you approve, each proposal is recorded as `approved` with its first evidence run as `before_run`, and becomes a task for its owning lead. The eval lead does not hand the work on itself.
+
+**Confirm or refute.** When the owning lead reports that its change landed, `eval-lead` runs the target again on `regression` and on `holdout` and calls `conclude_run` with the proposal: `confirmed` only when the run beats `before_run` by more than its interval, `refuted` when it does not. A run that did not finish is neither.
+
+**Profile `evaluator`** (`evals/profiles/evaluator.md`) scores `eval-lead` and `eval-designer`; the auditor uses `checker`. Besides `success`, `policy` and `efficiency` it has four **self-measures** of the team, which say whether the team is worth its cost (ADR 0162 §7):
+
+- **proposals confirmed**: confirmed / (confirmed + refuted), with a Wilson interval; proposals not yet re-run are not counted.
+- **judge agreement**: kappa and `n` between the judge and your labels, from the [calibration](#calibration).
+- **findings that became cases**: findings whose task id is the `source:` of a case.
+- **eval spend per week**: the sum of `eval_runs.cost_usd` by ISO week. A task's own cost is not summed over a tree, because it already includes the tasks below it.
+
+```bash
+pnpm cli evals self [--since <ISO or Nd>] [--json]
+```
+
+`get_self_measures` gives the same to the team's agents.
+
+**Held-out cases.** They are outside every checkout ([Held-out cases](#held-out-cases)), and the gate denies every agent a read of them, the team's members included. `eval-designer` writes only eval paths, and a case it writes is one the agent can be tuned on, so it is never held out. The lead may run the holdout suite as a whole (`run_eval(target, "holdout")`) and read its scores; it never reads, names or asks for an individual held-out case.
 
 ## Interrupted runs
 

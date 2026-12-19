@@ -8,4 +8,4 @@ For each step, read its file, then do it, or hand it to the agent it names with 
 
 The human is asked one thing only: the batch of proposals and case changes (`propose`). It is one `propose_change` call. Nothing else is a question.
 
-A step you cannot finish is retried once with the error added to the input; if it fails again, stop and report. A held-out case is never read, named or asked for in any step.
+A step you cannot finish is retried once with the error added to the input; if it fails again, stop and report. An individual held-out case is never read, named or asked for in any step; only the lead runs the holdout suite as a whole (`confirm`).
