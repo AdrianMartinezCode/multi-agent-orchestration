@@ -14023,7 +14023,9 @@
             "created_by": "human",
             "started_at": "<time>",
             "ended_at": "<time>",
-            "conclusions": null
+            "conclusions": null,
+            "pid": null,
+            "host": null
           },
           {
             "_rowid": 1,
@@ -14039,7 +14041,9 @@
             "created_by": "human",
             "started_at": "<time>",
             "ended_at": "<time>",
-            "conclusions": null
+            "conclusions": null,
+            "pid": null,
+            "host": null
           }
         ],
         "next": null
@@ -14064,7 +14068,9 @@
             "value": null,
             "grader": "state",
             "reason": null,
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
           },
           {
             "_rowid": 5,
@@ -14078,7 +14084,9 @@
             "value": null,
             "grader": "state",
             "reason": null,
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
           },
           {
             "_rowid": 4,
@@ -14092,7 +14100,9 @@
             "value": null,
             "grader": "state",
             "reason": null,
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
           },
           {
             "_rowid": 3,
@@ -14106,7 +14116,9 @@
             "value": null,
             "grader": "state",
             "reason": "The checks did not pass.",
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
           },
           {
             "_rowid": 2,
@@ -14120,7 +14132,9 @@
             "value": null,
             "grader": "state",
             "reason": null,
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
           },
           {
             "_rowid": 1,
@@ -14134,7 +14148,9 @@
             "value": null,
             "grader": "state",
             "reason": null,
-            "created_at": "<time>"
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
           }
         ],
         "next": null
@@ -25835,7 +25851,9 @@
             "costUsd": 0.9,
             "createdBy": "human",
             "startedAt": "<time>",
-            "endedAt": "<time>"
+            "endedAt": "<time>",
+            "pid": null,
+            "host": null
           },
           {
             "id": "run-demo-1",
@@ -25849,7 +25867,9 @@
             "costUsd": 0.9,
             "createdBy": "human",
             "startedAt": "<time>",
-            "endedAt": "<time>"
+            "endedAt": "<time>",
+            "pid": null,
+            "host": null
           }
         ]
       }
