@@ -6,9 +6,12 @@ import { join } from "node:path";
 import { defaultWorktreesDir } from "../../../adapters/claude/instances.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
+import { JUDGE_TARGET } from "../app/judge.ts";
 import { createEvalsService, type EvalsService } from "../app/service.ts";
+import type { EvalJudge } from "../ports/runner.ts";
 import { type CaseSource, loadCases } from "./cases.ts";
 import { GitEvalGit } from "./eval-git.ts";
+import { loadRubrics } from "./rubrics.ts";
 import { evalCommands, evalTasks } from "./runner-ports.ts";
 import { GitWorkspaces } from "./workspaces.ts";
 
@@ -45,5 +48,15 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
     commands: evalCommands(deps.gate),
     // Read on each run, so an edited case applies at once.
     cases: () => loadCases(caseSources(definitions)).cases,
+    judge: evalJudge(definitions),
   });
+}
+
+/** The rubrics of `evals/rubrics/` and the model `eval-judge` is set to, both read on each call so an edit applies at once. */
+function evalJudge(definitions: Definitions): EvalJudge {
+  return {
+    rubric: (name) =>
+      loadRubrics(definitions.root.definitionsDir).rubrics.get(name) ?? null,
+    model: () => definitions.spec(JUDGE_TARGET)?.model ?? "unknown",
+  };
 }

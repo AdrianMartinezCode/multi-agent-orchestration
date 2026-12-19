@@ -77,6 +77,7 @@ function setup(
         void runs.set(id, { ...(runs.get(id) as RunRecord), ...end }),
       addResult: (r) => void results.push(r),
       taskCounts: (id) => ({ ...ZERO, ...scripts.get(id)?.counts }),
+      cachedVerdict: () => null,
     },
     clock: { now: () => Date.parse("2026-12-19T10:00:00.000Z") + n * 1000 },
     ids: { shortId: () => `id${ids++}` },
