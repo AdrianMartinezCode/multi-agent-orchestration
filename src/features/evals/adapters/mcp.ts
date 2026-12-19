@@ -126,7 +126,63 @@ export function evalsExternal(
     },
   };
 
-  return { tools: [RUN_EVAL, GET_EVAL_RUN, LIST_EVAL_RUNS] };
+  const JUDGE_SAMPLE: ExternalTool = {
+    name: "judge_sample",
+    description:
+      "Judges the week's sample of real tasks (every rated task and up to 5 unrated ones per agent, by each rubric of the agent's eval profile) and returns at once; the judging goes on in the background and costs money (at most $1 a call). The verdicts land beside the labels: read them with the label queue and the calibration. Works only if the human granted this to you (pnpm cli external grant <name>).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        target: {
+          type: "string",
+          description: "An agent id or team:<id>; all targets when absent",
+        },
+        since: {
+          type: "string",
+          description:
+            "ISO date (YYYY-MM-DD) to sample from; a week back by default",
+        },
+      },
+    },
+    offered: mayRun,
+    async call(deps, caller, args) {
+      if (!mayRun(deps, caller)) {
+        const name = caller.replace(/^external:/, "");
+        throw new TaskError(
+          `${caller} may not start judging; the human grants it with pnpm cli external grant ${name}`,
+          "denied",
+        );
+      }
+      const { target, since } = args;
+      if (target !== undefined && typeof target !== "string") {
+        bad("target must be a string");
+      }
+      let sinceIso: string | undefined;
+      if (since !== undefined) {
+        if (
+          typeof since !== "string" ||
+          !/^\d{4}-\d{2}-\d{2}/.test(since) ||
+          Number.isNaN(Date.parse(since))
+        ) {
+          bad("since must be an ISO date like 2026-12-01");
+        }
+        sinceIso = new Date(Date.parse(since as string)).toISOString();
+      }
+      // A sample is many judge tasks one after the other: it goes on after the answer.
+      void service(deps)
+        .judgeSample({
+          ...(target !== undefined && { target: target as string }),
+          ...(sinceIso !== undefined && { since: sinceIso }),
+        })
+        .catch(() => undefined);
+      return {
+        status: "running",
+        next: "the verdicts are rows of eval_results; read them with the label queue and the calibration",
+      };
+    },
+  };
+
+  return { tools: [RUN_EVAL, GET_EVAL_RUN, LIST_EVAL_RUNS, JUDGE_SAMPLE] };
 }
 
 export const EVALS_EXTERNAL: ExternalPart = evalsExternal(evalsService);

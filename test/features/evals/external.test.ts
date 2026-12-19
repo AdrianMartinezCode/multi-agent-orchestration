@@ -15,6 +15,7 @@ import { registry } from "../../../src/features/registry.ts";
 let root: string;
 let store: SqliteStore;
 let started: { target: string; opts: Record<string, unknown> }[];
+let sampled: Record<string, unknown>[];
 
 const RUN: RunRecord = {
   id: "e_1",
@@ -49,6 +50,10 @@ const fake: EvalsService = {
         } as never)
       : null,
   listRuns: (target) => (target === "other" ? [] : [RUN]),
+  async judgeSample(opts) {
+    sampled.push(opts);
+    return { judged: 0, cached: 0, unknown: 0, costUsd: 0, capped: false };
+  },
 };
 
 const part = evalsExternal(() => fake);
@@ -65,6 +70,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "evals-external-"));
   store = new SqliteStore(join(root, "agents.db"));
   started = [];
+  sampled = [];
 });
 afterEach(() => {
   store.close();
@@ -153,6 +159,40 @@ describe("run_eval", () => {
   });
 });
 
+describe("judge_sample", () => {
+  it("starts the sample for a granted caller and answers at once", async () => {
+    store.externals.add("term", { canApprove: true });
+    const out = await call("external:term", "judge_sample", {
+      target: "scout",
+      since: "2026-12-01",
+    });
+    expect(out).toMatchObject({ status: "running" });
+    expect(sampled).toEqual([
+      { target: "scout", since: "2026-12-01T00:00:00.000Z" },
+    ]);
+  });
+
+  it("refuses a caller the human did not grant, and judges nothing", async () => {
+    store.externals.add("term");
+    await expect(call("external:term", "judge_sample", {})).rejects.toThrow(
+      /pnpm cli external grant term/,
+    );
+    expect(sampled).toEqual([]);
+  });
+
+  it("is offered only to granted callers, and refuses a bad since", async () => {
+    store.externals.add("term");
+    store.externals.add("boss", { canApprove: true });
+    const offered = (caller: string) =>
+      tool("judge_sample").offered?.(deps(), caller) ?? true;
+    expect(offered("external:term")).toBe(false);
+    expect(offered("external:boss")).toBe(true);
+    await expect(
+      call("external:boss", "judge_sample", { since: "last week" }),
+    ).rejects.toThrow(/since/);
+  });
+});
+
 describe("get_eval_run and list_eval_runs", () => {
   it("read runs for any outside caller, and are offered to all", async () => {
     store.externals.add("term");
@@ -180,8 +220,13 @@ describe("get_eval_run and list_eval_runs", () => {
 });
 
 describe("registration", () => {
-  it("the evals feature adds the three tools to /mcp/external", () => {
-    for (const name of ["run_eval", "get_eval_run", "list_eval_runs"]) {
+  it("the evals feature adds its tools to /mcp/external", () => {
+    for (const name of [
+      "run_eval",
+      "get_eval_run",
+      "list_eval_runs",
+      "judge_sample",
+    ]) {
       expect(registry.external.get(name)?.feature).toBe("evals");
     }
   });

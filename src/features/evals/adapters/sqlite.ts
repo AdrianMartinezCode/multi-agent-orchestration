@@ -14,6 +14,8 @@ import type {
   ResolvedLabel,
   ResultRecord,
   RunRecord,
+  SampleCandidate,
+  SampledGrade,
   ScorecardFact,
   ScorecardScope,
   TaskCounts,
@@ -24,12 +26,13 @@ const TRAJECTORY_LIMIT = 2000;
 
 // The tasks of eval trials: those requested by an eval run, which is there
 // while the trial is still running, and everything below them. A trial that
-// ended is also named by `eval_results`.
+// ended is also named by `eval_results`, except the rows the weekly sample
+// writes for real tasks (case `real`): a judged real task is still scored.
 const EVAL_TASKS = `
   eval_tasks(id) AS (
     SELECT id FROM tasks WHERE requested_by LIKE 'evals:%'
     UNION
-    SELECT task_id FROM eval_results
+    SELECT task_id FROM eval_results WHERE case_id <> 'real'
     UNION
     SELECT k.id FROM eval_tasks e JOIN tasks k ON k.parent_task_id = e.id
   )`;
@@ -409,6 +412,81 @@ export class SqliteEvals implements EvalsStore {
       questions: r.questions,
       approvals: r.approvals,
     }));
+  }
+
+  sampleTasks(since: string, target?: string): SampleCandidate[] {
+    const rows = this.db
+      .prepare(
+        `SELECT t.id, t.agent, t.team, t.created_at, t.requested_by, t.result,
+                EXISTS (SELECT 1 FROM feedback f WHERE f.task_id = t.id) AS rated
+         FROM tasks t
+         WHERE t.state = 'completed' AND t.created_at >= @since
+           AND t.requested_by NOT LIKE 'evals:%' AND t.agent <> 'eval-judge'
+           AND (@target IS NULL
+                OR (CASE WHEN @team = 1 THEN t.team = @id ELSE t.agent = @id END))
+         ORDER BY t.created_at, t.rowid`,
+      )
+      .all({
+        since,
+        target: target ?? null,
+        team: target?.startsWith("team:") ? 1 : 0,
+        id: target?.startsWith("team:") ? target.slice(5) : (target ?? null),
+      }) as {
+      id: string;
+      agent: string;
+      team: string | null;
+      created_at: string;
+      requested_by: string;
+      result: string | null;
+      rated: number;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      agent: r.agent,
+      team: r.team,
+      createdAt: r.created_at,
+      requestedBy: r.requested_by,
+      result: r.result,
+      rated: r.rated === 1,
+    }));
+  }
+
+  sampledGrades(scope: ScorecardScope, since?: string): SampledGrade[] {
+    const rows = this.db
+      .prepare(
+        `SELECT r.task_id, t.created_at AS task_created_at, r.dimension, r.grader,
+                r.judge_model, r.verdict
+         FROM eval_results r JOIN tasks t ON t.id = r.task_id
+         WHERE r.run_id IS NULL AND r.grader LIKE 'judge:%'
+           AND (@since IS NULL OR t.created_at >= @since)
+           AND CASE WHEN @team = 1 THEN t.team = @id ELSE t.agent = @id END
+         ORDER BY r.created_at, r.rowid`,
+      )
+      .all({
+        id: scope.id,
+        team: scope.kind === "team" ? 1 : 0,
+        since: since ?? null,
+      }) as {
+      task_id: string;
+      task_created_at: string;
+      dimension: string;
+      grader: string;
+      judge_model: string | null;
+      verdict: SampledGrade["verdict"];
+    }[];
+    // A later row replaces an earlier one of the same task, dimension, rubric version and model.
+    const latest = new Map<string, SampledGrade>();
+    for (const r of rows) {
+      latest.set([r.task_id, r.dimension, r.grader, r.judge_model].join("\0"), {
+        taskId: r.task_id,
+        taskCreatedAt: r.task_created_at,
+        dimension: r.dimension,
+        grader: r.grader,
+        judgeModel: r.judge_model ?? "",
+        verdict: r.verdict,
+      });
+    }
+    return [...latest.values()];
   }
 
   addLabel(l: LabelRecord): void {

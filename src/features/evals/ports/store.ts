@@ -111,6 +111,30 @@ export type JudgedItem = {
   at: string;
 };
 
+/** A completed real task the weekly sampler may judge. */
+export type SampleCandidate = {
+  id: string;
+  agent: string;
+  team: string | null;
+  createdAt: string;
+  requestedBy: string;
+  result: string | null;
+  /** The task has any feedback. */
+  rated: boolean;
+};
+
+/** One judge row on a real task (a row of no run), for the scorecard's judge tiles. */
+export type SampledGrade = {
+  taskId: string;
+  /** When the task was created, which buckets it into a week. */
+  taskCreatedAt: string;
+  dimension: string;
+  /** `judge:<rubric>@<sha>`. */
+  grader: string;
+  judgeModel: string;
+  verdict: "pass" | "fail" | "unknown";
+};
+
 /** What happened in one trial's task (and its subtasks for a team). */
 export type TaskCounts = {
   denials: number;
@@ -155,6 +179,17 @@ export interface EvalsStore {
    * it.
    */
   scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[];
+  /**
+   * Completed tasks created at or after `since`, oldest first, that the weekly
+   * sampler may judge: none requested by an eval run, none of `eval-judge`.
+   * `target` is an agent id or `team:<id>`.
+   */
+  sampleTasks(since: string, target?: string): SampleCandidate[];
+  /**
+   * The latest judge row of each real task, dimension, rubric version and model
+   * (rows of no run), for the tasks of `scope` created at or after `since`.
+   */
+  sampledGrades(scope: ScorecardScope, since?: string): SampledGrade[];
   /** Writes a label; the same task, rubric and labeller replace the earlier one. */
   addLabel(label: LabelRecord): void;
   /**

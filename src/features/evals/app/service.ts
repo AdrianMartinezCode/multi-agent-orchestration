@@ -10,10 +10,13 @@ import {
   type RunSuite,
   startRun as startSuiteRun,
 } from "./runner.ts";
+import { judgeSample, type SampleDeps, type SampleReport } from "./sample.ts";
 
 export type EvalsServiceDeps = Omit<RunnerDeps, "store"> & {
   store: RunnerDeps["store"] &
-    Pick<EvalsStore, "getRun" | "listRuns" | "results">;
+    Pick<EvalsStore, "getRun" | "listRuns" | "results" | "sampleTasks">;
+  /** The eval profile of an agent, for the weekly sample; none judges nothing. */
+  profile?: SampleDeps["profile"];
 };
 
 export type StartOptions = {
@@ -33,6 +36,11 @@ export type EvalsService = {
   getRun(id: string): RunView | null;
   /** Newest first. */
   listRuns(target?: string): RunRecord[];
+  /** Judges the week's sample of real tasks (rated ones and up to 5 per target); `since` is an ISO time, a week back by default. */
+  judgeSample(opts: {
+    target?: string;
+    since?: string;
+  }): Promise<SampleReport | { error: string }>;
 };
 
 const SUITES: readonly string[] = ["regression", "capability", "holdout"];
@@ -55,6 +63,23 @@ export function runsReader(
 export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
   return {
     ...runsReader(deps.store),
+    async judgeSample(opts) {
+      if (!deps.judge) return { error: "no judge is configured" };
+      return judgeSample(
+        {
+          store: deps.store,
+          tasks: deps.tasks,
+          judge: deps.judge,
+          ...(deps.judgeTimeoutMs !== undefined && {
+            judgeTimeoutMs: deps.judgeTimeoutMs,
+          }),
+          clock: deps.clock,
+          ids: deps.ids,
+          profile: deps.profile ?? (() => null),
+        },
+        opts,
+      );
+    },
     startRun(target, opts) {
       if (opts.suite !== undefined && !SUITES.includes(opts.suite)) {
         return {
