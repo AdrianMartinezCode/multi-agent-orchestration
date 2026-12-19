@@ -41,6 +41,15 @@
     "strengths": ["default", "firm", "invariant"],
     "means": "The agent edits only inside one of the listed folders of its workspace."
   },
+  "edit_except": {
+    "params": [
+      { "name": "name", "type": "name" },
+      { "name": "paths", "type": "paths" }
+    ],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent edits anywhere in its workspace except under the listed folders or files."
+  },
   "no_edit": {
     "params": [{ "name": "name", "type": "name" }],
     "decisions": ["deny"],

@@ -240,6 +240,69 @@ describe("valid rules: assignments", () => {
   });
 });
 
+describe("edit_except: an agent edits anywhere but under the listed paths", () => {
+  const keep = plugin("keepout", {
+    mixer: [{ edit_except: { name: "keep_out", paths: ["/src/ui", "/docs"] } }],
+  });
+  const roots = [keep];
+  const { gate } = prolog(agentsDir, { plugins: roots });
+
+  it("denies an edit under a listed path, named after the agent, at any depth", async () => {
+    for (const rel of ["src/ui/x.ts", "src/ui/deep/er/x.ts", "docs/a.md"]) {
+      expect(await decide(gate, roots, "keepout.mixer", edit(rel))).toBe(
+        "deny keepout.mixer:keep_out",
+      );
+    }
+  });
+
+  it("allows an edit elsewhere in the workspace, root files and sibling folders included", async () => {
+    for (const rel of ["package.json", "src/audio/eq.ts", "src/uix/y.ts"]) {
+      expect(await decide(gate, roots, "keepout.mixer", edit(rel))).toBe(
+        "allow edit_in_workspace/2",
+      );
+    }
+  });
+
+  it("leaves an agent without the rule alone", async () => {
+    expect(
+      await decide(gate, roots, "keepout.reviewer", edit("src/ui/x.ts")),
+    ).toBe("allow edit_in_workspace/2");
+  });
+
+  it("refuses a path without a leading slash as a load error", async () => {
+    const bad = plugin("keepbad", {
+      mixer: [{ edit_except: { name: "keep_out", paths: ["src/ui"] } }],
+    });
+    const { gate: g } = prolog(agentsDir, { plugins: [bad] });
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    expect(
+      await decide(g, [bad], "keepbad.mixer", edit("src/audio/x.ts")),
+    ).toBe("deny rules_error/0");
+  });
+});
+
+describe("a commit message with a trailer, against bash_simple", () => {
+  const audio = plugin("committer");
+  const roots = [audio];
+  const { gate } = prolog(agentsDir, { plugins: roots });
+
+  it("passes in the one-line form without angle brackets", async () => {
+    const cmd =
+      'git commit -m "Add the plugin" -m "Co-Authored-By: Claude Opus 5.5 noreply@anthropic.com"';
+    expect(await decide(gate, roots, "committer.mixer", bash(cmd))).toBe(
+      "allow bash_allowed/2",
+    );
+  });
+
+  it("is denied when the trailer has angle brackets", async () => {
+    const cmd =
+      'git commit -m "Add the plugin" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"';
+    expect(await decide(gate, roots, "committer.mixer", bash(cmd))).toBe(
+      "deny bash_simple/1",
+    );
+  });
+});
+
 describe("load errors of rules: deny the plugin's agents", () => {
   // Every action of an agent of a plugin whose `rules:` do not load.
   const everything = async (

@@ -468,6 +468,15 @@
     "adrs": ["0147"]
   },
   {
+    "name": "edit_except/2",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/restrictions.pl",
+    "strength": "default",
+    "params": ["Name", "Subs"],
+    "adrs": ["0147"]
+  },
+  {
     "name": "no_edit/1",
     "kind": "lib_rule",
     "scope": "global",

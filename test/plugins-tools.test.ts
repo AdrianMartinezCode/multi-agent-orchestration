@@ -153,6 +153,10 @@ describe("plugin_format and plugins format", () => {
       { name: "name", type: "name" },
       { name: "paths", type: "paths" },
     ]);
+    expect(f.rules.edit_except.params).toEqual([
+      { name: "name", type: "name" },
+      { name: "paths", type: "paths" },
+    ]);
   });
 
   it("`plugins format --json` prints the same content as the tool", async () => {
