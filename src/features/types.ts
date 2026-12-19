@@ -107,7 +107,15 @@ export type TurnContext = {
   memoryRoot: string;
   store: Pick<Repositories, "tasks"> | null;
   thread: string | null;
+  /**
+   * The agents of the plugins whose repo holds `workspace` (ADR 0162), or null
+   * when none does or the agent has no plugin registry to ask.
+   */
+  pluginAgentsOf: (workspace: string) => PluginAgentInfo[] | null;
 };
+
+/** A plugin agent as another agent's context lists it. */
+export type PluginAgentInfo = { id: string; description: string };
 
 /**
  * One feature module's core slots: what core reads, through `registry.ts` (ADR

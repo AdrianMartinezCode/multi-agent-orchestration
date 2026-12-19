@@ -20,7 +20,7 @@ import {
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
 import { featureContext } from "../../features/context.ts";
 import { parseCapabilities } from "../capabilities/registry.ts";
-import { projectPath } from "../git/workspace.ts";
+import { projectPath, realPath } from "../git/workspace.ts";
 import { loadAgentCode } from "./agent-code.ts";
 import { agentNamesFor, scopeOf } from "./agent-names.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
@@ -44,7 +44,21 @@ export type AgentOptions = {
   root?: PluginRoot;
   /** Its plugin's id and core's agents; the agent's id is then `<plugin>.<folder>` (ADR 0154). */
   plugin?: PluginScope;
+  /** The registry's plugin roots, so a core agent's turn can list the plugin agents of its workspace (ADR 0162). */
+  pluginRoots?: PluginRoots;
 };
+
+/**
+ * `specs` without the plugin agents whose repo does not hold `workspace`
+ * (ADR 0162); core's agents stay. Same test as the gate's `inside/2`: both
+ * paths with symlinks followed, the workspace is the repo or below it.
+ */
+export function specsAt(specs: AgentSpec[], workspace: string): AgentSpec[] {
+  const at = realPath(workspace);
+  return specs.filter(
+    (s) => !s.plugin || !s.repoDir || within(realPath(s.repoDir), at),
+  );
+}
 
 /** The feature fields set to something but false, by spec key (ADR 0130). */
 function setFields(fields: Record<string, unknown> = {}) {
@@ -91,7 +105,28 @@ export class FsAgent implements Agent {
     this.id = qualify(opts.plugin?.id, basename(this.dir));
     this.modelOverride = opts.model;
     this.memoryRoot = resolve(opts.memoryRoot ?? defaultMemoryRoot());
+    // Only a core agent that knows the registry lists plugin agents; a plugin's own agent sees none.
+    const roots = opts.pluginRoots;
+    if (roots && !opts.plugin) {
+      this.pluginAgentsOf = (workspace) => {
+        const found = specsAt(
+          loadable(
+            pluginAgents(
+              loadPlugins(roots).plugins,
+              agentsDirOf(this.dir),
+              this.memoryRoot,
+            ),
+          ),
+          workspace,
+        ).map((s) => ({ id: s.id, description: s.description ?? s.name }));
+        return found.length > 0 ? found : null;
+      };
+    }
   }
+
+  readonly pluginAgentsOf?: (
+    workspace: string,
+  ) => { id: string; description: string }[] | null;
 
   /** The plugin the agent is in; unset for core's agents. */
   get pluginId(): string | undefined {
@@ -214,6 +249,7 @@ export class FsAgent implements Agent {
       memoryRoot: this.memoryRoot,
       store: null,
       thread: null,
+      pluginAgentsOf: () => null,
     });
     return spec;
   }
@@ -244,6 +280,7 @@ export function loadAgents(
   memoryRoot?: string,
   pluginRoot?: PluginRoot,
   plugin?: PluginScope,
+  pluginRoots?: PluginRoots,
 ): FsAgent[] {
   return readdirSync(root, { withFileTypes: true })
     .filter(
@@ -258,6 +295,7 @@ export function loadAgents(
           ...(memoryRoot && { memoryRoot }),
           ...(pluginRoot && { root: pluginRoot }),
           ...(plugin && { plugin }),
+          ...(pluginRoots && { pluginRoots }),
         }),
     );
 }
@@ -269,7 +307,7 @@ export function loadAllAgents(
   memoryRoot?: string,
 ): FsAgent[] {
   return [
-    ...loadAgents(agentsDir, memoryRoot),
+    ...loadAgents(agentsDir, memoryRoot, undefined, undefined, pluginRoots),
     ...pluginAgents(loadPlugins(pluginRoots).plugins, agentsDir, memoryRoot),
   ];
 }

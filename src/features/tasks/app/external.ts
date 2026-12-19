@@ -40,9 +40,16 @@ const num = (v: unknown, name: string): number | undefined => {
 };
 
 const CALLS: Record<ExternalTaskName, ExternalTool["call"]> = {
-  async list_agents(deps, caller) {
-    const agents = listAgents(deps, caller);
-    return { agents, teams: listTeams(deps.definitions, agents) };
+  async list_agents(deps, caller, args) {
+    const workspace =
+      args.workspace === undefined ? undefined : str(args.workspace, "workspace");
+    const agents = listAgents(deps, caller, {
+      ...(workspace !== undefined && { workspace }),
+    });
+    return {
+      agents,
+      teams: listTeams(deps.definitions, agents, workspace !== undefined),
+    };
   },
   async create_task(deps, caller, args, session) {
     const task = await createTask(deps, caller, {

@@ -25,8 +25,11 @@ export interface Definitions extends TeamSource {
   hasAgent(id: AgentId): boolean;
   /** The spec of one agent, or null when it does not load. */
   spec(id: AgentId): AgentSpec | null;
-  /** Every agent spec that loads, sorted by id. */
-  specs(): AgentSpec[];
+  /**
+   * Every agent spec that loads, sorted by id. With `workspace`, a plugin's
+   * agents whose repo does not hold it are left out (ADR 0162).
+   */
+  specs(workspace?: string): AgentSpec[];
   /** Every workflow folder with its owner, counts and who attaches it. */
   workflows(): WorkflowListing;
   /** The workflow in `dir`; throws `AgentConfigError` when it fails to load. */
