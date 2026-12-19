@@ -17,5 +17,42 @@ feature_rule(evals, Agent, eval_check(_, Cmd), D, 'eval_check/2') :- !,
 feature_rule(evals, Agent, get_eval_item(_), D, 'get_eval_item/1') :- !,
     ( judges_evals(Agent) -> D = allow ; D = deny ).
 
+% The evals team (ADR 0162 §6): the gate decides by the agent's runs_evals role.
+% Findings are the designer's and the lead's; every role reads; only the lead
+% starts and concludes runs; eval_read(task) is get_task_trace, a task of any
+% requester (a held-out run's tasks are refused by the tool). propose_change always asks, once for the whole
+% batch: its term holds the owning leads as JSON and a hash of the payload, so a
+% grant covers exactly that batch. Each lead must be a team lead, or ops.
+feature_rule(evals, Agent, record_finding(_), D, 'record_finding/1') :- !,
+    ( eval_role(Agent, R), memberchk(R, [designer, lead]) -> D = allow ; D = deny ).
+feature_rule(evals, Agent, eval_read(_), D, 'eval_read/1') :- !,
+    ( eval_role(Agent, _) -> D = allow ; D = deny ).
+feature_rule(evals, Agent, run_eval(_, _), D, 'run_eval/2') :- !,
+    ( eval_role(Agent, lead) -> D = allow ; D = deny ).
+feature_rule(evals, Agent, conclude_run(_), D, 'conclude_run/1') :- !,
+    ( eval_role(Agent, lead) -> D = allow ; D = deny ).
+feature_rule(evals, Agent, propose_change(LeadsJson, _), D, 'propose_change/2') :- !,
+    (   eval_role(Agent, lead), leads_of(LeadsJson, Leads), Leads \== [],
+        forall(member(L, Leads), owning_lead(_, L))
+    ->  D = ask
+    ;   D = deny
+    ).
+
+eval_role(Agent, Role) :- runs_evals(Agent, Role).
+
+% The leads of a propose_change term: a JSON list of agent ids, like ["lead","ops"].
+leads_of(Json, Leads) :-
+    split_string(Json, ",", "[]\" ", Parts),
+    Parts \== [""],
+    maplist(lead_atom, Parts, Leads).
+
+lead_atom(S, A) :- atom_string(A, S).
+
+% owning_lead(Target, Lead): the lead of the team Target is in, the lead of
+% team:T, else ops. With Target unbound it lists every lead there can be.
+owning_lead(Target, Lead) :- team_member(T, Target), team_lead(T, Lead).
+owning_lead(Target, Lead) :- team_lead(T, Lead), atom_concat('team:', T, Target).
+owning_lead(_, ops).
+
 % The caller of a run: `evals:` and the run id. Agent ids never hold a colon.
 eval_caller(Agent) :- sub_atom(Agent, 0, _, _, 'evals:').

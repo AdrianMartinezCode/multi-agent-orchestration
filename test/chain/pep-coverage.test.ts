@@ -269,6 +269,8 @@ const EFFECT_WRITERS: Record<string, string> = {
   "src/core/app/commit.ts": "commits a turn's held effects",
   "src/features/tasks/app/execute.ts":
     "the task tools' effect, called only by core:execute",
+  "src/features/evals/adapters/team-tools.ts":
+    "propose_change's effect, run only after the human's grant (ADR 0162)",
   "src/features/plugins/app/unregister.ts":
     "plugins remove --force: the human's operator command cancels the plugin's tasks (ADR 0154)",
 };

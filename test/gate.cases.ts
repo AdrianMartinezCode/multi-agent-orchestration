@@ -1406,6 +1406,157 @@ const JUDGE_CASES: GateCase[] = [
     expected: deny("get_eval_item/1"),
   },
 ];
+/** An agent of the evals team with its `runs_evals` role (ADR 0162 §6). */
+const evalsAgent = (
+  id: string,
+  role: "lead" | "designer" | "auditor" | null,
+  team?: { id: string; role: "lead" | "member" },
+): AgentSpec =>
+  ({
+    ...spec(id, []),
+    ...(role && { runsEvals: role }),
+    ...(team && { team: team.id, teamRole: team.role }),
+  }) as AgentSpec;
+const evalsAction = (a: Record<string, unknown>): FeatureAction =>
+  a as unknown as FeatureAction;
+const evalsCall = (agent: string, sp: AgentSpec, a: Record<string, unknown>) =>
+  ({ agent, action: evalsAction(a), spec: sp }) as GateInput;
+const EVAL_TEAM_CASES: GateCase[] = [
+  {
+    name: "a designer records a finding (ADR 0162)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "record_finding",
+      target: "builder",
+    }),
+    expected: allow("record_finding/1"),
+  },
+  {
+    name: "a lead records a finding (ADR 0162)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "record_finding",
+      target: "builder",
+    }),
+    expected: allow("record_finding/1"),
+  },
+  {
+    name: "an auditor may not record a finding (ADR 0162)",
+    input: evalsCall("eval-auditor", evalsAgent("eval-auditor", "auditor"), {
+      kind: "record_finding",
+      target: "builder",
+    }),
+    expected: deny("record_finding/1"),
+  },
+  {
+    name: "an agent without runs_evals may not record a finding (ADR 0162)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "record_finding",
+      target: "builder",
+    }),
+    expected: deny("record_finding/1"),
+  },
+  {
+    name: "an auditor reads the evals data (ADR 0162)",
+    input: evalsCall("eval-auditor", evalsAgent("eval-auditor", "auditor"), {
+      kind: "eval_read",
+      op: "scorecard",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a designer reads one task's trace, whoever created it (ADR 0162)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "eval_read",
+      op: "task",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a builder may not read a task's trace (ADR 0162)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "task",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
+    name: "an agent without runs_evals may not read the evals data (ADR 0162)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "scorecard",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
+    name: "a lead starts a run (ADR 0162)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "run_eval",
+      target: "builder",
+    }),
+    expected: allow("run_eval/2"),
+  },
+  {
+    name: "a designer may not start a run (ADR 0162)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "run_eval",
+      target: "builder",
+    }),
+    expected: deny("run_eval/2"),
+  },
+  {
+    name: "a lead concludes a run (ADR 0162)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "conclude_run",
+      runId: "e_1",
+    }),
+    expected: allow("conclude_run/1"),
+  },
+  {
+    name: "an auditor may not conclude a run (ADR 0162)",
+    input: evalsCall("eval-auditor", evalsAgent("eval-auditor", "auditor"), {
+      kind: "conclude_run",
+      runId: "e_1",
+    }),
+    expected: deny("conclude_run/1"),
+  },
+  {
+    name: "a lead's proposals for known leads ask the human once (ADR 0162)",
+    input: evalsCall(
+      "eval-lead",
+      evalsAgent("eval-lead", "lead", { id: "evals", role: "lead" }),
+      {
+        kind: "propose_change",
+        proposals: [],
+        leads: ["eval-lead", "ops"],
+        hash: "abc123",
+      },
+    ),
+    expected: ask("propose_change/2"),
+  },
+  {
+    name: "proposals for a lead no team has are denied (ADR 0162)",
+    input: evalsCall(
+      "eval-lead",
+      evalsAgent("eval-lead", "lead", { id: "evals", role: "lead" }),
+      {
+        kind: "propose_change",
+        proposals: [],
+        leads: ["eval-lead", "nobody"],
+        hash: "abc123",
+      },
+    ),
+    expected: deny("propose_change/2"),
+  },
+  {
+    name: "a designer may not propose changes (ADR 0162)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "propose_change",
+      proposals: [],
+      leads: ["ops"],
+      hash: "abc123",
+    }),
+    expected: deny("propose_change/2"),
+  },
+];
 const FEEDBACK_CASES: GateCase[] = [
   {
     name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
@@ -1573,6 +1724,7 @@ export const GATE_CASES: GateCase[] = [
   ...EVAL_CASES,
   ...TEAM_CASES,
   ...JUDGE_CASES,
+  ...EVAL_TEAM_CASES,
   ...FEEDBACK_CASES,
   ...PLUGINS_CASES,
 ];

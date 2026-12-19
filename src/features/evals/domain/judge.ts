@@ -160,7 +160,9 @@ const cutMark = (n: number): TrajectoryStep => ({
  * each step's args to 200, then the oldest steps dropped (the first 5 and as
  * many of the last as fit stay) behind one marker step.
  */
-export function trimItem(item: EvalItem, maxChars = MAX_ITEM_CHARS): EvalItem {
+export function trimItem<
+  T extends Pick<EvalItem, "input" | "result" | "trajectory">,
+>(item: T, maxChars = MAX_ITEM_CHARS): T {
   const steps = item.trajectory.map((s) => ({
     ...s,
     args: cutMiddle(s.args, ARGS_CAP),

@@ -54,6 +54,51 @@
     "adrs": ["0162"]
   },
   {
+    "name": "record_finding/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "eval_read/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "run_eval/2",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "conclude_run/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "propose_change/2",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "handles_feedback/1",
     "kind": "decide",
     "scope": "feature:feedback",
@@ -675,12 +720,60 @@
     "adrs": ["0086"]
   },
   {
+    "name": "uses(no_edit(no_edits))",
+    "kind": "restrict",
+    "scope": "agent:eval-auditor",
+    "file": "agents/eval-auditor/rules/audit.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162", "0167"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:eval-auditor",
+    "file": "agents/eval-auditor/rules/audit.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162", "0167"]
+  },
+  {
+    "name": "eval_paths_only",
+    "kind": "restrict",
+    "scope": "agent:eval-designer",
+    "file": "agents/eval-designer/rules/eval-paths.pl",
+    "strength": "default",
+    "adrs": ["0162", "0167"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:eval-designer",
+    "file": "agents/eval-designer/rules/eval-paths.pl",
+    "strength": "default",
+    "adrs": ["0162", "0167"]
+  },
+  {
     "name": "only_get_eval_item",
     "kind": "restrict",
     "scope": "agent:eval-judge",
     "file": "agents/eval-judge/rules/judge-only.pl",
     "strength": "default",
     "adrs": ["0083", "0162"]
+  },
+  {
+    "name": "uses(delegate_team_or(eval_team_only,[]))",
+    "kind": "restrict",
+    "scope": "agent:eval-lead",
+    "file": "agents/eval-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162"]
+  },
+  {
+    "name": "uses(no_edit(no_edits))",
+    "kind": "restrict",
+    "scope": "agent:eval-lead",
+    "file": "agents/eval-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": ["0100", "0162"]
   },
   {
     "name": "uses(no_edit(no_code))",
@@ -1239,6 +1332,13 @@
   },
   {
     "name": "judges_evals/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0162"]
+  },
+  {
+    "name": "runs_evals/2",
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",

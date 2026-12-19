@@ -9,8 +9,12 @@ import { splitOf, type TrajectoryStep } from "../domain/judge.ts";
 import type {
   EvalsStore,
   FactRating,
+  FindingRecord,
   JudgedItem,
   LabelRecord,
+  ProposalOutcome,
+  ProposalRecord,
+  ProposalStatus,
   ResolvedLabel,
   ResultRecord,
   RunRecord,
@@ -215,6 +219,7 @@ type RunRow = {
   ended_at: string | null;
   pid: number | null;
   host: string | null;
+  conclusions: string | null;
 };
 
 type ResultRow = {
@@ -289,6 +294,47 @@ const toRun = (r: RunRow): RunRecord => ({
   endedAt: r.ended_at,
   pid: r.pid,
   host: r.host,
+  ...(r.conclusions !== null && { conclusions: r.conclusions }),
+});
+
+type FindingRow = {
+  id: string;
+  task_id: string;
+  target: string;
+  label: string;
+  note: string | null;
+  by: string;
+  at: string;
+};
+
+type ProposalRow = {
+  id: string;
+  target: string;
+  findings_json: string;
+  change: string;
+  evidence_json: string;
+  status: ProposalStatus;
+  task_id: string | null;
+  before_run: string | null;
+  after_run: string | null;
+  outcome: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const toProposal = (r: ProposalRow): ProposalRecord => ({
+  id: r.id,
+  target: r.target,
+  findings: JSON.parse(r.findings_json) as string[],
+  change: r.change,
+  evidence: JSON.parse(r.evidence_json) as string[],
+  status: r.status,
+  taskId: r.task_id,
+  beforeRun: r.before_run,
+  afterRun: r.after_run,
+  outcome: r.outcome,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
 });
 
 export class SqliteEvals implements EvalsStore {
@@ -638,5 +684,116 @@ export class SqliteEvals implements EvalsStore {
         decision: r.decision,
         rule: r.rule,
       }));
+  }
+
+  addFinding(f: FindingRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO eval_findings (id, task_id, target, label, note, by, at)
+         VALUES (@id, @taskId, @target, @label, @note, @by, @at)`,
+      )
+      .run(f);
+  }
+
+  findings(filter: {
+    target?: string;
+    label?: string;
+    since?: string;
+    limit?: number;
+  }): FindingRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM eval_findings
+         WHERE (@target IS NULL OR target = @target)
+           AND (@label IS NULL OR label = @label)
+           AND (@since IS NULL OR at >= @since)
+         ORDER BY at DESC, rowid DESC LIMIT @limit`,
+      )
+      .all({
+        target: filter.target ?? null,
+        label: filter.label ?? null,
+        since: filter.since ?? null,
+        limit: filter.limit ?? -1,
+      }) as FindingRow[];
+    return rows.map((r) => ({
+      id: r.id,
+      taskId: r.task_id,
+      target: r.target,
+      label: r.label,
+      note: r.note,
+      by: r.by,
+      at: r.at,
+    }));
+  }
+
+  addProposal(p: ProposalRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO eval_proposals (id, target, findings_json, change, evidence_json,
+                                     status, task_id, before_run, after_run, outcome,
+                                     created_at, updated_at)
+         VALUES (@id, @target, @findings, @change, @evidence, @status, @taskId,
+                 @beforeRun, @afterRun, @outcome, @createdAt, @updatedAt)`,
+      )
+      .run({
+        ...p,
+        findings: JSON.stringify(p.findings),
+        evidence: JSON.stringify(p.evidence),
+      });
+  }
+
+  getProposal(id: string): ProposalRecord | null {
+    const r = this.db
+      .prepare("SELECT * FROM eval_proposals WHERE id = ?")
+      .get(id) as ProposalRow | undefined;
+    return r ? toProposal(r) : null;
+  }
+
+  setProposalOutcome(id: string, o: ProposalOutcome): void {
+    this.db
+      .prepare(
+        `UPDATE eval_proposals
+         SET status = @status, after_run = @afterRun, outcome = @outcome,
+             updated_at = @updatedAt
+         WHERE id = @id`,
+      )
+      .run({ id, ...o });
+  }
+
+  listProposals(
+    filter: { target?: string; status?: ProposalStatus } = {},
+  ): ProposalRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM eval_proposals
+         WHERE (@target IS NULL OR target = @target)
+           AND (@status IS NULL OR status = @status)
+         ORDER BY created_at DESC, rowid DESC`,
+      )
+      .all({
+        target: filter.target ?? null,
+        status: filter.status ?? null,
+      }) as ProposalRow[];
+    return rows.map(toProposal);
+  }
+
+  setConclusions(runId: string, text: string): void {
+    this.db
+      .prepare("UPDATE eval_runs SET conclusions = ? WHERE id = ?")
+      .run(text, runId);
+  }
+
+  runCosts(since?: string): { startedAt: string; costUsd: number }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT started_at, cost_usd FROM eval_runs
+         WHERE @since IS NULL OR started_at >= @since
+         ORDER BY started_at, rowid`,
+      )
+      .all({ since: since ?? null }) as {
+      started_at: string;
+      cost_usd: number;
+    }[];
+    return rows.map((r) => ({ startedAt: r.started_at, costUsd: r.cost_usd }));
   }
 }
