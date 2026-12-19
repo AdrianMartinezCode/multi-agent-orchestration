@@ -166,7 +166,7 @@ export function contextFacts(input: GateInput): Fact[] {
   ];
 }
 
-/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067). */
+/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161). */
 function taskFacts({ task }: GateInput): Fact[] {
   if (!task) return [];
   return [
@@ -184,6 +184,14 @@ function taskFacts({ task }: GateInput): Fact[] {
       ? [{ name: "budget_left", args: [task.budgetLeft] }]
       : []),
     ...(task.overBudget ? [{ name: "task_over_budget", args: [] }] : []),
+    ...(task.landedCheckouts ?? []).map((c) => ({
+      name: "task_landed",
+      args: [c],
+    })),
+    ...(task.registeredPlugins ?? []).map((p) => ({
+      name: "task_registered",
+      args: [p],
+    })),
   ];
 }
 

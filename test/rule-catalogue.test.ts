@@ -246,11 +246,15 @@ describe("rule catalogue to uses/1", () => {
   });
 
   it("covers every catalogue entry with a sample, or one no agent uses yet", () => {
-    // no_verify_skip is in the library but no agent declares it today
+    // no_verify_skip and edit_except are in the library but no agent declares them today
     expect(uses("no_verify_skip", {})).toBe("uses(no_verify_skip).");
+    expect(
+      uses("edit_except", { name: "keep_out", paths: ["/src/ui", "/docs"] }),
+    ).toBe("uses(edit_except(keep_out, ['/src/ui', '/docs'])).");
     const covered = new Set([
       ...SAMPLES.map(([rule]) => rule),
       "no_verify_skip",
+      "edit_except",
     ]);
     expect(covered).toEqual(new Set(Object.keys(catalogue)));
   });

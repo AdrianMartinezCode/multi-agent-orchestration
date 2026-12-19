@@ -11,6 +11,7 @@ import { newEffectSink } from "../src/core/app/chain/run.ts";
 import { taskOfThread } from "../src/core/app/plugins-env.ts";
 import { agentToolSpecs } from "../src/core/app/tools.ts";
 import { PLUGINS_TOOLS } from "../src/features/plugins/adapters/tools.ts";
+import { taskGateFacts } from "../src/features/tasks/app/guards.ts";
 import { wireFeatures } from "../src/main/features.ts";
 import { ALLOW, World } from "./chain/world.ts";
 import { gitRepo } from "./git.ts";
@@ -55,10 +56,10 @@ const names = (agent: string) =>
     .sort();
 
 /** A context for `onb` with a registry in the world's folder and a task whose workspace is `workspace`. */
-function onb(workspace?: string) {
+function onb(workspace?: string, id = "t_onb00001") {
   const made = world.context(ALLOW, {
     agent: "onb",
-    thread: "task:t_onb00001",
+    thread: `task:${id}`,
   });
   made.ctx.plugins = {
     file: join(world.root, "plugins.json"),
@@ -66,9 +67,28 @@ function onb(workspace?: string) {
     store: world.store,
     clock: made.ctx.clock,
   };
-  made.ctx.task = { id: "t_onb00001", ...(workspace && { workspace }) };
+  made.ctx.task = { id, ...(workspace && { workspace }) };
+  if (!world.store.tasks.get(id)) {
+    world.store.tasks.create({
+      id,
+      agent: "onb",
+      requestedBy: "human",
+      input: "Set up the plugin",
+      ...(workspace && { workspace }),
+    });
+  }
   return made;
 }
+
+/** What the task recorded for the gate (ADR 0161): the landed checkouts and registered plugins. */
+const marks = () => ({
+  landed: world.store.tasks
+    .eventsOfType("t_onb00001", "plugin.landed")
+    .map((e) => e.data),
+  registered: world.store.tasks
+    .eventsOfType("t_onb00001", "plugin.registered")
+    .map((e) => e.data),
+});
 
 describe("which agents are offered the plugin tools", () => {
   it("none without manages_plugins", () => {
@@ -171,6 +191,32 @@ describe("running the tools", () => {
     };
     expect(plugins.map((p) => p.path)).toEqual([repo]);
   });
+
+  it("register_plugin records the plugin on the task, and a refusal records nothing", async () => {
+    const repo = pluginRepo(home.home);
+    const { ctx } = onb(repo);
+    await runTool(
+      {
+        id: "c1",
+        name: "register_plugin",
+        args: { repo: pluginRepo(home.home, "other-repo") },
+      },
+      ctx,
+    );
+    expect(marks().registered).toEqual([]);
+    await runTool({ id: "c2", name: "register_plugin", args: { repo } }, ctx);
+    expect(marks().registered).toEqual([{ plugin: "audio", repo }]);
+    // The gate sees it on a create_task of this task's turn (ADR 0161).
+    const create = { kind: "create_task", agent: "audio.dev", input: "x" };
+    expect(taskGateFacts(create as never, ctx as never)).toMatchObject({
+      registeredPlugins: ["audio"],
+    });
+    // Another onboarding starts with none: the mark belongs to one task.
+    const second = onb(repo, "t_onb00002").ctx;
+    const facts = taskGateFacts(create as never, second as never);
+    expect(facts).not.toHaveProperty("registeredPlugins");
+    expect(facts).not.toHaveProperty("landedCheckouts");
+  });
 });
 
 const TASK_BRANCH = "agent/onb@task@t_onb00001";
@@ -234,6 +280,17 @@ describe("land_plugin", () => {
     expect(out.content).toContain(sha);
     expect(sh(repo, "rev-parse", "HEAD")).toBe(sha);
     expect(sh(repo, "branch", "--show-current")).toBe("main");
+    // ADR 0161: the landing is recorded on the task, and the gate reads it back.
+    expect(marks().landed).toEqual([{ checkout: repo, sha }]);
+    const { ctx } = onb(repo);
+    const register = PLUGINS_TOOLS.find((t) => t.name === "register_plugin");
+    const action = { kind: "plugins", op: "register_plugin", args: { repo } };
+    expect(register?.facts?.(action as never, ctx as never)).toEqual({
+      landedCheckouts: [repo],
+    });
+    // Another onboarding of the same checkout has landed nothing of its own.
+    const second = onb(repo, "t_onb00002").ctx;
+    expect(register?.facts?.(action as never, second as never)).toEqual({});
   });
 
   it("prepare names the checkout, the branch and the commit in the action", () => {
@@ -256,6 +313,8 @@ describe("land_plugin", () => {
     };
     const prepared = tool.prepare(made.action, full);
     if (!("action" in prepared)) throw new Error(prepared.error);
+    // The approval the human reads says that it also registers (ADR 0161).
+    expect(JSON.stringify(prepared.action)).toMatch(/also registers/);
     expect(tool.term(prepared.action, {} as never)).toEqual([
       "land_plugin",
       repo,
@@ -310,6 +369,7 @@ describe("land_plugin", () => {
     expect(out.content).toMatch(/^error: /);
     expect(out.content).toMatch(reason);
     expect(state(repo)).toEqual(before);
+    expect(marks().landed).toEqual([]);
   });
 
   const diffs: [string, RegExp, (dir: string, repo: string) => void][] = [

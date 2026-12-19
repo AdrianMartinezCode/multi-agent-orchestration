@@ -24,6 +24,9 @@
 % addressed_team(T): the action came in as team:T, already resolved to its lead.
 :- dynamic team/1, team_lead/2, team_member/2, addressed_team/1.
 :- dynamic task_depth/1, task_chain_agent/1, open_tasks/1, budget_left/1, task_over_budget/0.
+% task_landed(Checkout): an approved land_plugin landed it in this task;
+% task_registered(Plugin): this task registered the plugin (ADR 0161).
+:- dynamic task_landed/1, task_registered/1.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
 
 % feature_rule(Feature, Agent, Action, Decision, Rule): one rule of a feature,

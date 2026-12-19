@@ -43,9 +43,10 @@ The clause is built only from values that passed their type, written as quoted P
 |---|---|---|---|---|
 | `no_delegation` | none | deny | default, firm, invariant | `no_delegation` → `uses(no_delegation).` |
 | `delegate_only` | `name`, `agents` | deny | default, firm, invariant | `delegate_only: { name: asks_scout, agents: [scout] }` → `uses(delegate_only(asks_scout, [scout])).` |
-| `delegate_only_or_ask` | `name`, `agents` | ask, deny | default, firm | `delegate_only_or_ask: { name: onboarder_delegates, agents: [scout, researcher] }` → `uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).` A task for a plugin agent (id with a `.`) asks; any other agent not listed is denied. |
+| `delegate_only_or_ask` | `name`, `agents` | ask, deny | default, firm | `delegate_only_or_ask: { name: onboarder_delegates, agents: [scout, researcher] }` → `uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).` A task for a plugin agent (id with a `.`) asks, unless that plugin is one this same task registered with `register_plugin` (then it is allowed: the human's "evaluate now" covers it, [0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)); any other agent not listed is denied. |
 | `delegate_team_or` | `name`, `agents` | deny | default, firm, invariant | `delegate_team_or: { name: flow_only, agents: [researcher] }` → `uses(delegate_team_or(flow_only, [researcher])).` |
 | `edit_only` | `name`, `paths` | deny | default, firm, invariant | `edit_only: { name: own_area, paths: [/src/audio, /runs] }` → `uses(edit_only(own_area, ['/src/audio', '/runs'])).` |
+| `edit_except` | `name`, `paths` | deny | default, firm, invariant | `edit_except: { name: keep_out, paths: [/src/ui, /docs] }` → `uses(edit_except(keep_out, ['/src/ui', '/docs'])).` The opposite of `edit_only`: the agent edits anywhere in its workspace, root files included, except under the listed paths (same path form: a leading `/`, a folder or a file, matched by whole path parts). |
 | `no_edit` | `name` | deny | default, firm, invariant | `no_edit: { name: read_only }` → `uses(no_edit(read_only)).` |
 | `no_verify_skip` | none | deny | default, firm, invariant | `no_verify_skip: { strength: firm }` → `uses(no_verify_skip, firm).` |
 | `no_heldout` | none | deny | default, firm, invariant | `no_heldout` → `uses(no_heldout).` |

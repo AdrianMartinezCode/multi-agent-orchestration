@@ -1,5 +1,6 @@
 // The plugin tools of an agent with `manages_plugins: true` (ADR 0160): the
-// reads are allowed and `register_plugin` asks at the gate. There is no tool to
+// reads are allowed and `register_plugin` asks at the gate, unless this task's
+// approved `land_plugin` landed the same checkout (ADR 0161). There is no tool to
 // unregister or to trust, and `register_plugin` takes only the task's workspace,
 // so a worktree is never registered. They work on the registry the context
 // carries (`ctx.plugins`) and call the same use cases as the outside tools.
@@ -7,6 +8,7 @@
 // They are in `adapters/` and not `app/` because the registry's files are
 // built there (`wiring.ts`), and an `app/` file may not import its own adapters.
 import { resolve } from "node:path";
+import { pluginMarks } from "../../../core/app/task-guards.ts";
 import { TaskError } from "../../../core/app/task-service.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { managesPlugins } from "../app/field.ts";
@@ -45,7 +47,7 @@ const asPlugin = (a: FeatureAction) => a as unknown as PluginAction;
 
 const REGISTER_PLUGIN_SPEC = {
   description:
-    "Adds this task's workspace repo to the server, so its plugin's agents appear in list_agents. Always waits for the human's approval. It takes only the workspace of your task, not a worktree, and it is added untrusted: no tool pins its agent.ts code. Use it once validate_plugin shows no errors.",
+    "Adds this task's workspace repo to the server, so its plugin's agents appear in list_agents. It waits for the human's approval, except for a workspace your own approved land_plugin landed in this task: that one registers without a second ask. It takes only the workspace of your task, not a worktree, and it is added untrusted: no tool pins its agent.ts code. Use it once validate_plugin shows no errors.",
   inputSchema: {
     type: "object",
     properties: {
@@ -60,7 +62,7 @@ const REGISTER_PLUGIN_SPEC = {
 
 const LAND_PLUGIN_SPEC = {
   description:
-    "Lands your task branch's commit of the .agentbus/ folder in the task's workspace by fast-forward, after the human's approval, which names the workspace, the branch and the commit. It lands only plain files below .agentbus/: it refuses any other path, agent.ts, events.json, .pl files, links and submodules, a dirty or untracked checkout, a checkout that is not on the branch you name, and a commit that is not a fast-forward. Nothing is pushed.",
+    "Lands your task branch's commit of the .agentbus/ folder in the task's workspace by fast-forward, after the human's approval, which names the workspace, the branch and the commit and says that approving it also lets you register the plugin. It lands only plain files below .agentbus/: it refuses any other path, agent.ts, events.json, .pl files, links and submodules, a dirty or untracked checkout, a checkout that is not on the branch you name, and a commit that is not a fast-forward. Nothing is pushed.",
   inputSchema: {
     type: "object",
     properties: {
@@ -73,6 +75,10 @@ const LAND_PLUGIN_SPEC = {
     required: ["branch"],
   },
 };
+
+/** Shown with the land approval: it is the human's one check before the plugin is live (ADR 0161). */
+const LAND_APPROVAL_NOTE =
+  "Approving this lands the commit and also registers the plugin: register_plugin for this checkout then needs no second approval.";
 
 const specs = [
   PLUGIN_FORMAT_SPEC,
@@ -127,7 +133,14 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
     if (a.op === "land_plugin") {
       const landing = prepareLand(a.args, ctx);
       if ("error" in landing) return landing;
-      return { action: asFeature({ ...a, args: { ...landing } }) };
+      // The note is part of the approval the human reads; the gate's term and
+      // the grant key do not use it.
+      return {
+        action: asFeature({
+          ...a,
+          args: { ...landing, note: LAND_APPROVAL_NOTE },
+        }),
+      };
     }
     if (a.op !== "register_plugin") return { action };
     const workspace = ctx.task?.workspace;
@@ -142,7 +155,19 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
         error: `register_plugin takes only this task's workspace (${workspace}), not '${String(a.args.repo)}'`,
       };
     }
-    return { action };
+    return {
+      action: asFeature({
+        ...a,
+        args: { ...a.args, repo: resolve(workspace) },
+      }),
+    };
+  },
+  // `register_plugin` is allowed without an ask for a checkout this task
+  // landed (ADR 0161): the gate reads the landings the task recorded.
+  facts(action, ctx) {
+    if (asPlugin(action).op !== "register_plugin" || !ctx.task) return {};
+    const { landedCheckouts } = pluginMarks(ctx.approvals.store, ctx.task.id);
+    return landedCheckouts ? { landedCheckouts } : {};
   },
   execute(action, ctx) {
     const a = asPlugin(action);
@@ -157,10 +182,24 @@ export const PLUGINS_TOOLS: FeatureTool[] = specs.map((t) => ({
           return JSON.stringify(validateOp(a.args, registry));
         case "list_plugins":
           return JSON.stringify(listOp(registry));
-        case "land_plugin":
-          return JSON.stringify(land(a.args as LandArgs, ctx));
+        case "land_plugin": {
+          const landed = land(a.args as LandArgs, ctx);
+          // The human approved this land, so the gate lets the same task
+          // register this checkout without a second ask (ADR 0161).
+          if (ctx.task)
+            ctx.approvals.store.tasks.append(ctx.task.id, "plugin.landed", {
+              checkout: resolve((a.args as LandArgs).checkout),
+              sha: landed.landed,
+            });
+          return JSON.stringify(landed);
+        }
         case "register_plugin": {
           const plugin = registerOp(String(a.args.repo), registry);
+          if (ctx.task)
+            ctx.approvals.store.tasks.append(ctx.task.id, "plugin.registered", {
+              plugin: plugin.id,
+              repo: String(a.args.repo),
+            });
           return JSON.stringify({
             plugin,
             next: `list_plugins shows ${plugin.id}; its agents are ${plugin.id}.<name>. Code (agent.ts) stays off until the human runs: pnpm cli plugins trust ${plugin.id}`,

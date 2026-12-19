@@ -9,7 +9,7 @@ Profile for facts an agent would get wrong or never look for. Skip the architect
 ## What to learn
 
 - The exact build, test, typecheck and lint commands, and how to run one test.
-- Whether the test command runs green here, and how long it takes. A command a scout did not run is unverified.
+- Which commands the repo declares (package manifest scripts, Makefile, CI files). Scouts cannot run them, so every one is declared and unverified; the smoke task of the evaluation, run by the new plugin agent, verifies the test command.
 - CI checks that gate a merge, and commands that are slow or flaky, with the known workaround.
 - Dependencies that are not obvious, and code that misleads or an old pattern not to copy.
 - Decisions recorded in the repo's docs, and any existing `CLAUDE.md`, `AGENTS.md` or other instruction file. Point to these; never copy them.
@@ -19,7 +19,7 @@ Profile for facts an agent would get wrong or never look for. Skip the architect
 Send at most 4 scouts in parallel, one question each, with the target as `workspace`:
 
 1. Layout and entry points: only the non-obvious parts.
-2. The test and lint commands: run each in the scout's sandbox, and return the exit code and the time.
+2. The test and lint commands the repo declares: read them from the manifest, Makefile and CI files, and return each with its path. Do not ask the scout to run them: its shell is a short read-only list.
 3. Conventions and recorded decisions.
 4. The riskiest modules: the ones that are coupled, flaky or hard to change.
 

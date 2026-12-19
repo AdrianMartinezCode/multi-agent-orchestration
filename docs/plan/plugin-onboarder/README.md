@@ -58,6 +58,8 @@ Acceptance:
 
 ## E3. First real run on a throwaway repo (branch `claude/plugin-onboarder-e3-first-run`)
 
+Status: done 2026-12-19. Notes: [first-run](../../research/plugin-onboarder/first-run.md); fixes: [ADR 0161](../../decisions/0161-plugin-onboarder-first-run-fixes.md). Of the acceptance items, "evaluation runs once with evaluate and once without" is half met (only "evaluate" ran) and the tier estimates are not revised from one run; both are in the note under "Untested".
+
 - The human creates a small throwaway git repo (a toy web service with a test command), gives the onboarder a task that names it, and answers the asks.
 - The notes go in `docs/research/plugin-onboarder/first-run.md`, with generic names only. Fixes found go in their own ADR, as 0157 did.
 

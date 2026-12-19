@@ -33,7 +33,7 @@ Reject a split that is sequential or shares context (plan, then implement, then 
 
 ## Limits go in rules
 
-Anything that must always or never happen belongs in a catalogue rule, not in prose. Name the rules the roster needs, for example `edit_only` for the folders a role may change, `no_edit` for a reviewer, `delegate_only` for who it may ask. Take each rule's parameters from `plugin_format`.
+Anything that must always or never happen belongs in a catalogue rule, not in prose. Name the rules the roster needs, for example `edit_only` for the folders a role may change, `edit_except` for an agent that also edits root files but must keep off one area, `no_edit` for a reviewer, `delegate_only` for who it may ask. Take each rule's parameters from `plugin_format`.
 
 The estimates are our guesses; revise them after real runs.
 

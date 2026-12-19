@@ -61,6 +61,7 @@ No shipped file has a `rule/4`; `git grep "rule("` over `agents/` and `teams/` f
 | declaration | what it does | used by |
 |---|---|---|
 | `edit_only(Name, Subs)` | edits only under `<workspace><Sub>` | architect, ml-planner, researcher, ui-designer, ux-evaluator, the four ML agents |
+| `edit_except(Name, Subs)` | edits anywhere in the workspace except under `<workspace><Sub>` | none yet (plugin agents) |
 | `no_edit(Name)` | no edits | reviewer, scout, verifier, planner, ops, feedback, lead, ui-lead |
 | `no_delegation` | no `create_task` | builder, debugger, the four ML agents, researcher, reviewer, scout, verifier, planner, ui-designer, ux-evaluator |
 | `delegate_only(Name, List)` | tasks only for `List` | architect, feedback, ops |
@@ -132,6 +133,8 @@ pnpm cli reject 1a2b3c4d --reason "not now"
 ```
 
 Approving lets that exact action through once (`allowed by approved` in `log`); the same action later asks again. `log` marks a waiting action with `?`. The page shows approvals under **Needs you** and at the end of their thread. The API: `GET /api/approvals`, `POST /api/approvals/<id>` with `{ "approve": true }`.
+
+**One approval can cover what follows it.** The plugin onboarder ([ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)) is the one case. Approving its `land_plugin` also covers `register_plugin` for that checkout: when the land succeeds, the task records it, the gate reads it as `task_landed/1`, and the register is allowed (`allowed by register_plugin/1`) with no second request. A register for any other checkout still asks. Your "evaluate now" in its proposal covers its evaluation tasks: a `create_task` from that task to an agent of the plugin it registered is allowed (`task_registered/1`), for the 5 the prompt allows (the gate does not count them, the open-task limit of 4 still applies); a task for another plugin's agent still asks, and for a core agent outside its list it is denied. The facts are per task, so another onboarding starts with none.
 
 ## Questions
 

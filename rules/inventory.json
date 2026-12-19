@@ -114,7 +114,7 @@
     "file": "rules/features/plugins.pl",
     "strength": "default",
     "decisions": ["any"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "register_plugin/1",
@@ -123,7 +123,7 @@
     "file": "rules/features/plugins.pl",
     "strength": "default",
     "decisions": ["any"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "land_plugin/3",
@@ -132,7 +132,7 @@
     "file": "rules/features/plugins.pl",
     "strength": "default",
     "decisions": ["any"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "ask_human_any/0",
@@ -420,7 +420,7 @@
     "file": "rules/lib/delegation.pl",
     "strength": "default",
     "params": ["Name", "Agents"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "no_verify_skip/0",
@@ -460,6 +460,15 @@
   },
   {
     "name": "edit_only/2",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/restrictions.pl",
+    "strength": "default",
+    "params": ["Name", "Subs"],
+    "adrs": ["0147"]
+  },
+  {
+    "name": "edit_except/2",
     "kind": "lib_rule",
     "scope": "global",
     "file": "rules/lib/restrictions.pl",
@@ -794,7 +803,7 @@
     "scope": "agent:plugin-onboarder",
     "file": "agents/plugin-onboarder/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "uses(delegate_only_or_ask(onboarder_delegates,[scout,researcher]))",
@@ -802,7 +811,7 @@
     "scope": "agent:plugin-onboarder",
     "file": "agents/plugin-onboarder/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "uses(no_heldout)",
@@ -1233,6 +1242,20 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "task_landed/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0161"]
+  },
+  {
+    "name": "task_registered/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0161"]
   },
   {
     "name": "thread_hops/1",

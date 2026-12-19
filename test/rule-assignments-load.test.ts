@@ -311,6 +311,16 @@ describe("loadRuleAssignments: errors", () => {
       /^rules\[0\]\.edit_only\.paths$/,
     ],
     [
+      "a wrong-typed edit_except value",
+      { edit_except: { name: "keep_out", paths: "/docs" } },
+      /^rules\[0\]\.edit_except\.paths$/,
+    ],
+    [
+      "edit_except with no name",
+      { edit_except: { paths: ["/docs"] } },
+      /^rules\[0\]\.edit_except\.name$/,
+    ],
+    [
       "invariant on heldout_ask",
       { heldout_ask: { strength: "invariant" } },
       /^rules\[0\]\.heldout_ask\.strength$/,
@@ -446,6 +456,7 @@ describe("loadRuleAssignments: hostile values", () => {
   const hostile: [string, unknown][] = [
     ["a name", { no_edit: { name: HOSTILE } }],
     ["a path", { edit_only: { name: "x", paths: [HOSTILE] } }],
+    ["an edit_except path", { edit_except: { name: "x", paths: [HOSTILE] } }],
     ["an agent", { delegate_only: { name: "x", agents: [HOSTILE] } }],
     ["a value starting with ':- '", { no_edit: { name: COLON_DASH } }],
   ];

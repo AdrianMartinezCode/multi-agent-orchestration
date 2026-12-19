@@ -33,6 +33,10 @@ export type TaskFacts = {
   openTasks?: number;
   /** What the parent task has left to give, when it has a budget. */
   budgetLeft?: number;
+  /** Checkouts an approved `land_plugin` landed in this task (ADR 0161). */
+  landedCheckouts?: string[];
+  /** Ids of the plugins this task registered (ADR 0161). */
+  registeredPlugins?: string[];
   /** The task this turn belongs to has spent its budget. */
   overBudget?: boolean;
   /** How the task a reply_task, cancel_task or get_task names relates to the caller (ADR 0090). */
