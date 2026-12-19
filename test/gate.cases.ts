@@ -1319,6 +1319,36 @@ const PLUGINS_CASES: GateCase[] = [
     expected: deny("register_plugin/1"),
   },
 ];
+/** An agent with judges_evals, and the tool it alone reads items with (ADR 0162 §5). */
+const judge = (): AgentSpec & { judgesEvals: boolean } => ({
+  ...spec("judge", []),
+  judgesEvals: true,
+});
+const evalItem = (agent: string, sp: AgentSpec): GateInput => ({
+  agent,
+  action: {
+    kind: "get_eval_item",
+    item: "t_1:overall",
+  } as unknown as FeatureAction,
+  spec: sp,
+});
+const JUDGE_CASES: GateCase[] = [
+  {
+    name: "an agent with judges_evals reads an eval item (ADR 0162)",
+    input: evalItem("judge", judge()),
+    expected: allow("get_eval_item/1"),
+  },
+  {
+    name: "other agents may not read an eval item (ADR 0162)",
+    input: evalItem("scout", spec("scout", [])),
+    expected: deny("get_eval_item/1"),
+  },
+  {
+    name: "an eval run may not read an eval item: it is no agent with judges_evals",
+    input: { agent: "evals:e_1", action: evalItem("x", spec("x", [])).action },
+    expected: deny("get_eval_item/1"),
+  },
+];
 const FEEDBACK_CASES: GateCase[] = [
   {
     name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
@@ -1485,6 +1515,7 @@ export const GATE_CASES: GateCase[] = [
   ...TASK_CASES,
   ...EVAL_CASES,
   ...TEAM_CASES,
+  ...JUDGE_CASES,
   ...FEEDBACK_CASES,
   ...PLUGINS_CASES,
 ];

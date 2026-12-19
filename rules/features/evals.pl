@@ -12,5 +12,10 @@ feature_rule(evals, Agent, eval_check(_, Cmd), D, 'eval_check/2') :- !,
     ;   D = deny
     ).
 
+% The judge (ADR 0162): only an agent with judges_evals reads an item. Its own
+% rules file leaves it nothing else to call.
+feature_rule(evals, Agent, get_eval_item(_), D, 'get_eval_item/1') :- !,
+    ( judges_evals(Agent) -> D = allow ; D = deny ).
+
 % The caller of a run: `evals:` and the run id. Agent ids never hold a colon.
 eval_caller(Agent) :- sub_atom(Agent, 0, _, _, 'evals:').

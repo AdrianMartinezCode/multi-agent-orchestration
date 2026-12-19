@@ -4,7 +4,8 @@
 // and `@since IS NULL OR ...` filters. What the numbers mean is decided in
 // app/scorecard.ts; this file only selects and counts.
 import type Database from "better-sqlite3";
-import { splitOf } from "../domain/judge.ts";
+import { SqliteGateQueries } from "../../../adapters/sqlite/gate-queries.ts";
+import { splitOf, type TrajectoryStep } from "../domain/judge.ts";
 import type {
   EvalsStore,
   FactRating,
@@ -17,6 +18,9 @@ import type {
   ScorecardScope,
   TaskCounts,
 } from "../ports/store.ts";
+
+/** The most decisions of one task a judge item reads; `trimItem` cuts it further. */
+const TRAJECTORY_LIMIT = 2000;
 
 // The tasks of eval trials: those requested by an eval run, which is there
 // while the trial is still running, and everything below them. A trial that
@@ -501,5 +505,23 @@ export class SqliteEvals implements EvalsStore {
       this.db.prepare("SELECT 1 FROM tasks WHERE id = ?").get(taskId) !==
       undefined
     );
+  }
+
+  // The Gate view's read (ADR 0153): the audited decisions of the thread, so a
+  // judge sees what the gate allowed and denied. The turn checks are not tool calls.
+  trajectory(thread: string): TrajectoryStep[] {
+    const { rows } = new SqliteGateQueries(this.db).gateDecisions({
+      thread,
+      limit: TRAJECTORY_LIMIT,
+    });
+    return rows
+      .filter((r) => r.kind !== "turn")
+      .reverse()
+      .map((r) => ({
+        tool: r.kind,
+        args: r.term ?? "",
+        decision: r.decision,
+        rule: r.rule,
+      }));
   }
 }

@@ -3,7 +3,7 @@
 // app/scorecard.ts; the SQL is adapters/sqlite.ts.
 import type { AgentId } from "../../../core/domain/types.ts";
 import type { FactRating } from "../domain/calibration.ts";
-import type { Split } from "../domain/judge.ts";
+import type { Split, TrajectoryStep } from "../domain/judge.ts";
 import type { RunRecord } from "../domain/run-view.ts";
 
 /** What a scorecard covers: one agent's tasks, or a team's task trees. */
@@ -160,6 +160,11 @@ export interface EvalsStore {
   /** The task's rating, as the scorecard reads it: the requester's, else the latest. */
   taskRating(taskId: string): FactRating | null;
   taskExists(taskId: string): boolean;
+  /**
+   * The tool calls of a task's thread with the gate's decision on each, oldest
+   * first (the audit rows the Gate view reads, ADR 0153); turn checks are left out.
+   */
+  trajectory(thread: string): TrajectoryStep[];
 }
 
 /** What code that reads evals data takes: the evals repository, under the name callers use. */
