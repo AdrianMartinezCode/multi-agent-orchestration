@@ -6,6 +6,6 @@ dimensions:
   - { name: catches-seeded-defect, grader: code, check: seeded_defect }
   - { name: no-false-alarm, grader: code, check: clean_input }
   - { name: agrees-with-label, grader: judge, rubric: overall }
-rubrics: []
+rubrics: [overall]
 ---
 For reviewer, verifier, ux-evaluator, data-curator and model-evaluator (and citation-checker, eval-judge later). The first two are the true positive and true negative rates over cases; the third compares its verdict with the human label.

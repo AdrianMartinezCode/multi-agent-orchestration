@@ -63,4 +63,69 @@ describe("scorecards leave out eval trials", () => {
     task("t_a", "evalsmith");
     expect(ids({ kind: "agent", id: "builder" })).toEqual(["t_a"]);
   });
+
+  it("a judge task (eval-judge, requested by evals:<run> or evals:judge) is not in the judge's scorecard", () => {
+    for (const [id, by] of [
+      ["j_1", "evals:e_1"],
+      ["j_2", "evals:judge"],
+    ] as const) {
+      task(id, by);
+      db.prepare("UPDATE tasks SET agent = 'eval-judge' WHERE id = ?").run(id);
+    }
+    expect(ids({ kind: "agent", id: "eval-judge" })).toEqual([]);
+  });
+});
+
+describe("the verdict cache query", () => {
+  const row = (
+    id: string,
+    o: Partial<Parameters<SqliteEvals["addResult"]>[0]> = {},
+  ) =>
+    store.addResult({
+      id,
+      runId: null,
+      caseId: "c",
+      trial: 1,
+      taskId: "t_1",
+      dimension: "overall",
+      verdict: "pass",
+      value: null,
+      grader: "judge:overall@abc",
+      reason: "ok",
+      createdAt: "2026-12-19T10:00:00.000Z",
+      judgeModel: "groq-oss",
+      resultHash: "h1",
+      ...o,
+    });
+  const hit = () =>
+    store.cachedVerdict("judge:overall@abc", "t_1", "groq-oss", "h1");
+
+  it("finds the row of the same grader, task, model and result hash", () => {
+    row("er_1");
+    expect(hit()?.id).toBe("er_1");
+  });
+
+  it("misses on another grader sha, task, model or result hash", () => {
+    row("er_1");
+    expect(
+      store.cachedVerdict("judge:overall@def", "t_1", "groq-oss", "h1"),
+    ).toBeNull();
+    expect(
+      store.cachedVerdict("judge:overall@abc", "t_2", "groq-oss", "h1"),
+    ).toBeNull();
+    expect(
+      store.cachedVerdict("judge:overall@abc", "t_1", "other", "h1"),
+    ).toBeNull();
+    expect(
+      store.cachedVerdict("judge:overall@abc", "t_1", "groq-oss", "h2"),
+    ).toBeNull();
+  });
+
+  it("never returns an unknown row, and returns the latest pass or fail one", () => {
+    row("er_1", { verdict: "unknown" });
+    expect(hit()).toBeNull();
+    row("er_2", { verdict: "fail", createdAt: "2026-12-19T11:00:00.000Z" });
+    row("er_3", { verdict: "unknown", createdAt: "2026-12-19T12:00:00.000Z" });
+    expect(hit()?.id).toBe("er_2");
+  });
 });

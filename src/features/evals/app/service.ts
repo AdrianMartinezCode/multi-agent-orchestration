@@ -4,16 +4,20 @@
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import { runView } from "../domain/run-view.ts";
 import type { EvalsStore } from "../ports/store.ts";
+import { calibrationLookup, calibrationRows } from "./labels.ts";
 import {
   type RunnerDeps,
   type RunReport,
   type RunSuite,
   startRun as startSuiteRun,
 } from "./runner.ts";
+import { judgeSample, type SampleDeps, type SampleReport } from "./sample.ts";
 
 export type EvalsServiceDeps = Omit<RunnerDeps, "store"> & {
   store: RunnerDeps["store"] &
-    Pick<EvalsStore, "getRun" | "listRuns" | "results">;
+    Pick<EvalsStore, "getRun" | "listRuns" | "results" | "sampleTasks">;
+  /** The eval profile of an agent, for the weekly sample; none judges nothing. */
+  profile?: SampleDeps["profile"];
 };
 
 export type StartOptions = {
@@ -33,6 +37,11 @@ export type EvalsService = {
   getRun(id: string): RunView | null;
   /** Newest first. */
   listRuns(target?: string): RunRecord[];
+  /** Judges the week's sample of real tasks (rated ones and up to 5 per target); `since` is an ISO time, a week back by default. */
+  judgeSample(opts: {
+    target?: string;
+    since?: string;
+  }): Promise<SampleReport | { error: string }>;
 };
 
 const SUITES: readonly string[] = ["regression", "capability", "holdout"];
@@ -41,12 +50,27 @@ export const MAX_TRIALS = 50;
 
 /** The reads alone, for a caller that starts nothing (`evals runs` and `evals show`). */
 export function runsReader(
-  store: Pick<EvalsStore, "getRun" | "listRuns" | "results">,
+  store: Pick<EvalsStore, "getRun" | "listRuns" | "results"> &
+    Partial<Pick<EvalsStore, "labels" | "judgedItems">>,
 ): Pick<EvalsService, "getRun" | "listRuns"> {
+  const { labels, judgedItems } = store;
   return {
     getRun(id) {
       const run = store.getRun(id);
-      return run ? runView(run, store.results(id)) : null;
+      if (!run) return null;
+      // Judge grades carry whether their judge is calibrated; a store that cannot say flags them all.
+      const calibrated =
+        labels && judgedItems
+          ? calibrationLookup(
+              calibrationRows({
+                store: {
+                  labels: labels.bind(store),
+                  judgedItems: judgedItems.bind(store),
+                },
+              }),
+            )
+          : undefined;
+      return runView(run, store.results(id), calibrated);
     },
     listRuns: (target) => store.listRuns(target),
   };
@@ -55,6 +79,23 @@ export function runsReader(
 export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
   return {
     ...runsReader(deps.store),
+    async judgeSample(opts) {
+      if (!deps.judge) return { error: "no judge is configured" };
+      return judgeSample(
+        {
+          store: deps.store,
+          tasks: deps.tasks,
+          judge: deps.judge,
+          ...(deps.judgeTimeoutMs !== undefined && {
+            judgeTimeoutMs: deps.judgeTimeoutMs,
+          }),
+          clock: deps.clock,
+          ids: deps.ids,
+          profile: deps.profile ?? (() => null),
+        },
+        opts,
+      );
+    },
     startRun(target, opts) {
       if (opts.suite !== undefined && !SUITES.includes(opts.suite)) {
         return {

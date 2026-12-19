@@ -2,13 +2,23 @@
 // gate of a server, git, trial folders under `<data>/evals/workspaces` and the
 // case files of core and of every plugin. The CLI, the HTTP routes and the
 // agentbus tools each build it from their `TaskServiceDeps`.
+import { hostname } from "node:os";
 import { join } from "node:path";
 import { defaultWorktreesDir } from "../../../adapters/claude/instances.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
+import { profileOf } from "../app/field.ts";
+import { buildItem } from "../app/item.ts";
+import { JUDGE_TARGET } from "../app/judge.ts";
 import { createEvalsService, type EvalsService } from "../app/service.ts";
-import { type CaseSource, loadCases } from "./cases.ts";
+import type { Profile } from "../domain/profile.ts";
+import type { EvalJudge } from "../ports/runner.ts";
+import { type CaseLoad, type CaseSource, loadCases } from "./cases.ts";
 import { GitEvalGit } from "./eval-git.ts";
+import { loadHoldout } from "./holdout.ts";
+import { itemSource } from "./item-tool.ts";
+import { loadProfiles } from "./profiles.ts";
+import { loadRubrics } from "./rubrics.ts";
 import { evalCommands, evalTasks } from "./runner-ports.ts";
 import { GitWorkspaces } from "./workspaces.ts";
 
@@ -24,6 +34,20 @@ export function caseSources(definitions: Definitions): CaseSource[] {
       plugin: p.manifest.id,
     })),
   ];
+}
+
+/**
+ * Every case the runner may run: the repo's and plugins' suites, then the held-out
+ * cases of `<serverRoot>/data/evals-holdout/`, which sit outside every checkout
+ * (ADR 0167).
+ */
+export function loadAllCases(definitions: Definitions): CaseLoad {
+  const repo = loadCases(caseSources(definitions));
+  const held = loadHoldout(join(definitions.root.serverRoot, "data"));
+  return {
+    cases: [...repo.cases, ...held.cases],
+    errors: [...repo.errors, ...held.errors],
+  };
 }
 
 export function evalsService(deps: TaskServiceDeps): EvalsService {
@@ -43,7 +67,36 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
       deps.worktreesDir ?? defaultWorktreesDir(definitions.agentsDir),
     ),
     commands: evalCommands(deps.gate),
+    proc: { pid: process.pid, host: hostname() },
     // Read on each run, so an edited case applies at once.
-    cases: () => loadCases(caseSources(definitions)).cases,
+    cases: () => loadAllCases(definitions).cases,
+    judge: evalJudge(definitions, deps.store),
+    profile: profileLookup(definitions),
   });
+}
+
+/** The eval profile of an agent, from `evals/profiles/`; the profile files are read once per service. */
+function profileLookup(definitions: Definitions) {
+  let loaded: Profile[] | undefined;
+  return (agent: string): Profile | null => {
+    const spec = definitions.spec(agent);
+    if (!spec) return null;
+    loaded ??= loadProfiles(definitions.agentsDir).profiles;
+    const name = profileOf(spec);
+    return loaded.find((p) => p.name === name) ?? null;
+  };
+}
+
+/** The rubrics of `evals/rubrics/` and the model `eval-judge` is set to, both read on each call so an edit applies at once. */
+function evalJudge(
+  definitions: Definitions,
+  store: TaskServiceDeps["store"],
+): EvalJudge {
+  const dir = definitions.root.definitionsDir;
+  return {
+    rubric: (name) => loadRubrics(dir).rubrics.get(name) ?? null,
+    model: () => definitions.spec(JUDGE_TARGET)?.model ?? "unknown",
+    item: (taskId, rubric) =>
+      buildItem(itemSource(store, dir), `${taskId}:${rubric}`),
+  };
 }

@@ -7,7 +7,10 @@ import { AgentConfigError } from "../../../core/domain/agent-config/errors.ts";
 export const SUITES = ["regression", "capability"] as const;
 export type Suite = (typeof SUITES)[number];
 
-/** The folder of held-out cases, beside `regression/` and `capability/` (ADR 0162 §4). */
+/**
+ * The folder of held-out cases: `<data>/evals-holdout/<target>/<case>.md`, outside
+ * every checkout (ADR 0162 §4, amended by ADR 0167).
+ */
 export const HOLDOUT_FOLDER = "evals-holdout";
 
 export const DEFAULT_TRIALS = 3;
@@ -38,7 +41,7 @@ export type EvalCase = {
   id: string;
   file: string;
   suite: Suite;
-  /** The case sits in an `evals-holdout` folder. */
+  /** The case was read from `<data>/evals-holdout/`. */
   heldout: boolean;
   trials: number;
   workspace: Workspace;
@@ -85,7 +88,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 export function parseCase(
   file: string,
   { data, body }: { data: unknown; body: string },
-  { target }: { target: string },
+  { target, heldout = false }: { target: string; heldout?: boolean },
 ): EvalCase {
   const fail = (field: string | null, problem: string): never => {
     throw new AgentConfigError(file, field, problem);
@@ -109,7 +112,7 @@ export function parseCase(
     fail("suite", `must be one of: ${SUITES.join(", ")}`);
   }
   const suite = raw.suite as Suite;
-  if (folder !== HOLDOUT_FOLDER && folder !== suite) {
+  if (!heldout && folder !== suite) {
     fail("suite", `is ${suite} but the case is in the ${folder} folder`);
   }
 
@@ -148,7 +151,7 @@ export function parseCase(
     id,
     file,
     suite,
-    heldout: folder === HOLDOUT_FOLDER,
+    heldout,
     trials: trials as number,
     workspace: parseWorkspace(raw.workspace, fail),
     ...(budgetUsd !== undefined && { budgetUsd }),

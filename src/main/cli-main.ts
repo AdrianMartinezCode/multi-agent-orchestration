@@ -95,7 +95,8 @@ options:
   --since <time>    for evals scorecard: only tasks created since an ISO date or Nd (7d = a week)
   --suite <s>, --trials <k>, --budget <usd>
                     for evals run: regression (default), capability or holdout; trials per case
-                    instead of each case's own; the most the run may spend (default 5)`;
+                    instead of each case's own; the most the run may spend (default 5)
+  --rubric <r>      for evals calibration: only that rubric's judges`;
 }
 
 export type MainIO = {
@@ -347,7 +348,7 @@ async function taskDeps(
   };
 }
 
-function parse(argv: string[]) {
+export function parse(argv: string[]) {
   return parseArgs({
     args: argv,
     allowPositionals: true,
@@ -369,6 +370,8 @@ function parse(argv: string[]) {
       suite: { type: "string" },
       trials: { type: "string" },
       budget: { type: "string" },
+      rubric: { type: "string" },
+      target: { type: "string" },
       agent: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       projects: { type: "boolean", default: false },

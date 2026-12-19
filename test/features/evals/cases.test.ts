@@ -130,14 +130,15 @@ describe("parseCase", () => {
     ]);
   });
 
-  it("marks a case in an evals-holdout folder as held out", () => {
-    const c = parse(
-      VALID,
-      "x",
-      "/p/agents/builder/evals/evals-holdout/slug.md",
+  it("marks a case parsed with heldout as held out, whatever its folder", () => {
+    const c = parseCase(
+      "/d/evals-holdout/builder/slug.md",
+      { data: VALID, body: "x" },
+      { target: "builder", heldout: true },
     );
     expect(c.heldout).toBe(true);
     expect(c.suite).toBe("regression");
+    expect(c.id).toBe("slug");
   });
 
   const bad: [string, Record<string, unknown>, string, RegExp][] = [
@@ -254,16 +255,11 @@ describe("loadCases", () => {
     writeFileSync(file, text);
   };
 
-  it("reads agents, teams, held-out and plugin folders, naming each target", () => {
+  it("reads agents, teams and plugin folders, naming each target", () => {
     const core = mkdtempSync(join(tmpdir(), "cases-core-"));
     const plug = mkdtempSync(join(tmpdir(), "cases-plug-"));
     put(core, "agents/builder/evals/regression/a.md", caseText("regression"));
     put(core, "agents/builder/evals/capability/b.md", caseText("capability"));
-    put(
-      core,
-      "agents/builder/evals/evals-holdout/h.md",
-      caseText("regression"),
-    );
     put(core, "teams/dev/evals/regression/t.md", caseText("regression"));
     put(plug, "agents/helper/evals/regression/p.md", caseText("regression"));
     put(plug, "teams/crew/evals/capability/q.md", caseText("capability"));
@@ -277,7 +273,6 @@ describe("loadCases", () => {
     expect(load.cases.map((c) => [c.target, c.suite, c.id, c.heldout])).toEqual(
       [
         ["builder", "capability", "b", false],
-        ["builder", "regression", "h", true],
         ["builder", "regression", "a", false],
         ["team:dev", "regression", "t", false],
         ["acme.helper", "regression", "p", false],

@@ -6,11 +6,10 @@ import type { Team } from "../../../core/domain/team.ts";
 import type { AgentSpec } from "../../../core/domain/types.ts";
 import type { Profile } from "../domain/profile.ts";
 import type { Scorecard, ScorecardsView } from "../domain/scorecard.ts";
-import type { EvalsStore } from "../ports/store.ts";
 import type { VersionSource } from "../ports/versions.ts";
 import { profileOf, teamProfileOf } from "./field.ts";
 import { profileErrors } from "./profiles.ts";
-import { scorecardFor } from "./scorecard.ts";
+import { type ScorecardReads, scorecardFor } from "./scorecard.ts";
 
 /** A request the view cannot answer: a target that is not there, or a bad option. */
 export class ScorecardsError extends Error {
@@ -30,7 +29,7 @@ export type ScorecardsInput = {
   profiles: Profile[];
   /** Profile files that did not load. */
   profileLoadErrors: AgentConfigError[];
-  store: Pick<EvalsStore, "scorecardFacts">;
+  store: ScorecardReads;
   versions: VersionSource;
 };
 

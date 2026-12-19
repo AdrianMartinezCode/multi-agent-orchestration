@@ -144,6 +144,13 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   // covers a stored run.
   "/api/evals/runs": () => ["/api/evals/runs"],
   "/api/evals/runs/:id": () => ["/api/evals/runs/e_00000000"],
+  // Nothing is judged in a fresh store; test/features/evals/route-labels.test.ts
+  // covers the rows.
+  "/api/evals/labels/queue": () => [
+    "/api/evals/labels/queue",
+    "/api/evals/labels/queue?limit=0",
+  ],
+  "/api/evals/calibration": () => ["/api/evals/calibration"],
   // The overview holds this machine's memory and Claude folders, so only the
   // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
   // covers the rest.

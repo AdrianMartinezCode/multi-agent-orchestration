@@ -2,6 +2,8 @@
 // workspaces, the task service and commands. Time and ids are the core's
 // `Clock` and `Ids` ports. The runner is app/runner.ts; adapters/ has the real ones.
 import type { Workspace } from "../domain/case.ts";
+import type { EvalItem } from "../domain/judge.ts";
+import type { Rubric } from "../domain/rubric.ts";
 
 /** A trial's own repo: a fresh one-commit repo from a fixture, or a worktree of a repo at a ref. */
 export type TrialWorkspace = {
@@ -49,7 +51,8 @@ export interface EvalTasks {
   create(req: {
     target: string;
     input: string;
-    workspace: string;
+    /** None for a native target such as the judge: it has no worktree. */
+    workspace?: string;
     budgetUsd?: number;
     requestedBy: string;
   }): Promise<{ id: string } | { error: string }>;
@@ -58,6 +61,16 @@ export interface EvalTasks {
   cancel(id: string): Promise<void>;
   /** The worktree the task's agent worked in, or null when it never ran. */
   workdir(id: string): string | null;
+}
+
+/** What the judge grader needs besides the task port: the rubrics and the judge's model. */
+export interface EvalJudge {
+  /** The rubric `name`, or null when no file has it. */
+  rubric(name: string): Rubric | null;
+  /** The model `eval-judge` runs on, by its name in config/models.json; a cache key. */
+  model(): string;
+  /** The item the judge reads, untrimmed, or why it cannot be built. */
+  item(taskId: string, rubric: string): { item: EvalItem } | { error: string };
 }
 
 export type CommandOutcome =

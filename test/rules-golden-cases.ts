@@ -174,6 +174,12 @@ const BASE: Case[] = [
       () => ({ action: feature({ kind: "feedback", op, args: {} }) }),
     ],
   ),
+  [
+    "get_eval_item",
+    () => ({
+      action: feature({ kind: "get_eval_item", item: "t_1:overall" }),
+    }),
+  ],
   ...["builder", "self", "nobody"].map(
     (target): Case => [
       `amend_memory ${target}`,

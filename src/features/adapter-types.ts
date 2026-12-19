@@ -57,6 +57,8 @@ export type FeatureAdapters = {
   stores?: (db: Database.Database) => Partial<FeatureRepositories>;
   routes?: (app: Hono, deps: TaskServiceDeps, env: RouteEnv) => void;
   cli?: CliCommand[];
+  /** Called once when the server starts, with the task service's deps; the stack calls it next to the watchdog. */
+  onStart?: (deps: TaskServiceDeps) => void;
 };
 
 /** A feature module as its `index.ts` writes it: both kinds of slot. */

@@ -141,6 +141,17 @@ describe("scorecardFacts: which tasks", () => {
     ]);
   });
 
+  it("keeps a real task the weekly sample judged", () => {
+    task({ id: "b1" });
+    db.prepare(
+      `INSERT INTO eval_results (id, case_id, trial, task_id, dimension, verdict, grader, created_at)
+       VALUES ('er_real', 'real', 0, 'b1', 'overall', 'pass', 'judge:overall@abc', ?)`,
+    ).run(at(5));
+    expect(store.scorecardFacts(agent("builder")).map((r) => r.id)).toEqual([
+      "b1",
+    ]);
+  });
+
   it("leaves out a team's whole tree when its root is an eval task", () => {
     task({ id: "R", agent: "lead", team: "dev" });
     task({ id: "C", parent: "R", team: "dev" });
@@ -157,6 +168,53 @@ describe("scorecardFacts: which tasks", () => {
       "2026-12-01T00:00:00.000Z",
     );
     expect(rows.map((r) => r.id)).toEqual(["new"]);
+  });
+});
+
+describe("the weekly sample: sampleTasks and sampledGrades", () => {
+  const realRow = (
+    id: string,
+    taskId: string,
+    grader: string,
+    verdict: string,
+    min: number,
+  ) =>
+    db
+      .prepare(
+        `INSERT INTO eval_results (id, case_id, trial, task_id, dimension, verdict, grader, created_at, judge_model)
+         VALUES (?, 'real', 0, ?, 'overall', ?, ?, ?, 'groq-oss')`,
+      )
+      .run(id, taskId, verdict, grader, at(min));
+
+  it("lists completed tasks not requested by a run and not the judge's, with whether they are rated", () => {
+    task({ id: "ok" });
+    task({ id: "rated" });
+    rate("rated", "human", "good", at(3));
+    task({ id: "open", state: "working" });
+    task({ id: "trial", by: "evals:e_1" });
+    task({ id: "j", agent: "eval-judge" });
+    task({ id: "old", created: "2026-11-01T00:00:00.000Z" });
+    const rows = store.sampleTasks("2026-12-01T00:00:00.000Z");
+    expect(rows.map((r) => [r.id, r.rated])).toEqual([
+      ["ok", false],
+      ["rated", true],
+    ]);
+    expect(store.sampleTasks("2026-12-01T00:00:00.000Z", "reviewer")).toEqual(
+      [],
+    );
+  });
+
+  it("reads the latest judge row of a real task, by scope", () => {
+    task({ id: "b1" });
+    task({ id: "r1", agent: "reviewer" });
+    realRow("er_1", "b1", "judge:overall@aaa", "unknown", 5);
+    realRow("er_2", "b1", "judge:overall@aaa", "pass", 6);
+    realRow("er_3", "r1", "judge:overall@aaa", "fail", 6);
+    expect(
+      store
+        .sampledGrades({ kind: "agent", id: "builder" })
+        .map((g) => [g.taskId, g.dimension, g.verdict, g.judgeModel]),
+    ).toEqual([["b1", "overall", "pass", "groq-oss"]]);
   });
 });
 

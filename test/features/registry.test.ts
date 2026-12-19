@@ -77,6 +77,7 @@ describe("registry", () => {
       "list_plugins",
       // The suite runner's command check; offered to no agent (ADR 0162).
       "eval_check",
+      "get_eval_item",
     ]);
     expect(registry.interceptors).toEqual([]);
   });
@@ -101,6 +102,15 @@ describe("registry", () => {
       [18, "b"],
       [19, "a"],
     ]);
+  });
+
+  it("collects each feature's onStart hook once", () => {
+    const onStart = () => {};
+    const reg = buildAdapterRegistry([
+      defineFeature({ id: "a", onStart }),
+      defineFeature({ id: "b" }),
+    ]);
+    expect(reg.starts).toEqual([{ feature: "a", run: onStart }]);
   });
 
   it("reads the adapter slots of the real features through the second lookup", () => {

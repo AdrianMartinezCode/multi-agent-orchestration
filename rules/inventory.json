@@ -45,6 +45,15 @@
     "adrs": ["0162"]
   },
   {
+    "name": "get_eval_item/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "handles_feedback/1",
     "kind": "decide",
     "scope": "feature:feedback",
@@ -285,7 +294,7 @@
     "file": "rules/features/tools.pl",
     "strength": "invariant",
     "decisions": ["deny"],
-    "adrs": ["0162"]
+    "adrs": ["0162", "0167"]
   },
   {
     "name": "read_only_tool/1",
@@ -664,6 +673,14 @@
     "file": "agents/debugger/rules/commits.pl",
     "strength": "default",
     "adrs": ["0086"]
+  },
+  {
+    "name": "only_get_eval_item",
+    "kind": "restrict",
+    "scope": "agent:eval-judge",
+    "file": "agents/eval-judge/rules/judge-only.pl",
+    "strength": "default",
+    "adrs": ["0083", "0162"]
   },
   {
     "name": "uses(no_edit(no_code))",
@@ -1219,6 +1236,13 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0126"]
+  },
+  {
+    "name": "judges_evals/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0162"]
   },
   {
     "name": "manages_plugins/1",

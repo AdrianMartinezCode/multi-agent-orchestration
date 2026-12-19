@@ -1,6 +1,6 @@
 # Plan: evals
 
-Decision: [ADR 0162](../../decisions/0162-evals.md). Research: [docs/research/evals](../../research/evals/README.md). Status: accepted, not built.
+Decision: [ADR 0162](../../decisions/0162-evals.md). Research: [docs/research/evals](../../research/evals/README.md). Status: accepted. E1, E2 and E3 are built; E4 onwards are not.
 
 Every epic is a task to a team through agentbus. The coordinating Claude session splits the work, routes it, relays the human's decisions, checks each branch (`pnpm check`, the page in a browser) and merges it. Each epic leaves `pnpm check` green. An epic gets its own ADR only if it changes a choice in ADR 0162.
 
@@ -38,6 +38,8 @@ E1 ─> E2 ─> E3 ─> E4 ─> E6 ─> E7
 - Done when `pnpm cli evals run builder --trials 2` runs for real (under $2) and its results show in `show`.
 
 ## E3. Judges, labels and calibration (team:dev)
+
+Status: done. Spec: [E3-spec.md](E3-spec.md); guide: [docs/guides/evals.md](../../guides/evals.md). Open item 3 of E2 (a run whose process died stays `running`) is resolved: such a run becomes `interrupted` when the server starts.
 
 - Rubric files in `evals/rubrics/`, versioned by their git blob sha. Write the first four: `covers-request`, `sourced-claims`, `delegated-right`, `overall`.
 - The agent `eval-judge`: native, on a non-Anthropic chain in `config/models.json`, falling back to sonnet. It has one tool, `get_eval_item`, and returns the verdict JSON.

@@ -1,4 +1,5 @@
 // A scorecard as text lines for `pnpm cli evals scorecard` (ADR 0162 §2).
+import type { CalibrationRow } from "../domain/calibration.ts";
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
 
@@ -18,6 +19,33 @@ const num = (x: number | null, digits = 1) =>
 const usd = (x: number | null) => (x === null ? "-" : `$${x.toFixed(2)}`);
 
 const seconds = (x: number | null) => (x === null ? "-" : `${Math.round(x)}s`);
+
+/** The calibration rows as a table: one line per rubric version and judge model. */
+export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
+  const body = rows.map((r) => [
+    r.rubric,
+    r.rubricSha.slice(0, 7),
+    r.judgeModel || "-",
+    String(r.n),
+    num(r.tpr, 2),
+    num(r.tnr, 2),
+    num(r.kappa, 2),
+    r.calibrated ? "calibrated" : `uncalibrated (${r.reason})`,
+  ]);
+  const table = [
+    ["rubric", "sha", "model", "n", "TPR", "TNR", "κ", "flag"],
+    ...body,
+  ];
+  const widths = table[0]?.map((_, i) =>
+    Math.max(...table.map((row) => (row[i] ?? "").length)),
+  );
+  return table.map((row) =>
+    row
+      .map((cell, i) => cell.padEnd(widths?.[i] ?? 0))
+      .join("  ")
+      .trimEnd(),
+  );
+}
 
 /** One line per dimension of the profile that the bucket holds. */
 function dimensionLines(b: ScorecardWeek): string[] {
@@ -47,6 +75,11 @@ function dimensionLines(b: ScorecardWeek): string[] {
       `collaboration ${num(c.subtasksPerTask)} subtasks, depth ${num(c.meanDepth)} (max ${num(c.maxDepth, 0)}), rework ${num(c.reworkPerTask)}, questions ${num(c.questionsPerTask)}, approvals ${num(c.approvalsPerTask)} per task`,
     );
   }
+  for (const [name, tile] of Object.entries(b.judged ?? {})) {
+    lines.push(
+      `${name} (${tile.rubric}, judged) ${rate(tile)}${tile.calibrated ? "" : " (uncalibrated)"}`,
+    );
+  }
   return lines;
 }
 
@@ -67,6 +100,10 @@ export function runListLines(runs: RunRecord[]): string[] {
     ].join(" "),
   );
 }
+
+/** ` (uncalibrated)` beside a judge grade whose judge is not calibrated; nothing for other graders. */
+const flag = (g: { calibrated?: boolean }) =>
+  g.calibrated === false ? " (uncalibrated)" : "";
 
 /** How many lines of a failing check's output a grid shows. */
 const REASON_LINES = 6;
@@ -99,9 +136,15 @@ export function runLines(view: RunView): string[] {
       );
       for (const why of t.reasons) {
         const [first, ...more] = (why.reason ?? why.verdict).split("\n");
-        lines.push(`       ${why.dim}: ${first}`);
+        lines.push(`       ${why.dim}: ${first}${flag(why)}`);
         for (const l of more.slice(0, REASON_LINES - 1))
           lines.push(`         ${l}`);
+      }
+      // A judge grade that passed is not a reason, but its flag is still shown.
+      for (const g of t.grades) {
+        if (g.verdict === "pass" && g.calibrated === false) {
+          lines.push(`       ${g.dim}: pass${flag(g)}`);
+        }
       }
     }
   }

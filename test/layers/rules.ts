@@ -67,7 +67,13 @@ export function classify(file: string): Place {
 
 /** `node:` modules a domain or app file may use: pure string work. */
 // node:util for isDeepStrictEqual, a pure comparison (the plans tool uses it).
-const PURE_EXTERNALS = new Set(["node:path", "node:path/posix", "node:util"]);
+// node:crypto for hashing (blob sha, result hash, split of an id): deterministic, no I/O (evals judge).
+const PURE_EXTERNALS = new Set([
+  "node:path",
+  "node:path/posix",
+  "node:util",
+  "node:crypto",
+]);
 
 /** Features each feature names in `dependsOn`, read from its `index.ts`. */
 export function featureDeps(files: Record<string, string>) {

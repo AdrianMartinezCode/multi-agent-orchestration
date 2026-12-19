@@ -89,6 +89,7 @@ va(feedback(Op)) :- memberchk(Op, [get, list, resolve]).
 va(amend_memory(T, S, Op, J)) :-
     va_atom(T), va_scope(S), memberchk(Op, [remember, forget]), va_atom(J).
 va(eval_check(T, C)) :- va_atom(T), va_atom(C).
+va(get_eval_item(I)) :- va_atom(I).
 va(custom_tool(N, J)) :- va_atom(N), va_atom(J).
 va(other(K)) :- va_atom(K).
 

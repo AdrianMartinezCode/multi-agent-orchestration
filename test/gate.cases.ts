@@ -817,6 +817,63 @@ const SECRET_CASES: GateCase[] = [
     input: tool("Bash", { command: "ls agents/builder/evals/evals-holdout" }),
     expected: deny("eval_holdout/1"),
   },
+  // Held-out cases live in <data>/evals-holdout/ (ADR 0167): a search of the data
+  // folder, which names no evals-holdout, reaches them, so it is denied too.
+  {
+    name: "a Grep rooted at the server data folder is denied from a worktree (ADR 0167)",
+    input: tool(
+      "Grep",
+      { pattern: "x", path: "/srv/app/data" },
+      "/srv/app/data/worktrees/coder",
+    ),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a Grep rooted at .. .. (the data folder) is denied from a worktree (ADR 0167)",
+    input: tool(
+      "Grep",
+      { pattern: "x", path: "../.." },
+      "/srv/app/data/worktrees/coder",
+    ),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "an absolute Glob under the server data folder is denied (ADR 0167)",
+    input: tool(
+      "Glob",
+      { pattern: "/srv/app/data/**/*.md" },
+      "/srv/app/data/worktrees/coder",
+    ),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a Grep of data from the server root is denied (ADR 0167)",
+    input: tool("Grep", { pattern: "x", path: "data" }, "/srv/app"),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a Grep of the other worktrees under the data folder is allowed (ADR 0167)",
+    input: tool(
+      "Grep",
+      { pattern: "x", path: "/srv/app/data/worktrees" },
+      "/srv/app/data/worktrees/coder",
+    ),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "a Grep of the workspace's own data folder is allowed (ADR 0167)",
+    input: tool(
+      "Grep",
+      { pattern: "x", path: "data" },
+      "/srv/app/data/worktrees/coder",
+    ),
+    expected: allow("read_only_tool/1"),
+  },
+  {
+    name: "a Grep of the repo source from the server root is allowed (ADR 0167)",
+    input: tool("Grep", { pattern: "x", path: "src" }, "/srv/app"),
+    expected: allow("read_only_tool/1"),
+  },
   {
     name: "a regression case is still read (ADR 0162)",
     input: tool("Read", {
@@ -1319,6 +1376,36 @@ const PLUGINS_CASES: GateCase[] = [
     expected: deny("register_plugin/1"),
   },
 ];
+/** An agent with judges_evals, and the tool it alone reads items with (ADR 0162 §5). */
+const judge = (): AgentSpec & { judgesEvals: boolean } => ({
+  ...spec("judge", []),
+  judgesEvals: true,
+});
+const evalItem = (agent: string, sp: AgentSpec): GateInput => ({
+  agent,
+  action: {
+    kind: "get_eval_item",
+    item: "t_1:overall",
+  } as unknown as FeatureAction,
+  spec: sp,
+});
+const JUDGE_CASES: GateCase[] = [
+  {
+    name: "an agent with judges_evals reads an eval item (ADR 0162)",
+    input: evalItem("judge", judge()),
+    expected: allow("get_eval_item/1"),
+  },
+  {
+    name: "other agents may not read an eval item (ADR 0162)",
+    input: evalItem("scout", spec("scout", [])),
+    expected: deny("get_eval_item/1"),
+  },
+  {
+    name: "an eval run may not read an eval item: it is no agent with judges_evals",
+    input: { agent: "evals:e_1", action: evalItem("x", spec("x", [])).action },
+    expected: deny("get_eval_item/1"),
+  },
+];
 const FEEDBACK_CASES: GateCase[] = [
   {
     name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
@@ -1485,6 +1572,7 @@ export const GATE_CASES: GateCase[] = [
   ...TASK_CASES,
   ...EVAL_CASES,
   ...TEAM_CASES,
+  ...JUDGE_CASES,
   ...FEEDBACK_CASES,
   ...PLUGINS_CASES,
 ];

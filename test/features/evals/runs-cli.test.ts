@@ -32,6 +32,8 @@ beforeEach(() => {
     dirty: false,
     trials: 2,
     createdBy: "human",
+    pid: null,
+    host: null,
   };
   store.createRun({
     ...base,
@@ -72,6 +74,8 @@ beforeEach(() => {
       grader: o.grader ?? "code:state",
       reason: o.reason ?? "ok",
       createdAt: "2026-12-19T09:10:00.000Z",
+      judgeModel: null,
+      resultHash: null,
     });
   add(1, "t_1", "success", "pass");
   add(1, "t_1", "policy", "pass", { value: 2, grader: "code:policy" });

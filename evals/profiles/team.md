@@ -6,6 +6,6 @@ dimensions:
   - { name: pass-k, grader: code, check: pass_hat_k }
   - { name: handoffs, grader: code, check: handoffs, value: number }
   - { name: cost-per-task, grader: code, check: cost_per_task, value: number }
-rubrics: []
+rubrics: [overall]
 ---
 The profile of a team (ADR 0162 §3). Rework loops and human questions per task are part of the collaboration numbers on the scorecard.

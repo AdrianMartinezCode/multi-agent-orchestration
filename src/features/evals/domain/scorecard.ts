@@ -28,6 +28,14 @@ export type Collaboration = {
   approvalsPerTask: number | null;
 };
 
+/**
+ * A judge-graded dimension over the weekly sample of real tasks: pass rate of
+ * the pass and fail verdicts (unknown ones are left out), with its Wilson
+ * interval. `calibrated` is false when the judge behind it has no calibration
+ * that meets the bar (ADR 0162 §5); the tile is shown flagged, never hidden.
+ */
+export type JudgeTile = Rate & { rubric: string; calibrated: boolean };
+
 /** One bucket of a scorecard: an ISO week (its Monday, `YYYY-MM-DD`, UTC) or `all`. */
 export type ScorecardWeek = {
   week: string;
@@ -49,6 +57,8 @@ export type ScorecardWeek = {
   };
   efficiency?: Efficiency;
   collaboration?: Collaboration;
+  /** One tile per judge dimension of the profile, by dimension name; present when the sample is read. */
+  judged?: Record<string, JudgeTile>;
 };
 
 /** A git commit that touched the target's folder. */

@@ -20,11 +20,17 @@ import {
 import type {
   EvalCommands,
   EvalGit,
+  EvalJudge,
   EvalTasks,
   EvalWorkspaces,
   TrialWorkspace,
 } from "../ports/runner.ts";
 import type { EvalsStore } from "../ports/store.ts";
+import {
+  DEFAULT_JUDGE_TIMEOUT_MS,
+  type JudgeGrade,
+  judgeItem,
+} from "./judge.ts";
 
 /** `regression` and `capability` cases outside held-out folders, or the held-out ones. */
 export type RunSuite = Suite | "holdout";
@@ -36,7 +42,7 @@ export const DEFAULT_TRIAL_TIMEOUT_MS = 30 * 60 * 1000;
 export type RunnerDeps = {
   store: Pick<
     EvalsStore,
-    "createRun" | "finishRun" | "addResult" | "taskCounts"
+    "createRun" | "finishRun" | "addResult" | "taskCounts" | "cachedVerdict"
   >;
   clock: Pick<Clock, "now">;
   ids: Pick<Ids, "shortId">;
@@ -47,6 +53,12 @@ export type RunnerDeps = {
   /** Every valid case, read fresh on each run. */
   cases: () => EvalCase[];
   trialTimeoutMs?: number;
+  /** The process that runs the suite, recorded on the run so a restart can tell a dead run from a live one. */
+  proc?: { pid: number; host: string };
+  /** Grades a case's `judge:` rubrics; without it they grade `unknown`. */
+  judge?: EvalJudge;
+  /** How long one judge task may run; 5 minutes by default. */
+  judgeTimeoutMs?: number;
 };
 
 export type RunRequest = {
@@ -120,6 +132,8 @@ export function startRun(
     costUsd: 0,
     startedAt: new Date(deps.clock.now()).toISOString(),
     endedAt: null,
+    pid: deps.proc?.pid ?? null,
+    host: deps.proc?.host ?? null,
   });
   // What the trials spent so far, so an error part way keeps the run row true.
   const ledger = { spent: 0 };
@@ -156,13 +170,10 @@ async function execute(
   const trials: TrialRow[] = [];
   const kept: RunReport["kept"] = [];
   const now = () => new Date(deps.clock.now()).toISOString();
-  const record = (
-    r: Omit<
-      Parameters<EvalsStore["addResult"]>[0],
-      "id" | "runId" | "createdAt"
-    >,
-  ) =>
+  const record = (r: Record_Input) =>
     deps.store.addResult({
+      judgeModel: null,
+      resultHash: null,
       ...r,
       id: `er_${deps.ids.shortId()}`,
       runId,
@@ -223,9 +234,16 @@ async function execute(
   return { runId, status, summary, kept, costUsd: ledger.spent };
 }
 
-type Record_ = (
-  r: Omit<Parameters<EvalsStore["addResult"]>[0], "id" | "runId" | "createdAt">,
-) => void;
+/** A result row as a trial writes it; the judge keys are set only by judge grades. */
+type Record_Input = Omit<
+  Parameters<EvalsStore["addResult"]>[0],
+  "id" | "runId" | "createdAt" | "judgeModel" | "resultHash"
+> &
+  Partial<
+    Pick<Parameters<EvalsStore["addResult"]>[0], "judgeModel" | "resultHash">
+  >;
+
+type Record_ = (r: Record_Input) => void;
 
 async function runTrial(
   deps: RunnerDeps,
@@ -301,7 +319,8 @@ async function runTrial(
     changedFiles,
   };
 
-  const grades: Grade[] = [];
+  const grades: (Grade &
+    Partial<Pick<JudgeGrade, "judgeModel" | "resultHash">>)[] = [];
   for (const check of c.checks) {
     grades.push(
       check.kind === "run"
@@ -311,6 +330,19 @@ async function runTrial(
   }
   // Every trial has a policy grade, whether or not the case asks for one.
   if (!grades.some((g) => g.dim === "policy")) grades.push(gradePolicy(facts));
+
+  // The judges' own spend counts against the run, so a judge task is capped at what is left.
+  let judgeCost = 0;
+  for (const rubric of c.judge) {
+    const g = await gradeJudge(deps, rubric, {
+      taskId: made.id,
+      result: snap.result,
+      requestedBy: `evals:${runId}`,
+      leftUsd: left - snap.costUsd - judgeCost,
+    });
+    judgeCost += g.costUsd;
+    grades.push(g);
+  }
 
   for (const g of grades) {
     record({
@@ -322,6 +354,8 @@ async function runTrial(
       value: g.value ?? null,
       grader: g.grader,
       reason: g.reason,
+      judgeModel: g.judgeModel ?? null,
+      resultHash: g.resultHash ?? null,
     });
   }
   const verdict = trialVerdict(grades.map((g) => g.verdict));
@@ -343,9 +377,43 @@ async function runTrial(
   });
   if (verdict === "pass") {
     await deps.workspaces.cleanup(ws, workdir);
-    return { verdict, costUsd: snap.costUsd };
+    return { verdict, costUsd: snap.costUsd + judgeCost };
   }
-  return { verdict, costUsd: snap.costUsd, kept: ws.path };
+  return { verdict, costUsd: snap.costUsd + judgeCost, kept: ws.path };
+}
+
+/** A `judge:` rubric of a case: one judge call on the trial's task; unknown when no judge is configured. */
+async function gradeJudge(
+  deps: RunnerDeps,
+  rubric: string,
+  req: {
+    taskId: string;
+    result: string | null;
+    requestedBy: string;
+    leftUsd: number;
+  },
+): Promise<JudgeGrade> {
+  if (!deps.judge) {
+    return {
+      dim: rubric,
+      grader: `judge:${rubric}`,
+      verdict: "unknown",
+      reason: "no judge configured",
+      cached: false,
+      costUsd: 0,
+      judgeModel: null,
+      resultHash: null,
+    };
+  }
+  return judgeItem(
+    {
+      store: deps.store,
+      tasks: deps.tasks,
+      judge: deps.judge,
+      judgeTimeoutMs: deps.judgeTimeoutMs ?? DEFAULT_JUDGE_TIMEOUT_MS,
+    },
+    { ...req, rubric, dim: rubric },
+  );
 }
 
 /** A `run` check: the command in the task's worktree, through the gate; exit 0 passes. */
