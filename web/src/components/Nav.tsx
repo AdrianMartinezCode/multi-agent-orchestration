@@ -14,6 +14,7 @@ export const SECTIONS: { id: View; label: string }[] = [
   { id: "memory", label: "Memory" },
   { id: "gate", label: "Gate" },
   { id: "metrics", label: "Metrics" },
+  { id: "evals", label: "Evals" },
   { id: "database", label: "Database" },
 ];
 
@@ -50,6 +51,8 @@ export type Counts = {
   memoryNotes?: number;
   /** Open asks: approvals that wait for the human. */
   gateAsks?: number;
+  /** Cases waiting for the human's label (E3); nothing is shown at 0. */
+  toLabel?: number;
 };
 
 /** The words of the needs-you pill: always a sentence, never a bare number. Null: not loaded yet. */
@@ -97,6 +100,10 @@ function countText(id: View, c: Counts): string | null {
     return c.memoryNotes === undefined
       ? null
       : `${c.memoryNotes} ${c.memoryNotes === 1 ? "note" : "notes"}`;
+  if (id === "evals")
+    return c.toLabel === undefined || c.toLabel === 0
+      ? null
+      : `${c.toLabel} to label`;
   if (id === "gate")
     return c.gateAsks === undefined
       ? null

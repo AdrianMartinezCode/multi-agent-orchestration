@@ -98,7 +98,9 @@ describe("AgentEvals", () => {
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     render(<AgentEvals target="builder" name="Builder" />);
     expect(
-      screen.getByText("Loading evals…").parentElement?.getAttribute("aria-busy"),
+      screen
+        .getByText("Loading evals…")
+        .parentElement?.getAttribute("aria-busy"),
     ).toBe("true");
   });
 

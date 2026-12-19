@@ -12,7 +12,7 @@ export type EvalRate = Rate;
 export type EvalWeek = ScorecardWeek;
 export type EvalScorecard = Scorecard;
 export type EvalScorecards = ScorecardsView;
-export type EvalError = ScorecardsView["errors"][number];
+export type EvalProblem = ScorecardsView["errors"][number];
 
 /** Below this many tasks a rate is written `x of n`, not as a percent. */
 export const MIN_N = 5;
@@ -131,7 +131,7 @@ export function repoRelative(file: string): string {
 
 /** The error that keeps a target from being scored, with the profile it names. */
 export function profileProblem(
-  errors: EvalError[],
+  errors: EvalProblem[],
   target: string,
 ): { name: string; path: string } | undefined {
   const suffix = target.startsWith("team:")

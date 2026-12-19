@@ -18,13 +18,29 @@ describe("the evals demo seed", () => {
     store.close();
     const db = new Database(path, { readonly: true });
     const built = db
-      .prepare("SELECT count(*) AS n, min(created_at) AS first FROM tasks WHERE agent = 'builder' AND requested_by = 'human'")
+      .prepare(
+        "SELECT count(*) AS n, min(created_at) AS first FROM tasks WHERE agent = 'builder' AND requested_by = 'human'",
+      )
       .get() as { n: number; first: string };
     expect(built.n).toBe(46);
-    expect(Date.now() - Date.parse(built.first)).toBeGreaterThan(30 * 86_400_000);
-    expect((db.prepare("SELECT count(*) AS n FROM feedback").get() as { n: number }).n).toBeGreaterThan(10);
-    expect((db.prepare("SELECT count(*) AS n FROM eval_runs").get() as { n: number }).n).toBe(2);
-    expect((db.prepare("SELECT count(*) AS n FROM eval_results").get() as { n: number }).n).toBe(6);
+    expect(Date.now() - Date.parse(built.first)).toBeGreaterThan(
+      30 * 86_400_000,
+    );
+    expect(
+      (db.prepare("SELECT count(*) AS n FROM feedback").get() as { n: number })
+        .n,
+    ).toBeGreaterThan(10);
+    expect(
+      (db.prepare("SELECT count(*) AS n FROM eval_runs").get() as { n: number })
+        .n,
+    ).toBe(2);
+    expect(
+      (
+        db.prepare("SELECT count(*) AS n FROM eval_results").get() as {
+          n: number;
+        }
+      ).n,
+    ).toBe(6);
     db.close();
   });
 });

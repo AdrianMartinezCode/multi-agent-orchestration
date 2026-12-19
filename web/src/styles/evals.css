@@ -281,7 +281,136 @@
   color: var(--muted);
 }
 
+/* The /evals page: sub-tabs that scroll sideways, the heat table, the Pareto plot. */
+.ev-subtabs {
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.ev-subtabs .tab {
+  white-space: nowrap;
+}
+.ev-heat tbody tr {
+  position: relative;
+}
+.ev-heat tbody tr:hover,
+.ev-heat tbody tr:focus-within {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.ev-team-row th,
+.ev-team-row td {
+  background: var(--sunk);
+}
+.ev-row-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+/* The whole row is the link's target: the link stretches over it. */
+.ev-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ev-row-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ev-cell-1 {
+  background: var(--ev-heat-1);
+}
+.ev-cell-2 {
+  background: var(--ev-heat-2);
+}
+.ev-cell-3 {
+  background: var(--ev-heat-3);
+}
+.ev-cell-4 {
+  background: var(--ev-heat-4);
+}
+.ev-cell-5 {
+  background: var(--ev-heat-5);
+  color: var(--ev-heat-ink-5);
+}
+.ev-cell-none {
+  background: var(--ev-none);
+  color: var(--muted);
+}
+.ev-cell-small {
+  color: var(--muted);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--ev-none) 0 4px,
+    var(--surface) 4px 8px
+  );
+}
+.ev-cell-n {
+  font-size: var(--t-xs);
+  opacity: 0.8;
+}
+.ev-legend-scale {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-swatches {
+  display: inline-flex;
+}
+.ev-swatch {
+  width: 28px;
+  height: 14px;
+  border: 1px solid var(--line);
+}
+.ev-weak {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+}
+.ev-small-multiples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.ev-frontier {
+  fill: none;
+  stroke: var(--border);
+  stroke-dasharray: 4 3;
+}
+.ev-dot circle {
+  fill: var(--ev-s1);
+}
+.ev-dot.s2 circle {
+  fill: var(--ev-s2);
+}
+.ev-dot.s3 circle {
+  fill: var(--ev-s3);
+}
+.ev-dot.s4 circle {
+  fill: var(--ev-s4);
+}
+.ev-dot.plugin circle {
+  fill: var(--origin);
+}
+.ev-dot:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.ev-tick.label {
+  fill: var(--ink);
+}
+.ev-notice ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: var(--s-4);
+}
+
 @media (max-width: 700px) {
+  .ev-small-multiples {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .ev-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

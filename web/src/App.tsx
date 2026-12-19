@@ -5,6 +5,7 @@ import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
+import { EvalsView } from "./components/EvalsView.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
 import { GateView } from "./components/GateView.tsx";
 import { MemoryView } from "./components/MemoryView.tsx";
@@ -244,6 +245,16 @@ export function App() {
                   range={readRange(route.query?.since)}
                   threads={threads}
                   agents={state.agents.map((a) => a.id)}
+                />
+              ) : view === "evals" ? (
+                <EvalsView
+                  sub={route.id}
+                  query={route.query}
+                  teams={state.teams}
+                  names={Object.fromEntries(
+                    state.agents.map((a) => [a.id, a.name ?? a.id]),
+                  )}
+                  onRoute={navigate}
                 />
               ) : view === "agents" ? (
                 <AgentBoard
