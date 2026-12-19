@@ -23,8 +23,8 @@ const facts = (o: Partial<TrialFacts> = {}): TrialFacts => ({
   ...o,
 });
 
-const check = (c: Omit<Check, "dim"> & { dim?: string }): Check =>
-  ({ dim: "d", ...c }) as Check;
+const check = (c: { kind: string; dim?: string; [key: string]: unknown }) =>
+  ({ dim: "d", ...c }) as unknown as Check;
 
 describe("state", () => {
   it("passes on the expected final state and fails on another", () => {

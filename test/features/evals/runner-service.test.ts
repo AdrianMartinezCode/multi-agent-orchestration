@@ -18,10 +18,10 @@ import {
   evalCommands,
   evalTasks,
 } from "../../../src/features/evals/adapters/runner-ports.ts";
+import { systemClock } from "../../clock.ts";
 import { gitRepo } from "../../git.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
-import { systemClock } from "../../clock.ts";
 
 let root: string;
 let store: SqliteStore;
@@ -136,9 +136,13 @@ describe("evalTasks", () => {
       costUsd: 0.25,
     });
     const wt = join(worktreesDir, `coder@task@${made.id}`);
-    execFileSync("git", ["worktree", "add", wt, "-b", `agent/coder@task@${made.id}`], {
-      cwd: trial(),
-    });
+    execFileSync(
+      "git",
+      ["worktree", "add", wt, "-b", `agent/coder@task@${made.id}`],
+      {
+        cwd: trial(),
+      },
+    );
     expect(tasks.workdir(made.id)).toBe(wt);
   });
 
