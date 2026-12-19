@@ -11,6 +11,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { agentToolSpecs } from "../src/core/app/tools.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
+import { featureContext } from "../src/features/context.ts";
 import {
   type MemoryToolContext,
   type RememberAction,
@@ -206,6 +209,17 @@ describe("remember, recall, forget", () => {
   });
 });
 
+/** The spec keys that decide an agent's tools, read from its real `agent.md`. */
+const loadSpecFor = (id: string) => {
+  const md = readFileSync(
+    join(import.meta.dirname, "..", "agents", id, "agent.md"),
+    "utf8",
+  );
+  const judges = /^judges_evals: true$/m.test(md);
+  return { id, ...(judges && { judgesEvals: true }) } as unknown as AgentSpec;
+};
+const NO_TURN = { memoryRoot: "/nonexistent", thread: null } as never;
+
 const NEW_GUIDANCE =
   "Role notes (true in any project) and notes for this project only. Before you start, recall(scope, topic) each listed topic whose description matches the task. Before you end a task, remember at most one or two notes, and only when something taught you one: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Scope project when it holds only for this repo, role otherwise. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.";
 
@@ -217,12 +231,34 @@ describe("every agent's finish step (ADR 0150)", () => {
 
   it.each(files.map((file) => [file.split("/").at(-2), file] as const))(
     "%s tells the agent to save a note before it ends, not only for a lasting lesson",
-    (_, file) => {
+    (id, file) => {
       const text = readFileSync(file, "utf8");
       expect(text).not.toContain("only for a lasting lesson");
-      expect(text).toContain("mcp__agentbus__remember");
+      if (id && id in NO_MEMORY) {
+        expect(text).not.toContain("mcp__agentbus__remember");
+      } else {
+        expect(text).toContain("mcp__agentbus__remember");
+      }
     },
   );
+});
+
+/**
+ * Agents that keep no memory, with why. Each is toolless, so it is not offered
+ * `remember` at all (test/features/evals/toolless.test.ts).
+ */
+const NO_MEMORY: Record<string, string> = {
+  // Notes would change its verdicts between calibrations, and a calibration is
+  // per rubric version and judge model (ADR 0162 §5).
+  "eval-judge": "a judge must give the same verdict for the same item",
+};
+
+describe("agents without memory", () => {
+  it.each(Object.keys(NO_MEMORY))("%s is offered no remember tool", (id) => {
+    const spec = loadSpecFor(id);
+    expect(agentToolSpecs(spec).map((t) => t.name)).not.toContain("remember");
+    expect(featureContext(spec, NO_TURN)).not.toContain("## Memory");
+  });
 });
 
 describe("renderMemory", () => {
