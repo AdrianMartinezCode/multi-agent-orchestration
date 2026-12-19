@@ -171,6 +171,13 @@ describe("the evals style sheet (check 19)", () => {
     expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(/overflow-x:\s*auto/);
   });
 
+  it("lets a team row keep the heat fill: only its name cell takes the sunk tint (S3)", () => {
+    const css = read("evals.css");
+    expect(rule(css, ".ev-team-row td")).toBe("");
+    expect(rule(css, ".ev-team-row th")).toMatch(/background:\s*var\(--sunk\)/);
+    expect(css).not.toMatch(/\.ev-team-row[^{]*\btd\b/);
+  });
+
   it("hard-codes no colour outside tokens.css and prefixes every class with ev-", () => {
     const css = read("evals.css");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

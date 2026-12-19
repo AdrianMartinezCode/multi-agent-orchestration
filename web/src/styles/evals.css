@@ -299,8 +299,9 @@
 .ev-heat tbody tr:focus-within {
   box-shadow: inset 3px 0 0 var(--accent);
 }
-.ev-team-row th,
-.ev-team-row td {
+/* Only the name cell is tinted: a data cell keeps its heat fill (and hatching),
+   so its ink always matches its fill. */
+.ev-team-row th {
   background: var(--sunk);
 }
 .ev-row-link {
