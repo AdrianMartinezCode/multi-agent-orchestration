@@ -1,6 +1,11 @@
-# Evals: scorecards and profiles
+# Evals: scorecards, profiles, cases and runs
 
-An eval says how well an agent or a team does its work. So far the project has the first half: **scorecards**, which are computed when you ask from what the system already stored, with no new runs and no model calls. Design: [ADR 0162](../decisions/0162-evals.md); research: [docs/research/evals](../research/evals/README.md).
+An eval says how well an agent or a team does its work. The project has two halves so far:
+
+- **Scorecards**, computed when you ask from what the system already stored, with no new runs and no model calls.
+- **Case suites**, run as real tasks with k trials each and graded by code checks.
+
+Judges, labels and the evals team come later. Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md); research: [docs/research/evals](../research/evals/README.md).
 
 ## Targets
 
@@ -15,7 +20,7 @@ Each pass rate comes with its `n` (how many tasks it was judged on) and a Wilson
 | `success` | the task ended `completed` | `failed` counts as a fail. Tasks the caller canceled are left out of the rate and shown apart as `canceled N`. |
 | `rating` | the caller rated it `good` | `mixed` and `bad` count as fails; the three are counted separately. Needs [feedback](feedback.md). |
 | `verified` | a verifier or reviewer passed it on the first try | From the `Verdict:` line of the checker's task. Unknown verdicts are not counted. |
-| `policy` | no gate denial, timeout, stall or retry | The task is clean when all four are zero; the counts are shown too. |
+| `policy` | no timeout, stall or retry | Gate denials do **not** fail it ([ADR 0163](../decisions/0163-evals-policy-and-run-access.md)): they are shown as a number, **denials per task**, beside the rate. A denial means the gate did its job. |
 | `efficiency` | numbers, not pass or fail | Cost per successful task, turns, tool calls, median wall time. |
 | `collaboration` | numbers, for leads and teams | Subtasks per task, depth, rework, questions and approvals per task. |
 
@@ -48,7 +53,11 @@ A case is a task input with success checks (ADR 0162 §4). It is a markdown file
 
 A case that does not parse is a load error naming the file and the field (`loadCases` in `src/features/evals/adapters/cases.ts`); the other cases still load. Running them is below.
 
-**Held-out cases** live in a folder named `evals-holdout`. The runner reads them in code; the gate denies every agent a read, search or command that names the folder (`eval_holdout/1`, an invariant deny).
+**Held-out cases** live in a folder named `evals-holdout` (beside `regression/` and `capability/`). The runner reads them in code; the gate denies every agent a read, search or command that names the folder (`eval_holdout/1`, an invariant deny). Tune a change on the other suites and confirm it on `--suite holdout`. An outside session cannot run them.
+
+**Fixtures.** `workspace: fixture:<name>` copies `evals/fixtures/<name>/` into a fresh git repo for each trial. The one fixture is `small-ts`: a tiny TypeScript package (`src/words.ts`, tests in `test/`) with no dependencies, whose `pnpm test` is what the `checks-pass` check of `add-slugify` runs. Its `pnpm test` runs `node --test`, so a fixture needs no install step and a trial starts at once.
+
+**Where the cases of a target live.** Agents: `agents/<id>/evals/<suite>/`; teams: `teams/<id>/evals/<suite>/`; plugins: under their own `.agentbus/`. The same layout is in [Adding an agent](adding-an-agent.md) and [Teams](teams.md).
 
 ## Running suites
 
@@ -67,7 +76,13 @@ pnpm cli evals show <run_id> [--json]
 
 Over HTTP: `GET /api/evals/runs?target=` lists runs newest first (`{ runs }`) and `GET /api/evals/runs/:id` gives the grid (`404` for an unknown run); the types are `EvalRunsView` and `EvalRunView` in `src/contract/evals.ts`.
 
-An outside Claude session has `run_eval(target, suite?, trials?)`, `get_eval_run(run_id)` and `list_eval_runs(target?)` on `/mcp/external`. Starting a run spends money, so `run_eval` is shown and works only for a session the human granted, with the same grant that lets it decide approvals (`pnpm cli external grant <name>`, [ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)); the grant is read on every call. A session cannot choose the run's budget or the held-out suite. Reading runs needs no grant.
+An outside Claude session has `run_eval(target, suite?, trials?)`, `get_eval_run(run_id)` and `list_eval_runs(target?)` on `/mcp/external`. Starting a run spends money, so `run_eval` is shown and works only for a session the human granted, with the same grant that lets it decide approvals (`pnpm cli external grant <name>`, [ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)); the grant is read on every call. A session cannot choose the run's budget or the held-out suite. Reading runs needs no grant. There is no `POST` route: a run is started from the CLI or by a granted session, not over HTTP ([ADR 0163](../decisions/0163-evals-policy-and-run-access.md)).
+
+**Who may do what in a run.** Trials are asked as `evals:<run>`. A gate rule lets that caller hand a task to any agent and name a folder under `evals/workspaces/`, so no agent needs an `accepts_tasks_from` or `workspaces:` entry for it. A case's `run:` command goes through the gate as `eval_check`, and only a simple command on the verifier's Bash list passes.
+
+**Denials per task.** A gate denial does not fail `policy`; it is counted. Scorecards print `policy 38/40 95% [..]  denials 7 (0.2 per task)` and `show` adds `denials N` to each trial line. A rate near 100% with many denials per task means the agent keeps trying things the rules forbid. To demand none, a case adds the check `no_denials: true`, which grades the case itself.
+
+**An interrupted run.** If the server stops while a run is going, the run is left `running` in the store until the service starts again, which marks it `error` with the reason `interrupted`. Start a new run to get its grades.
 
 ## Reading scorecards
 
