@@ -1,0 +1,72 @@
+// What a scorecard reads (ADR 0162 §2): plain rows, one per scored task, taken
+// from the tables the core already has. Turning them into weeks and rates is
+// app/scorecard.ts; the SQL is adapters/sqlite.ts.
+import type { AgentId } from "../../../core/domain/types.ts";
+
+/** What a scorecard covers: one agent's tasks, or a team's task trees. */
+export type ScorecardScope =
+  | { kind: "agent"; id: AgentId }
+  | { kind: "team"; id: string };
+
+export type FactRating = "good" | "mixed" | "bad";
+
+/**
+ * One scored task: the agent's own task, or for a team the root of a tree.
+ * Counts marked "unit" cover the task itself for an agent and the whole tree
+ * for a team; "tree" counts always cover the task and its descendants.
+ */
+export type ScorecardFact = {
+  id: string;
+  agent: AgentId;
+  /** The task's state (`submitted` ... `canceled`). */
+  state: string;
+  createdAt: string;
+  updatedAt: string;
+  /**
+   * The task's own cost, which already holds its descendants' (ADR 0067). A
+   * team's is the root's; trees are never summed.
+   */
+  costUsd: number;
+  /** The requester's rating, else the latest one; null when unrated. */
+  rating: FactRating | null;
+  /**
+   * The verifier or reviewer task that judged this one on the first try: its
+   * state and result. Null when this is a rework, a checker, has no parent, or
+   * no final checker came after it.
+   */
+  check: { state: string; result: string | null } | null;
+  /** Unit: audit denials, `run.timeout` and `run.stalled` events, retried messages. */
+  denials: number;
+  timeouts: number;
+  stalls: number;
+  retries: number;
+  /** Unit: committed turns of each task's own agent, and their tool calls. */
+  turns: number;
+  toolCalls: number;
+  /** Tree: tasks including this one; their depths added up and the deepest. */
+  treeSize: number;
+  depthSum: number;
+  maxDepth: number;
+  /** Tree: tasks beyond the first of each agent. */
+  rework: number;
+  /** Tree: questions and approvals asked in the tree's threads. */
+  questions: number;
+  approvals: number;
+};
+
+export interface EvalsStore {
+  /**
+   * The scored tasks of `scope`, oldest first, created at or after `since`
+   * when given. A task in `eval_results` is left out, and a team's tree with
+   * it.
+   */
+  scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[];
+}
+
+/** What code that reads evals data takes: the evals repository, under the name callers use. */
+export type EvalsRepos = { readonly evals: EvalsStore };
+
+// The feature adds its repository to the store port; core never names it.
+declare module "../../../ports/store/store.ts" {
+  interface FeatureRepositories extends EvalsRepos {}
+}

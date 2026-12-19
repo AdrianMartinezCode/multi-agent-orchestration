@@ -4,6 +4,8 @@
 // The folders are read in adapters/definitions/teams.ts.
 import { dirname, join } from "node:path";
 import { AgentConfigError } from "./agent-config/errors.ts";
+import type { FieldSpec } from "./agent-config/field-spec.ts";
+import { fieldProblem } from "./agent-config/fields.ts";
 import {
   type AgentNames,
   localName,
@@ -25,6 +27,8 @@ export type Team = {
   workflowNames: string[];
   /** `rules:` as written when the file has a non-empty one (not yet known to be a list); checked against the catalogue later (ADR 0154). */
   rules?: unknown;
+  /** The values of the keys features add to `team.md`, by `specKey` (ADR 0128); unset when none is written. */
+  fields?: Record<string, unknown>;
   /** The body of `team.md`: how the lead should route. */
   charter: string;
   dir: string;
@@ -71,6 +75,8 @@ export function parseTeam(
   claimed: Map<AgentId, TeamId>,
   /** The plugin the team is in: its id is `<plugin>.<folder>`. */
   plugin?: string,
+  /** The keys features add to `team.md` (`Feature.teamFrontmatter`). */
+  features: FieldSpec[] = [],
 ): Team {
   const file = join(dir, "team.md");
   const folder = dir.slice(dirname(dir).length + 1);
@@ -86,9 +92,10 @@ export function parseTeam(
     fail(null, "frontmatter must be a YAML mapping");
   }
   const raw = data as Record<string, unknown>;
+  const allowed = [...KEYS, ...features.map((s) => s.key)];
   for (const key of Object.keys(raw)) {
-    if (!KEYS.includes(key))
-      fail(key, `unknown key (expected ${KEYS.join(", ")})`);
+    if (!allowed.includes(key))
+      fail(key, `unknown key (expected ${allowed.join(", ")})`);
   }
   const text = (field: string): string => {
     const v = raw[field];
@@ -152,6 +159,15 @@ export function parseTeam(
   // that under the team's plugin and fails its agents closed (ADR 0154).
   const rules = raw.rules;
   const given = rules !== undefined && rules !== null && !isEmptyList(rules);
+  // A feature's key; `null` leaves it unset, like in `agent.md`.
+  const fields: Record<string, unknown> = {};
+  for (const spec of features) {
+    const value = raw[spec.key];
+    if (value === undefined || value === null) continue;
+    const problem = fieldProblem(spec, value);
+    if (problem !== null) fail(spec.key, problem);
+    fields[spec.specKey] = value;
+  }
   return {
     id,
     name,
@@ -160,6 +176,7 @@ export function parseTeam(
     members: all,
     workflowNames,
     ...(given && { rules }),
+    ...(Object.keys(fields).length > 0 && { fields }),
     charter: body,
     dir,
   };

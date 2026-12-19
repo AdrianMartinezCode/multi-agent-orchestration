@@ -1,5 +1,6 @@
 ---
 name: UI Designer
+eval_profile: writer
 description: "Turns UX findings, user feedback or a redesign request into a design: DESIGN.md (direction, components, states, tokens, copy, acceptance checks) plus a static HTML mockup with screenshots. Use before building a UI change; it does not write production code."
 runner: claude-sdk
 model: opus

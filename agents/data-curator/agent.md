@@ -1,5 +1,6 @@
 ---
 name: Data Curator
+eval_profile: checker
 description: Validates a training data build (schema, splits by work, leaks against held-out works, label errors, source accuracy, drift) and returns a go/no-go report with a data card. Use before training on any new data build.
 runner: claude-sdk
 model: opus

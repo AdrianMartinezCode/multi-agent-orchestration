@@ -1,5 +1,6 @@
 ---
 name: Plugin Onboarder
+eval_profile: operator
 description: Sets up a project plugin in a target repo. It profiles the repo with scouts, asks the human to confirm scope, roster and budget, lands and registers `.agentbus/`, and optionally runs small evaluation tasks. Use when a repo has no plugin yet and you want its agents set up.
 runner: claude-sdk
 model: opus

@@ -1,5 +1,6 @@
 ---
 name: UX Evaluator
+eval_profile: checker
 description: "Looks at a running web page in a headless browser and returns validated usability findings with severity and screenshots: heuristic audits, walkthroughs against product docs, spec coverage, reproducing user feedback, checking a built branch. Use to judge a UI, not to change it."
 runner: claude-sdk
 model: opus

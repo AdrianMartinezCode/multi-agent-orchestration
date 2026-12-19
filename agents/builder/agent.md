@@ -1,5 +1,6 @@
 ---
 name: Builder
+eval_profile: coder
 description: Implements a spec or a clear change on its own branch, tests first, and returns the branch with the checks it ran. Use when the change is decided and only needs doing.
 runner: claude-sdk
 model: sonnet

@@ -1,5 +1,6 @@
 ---
 name: Reviewer
+eval_profile: checker
 description: Reviews a branch's diff in a fresh context and returns only validated findings (correctness, and structure the project's size does not need) with file:line and confidence. Use after a change is built, by an agent or by you, before merging.
 runner: claude-sdk
 model: opus

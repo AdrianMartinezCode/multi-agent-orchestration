@@ -1,5 +1,6 @@
 ---
 name: Architect
+eval_profile: writer
 description: Turns a feature or change request into a spec (goal, design, files, test list, open questions) for one repo. Use before building anything bigger than a one-file fix.
 runner: claude-sdk
 model: opus

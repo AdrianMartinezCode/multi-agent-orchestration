@@ -6147,6 +6147,26 @@
         {
           "name": "feedback",
           "rows": 0
+        },
+        {
+          "name": "eval_runs",
+          "rows": 0
+        },
+        {
+          "name": "eval_results",
+          "rows": 0
+        },
+        {
+          "name": "eval_labels",
+          "rows": 0
+        },
+        {
+          "name": "eval_findings",
+          "rows": 0
+        },
+        {
+          "name": "eval_proposals",
+          "rows": 0
         }
       ]
     }
@@ -8961,6 +8981,56 @@
       "type": "application/json",
       "body": {
         "table": "feedback",
+        "rows": [],
+        "next": null
+      }
+    },
+    {
+      "url": "/api/db/eval_runs",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "table": "eval_runs",
+        "rows": [],
+        "next": null
+      }
+    },
+    {
+      "url": "/api/db/eval_results",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "table": "eval_results",
+        "rows": [],
+        "next": null
+      }
+    },
+    {
+      "url": "/api/db/eval_labels",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "table": "eval_labels",
+        "rows": [],
+        "next": null
+      }
+    },
+    {
+      "url": "/api/db/eval_findings",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "table": "eval_findings",
+        "rows": [],
+        "next": null
+      }
+    },
+    {
+      "url": "/api/db/eval_proposals",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "table": "eval_proposals",
         "rows": [],
         "next": null
       }
@@ -14713,6 +14783,24 @@
       "type": "application/json",
       "body": {
         "plugins": []
+      }
+    }
+  ],
+  "GET /api/evals/scorecards": [
+    {
+      "url": "/api/evals/scorecards?target=nope",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no agent or team 'nope'"
+      }
+    },
+    {
+      "url": "/api/evals/scorecards?bucket=day",
+      "status": 400,
+      "type": "application/json",
+      "body": {
+        "error": "bucket must be week, got 'day'"
       }
     }
   ]

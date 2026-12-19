@@ -774,7 +774,7 @@
     }
   ],
   "agent.badValue": "<root>/agents/bad/agent.md: \"handles_feedback\" must be true or false",
-  "schema.userVersion": 19,
+  "schema.userVersion": 20,
   "schema.feedback": [
     {
       "type": "table",

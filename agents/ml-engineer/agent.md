@@ -1,5 +1,6 @@
 ---
 name: ML Engineer
+eval_profile: coder
 description: Implements and runs one ML experiment (features, model, training) on its own branch, sample run first, and returns run ids with dev metrics and the checks it ran. Use when an experiment is decided and needs code and a training run.
 runner: claude-sdk
 model: sonnet
