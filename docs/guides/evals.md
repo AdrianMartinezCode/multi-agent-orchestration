@@ -1,11 +1,13 @@
 # Evals: scorecards, profiles, cases and runs
 
-An eval says how well an agent or a team does its work. The project has two halves so far:
+An eval says how well an agent or a team does its work. The project has four parts so far:
 
 - **Scorecards**, computed when you ask from what the system already stored, with no new runs and no model calls.
 - **Case suites**, run as real tasks with k trials each and graded by code checks.
+- **Judges**, which grade what code cannot (does the answer cover the request?) against a written rubric, in suite runs and on a weekly sample of real tasks.
+- **Labels and calibration**, your verdicts on judged tasks, which say how far each judge can be trusted.
 
-Judges, labels and the evals team come later. Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md); research: [docs/research/evals](../research/evals/README.md).
+The evals team comes later. Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md); research: [docs/research/evals](../research/evals/README.md).
 
 ## Targets
 
@@ -30,7 +32,7 @@ Tasks that belong to eval runs, and the tasks below them, are left out of every 
 
 ## Profiles
 
-A profile is a file `evals/profiles/<name>.md` that says which of the dimensions above a target's scorecard shows, plus the role dimensions and rubrics that later parts will grade:
+A profile is a file `evals/profiles/<name>.md` that says which of the dimensions above a target's scorecard shows, plus the role dimensions and the rubrics the judges grade (see [Rubrics](#rubrics)):
 
 ```markdown
 ---
@@ -49,7 +51,7 @@ An agent picks its profile with `eval_profile: <name>` in `agent.md`; without it
 
 ## Cases
 
-A case is a task input with success checks (ADR 0162 §4). It is a markdown file at `agents/<id>/evals/<suite>/<case>.md`, or `teams/<id>/evals/<suite>/<case>.md`, or the same under a plugin's `.agentbus/agents/` or `.agentbus/teams/`. `<suite>` is `regression` (should pass nearly always) or `capability` (the growth target); held-out cases live elsewhere, below. The frontmatter has `suite`, `trials` (default 3), `workspace` (`fixture:<name>`, a copy of `evals/fixtures/<name>/`, or `{ repo: <path>, ref: <sha> }`), `budget_usd`, `checks`, `judge` (rubric names, kept for later) and `source` (the task it came from). Each check names one `dim` and one grader: `state`, `run`, `files_within`, `no_denials`, `max_questions`, `max_cost_usd`, `max_turns` or `result_matches`. The body is the task input; an optional `## Reference` section says what a passing answer holds. The examples are `agents/builder/evals/regression/add-slugify.md` and `agents/reviewer/evals/regression/seeded-off-by-one.md`, over the fixture `evals/fixtures/small-ts/`.
+A case is a task input with success checks (ADR 0162 §4). It is a markdown file at `agents/<id>/evals/<suite>/<case>.md`, or `teams/<id>/evals/<suite>/<case>.md`, or the same under a plugin's `.agentbus/agents/` or `.agentbus/teams/`. `<suite>` is `regression` (should pass nearly always) or `capability` (the growth target); held-out cases live elsewhere, below. The frontmatter has `suite`, `trials` (default 3), `workspace` (`fixture:<name>`, a copy of `evals/fixtures/<name>/`, or `{ repo: <path>, ref: <sha> }`), `budget_usd`, `checks`, `judge` (rubric names a judge grades after the trial, see [Judging](#judging)) and `source` (the task it came from). Each check names one `dim` and one grader: `state`, `run`, `files_within`, `no_denials`, `max_questions`, `max_cost_usd`, `max_turns` or `result_matches`. The body is the task input; an optional `## Reference` section says what a passing answer holds. The examples are `agents/builder/evals/regression/add-slugify.md` and `agents/reviewer/evals/regression/seeded-off-by-one.md`, over the fixture `evals/fixtures/small-ts/`.
 
 A case that does not parse is a load error naming the file and the field (`loadCases` in `src/features/evals/adapters/cases.ts`); the other cases still load. Running them is below.
 
@@ -84,7 +86,7 @@ An outside Claude session has `run_eval(target, suite?, trials?)`, `get_eval_run
 
 **Trial folders.** The runner finds a trial's folder under the worktrees folder of the server: the default `data/worktrees`, or the one given as `--worktrees` (the CLI takes the same flag as `serve`, and a granted outside session gets the server's own).
 
-**An interrupted run.** A run is driven by the process that started it (the CLI, or the server for a granted session). If that process stops, its run stays `running` in the store; nothing marks it. Start a new run to get grades.
+**An interrupted run.** See [Interrupted runs](#interrupted-runs).
 
 ## Reading scorecards
 
@@ -105,3 +107,73 @@ curl -H "Authorization: Bearer <token>" \
 ```
 
 `target` is optional, `since` takes an ISO date or `Nd`, and `bucket` can only be `week` (the default). An unknown target answers 404; a bad `since` or `bucket` answers 400. The answer is `{ since, bucket, scorecards, errors }`, with the types in `src/contract/evals.ts`; each entry of `errors` is `{ file, field, problem }` for a profile that did not load or resolve.
+
+## Rubrics
+
+A rubric is a file `evals/rubrics/<name>.md` that tells a judge how to grade one thing. This repo has `covers-request`, `sourced-claims`, `delegated-right` and `overall`. The frontmatter has `name` (equal to the file name) and `description`; the body says what passes, what fails, what is not a failure, gives examples, and ends with a `## Output` section that fixes the answer to `{"reasoning": "...", "verdict": "pass|fail|unknown"}`. A rubric without `## Output` is a load error naming the file, and so is a profile or case that names a rubric that does not exist.
+
+A rubric's **version** is the git blob sha of its file (what `git hash-object` prints), so any edit makes a new version. Every judge row is stored under the grader `judge:<rubric>@<sha>`, and calibration is counted per version: after you edit a rubric its judge is uncalibrated again until it has new labels.
+
+A profile lists the rubrics its targets are judged on (`rubrics:`), and a case lists the ones it wants after its trials (`judge:`).
+
+## Judging
+
+<a id="judging"></a>
+
+The judge is the agent `eval-judge` (`agents/eval-judge/`): native runner, one model (`groq-oss`), one tool, `get_eval_item`, and no other. The tool gives it one item: the task input, the result, the steps with the gate's decision on each, and the rubric with its sha. A long item is trimmed to 24 000 characters, keeping the first steps and the last, with the cuts marked. The gate lets only `eval-judge` call the tool, and denies it everything else.
+
+Two things are judged:
+
+- **A suite run.** A case's `judge:` rubrics are graded after the trial, as a task to `eval-judge` requested by `evals:<run>`. The grade is the `judge:<rubric>@<sha>` row of the trial, beside the code checks, and a judge `fail` fails the trial.
+- **A weekly sample of real tasks.** Every rated task of the period, and up to 5 unrated completed tasks per target per ISO week (picked by the hash of the task id, so the pick is stable), are judged on the rubrics of their agent's profile. Tasks of eval runs and of `eval-judge` are never sampled.
+
+```bash
+pnpm cli evals judge [--target <t>] [--since <YYYY-MM-DD>]
+```
+
+`judge` prints how many were judged, cached and unknown, and what they cost. It spends money, so it stops at a **total of $1 per call** and says it stopped early; each judge task has its own budget of $0.05. It needs `pnpm cli serve` running on the same database. An outside session granted the same way as for `run_eval` has the tool `judge_sample(target?, since?)`.
+
+**The cache.** A judge is asked once per task, rubric version, model and result: the key is the grader, the task, the model and a hash of the result. Judging the same result again costs nothing and its row reason starts with `cached:`. Change the result, the rubric file or the model and it is asked again. An `unknown` answer is never cached.
+
+**Unknown.** An answer that is not the JSON of the rubric (for example `PASS`) grades `unknown` with the raw text as the reason; so does a judge task that failed. An `unknown` never counts as a pass or a fail, and is left out of the calibration.
+
+Judge rows of real tasks show on the scorecard as one tile per judge dimension of the profile, with the Wilson interval. A tile of a judge that is not calibrated says `(uncalibrated)`; so does the dimension in `evals show`.
+
+## Labels and the queue
+
+A label is your verdict, `pass` or `fail`, on one task and one rubric. It is what a judge is measured against.
+
+```bash
+pnpm cli evals label <task_id> <rubric> pass|fail
+```
+
+```bash
+curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"task_id":"t_x","rubric":"overall","verdict":"fail"}' \
+  http://127.0.0.1:7777/api/evals/labels
+curl -H "Authorization: Bearer <token>" "http://127.0.0.1:7777/api/evals/labels/queue?limit=10"
+```
+
+- Both write `by: human`. A second label of the same task and rubric replaces the first. A verdict that is not `pass` or `fail`, an unknown task or an unknown rubric answers 400 naming the field (the CLI exits with the same message).
+- Both print or return the **split** of the task: `train`, `dev` or `test`, in 15, 40 and 45 percent, worked out from a hash of the task id, so a task always has the same split. Calibration counts the `dev` split only.
+- **Feedback is a label.** For the rubric `overall`, a task rated `good` counts as a `pass` label and `bad` as a `fail`, by `feedback:<rater>`; `mixed` is no label. It is read when needed and never copied. If you also label the task, yours wins.
+- `GET /api/evals/labels/queue?limit=` lists the judged tasks that have no human label yet, the ones where the judge and the feedback disagree first, so your labels go where they teach most.
+
+## Calibration
+
+```bash
+pnpm cli evals calibration [--rubric <r>] [--json]
+curl -H "Authorization: Bearer <token>" "http://127.0.0.1:7777/api/evals/calibration?rubric=overall"
+```
+
+One row per rubric version and judge model: `n` (the dev tasks where the judge said pass or fail and a label exists), `TPR` (of the tasks labelled pass, how many the judge passed), `TNR` (of those labelled fail, how many it failed), `kappa` (agreement beyond chance) and `calibrated`. A judge is **calibrated** when `n` is at least 20 and both TPR and TNR are at least 0.8. Otherwise the row says why (`n < 20`, or no labelled failures so TNR is unknown). The numbers are not hidden when it is uncalibrated: the flag travels with every judge tile and judge dimension, so a reader sees a judge's verdict and how far to trust it.
+
+## Held-out cases
+
+Held-out cases are at `<data>/evals-holdout/<target>/<case>.md`, outside the repo, and are read only by the runner (`--suite holdout`). Why: an agent that can read the cases it is tested on can be tuned to them, and a search such as `Grep(path="agents")` reached an in-repo folder even when the rules named the folder. Now there is nothing in a checkout to find, the loader refuses an `evals-holdout` folder inside `agents/` or `teams/`, and the gate's name deny stays as a second layer. See [ADR 0164](../decisions/0164-evals-holdout-outside-checkout.md).
+
+## Interrupted runs
+
+<a id="interrupted-runs"></a>
+
+A run is driven by the process that started it. A run row records the `pid` and the `host` of that process. When the server starts, every run still `running` whose host is this host and whose pid no longer exists is marked `interrupted`, with its end time set to the start. The grades it already wrote stay. A run of another host, a run whose process is alive and a run from before the pid was recorded are left alone. Start a new run to get the missing grades. `evals runs` and `GET /api/evals/runs` show the status as it is.
