@@ -8,6 +8,7 @@ import { defaultWorktreesDir } from "../../../adapters/claude/instances.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
 import { profileOf } from "../app/field.ts";
+import { buildItem } from "../app/item.ts";
 import { JUDGE_TARGET } from "../app/judge.ts";
 import { createEvalsService, type EvalsService } from "../app/service.ts";
 import type { Profile } from "../domain/profile.ts";
@@ -15,6 +16,7 @@ import type { EvalJudge } from "../ports/runner.ts";
 import { type CaseLoad, type CaseSource, loadCases } from "./cases.ts";
 import { GitEvalGit } from "./eval-git.ts";
 import { loadHoldout } from "./holdout.ts";
+import { itemSource } from "./item-tool.ts";
 import { loadProfiles } from "./profiles.ts";
 import { loadRubrics } from "./rubrics.ts";
 import { evalCommands, evalTasks } from "./runner-ports.ts";
@@ -68,7 +70,7 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
     proc: { pid: process.pid, host: hostname() },
     // Read on each run, so an edited case applies at once.
     cases: () => loadAllCases(definitions).cases,
-    judge: evalJudge(definitions),
+    judge: evalJudge(definitions, deps.store),
     profile: profileLookup(definitions),
   });
 }
@@ -86,10 +88,15 @@ function profileLookup(definitions: Definitions) {
 }
 
 /** The rubrics of `evals/rubrics/` and the model `eval-judge` is set to, both read on each call so an edit applies at once. */
-function evalJudge(definitions: Definitions): EvalJudge {
+function evalJudge(
+  definitions: Definitions,
+  store: TaskServiceDeps["store"],
+): EvalJudge {
+  const dir = definitions.root.definitionsDir;
   return {
-    rubric: (name) =>
-      loadRubrics(definitions.root.definitionsDir).rubrics.get(name) ?? null,
+    rubric: (name) => loadRubrics(dir).rubrics.get(name) ?? null,
     model: () => definitions.spec(JUDGE_TARGET)?.model ?? "unknown",
+    item: (taskId, rubric) =>
+      buildItem(itemSource(store, dir), `${taskId}:${rubric}`),
   };
 }

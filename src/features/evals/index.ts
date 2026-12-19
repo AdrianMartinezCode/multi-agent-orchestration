@@ -13,11 +13,14 @@ import {
   EVAL_PROFILE_TEAM,
   evalsFacts,
   JUDGES_EVALS,
+  judgesEvals,
 } from "./app/field.ts";
 
 export const evals = defineFeature({
   id: "evals",
   tools: [...EVALS_TOOLS, GET_EVAL_ITEM],
+  // The judge reads its item in its task input and answers in text (ADR 0162 §5).
+  toolless: judgesEvals,
   frontmatter: [EVAL_PROFILE, JUDGES_EVALS],
   facts: evalsFacts,
   factNames: ["judges_evals"],

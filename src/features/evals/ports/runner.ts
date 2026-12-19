@@ -2,6 +2,7 @@
 // workspaces, the task service and commands. Time and ids are the core's
 // `Clock` and `Ids` ports. The runner is app/runner.ts; adapters/ has the real ones.
 import type { Workspace } from "../domain/case.ts";
+import type { EvalItem } from "../domain/judge.ts";
 import type { Rubric } from "../domain/rubric.ts";
 
 /** A trial's own repo: a fresh one-commit repo from a fixture, or a worktree of a repo at a ref. */
@@ -68,6 +69,8 @@ export interface EvalJudge {
   rubric(name: string): Rubric | null;
   /** The model `eval-judge` runs on, by its name in config/models.json; a cache key. */
   model(): string;
+  /** The item the judge reads, untrimmed, or why it cannot be built. */
+  item(taskId: string, rubric: string): { item: EvalItem } | { error: string };
 }
 
 export type CommandOutcome =

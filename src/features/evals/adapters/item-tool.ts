@@ -13,9 +13,16 @@ type GetEvalItem = { kind: "get_eval_item"; item: string };
 const asItem = (a: FeatureAction) => a as unknown as GetEvalItem;
 
 /** The parts of an item from the store and `<definitions>/evals/rubrics`. */
-function sourceOf(ctx: ChainContext): ItemSource {
-  const { tasks, evals } = ctx.approvals.store;
-  const rubrics = loadRubrics(ctx.definitions.root.definitionsDir).rubrics;
+const sourceOf = (ctx: ChainContext): ItemSource =>
+  itemSource(ctx.approvals.store, ctx.definitions.root.definitionsDir);
+
+/** An item's parts from a store and the rubric files under `definitionsDir`. */
+export function itemSource(
+  store: Pick<ChainContext["approvals"]["store"], "tasks" | "evals">,
+  definitionsDir: string,
+): ItemSource {
+  const { tasks, evals } = store;
+  const rubrics = loadRubrics(definitionsDir).rubrics;
   return {
     task: (id) => tasks.get(id),
     trajectory: (thread) => evals.trajectory(thread),

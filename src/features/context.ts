@@ -6,8 +6,14 @@ import type { Repositories } from "../ports/store/store.ts";
 import { registry } from "./registry.ts";
 import type { TurnContext } from "./types.ts";
 
+/** Whether a feature marks the agent `toolless`: no tools, no feature context. */
+export const isToolless = (spec: AgentSpec): boolean =>
+  registry.features.some((f) => f.toolless?.(spec) === true);
+
 /** The features' non-empty context sections, joined by a blank line. */
 export function featureContext(spec: AgentSpec, turn: TurnContext): string {
+  // Each section tells the agent how to use a tool it would not have.
+  if (isToolless(spec)) return "";
   return registry.features
     .map((f) => f.context?.(spec, turn) ?? "")
     .filter((s) => s !== "")

@@ -1,3 +1,4 @@
+import { isToolless } from "../../features/context.ts";
 import { registry } from "../../features/registry.ts";
 import type { FeatureAction } from "../../features/types.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "../domain/types.ts";
@@ -30,6 +31,9 @@ export const TOOL_SPECS: ToolSpec[] = [
  * the feature tools offered to it (ADR 0128), and its code tools (ADR 0082).
  */
 export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
+  // An agent that answers in text only: offered no tool, a model cannot turn
+  // its answer into a call to a tool that does not exist.
+  if (isToolless(spec)) return [];
   // The feature tools this agent is offered (ADR 0128).
   const offered = [...registry.tools.values()].filter(
     (t) => t.offered?.(spec) !== false,

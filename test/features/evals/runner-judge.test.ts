@@ -11,7 +11,10 @@ import {
   startRun,
 } from "../../../src/features/evals/app/runner.ts";
 import type { EvalCase } from "../../../src/features/evals/domain/case.ts";
-import { resultHash } from "../../../src/features/evals/domain/judge.ts";
+import {
+  MAX_ITEM_CHARS,
+  resultHash,
+} from "../../../src/features/evals/domain/judge.ts";
 import type { Rubric } from "../../../src/features/evals/domain/rubric.ts";
 import type { ResultRecord } from "../../../src/features/evals/ports/store.ts";
 
@@ -125,6 +128,21 @@ function setup(opts: {
       judge: {
         rubric: (name: string) => rubrics.current.get(name) ?? null,
         model: () => "groq-oss",
+        item: (taskId: string, name: string) => {
+          const r = rubrics.current.get(name);
+          if (!r) return { error: `no rubric ${name}` };
+          const result = snaps.get(taskId)?.result ?? "";
+          return {
+            item: {
+              taskId,
+              agent: "writer",
+              input: "Summarise the plan.",
+              result,
+              trajectory: [],
+              rubric: { name: r.name, sha: r.sha, text: r.text },
+            },
+          };
+        },
       },
     }),
   };
@@ -236,14 +254,65 @@ describe("the judge grader", () => {
     const t = setup({ answers: () => pass() });
     const report = await t.run();
     const call = t.created.find((c) => c.target === JUDGE_TARGET);
+    expect(call?.input.split("\n")[0]).toBe("Judge item t_1:covers-request.");
     expect(call).toMatchObject({
       target: "eval-judge",
-      input: "Judge item t_1:covers-request.",
       budgetUsd: JUDGE_BUDGET_USD,
       requestedBy: `evals:${report.runId}`,
     });
     expect(call?.workspace).toBeUndefined();
     expect(JUDGE_BUDGET_USD).toBe(0.05);
+  });
+
+  it("given the judge task is created, then its input holds the item as JSON, so the judge needs no tool", async () => {
+    const t = setup({ answers: () => pass() });
+    await t.run();
+    const input = t.created.find((c) => c.target === JUDGE_TARGET)?.input ?? "";
+    const item = JSON.parse(input.slice(input.indexOf("{")));
+    expect(item).toMatchObject({
+      taskId: "t_1",
+      input: "Summarise the plan.",
+      result: "Done: summary.",
+      rubric: { name: "covers-request", sha: "sha1", text: "# covers-request" },
+    });
+  });
+
+  it("given a huge result, then the item in the input is cut to the size cap", async () => {
+    const t = setup({
+      answers: () => pass(),
+      trialResult: () => "x".repeat(50_000),
+    });
+    await t.run();
+    const input = t.created.find((c) => c.target === JUDGE_TARGET)?.input ?? "";
+    expect(input.length).toBeLessThan(MAX_ITEM_CHARS + 200);
+  });
+
+  it("given a judge answering with prose around the JSON verdict, then the verdict is read from it", async () => {
+    const t = setup({
+      answers: () => ({
+        result:
+          'Here is my verdict.\n```json\n{"reasoning": "covers it", "verdict": "pass"}\n```\nThanks.',
+      }),
+    });
+    await t.run();
+    expect(judgeRows(t.results)[0]).toMatchObject({
+      verdict: "pass",
+      reason: "covers it",
+    });
+  });
+
+  it("given an item that cannot be built, then the verdict is unknown and no judge task is made", async () => {
+    const t = setup({ answers: () => pass() });
+    t.deps.judge = {
+      ...(t.deps.judge as NonNullable<RunnerDeps["judge"]>),
+      item: () => ({ error: "no task t_1" }),
+    };
+    await t.run();
+    expect(judgeRows(t.results)[0]).toMatchObject({
+      verdict: "unknown",
+      reason: "item: no task t_1",
+    });
+    expect(t.judgeCalls()).toBe(0);
   });
 
   it("given a judge call, then its cost is part of the run cost", async () => {

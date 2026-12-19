@@ -165,6 +165,16 @@ function setup(candidates: SampleCandidate[], costUsd = 0.01) {
     judge: {
       rubric: (name) => rubric(name),
       model: () => "groq-oss",
+      item: (taskId, name) => ({
+        item: {
+          taskId,
+          agent: "scout",
+          input: "",
+          result: "",
+          trajectory: [],
+          rubric: { name, sha: "sha1", text: "" },
+        },
+      }),
     },
     clock: { now: () => Date.parse("2026-12-19T10:00:00.000Z") },
     ids: {

@@ -5,7 +5,7 @@
 // from `eval_results` and costs nothing. Only pass and fail are reused: an
 // `unknown` is the record of a failure, and the next judging tries again.
 import type { Grade } from "../domain/grade.ts";
-import { parseVerdict, resultHash } from "../domain/judge.ts";
+import { judgeInput, parseVerdict, resultHash } from "../domain/judge.ts";
 import type { EvalJudge, EvalTasks } from "../ports/runner.ts";
 import type { EvalsStore } from "../ports/store.ts";
 
@@ -82,9 +82,14 @@ export async function judgeItem(
   if (budgetUsd <= 0) {
     return { ...keys, verdict: "unknown", reason: "run budget spent" };
   }
+  // The judge gets the whole item in its input and answers in text (it has no tools).
+  const built = judge.item(req.taskId, rubric.name);
+  if ("error" in built) {
+    return { ...keys, verdict: "unknown", reason: `item: ${built.error}` };
+  }
   const made = await deps.tasks.create({
     target: JUDGE_TARGET,
-    input: `Judge item ${req.taskId}:${rubric.name}.`,
+    input: judgeInput(built.item),
     budgetUsd,
     requestedBy: req.requestedBy,
   });

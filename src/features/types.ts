@@ -121,6 +121,11 @@ export type Feature = {
   /** Keys `GET /api/agents/:id` shows for an agent, like `ExternalPart.taskView`. */
   agentView?: (agent: Agent) => Record<string, unknown>;
   tools?: FeatureTool[];
+  /**
+   * Agents this feature says get no tools and no feature context at all: a
+   * native turn offers the model nothing, so it can only answer in text.
+   */
+  toolless?: (spec: AgentSpec) => boolean;
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
   /** Keys `team.md` accepts besides the core ones; values go in `Team.fields` by `specKey`. */
