@@ -59,7 +59,7 @@ export function HeatTable({
                 </th>
                 {RATE_DIMS.map((d) => {
                   const rate = r.card?.total[d];
-                  if (!r.card || !r.card.dimensions.includes(d) || !rate)
+                  if (!r.card?.dimensions.includes(d) || !rate)
                     return (
                       <td key={d} className="num ev-cell-none">
                         —
