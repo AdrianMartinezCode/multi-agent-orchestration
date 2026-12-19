@@ -118,6 +118,8 @@ Each error names the file and the field, and affects only the entity or plugin t
 
 `validate_plugin` shows these as a list of `{ file, field, problem }`.
 
+It also returns `warnings`, a list of the same shape, that never block registering ([ADR 0163](../decisions/0163-onboarding-team.md)). A plugin agent whose bare name is a core agent's id, or a usual alias of one (`dev`, `developer`, `coder`, `implementer` for `builder`; `review`, `code-reviewer` for `reviewer`; `explorer`, `mapper` for `scout`; `tester`, `qa` for `verifier`; `spec`, `designer` for `architect`; `research` for `researcher`), gets an `overlaps_core` warning that reads "plugin agent audio.dev could maybe do the same work as core agent builder". `plugins validate` prints it as `warning: ...`. Keep the agent only for domain value a core agent given the repo as its workspace cannot give: tools or permissions, knowledge, a repeated procedure.
+
 ## The six tools
 
 On `/mcp/external` and the stdio bridge for an `external:<name>` session; each has a twin under `pnpm cli plugins`. None of them needs a confirmation on the page.
@@ -135,9 +137,11 @@ The CLI has more for the human: `plugins enable <id>` and `plugins disable <id>`
 
 An outside session reads the tool list when its agentbus connection starts. After a server update that adds tools, renew the connection (reconnect the `agentbus` MCP server, or start a new session) to see them ([ADR 0157](../decisions/0157-plugin-first-run-fixes.md)).
 
-## Asking the plugin onboarder
+## Asking the onboarding lead
 
-Instead of writing a plugin by hand, give the core agent `plugin-onboarder` a task ([ADR 0160](../decisions/0160-plugin-onboarder-agent.md)): create a task for `plugin-onboarder` (`create_task("plugin-onboarder", …)` from a session) with the repo's absolute path as its workspace and a line on what the repo is for. It explores the repo through `scout`, proposes a very small roster and writes `.agentbus/` on its own branch. It asks the human at three points ([ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)): to confirm the scope, roster, evaluation now or later and estimate; to review the files it wrote; and at `land_plugin` (copying them into the repo's checkout), whose approval also registers the plugin. "Evaluate now" covers its evaluation tasks, so those ask nothing more. Its budget ceiling is 25 USD. It never trusts the plugin: if there is an `agent.ts` or `events.json`, the human runs `pnpm cli plugins trust <id>`.
+Instead of writing a plugin by hand, give the core agent `onboarding-lead` a task ([ADR 0160](../decisions/0160-plugin-onboarder-agent.md), renamed and made a team lead by [ADR 0163](../decisions/0163-onboarding-team.md)): create a task for `onboarding-lead` (`create_task("onboarding-lead", …)` from a session) with the repo's absolute path as its workspace and a line on what the repo is for. It leads team `onboarding`: `onboard-researcher` profiles the repo (recurring tasks with evidence, and which core agent already covers each), `advocate` pushes back on the lead's draft roster (keep, drop or reuse a core agent), and the core `scout`, `researcher` and `builder` serve it when a step needs them (the builder only for a plugin agent that needs an `agent.ts`). It proposes a very small roster and writes `.agentbus/` on its own branch. The proposal and the file review quote each overlap warning of `validate_plugin` with the advocate's reason for keeping that agent.
+
+If you ran the old `plugin-onboarder`, move its notes to the new agent with one command, not done by code: `mv data/memory/plugin-onboarder data/memory/onboarding-lead`. It asks the human at three points ([ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)): to confirm the scope, roster, evaluation now or later and estimate; to review the files it wrote; and at `land_plugin` (copying them into the repo's checkout), whose approval also registers the plugin. "Evaluate now" covers its evaluation tasks, so those ask nothing more. Its budget ceiling is 25 USD. It never trusts the plugin: if there is an `agent.ts` or `events.json`, the human runs `pnpm cli plugins trust <id>`.
 
 ## The Plugins tab
 
