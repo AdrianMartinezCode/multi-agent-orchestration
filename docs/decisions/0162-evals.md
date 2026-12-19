@@ -1,6 +1,6 @@
 # 0162. Evals: scorecards from stored traces, case suites, calibrated judges and an evals team
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-19
 
 ## Context
