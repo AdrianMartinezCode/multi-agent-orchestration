@@ -254,6 +254,93 @@ describe("runs", () => {
   }
 });
 
+describe("labels and calibration", () => {
+  for (const [label, width] of [
+    ["1440", 1440],
+    ["390", 390],
+  ] as const) {
+    it(`lists disagreements first, with the calibration strip and keys (${label})`, async () => {
+      const page = await open("/evals/labels", width);
+      await page.locator(".ev-qitem").first().waitFor();
+      const first = page.locator(".ev-qitem").first();
+      expect(await first.getAttribute("class")).toContain("disagree");
+      expect(await first.textContent()).toContain("caller rated");
+      // 20 at a time, the rest behind a button.
+      expect(await page.locator(".ev-qitem").count()).toBe(20);
+      await page.getByRole("button", { name: /^Show \d+ more$/ }).waitFor();
+      // One calibrated judge and one that is not yet.
+      expect(await page.locator(".ev-calibration .ev-chip.ok").count()).toBe(1);
+      expect(
+        await page.locator(".ev-calibration .ev-chip.dashed").count(),
+      ).toBe(1);
+      const m = await page.evaluate(() => {
+        const q = document.querySelector(".ev-qitem") as HTMLElement;
+        const actions = q.querySelector(".ev-qitem-actions") as HTMLElement;
+        const body = q.querySelector(".ev-qitem-body") as HTMLElement;
+        return {
+          wide: document.documentElement.scrollWidth,
+          qh: q.getBoundingClientRect().height,
+          // The actions sit under the judge's reasoning, never beside or over it.
+          under:
+            actions.getBoundingClientRect().top >=
+            body.getBoundingClientRect().bottom - 1,
+          rows: [...document.querySelectorAll(".ev-calibration li")].map(
+            (l) => l.getBoundingClientRect().height,
+          ),
+        };
+      });
+      expect(m.wide).toBeLessThanOrEqual(width);
+      expect(m.qh).toBeGreaterThanOrEqual(64);
+      expect(m.under).toBe(true);
+      expect(Math.min(...m.rows)).toBeGreaterThanOrEqual(28);
+      // P labels the focused item and focus moves to the next one.
+      await first.focus();
+      await page.keyboard.press("p");
+      expect(await first.textContent()).toContain("Labelled pass");
+      expect(await first.getByRole("button", { name: "Undo" }).count()).toBe(1);
+      expect(
+        await page.evaluate(
+          () => document.activeElement?.getAttribute("data-key") ?? "",
+        ),
+      ).not.toBe("");
+      await page.screenshot({ path: `${SHOTS}/e2e-evals-labels-${label}.png` });
+      await page.close();
+    });
+  }
+
+  it("shows scout's judge tile dashed, grey and with a ~ in the drawer", async () => {
+    const page = await open("/agents/scout?tab=evals", 1440);
+    await page.locator(".ev-tile.uncalibrated").first().waitFor();
+    const tile = await page.evaluate(() => {
+      const t = document.querySelector(".ev-tile.uncalibrated") as HTMLElement;
+      const v = t.querySelector(".ev-tile-value") as HTMLElement;
+      return {
+        border: getComputedStyle(t).borderTopStyle,
+        value: v.textContent,
+        colour: getComputedStyle(v).color,
+        ink: getComputedStyle(document.body).color,
+        chip: t.querySelector(".ev-chip.dashed")?.textContent,
+        link: t.querySelector("a")?.getAttribute("href"),
+      };
+    });
+    expect(tile.border).toBe("dashed");
+    expect(tile.value?.startsWith("~")).toBe(true);
+    expect(tile.colour).not.toBe(tile.ink);
+    expect(tile.chip).toBe("uncalibrated");
+    expect(tile.link).toBe("/evals/labels?rubric=covers-request");
+    await page.close();
+  });
+
+  it("counts the queue in the nav", async () => {
+    const page = await open("/evals", 1440);
+    await page
+      .getByText(/\d+ to label/)
+      .first()
+      .waitFor();
+    await page.close();
+  });
+});
+
 describe("the agent drawer's Evals tab", () => {
   for (const [label, width] of [
     ["1440", 1440],

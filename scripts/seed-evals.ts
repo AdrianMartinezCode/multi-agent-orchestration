@@ -6,6 +6,7 @@
 // project, which leaves the `operator` profile out (scripts/sandbox-ui.ts).
 import Database from "better-sqlite3";
 import type { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { splitOf } from "../src/features/evals/domain/judge.ts";
 
 const DAY = 86_400_000;
 const at = (daysAgo: number, hour = 10) =>
@@ -21,12 +22,109 @@ type Spec = {
   parent?: string;
 };
 
+const JUDGE_MODEL = "groq-oss";
+// Rubric versions are blob shas; these two are made up for the demo.
+const SHA_OVERALL = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+const SHA_COVERS = "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334";
+
+/**
+ * Judge verdicts and human labels (ADR 0162 §5). `overall` has a label on every
+ * task of the dev split, so it is calibrated; `covers-request` has 12 dev labels
+ * of the 20 it needs, so scout's tile for it stays dashed and `~`. The queue has
+ * the rest, with a few judge verdicts that go against the caller's rating.
+ */
+function seedJudges(
+  store: SqliteStore,
+  made: { id: string; agent: string; state: Spec["state"] }[],
+  ratings: { id: string; rating: string }[],
+): void {
+  const evals = store.evals;
+  const rated = new Map(ratings.map((r) => [r.id, r.rating]));
+  const real = made.filter((m) => m.state !== "canceled");
+  const truth = (m: { state: Spec["state"] }) =>
+    m.state === "completed" ? "pass" : "fail";
+  const dev = real.filter((m) => splitOf(m.id) === "dev");
+  const rest = real.filter((m) => splitOf(m.id) !== "dev");
+  let n = 0;
+  const next = () => {
+    n += 1;
+    return n;
+  };
+  const judge = (
+    id: string,
+    rubric: string,
+    sha: string,
+    verdict: "pass" | "fail",
+    reason: string,
+  ) =>
+    evals.addResult({
+      id: `er-demo-${next()}`,
+      runId: null,
+      caseId: "real",
+      trial: 0,
+      taskId: id,
+      dimension: rubric,
+      verdict,
+      value: null,
+      grader: `judge:${rubric}@${sha}`,
+      reason,
+      createdAt: at(1),
+      judgeModel: JUDGE_MODEL,
+      resultHash: "0123456789abcdef",
+    });
+  const label = (id: string, rubric: string, verdict: "pass" | "fail") =>
+    evals.addLabel({
+      id: `lb-demo-${next()}`,
+      taskId: id,
+      rubric,
+      verdict,
+      by: "human",
+      split: splitOf(id),
+      at: at(1),
+    });
+  const why = (v: "pass" | "fail") =>
+    v === "pass"
+      ? "The result does what the request asked."
+      : "The result leaves part of the request undone.";
+
+  // Dev split: the judge matches the label, except two tasks it failed that the human passed.
+  let flipped = 0;
+  for (const m of dev) {
+    const want = truth(m);
+    const flip = want === "pass" && !rated.has(m.id) && flipped < 2;
+    if (flip) flipped += 1;
+    judge(m.id, "overall", SHA_OVERALL, flip ? "fail" : want, why(want));
+    label(m.id, "overall", want);
+  }
+  // The rest wait in the queue. Some verdicts go against the caller's rating.
+  let against = 0;
+  for (const m of rest) {
+    const want = truth(m);
+    const bad = rated.get(m.id) === "bad";
+    const good = rated.get(m.id) === "good";
+    const goes =
+      against < 5 && ((want === "fail" && bad) || (want === "pass" && good));
+    if (goes) against += 1;
+    const verdict = goes ? (want === "pass" ? "fail" : "pass") : want;
+    judge(m.id, "overall", SHA_OVERALL, verdict, why(verdict));
+  }
+  // covers-request: scout's tasks, and 12 dev tasks of others that carry the labels.
+  for (const m of real.filter((x) => x.agent === "scout")) {
+    judge(m.id, "covers-request", SHA_COVERS, truth(m), why(truth(m)));
+  }
+  for (const m of dev.filter((x) => x.agent !== "scout").slice(0, 12)) {
+    judge(m.id, "covers-request", SHA_COVERS, truth(m), why(truth(m)));
+    label(m.id, "covers-request", truth(m));
+  }
+}
+
 export function seedEvals(store: SqliteStore, path: string): void {
   const t = store.tasks;
   const dates: { id: string; at: string }[] = [];
   const ratings: { id: string; agent: string; rating: string; at: string }[] =
     [];
   let seq = 0;
+  const made: { id: string; agent: string; state: Spec["state"] }[] = [];
   const add = (s: Spec): string => {
     seq += 1;
     const task = t.create({
@@ -48,6 +146,7 @@ export function seedEvals(store: SqliteStore, path: string): void {
           ? { error: "The checks failed." }
           : {},
     );
+    made.push({ id: task.id, agent: s.agent, state: s.state });
     dates.push({ id: task.id, at: at(s.daysAgo) });
     if (s.rating)
       ratings.push({
@@ -143,6 +242,8 @@ export function seedEvals(store: SqliteStore, path: string): void {
       rate.run({ ...r, fid: `fb-demo-${i}` });
   })();
   db.close();
+
+  seedJudges(store, made, ratings);
 
   // Three suite runs, as the runner writes them: each trial has its grades and a
   // `trial` roll-up. Builder's earlier run fails two trials of add-slugify; its

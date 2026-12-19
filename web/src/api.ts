@@ -1,4 +1,6 @@
 import type {
+  EvalCalibrationRow,
+  EvalLabelQueueItem,
   EvalRunsView,
   EvalRunView,
   ScorecardsView,
@@ -98,6 +100,30 @@ export const api = {
   /** One run as cases by trials. */
   evalRun: (id: string) =>
     call<EvalRunView>(`/api/evals/runs/${encodeURIComponent(id)}`),
+  /** Judged items the human has not labelled, disagreements first (ADR 0162 §5). */
+  evalLabelQueue: (limit?: number) =>
+    call<EvalLabelQueueItem[]>(
+      `/api/evals/labels/queue${limit ? `?limit=${limit}` : ""}`,
+    ),
+  /** How far each judge (rubric version and model) agrees with the dev labels. */
+  evalCalibration: (rubric?: string) =>
+    call<EvalCalibrationRow[]>(
+      `/api/evals/calibration${rubric ? `?${new URLSearchParams({ rubric })}` : ""}`,
+    ),
+  /** The human's label of a judged task. */
+  evalLabel: (l: {
+    taskId: string;
+    rubric: string;
+    verdict: "pass" | "fail";
+  }) =>
+    call<{ split: string }>("/api/evals/labels", {
+      method: "POST",
+      body: JSON.stringify({
+        task_id: l.taskId,
+        rubric: l.rubric,
+        verdict: l.verdict,
+      }),
+    }),
   log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
   approvals: () => call<Approval[]>("/api/approvals"),
   questions: () => call<Question[]>("/api/questions"),

@@ -5,6 +5,10 @@ import Database from "better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 import { seedEvals } from "../../scripts/seed-evals.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
+import {
+  calibrationRows,
+  labelQueue,
+} from "../../src/features/evals/app/labels.ts";
 
 let dir = "";
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -15,6 +19,22 @@ describe("the evals demo seed", () => {
     const path = join(dir, "agents.db");
     const store = new SqliteStore(path);
     seedEvals(store, path);
+    // One calibrated judge and one that is not yet, and a queue with disagreements.
+    const rows = calibrationRows({ store: store.evals });
+    const overall = rows.find((r) => r.rubric === "overall");
+    const covers = rows.find((r) => r.rubric === "covers-request");
+    expect(overall?.calibrated).toBe(true);
+    expect(overall?.n).toBeGreaterThanOrEqual(20);
+    expect(covers?.calibrated).toBe(false);
+    expect(covers?.n).toBe(12);
+    const queue = labelQueue({
+      store: store.evals,
+      ids: { uuid: () => "x" },
+      clock: { now: () => Date.now() },
+      hasRubric: () => true,
+    });
+    expect(queue.filter((i) => i.disagrees).length).toBeGreaterThanOrEqual(3);
+    expect(queue.length).toBeGreaterThan(20);
     store.close();
     const db = new Database(path, { readonly: true });
     const built = db
@@ -37,9 +57,11 @@ describe("the evals demo seed", () => {
     // Every trial has its check, its policy grade and a `trial` roll-up.
     expect(
       (
-        db.prepare("SELECT count(*) AS n FROM eval_results").get() as {
-          n: number;
-        }
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM eval_results WHERE run_id IS NOT NULL",
+          )
+          .get() as { n: number }
       ).n,
     ).toBe(45);
     expect(

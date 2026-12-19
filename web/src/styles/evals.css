@@ -542,7 +542,145 @@
   outline-offset: 2px;
 }
 
+.ev-chip.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ev-chip.warn {
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+
+/* Labels: the calibration strip and the queue. */
+.ev-labels-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ev-queue-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.ev-queue-title {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.ev-queue-head .mx-scope {
+  margin-left: auto;
+}
+.ev-calibration {
+  display: grid;
+  grid-auto-rows: minmax(32px, auto);
+  gap: var(--s-1);
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  font-size: var(--t-sm);
+}
+.ev-calibration li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+}
+.ev-rubric {
+  min-width: 120px;
+  font-weight: 600;
+}
+.ev-calibration-need {
+  color: var(--muted);
+}
+.ev-queue {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-qitem {
+  display: grid;
+  gap: var(--s-2);
+  min-height: 64px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ev-qitem.disagree {
+  box-shadow: inset 4px 0 0 var(--warn);
+}
+.ev-qitem:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-qitem.done {
+  background: var(--sunk);
+}
+.ev-qitem-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  margin: 0;
+}
+.ev-qitem-body {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  background: var(--sunk);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+}
+.ev-qitem-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ev-judge-verdict.pass {
+  color: var(--ok);
+}
+.ev-judge-verdict.fail {
+  color: var(--bad);
+}
+/* A judge that is not calibrated yet: grey and dashed, never a measurement. */
+.ev-judge.uncalibrated .ev-judge-verdict {
+  color: var(--muted);
+  padding: 0 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+}
+.ev-qitem-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.ev-qitem-actions kbd {
+  margin-left: var(--s-1);
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+}
+.ev-qitem-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.ev-label-done {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+
 @media (max-width: 700px) {
+  .ev-queue-head .mx-scope {
+    margin-left: 0;
+  }
   .ev-when {
     display: none;
   }

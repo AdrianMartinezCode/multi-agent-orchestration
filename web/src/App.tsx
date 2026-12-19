@@ -140,12 +140,18 @@ export function App() {
       ? state.teams.find((t) => t.id === route.id)
       : undefined;
   const card = state.agents.find((a) => a.id === details);
+  // The nav's "N to label": judged items that wait for the human's label.
+  const toLabel = useFetched(
+    () => api.evalLabelQueue(500),
+    `eval-labels:${refresh}`,
+  );
   // A count appears once its own data has loaded: no false 0 while it loads.
   const counts: Counts = {
     ...(world.threadsLoaded && { threads: threads.length }),
     ...(openTasks !== null && { tasksOpen: openTasks }),
     ...(workflows.data && { workflows: workflows.data.workflows.length }),
     ...(memory.data && { memoryNotes: noteCount(memory.data) }),
+    ...(Array.isArray(toLabel.data) && { toLabel: toLabel.data.length }),
     ...(state.loaded && { gateAsks: state.approvals.length }),
     ...(state.plugins.status === "ready" && {
       plugins: pluginCounts(state.plugins.plugins),

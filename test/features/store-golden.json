@@ -10714,11 +10714,11 @@
         },
         {
           "name": "eval_results",
-          "rows": 45
+          "rows": 163
         },
         {
           "name": "eval_labels",
-          "rows": 0
+          "rows": 51
         },
         {
           "name": "eval_findings",
@@ -14435,7 +14435,7 @@
         "table": "eval_results",
         "rows": [
           {
-            "_rowid": 45,
+            "_rowid": 163,
             "id": "run-demo-2-seeded-off-by-one-3-trial",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14451,7 +14451,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 44,
+            "_rowid": 162,
             "id": "run-demo-2-seeded-off-by-one-3-policy",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14467,7 +14467,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 43,
+            "_rowid": 161,
             "id": "run-demo-2-seeded-off-by-one-3-checks-pass",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14483,7 +14483,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 42,
+            "_rowid": 160,
             "id": "run-demo-2-seeded-off-by-one-2-trial",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14499,7 +14499,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 41,
+            "_rowid": 159,
             "id": "run-demo-2-seeded-off-by-one-2-policy",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14515,7 +14515,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 40,
+            "_rowid": 158,
             "id": "run-demo-2-seeded-off-by-one-2-checks-pass",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14531,7 +14531,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 39,
+            "_rowid": 157,
             "id": "run-demo-2-seeded-off-by-one-1-trial",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14547,7 +14547,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 38,
+            "_rowid": 156,
             "id": "run-demo-2-seeded-off-by-one-1-policy",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14563,7 +14563,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 37,
+            "_rowid": 155,
             "id": "run-demo-2-seeded-off-by-one-1-checks-pass",
             "run_id": "run-demo-2",
             "case_id": "seeded-off-by-one",
@@ -14579,7 +14579,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 36,
+            "_rowid": 154,
             "id": "run-demo-1-fix-off-by-one-3-trial",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14595,7 +14595,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 35,
+            "_rowid": 153,
             "id": "run-demo-1-fix-off-by-one-3-policy",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14611,7 +14611,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 34,
+            "_rowid": 152,
             "id": "run-demo-1-fix-off-by-one-3-checks-pass",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14627,7 +14627,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 33,
+            "_rowid": 151,
             "id": "run-demo-1-fix-off-by-one-2-trial",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14643,7 +14643,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 32,
+            "_rowid": 150,
             "id": "run-demo-1-fix-off-by-one-2-policy",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14659,7 +14659,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 31,
+            "_rowid": 149,
             "id": "run-demo-1-fix-off-by-one-2-checks-pass",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14675,7 +14675,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 30,
+            "_rowid": 148,
             "id": "run-demo-1-fix-off-by-one-1-trial",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14691,7 +14691,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 29,
+            "_rowid": 147,
             "id": "run-demo-1-fix-off-by-one-1-policy",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14707,7 +14707,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 28,
+            "_rowid": 146,
             "id": "run-demo-1-fix-off-by-one-1-checks-pass",
             "run_id": "run-demo-1",
             "case_id": "fix-off-by-one",
@@ -14723,7 +14723,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 27,
+            "_rowid": 145,
             "id": "run-demo-1-add-slugify-3-trial",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14739,7 +14739,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 26,
+            "_rowid": 144,
             "id": "run-demo-1-add-slugify-3-policy",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14755,7 +14755,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 25,
+            "_rowid": 143,
             "id": "run-demo-1-add-slugify-3-checks-pass",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14771,7 +14771,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 24,
+            "_rowid": 142,
             "id": "run-demo-1-add-slugify-2-trial",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14787,7 +14787,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 23,
+            "_rowid": 141,
             "id": "run-demo-1-add-slugify-2-policy",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14803,7 +14803,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 22,
+            "_rowid": 140,
             "id": "run-demo-1-add-slugify-2-checks-pass",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14819,7 +14819,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 21,
+            "_rowid": 139,
             "id": "run-demo-1-add-slugify-1-trial",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14835,7 +14835,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 20,
+            "_rowid": 138,
             "id": "run-demo-1-add-slugify-1-policy",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14851,7 +14851,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 19,
+            "_rowid": 137,
             "id": "run-demo-1-add-slugify-1-checks-pass",
             "run_id": "run-demo-1",
             "case_id": "add-slugify",
@@ -14867,7 +14867,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 18,
+            "_rowid": 136,
             "id": "run-demo-0-fix-off-by-one-3-trial",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14883,7 +14883,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 17,
+            "_rowid": 135,
             "id": "run-demo-0-fix-off-by-one-3-policy",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14899,7 +14899,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 16,
+            "_rowid": 134,
             "id": "run-demo-0-fix-off-by-one-3-checks-pass",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14915,7 +14915,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 15,
+            "_rowid": 133,
             "id": "run-demo-0-fix-off-by-one-2-trial",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14931,7 +14931,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 14,
+            "_rowid": 132,
             "id": "run-demo-0-fix-off-by-one-2-policy",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14947,7 +14947,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 13,
+            "_rowid": 131,
             "id": "run-demo-0-fix-off-by-one-2-checks-pass",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14963,7 +14963,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 12,
+            "_rowid": 130,
             "id": "run-demo-0-fix-off-by-one-1-trial",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14979,7 +14979,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 11,
+            "_rowid": 129,
             "id": "run-demo-0-fix-off-by-one-1-policy",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -14995,7 +14995,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 10,
+            "_rowid": 128,
             "id": "run-demo-0-fix-off-by-one-1-checks-pass",
             "run_id": "run-demo-0",
             "case_id": "fix-off-by-one",
@@ -15011,7 +15011,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 9,
+            "_rowid": 127,
             "id": "run-demo-0-add-slugify-3-trial",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15027,7 +15027,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 8,
+            "_rowid": 126,
             "id": "run-demo-0-add-slugify-3-policy",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15043,7 +15043,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 7,
+            "_rowid": 125,
             "id": "run-demo-0-add-slugify-3-checks-pass",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15059,7 +15059,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 6,
+            "_rowid": 124,
             "id": "run-demo-0-add-slugify-2-trial",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15075,7 +15075,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 5,
+            "_rowid": 123,
             "id": "run-demo-0-add-slugify-2-policy",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15091,7 +15091,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 4,
+            "_rowid": 122,
             "id": "run-demo-0-add-slugify-2-checks-pass",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15107,7 +15107,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 3,
+            "_rowid": 121,
             "id": "run-demo-0-add-slugify-1-trial",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15123,7 +15123,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 2,
+            "_rowid": 120,
             "id": "run-demo-0-add-slugify-1-policy",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15139,7 +15139,7 @@
             "result_hash": null
           },
           {
-            "_rowid": 1,
+            "_rowid": 119,
             "id": "run-demo-0-add-slugify-1-checks-pass",
             "run_id": "run-demo-0",
             "case_id": "add-slugify",
@@ -15153,9 +15153,89 @@
             "created_at": "<time>",
             "judge_model": null,
             "result_hash": null
+          },
+          {
+            "_rowid": 118,
+            "id": "er-demo-168",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task36>",
+            "dimension": "covers-request",
+            "verdict": "fail",
+            "value": null,
+            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+            "reason": "The result leaves part of the request undone.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 117,
+            "id": "er-demo-166",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task72>",
+            "dimension": "covers-request",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 116,
+            "id": "er-demo-164",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task49>",
+            "dimension": "covers-request",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 115,
+            "id": "er-demo-162",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task35>",
+            "dimension": "covers-request",
+            "verdict": "fail",
+            "value": null,
+            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+            "reason": "The result leaves part of the request undone.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 114,
+            "id": "er-demo-160",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task7>",
+            "dimension": "covers-request",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
           }
         ],
-        "next": null
+        "next": 114
       }
     },
     {
@@ -15164,8 +15244,509 @@
       "type": "application/json",
       "body": {
         "table": "eval_labels",
-        "rows": [],
-        "next": null
+        "rows": [
+          {
+            "_rowid": 51,
+            "id": "lb-demo-169",
+            "task_id": "<task36>",
+            "rubric": "covers-request",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 50,
+            "id": "lb-demo-167",
+            "task_id": "<task72>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 49,
+            "id": "lb-demo-165",
+            "task_id": "<task49>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 48,
+            "id": "lb-demo-163",
+            "task_id": "<task35>",
+            "rubric": "covers-request",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 47,
+            "id": "lb-demo-161",
+            "task_id": "<task7>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 46,
+            "id": "lb-demo-159",
+            "task_id": "<task34>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 45,
+            "id": "lb-demo-157",
+            "task_id": "<task17>",
+            "rubric": "covers-request",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 44,
+            "id": "lb-demo-155",
+            "task_id": "<task5>",
+            "rubric": "covers-request",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 43,
+            "id": "lb-demo-153",
+            "task_id": "<task69>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 42,
+            "id": "lb-demo-151",
+            "task_id": "<task15>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 41,
+            "id": "lb-demo-149",
+            "task_id": "<task45>",
+            "rubric": "covers-request",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 40,
+            "id": "lb-demo-147",
+            "task_id": "<task68>",
+            "rubric": "covers-request",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 39,
+            "id": "lb-demo-78",
+            "task_id": "<task98>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 38,
+            "id": "lb-demo-76",
+            "task_id": "<task95>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 37,
+            "id": "lb-demo-74",
+            "task_id": "<task86>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 36,
+            "id": "lb-demo-72",
+            "task_id": "<task84>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 35,
+            "id": "lb-demo-70",
+            "task_id": "<task83>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 34,
+            "id": "lb-demo-68",
+            "task_id": "<task82>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 33,
+            "id": "lb-demo-66",
+            "task_id": "<task81>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 32,
+            "id": "lb-demo-64",
+            "task_id": "<task80>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 31,
+            "id": "lb-demo-62",
+            "task_id": "<task78>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 30,
+            "id": "lb-demo-60",
+            "task_id": "<task77>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 29,
+            "id": "lb-demo-58",
+            "task_id": "<task76>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 28,
+            "id": "lb-demo-56",
+            "task_id": "<task59>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 27,
+            "id": "lb-demo-54",
+            "task_id": "<task58>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 26,
+            "id": "lb-demo-52",
+            "task_id": "<task118>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 25,
+            "id": "lb-demo-50",
+            "task_id": "<task128>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 24,
+            "id": "lb-demo-48",
+            "task_id": "<task129>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 23,
+            "id": "lb-demo-46",
+            "task_id": "<task117>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 22,
+            "id": "lb-demo-44",
+            "task_id": "<task114>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 21,
+            "id": "lb-demo-42",
+            "task_id": "<task111>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 20,
+            "id": "lb-demo-40",
+            "task_id": "<task110>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 19,
+            "id": "lb-demo-38",
+            "task_id": "<task108>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 18,
+            "id": "lb-demo-36",
+            "task_id": "<task106>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 17,
+            "id": "lb-demo-34",
+            "task_id": "<task53>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 16,
+            "id": "lb-demo-32",
+            "task_id": "<task22>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 15,
+            "id": "lb-demo-30",
+            "task_id": "<task37>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 14,
+            "id": "lb-demo-28",
+            "task_id": "<task50>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 13,
+            "id": "lb-demo-26",
+            "task_id": "<task9>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 12,
+            "id": "lb-demo-24",
+            "task_id": "<task36>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 11,
+            "id": "lb-demo-22",
+            "task_id": "<task72>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 10,
+            "id": "lb-demo-20",
+            "task_id": "<task49>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 9,
+            "id": "lb-demo-18",
+            "task_id": "<task35>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 8,
+            "id": "lb-demo-16",
+            "task_id": "<task7>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 7,
+            "id": "lb-demo-14",
+            "task_id": "<task34>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 6,
+            "id": "lb-demo-12",
+            "task_id": "<task17>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 5,
+            "id": "lb-demo-10",
+            "task_id": "<task5>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 4,
+            "id": "lb-demo-8",
+            "task_id": "<task69>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 3,
+            "id": "lb-demo-6",
+            "task_id": "<task15>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          },
+          {
+            "_rowid": 2,
+            "id": "lb-demo-4",
+            "task_id": "<task45>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "dev",
+            "at": "<time>"
+          }
+        ],
+        "next": 2
       }
     },
     {
@@ -26892,7 +27473,608 @@
       "url": "/api/evals/labels/queue",
       "status": 200,
       "type": "application/json",
-      "body": []
+      "body": [
+        {
+          "taskId": "<task29>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "fail",
+          "reason": "The result leaves part of the request undone.",
+          "feedback": "good",
+          "disagrees": true,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task18>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "bad",
+          "disagrees": true,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task70>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "fail",
+          "reason": "The result leaves part of the request undone.",
+          "feedback": "good",
+          "disagrees": true,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task33>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "fail",
+          "reason": "The result leaves part of the request undone.",
+          "feedback": "good",
+          "disagrees": true,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task14>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "fail",
+          "reason": "The result leaves part of the request undone.",
+          "feedback": "good",
+          "disagrees": true,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task67>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "bad",
+          "disagrees": true,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task117>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "fail",
+          "reason": "The result leaves part of the request undone.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task116>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task115>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task114>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task113>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task112>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task111>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "fail",
+          "reason": "The result leaves part of the request undone.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task110>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task109>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task108>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task107>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task106>",
+          "agent": "scout",
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task99>",
+          "agent": "reviewer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task97>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task30>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task96>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task94>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task93>",
+          "agent": "reviewer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task92>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task91>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task28>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task90>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task89>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task88>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task27>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task87>",
+          "agent": "reviewer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task85>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task26>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "good",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task25>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task79>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task24>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task23>",
+          "agent": "lead",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "good",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task57>",
+          "agent": "audio.mixer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task56>",
+          "agent": "audio.mixer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "good",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task55>",
+          "agent": "audio.mixer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "good",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task54>",
+          "agent": "audio.mixer",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "good",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task116>",
+          "agent": "scout",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task115>",
+          "agent": "scout",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task113>",
+          "agent": "scout",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task112>",
+          "agent": "scout",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task109>",
+          "agent": "scout",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task107>",
+          "agent": "scout",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task12>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task39>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "mixed",
+          "disagrees": false,
+          "at": "<time>"
+        }
+      ]
     },
     {
       "url": "/api/evals/labels/queue?limit=0",
@@ -26908,7 +28090,40 @@
       "url": "/api/evals/calibration",
       "status": 200,
       "type": "application/json",
-      "body": []
+      "body": [
+        {
+          "rubric": "covers-request",
+          "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+          "judgeModel": "groq-oss",
+          "n": 12,
+          "tp": 7,
+          "fn": 0,
+          "tn": 5,
+          "fp": 0,
+          "unknown": 0,
+          "tpr": 1,
+          "tnr": 1,
+          "kappa": 1,
+          "calibrated": false,
+          "reason": "n < 20"
+        },
+        {
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "n": 39,
+          "tp": 27,
+          "fn": 2,
+          "tn": 10,
+          "fp": 0,
+          "unknown": 0,
+          "tpr": 0.9310344827586207,
+          "tnr": 1,
+          "kappa": 0.8737864077669902,
+          "calibrated": true,
+          "reason": null
+        }
+      ]
     }
   ]
 }

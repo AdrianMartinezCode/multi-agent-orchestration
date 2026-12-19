@@ -23,6 +23,7 @@ import { useFetched } from "../hooks/useFetched.ts";
 import type { Route } from "../route.ts";
 import type { TeamView } from "../wire.ts";
 import { HeatLegend, HeatTable } from "./evals/HeatTable.tsx";
+import { LabelQueue } from "./evals/LabelQueue.tsx";
 import { ParetoPlot } from "./evals/ParetoPlot.tsx";
 import { RateChart } from "./evals/RateChart.tsx";
 import { RunDetail } from "./evals/RunDetail.tsx";
@@ -367,10 +368,12 @@ export function EvalsView({
             onRoute={onRoute}
           />
         ))}
-      {data && ["labels", "reports"].includes(current) && (
+      {current === "labels" && (
+        <LabelQueue query={carried} nameOf={nameOf} onRoute={onRoute} />
+      )}
+      {data && current === "reports" && (
         <p className="ev-empty ev-card">
-          <strong>{SUBS.find(([id]) => id === current)?.[1]}</strong> come with
-          the next step.
+          <strong>Reports</strong> come with the next step.
         </p>
       )}
       {data && cards.length === 0 && ["table", "trends"].includes(current) && (

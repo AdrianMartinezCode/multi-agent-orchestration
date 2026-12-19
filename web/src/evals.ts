@@ -2,6 +2,7 @@
 // decides how a rate reads, so a tile, a heat cell and a KPI never differ.
 import type {
   Efficiency,
+  EvalCalibrationRow,
   EvalRun,
   EvalRunView,
   Rate,
@@ -370,6 +371,67 @@ export function runBefore(runs: EvalRun[], run: EvalRun): EvalRun | undefined {
     )
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 }
+
+// ── Labels and calibration (GET /api/evals/labels/queue, /calibration) ───────
+
+/** A judge counts as calibrated from this many dev labels (src/features/evals/domain/calibration.ts). */
+export const MIN_DEV_LABELS = 20;
+
+/** A rubric's name as a label: `covers-request` is "Covers request". */
+export const rubricLabel = (name: string) => {
+  const spaced = name.replace(/[-_]/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+};
+
+const two = (v: number | null) => (v === null ? "—" : v.toFixed(2));
+
+/** What the calibration strip says of one judge: calibrated with its numbers, or what it still needs. */
+export function calibrationText(r: EvalCalibrationRow): {
+  calibrated: boolean;
+  text: string;
+} {
+  if (r.calibrated) {
+    return {
+      calibrated: true,
+      text: `calibrated · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · κ ${two(r.kappa)} · n ${r.n}`,
+    };
+  }
+  if (r.n < MIN_DEV_LABELS) {
+    return {
+      calibrated: false,
+      text: `needs ${MIN_DEV_LABELS - r.n} more dev labels (${r.n} of ${MIN_DEV_LABELS})`,
+    };
+  }
+  return {
+    calibrated: false,
+    text: `${r.reason ?? "below the bar"} · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · n ${r.n}`,
+  };
+}
+
+/** Whether the judge that gave a verdict (rubric version and model) is calibrated. */
+export const judgeCalibrated = (
+  rows: EvalCalibrationRow[],
+  rubric: string,
+  sha: string,
+  model: string,
+) =>
+  rows.some(
+    (r) =>
+      r.rubric === rubric &&
+      r.rubricSha === sha &&
+      r.judgeModel === model &&
+      r.calibrated,
+  );
+
+/** The dev labels a rubric has, by its best-labelled judge. */
+export const devLabels = (rows: EvalCalibrationRow[], rubric: string) =>
+  Math.max(0, ...rows.filter((r) => r.rubric === rubric).map((r) => r.n));
+
+/** The queue's counts: items waiting, and those where the judge and the caller disagree. */
+export const queueCounts = (items: { disagrees: boolean }[]) => ({
+  total: items.length,
+  disagree: items.filter((i) => i.disagrees).length,
+});
 
 export const money = (v: number | null) =>
   v === null ? "—" : `$${v.toFixed(2)}`;
