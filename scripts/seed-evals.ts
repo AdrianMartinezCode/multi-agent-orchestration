@@ -165,6 +165,8 @@ export function seedEvals(store: SqliteStore, path: string): void {
       createdBy: "human",
       startedAt: at(3),
       endedAt: at(3, 11),
+      pid: null,
+      host: null,
     });
     const caseId = target === "builder" ? "add-slugify" : "seeded-off-by-one";
     passes.forEach((pass, trial) => {
@@ -188,6 +190,8 @@ export function seedEvals(store: SqliteStore, path: string): void {
         grader: "state",
         reason: pass ? null : "The checks did not pass.",
         createdAt: at(3),
+        judgeModel: null,
+        resultHash: null,
       });
     });
   };
