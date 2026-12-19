@@ -259,4 +259,57 @@ describe("get_task_trace", () => {
       JSON.parse(exec("get_task_trace", { task_id: "t_trial" })).input,
     ).toBe("add slugify");
   });
+
+  it("takes a whole 'offset' from 0 and rejects any other", () => {
+    const t = tool("get_task_trace");
+    for (const offset of [-1, 1.5, "3", null]) {
+      expect(
+        "error" in
+          t.toAction({
+            id: "c",
+            name: "get_task_trace",
+            args: { task_id: "t_1", offset },
+          }),
+      ).toBe(true);
+    }
+    expect(
+      "error" in
+        t.toAction({
+          id: "c",
+          name: "get_task_trace",
+          args: { task_id: "t_1", offset: 0 },
+        }),
+    ).toBe(false);
+  });
+
+  it("reads from the offset, and refuses an offset past the end", () => {
+    task("t_1");
+    for (let i = 0; i < 4; i++) {
+      db.prepare(
+        `INSERT INTO messages (id, thread, from_agent, to_agent, kind, body, hops,
+                               status, attempts, created_at, updated_at)
+         VALUES (?, 'task:t_1', 'human', 'builder', 'task', 'x', 0, 'done', 1, ?, ?)`,
+      ).run(`m_${i}`, NOW, NOW);
+      db.prepare(
+        `INSERT INTO audit (agent, action, args_json, decision, rule, message_id,
+                            action_term, created_at)
+         VALUES ('builder', 'tool:Bash', '{}', 'allow', 'r/1', ?, ?, ?)`,
+      ).run(`m_${i}`, `cmd-${i}`, NOW);
+    }
+    const page = JSON.parse(
+      exec("get_task_trace", { task_id: "t_1", offset: 2 }),
+    );
+    expect(page.totalSteps).toBe(4);
+    expect(page.steps).toHaveLength(2);
+    expect(exec("get_task_trace", { task_id: "t_1", offset: 9 })).toMatch(
+      /^error: offset 9 is past the last step/,
+    );
+  });
+
+  it("refuses a held-out task with an offset, showing no step", () => {
+    seedRun("holdout");
+    const text = exec("get_task_trace", { task_id: "t_trial", offset: 1 });
+    expect(text).toMatch(/^error:.*held-out/);
+    expect(text).not.toContain("add slugify");
+  });
 });
