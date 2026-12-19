@@ -14785,5 +14785,23 @@
         "plugins": []
       }
     }
+  ],
+  "GET /api/evals/scorecards": [
+    {
+      "url": "/api/evals/scorecards?target=nope",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no agent or team 'nope'"
+      }
+    },
+    {
+      "url": "/api/evals/scorecards?bucket=day",
+      "status": 400,
+      "type": "application/json",
+      "body": {
+        "error": "bucket must be week, got 'day'"
+      }
+    }
   ]
 }

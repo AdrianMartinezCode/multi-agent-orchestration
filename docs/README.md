@@ -15,6 +15,7 @@ How to use it.
 | [Tasks and outside sessions](guides/tasks-and-orchestrators.md) | Task tools, `external:` callers, the agentbus plugin, watching runs |
 | [Memory](guides/memory.md) | Agent notes by role and project, `remember`/`recall`/`forget`, `pnpm cli memory`, the Memory view, the human's Claude Code notes |
 | [Feedback](guides/feedback.md) | `give_feedback` on finished tasks, the `feedback` agent, memory notes the human approves |
+| [Evals](guides/evals.md) | Scorecards of agents and teams from stored traces, eval profiles, `pnpm cli evals scorecard`, `GET /api/evals/scorecards` |
 | [Teams](guides/teams.md) | `teams/<id>/team.md`, `team:<id>` addresses, the lead's team block, `team_routes/2` |
 | [Workflows](guides/workflows.md) | `workflows/<name>/` folders of markdown, the generated router, `workflows:` in `agent.md`/`team.md`, `read_workflow`, `pnpm cli workflows` |
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |

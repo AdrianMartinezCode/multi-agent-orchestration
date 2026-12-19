@@ -88,7 +88,8 @@ options:
                     how much of the gate's decision traces to keep, by size or age,
                     whichever is reached first (default 200 MB, 30 days; audit rows stay)
   --models <path>   models, chains and routers (default config/models.json)
-  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)`;
+  --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)
+  --since <time>    for evals scorecard: only tasks created since an ISO date or Nd (7d = a week)`;
 }
 
 export type MainIO = {
@@ -326,6 +327,7 @@ function parse(argv: string[]) {
       "claude-bin": { type: "string" },
       worktrees: { type: "string" },
       memory: { type: "string" },
+      since: { type: "string" },
       agent: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       projects: { type: "boolean", default: false },
