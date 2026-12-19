@@ -88,6 +88,7 @@ va(plan(Op, W)) :- memberchk(Op, [get, set, update]), va_atom(W).
 va(feedback(Op)) :- memberchk(Op, [get, list, resolve]).
 va(amend_memory(T, S, Op, J)) :-
     va_atom(T), va_scope(S), memberchk(Op, [remember, forget]), va_atom(J).
+va(eval_check(T, C)) :- va_atom(T), va_atom(C).
 va(custom_tool(N, J)) :- va_atom(N), va_atom(J).
 va(other(K)) :- va_atom(K).
 

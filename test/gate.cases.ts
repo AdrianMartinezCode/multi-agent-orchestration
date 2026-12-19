@@ -339,6 +339,8 @@ export const CASE_AGENTS: AgentSpec[] = [
     workspaces: ["/repos"],
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
+  // The verifier's Bash list is what a case's `run:` command is checked against (ADR 0162).
+  spec("verifier", [], ["ls", "git diff", "pnpm test", "pnpm vitest"]),
   { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
   // Team dev (ADR 0096): devlead leads; coder, tester, linter and qa are members.
   { ...DEV_LEAD, acceptsTasksFrom: [] },
@@ -358,6 +360,70 @@ const createTask = (agent: string, workspace?: string): Action => ({
   input: "look into it",
   ...(workspace && { workspace }),
 });
+
+/** A case's command in a trial, as the suite runner asks it (ADR 0162). */
+const evalCheck = (agent: string, command: string): GateInput => ({
+  agent,
+  action: {
+    kind: "eval_check",
+    target: "builder",
+    command,
+  } as unknown as FeatureAction,
+});
+
+/** Eval runs (ADR 0162): their tasks and their commands. */
+const EVAL_CASES: GateCase[] = [
+  {
+    name: "an eval run hands a task to an agent that lists no one (ADR 0162)",
+    input: {
+      agent: "evals:e_1",
+      action: createTask("scout", "/data/evals/workspaces/e_1/add-1"),
+    },
+    expected: allow("accepts_tasks/2"),
+  },
+  {
+    name: "an eval run's task may name its trial folder only",
+    input: {
+      agent: "evals:e_1",
+      action: createTask("scout", "/elsewhere/repo"),
+    },
+    expected: deny("workspace_allowed/2"),
+  },
+  {
+    name: "another agent may not name an eval trial folder",
+    input: {
+      agent: "planner",
+      action: createTask("builder", "/data/evals/workspaces/e_1/add-1"),
+      spec: spec("planner", []),
+    },
+    expected: deny("workspace_allowed/2"),
+  },
+  {
+    name: "an eval run's command on the verifier's Bash list is allowed",
+    input: evalCheck("evals:e_1", "pnpm test"),
+    expected: allow("eval_check/2"),
+  },
+  {
+    name: "a command with arguments is allowed by its prefix",
+    input: evalCheck("evals:e_1", "pnpm vitest run test/slug.test.ts"),
+    expected: allow("eval_check/2"),
+  },
+  {
+    name: "a command off the list is denied",
+    input: evalCheck("evals:e_1", "curl http://example.com"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a chained command is denied though its first part is allowed",
+    input: evalCheck("evals:e_1", "pnpm test && curl http://example.com"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "an agent naming eval_check is denied",
+    input: { ...evalCheck("builder", "pnpm test"), spec: spec("builder", []) },
+    expected: deny("eval_check/2"),
+  },
+];
 
 /** Tasks (ADR 0065): the receiver's accepts_tasks_from decides. */
 const TASK_CASES: GateCase[] = [
@@ -1407,6 +1473,7 @@ export const GATE_CASES: GateCase[] = [
   ...CODE_TOOL_CASES,
   ...CAPABILITY_CASES,
   ...TASK_CASES,
+  ...EVAL_CASES,
   ...TEAM_CASES,
   ...FEEDBACK_CASES,
   ...PLUGINS_CASES,

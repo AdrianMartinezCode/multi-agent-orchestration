@@ -45,6 +45,7 @@
 % plan(Op, Workflow) with Op get | set | update (ADR 0120),
 % feedback(Op) with Op get | list | resolve, amend_memory(Target, Scope,
 % Op, NoteJson) with Op remember | forget (ADR 0126),
+% eval_check(Target, Cmd) for a case's command in a trial (ADR 0162),
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.
@@ -131,6 +132,7 @@ rule_strength('bash_simple/1', deny, firm).
 rule_strength('edit_in_workspace/2', deny, firm).
 rule_strength('workspace_allowed/2', deny, firm).
 rule_strength('accepts_tasks/2', deny, firm).
+rule_strength('eval_check/2', deny, firm).
 rule_strength('amend_memory/4', ask, firm).
 rule_strength('amend_memory/4', deny, firm).
 
@@ -285,7 +287,7 @@ decide_rule(A, Act, D, R) :-
 decide_rule(_, _, deny, 'default_deny/0').
 
 feature_order([messaging, turns, memory, tasks, workflows, feedback, plugins,
-               agent_code, questions, tools, capabilities]).
+               agent_code, questions, tools, capabilities, evals]).
 
 % Claude Code's subagent tool (ADR 0048): Agent, called Task before. A
 % subagent's own tool calls reach the gate as the same agent's.

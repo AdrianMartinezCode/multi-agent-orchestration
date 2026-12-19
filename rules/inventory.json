@@ -36,6 +36,15 @@
     "adrs": ["0100"]
   },
   {
+    "name": "eval_check/2",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "firm",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "handles_feedback/1",
     "kind": "decide",
     "scope": "feature:feedback",
@@ -168,7 +177,7 @@
     "file": "rules/features/tasks.pl",
     "strength": "firm",
     "decisions": ["deny"],
-    "adrs": ["0073"]
+    "adrs": ["0073", "0162"]
   },
   {
     "name": "task_depth/1",

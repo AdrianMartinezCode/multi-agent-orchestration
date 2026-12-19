@@ -6961,7 +6961,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rules_version": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "action_term": "tool('Bash',bash('git diff','git diff'))",
             "trace_id": null
           },
@@ -6989,7 +6989,7 @@
             "base_decision": "deny",
             "base_rule": "bash_simple/1",
             "layer": "decide_rule",
-            "rules_version": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rules_version": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "action_term": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
             "trace_id": 4
           },
@@ -7017,7 +7017,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "agent",
-            "rules_version": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rules_version": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "action_term": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
             "trace_id": 3
           },
@@ -7046,7 +7046,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rules_version": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 2
           },
@@ -7074,7 +7074,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "decide_rule",
-            "rules_version": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rules_version": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 1
           },
@@ -14406,7 +14406,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rulesVersion": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "traced": false
           },
           {
@@ -14433,7 +14433,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rulesVersion": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "traced": true
           },
           {
@@ -14460,7 +14460,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "3ce5599cfdd85160efa0d277ec792519a5bd771817daa110ecaf418fd6d77f5d",
+            "rulesVersion": "aaf45a8549c9b7b57ac322f26a8d9b72bbf245308c8edbc38aae948083d17866",
             "traced": true
           }
         ],
@@ -14558,6 +14558,7 @@
             "rules/core/trace_steps.pl": "<sha256>",
             "rules/features/agent_code.pl": "<sha256>",
             "rules/features/capabilities.pl": "<sha256>",
+            "rules/features/evals.pl": "<sha256>",
             "rules/features/feedback.pl": "<sha256>",
             "rules/features/memory.pl": "<sha256>",
             "rules/features/messaging.pl": "<sha256>",
@@ -14592,6 +14593,12 @@
             "id": "feature:capabilities",
             "kind": "feature",
             "label": "capabilities",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:evals",
+            "kind": "feature",
+            "label": "evals",
             "clauseCount": "<n>"
           },
           {
