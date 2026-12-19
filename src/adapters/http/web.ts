@@ -45,6 +45,8 @@ const PAGE_PREFIXES = [
   "memory",
   "gate",
   "metrics",
+  "evals",
+  "teams",
   "db",
 ];
 
