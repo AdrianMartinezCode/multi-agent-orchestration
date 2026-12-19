@@ -20,6 +20,8 @@ export const DECISION_FACTS: ReadonlySet<string> = new Set([
   "open_tasks/1",
   "budget_left/1",
   "task_over_budget/0",
+  "task_landed/1",
+  "task_registered/1",
   "addressed_team/1",
   "capability_denied/2",
   "capability_risky/2",

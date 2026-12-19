@@ -21,7 +21,7 @@
     ],
     "decisions": ["ask", "deny"],
     "strengths": ["default", "firm"],
-    "means": "The agent creates tasks for the listed agents, asks the human first for any plugin agent, and creates none for another core agent."
+    "means": "The agent creates tasks for the listed agents, asks the human first for any plugin agent (none for an agent of a plugin this same task registered), and creates none for another core agent."
   },
   "delegate_team_or": {
     "params": [

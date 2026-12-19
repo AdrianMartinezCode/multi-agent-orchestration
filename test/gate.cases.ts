@@ -1134,6 +1134,36 @@ const PLUGINS_CASES: GateCase[] = [
     expected: ask("register_plugin/1"),
   },
   {
+    name: "registering the checkout this task landed needs no second ask (ADR 0161)",
+    input: {
+      agent: "onboarder",
+      action: pluginTool("register_plugin", { repo: "/r" }),
+      spec: onboarder(),
+      task: { landedCheckouts: ["/r"] },
+    },
+    expected: allow("register_plugin/1"),
+  },
+  {
+    name: "registering another checkout than the landed one still asks (ADR 0161)",
+    input: {
+      agent: "onboarder",
+      action: pluginTool("register_plugin", { repo: "/other" }),
+      spec: onboarder(),
+      task: { landedCheckouts: ["/r"] },
+    },
+    expected: ask("register_plugin/1"),
+  },
+  {
+    name: "a landed checkout lets no other agent register it (ADR 0161)",
+    input: {
+      agent: "scout",
+      action: pluginTool("register_plugin", { repo: "/r" }),
+      spec: spec("scout", []),
+      task: { landedCheckouts: ["/r"] },
+    },
+    expected: deny("register_plugin/1"),
+  },
+  {
     name: "landing the task branch asks the human (ADR 0160)",
     input: {
       agent: "onboarder",

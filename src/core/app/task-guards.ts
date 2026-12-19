@@ -39,6 +39,27 @@ export function taskFacts(
   };
 }
 
+/**
+ * What a task recorded about plugins (ADR 0161): the checkouts an approved
+ * `land_plugin` landed and the plugins `register_plugin` added. Empty lists
+ * are left out.
+ */
+export function pluginMarks(
+  store: Pick<Repositories, "tasks">,
+  taskId: string,
+): Pick<TaskFacts, "landedCheckouts" | "registeredPlugins"> {
+  const landed = store.tasks
+    .eventsOfType(taskId, "plugin.landed")
+    .map((e) => String(e.data.checkout));
+  const registered = store.tasks
+    .eventsOfType(taskId, "plugin.registered")
+    .map((e) => String(e.data.plugin));
+  return {
+    ...(landed.length > 0 && { landedCheckouts: landed }),
+    ...(registered.length > 0 && { registeredPlugins: registered }),
+  };
+}
+
 /** The spec of another agent in the same folder, or null if it does not load. */
 export function siblingSpec(defs: Definitions, id: string): AgentSpec | null {
   return defs.spec(id);

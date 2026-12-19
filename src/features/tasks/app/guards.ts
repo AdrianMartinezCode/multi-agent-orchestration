@@ -1,7 +1,12 @@
 import type { ChainContext } from "../../../core/app/chain/types.ts";
-import { taskFacts, withTaskWorkspace } from "../../../core/app/task-guards.ts";
+import {
+  pluginMarks,
+  taskFacts,
+  withTaskWorkspace,
+} from "../../../core/app/task-guards.ts";
 import { taskActionError, taskRelation } from "../../../core/app/tasks.ts";
 import { resolveAction } from "../../../core/domain/address.ts";
+import { taskIdOf } from "../../../core/domain/task.ts";
 import type { TeamId } from "../../../core/domain/types.ts";
 import type { GateInput } from "../../../ports/gate.ts";
 import type { FeatureAction } from "../../types.ts";
@@ -56,7 +61,8 @@ export function taskGateFacts(
     facts.openTasks =
       (facts.openTasks ?? 0) +
       ctx.taskOps.filter((o) => o.op === "create").length;
-    return facts;
+    const own = taskIdOf(trigger.thread);
+    return own ? { ...facts, ...pluginMarks(store, own) } : facts;
   }
   if (
     task.kind === "cancel_task" ||

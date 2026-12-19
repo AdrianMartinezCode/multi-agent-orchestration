@@ -71,7 +71,11 @@ export type TaskEventType =
   | "plan.updated"
   /** Someone rated the task's result, or its feedback was resolved (ADR 0126). */
   | "feedback.given"
-  | "feedback.resolved";
+  | "feedback.resolved"
+  /** An approved `land_plugin` landed this checkout; `register_plugin` may follow without an ask (ADR 0161). */
+  | "plugin.landed"
+  /** `register_plugin` added this task's workspace as a plugin (ADR 0161). */
+  | "plugin.registered";
 
 export type TaskEvent = {
   taskId: string;

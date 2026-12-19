@@ -123,7 +123,7 @@
     "file": "rules/features/plugins.pl",
     "strength": "default",
     "decisions": ["any"],
-    "adrs": ["0160"]
+    "adrs": ["0160", "0161"]
   },
   {
     "name": "land_plugin/3",
@@ -1242,6 +1242,20 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "task_landed/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0161"]
+  },
+  {
+    "name": "task_registered/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0161"]
   },
   {
     "name": "thread_hops/1",

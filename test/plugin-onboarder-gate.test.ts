@@ -39,8 +39,14 @@ const DEMO: PluginRoot = {
 
 const { gate } = prolog(AGENTS, { plugins: [DEMO] });
 const spec = new Agent({ dir: join(AGENTS, ID) }).load() as PluginsSpec;
-const decide = (action: Action | FeatureAction) =>
-  gate({ agent: ID, action, spec, workdir: WORK } as GateInput);
+const decide = (action: Action | FeatureAction, task?: GateInput["task"]) =>
+  gate({
+    agent: ID,
+    action,
+    spec,
+    workdir: WORK,
+    ...(task && { task }),
+  } as GateInput);
 
 const tool = (name: string, input: Record<string, unknown>): Action => ({
   kind: "tool",
@@ -151,6 +157,32 @@ describe("whom it hands tasks to (ADR 0160)", () => {
       });
     }
   });
+
+  // ADR 0161: the human's "evaluate now" covers the evaluation tasks, so a task
+  // for an agent of the plugin this task registered needs no approval.
+  it("lets a task go to an agent of the plugin this task registered", async () => {
+    await expect(
+      decide(task("demo.dev"), { registeredPlugins: ["demo"] }),
+    ).resolves.toMatchObject({ decision: "allow" });
+  });
+
+  it("still asks for an agent of another plugin", async () => {
+    await expect(
+      decide(task("demo.dev"), { registeredPlugins: ["other"] }),
+    ).resolves.toEqual({
+      decision: "ask",
+      rule: `${ID}:onboarder_delegates`,
+    });
+  });
+
+  it("still denies a core agent when a plugin was registered", async () => {
+    await expect(
+      decide(task("builder"), { registeredPlugins: ["demo"] }),
+    ).resolves.toEqual({
+      decision: "deny",
+      rule: `${ID}:onboarder_delegates`,
+    });
+  });
 });
 
 describe("the plugin tools (ADR 0160)", () => {
@@ -175,5 +207,37 @@ describe("the plugin tools (ADR 0160)", () => {
     await expect(
       decide(plugins("register_plugin", { repo: WORK })),
     ).resolves.toEqual({ decision: "ask", rule: "register_plugin/1" });
+  });
+
+  // ADR 0161: registering follows a land the human approved for this checkout.
+  it("registers without asking the checkout this task landed", async () => {
+    await expect(
+      decide(plugins("register_plugin", { repo: WORK }), {
+        landedCheckouts: [WORK],
+      }),
+    ).resolves.toEqual({ decision: "allow", rule: "register_plugin/1" });
+  });
+
+  it("asks to register a checkout this task did not land", async () => {
+    await expect(
+      decide(plugins("register_plugin", { repo: WORK }), {
+        landedCheckouts: ["/home/u/work/elsewhere"],
+      }),
+    ).resolves.toEqual({ decision: "ask", rule: "register_plugin/1" });
+    await expect(
+      decide(plugins("register_plugin", { repo: WORK }), {
+        landedCheckouts: [],
+        registeredPlugins: ["demo"],
+      }),
+    ).resolves.toEqual({ decision: "ask", rule: "register_plugin/1" });
+  });
+
+  it("still asks to land after a land", async () => {
+    await expect(
+      decide(
+        plugins("land_plugin", { branch: "main", checkout: WORK, sha: "abc" }),
+        { landedCheckouts: [WORK] },
+      ),
+    ).resolves.toEqual({ decision: "ask", rule: "land_plugin/3" });
   });
 });
