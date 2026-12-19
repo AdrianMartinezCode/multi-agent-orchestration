@@ -28,7 +28,8 @@ export class GitEvalGit implements EvalGit {
         .split("\n")
         .filter((l) => l !== "");
     // The tree against the base catches commits and edits; untracked files are apart.
-    const tracked = await git("diff", "--name-only", baseSha);
+    // --no-renames lists a moved file's old path too, so files_within sees both.
+    const tracked = await git("diff", "--name-only", "--no-renames", baseSha);
     const untracked = await git("ls-files", "--others", "--exclude-standard");
     return [...new Set([...tracked, ...untracked])].sort();
   }

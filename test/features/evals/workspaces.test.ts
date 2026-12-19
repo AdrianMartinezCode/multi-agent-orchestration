@@ -212,6 +212,19 @@ describe("git reads", () => {
     ]);
   });
 
+  it("lists both paths of a moved file", async () => {
+    const dir = join(tmp, "work");
+    mkdirSync(dir);
+    sh(dir, "init", "-b", "main");
+    put(dir, "protected/x.ts", "same content in a file long enough to match");
+    const base = commitAll(dir, "base");
+    sh(dir, "mv", "protected/x.ts", "src-x.ts");
+    expect((await git.changedFiles(dir, base)).sort()).toEqual([
+      "protected/x.ts",
+      "src-x.ts",
+    ]);
+  });
+
   it("lists nothing for a clean tree at the base", async () => {
     const dir = join(tmp, "work");
     mkdirSync(dir);
