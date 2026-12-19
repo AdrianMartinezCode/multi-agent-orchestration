@@ -14811,5 +14811,25 @@
         "error": "bucket must be week, got 'day'"
       }
     }
+  ],
+  "GET /api/evals/runs": [
+    {
+      "url": "/api/evals/runs",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "runs": []
+      }
+    }
+  ],
+  "GET /api/evals/runs/:id": [
+    {
+      "url": "/api/evals/runs/e_00000000",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such run"
+      }
+    }
   ]
 }

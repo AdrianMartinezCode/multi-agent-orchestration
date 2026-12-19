@@ -140,6 +140,10 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
     "/api/evals/scorecards?target=nope",
     "/api/evals/scorecards?bucket=day",
   ],
+  // The runs of a fresh store are empty; test/features/evals/runs-route.test.ts
+  // covers a stored run.
+  "/api/evals/runs": () => ["/api/evals/runs"],
+  "/api/evals/runs/:id": () => ["/api/evals/runs/e_00000000"],
   // The overview holds this machine's memory and Claude folders, so only the
   // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
   // covers the rest.
