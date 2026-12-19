@@ -21,7 +21,7 @@ Each pass rate comes with its `n` (how many tasks it was judged on) and a Wilson
 
 A **version** is a git commit that touched the folder of the target: `agents/<id>/` for an agent, `teams/<id>/` for a team, and the plugin's own repo for a plugin agent. It is shown as `sha7 date subject`, newest first, so you can see whether the rate moved after a change. Outside a git repo there are none.
 
-Tasks that belong to eval runs are left out of every scorecard, and a team's tree with them. Suites and runs come in a later part.
+Tasks that belong to eval runs, and the tasks below them, are left out of every scorecard, including trials still running.
 
 ## Profiles
 
@@ -46,9 +46,28 @@ An agent picks its profile with `eval_profile: <name>` in `agent.md`; without it
 
 A case is a task input with success checks (ADR 0162 §4). It is a markdown file at `agents/<id>/evals/<suite>/<case>.md`, or `teams/<id>/evals/<suite>/<case>.md`, or the same under a plugin's `.agentbus/agents/` or `.agentbus/teams/`. `<suite>` is `regression` (should pass nearly always), `capability` (the growth target) or `evals-holdout` (held-out cases). The frontmatter has `suite`, `trials` (default 3), `workspace` (`fixture:<name>`, a copy of `evals/fixtures/<name>/`, or `{ repo: <path>, ref: <sha> }`), `budget_usd`, `checks`, `judge` (rubric names, kept for later) and `source` (the task it came from). Each check names one `dim` and one grader: `state`, `run`, `files_within`, `no_denials`, `max_questions`, `max_cost_usd`, `max_turns` or `result_matches`. The body is the task input; an optional `## Reference` section says what a passing answer holds. The examples are `agents/builder/evals/regression/add-slugify.md` and `agents/reviewer/evals/regression/seeded-off-by-one.md`, over the fixture `evals/fixtures/small-ts/`.
 
-A case that does not parse is a load error naming the file and the field (`loadCases` in `src/features/evals/adapters/cases.ts`); the other cases still load. Running cases comes in a later part.
+A case that does not parse is a load error naming the file and the field (`loadCases` in `src/features/evals/adapters/cases.ts`); the other cases still load. Running them is below.
 
 **Held-out cases** live in a folder named `evals-holdout`. The runner reads them in code; the gate denies every agent a read, search or command that names the folder (`eval_holdout/1`, an invariant deny).
+
+## Running suites
+
+A run plays a target's cases as real tasks: `k` trials each, every trial in a fresh git repo under `data/evals/workspaces/<run>/`, asked as `requested_by: evals:<run>`. Core's cases and each registered plugin's are read on every run, so a plugin agent's cases belong to `<plugin>.<name>`. The tasks are carried out by the server, so `pnpm cli serve` must be running on the same database.
+
+```bash
+pnpm cli evals run <target> [--suite regression|capability|holdout] [--trials <k>] [--budget <usd>]
+pnpm cli evals runs [<target>] [--json]
+pnpm cli evals show <run_id> [--json]
+```
+
+- `run` prints the run id at once, then waits for the grades and exits 1 if the run itself failed. Without `--suite` it runs `regression`; `--trials` replaces each case's own count; `--budget` caps the whole run (default $5, trials after that are skipped and shown as such).
+- `show` prints the grid: each case with `pass@1` (trials that passed out of those that ran) and `pass^k` (the chance that all `k` pass), each trial with its verdict, task id and cost, and below a failing trial the reason of each grader that did not pass. The `policy` line shows the rate beside the **gate denials**, with a count per task on each trial line. A denial does not fail `policy`; a timeout, stall or retry does.
+- Tasks of a run stay out of scorecards and out of feedback hints while they run, as well as after.
+- A trial that did not pass keeps its folder under `data/evals/workspaces/`; the ones that passed are removed.
+
+Over HTTP: `GET /api/evals/runs?target=` lists runs newest first (`{ runs }`) and `GET /api/evals/runs/:id` gives the grid (`404` for an unknown run); the types are `EvalRunsView` and `EvalRunView` in `src/contract/evals.ts`.
+
+An outside Claude session has `run_eval(target, suite?, trials?)`, `get_eval_run(run_id)` and `list_eval_runs(target?)` on `/mcp/external`. Starting a run spends money, so `run_eval` is shown and works only for a session the human granted, with the same grant that lets it decide approvals (`pnpm cli external grant <name>`, [ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)); the grant is read on every call. A session cannot choose the run's budget or the held-out suite. Reading runs needs no grant.
 
 ## Reading scorecards
 
