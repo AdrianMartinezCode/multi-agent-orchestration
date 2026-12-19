@@ -34,14 +34,26 @@ type Props = {
   query: Record<string, string> | undefined;
   nameOf: (target: string) => string;
   onRoute: (r: Route) => void;
+  /** Called with the items still to label, whenever it changes (the nav shows it). */
+  onWaiting?: (n: number) => void;
+  /** Called when a label has reached the server, or failed to. */
+  onSent?: () => void;
 };
 
 /**
  * `/evals/labels`: judged items that wait for the human's label, where the judge
  * and the caller disagree first. P, F and S act on the focused item. A label is
- * sent after 10 s, so Undo takes it back; leaving the page sends what is waiting.
+ * sent after 10 s, so Undo takes it back. The API cannot take a label back, so
+ * whatever still waits is sent when the page is hidden or closed (a `keepalive`
+ * request outlives it) and when the queue is left: no label is lost.
  */
-export function LabelQueue({ query, nameOf, onRoute }: Props) {
+export function LabelQueue({
+  query,
+  nameOf,
+  onRoute,
+  onWaiting,
+  onSent,
+}: Props) {
   const open = useContext(OpenRouteContext);
   const [tries, setTries] = useState(0);
   const { data, error } = useFetched(async () => {
@@ -67,36 +79,63 @@ export function LabelQueue({ query, nameOf, onRoute }: Props) {
     >(),
   );
 
-  const send = useCallback((item: EvalLabelQueueItem, verdict: Verdict) => {
-    const key = keyOf(item);
-    api
-      .evalLabel({ taskId: item.taskId, rubric: item.rubric, verdict })
-      .then(() => setMarks((m) => ({ ...m, [key]: { kind: "gone" } })))
-      .catch((e: unknown) => {
-        setMarks((m) => {
-          const { [key]: _, ...rest } = m;
-          return rest;
-        });
-        setFailed((f) => ({
-          ...f,
-          [key]: e instanceof Error ? e.message : String(e),
-        }));
-      });
-  }, []);
+  const tell = useRef({ onWaiting, onSent });
+  tell.current = { onWaiting, onSent };
 
-  // Leaving the page sends the labels that still wait for their 10 s.
+  const send = useCallback(
+    (item: EvalLabelQueueItem, verdict: Verdict, keepalive = false) => {
+      const key = keyOf(item);
+      api
+        .evalLabel(
+          { taskId: item.taskId, rubric: item.rubric, verdict },
+          keepalive,
+        )
+        .then(() => setMarks((m) => ({ ...m, [key]: { kind: "gone" } })))
+        .catch((e: unknown) => {
+          setMarks((m) => {
+            const { [key]: _, ...rest } = m;
+            return rest;
+          });
+          setFailed((f) => ({
+            ...f,
+            [key]: e instanceof Error ? e.message : String(e),
+          }));
+        })
+        .finally(() => tell.current.onSent?.());
+    },
+    [],
+  );
+
+  // What still waits for its 10 s is sent when the page is hidden or closed, and
+  // when the queue is left. Each label is sent once: the timer is cleared first.
   useEffect(() => {
     const waiting = pending.current;
-    return () => {
+    const flush = () => {
       for (const { timer, item, v } of waiting.values()) {
         clearTimeout(timer);
-        api
-          .evalLabel({ taskId: item.taskId, rubric: item.rubric, verdict: v })
-          .catch(() => {});
+        send(item, v, true);
       }
       waiting.clear();
     };
-  }, []);
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    };
+  }, [send]);
+
+  // The nav's count: everything the human has not decided on yet.
+  const undecided = data
+    ? data.queue.filter((i) => marks[keyOf(i)] === undefined).length
+    : null;
+  useEffect(() => {
+    if (undecided !== null) tell.current.onWaiting?.(undecided);
+  }, [undecided]);
 
   // Focus follows a decision to the next item, or back to an undone one.
   useEffect(() => {
@@ -110,13 +149,16 @@ export function LabelQueue({ query, nameOf, onRoute }: Props) {
   }
   if (!data) return <Loading />;
 
+  const rubric = query?.rubric ?? "all";
+  // The rubric of the address is always an option, even with no item: a select
+  // that cannot show it would say "All rubrics" over an empty list.
   const rubrics = [
     ...new Set([
       ...data.rows.map((r) => r.rubric),
       ...data.queue.map((i) => i.rubric),
+      ...(rubric === "all" ? [] : [rubric]),
     ]),
   ].sort();
-  const rubric = query?.rubric ?? "all";
   const inRubric = data.queue.filter(
     (i) => rubric === "all" || i.rubric === rubric,
   );
@@ -225,7 +267,8 @@ export function LabelQueue({ query, nameOf, onRoute }: Props) {
               >
                 {mark?.kind === "label" ? (
                   <p className="ev-label-done" role="status">
-                    Labelled {mark.verdict} ·{" "}
+                    Labelled {mark.verdict} · {nameOf(i.agent)}{" "}
+                    <span className="ev-run-id">{i.taskId}</span> ·{" "}
                     <button
                       type="button"
                       className="btn secondary sm"
@@ -269,7 +312,7 @@ export function LabelQueue({ query, nameOf, onRoute }: Props) {
                     <div className="ev-qitem-actions">
                       <button
                         type="button"
-                        className="btn primary"
+                        className="btn secondary"
                         onClick={() => decide(i, "pass")}
                       >
                         Pass <kbd>P</kbd>

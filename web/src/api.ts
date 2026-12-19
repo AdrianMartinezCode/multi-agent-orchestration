@@ -110,14 +110,18 @@ export const api = {
     call<EvalCalibrationRow[]>(
       `/api/evals/calibration${rubric ? `?${new URLSearchParams({ rubric })}` : ""}`,
     ),
-  /** The human's label of a judged task. */
-  evalLabel: (l: {
-    taskId: string;
-    rubric: string;
-    verdict: "pass" | "fail";
-  }) =>
+  /** The human's label of a judged task; `keepalive` lets it outlive the page. */
+  evalLabel: (
+    l: {
+      taskId: string;
+      rubric: string;
+      verdict: "pass" | "fail";
+    },
+    keepalive = false,
+  ) =>
     call<{ split: string }>("/api/evals/labels", {
       method: "POST",
+      ...(keepalive && { keepalive }),
       body: JSON.stringify({
         task_id: l.taskId,
         rubric: l.rubric,

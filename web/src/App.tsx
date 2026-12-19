@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.ts";
 import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
@@ -141,17 +141,30 @@ export function App() {
       : undefined;
   const card = state.agents.find((a) => a.id === details);
   // The nav's "N to label": judged items that wait for the human's label.
+  // It is fetched again when a label is sent and when the view changes. While
+  // the label queue is open it reports its own count, so the nav never lags the
+  // queue's header (a label that waits for its Undo already counts as done).
+  const [labelsSent, setLabelsSent] = useState(0);
+  const [labelsLive, setLabelsLive] = useState<number | null>(null);
   const toLabel = useFetched(
     () => api.evalLabelQueue(500),
-    `eval-labels:${refresh}`,
+    `eval-labels:${refresh}:${labelsSent}:${route.view}:${route.view === "evals" ? (route.id ?? "") : ""}`,
   );
+  const onQueue = useRef(false);
+  onQueue.current = route.view === "evals" && route.id === "labels";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer from the server is the trigger
+  useEffect(() => {
+    if (!onQueue.current) setLabelsLive(null);
+  }, [toLabel.data]);
   // A count appears once its own data has loaded: no false 0 while it loads.
   const counts: Counts = {
     ...(world.threadsLoaded && { threads: threads.length }),
     ...(openTasks !== null && { tasksOpen: openTasks }),
     ...(workflows.data && { workflows: workflows.data.workflows.length }),
     ...(memory.data && { memoryNotes: noteCount(memory.data) }),
-    ...(Array.isArray(toLabel.data) && { toLabel: toLabel.data.length }),
+    ...(labelsLive !== null
+      ? { toLabel: labelsLive }
+      : Array.isArray(toLabel.data) && { toLabel: toLabel.data.length }),
     ...(state.loaded && { gateAsks: state.approvals.length }),
     ...(state.plugins.status === "ready" && {
       plugins: pluginCounts(state.plugins.plugins),
@@ -262,6 +275,8 @@ export function App() {
                     state.agents.map((a) => [a.id, a.name ?? a.id]),
                   )}
                   onRoute={navigate}
+                  onWaiting={setLabelsLive}
+                  onSent={() => setLabelsSent((n) => n + 1)}
                 />
               ) : view === "agents" ? (
                 <AgentBoard

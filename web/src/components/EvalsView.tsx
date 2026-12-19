@@ -55,6 +55,10 @@ type Props = {
   /** Each agent's name, by id. */
   names: Record<string, string>;
   onRoute: (r: Route) => void;
+  /** The label queue's count of items still to label, for the nav. */
+  onWaiting?: (n: number) => void;
+  /** A label reached the server: the nav's count is read again. */
+  onSent?: () => void;
 };
 
 /** `/evals`: scorecards of every agent and team, in sub-tabs (docs/design/evals). */
@@ -65,6 +69,8 @@ export function EvalsView({
   teams,
   names,
   onRoute,
+  onWaiting,
+  onSent,
 }: Props) {
   const range = readEvalRange(query?.range);
   const team = query?.team ?? "all";
@@ -418,7 +424,13 @@ export function EvalsView({
           />
         ))}
       {current === "labels" && (
-        <LabelQueue query={carried} nameOf={nameOf} onRoute={onRoute} />
+        <LabelQueue
+          query={carried}
+          nameOf={nameOf}
+          onRoute={onRoute}
+          {...(onWaiting && { onWaiting })}
+          {...(onSent && { onSent })}
+        />
       )}
       {current === "reports" && <ReportsList findings={findings} />}
       {data && cards.length === 0 && ["table", "trends"].includes(current) && (

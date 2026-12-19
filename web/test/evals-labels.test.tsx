@@ -331,6 +331,132 @@ describe("the label queue (check 17)", () => {
     expect(await within(first).findByRole("alert")).toBeTruthy();
     expect(within(first).getByRole("button", { name: /^Pass/ })).toBeTruthy();
   });
+
+  // The API has no way to clear a label, so a label still waiting for its
+  // Undo window is sent as the page goes away: none is lost to a reload.
+  describe("a label made less than 10 s before the page goes away", () => {
+    const labelFirst = async () => {
+      const calls = serve();
+      const { container } = open();
+      await screen.findByText("3 to label · 1 disagree");
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const first = items(container)[0] as HTMLElement;
+      fireEvent.click(within(first).getByRole("button", { name: /^Fail/ }));
+      const posted = () => calls.filter((c) => c.path === "/api/evals/labels");
+      expect(posted()).toHaveLength(0);
+      return { posted, first };
+    };
+    const hide = (state: "hidden" | "visible") => {
+      Object.defineProperty(document, "visibilityState", {
+        value: state,
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+
+    it("is sent on pagehide, once, and not again after the 10 s", async () => {
+      const { posted } = await labelFirst();
+      await act(async () => {
+        window.dispatchEvent(new Event("pagehide"));
+      });
+      expect(posted()).toHaveLength(1);
+      expect(JSON.parse(String(posted()[0]?.init?.body))).toEqual({
+        task_id: "t_dis",
+        rubric: "overall",
+        verdict: "fail",
+      });
+      // keepalive lets the request outlive the page.
+      expect(posted()[0]?.init?.keepalive).toBe(true);
+      await act(async () => {
+        vi.advanceTimersByTime(20_000);
+      });
+      expect(posted()).toHaveLength(1);
+    });
+
+    it("is sent when the tab is hidden, and a visible tab sends nothing", async () => {
+      const { posted } = await labelFirst();
+      await act(async () => hide("visible"));
+      expect(posted()).toHaveLength(0);
+      await act(async () => hide("hidden"));
+      expect(posted()).toHaveLength(1);
+      expect(posted()[0]?.init?.keepalive).toBe(true);
+      hide("visible");
+    });
+
+    it("is sent when the queue is left", async () => {
+      const { posted } = await labelFirst();
+      cleanup();
+      expect(posted()).toHaveLength(1);
+    });
+
+    it("is not sent after Undo", async () => {
+      const { posted, first } = await labelFirst();
+      fireEvent.click(within(first).getByRole("button", { name: "Undo" }));
+      await act(async () => {
+        window.dispatchEvent(new Event("pagehide"));
+      });
+      expect(posted()).toHaveLength(0);
+    });
+  });
+
+  it("gives Pass and Fail the same look, so neither nudges the label", async () => {
+    serve();
+    const { container } = open();
+    await screen.findByText("3 to label · 1 disagree");
+    const first = items(container)[0] as HTMLElement;
+    const pass = within(first).getByRole("button", { name: /^Pass/ });
+    const fail = within(first).getByRole("button", { name: /^Fail/ });
+    expect(pass.className).toBe(fail.className);
+    expect(pass.classList.contains("primary")).toBe(false);
+  });
+
+  it("names the task on the collapsed line, so two can be told apart", async () => {
+    serve();
+    const { container } = open();
+    await screen.findByText("3 to label · 1 disagree");
+    const [a, b] = items(container) as [HTMLElement, HTMLElement];
+    fireEvent.click(within(a).getByRole("button", { name: /^Fail/ }));
+    fireEvent.click(within(b).getByRole("button", { name: /^Fail/ }));
+    expect(a.textContent).toMatch(/Labelled fail · .*Builder.*t_dis/);
+    expect(b.textContent).toMatch(/Labelled fail · .*Builder.*t_two/);
+  });
+
+  it("selects the rubric of the address even when it has no items", async () => {
+    serve();
+    const { container } = open({ rubric: "sourced-claims" });
+    await screen.findByText("0 to label · 0 disagree");
+    const select = screen.getByLabelText("Rubric") as HTMLSelectElement;
+    expect(select.value).toBe("sourced-claims");
+    expect(
+      [...select.options].map((o) => o.value).filter((v) => v !== "all"),
+    ).toEqual(["covers-request", "overall", "sourced-claims"]);
+    expect(items(container)).toHaveLength(0);
+  });
+
+  it("lists every rubric that has items as an option, and counts its items", async () => {
+    serve({
+      "/api/evals/calibration": [],
+      "/api/evals/labels/queue": [
+        ...queue,
+        item({ taskId: "t_s1", rubric: "sourced-claims" }),
+        item({ taskId: "t_s2", rubric: "sourced-claims" }),
+      ],
+    });
+    const { container } = open({ rubric: "sourced-claims" });
+    await screen.findByText("2 to label · 0 disagree");
+    const select = screen.getByLabelText("Rubric") as HTMLSelectElement;
+    expect(select.value).toBe("sourced-claims");
+    expect([...select.options].map((o) => o.value)).toEqual([
+      "all",
+      "covers-request",
+      "overall",
+      "sourced-claims",
+    ]);
+    expect(items(container).map((i) => i.dataset.key)).toEqual([
+      "t_s1:sourced-claims",
+      "t_s2:sourced-claims",
+    ]);
+  });
 });
 
 describe("an uncalibrated judge tile in the drawer (check 5)", () => {
