@@ -17,10 +17,10 @@ export type CaseSource = { definitionsDir: string; plugin?: string };
 
 export type CaseLoad = { cases: EvalCase[]; errors: AgentConfigError[] };
 
-const SUITE_FOLDERS: readonly string[] = [...SUITES, HOLDOUT_FOLDER];
+const SUITE_FOLDERS: readonly string[] = SUITES;
 
 /** Folder names under `dir`, sorted; none when it is missing or unreadable. */
-const subfolders = (dir: string): string[] => {
+export const subfolders = (dir: string): string[] => {
   try {
     return readdirSync(dir, { withFileTypes: true })
       .filter((e) => e.isDirectory())
@@ -53,6 +53,16 @@ function loadOwner(evalsDir: string, target: string, load: CaseLoad): void {
   if (!existsSync(evalsDir)) return;
   for (const folder of subfolders(evalsDir)) {
     const dir = join(evalsDir, folder);
+    if (folder === HOLDOUT_FOLDER) {
+      load.errors.push(
+        new AgentConfigError(
+          dir,
+          null,
+          `held-out cases live in <data>/${HOLDOUT_FOLDER}/<target>/, outside the repo; not loaded`,
+        ),
+      );
+      continue;
+    }
     if (!SUITE_FOLDERS.includes(folder)) {
       load.errors.push(
         new AgentConfigError(
@@ -63,36 +73,47 @@ function loadOwner(evalsDir: string, target: string, load: CaseLoad): void {
       );
       continue;
     }
-    let files: string[];
+    loadCaseFiles(dir, { target, heldout: false }, load);
+  }
+}
+
+/** Every `*.md` in `dir` as a case of `target`; a bad file is an error and hides no other. */
+export function loadCaseFiles(
+  dir: string,
+  opts: { target: string; heldout: boolean },
+  load: CaseLoad,
+): void {
+  let files: string[];
+  try {
+    files = readdirSync(dir)
+      .filter((f) => f.endsWith(".md"))
+      .sort();
+  } catch (err) {
+    load.errors.push(
+      new AgentConfigError(
+        dir,
+        null,
+        `cannot read cases folder: ${(err as Error).message}`,
+      ),
+    );
+    return;
+  }
+  for (const f of files) {
+    const file = join(dir, f);
     try {
-      files = readdirSync(dir)
-        .filter((f) => f.endsWith(".md"))
-        .sort();
-    } catch (err) {
-      load.errors.push(
-        new AgentConfigError(
-          dir,
-          null,
-          `cannot read cases folder: ${(err as Error).message}`,
+      load.cases.push(
+        parseCase(
+          file,
+          splitFrontmatter(readFileSync(file, "utf8"), file),
+          opts,
         ),
       );
-      continue;
-    }
-    for (const f of files) {
-      const file = join(dir, f);
-      try {
-        load.cases.push(
-          parseCase(file, splitFrontmatter(readFileSync(file, "utf8"), file), {
-            target,
-          }),
-        );
-      } catch (err) {
-        load.errors.push(
-          err instanceof AgentConfigError
-            ? err
-            : new AgentConfigError(file, null, (err as Error).message),
-        );
-      }
+    } catch (err) {
+      load.errors.push(
+        err instanceof AgentConfigError
+          ? err
+          : new AgentConfigError(file, null, (err as Error).message),
+      );
     }
   }
 }

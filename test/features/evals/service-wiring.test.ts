@@ -13,7 +13,9 @@ import { loadCases } from "../../../src/features/evals/adapters/cases.ts";
 import {
   caseSources,
   evalsService,
+  loadAllCases,
 } from "../../../src/features/evals/adapters/service.ts";
+import type { Definitions } from "../../../src/ports/definitions.ts";
 import { systemClock } from "../../clock.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
@@ -71,6 +73,24 @@ describe("case sources", () => {
     const targets = new Set(cases.map((c) => c.target));
     expect(targets.has("audio.mixer")).toBe(true);
     expect(targets.has("builder")).toBe(true);
+  });
+});
+
+describe("loadAllCases", () => {
+  it("adds the held-out cases of <serverRoot>/data/evals-holdout/ to the repo's", () => {
+    const root = join(tmp, "holdout-root");
+    put(join(root, "agents", "scout", "evals", "regression", "r.md"), CASE);
+    put(join(root, "data", "evals-holdout", "scout", "h.md"), CASE);
+    const definitions = {
+      root: { serverRoot: root, definitionsDir: root },
+      plugins: () => ({ plugins: [] }),
+    } as unknown as Definitions;
+    const { cases, errors } = loadAllCases(definitions);
+    expect(errors).toEqual([]);
+    expect(cases.map((c) => [c.target, c.id, c.heldout])).toEqual([
+      ["scout", "r", false],
+      ["scout", "h", true],
+    ]);
   });
 });
 

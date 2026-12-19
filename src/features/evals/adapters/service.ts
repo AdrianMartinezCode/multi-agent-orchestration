@@ -11,8 +11,9 @@ import { JUDGE_TARGET } from "../app/judge.ts";
 import { createEvalsService, type EvalsService } from "../app/service.ts";
 import type { Profile } from "../domain/profile.ts";
 import type { EvalJudge } from "../ports/runner.ts";
-import { type CaseSource, loadCases } from "./cases.ts";
+import { type CaseLoad, type CaseSource, loadCases } from "./cases.ts";
 import { GitEvalGit } from "./eval-git.ts";
+import { loadHoldout } from "./holdout.ts";
 import { loadProfiles } from "./profiles.ts";
 import { loadRubrics } from "./rubrics.ts";
 import { evalCommands, evalTasks } from "./runner-ports.ts";
@@ -30,6 +31,20 @@ export function caseSources(definitions: Definitions): CaseSource[] {
       plugin: p.manifest.id,
     })),
   ];
+}
+
+/**
+ * Every case the runner may run: the repo's and plugins' suites, then the held-out
+ * cases of `<serverRoot>/data/evals-holdout/`, which sit outside every checkout
+ * (ADR 0164).
+ */
+export function loadAllCases(definitions: Definitions): CaseLoad {
+  const repo = loadCases(caseSources(definitions));
+  const held = loadHoldout(join(definitions.root.serverRoot, "data"));
+  return {
+    cases: [...repo.cases, ...held.cases],
+    errors: [...repo.errors, ...held.errors],
+  };
 }
 
 export function evalsService(deps: TaskServiceDeps): EvalsService {
@@ -50,7 +65,7 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
     ),
     commands: evalCommands(deps.gate),
     // Read on each run, so an edited case applies at once.
-    cases: () => loadCases(caseSources(definitions)).cases,
+    cases: () => loadAllCases(definitions).cases,
     judge: evalJudge(definitions),
     profile: profileLookup(definitions),
   });
