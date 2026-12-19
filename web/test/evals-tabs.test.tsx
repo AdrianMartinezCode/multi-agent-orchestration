@@ -154,6 +154,23 @@ describe("the evals style sheet (check 19)", () => {
     }
   });
 
+  const rule = (css: string, selector: string) =>
+    css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("}")
+      .map((r) => r.split("{"))
+      .filter(([s]) => (s ?? "").split(",").some((x) => x.trim() === selector))
+      .map(([, body]) => body ?? "")
+      .join(";");
+
+  it("keeps the sub-tab row at its content height inside the fixed-height grid (S4)", () => {
+    // overflow-x:auto makes the grid item's automatic minimum 0, so it must opt out.
+    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(
+      /min-height:\s*(min-content|max-content|fit-content|auto)\b|flex:\s*none/,
+    );
+    expect(rule(read("evals.css"), ".ev-subtabs")).toMatch(/overflow-x:\s*auto/);
+  });
+
   it("hard-codes no colour outside tokens.css and prefixes every class with ev-", () => {
     const css = read("evals.css");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
