@@ -330,13 +330,13 @@
   position: relative;
   cursor: pointer;
 }
-.ev-heat tbody tr:hover,
-.ev-heat tbody tr:focus-within {
-  box-shadow: inset 3px 0 0 var(--accent);
-}
 /* A run's whole row opens it (the name link is the one tab stop). */
 .ev-runs tbody tr {
   cursor: pointer;
+}
+.ev-heat tbody tr:hover,
+.ev-heat tbody tr:focus-within {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .ev-runs tbody tr:hover,
 .ev-runs tbody tr:focus-within {

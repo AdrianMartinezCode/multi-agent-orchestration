@@ -368,6 +368,224 @@ describe("labels and calibration", () => {
   });
 });
 
+// vitest's expect.poll gives up after 1 s by default; a loaded server needs more.
+const SLOW = { timeout: 10_000 };
+
+/** The nav's "N to label": on a phone the nav lives in the menu drawer. */
+async function navCount(page: Page): Promise<number> {
+  const menu = page.getByRole("button", { name: "Menu" });
+  const phone = (await menu.count()) > 0;
+  if (phone) await menu.click();
+  const text = await page.locator("#nav-count-evals").textContent();
+  if (phone) await page.keyboard.press("Escape");
+  return Number(/\d+/.exec(text ?? "")?.[0] ?? 0);
+}
+
+/** Goes to a section by the nav (the menu drawer on a phone). */
+async function goNav(page: Page, name: string): Promise<void> {
+  const menu = page.getByRole("button", { name: "Menu" });
+  if ((await menu.count()) > 0) await menu.click();
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name })
+    .click();
+}
+
+const queueKeys = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const res = await fetch("/api/evals/labels/queue?limit=500");
+    const items = (await res.json()) as { taskId: string; rubric: string }[];
+    return items.map((i) => `${i.taskId}:${i.rubric}`);
+  });
+
+describe("label fixes", () => {
+  for (const [label, width] of [
+    ["1440", 1440],
+    ["390", 390],
+  ] as const) {
+    it(`sends a label made just before a reload (${label})`, async () => {
+      const page = await open("/evals/labels", width);
+      await page.locator(".ev-qitem").first().waitFor();
+      const item = page.locator(".ev-qitem").nth(10);
+      const key = (await item.getAttribute("data-key")) as string;
+      expect(await queueKeys(page)).toContain(key);
+      await item.focus();
+      await page.keyboard.press("f");
+      expect(await item.textContent()).toContain("Labelled fail");
+      // Well inside the 10 s Undo window: the reload must still send it.
+      await page.reload();
+      await page.locator(".ev-qitem").first().waitFor();
+      await expect.poll(() => queueKeys(page), SLOW).not.toContain(key);
+      expect(await page.locator(`[data-key="${key}"]`).count()).toBe(0);
+      await page.close();
+    });
+
+    it(`follows the queue in the nav after a label, after it is sent and after a view change (${label})`, async () => {
+      const page = await open("/evals/labels", width);
+      const posts: string[] = [];
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/api/evals/labels"))
+          posts.push(r.postData() ?? "");
+      });
+      await page.locator(".ev-qitem").first().waitFor();
+      await expect.poll(() => navCount(page), SLOW).toBeGreaterThan(5);
+      const start = await navCount(page);
+      // The header and the nav agree at once, before the label is sent.
+      await page.locator(".ev-qitem").nth(11).focus();
+      await page.keyboard.press("p");
+      await expect.poll(() => navCount(page), SLOW).toBe(start - 1);
+      expect(await page.locator(".ev-queue-title").textContent()).toMatch(
+        new RegExp(`^${start - 1} to label`),
+      );
+      expect(posts).toHaveLength(0);
+      // Sent after 10 s: the nav keeps the count.
+      await expect.poll(() => posts.length, { timeout: 15_000 }).toBe(1);
+      await wait(500);
+      expect(await navCount(page)).toBe(start - 1);
+      // A second label, then a view change: it is sent on the way out.
+      await page.locator(".ev-qitem").nth(11).focus();
+      await page.keyboard.press("f");
+      await expect.poll(() => navCount(page), SLOW).toBe(start - 2);
+      await goNav(page, "Tasks");
+      await expect.poll(() => posts.length, SLOW).toBe(2);
+      await expect.poll(() => navCount(page), SLOW).toBe(start - 2);
+      await page.screenshot({ path: `${SHOTS}/e2e-evals-nav-${label}.png` });
+      await page.close();
+    });
+
+    it(`gives Pass and Fail the same weight, neither filled as primary (${label})`, async () => {
+      const page = await open("/evals/labels", width);
+      await page.locator(".ev-qitem").first().waitFor();
+      const look = await page.evaluate(() => {
+        const q = document.querySelector(".ev-qitem") as HTMLElement;
+        const of = (name: string) => {
+          const b = [...q.querySelectorAll("button")].find((x) =>
+            x.textContent?.startsWith(name),
+          ) as HTMLElement;
+          const s = getComputedStyle(b);
+          return [s.backgroundColor, s.color, s.borderTopColor, s.fontWeight];
+        };
+        return { pass: of("Pass"), fail: of("Fail"), skip: of("Skip") };
+      });
+      expect(look.pass).toEqual(look.fail);
+      expect(look.pass).toEqual(look.skip);
+      await page.screenshot({
+        path: `${SHOTS}/e2e-evals-label-buttons-${label}.png`,
+      });
+      await page.close();
+    });
+  }
+});
+
+describe("runs fixes", () => {
+  for (const [label, width] of [
+    ["1440", 1440],
+    ["390", 390],
+  ] as const) {
+    it(`reads pass^k the same in the drawer, the list and the run page (${label})`, async () => {
+      // run-demo-1: 1 of 2 cases pass every trial, under the minimum of 5.
+      const drawer = await open("/agents/builder?tab=evals", width);
+      const cell = drawer.locator("table.ev-suites tbody tr").first();
+      await cell.waitFor();
+      const dText = (await cell.locator("td").nth(1).textContent()) ?? "";
+      expect(dText).toContain("1 of 2");
+      expect(dText).not.toContain("%");
+      await drawer.close();
+
+      const list = await open("/evals/runs", width);
+      const row = list.locator("table.ev-runs tbody tr", {
+        hasText: "run-demo-1",
+      });
+      await row.waitFor();
+      const lText = (await row.locator("td").nth(2).textContent()) ?? "";
+      expect(lText).toContain("1 of 2");
+      expect(lText).not.toContain("%");
+      await list.close();
+
+      const run = await open("/evals/runs/run-demo-1", width);
+      const tile = run.getByRole("region", { name: "pass^3" });
+      await tile.waitFor();
+      const tText = (await tile.textContent()) ?? "";
+      expect(tText).toContain("1 of 2");
+      expect(tText).toContain("too few for a rate");
+      expect(tText).not.toContain("%");
+      await run.close();
+    });
+
+    it(`opens a run from a click anywhere in its row, with one tab stop (${label})`, async () => {
+      const page = await open("/evals/runs", width);
+      const rows = page.locator("table.ev-runs tbody tr");
+      await rows.first().waitFor();
+      for (let i = 0; i < (await rows.count()); i++) {
+        expect(
+          await rows.nth(i).locator("a, button, [tabindex]").count(),
+          `row ${i} tab stops`,
+        ).toBe(1);
+      }
+      const id = await rows.first().locator(".ev-run-id").textContent();
+      // The cost cell has no link in it.
+      await rows.first().locator("td.num").last().click();
+      await page.locator("table.ev-run-grid").waitFor();
+      expect(page.url()).toContain(`/evals/runs/${id}`);
+      await page.close();
+    });
+
+    it(`shows the target filter of All runs as a chip that clears it (${label})`, async () => {
+      const page = await open("/agents/builder?tab=evals", width);
+      await page.getByRole("link", { name: "All runs ›" }).click();
+      await page.locator("table.ev-runs tbody tr").first().waitFor();
+      expect(page.url()).toContain("target=builder");
+      await page.getByText("Target: Builder").waitFor();
+      expect(await page.locator("table.ev-runs tbody tr").count()).toBe(2);
+      const m = await page.evaluate(() => ({
+        wide: document.documentElement.scrollWidth,
+        x: document.querySelector(".ev-filter button")?.getBoundingClientRect()
+          .height,
+      }));
+      expect(m.wide).toBeLessThanOrEqual(width);
+      expect(m.x ?? 0).toBeGreaterThanOrEqual(24);
+      await page.screenshot({ path: `${SHOTS}/e2e-evals-filter-${label}.png` });
+      await page.getByRole("button", { name: "Clear target filter" }).click();
+      await expect
+        .poll(() => page.locator("table.ev-runs tbody tr").count(), SLOW)
+        .toBe(3);
+      expect(page.url()).not.toContain("target=");
+      expect(await page.getByText("Target: Builder").count()).toBe(0);
+      await page.close();
+    });
+
+    it(`sets the run id in the mono font and pads the first column (${label})`, async () => {
+      const page = await open("/evals/runs", width);
+      await page.locator("table.ev-runs tbody tr").first().waitFor();
+      const look = await page.evaluate(() => {
+        const id = document.querySelector(".ev-runs .ev-run-id") as HTMLElement;
+        const pad = (sel: string) =>
+          getComputedStyle(document.querySelector(sel) as HTMLElement)
+            .paddingLeft;
+        return {
+          family: getComputedStyle(id).fontFamily,
+          runs: pad("table.ev-runs tbody th"),
+          head: pad("table.ev-runs thead th"),
+        };
+      });
+      expect(look.family).toMatch(/mono|menlo/i);
+      expect(look.runs).toBe(look.head);
+      await page.locator("table.ev-runs tbody a").first().click();
+      await page.locator("table.ev-run-grid").waitFor();
+      const grid = await page.evaluate(() => ({
+        body: getComputedStyle(
+          document.querySelector("table.ev-run-grid tbody th") as HTMLElement,
+        ).paddingLeft,
+        head: getComputedStyle(
+          document.querySelector("table.ev-run-grid thead th") as HTMLElement,
+        ).paddingLeft,
+      }));
+      expect(grid.body).toBe(grid.head);
+      await page.close();
+    });
+  }
+});
+
 describe("the agent drawer's Evals tab", () => {
   for (const [label, width] of [
     ["1440", 1440],
