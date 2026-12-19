@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+// The page.evaluate callbacks below run in the browser, so they use DOM types.
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
