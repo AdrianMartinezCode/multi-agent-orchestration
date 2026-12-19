@@ -504,6 +504,22 @@
     "adrs": ["0147"]
   },
   {
+    "name": "uses(no_edit(advocate_read_only))",
+    "kind": "restrict",
+    "scope": "agent:advocate",
+    "file": "agents/advocate/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0163"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:advocate",
+    "file": "agents/advocate/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0163"]
+  },
+  {
     "name": "uses(edit_only(spec_only,['/runs']))",
     "kind": "restrict",
     "scope": "agent:architect",
@@ -752,6 +768,38 @@
     "adrs": ["0087"]
   },
   {
+    "name": "uses(no_edit(onboard_read_only))",
+    "kind": "restrict",
+    "scope": "agent:onboard-researcher",
+    "file": "agents/onboard-researcher/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0163"]
+  },
+  {
+    "name": "uses(delegate_only(onboard_researcher_delegates,[scout,researcher]))",
+    "kind": "restrict",
+    "scope": "agent:onboard-researcher",
+    "file": "agents/onboard-researcher/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0163"]
+  },
+  {
+    "name": "uses(edit_only(onboard_only,['/.agentbus']))",
+    "kind": "restrict",
+    "scope": "agent:onboarding-lead",
+    "file": "agents/onboarding-lead/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160", "0161", "0163"]
+  },
+  {
+    "name": "uses(delegate_only_or_ask(onboarding_delegates,[advocate,'onboard-researcher',scout,researcher,builder]))",
+    "kind": "restrict",
+    "scope": "agent:onboarding-lead",
+    "file": "agents/onboarding-lead/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160", "0161", "0163"]
+  },
+  {
     "name": "push_claude_only",
     "kind": "restrict",
     "scope": "agent:ops",
@@ -814,22 +862,6 @@
     "file": "agents/planner/rules/plan-only.pl",
     "strength": "default",
     "adrs": ["0120"]
-  },
-  {
-    "name": "uses(edit_only(onboard_only,['/.agentbus']))",
-    "kind": "restrict",
-    "scope": "agent:plugin-onboarder",
-    "file": "agents/plugin-onboarder/rules/onboard-only.pl",
-    "strength": "default",
-    "adrs": ["0160", "0161"]
-  },
-  {
-    "name": "uses(delegate_only_or_ask(onboarder_delegates,[scout,researcher]))",
-    "kind": "restrict",
-    "scope": "agent:plugin-onboarder",
-    "file": "agents/plugin-onboarder/rules/onboard-only.pl",
-    "strength": "default",
-    "adrs": ["0160", "0161"]
   },
   {
     "name": "uses(no_heldout)",

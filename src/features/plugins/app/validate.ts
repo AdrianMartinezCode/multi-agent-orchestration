@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { PluginError, type PluginIssue, type Trust } from "../domain/plugin.ts";
 import { overlapSentence, overlapsCore } from "../domain/overlap.ts";
+import { PluginError, type PluginIssue, type Trust } from "../domain/plugin.ts";
 import type { PluginsDeps } from "./deps.ts";
 
 export type Validation = {

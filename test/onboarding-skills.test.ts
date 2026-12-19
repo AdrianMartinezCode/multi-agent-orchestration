@@ -1,4 +1,4 @@
-// The skills of the plugin onboarder hold judgement only (ADR 0160). Format facts
+// The skills of the onboarding team hold judgement only (ADR 0160). Format facts
 // come live from the plugin_format tool, so a skill may name a catalogue rule
 // but never copy its parameters, and the rule must exist in the catalogue.
 import { readdirSync, readFileSync } from "node:fs";
@@ -7,14 +7,18 @@ import { describe, expect, it } from "vitest";
 import { RULES_DIR } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const SKILLS = join(ROOT, "agents", "plugin-onboarder", "skills");
-const NAMES = [
-  "repo-profiling",
-  "roster-sizing",
-  "proposal",
-  "plugin-writing",
-  "evaluation-planning",
-];
+// The onboarding team's skills (ADR 0160, 0163): the lead keeps three, the
+// advocate has roster-sizing and the onboard researcher repo-profiling.
+const OWNER: Record<string, string> = {
+  "repo-profiling": "onboard-researcher",
+  "roster-sizing": "advocate",
+  proposal: "onboarding-lead",
+  "plugin-writing": "onboarding-lead",
+  "evaluation-planning": "onboarding-lead",
+};
+const NAMES = Object.keys(OWNER);
+const skillsOf = (agent: string): string =>
+  join(ROOT, "agents", agent, "skills");
 
 const catalogue: Record<string, unknown> = JSON.parse(
   readFileSync(join(RULES_DIR, "lib", "catalogue.json"), "utf8"),
@@ -35,7 +39,7 @@ const TOOLS = new Set([
 ]);
 
 const skill = (name: string): string =>
-  readFileSync(join(SKILLS, name, "SKILL.md"), "utf8");
+  readFileSync(join(skillsOf(OWNER[name] as string), name, "SKILL.md"), "utf8");
 
 /** Backticked snake_case words (the shape of a rule or tool name), body only. */
 function snakeWords(text: string): string[] {
@@ -46,9 +50,12 @@ function snakeWords(text: string): string[] {
   return out;
 }
 
-describe("plugin onboarder skills", () => {
-  it("has exactly the five skills, each with a name and description", () => {
-    expect(readdirSync(SKILLS).sort()).toEqual([...NAMES].sort());
+describe("onboarding team skills", () => {
+  it("has exactly the five skills across the three agents, each with a name and description", () => {
+    for (const agent of new Set(Object.values(OWNER))) {
+      const own = NAMES.filter((n) => OWNER[n] === agent).sort();
+      expect(readdirSync(skillsOf(agent)).sort(), agent).toEqual(own);
+    }
     for (const name of NAMES) {
       const text = skill(name);
       expect(text, name).toMatch(new RegExp(`^---\\nname: ${name}\\n`));

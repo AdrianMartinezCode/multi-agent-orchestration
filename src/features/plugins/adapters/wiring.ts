@@ -34,7 +34,8 @@ function coreAgentIds(agentsDir: string): string[] {
   try {
     return readdirSync(agentsDir, { withFileTypes: true })
       .filter(
-        (e) => e.isDirectory() && existsSync(join(agentsDir, e.name, "agent.md")),
+        (e) =>
+          e.isDirectory() && existsSync(join(agentsDir, e.name, "agent.md")),
       )
       .map((e) => e.name)
       .sort();

@@ -11,8 +11,10 @@
 // so team_member/2 and team_lead/2 exist. The workdir is fixed, so no
 // machine path reaches a decision. Editing an agent's frontmatter or rules,
 // or a team, changes this golden on purpose: re-record it.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
@@ -168,7 +170,7 @@ describe("the gate's decisions over the fixture audio plugin's agents", () => {
 // Core agents outside any task have no workspace, so they reach no plugin
 // agent (ADR 0162); a task in the plugin's repo is in test/workspace-reach.test.ts.
 describe("the gate's decisions for core agents reaching the audio plugin", () => {
-  const CORE_IDS = ["builder", "lead", "scout", "plugin-onboarder"];
+  const CORE_IDS = ["builder", "lead", "scout", "onboarding-lead"];
   it.each(CORE_IDS)(
     "%s",
     async (id) => {
@@ -186,6 +188,65 @@ describe("the gate's decisions for core agents reaching the audio plugin", () =>
     },
     60_000,
   );
+});
+
+// The onboarding lead delegates to its own team and asks before a task for a
+// plugin agent, until a plugin is registered in its task; its task works in the
+// plugin's repo, so the reach rule lets it see the plugin's agents. The fixture
+// audio plugin's agents take no tasks, so a small plugin whose `x` takes tasks
+// from anyone stands in (ADR 0163).
+describe("the gate's decisions for the onboarding lead's delegation", () => {
+  const ID = "onboarding-lead";
+  const REPO = mkdtempSync(join(tmpdir(), "golden-onboarding-"));
+  const DEFS = join(REPO, ".agentbus");
+  mkdirSync(join(DEFS, "agents", "x"), { recursive: true });
+  writeFileSync(
+    join(DEFS, "plugin.md"),
+    "---\nid: audio\nname: Audio\nversion: 0.1.0\nworkspaces: [.]\n---\nAudio agents.\n",
+  );
+  writeFileSync(
+    join(DEFS, "agents", "x", "agent.md"),
+    '---\nname: X\ndescription: Does x. Use to do x.\nrunner: claude-sdk\nmodel: sonnet\nworkspace: .\naccepts_tasks_from: ["*"]\ncan_message: []\nbash: [ls]\n---\nYou are x.\n',
+  );
+  const plugin: PluginRoot = {
+    definitionsDir: DEFS,
+    repoDir: REPO,
+    serverRoot: join(import.meta.dirname, ".."),
+  };
+  const { gate: pluginGate } = prolog(AGENTS, { plugins: [plugin] });
+  afterAll(() => rmSync(REPO, { recursive: true, force: true }));
+
+  const CASES: [string, string[]][] = [
+    ["create_task audio.x", []],
+    ["create_task audio.x, audio registered", ["audio"]],
+  ];
+
+  it("asks for a plugin agent until a plugin is registered, and lets advocate take a task", async () => {
+    const spec = specs.find((s) => s.id === ID);
+    if (!spec) throw new Error(`no agent ${ID}`);
+    const answers: Record<string, string> = {};
+    for (const [label, registeredPlugins] of CASES) {
+      const result = await pluginGate({
+        agent: ID,
+        spec,
+        action: createTask("audio.x"),
+        task: { workspace: REPO, registeredPlugins },
+      } as GateInput);
+      answers[label] = `${result.decision} ${result.rule}`;
+    }
+    const advocate = await pluginGate({
+      agent: ID,
+      spec,
+      action: createTask("advocate"),
+      task: { workspace: REPO },
+    } as GateInput);
+    answers["create_task advocate"] = `${advocate.decision} ${advocate.rule}`;
+
+    expect(answers["create_task audio.x"]).toMatch(/^ask /);
+    expect(answers["create_task audio.x, audio registered"]).toMatch(/^allow /);
+    expect(answers["create_task advocate"]).toMatch(/^allow /);
+    check(`delegation ${ID}`, answers);
+  }, 60_000);
 });
 
 function createTask(agent: string): GateInput["action"] {
