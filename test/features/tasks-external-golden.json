@@ -5,7 +5,12 @@
       "description": "The agents and teams on this server, what each does, and whether it accepts tasks from you. Address a team as `team:<id>` in create_task: its lead takes the task and routes it to members.",
       "inputSchema": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Optional: a folder (path). A plugin's agents, and their teams, whose repo does not contain it are left out"
+          }
+        }
       }
     },
     {
@@ -250,7 +255,7 @@
     },
     {
       "name": "validate_plugin",
-      "description": "Loads a plugin and reports its agents and every load error by file and field, without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
+      "description": "Loads a plugin and reports its agents, every load error by file and field, and warnings (a plugin agent that a core agent could do the work of, as a sentence; a warning never blocks registering), without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -388,7 +393,12 @@
       "description": "The agents and teams on this server, what each does, and whether it accepts tasks from you. Address a team as `team:<id>` in create_task: its lead takes the task and routes it to members.",
       "inputSchema": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Optional: a folder (path). A plugin's agents, and their teams, whose repo does not contain it are left out"
+          }
+        }
       }
     },
     {
@@ -633,7 +643,7 @@
     },
     {
       "name": "validate_plugin",
-      "description": "Loads a plugin and reports its agents and every load error by file and field, without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
+      "description": "Loads a plugin and reports its agents, every load error by file and field, and warnings (a plugin agent that a core agent could do the work of, as a sentence; a warning never blocks registering), without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -823,7 +833,12 @@
         "description": "The agents and teams on this server, what each does, and whether it accepts tasks from you. Address a team as `team:<id>` in create_task: its lead takes the task and routes it to members.",
         "inputSchema": {
           "type": "object",
-          "properties": {}
+          "properties": {
+            "workspace": {
+              "type": "string",
+              "description": "Optional: a folder (path). A plugin's agents, and their teams, whose repo does not contain it are left out"
+            }
+          }
         }
       },
       {
@@ -1068,7 +1083,7 @@
       },
       {
         "name": "validate_plugin",
-        "description": "Loads a plugin and reports its agents and every load error by file and field, without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
+        "description": "Loads a plugin and reports its agents, every load error by file and field, and warnings (a plugin agent that a core agent could do the work of, as a sentence; a warning never blocks registering), without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -1258,7 +1273,12 @@
         "description": "The agents and teams on this server, what each does, and whether it accepts tasks from you. Address a team as `team:<id>` in create_task: its lead takes the task and routes it to members.",
         "inputSchema": {
           "type": "object",
-          "properties": {}
+          "properties": {
+            "workspace": {
+              "type": "string",
+              "description": "Optional: a folder (path). A plugin's agents, and their teams, whose repo does not contain it are left out"
+            }
+          }
         }
       },
       {
@@ -1503,7 +1523,7 @@
       },
       {
         "name": "validate_plugin",
-        "description": "Loads a plugin and reports its agents and every load error by file and field, without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
+        "description": "Loads a plugin and reports its agents, every load error by file and field, and warnings (a plugin agent that a core agent could do the work of, as a sentence; a warning never blocks registering), without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
         "inputSchema": {
           "type": "object",
           "properties": {

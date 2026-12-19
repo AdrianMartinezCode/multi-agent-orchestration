@@ -20,9 +20,15 @@ export function withTurnContext(
   store: Pick<Repositories, "tasks">,
   thread: string,
   memoryRoot: string,
+  pluginAgentsOf: TurnContext["pluginAgentsOf"] = () => null,
 ): AgentSpec {
   return {
     ...spec,
-    featureContext: featureContext(spec, { memoryRoot, store, thread }),
+    featureContext: featureContext(spec, {
+      memoryRoot,
+      store,
+      thread,
+      pluginAgentsOf,
+    }),
   };
 }

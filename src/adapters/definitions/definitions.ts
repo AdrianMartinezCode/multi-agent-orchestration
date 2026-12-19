@@ -9,7 +9,7 @@ import {
 import type { TeamLoad } from "../../core/domain/team.ts";
 import type { Definitions } from "../../ports/definitions.ts";
 import { scopeOf } from "./agent-names.ts";
-import { FsAgent, loadAllSpecs } from "./agents.ts";
+import { FsAgent, loadAllSpecs, specsAt } from "./agents.ts";
 import { loadPlugins } from "./plugins.ts";
 import { loadTeams, teamSource } from "./teams.ts";
 import { listWorkflows } from "./workflow-listing.ts";
@@ -113,7 +113,10 @@ export function fsDefinitions(
         return null;
       }
     },
-    specs: () => loadAllSpecs(agentsDir, pluginRoots),
+    specs: (workspace) => {
+      const all = loadAllSpecs(agentsDir, pluginRoots);
+      return workspace === undefined ? all : specsAt(all, workspace);
+    },
     workflows: () => {
       const listings = folders().map((f) =>
         listWorkflows(f.agentsDir, f.scope),

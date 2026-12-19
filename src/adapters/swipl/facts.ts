@@ -8,7 +8,7 @@ import type { AgentSpec } from "../../core/domain/types.ts";
 import { isFeatureAction, registry } from "../../features/registry.ts";
 import type { GateInput } from "../../ports/gate.ts";
 import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
-import { workspaceRoots } from "../git/workspace.ts";
+import { realPath, workspaceRoots } from "../git/workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
 
 /** Claude Code tools that write a file, and the input key holding its path. */
@@ -58,7 +58,21 @@ export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
  * and `team/1`, `team_lead/2`, `team_member/2` (ADR 0096).
  */
 export function agentFacts(specs: AgentSpec[]): Fact[] {
-  return [...teamFacts(specs), ...specFacts(specs)];
+  return [...teamFacts(specs), ...pluginRepoFacts(specs), ...specFacts(specs)];
+}
+
+/** Where each plugin agent says its repo is, once per plugin: `plugin_repo/2` (ADR 0164). */
+function pluginRepoFacts(specs: AgentSpec[]): Fact[] {
+  const repos = new Map<string, string>();
+  for (const s of specs) {
+    if (s.plugin && s.repoDir && !repos.has(s.plugin)) {
+      repos.set(s.plugin, realPath(s.repoDir));
+    }
+  }
+  return [...repos].map(([plugin, dir]) => ({
+    name: "plugin_repo",
+    args: [plugin, dir],
+  }));
 }
 
 /** `team/1` once per team, `team_member/2` and `team_lead/2`, team first (ADR 0096). */
@@ -173,7 +187,7 @@ export function contextFacts(input: GateInput): Fact[] {
   ];
 }
 
-/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161). */
+/** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0164). */
 function taskFacts({ task }: GateInput): Fact[] {
   if (!task) return [];
   return [
@@ -199,6 +213,9 @@ function taskFacts({ task }: GateInput): Fact[] {
       name: "task_registered",
       args: [p],
     })),
+    ...(task.workspace
+      ? [{ name: "acting_workspace", args: [realPath(task.workspace)] }]
+      : []),
   ];
 }
 

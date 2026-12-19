@@ -23,6 +23,8 @@ export type PluginIssue = {
   file: string;
   field: string | null;
   problem: string;
+  /** Set on a warning, so a reader can tell which kind it is. */
+  code?: "overlaps_core";
 };
 
 export type PluginErrorCode =

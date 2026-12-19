@@ -81,6 +81,16 @@ A plugin carries no Prolog: any `.pl` file under `.agentbus/` is a load error. T
 - `runner: code` needs trusted code.
 - A team's lead and members are all from the same plugin.
 
+## Who can reach a plugin's agents
+
+An agent hands a plugin's agent a task, or sends it a message, only in two cases (ADR 0164): it belongs to the same plugin, or it works in a task whose workspace is inside the plugin's repo. This covers core agents and the agents of other plugins, and it is checked before `accepts_tasks_from`, so `'*'` there does not open a plugin's agents to every agent, and no rule can loosen it.
+
+- The workspace that counts is the one of the caller's current task: the repo it was created with, else the agent's default workspace. The `workspace` argument of `create_task` does not grant reach: it only says where the new task works. A turn outside any task reaches no plugin agent.
+- `human` and `external:*` callers are not limited by workspace; `accepts_tasks_from` still applies to them.
+- A team lead with `delegate_team_or` may also hand a task to a plugin agent its task can reach.
+- To use a plugin's agents, create the task in its repo: for example, give the plugin's `workspace` when you ask the dev team for a change there.
+- What a core agent sees follows the same rule. When its task works inside a plugin's repo, its context has a `## This workspace's plugin: <id>` section listing that plugin's agents and what each does; a team lead is also told it may hand a step to one of them. Elsewhere it sees no plugin agent. `list_agents` takes an optional `workspace` that leaves out the agents, and their teams, of plugins whose repo does not contain it.
+
 ## Trust
 
 Most of a plugin is markdown, which reloads by itself and needs no trust. Trust only covers the **runnable code**: every `agent.ts` under `.agentbus/`, the files under `.agentbus/` that they import (normally `.agentbus/shared/`), and every `events.json`. Nothing else in the repo is hashed, so changing other files never asks again.
@@ -108,6 +118,8 @@ Each error names the file and the field, and affects only the entity or plugin t
 
 `validate_plugin` shows these as a list of `{ file, field, problem }`.
 
+It also returns `warnings`, a list of the same shape, that never block registering ([ADR 0165](../decisions/0165-onboarding-team.md)). A plugin agent whose bare name is a core agent's id, or a usual alias of one (`dev`, `developer`, `coder`, `implementer` for `builder`; `review`, `code-reviewer` for `reviewer`; `explorer`, `mapper` for `scout`; `tester`, `qa` for `verifier`; `spec`, `designer` for `architect`; `research` for `researcher`), gets an `overlaps_core` warning that reads "agent audio.dev could maybe do the same work as default agent builder". `plugins validate` prints it as `warning: ...`. Keep the agent only for domain value a core agent given the repo as its workspace cannot give: tools or permissions, knowledge, a repeated procedure.
+
 ## The six tools
 
 On `/mcp/external` and the stdio bridge for an `external:<name>` session; each has a twin under `pnpm cli plugins`. None of them needs a confirmation on the page.
@@ -125,9 +137,13 @@ The CLI has more for the human: `plugins enable <id>` and `plugins disable <id>`
 
 An outside session reads the tool list when its agentbus connection starts. After a server update that adds tools, renew the connection (reconnect the `agentbus` MCP server, or start a new session) to see them ([ADR 0157](../decisions/0157-plugin-first-run-fixes.md)).
 
-## Asking the plugin onboarder
+## Asking the onboarding lead
 
-Instead of writing a plugin by hand, give the core agent `plugin-onboarder` a task ([ADR 0160](../decisions/0160-plugin-onboarder-agent.md)): create a task for `plugin-onboarder` (`create_task("plugin-onboarder", …)` from a session) with the repo's absolute path as its workspace and a line on what the repo is for. It explores the repo through `scout`, proposes a very small roster and writes `.agentbus/` on its own branch. It asks the human at three points ([ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)): to confirm the scope, roster, evaluation now or later and estimate; to review the files it wrote; and at `land_plugin` (copying them into the repo's checkout), whose approval also registers the plugin. "Evaluate now" covers its evaluation tasks, so those ask nothing more. Its budget ceiling is 25 USD. It never trusts the plugin: if there is an `agent.ts` or `events.json`, the human runs `pnpm cli plugins trust <id>`.
+Instead of writing a plugin by hand, give the core agent `onboarding-lead` a task ([ADR 0160](../decisions/0160-plugin-onboarder-agent.md), renamed and made a team lead by [ADR 0165](../decisions/0165-onboarding-team.md)): create a task for `onboarding-lead` (`create_task("onboarding-lead", …)` from a session) with the repo's absolute path as its workspace and a line on what the repo is for. It leads team `onboarding`: `onboard-researcher` profiles the repo (recurring tasks with evidence, and which core agent already covers each), `advocate` pushes back on the lead's draft roster (keep, drop or reuse a core agent), and the core `scout`, `researcher` and `builder` serve it when a step needs them (the builder only for a plugin agent that needs an `agent.ts`). It proposes a very small roster and writes `.agentbus/` on its own branch. The proposal and the file review quote each overlap warning of `validate_plugin` with the advocate's reason for keeping that agent.
+
+The lead follows the `onboard-repo` workflow ([ADR 0166](../decisions/0166-onboarding-workflow.md)): explore, research, advocate, propose, build, review, land, evaluate. The first question shows seven items, each to approve, modify or deny: the recurring tasks it found with evidence; the plugin agents it proposes and the tasks each takes; teams; workflows; core agents it reuses and for which tasks; what the advocate dropped, with one plain sentence for each overlap ("agent x could maybe do the same work as default agent y") and the reason to keep, drop or reuse; and whether to evaluate now or later, with the cost estimate. An overlap is a warning, never a block: you decide.
+
+If you ran the old `plugin-onboarder`, move its notes to the new agent with one command, not done by code: `mv data/memory/plugin-onboarder data/memory/onboarding-lead`. It asks the human at three points ([ADR 0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)): to confirm the scope, roster, evaluation now or later and estimate; to review the files it wrote; and at `land_plugin` (copying them into the repo's checkout), whose approval also registers the plugin. "Evaluate now" covers its evaluation tasks, so those ask nothing more. Its budget ceiling is 25 USD. It never trusts the plugin: if there is an `agent.ts` or `events.json`, the human runs `pnpm cli plugins trust <id>`.
 
 ## The Plugins tab
 

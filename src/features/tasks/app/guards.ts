@@ -1,5 +1,6 @@
 import type { ChainContext } from "../../../core/app/chain/types.ts";
 import {
+  actingWorkspace,
   pluginMarks,
   taskFacts,
   withTaskWorkspace,
@@ -62,7 +63,11 @@ export function taskGateFacts(
       (facts.openTasks ?? 0) +
       ctx.taskOps.filter((o) => o.op === "create").length;
     const own = taskIdOf(trigger.thread);
-    return own ? { ...facts, ...pluginMarks(store, own) } : facts;
+    const workspace = actingWorkspace(store, trigger.thread, spec);
+    const withWorkspace = workspace ? { ...facts, workspace } : facts;
+    return own
+      ? { ...withWorkspace, ...pluginMarks(store, own) }
+      : withWorkspace;
   }
   if (
     task.kind === "cancel_task" ||
