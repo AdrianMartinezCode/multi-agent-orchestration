@@ -24,6 +24,8 @@ export type StartOptions = {
   suite?: RunSuite;
   trials?: number;
   budgetUsd?: number;
+  /** A git ref of the server repository to read the target's cases from (ADR 0168 §2). */
+  ref?: string;
   /** `human`, an agent or `external:<name>`. */
   createdBy: string;
 };
@@ -124,6 +126,7 @@ export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
         ...(opts.suite !== undefined && { suite: opts.suite }),
         ...(opts.trials !== undefined && { trials: opts.trials }),
         ...(opts.budgetUsd !== undefined && { budgetUsd: opts.budgetUsd }),
+        ...(opts.ref !== undefined && { ref: opts.ref }),
       });
     },
   };

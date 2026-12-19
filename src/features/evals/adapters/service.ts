@@ -14,6 +14,7 @@ import { createEvalsService, type EvalsService } from "../app/service.ts";
 import type { Profile } from "../domain/profile.ts";
 import type { EvalJudge } from "../ports/runner.ts";
 import { type CaseLoad, type CaseSource, loadCases } from "./cases.ts";
+import { casesAtOf } from "./cases-at.ts";
 import { GitEvalGit } from "./eval-git.ts";
 import { loadHoldout } from "./holdout.ts";
 import { itemSource } from "./item-tool.ts";
@@ -70,6 +71,8 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
     proc: { pid: process.pid, host: hostname() },
     // Read on each run, so an edited case applies at once.
     cases: () => loadAllCases(definitions).cases,
+    // The cases of a git ref of this repository, for `run_eval(..., ref)` (ADR 0168 §2).
+    casesAt: casesAtOf(definitionsDir),
     judge: evalJudge(definitions, deps.store),
     profile: profileLookup(definitions),
   });

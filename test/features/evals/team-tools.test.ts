@@ -208,6 +208,33 @@ describe("run_eval", () => {
     setRunStarter(null);
   });
 
+  it("passes a ref on to the starter, and the gate's term stays the same", () => {
+    const seen: unknown[] = [];
+    setRunStarter((target, opts) => {
+      seen.push([target, opts]);
+      return { runId: "e_78" };
+    });
+    run({ target: "builder", ref: "agent/designer" });
+    expect(seen).toEqual([
+      ["builder", { ref: "agent/designer", createdBy: "eval-lead" }],
+    ]);
+    expect(
+      termOf("run_eval", { target: "builder", ref: "agent/designer" }),
+    ).toEqual(["run_eval", "builder", "regression"]);
+    setRunStarter(null);
+  });
+
+  it("refuses a ref that is not a non-empty string", () => {
+    for (const ref of ["", "  ", 5, {}]) {
+      const made = RUN_EVAL.toAction({
+        id: "c",
+        name: "run_eval",
+        args: { target: "builder", ref },
+      });
+      expect("error" in made && made.error).toMatch(/'ref'/);
+    }
+  });
+
   it("passes on why a run did not start", () => {
     setRunStarter(() => ({ error: "no regression cases for builder" }));
     expect(run({ target: "builder" })).toBe(

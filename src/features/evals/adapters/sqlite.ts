@@ -220,6 +220,8 @@ type RunRow = {
   pid: number | null;
   host: string | null;
   conclusions: string | null;
+  ref: string | null;
+  tree: string | null;
 };
 
 type ResultRow = {
@@ -295,6 +297,8 @@ const toRun = (r: RunRow): RunRecord => ({
   pid: r.pid,
   host: r.host,
   ...(r.conclusions !== null && { conclusions: r.conclusions }),
+  ...(r.ref !== null && { ref: r.ref }),
+  ...(r.tree !== null && { tree: r.tree }),
 });
 
 type FindingRow = {
@@ -344,11 +348,18 @@ export class SqliteEvals implements EvalsStore {
     this.db
       .prepare(
         `INSERT INTO eval_runs (id, target, suite, kind, git_sha, dirty, trials, status,
-                                cost_usd, created_by, started_at, ended_at, pid, host)
+                                cost_usd, created_by, started_at, ended_at, pid, host,
+                                ref, tree)
          VALUES (@id, @target, @suite, @kind, @gitSha, @dirty, @trials, @status,
-                 @costUsd, @createdBy, @startedAt, @endedAt, @pid, @host)`,
+                 @costUsd, @createdBy, @startedAt, @endedAt, @pid, @host,
+                 @ref, @tree)`,
       )
-      .run({ ...r, dirty: r.dirty ? 1 : 0 });
+      .run({
+        ...r,
+        dirty: r.dirty ? 1 : 0,
+        ref: r.ref ?? null,
+        tree: r.tree ?? null,
+      });
   }
 
   finishRun(

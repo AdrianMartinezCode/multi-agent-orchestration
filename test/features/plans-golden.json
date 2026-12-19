@@ -1290,7 +1290,7 @@
       "error": "missing or bad token"
     }
   },
-  "schema.userVersion": 21,
+  "schema.userVersion": 22,
   "schema.plans": [
     {
       "type": "table",

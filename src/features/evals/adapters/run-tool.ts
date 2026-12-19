@@ -13,7 +13,12 @@ import { evalsService } from "./service.ts";
 /** Starts a run of `target`; the id comes back at once, the run goes on in the background. */
 export type RunStarter = (
   target: string,
-  opts: { suite?: RunSuite; trials?: number; createdBy: string },
+  opts: {
+    suite?: RunSuite;
+    trials?: number;
+    ref?: string;
+    createdBy: string;
+  },
 ) => { runId: string } | { error: string };
 
 let starter: RunStarter | null = null;
@@ -42,6 +47,7 @@ type RunEval = {
   target: string;
   suite?: RunSuite;
   trials?: number;
+  ref?: string;
 };
 const asRun = (a: FeatureAction) => a as unknown as RunEval;
 
@@ -49,7 +55,7 @@ export const RUN_EVAL: FeatureTool = {
   name: "run_eval",
   kind: "run_eval",
   description:
-    "Start a run of a target's eval cases as real tasks and get its run id at once; the run goes on in the background, so read it later with get_eval_run. `target` is an agent id or team:<id>.",
+    "Start a run of a target's eval cases as real tasks and get its run id at once; the run goes on in the background, so read it later with get_eval_run. `target` is an agent id or team:<id>. With `ref` (a branch name or commit of this repository) the cases are read from that ref instead of the checkout, so a designer's branch can be run before it lands; the run records the ref and its commit.",
   inputSchema: {
     type: "object",
     properties: {
@@ -59,12 +65,20 @@ export const RUN_EVAL: FeatureTool = {
         type: "number",
         description: `Trials per case, 1 to ${MAX_TRIALS}`,
       },
+      ref: {
+        type: "string",
+        description:
+          "A branch or commit of this repository to read the target's cases from; the checkout by default",
+      },
     },
     required: ["target"],
   },
   offered: (spec) => runsEvals(spec) !== null,
   toAction({ args }) {
-    const { target, suite, trials } = args;
+    const { target, suite, trials, ref } = args;
+    if (ref !== undefined && (typeof ref !== "string" || ref.trim() === "")) {
+      return { error: "run_eval's 'ref' must be a non-empty string" };
+    }
     if (typeof target !== "string" || target.trim() === "") {
       return { error: "run_eval needs a non-empty 'target'" };
     }
@@ -92,6 +106,7 @@ export const RUN_EVAL: FeatureTool = {
       target: target.trim(),
       ...(suite !== undefined && { suite: suite as RunSuite }),
       ...(trials !== undefined && { trials }),
+      ...(typeof ref === "string" && { ref: ref.trim() }),
     };
     return { action: action as unknown as FeatureAction };
   },
@@ -102,10 +117,11 @@ export const RUN_EVAL: FeatureTool = {
   ],
   execute(action, ctx: ChainContext) {
     if (!starter) return "error: runs cannot be started from here";
-    const { target, suite, trials } = asRun(action);
+    const { target, suite, trials, ref } = asRun(action);
     const started = starter(target, {
       ...(suite !== undefined && { suite }),
       ...(trials !== undefined && { trials }),
+      ...(ref !== undefined && { ref }),
       createdBy: ctx.spec.id,
     });
     if ("error" in started) return `error: ${started.error}`;

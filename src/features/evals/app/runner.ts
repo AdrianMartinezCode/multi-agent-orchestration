@@ -18,6 +18,7 @@ import {
   type TrialRow,
 } from "../domain/summary.ts";
 import type {
+  CasesAt,
   EvalCommands,
   EvalGit,
   EvalJudge,
@@ -52,6 +53,8 @@ export type RunnerDeps = {
   commands: EvalCommands;
   /** Every valid case, read fresh on each run. */
   cases: () => EvalCase[];
+  /** The cases of a target at a git ref (ADR 0168 §2); without it a run cannot take a `ref`. */
+  casesAt?: CasesAt;
   trialTimeoutMs?: number;
   /** The process that runs the suite, recorded on the run so a restart can tell a dead run from a live one. */
   proc?: { pid: number; host: string };
@@ -70,6 +73,8 @@ export type RunRequest = {
   trials?: number;
   /** The most the whole run may spend; 5 USD by default. */
   budgetUsd?: number;
+  /** A git ref of the server repository to read the target's cases from, instead of the checkout (ADR 0168 §2). */
+  ref?: string;
   /** Who started it: `human`, an agent or `external:<name>`. */
   createdBy: string;
 };
@@ -103,12 +108,28 @@ export function startRun(
   req: RunRequest,
 ): { runId: string; done: Promise<RunReport> } | { error: string } {
   const suite = req.suite ?? "regression";
-  const cases = deps
-    .cases()
+  let all: EvalCase[];
+  let at: { sha: string; tree: string } | null = null;
+  if (req.ref === undefined) {
+    all = deps.cases();
+  } else {
+    // Held-out cases live outside every checkout, so no ref holds them (ADR 0167).
+    if (suite === "holdout") {
+      return { error: "held-out cases are never read from a ref" };
+    }
+    if (!deps.casesAt) return { error: "a run cannot take a ref here" };
+    const found = deps.casesAt(req.ref, req.target);
+    if ("error" in found) return found;
+    all = found.cases;
+    at = found;
+  }
+  const cases = all
     .filter((c) => c.target === req.target && selects(c, suite))
     .sort((a, b) => a.id.localeCompare(b.id));
   if (cases.length === 0) {
-    return { error: `no ${suite} cases for ${req.target}` };
+    return {
+      error: `no ${suite} cases for ${req.target}${req.ref === undefined ? "" : ` at ${req.ref}`}`,
+    };
   }
   const runId = `e_${deps.ids.shortId()}`;
   const planned = Object.fromEntries(
@@ -122,12 +143,17 @@ export function startRun(
     trials: req.trials ?? Math.max(...cases.map((c) => c.trials)),
     createdBy: req.createdBy,
   };
-  const version = deps.git.version(ownerDir((cases[0] as EvalCase).file));
+  // A ref is a commit, so never dirty; the checkout is read at its HEAD.
+  const version = at
+    ? { sha: at.sha, tree: at.tree, dirty: false }
+    : deps.git.version(ownerDir((cases[0] as EvalCase).file));
   // The row exists before the first await, so the id is real when it returns.
   deps.store.createRun({
     ...run,
     gitSha: version.sha,
     dirty: version.dirty,
+    ...(req.ref !== undefined && { ref: req.ref }),
+    ...(version.tree != null && { tree: version.tree }),
     status: "running",
     costUsd: 0,
     startedAt: new Date(deps.clock.now()).toISOString(),

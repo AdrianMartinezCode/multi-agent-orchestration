@@ -234,26 +234,28 @@ describe("git reads", () => {
     expect(await git.changedFiles(dir, base)).toEqual([]);
   });
 
-  it("gives the last commit that touched a folder and whether it is dirty", () => {
+  it("gives the commit the checkout is at, its tree, and whether the folder is dirty", () => {
     const dir = join(tmp, "work");
     mkdirSync(dir);
     sh(dir, "init", "-b", "main");
     put(dir, "agents/builder/agent.md", "x");
     put(dir, "agents/other/agent.md", "y");
-    const one = commitAll(dir, "one");
+    commitAll(dir, "one");
     put(dir, "agents/other/agent.md", "y2");
-    commitAll(dir, "two");
+    const two = commitAll(dir, "two");
+    const tree = sh(dir, "rev-parse", `${two}^{tree}`);
     const builder = join(dir, "agents/builder");
-    expect(git.version(builder)).toEqual({ sha: one, dirty: false });
+    // The commit the cases are read from, not the last one that touched the folder.
+    expect(git.version(builder)).toEqual({ sha: two, tree, dirty: false });
     put(dir, "agents/builder/agent.md", "x2");
-    expect(git.version(builder)).toEqual({ sha: one, dirty: true });
+    expect(git.version(builder)).toEqual({ sha: two, tree, dirty: true });
     // A change elsewhere does not make this folder dirty.
     put(dir, "agents/builder/agent.md", "x");
     put(dir, "agents/other/agent.md", "dirty");
     expect(git.version(builder).dirty).toBe(false);
   });
 
-  it("has no sha outside a repo", () => {
-    expect(git.version(tmp)).toEqual({ sha: null, dirty: false });
+  it("has no sha or tree outside a repo", () => {
+    expect(git.version(tmp)).toEqual({ sha: null, tree: null, dirty: false });
   });
 });

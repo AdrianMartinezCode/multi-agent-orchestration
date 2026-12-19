@@ -101,13 +101,7 @@ export function loadCaseFiles(
   for (const f of files) {
     const file = join(dir, f);
     try {
-      load.cases.push(
-        parseCase(
-          file,
-          splitFrontmatter(readFileSync(file, "utf8"), file),
-          opts,
-        ),
-      );
+      addCase(file, readFileSync(file, "utf8"), opts, load);
     } catch (err) {
       load.errors.push(
         err instanceof AgentConfigError
@@ -115,5 +109,23 @@ export function loadCaseFiles(
           : new AgentConfigError(file, null, (err as Error).message),
       );
     }
+  }
+}
+
+/** Parses the text of case file `file` into `load`; a bad file is an error in `load`. */
+export function addCase(
+  file: string,
+  text: string,
+  opts: { target: string; heldout: boolean },
+  load: CaseLoad,
+): void {
+  try {
+    load.cases.push(parseCase(file, splitFrontmatter(text, file), opts));
+  } catch (err) {
+    load.errors.push(
+      err instanceof AgentConfigError
+        ? err
+        : new AgentConfigError(file, null, (err as Error).message),
+    );
   }
 }

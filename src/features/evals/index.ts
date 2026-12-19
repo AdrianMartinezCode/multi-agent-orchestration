@@ -3,7 +3,11 @@ import { defineFeature } from "../adapter-types.ts";
 import { EVALS_CLI } from "./adapters/cli.ts";
 import { GET_EVAL_ITEM } from "./adapters/item-tool.ts";
 import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
-import { EVALS_MIGRATION, EVALS_MIGRATION_V21 } from "./adapters/migration.ts";
+import {
+  EVALS_MIGRATION,
+  EVALS_MIGRATION_V21,
+  EVALS_MIGRATION_V22,
+} from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { evalsRoutes } from "./adapters/route.ts";
 import { RUN_EVAL, runStarterFor, setRunStarter } from "./adapters/run-tool.ts";
@@ -28,7 +32,7 @@ export const evals = defineFeature({
   facts: evalsFacts,
   factNames: ["judges_evals", "runs_evals"],
   teamFrontmatter: [EVAL_PROFILE_TEAM],
-  migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21],
+  migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21, EVALS_MIGRATION_V22],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,
