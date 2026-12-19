@@ -301,6 +301,17 @@ export function App() {
                   .map((a) => a.id)}
                 questions={state.questions.filter((q) => q.agent === details)}
                 approvals={state.approvals.filter((a) => a.agent === details)}
+                tab={route.query?.tab}
+                onTab={(tab) =>
+                  navigate(
+                    {
+                      view: "agents",
+                      id: details,
+                      ...(tab !== "overview" && { query: { tab } }),
+                    },
+                    { replace: true },
+                  )
+                }
                 onClose={closeDetails}
               />
             )}

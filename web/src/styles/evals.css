@@ -1,0 +1,10 @@
+/* Evals views (docs/design/evals/DESIGN.md). Every class here starts with ev-;
+   every colour is a token (tokens.css), none is written here. */
+.ev-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
