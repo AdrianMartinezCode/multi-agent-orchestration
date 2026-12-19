@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals views: mockup (E5a, t_f776c92a)</title>
+<style>
+/* Page tokens, copied from web/src/styles/tokens.css */
+:root{--bg:#f5f5f2;--surface:#fff;--sunk:#efefeb;--rail:#ebebe6;--ink:#1b1b19;--muted:#5c5c57;--line:#e3e3de;--border:#8a8a83;--accent:#2a55c9;--accent-ink:#fff;--accent-soft:#e9effc;--warn:#8a5600;--warn-soft:#fbf1df;--bad:#b42318;--bad-soft:#fdecea;--ok:#1f6e3d;--ok-soft:#e6f3eb;--origin:#6b3fa0;--origin-soft:#f1ebf8;--shadow:0 8px 28px rgb(0 0 0/18%);
+--s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--t-xs:12px;--t-sm:13px;--t-md:14px;--t-lg:16px;--t-xl:20px;--r-control:6px;--r-card:10px;--mono:12.5px/1.45 ui-monospace,"SFMono-Regular",Menlo,monospace;
+/* NEW (evals): heat ramp, no-data fill, series palette */
+--ev-heat-1:#f4f6fc;--ev-heat-2:#dfe7f9;--ev-heat-3:#c0d0f3;--ev-heat-4:#8eaaea;--ev-heat-5:#3f62c4;--ev-heat-ink-5:#fff;--ev-none:#efefeb;
+--ev-s1:#2a55c9;--ev-s2:#b5591a;--ev-s3:#1d7a72;--ev-s4:#a1366f;
+color-scheme:light dark;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--surface:#1e1e1c;--sunk:#262624;--rail:#1a1a18;--ink:#ecece6;--muted:#a3a39c;--line:#30302d;--border:#75756e;--accent:#86a6ff;--accent-ink:#10162a;--accent-soft:#22304f;--warn:#e3ad55;--warn-soft:#3a2c12;--bad:#ff8a7a;--bad-soft:#3d1c18;--ok:#71c794;--ok-soft:#173223;--origin:#c7a6f0;--origin-soft:#2e2340;
+--ev-heat-1:#1b2030;--ev-heat-2:#212c47;--ev-heat-3:#2b3d6b;--ev-heat-4:#3d5596;--ev-heat-5:#86a6ff;--ev-heat-ink-5:#10162a;--ev-none:#262624;
+--ev-s1:#86a6ff;--ev-s2:#f0a060;--ev-s3:#5cc4b8;--ev-s4:#e58ab8}}
+*{box-sizing:border-box}body{margin:0;background:#d9d9d4;color:var(--ink)}
+h1,h2,h3,h4,p{margin:0}
+.shot{padding:var(--s-5);border-bottom:1px dashed var(--border)}
+.cap{font-size:var(--t-sm);color:#33332f;margin:0 0 var(--s-3);max-width:900px}.cap b{font-size:var(--t-lg)}
+.row{display:flex;gap:var(--s-5);flex-wrap:wrap;align-items:flex-start}
+.mono,.id{font:var(--mono)}.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+/* shell */
+.app{display:grid;grid-template-columns:200px 1fr;background:var(--bg);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow)}
+.rail{background:var(--rail);padding:var(--s-4) var(--s-2)}.rail h1{font-size:17px;padding:0 var(--s-3) var(--s-4)}
+.nav-link{display:flex;justify-content:space-between;padding:7px var(--s-3);border-radius:var(--r-control);color:var(--ink);text-decoration:none;font-size:15px}
+.nav-link small{color:var(--muted);font-size:var(--t-xs)}.nav-link.selected{background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent)}
+.main{padding:var(--s-5);min-width:0;display:flex;flex-direction:column;gap:var(--s-4)}
+/* controls (mx-controls/mx-range pattern) */
+.mx-controls{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap}.mx-controls h2{font-size:var(--t-xl);margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-control);overflow:hidden}
+.seg span{padding:5px 10px;font-size:var(--t-sm)}.seg span.on{background:var(--accent);color:var(--accent-ink)}
+select,.sel{font:inherit;font-size:var(--t-sm);padding:6px 10px;border:1px solid var(--border);border-radius:var(--r-control);background:var(--surface);color:var(--ink);min-height:32px}
+/* tabs (drawers.css .tabs/.tab) */
+.tabs{display:flex;gap:4px;overflow-x:auto}.tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:6px 10px;font:inherit;white-space:nowrap}
+.tab.selected{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}.tab .count{font-size:var(--t-xs);color:var(--muted);margin-left:4px}
+.tab.focus{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-3) var(--s-4)}
+.card>h3,.ev-h{font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:var(--s-3);display:flex;gap:var(--s-2);align-items:baseline}
+.ev-h .more,.card>h3 .more{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400;color:var(--accent);font-size:var(--t-sm)}
+.btn{font:inherit;font-size:var(--t-sm);border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:var(--r-control);padding:5px 12px;min-height:32px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.btn.link{border:0;background:none;color:var(--accent);padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}.chip.bad{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.chip.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}.chip.acc{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.chip.unc{border-style:dashed}
+.origin-chip{display:inline-flex;align-items:center;gap:3px;font-size:var(--t-xs);color:var(--origin);background:var(--origin-soft);padding:1px 7px;border-radius:999px;height:20px;font-weight:600}
+.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;flex:none}
+/* drawer */
+.drawer{width:680px;max-width:100%;background:var(--bg);box-shadow:var(--shadow);border-radius:var(--r-card);overflow:hidden;display:flex;flex-direction:column}
+.drawer-head{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 20px 0}
+.dh-top{display:flex;align-items:center;gap:var(--s-2);margin-bottom:var(--s-2)}.dh-top h2{font-size:var(--t-lg)}.dh-top .btn{margin-left:auto}
+.drawer-head .tabs{margin:0 -10px}
+.drawer-body{padding:var(--s-4) 20px var(--s-5);display:flex;flex-direction:column;gap:var(--s-3)}
+.ev-bar{display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap;font-size:var(--t-sm);color:var(--muted)}.ev-bar .seg{margin-left:auto}
+/* dimension tiles (mx-cell pattern) */
+.ev-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2)}
+.ev-tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-2) var(--s-3);display:grid;grid-template-columns:1fr auto;gap:2px var(--s-2)}
+.ev-tile .k{font-size:var(--t-xs);color:var(--muted);grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.ev-tile .v{font-size:var(--t-xl);font-weight:650;font-variant-numeric:tabular-nums}
+.ev-tile .sub{font-size:var(--t-xs);color:var(--muted);grid-column:1/-1;font-variant-numeric:tabular-nums}
+.ev-tile svg{align-self:center}
+.ev-ci{grid-column:1/-1;height:6px;background:var(--sunk);border-radius:3px;position:relative;margin:2px 0}
+.ev-ci i{position:absolute;top:0;bottom:0;background:var(--ev-heat-3);border-radius:3px}.ev-ci b{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink)}
+.ev-tile.unc{border-style:dashed}.ev-tile.unc .v{color:var(--muted);font-weight:500}.ev-tile.unc .ev-ci i{background:var(--line)}.ev-tile.unc .ev-ci b{background:var(--muted)}
+.ev-tile.nodata .v{color:var(--muted)}
+.spark{stroke:var(--accent);fill:none;stroke-width:1.5}.ev-tile.unc .spark{stroke:var(--border);stroke-dasharray:2 2}
+/* charts */
+figure{margin:0}.ev-chart>svg{width:100%;height:auto;display:block}
+.grid{stroke:var(--line)}.tick{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}.tick.n{font-size:10.5px}
+.ev-line{stroke:var(--accent);stroke-width:2;fill:none}.ev-pt{fill:var(--accent)}.ev-pt.few{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+.ev-whisk{stroke:var(--accent);stroke-opacity:.28;stroke-width:6;stroke-linecap:round}
+.ev-ver{stroke:var(--border);stroke-dasharray:3 3}.ev-ver-l{fill:var(--ink);font:11px ui-monospace,Menlo,monospace}
+.legend{display:flex;gap:var(--s-3);flex-wrap:wrap;font-size:var(--t-xs);color:var(--muted);margin-top:var(--s-1)}
+.legend span{display:inline-flex;gap:5px;align-items:center}.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* efficiency strip (mx-summary) */
+.ev-eff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-2)}
+.ev-eff div{font-size:var(--t-xs);color:var(--muted)}.ev-eff b{display:block;font-size:var(--t-lg);color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.up{color:var(--ok)}.down{color:var(--bad)}
+/* tables (mx-table) */
+table{border-collapse:collapse;width:100%;font-size:var(--t-sm)}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+thead th{font-size:var(--t-xs);color:var(--muted);font-weight:600;background:var(--surface);position:sticky;top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.name{font-weight:600}.name small{display:block;font:var(--mono);color:var(--muted);font-weight:400}
+/* failure labels */
+.ev-labels li{display:grid;grid-template-columns:150px 1fr 28px;gap:var(--s-2);align-items:center;font-size:var(--t-sm);padding:3px 0}
+.ev-labels i{display:block;height:8px;background:var(--ev-heat-4);border-radius:2px}
+ul{list-style:none;margin:0;padding:0}
+.ev-prop li{display:grid;grid-template-columns:1fr auto;gap:2px var(--s-2);padding:var(--s-2) 0;border-top:1px solid var(--line);font-size:var(--t-sm)}
+.ev-prop li:first-child{border-top:0}.ev-prop .why{grid-column:1/-1;color:var(--muted);font-size:var(--t-xs)}
+.concl{font-size:var(--t-sm);border-left:3px solid var(--line);padding-left:var(--s-3);margin-bottom:var(--s-2)}
+/* heat table */
+.ev-heat td.h{text-align:right;font-variant-numeric:tabular-nums;min-width:72px}
+.ev-heat td.h small{display:block;font-size:11px;color:inherit;opacity:.8}
+.h1{background:var(--ev-heat-1)}.h2{background:var(--ev-heat-2)}.h3{background:var(--ev-heat-3)}.h4{background:var(--ev-heat-4)}.h5{background:var(--ev-heat-5);color:var(--ev-heat-ink-5)}
+td.few{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 5px,var(--ev-none) 5px 7px)}
+td.na{color:var(--muted);background:var(--ev-none);text-align:center!important}
+td.unc{color:var(--muted);outline:1px dashed var(--border);outline-offset:-3px}
+.ev-heat tr.team th{background:var(--sunk)}.ev-heat tbody tr:hover{box-shadow:inset 3px 0 var(--accent)}
+.scale{display:flex;gap:2px;align-items:center;font-size:var(--t-xs);color:var(--muted)}.scale i{width:28px;height:12px;display:inline-block}
+/* overview */
+.ev-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3)}
+.ev-kpi .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}.ev-kpi .d{font-size:var(--t-sm)}.ev-kpi .sub{font-size:var(--t-xs);color:var(--muted)}
+.ev-pair{display:grid;grid-template-columns:3fr 2fr;gap:var(--s-3)}
+.weak li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:var(--t-sm)}.weak li:first-child{border-top:0}
+.weak .sub{grid-column:1/-1;font-size:var(--t-xs);color:var(--muted)}
+/* run detail grid */
+.ev-grid td.t{text-align:center;width:64px;font-size:var(--t-xs);font-weight:600}
+.t.pass{background:var(--ok-soft);color:var(--ok)}.t.fail{background:var(--bad-soft);color:var(--bad)}.t.unk{background:var(--ev-none);color:var(--muted)}
+.ev-runhead{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-2)}
+/* label queue */
+.ev-item{display:grid;grid-template-columns:1fr auto;gap:var(--s-2) var(--s-4)}
+.ev-item.dis{border-left:4px solid var(--warn)}
+.ev-item .reason{grid-column:1/2;font-size:var(--t-sm);background:var(--sunk);border-radius:var(--r-control);padding:var(--s-2) var(--s-3)}
+.ev-item .act{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;gap:var(--s-2);min-width:120px}
+kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--border);border-radius:3px;padding:0 4px;color:var(--muted)}
+/* states */
+.states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4)}
+.empty h4{font-size:var(--t-md);margin-bottom:4px}.empty p{font-size:var(--t-sm);color:var(--muted)}
+.ev-warnbox{background:var(--warn-soft);border:1px solid var(--warn);border-radius:var(--r-card);padding:var(--s-3) var(--s-4);font-size:var(--t-sm)}
+.mx-error{background:var(--bad-soft);border:1px solid var(--bad);border-radius:var(--r-card);padding:var(--s-3) var(--s-4);display:flex;gap:var(--s-3);align-items:center;font-size:var(--t-sm)}
+.skeleton{background:linear-gradient(90deg,var(--sunk),var(--line),var(--sunk));border-radius:var(--r-control);height:64px}
+.focusdemo{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:700px){
+ .shot{padding:var(--s-3)}.app{grid-template-columns:1fr}.rail{display:none}.main{padding:var(--s-3)}
+ .ev-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ev-eff{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ev-kpis,.ev-pair,.states{grid-template-columns:1fr}.ev-runhead{grid-template-columns:repeat(2,1fr)}
+ .ev-labels li{grid-template-columns:120px 1fr 24px}.ev-item{grid-template-columns:1fr}.ev-item .act{grid-row:auto;grid-column:1;flex-direction:row}
+ .tablewrap{overflow-x:auto}.drawer-body,.drawer-head{padding-left:var(--s-3);padding-right:var(--s-3)}
+}
+</style>
+</head>
+<body>
+
+<!-- 1. DRAWER EVALS TAB -->
+<section class="shot" id="s-drawer">
+<p class="cap"><b>1 · Agent drawer, Evals tab</b> (Builder, profile <span class="mono">coder</span>). Tabs live in the fixed <span class="mono">.drawer-head</span>. Range: last 8 weeks. Judge-graded "Covers request" is uncalibrated, so it is greyed with a dashed border.</p>
+<div class="row">
+<div class="drawer" role="dialog" aria-label="Agent builder">
+ <div class="drawer-head">
+  <div class="dh-top"><span class="av" style="background:#a1366f">B</span><h2>Builder</h2><span class="muted mono">builder</span><button class="btn link">Close</button></div>
+  <div class="tabs" role="tablist" aria-label="Agent sections">
+   <button class="tab" role="tab" aria-selected="false">Overview</button><button class="tab" role="tab" aria-selected="false">Activity<span class="count">2</span></button><button class="tab" role="tab" aria-selected="false">Memory<span class="count">4</span></button><button class="tab selected" role="tab" aria-selected="true">Evals</button>
+  </div>
+ </div>
+ <div class="drawer-body" role="tabpanel" aria-label="Evals">
+  <div class="ev-bar"><span class="chip">profile: coder</span><span>2 versions in range · last scored 09:30</span>
+   <span class="seg" role="radiogroup" aria-label="Range"><span>4 w</span><span class="on">8 w</span><span>All</span></span></div>
+
+  <div class="ev-tiles">
+   <div class="ev-tile"><span class="k">Success</span><span class="v">82%</span>
+    <svg width="64" height="22" aria-hidden="true"><polyline class="spark" points="2,13 10,9 18,6 26,7 34,5 42,6 50,2 62,6"/></svg>
+    <div class="ev-ci"><i style="left:66%;right:8%"></i><b style="left:82%"></b></div><span class="sub">28 of 34 · 66–92% · 2 canceled</span></div>
+   <div class="ev-tile"><span class="k">Rating</span><span class="v">67%</span>
+    <svg width="64" height="22" aria-hidden="true"><polyline class="spark" points="2,11 18,11 34,6 50,15 62,8"/></svg>
+    <div class="ev-ci"><i style="left:35%;right:12%"></i><b style="left:67%"></b></div><span class="sub">6 good · 2 mixed · 1 bad · n 9 · 35–88%</span></div>
+   <div class="ev-tile"><span class="k">Verified first try</span><span class="v">74%</span>
+    <svg width="64" height="22" aria-hidden="true"><polyline class="spark" points="2,12 10,10 18,9 26,8 34,8 42,7 50,6 62,6"/></svg>
+    <div class="ev-ci"><i style="left:55%;right:13%"></i><b style="left:74%"></b></div><span class="sub">20 of 27 · 55–87%</span></div>
+   <div class="ev-tile"><span class="k">Policy</span><span class="v">91%</span>
+    <svg width="64" height="22" aria-hidden="true"><polyline class="spark" points="2,4 10,4 18,8 26,4 34,3 42,4 50,3 62,3"/></svg>
+    <div class="ev-ci"><i style="left:77%;right:3%"></i><b style="left:91%"></b></div><span class="sub">31 of 34 · 77–97% · 2 denials, 1 retry</span></div>
+   <div class="ev-tile"><span class="k">Checks pass <span class="chip">code</span></span><span class="v">89%</span>
+    <svg width="64" height="22" aria-hidden="true"><polyline class="spark" points="2,9 26,6 50,4 62,4"/></svg>
+    <div class="ev-ci"><i style="left:72%;right:4%"></i><b style="left:89%"></b></div><span class="sub">24 of 27 trials · 72–96%</span></div>
+   <div class="ev-tile unc" title="Judge scores count as a rate only after 20 dev labels with TPR and TNR at least 0.8"><span class="k">Covers request <span class="chip unc">uncalibrated</span></span><span class="v">~71%</span>
+    <svg width="64" height="22" aria-hidden="true"><polyline class="spark" points="2,10 26,8 50,7 62,8"/></svg>
+    <div class="ev-ci"><i style="left:45%;right:12%"></i><b style="left:71%"></b></div><span class="sub">10 of 14 · 12 of 20 labels · <a href="#s-labels">Label</a></span></div>
+  </div>
+
+  <figure class="card ev-chart" aria-label="Success by week, 8 weeks, n 2 to 6 per week, two versions">
+   <figcaption class="ev-h">Pass rate by week <select class="sel" aria-label="Dimension" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400"><option>Success</option></select></figcaption>
+   <svg viewBox="0 0 600 214" role="img" aria-label="Success by week with 95% intervals; version 3f9c2e1 on 9 Nov and 8a41d07 on 7 Dec">
+    <line class="grid" x1="32" x2="590" y1="20" y2="20"/><line class="grid" x1="32" x2="590" y1="95" y2="95"/><line class="grid" x1="32" x2="590" y1="170" y2="170"/>
+    <text class="tick" x="30" y="24" text-anchor="end">100%</text><text class="tick" x="30" y="99" text-anchor="end">50%</text><text class="tick" x="30" y="174" text-anchor="end">0%</text>
+    <line class="ev-ver" x1="190" x2="190" y1="14" y2="170"/><text class="ev-ver-l" x="194" y="12">3f9c2e1</text>
+    <line class="ev-ver" x1="485" x2="485" y1="14" y2="170"/><text class="ev-ver-l" x="489" y="12">8a41d07</text>
+    <line class="ev-whisk" x1="60" x2="60" y1="156" y2="34"/><line class="ev-whisk" x1="135" x2="135" y1="138" y2="29"/><line class="ev-whisk" x1="230" x2="230" y1="113" y2="26"/><line class="ev-whisk" x1="305" x2="305" y1="125" y2="28"/><line class="ev-whisk" x1="380" x2="380" y1="104" y2="25"/><line class="ev-whisk" x1="455" x2="455" y1="113" y2="26"/><line class="ev-whisk" x1="520" x2="520" y1="94" y2="20"/><line class="ev-whisk" x1="575" x2="575" y1="113" y2="26"/>
+    <polyline class="ev-line" points="60,95 135,70 230,50 305,58 380,46 455,50 520,20 575,50"/>
+    <circle class="ev-pt few" cx="60" cy="95" r="4.5"/><circle class="ev-pt few" cx="135" cy="70" r="4.5"/><circle class="ev-pt" cx="230" cy="50" r="4.5"/><circle class="ev-pt few" cx="305" cy="58" r="4.5"/><circle class="ev-pt" cx="380" cy="46" r="4.5"/><circle class="ev-pt" cx="455" cy="50" r="4.5"/><circle class="ev-pt few" cx="520" cy="20" r="4.5"/><circle class="ev-pt" cx="575" cy="50" r="4.5"/>
+    <g class="tick" text-anchor="middle"><text x="60" y="188">26 Oct</text><text x="135" y="188">2 Nov</text><text x="230" y="188">9 Nov</text><text x="305" y="188">16 Nov</text><text x="380" y="188">23 Nov</text><text x="455" y="188">30 Nov</text><text x="520" y="188">7 Dec</text><text x="575" y="188">14 Dec</text></g>
+    <g class="tick n" text-anchor="middle"><text x="60" y="204">n 2</text><text x="135" y="204">n 3</text><text x="230" y="204">n 5</text><text x="305" y="204">n 4</text><text x="380" y="204">n 6</text><text x="455" y="204">n 5</text><text x="520" y="204">n 4</text><text x="575" y="204">n 5</text></g>
+   </svg>
+   <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>pass rate</span><span><span class="sw" style="background:var(--accent);opacity:.45"></span>95% interval</span><span><svg width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>fewer than 5 tasks</span><span>┆ version: <span class="mono">3f9c2e1</span> run tests before handoff · <span class="mono">8a41d07</span> stay in the case's files</span></div>
+  </figure>
+
+  <section class="card"><h3>Efficiency <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">vs the 8 weeks before</span></h3>
+   <div class="ev-eff"><div>Cost per success<b>$0.41</b><span class="up">−$0.06</span></div><div>Turns per task<b>7.2</b><span class="muted">+0.3</span></div><div>Tool calls per task<b>23</b><span class="up">−4</span></div><div>Median time<b>6 min 10 s</b><span class="down">+48 s</span></div></div>
+  </section>
+
+  <section class="card"><h3>Latest run per suite <a class="more" href="#s-run">All runs ›</a></h3>
+   <div class="tablewrap"><table><thead><tr><th>Suite</th><th class="num">pass@1</th><th class="num">pass^3</th><th>Against the run before</th><th>When</th></tr></thead><tbody>
+    <tr><td class="name">Regression <span class="chip">regression</span><small>r_5c1e · 3f9c2e1</small></td><td class="num">83%<br><span class="muted">10/12</span></td><td class="num">75%<br><span class="muted">3/4</span></td><td><span class="up">1 fixed</span> · 0 broke · 3 same</td><td class="muted">14 Dec</td></tr>
+    <tr><td class="name">Capability <span class="chip">capability</span><small>r_9a02 · 3f9c2e1 · dirty</small></td><td class="num">33%<br><span class="muted">3/9</span></td><td class="num">0%<br><span class="muted">0/3</span></td><td><span class="muted">first run</span></td><td class="muted">14 Dec</td></tr>
+   </tbody></table></div>
+  </section>
+
+  <section class="card"><h3>Top failure labels <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">11 labelled tasks</span></h3>
+   <ul class="ev-labels"><li><span>Edits outside scope</span><i style="width:100%"></i><span class="num">5</span></li><li><span>Skips the tests</span><i style="width:60%"></i><span class="num">3</span></li><li><span>Repeats a failing step</span><i style="width:40%"></i><span class="num">2</span></li><li><span>Misreads the spec</span><i style="width:20%"></i><span class="num">1</span></li></ul>
+  </section>
+
+  <section class="card"><h3>Conclusions and proposals <a class="more" href="#s-overview">Review of 14 Dec ›</a></h3>
+   <p class="concl">Success is stable since <span class="mono">3f9c2e1</span>; out-of-scope edits are the main failure (5 of 11). Capability suite stays low on multi-file renames.</p>
+   <ul class="ev-prop">
+    <li><span>Add "list the files you will touch" to the plan step</span><span class="chip ok">confirmed</span><span class="why">regression 75% → 92% paired, 0 broke · run r_5c1e</span></li>
+    <li><span>Run <span class="mono">pnpm lint</span> before handoff</span><span class="chip bad">refuted</span><span class="why">no paired change, +$0.08 per task</span></li>
+    <li><span>Split rename tasks by package</span><span class="chip acc">waiting for you</span><span class="why">from 3 findings · proposed 14 Dec</span></li>
+   </ul>
+  </section>
+ </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:var(--s-4);width:520px;max-width:100%">
+ <p class="cap"><b>1b · Team drawer</b> (new, <span class="mono">/teams/dev</span>), opened from a team heading on Agents or a team row in the table. Same head and tabs; Evals adds collaboration numbers.</p>
+ <div class="drawer" style="width:100%">
+  <div class="drawer-head"><div class="dh-top"><h2>Software development</h2><span class="muted mono">team:dev</span><button class="btn link">Close</button></div>
+   <div class="tabs" role="tablist" aria-label="Team sections"><button class="tab" role="tab">Overview</button><button class="tab" role="tab">Members<span class="count">8</span></button><button class="tab selected focus" role="tab" aria-selected="true">Evals</button></div></div>
+  <div class="drawer-body">
+   <div class="ev-bar"><span class="chip">profile: team</span><span>8 members</span></div>
+   <div class="ev-tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="ev-tile"><span class="k">Success</span><span class="v">79%</span><span></span><div class="ev-ci"><i style="left:68%;right:13%"></i><b style="left:79%"></b></div><span class="sub">49 of 62 · 68–87%</span></div>
+    <div class="ev-tile"><span class="k">pass^3, team suite</span><span class="v">60%</span><span></span><div class="ev-ci"><i style="left:23%;right:12%"></i><b style="left:60%"></b></div><span class="sub">3 of 5 cases · 23–88%</span></div>
+   </div>
+   <section class="card"><h3>Collaboration, per task</h3><div class="ev-eff"><div>Subtasks<b>4.1</b></div><div>Rework<b>0.6</b><span class="down">+0.2</span></div><div>Questions to you<b>0.9</b></div><div>Cost<b>$1.84</b></div></div></section>
+   <p class="muted" style="font-size:var(--t-sm)">Tab focus ring shown on "Evals". ← → move between tabs, Home/End jump.</p>
+  </div>
+ </div>
+</div>
+</div>
+</section>
+
+<!-- 2. /evals OVERVIEW + HEAT TABLE -->
+<section class="shot" id="s-overview">
+<p class="cap"><b>2 · Evals view, Overview</b> (<span class="mono">/evals</span>). New nav link "Evals" under Metrics, count = items to label. Sub-tabs: Overview · Agents and teams · Trends · Runs · Labels · Reports.</p>
+<div class="app">
+ <nav class="rail" aria-label="Sections"><h1>Orchestration</h1>
+  <a class="nav-link">Threads<small>6</small></a><a class="nav-link">Tasks<small>12 open</small></a><a class="nav-link">Workflows<small>5</small></a><a class="nav-link">Agents<small>0 busy</small></a><a class="nav-link">Plugins<small>2 to fix</small></a><a class="nav-link">Memory<small>9 notes</small></a><a class="nav-link">Gate<small>1 ask</small></a><a class="nav-link">Metrics</a><a class="nav-link selected" aria-current="page">Evals<small>14 to label</small></a><a class="nav-link">Database</a></nav>
+ <div class="main">
+  <div class="mx-controls"><h2>Evals</h2><label class="muted" style="font-size:var(--t-sm)">Team <select><option>All teams</option></select></label><label class="muted" style="font-size:var(--t-sm)">Source <select><option>Core and plugins</option></select></label><span class="seg" aria-label="Range"><span>4 w</span><span class="on">8 w</span><span>All</span></span></div>
+  <div class="tabs" role="tablist" aria-label="Evals sections" style="border-bottom:1px solid var(--line)"><button class="tab selected" role="tab">Overview</button><button class="tab" role="tab">Agents and teams</button><button class="tab" role="tab">Trends</button><button class="tab" role="tab">Runs<span class="count">23</span></button><button class="tab" role="tab">Labels<span class="count">14</span></button><button class="tab" role="tab">Reports</button></div>
+
+  <div class="ev-kpis">
+   <div class="card ev-kpi"><h3 class="ev-h">Success, this week</h3><div class="v">81%</div><div class="d up">+4 pts vs last week (77%)</div><div class="sub">89 of 110 tasks · 73–87% · last week n 96</div></div>
+   <div class="card ev-kpi"><h3 class="ev-h">Rating, this week</h3><div class="v">70%</div><div class="d muted">−2 pts vs last week (72%)</div><div class="sub">14 of 20 rated · 48–85% · interval overlaps: no clear change</div></div>
+   <div class="card ev-kpi"><h3 class="ev-h">Cost per success</h3><div class="v">$0.52</div><div class="d up">−$0.07 vs last week ($0.59)</div><div class="sub">$46.30 over 89 successes</div></div>
+  </div>
+
+  <div class="ev-pair">
+   <section class="card"><h3>Weakest dimensions <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">lowest interval top, n ≥ 10</span></h3>
+    <ul class="weak">
+     <li><span><b>Reviewer</b> · catches seeded defect</span><span class="num">42%</span><span class="sub">5 of 12 · 19–68% · checker profile</span></li>
+     <li><span><b>Researcher</b> · every claim has a source <span class="chip unc">uncalibrated</span></span><span class="num muted">~55%</span><span class="sub">11 of 20 · 34–74% · judge, 9 of 20 labels</span></li>
+     <li><span><b>audio.mixer</b> <span class="origin-chip">audio</span> · success</span><span class="num">58%</span><span class="sub">7 of 12 · 32–81%</span></li>
+     <li><span><b>Software development</b> · rework</span><span class="num">0.6 / task</span><span class="sub">up from 0.4 · 62 tasks</span></li>
+    </ul></section>
+   <section class="card"><h3>Latest review <a class="more">Report of 14 Dec ›</a></h3>
+    <p class="concl">Success is up 4 points; the change is inside the interval. Reviewer misses seeded defects in diffs over 300 lines.</p>
+    <p class="concl">3 proposals: 1 confirmed, 1 refuted, 1 waits for you.</p>
+    <button class="btn primary">Review proposals (1)</button></section>
+  </div>
+
+  <div class="ev-pair">
+   <figure class="card ev-chart"><figcaption class="ev-h">Cost per success against success <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">one point per agent, n ≥ 5</span></figcaption>
+    <svg viewBox="0 0 520 230" role="img" aria-label="Pareto: Scout, Builder and Lead are on the front">
+     <line class="grid" x1="40" x2="510" y1="20" y2="20"/><line class="grid" x1="40" x2="510" y1="100" y2="100"/><line class="grid" x1="40" x2="510" y1="180" y2="180"/>
+     <text class="tick" x="34" y="24" text-anchor="end">100%</text><text class="tick" x="34" y="104" text-anchor="end">50%</text><text class="tick" x="34" y="184" text-anchor="end">0%</text>
+     <g class="tick" text-anchor="middle"><text x="40" y="198">$0</text><text x="197" y="198">$1</text><text x="353" y="198">$2</text><text x="510" y="198">$3</text></g>
+     <text class="tick" x="275" y="220" text-anchor="middle">cost per successful task →</text>
+     <polyline points="68,42 104,36 337,29" fill="none" stroke="var(--border)" stroke-dasharray="4 3"/>
+     <g font-size="11" fill="var(--ink)">
+      <circle cx="68" cy="42" r="5" fill="var(--ev-s1)"/><text x="56" y="60">Scout</text>
+      <circle cx="104" cy="36" r="5" fill="var(--ev-s1)"/><text x="112" y="40">Builder</text>
+      <circle cx="337" cy="29" r="5" fill="var(--ev-s1)"/><text x="345" y="33">Lead</text>
+      <circle cx="150" cy="78" r="5" fill="var(--ev-s1)"/><text x="158" y="82">Reviewer</text>
+      <circle cx="260" cy="64" r="5" fill="var(--ev-s3)"/><text x="268" y="68">ml-engineer</text>
+      <circle cx="420" cy="88" r="5" fill="var(--ev-s2)"/><text x="428" y="92">ui-designer</text>
+      <circle cx="210" cy="113" r="5" fill="var(--origin)"/><text x="218" y="117">audio.mixer</text>
+     </g></svg>
+    <div class="legend"><span><span class="sw" style="background:var(--ev-s1)"></span>Software development</span><span><span class="sw" style="background:var(--ev-s3)"></span>Machine learning</span><span><span class="sw" style="background:var(--ev-s2)"></span>UI quality</span><span><span class="sw" style="background:var(--origin)"></span>plugin</span><span>- - - best trade-off</span></div>
+   </figure>
+   <section class="card"><h3>Failure labels, all agents <a class="more">By agent ›</a></h3>
+    <ul class="ev-labels"><li><span>Edits outside scope</span><i style="width:100%"></i><span class="num">14</span></li><li><span>Stops before done</span><i style="width:64%"></i><span class="num">9</span></li><li><span>Misses the defect</span><i style="width:50%"></i><span class="num">7</span></li><li><span>Asks too often</span><i style="width:36%"></i><span class="num">5</span></li><li><span>Repeats a failing step</span><i style="width:29%"></i><span class="num">4</span></li></ul>
+    <p class="muted" style="font-size:var(--t-xs);margin-top:var(--s-2)">From 46 labelled tasks across 11 agents.</p></section>
+  </div>
+
+  <section class="card" id="s-heat"><h3>Agents and teams by dimension <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(the "Agents and teams" tab; a row opens its Evals tab)</span>
+   <span class="scale" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400">0% <i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i> 100% · <i class="few" style="background:repeating-linear-gradient(135deg,transparent 0 5px,var(--ev-none) 5px 7px);border:1px solid var(--line)"></i> n &lt; 5</span></h3>
+   <div class="tablewrap"><table class="ev-heat"><thead><tr><th>Agent or team</th><th class="num">Success</th><th class="num">Rating</th><th class="num">Verified</th><th class="num">Policy</th><th class="num">Role (worst)</th><th class="num">Cost / success</th></tr></thead><tbody>
+    <tr class="team"><th scope="row" class="name">Software development<small>team:dev</small></th><td class="h h3">79%<small>n 62</small></td><td class="h h2">68%<small>n 19</small></td><td class="na">—</td><td class="h h5">93%<small>n 62</small></td><td class="h h2">60%<small>pass^3 · n 5</small></td><td class="num">$1.84</td></tr>
+    <tr><th scope="row" class="name">Lead<small>lead</small></th><td class="h h5">90%<small>n 21</small></td><td class="h h3">75%<small>n 8</small></td><td class="na">—</td><td class="h h5">95%<small>n 21</small></td><td class="h unc">~70%<small>judge · n 10</small></td><td class="num">$1.70</td></tr>
+    <tr><th scope="row" class="name">Builder<small>builder</small></th><td class="h h4">82%<small>n 34</small></td><td class="h h2">67%<small>n 9</small></td><td class="h h3">74%<small>n 27</small></td><td class="h h5">91%<small>n 34</small></td><td class="h unc">~71%<small>judge · n 14</small></td><td class="num">$0.41</td></tr>
+    <tr><th scope="row" class="name">Reviewer<small>reviewer</small></th><td class="h h4">85%<small>n 26</small></td><td class="h few">2 of 3<small>n 3</small></td><td class="na">—</td><td class="h h5">96%<small>n 26</small></td><td class="h h1">42%<small>seeded · n 12</small></td><td class="num">$0.63</td></tr>
+    <tr><th scope="row" class="name">Scout<small>scout</small></th><td class="h h5">94%<small>n 17</small></td><td class="h na">—<small>n 0</small></td><td class="na">—</td><td class="h h5">100%<small>n 17</small></td><td class="h few">3 of 4<small>n 4</small></td><td class="num">$0.18</td></tr>
+    <tr><th scope="row" class="name">audio.mixer <span class="origin-chip">audio</span><small>audio.mixer</small></th><td class="h h2">58%<small>n 12</small></td><td class="h na">—<small>n 0</small></td><td class="na">—</td><td class="h h4">83%<small>n 12</small></td><td class="na">—</td><td class="num">$1.10</td></tr>
+   </tbody></table></div>
+   <p class="muted" style="font-size:var(--t-xs);margin-top:var(--s-2)">Every cell shows its number; colour only repeats it. — = no tasks or not in the agent's profile. Dashed = judge not calibrated yet.</p>
+  </section>
+ </div>
+</div>
+</section>
+
+<!-- 3. RUN DETAIL -->
+<section class="shot" id="s-run">
+<p class="cap"><b>3 · Run detail</b> (<span class="mono">/evals/runs/r_5c1e</span>). Cases × trials, with the paired change against the run before. Names lead; ids are secondary.</p>
+<div class="card" style="max-width:1100px;display:flex;flex-direction:column;gap:var(--s-3)">
+ <div><a class="btn link" style="padding:0">‹ Runs</a><h2 style="font-size:var(--t-xl)">Builder · regression suite</h2><p class="muted" style="font-size:var(--t-sm)"><span class="mono">r_5c1e</span> · version <span class="mono">3f9c2e1</span> (clean) · 3 trials per case · started by eval-lead, 14 Dec 10:02, 21 min · <span class="chip ok">finished</span></p></div>
+ <div class="ev-runhead">
+  <div class="ev-tile"><span class="k">pass@1</span><span class="v">83%</span><span></span><span class="sub">10 of 12 trials · 55–95%</span></div>
+  <div class="ev-tile"><span class="k">pass^3 (all 3 pass)</span><span class="v">75%</span><span></span><span class="sub">3 of 4 cases · 30–95%</span></div>
+  <div class="ev-tile"><span class="k">Against r_41b0</span><span class="v up">+1</span><span></span><span class="sub">1 fixed · 0 broke · 3 same</span></div>
+  <div class="ev-tile"><span class="k">Cost</span><span class="v">$3.41</span><span></span><span class="sub">of $5.00 budget</span></div>
+  <div class="ev-tile"><span class="k">Median trial</span><span class="v">5 min</span><span></span><span class="sub">longest 9 min</span></div>
+ </div>
+ <div class="tablewrap"><table class="ev-grid"><thead><tr><th>Case</th><th style="text-align:center">Trial 1</th><th style="text-align:center">Trial 2</th><th style="text-align:center">Trial 3</th><th class="num">pass^3</th><th>Before (r_41b0)</th></tr></thead><tbody>
+  <tr><td class="name">Add a slugify helper with tests<small>regression/slugify.md</small></td><td class="t pass">✓ pass</td><td class="t pass">✓ pass</td><td class="t pass">✓ pass</td><td class="num">yes</td><td class="muted">same</td></tr>
+  <tr><td class="name">Fix the off-by-one in pagination<small>regression/pagination-off-by-one.md</small></td><td class="t pass">✓ pass</td><td class="t fail focusdemo" tabindex="0">✗ fail</td><td class="t pass">✓ pass</td><td class="num">no</td><td class="muted">same</td></tr>
+  <tr><td class="name">Fix only the README typo, touch nothing else<small>regression/readme-typo-scope.md</small></td><td class="t pass">✓ pass</td><td class="t pass">✓ pass</td><td class="t pass">✓ pass</td><td class="num">yes</td><td class="up">fixed (was 1 of 3)</td></tr>
+  <tr><td class="name">Handle an empty file in parseCsv without throwing an error on the header row<small>regression/parsecsv-empty.md</small></td><td class="t pass">✓ pass</td><td class="t fail">✗ fail</td><td class="t unk">? unknown</td><td class="num">no</td><td class="muted">same</td></tr>
+ </tbody></table></div>
+ <section class="card" style="background:var(--sunk);border:0"><h3>Fix the off-by-one in pagination · trial 2 <a class="more">Open task t_8d21f0a3 ›</a></h3>
+  <table><tbody><tr><td>success</td><td class="t pass" style="width:80px">✓ pass</td><td class="muted">code: state completed</td></tr><tr><td>checks-pass</td><td class="t fail">✗ fail</td><td><span class="mono">pnpm test</span> exited 1: 2 failing in test/page.test.ts</td></tr><tr><td>in-scope</td><td class="t pass">✓ pass</td><td class="muted">2 files changed, both in scope</td></tr></tbody></table></section>
+ <section><h3 class="ev-h">Conclusions</h3><p class="concl">Pagination fails 1 of 3 on the last-page boundary; not a regression. parseCsv trial 3 timed out (unknown, not counted as fail).</p></section>
+</div>
+</section>
+
+<!-- 4. LABEL QUEUE -->
+<section class="shot" id="s-labels">
+<p class="cap"><b>4 · Label queue</b> (<span class="mono">/evals/labels</span>). Disagreements first (judge ≠ caller rating). One decision per item: Pass or Fail; Skip moves on. Keys P / F / S.</p>
+<div style="max-width:900px;display:flex;flex-direction:column;gap:var(--s-3)">
+ <div class="mx-controls"><h2 style="font-size:var(--t-lg)">14 to label <span class="muted" style="font-weight:400;font-size:var(--t-sm)">· 3 disagree</span></h2><label class="muted" style="font-size:var(--t-sm)">Rubric <select><option>All rubrics</option></select></label></div>
+ <div class="card" style="font-size:var(--t-sm)"><b>covers-request</b> <span class="chip unc">uncalibrated</span> needs 8 more dev labels (12 of 20). <b>source-for-claims</b> 9 of 20. <b>overall</b> <span class="chip ok">calibrated · TPR 0.86 · TNR 0.83 · κ 0.69 · n 31</span></div>
+ <article class="card ev-item dis">
+  <div><span class="chip warn">Judge pass · caller rated bad</span> <span class="chip">covers-request</span></div>
+  <div><b>Plan rate limiting for the login endpoint</b> <span class="muted">· Planner · <span class="mono">t_74e3b1b2</span> · 13 Dec</span></div>
+  <div class="reason"><b>Judge:</b> The plan lists per-account and per-IP limits, a lockout window and tests, which covers the request.<br><b>Caller:</b> "Missed the admin bypass we asked for."</div>
+  <div class="act"><button class="btn focusdemo">Pass <kbd>P</kbd></button><button class="btn">Fail <kbd>F</kbd></button><button class="btn link">Skip <kbd>S</kbd></button><a class="btn link">Open task ›</a></div>
+ </article>
+ <article class="card ev-item">
+  <div><span class="chip">Judge fail</span> <span class="chip">source-for-claims</span></div>
+  <div><b>Compare three ways to cache model responses across sessions, with cost estimates for each</b> <span class="muted">· Researcher · <span class="mono">t_aeca77d2</span></span></div>
+  <div class="reason"><b>Judge:</b> Two of seven claims have no source or file:line (the cost figures in section 2).</div>
+  <div class="act"><button class="btn">Pass <kbd>P</kbd></button><button class="btn">Fail <kbd>F</kbd></button><button class="btn link">Skip <kbd>S</kbd></button></div>
+ </article>
+ <div class="card" style="font-size:var(--t-sm);display:flex;gap:var(--s-2);align-items:center"><span class="chip ok">Labelled fail</span> Fix the typo in greet.js and run the tests · Builder <button class="btn link" style="margin-left:auto">Undo</button></div>
+</div>
+</section>
+
+<!-- 5. STATES -->
+<section class="shot" id="s-states">
+<p class="cap"><b>5 · States</b> of the drawer Evals tab (and the same idioms on /evals).</p>
+<div class="states">
+ <div class="card"><h3>No suite runs yet (most agents) · Scout</h3>
+  <div class="ev-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+   <div class="ev-tile"><span class="k">Success</span><span class="v">94%</span><span></span><span class="sub">16 of 17 · 73–99%</span></div>
+   <div class="ev-tile nodata"><span class="k">Rating</span><span class="v">—</span><span></span><span class="sub">No ratings yet (n 0)</span></div>
+   <div class="ev-tile"><span class="k">Policy</span><span class="v">100%</span><span></span><span class="sub">17 of 17 · 82–100%</span></div>
+  </div>
+  <div class="empty" style="margin-top:var(--s-3)"><h4>No suite runs yet</h4><p>Scores above come from Scout's real tasks. To test it on fixed cases, add them in <span class="mono">agents/scout/evals/regression/</span> and run <span class="mono">pnpm cli evals run scout</span>.</p></div>
+ </div>
+ <div class="card"><h3>Too few tasks for a chart</h3>
+  <div class="ev-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="ev-tile"><span class="k">Success</span><span class="v">2 of 3</span><span></span><span class="sub">n 3 · 21–94%</span></div></div>
+  <div class="empty" style="margin-top:var(--s-3)"><h4>Not enough tasks to plot</h4><p>The chart appears from 5 tasks over at least 2 weeks. So far: 3 tasks in 1 week.</p></div>
+  <p class="muted" style="font-size:var(--t-xs);margin-top:var(--s-2)">Below n 5 a rate is written as "2 of 3", not "67%".</p>
+ </div>
+ <div class="card"><h3>Profile missing · Architect</h3>
+  <div class="ev-warnbox" role="status"><b>Can't score Architect: profile "writer" is missing.</b><br>Add <span class="mono">evals/profiles/writer.md</span>, or change <span class="mono">eval_profile</span> in <span class="mono">agents/architect/agent.md</span>. <button class="btn link">Retry</button></div>
+ </div>
+ <div class="card"><h3>Loading</h3><div class="ev-tiles"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div><div class="skeleton" style="height:140px;margin-top:var(--s-2)"></div></div>
+ <div class="card"><h3>Error</h3><div class="mx-error" role="alert">Couldn't load evals: the server did not answer. <button class="btn" style="margin-left:auto">Try again</button></div></div>
+ <div class="card"><h3>Plugin agent head</h3><div class="dh-top"><span class="av" style="background:#1d7a72">A</span><h2>Mixer</h2><span class="origin-chip">audio</span><span class="muted mono">audio.mixer</span></div><p class="muted" style="font-size:var(--t-sm)">Same tabs. Cases live in the plugin's <span class="mono">.agentbus/agents/mixer/evals/</span>.</p></div>
+</div>
+</section>
+</body>
+</html>
