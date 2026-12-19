@@ -252,6 +252,15 @@
     "adrs": ["0149"]
   },
   {
+    "name": "eval_holdout/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "read_only_tool/1",
     "kind": "decide",
     "scope": "feature:tools",

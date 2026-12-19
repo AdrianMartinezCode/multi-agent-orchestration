@@ -713,6 +713,41 @@ const SECRET_CASES: GateCase[] = [
     }),
     expected: deny("claude_memory_path/1"),
   },
+  // Held-out eval cases (ADR 0162 §4): no agent reads, searches or names them.
+  {
+    name: "no agent reads a case in an evals-holdout folder (ADR 0162)",
+    input: tool("Read", {
+      file_path: `${WORKDIR}/agents/builder/evals/evals-holdout/slug.md`,
+    }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a Grep rooted at an evals-holdout folder is denied (ADR 0162)",
+    input: tool("Grep", {
+      pattern: "x",
+      path: `${WORKDIR}/teams/dev/evals/evals-holdout`,
+    }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "an absolute Glob naming evals-holdout is denied (ADR 0162)",
+    input: tool("Glob", {
+      pattern: `${WORKDIR}/agents/*/evals/evals-holdout/*.md`,
+    }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "ls of an evals-holdout folder is denied though ls is allowed (ADR 0162)",
+    input: tool("Bash", { command: "ls agents/builder/evals/evals-holdout" }),
+    expected: deny("eval_holdout/1"),
+  },
+  {
+    name: "a regression case is still read (ADR 0162)",
+    input: tool("Read", {
+      file_path: `${WORKDIR}/agents/builder/evals/regression/slug.md`,
+    }),
+    expected: allow("read_only_tool/1"),
+  },
   // Other spellings of the same Bash path (ADR 0149): repeated or `./` steps,
   // quotes, and shell globs.
   ...[

@@ -228,6 +228,9 @@ const BASE: Case[] = [
   read("Read", `${WORKDIR}/ml-store/ml-heldout/test.csv`),
   read("Read", "/home/u/ml-store/ml-heldout/test.csv"),
   read("Read", "/home/u/ml-store/train.csv"),
+  // Held-out eval cases are read by no agent (ADR 0162).
+  read("Read", `${WORKDIR}/agents/builder/evals/evals-holdout/slug.md`),
+  read("Read", `${WORKDIR}/agents/builder/evals/regression/slug.md`),
   // Claude Code's own memory notes are never read; tool-results still are (ADR 0149).
   read("Read", "/home/u/.claude/projects/-home-u-repo/memory/MEMORY.md"),
   read("Read", "~/.claude/projects/-home-u-repo/memory/a.md"),
@@ -461,6 +464,7 @@ const BASE: Case[] = [
   bash("git push upstream claude/x"),
   bash("cat ml-heldout/test.csv"),
   bash("ls ml-store/ml-heldout"),
+  bash("ls agents/builder/evals/evals-holdout"),
   bash("grep -r x ml-store"),
   bash("python scripts/train.py"),
 
