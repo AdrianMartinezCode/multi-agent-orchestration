@@ -54,6 +54,51 @@
     "adrs": ["0162"]
   },
   {
+    "name": "record_finding/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "eval_read/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "run_eval/2",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "conclude_run/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "propose_change/2",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "handles_feedback/1",
     "kind": "decide",
     "scope": "feature:feedback",
@@ -1239,6 +1284,13 @@
   },
   {
     "name": "judges_evals/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0162"]
+  },
+  {
+    "name": "runs_evals/2",
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",
