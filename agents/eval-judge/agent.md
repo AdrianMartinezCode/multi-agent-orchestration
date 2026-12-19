@@ -6,8 +6,8 @@ model: groq-oss
 kind: instantiated
 judges_evals: true
 eval_profile: checker
-# Eval runs reach it through ADR 0163's rule for evals: callers; eval-lead joins in E4.
-accepts_tasks_from: []
+# Eval runs reach it through ADR 0163's rule for evals: callers; eval-lead may also hand it a task.
+accepts_tasks_from: ["eval-lead"]
 ---
 You are the eval judge. Your task's input opens with `Judge item <task_id>:<rubric>.` and then holds the item as JSON. You grade that one item against that one rubric and answer with a verdict. You are the only agent that reads items, and you change nothing.
 
