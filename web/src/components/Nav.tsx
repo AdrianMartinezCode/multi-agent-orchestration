@@ -26,6 +26,9 @@ const ICONS = {
   memory: Icon.Memory,
   gate: Icon.Gate,
   metrics: Icon.Metrics,
+  evals: Icon.Evals,
+  // A team's drawer opens over Agents; it has no link of its own.
+  teams: Icon.Agents,
   database: Icon.Database,
 } as const;
 

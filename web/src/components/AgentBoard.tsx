@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { OpenRouteContext } from "../hooks/openRoute.ts";
 import type { UiState } from "../model.ts";
 import { indexCount, stateWord } from "../plugins.ts";
 import { type PluginGroup, pluginGroups, type RosterGroup } from "../teams.ts";
@@ -5,6 +7,7 @@ import type { AgentCard, ThreadSummary } from "../wire.ts";
 import { Card } from "./AgentCardView.tsx";
 import { OriginChip } from "./OriginChip.tsx";
 import { PluginHead, PluginNotices, PluginStatus } from "./PluginBand.tsx";
+import { RouteLink } from "./RouteLink.tsx";
 import { TeamWorkflows } from "./WorkflowChip.tsx";
 
 export { handsTo, takesFrom } from "./AgentCardView.tsx";
@@ -45,6 +48,7 @@ export function AgentBoard({
   onThread,
   onRetryPlugins,
 }: Props) {
+  const open = useContext(OpenRouteContext);
   const titles = new Map(threads.map((t) => [t.id, t.title]));
   const loaded =
     state.plugins.status === "ready" ? state.plugins.plugins : null;
@@ -100,7 +104,17 @@ export function AgentBoard({
       <section key={key} className="team-section" aria-labelledby={heading}>
         <div className="team-head">
           <Heading id={heading} tabIndex={-1}>
-            {g.team?.name ?? "No team"}
+            {g.team ? (
+              <RouteLink
+                to={{ view: "teams", id: g.team.id }}
+                onOpen={open}
+                title={`Open team ${g.team.name}`}
+              >
+                {g.team.name}
+              </RouteLink>
+            ) : (
+              "No team"
+            )}
           </Heading>
           {g.team && <span className="id">team:{g.team.id}</span>}
           <span className="meta">

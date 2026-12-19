@@ -14,6 +14,7 @@ import { type Counts, Nav, SECTIONS, type View } from "./components/Nav.tsx";
 import { NeedsDrawer } from "./components/NeedsDrawer.tsx";
 import { PluginsView } from "./components/PluginsView.tsx";
 import { SkipLink } from "./components/SkipLink.tsx";
+import { TeamDetails } from "./components/TeamDetails.tsx";
 import { TasksView } from "./components/TasksView.tsx";
 import { ThreadList } from "./components/ThreadList.tsx";
 import { ThreadsView } from "./components/ThreadsView.tsx";
@@ -52,7 +53,8 @@ export function App() {
   }, [conn, state, threads]);
   const openTasks = world.openTasks;
   const [route, navigate] = useRoute();
-  const view = route.view;
+  // A team's drawer opens over the Agents board: that is the view the nav shows.
+  const view = route.view === "teams" ? "agents" : route.view;
   const [side, setSide] = useState<Side>(null);
   // The workflow list feeds the nav's count and the Workflows view; Try again
   // bumps the key, and so does the refresh signal, so its run counts stay live
@@ -131,7 +133,11 @@ export function App() {
   const listedPlugins =
     state.plugins.status === "ready" ? state.plugins.plugins : NO_PLUGINS;
   const waiting = needsYou(state).count;
-  const details = view === "agents" ? route.id : null;
+  const details = route.view === "agents" ? route.id : null;
+  const team =
+    route.view === "teams" && route.id !== null
+      ? state.teams.find((t) => t.id === route.id)
+      : undefined;
   const card = state.agents.find((a) => a.id === details);
   // A count appears once its own data has loaded: no false 0 while it loads.
   const counts: Counts = {
@@ -288,6 +294,26 @@ export function App() {
                 onClose={closeNeeds}
                 onThread={select}
                 onTask={(id) => navigate({ view: "tasks", id })}
+              />
+            )}
+            {team && (
+              <TeamDetails
+                team={team}
+                agents={state.agents}
+                states={states}
+                tab={route.query?.tab}
+                onTab={(tab) =>
+                  navigate(
+                    {
+                      view: "teams",
+                      id: team.id,
+                      ...(tab !== "overview" && { query: { tab } }),
+                    },
+                    { replace: true },
+                  )
+                }
+                onOpenAgent={openAgent}
+                onClose={() => navigate({ view: "agents", id: null })}
               />
             )}
             {details !== null && (

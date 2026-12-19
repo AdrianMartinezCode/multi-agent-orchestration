@@ -1,5 +1,7 @@
 // The page's address (ADR 0112): `/threads/:id`, `/tasks/:id`, `/workflows/:name`,
-// `/agents/:id`, `/plugins/:id` (the registered id), `/db/:table`.
+// `/agents/:id`, `/teams/:id`, `/plugins/:id` (the registered id), `/db/:table`,
+// and `/evals` with its sub-tab as the id (`/evals/table`). A drawer's tab is
+// `?tab=`.
 
 export type View =
   | "threads"
@@ -10,6 +12,8 @@ export type View =
   | "memory"
   | "gate"
   | "metrics"
+  | "evals"
+  | "teams"
   | "database";
 /**
  * `query` is the address's `?key=value` part; metrics keeps its scope and range
@@ -31,6 +35,8 @@ const PREFIX: Record<View, string> = {
   memory: "memory",
   gate: "gate",
   metrics: "metrics",
+  evals: "evals",
+  teams: "teams",
   database: "db",
 };
 const VIEW_OF = new Map(

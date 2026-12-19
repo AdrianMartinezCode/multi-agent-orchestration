@@ -242,3 +242,35 @@
   text-overflow: ellipsis;
   padding: 0 4px;
 }
+/* A team's heading links to its drawer: it keeps the heading's look. */
+.team-head h3 a,
+.team-head h4 a {
+  color: inherit;
+  text-decoration: none;
+}
+.team-head h3 a:hover,
+.team-head h4 a:hover {
+  text-decoration: underline;
+}
+.team-head h3 a:focus-visible,
+.team-head h4 a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The members of a team, in its drawer. */
+.team-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.team-members li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.team-members .status {
+  margin-left: auto;
+}
