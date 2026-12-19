@@ -3,9 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { PrologRules } from "../src/adapters/swipl/rules.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import type {
   Affected,
@@ -192,6 +193,18 @@ describe("GET /api/gate/rules/affected", () => {
         `/api/gate/rules/affected?rule=${encodeURIComponent(rule)}`,
       );
       expect(res.status, rule).toBe(404);
+    }
+  });
+
+  it("loads the rules once per request, not once per team and agent", async () => {
+    // Reloading every agent's rules for each entity made this take seconds.
+    const load = vi.spyOn(PrologRules.prototype, "load");
+    try {
+      const res = await get("/api/gate/rules/affected?rule=no_delegation");
+      expect(res.status).toBe(200);
+      expect(load).toHaveBeenCalledTimes(1);
+    } finally {
+      load.mockRestore();
     }
   });
 
