@@ -233,7 +233,13 @@ export function listAgents(
 export async function createTask(
   deps: TaskServiceDeps,
   caller: Caller,
-  req: { agent: string; input: string; workspace?: string },
+  req: {
+    agent: string;
+    input: string;
+    workspace?: string;
+    /** A cap below the agent's own, for an eval trial (ADR 0162). */
+    budgetUsd?: number;
+  },
 ): Promise<Task> {
   if (!req.input.trim()) throw new TaskError("input is empty", "bad_request");
   // `team:<id>` becomes the team's lead before anything looks at the target (ADR 0096).
@@ -256,10 +262,11 @@ export async function createTask(
   let id = "";
   await gated(deps, caller, action, facts, team, () => {
     id = deps.ids.taskId();
-    const budgetUsd = newTaskBudget(
-      siblingSpec(deps.definitions, agent),
-      facts,
-    );
+    const capped = newTaskBudget(siblingSpec(deps.definitions, agent), facts);
+    const budgetUsd =
+      req.budgetUsd === undefined
+        ? capped
+        : Math.min(capped ?? req.budgetUsd, req.budgetUsd);
     apply(deps, [
       {
         op: "create",
