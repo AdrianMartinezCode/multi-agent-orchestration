@@ -19,7 +19,7 @@ export type Workspace =
   | { kind: "repo"; path: string; ref: string };
 
 /** A code grader: one dimension, one check (the kinds of ADR 0162 §4 and the E2 plan). */
-export type Check = { dim: string } & (
+type CheckBody =
   | { kind: "state"; state: (typeof STATES)[number] }
   | { kind: "run"; run: string }
   | { kind: "files_within"; files: string[] }
@@ -27,8 +27,9 @@ export type Check = { dim: string } & (
   | { kind: "max_questions"; max: number }
   | { kind: "max_cost_usd"; max: number }
   | { kind: "max_turns"; max: number }
-  | { kind: "result_matches"; pattern: string }
-);
+  | { kind: "result_matches"; pattern: string };
+
+export type Check = { dim: string } & CheckBody;
 
 export type EvalCase = {
   /** An agent id (`<plugin>.<name>` for a plugin's) or `team:<id>`. */
@@ -224,7 +225,7 @@ function parseCheck(
   kind: string,
   entry: Record<string, unknown>,
   fail: Fail,
-): Omit<Check, "dim"> {
+): CheckBody {
   const v = entry[kind];
   switch (kind) {
     case "state":
@@ -248,7 +249,7 @@ function parseCheck(
       if (typeof v !== "number" || !Number.isInteger(v) || v < 0) {
         fail(field, "must be a non-negative integer");
       }
-      return { kind, max: v as number } as Omit<Check, "dim">;
+      return { kind, max: v as number };
     case "max_cost_usd":
       if (typeof v !== "number" || !(v > 0)) {
         fail(field, "must be a positive number");
