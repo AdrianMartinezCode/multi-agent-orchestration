@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { cancelThread } from "../src/core/app/cancel.ts";
-import { recordTaskToolCalls } from "../src/core/app/tasks.ts";
+import {
+  recordTaskToolCalls,
+  settleAfterCommit,
+  taskRunStarted,
+} from "../src/core/app/tasks.ts";
 import { toAction } from "../src/core/app/tools.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { Harness, lastToolResult, send, text, toolCall } from "./harness.ts";
@@ -177,6 +181,54 @@ describe("tasks between agents (ADR 0065)", () => {
     );
     const writerSaw = fake("writer").requests[2]?.messages.at(-1);
     expect(JSON.stringify(writerSaw)).toContain("Casual.");
+  });
+
+  it("a subtask's late result does not end a task still waiting for its caller's answer", () => {
+    const tasks = h.store.tasks;
+    tasks.create({
+      id: "t_parent",
+      agent: "writer",
+      requestedBy: "planner",
+      input: "Plan",
+    });
+    tasks.setState("t_parent", "working");
+    tasks.create({
+      id: "t_child",
+      agent: "planner",
+      requestedBy: "writer",
+      input: "Evaluate",
+      parentTaskId: "t_parent",
+      replyThread: "task:t_parent",
+    });
+    tasks.setState("t_child", "working");
+    tasks.setState("t_child", "completed", { result: "Duplicate report." });
+    tasks.setState("t_parent", "input-required", {
+      question: "Reply approve.",
+    });
+    // The child's completion notice wakes the parent's agent in its thread.
+    const notice = h.store.enqueue({
+      thread: "task:t_parent",
+      from: "planner",
+      to: "writer",
+      kind: "reply",
+      body: "Task t_child (planner) completed:\n\nDuplicate report.",
+      hops: 0,
+    });
+    expect(h.store.claimNext("writer")?.id).toBe(notice.id);
+    taskRunStarted(h.store, notice);
+    h.store.complete(notice.id);
+    settleAfterCommit(
+      h.store,
+      notice,
+      "writer",
+      "The approval question is still open.",
+    );
+    expect(tasks.get("t_parent")?.state).toBe("input-required");
+    expect(states("t_parent")).toEqual([
+      "submitted",
+      "working",
+      "input-required",
+    ]);
   });
 
   it("cancel_task stops a task waiting for input", async () => {

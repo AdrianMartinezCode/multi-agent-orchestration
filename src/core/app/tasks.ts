@@ -483,11 +483,18 @@ export function settleAfterCommit(
   return { notice: notifyCaller(store, done), ended };
 }
 
-/** When a turn in a task's thread starts: the task is working, the run is recorded. */
+/**
+ * When a turn in a task's thread starts: the task is working, the run is
+ * recorded. A task waiting for its caller's answer stays `input-required`:
+ * only that answer (the `reply` op) resumes it, not a subtask's late notice,
+ * so the turn that reads the notice cannot complete the task.
+ */
 export function taskRunStarted(store: TaskOpsStore, message: Envelope): void {
   const task = taskOf(store, message);
   if (!task) return;
-  if (message.to === task.agent) move(store, task.id, "working");
+  if (message.to === task.agent && task.state !== "input-required") {
+    move(store, task.id, "working");
+  }
   store.tasks.append(task.id, "run.started", {
     messageId: message.id,
     agent: message.to,
