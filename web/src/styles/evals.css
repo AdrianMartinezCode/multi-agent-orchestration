@@ -301,8 +301,9 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 /* Only the name cell is tinted: a data cell keeps its heat fill (and hatching),
-   so its ink always matches its fill. */
-.ev-team-row th {
+   so its ink always matches its fill. The selector is as specific as the sticky
+   `.mx-table tbody th[scope="row"]` rule (metrics.css) plus one class, so it wins. */
+.ev-heat tbody .ev-team-row th[scope="row"] {
   background: var(--sunk);
 }
 .ev-row-link {

@@ -173,7 +173,11 @@ describe("the evals style sheet (check 19)", () => {
   it("lets a team row keep the heat fill: only its name cell takes the sunk tint (S3)", () => {
     const css = read("evals.css");
     expect(rule(css, ".ev-team-row td")).toBe("");
-    expect(rule(css, ".ev-team-row th")).toMatch(/background:\s*var\(--sunk\)/);
+    // The sticky name cell rule `.mx-table tbody th[scope="row"]` (0,2,2) sets the surface
+    // fill, so the team tint must out-rank it: (0,3,2) here.
+    expect(rule(css, '.ev-heat tbody .ev-team-row th[scope="row"]')).toMatch(
+      /background:\s*var\(--sunk\)/,
+    );
     expect(css).not.toMatch(/\.ev-team-row[^{]*\btd\b/);
   });
 
