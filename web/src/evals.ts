@@ -360,6 +360,22 @@ export function runTotals(v: EvalRunView): {
   };
 }
 
+/**
+ * pass^k of a run, the same everywhere it is printed: below the minimum n it is
+ * `x of n` with no rate, from there a percent over `x/n`. Its n is the cases.
+ */
+export function passKText(
+  allPass: number,
+  cases: number,
+): { value: string; sub: string } {
+  if (cases === 0) return { value: "—", sub: "no cases" };
+  if (cases < MIN_N) return { value: `${allPass} of ${cases}`, sub: "cases" };
+  return {
+    value: `${pct(allPass / cases)}%`,
+    sub: `${allPass}/${cases} cases`,
+  };
+}
+
 /** The earlier run of the same target and suite in a newest-first list. */
 export function runBefore(runs: EvalRun[], run: EvalRun): EvalRun | undefined {
   return runs

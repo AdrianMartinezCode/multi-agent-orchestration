@@ -4,7 +4,9 @@ import {
   changeText,
   type EvalRun,
   type EvalRunView,
+  MIN_N,
   pairedChange,
+  passKText,
   pct,
   runBefore,
   runTotals,
@@ -104,7 +106,7 @@ export function SuiteRuns({ target, name, folder }: Props) {
                       <td className="num">
                         {t ? (
                           <>
-                            {t.n >= 5 && view?.passAt1 != null
+                            {t.n >= MIN_N && view?.passAt1 != null
                               ? `${pct(view.passAt1)}%`
                               : `${t.c} of ${t.n}`}
                             <br />
@@ -119,10 +121,10 @@ export function SuiteRuns({ target, name, folder }: Props) {
                       <td className="num">
                         {t ? (
                           <>
-                            {t.cases > 0 ? `${pct(t.allPass / t.cases)}%` : "—"}
+                            {passKText(t.allPass, t.cases).value}
                             <br />
                             <span className="ev-cell-n">
-                              {t.allPass}/{t.cases}
+                              {passKText(t.allPass, t.cases).sub}
                             </span>
                           </>
                         ) : (

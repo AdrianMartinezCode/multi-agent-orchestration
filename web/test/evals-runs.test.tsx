@@ -217,6 +217,53 @@ describe("the Runs tab", () => {
     expect(container.textContent).not.toContain("come with the next step");
   });
 
+  it("opens a run from a click anywhere in its row, with one tab stop per row", async () => {
+    const calls: Route[] = [];
+    open("runs", null, (r) => calls.push(r));
+    const table = await screen.findByRole("table");
+    const row = (await within(table).findAllByRole("row"))[1] as HTMLElement;
+    expect(row.querySelectorAll("a, button, [tabindex]")).toHaveLength(1);
+    fireEvent.click(row.querySelectorAll("td")[1] as HTMLElement);
+    expect(calls.at(-1)).toEqual({ view: "evals", id: "runs", sub: "r_77aa" });
+    // The link handles its own click: one route change, not two.
+    calls.length = 0;
+    fireEvent.click(within(row).getByRole("link", { name: "Builder" }));
+    expect(calls).toHaveLength(1);
+  });
+
+  it("shows the target filter as a chip that clears it", async () => {
+    serve(answers);
+    const calls: Route[] = [];
+    render(
+      <EvalsView
+        sub="runs"
+        detail={null}
+        query={{ target: "builder", range: "4w" }}
+        teams={[dev]}
+        names={{ builder: "Builder" }}
+        onRoute={(r) => calls.push(r)}
+      />,
+    );
+    const chip = await screen.findByText("Target: Builder");
+    expect(chip.closest(".ev-chip")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clear target filter" }),
+    );
+    // The other filters stay.
+    expect(calls.at(-1)).toEqual({
+      view: "evals",
+      id: "runs",
+      query: { range: "4w" },
+    });
+  });
+
+  it("shows no chip without a target filter", async () => {
+    open("runs", null);
+    await screen.findByRole("table");
+    expect(screen.queryByText(/^Target: /)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Clear target/ })).toBeNull();
+  });
+
   it("says when there are no runs", async () => {
     serve({ ...answers, "/api/evals/runs": { runs: [] } });
     render(
@@ -257,6 +304,50 @@ describe("Latest run per suite (check 8)", () => {
     );
     expect(row.textContent).toContain("1 fixed · 1 broke · 1 same");
     expect(container.textContent).toContain("All runs ›");
+  });
+
+  it("reads pass^k as x of n below 5 cases, the same as the runs list and the run page", async () => {
+    // 3 of 4 cases pass every trial: n 4 is under 5, so no rate anywhere.
+    serve(answers);
+    const { container } = render(
+      <SuiteRuns
+        target="builder"
+        name="Builder"
+        folder="agents/builder/evals/regression/"
+      />,
+    );
+    const table = await screen.findByRole("table");
+    const row = within(table).getAllByRole("row")[1] as HTMLElement;
+    const passK = row.querySelectorAll("td")[1] as HTMLElement;
+    expect(passK.textContent).toContain("3 of 4");
+    expect(passK.textContent).not.toContain("%");
+    expect(container.textContent).not.toContain("75%");
+  });
+
+  it("gives pass^k a rate from 5 cases", async () => {
+    const five = view(
+      record("r_five", "2026-12-18T09:00:00.000Z"),
+      ["a", "b", "c", "d", "e"].map((id, i) =>
+        kase(id, i < 4 ? ["pass", "pass", "pass"] : ["pass", "fail", "pass"]),
+      ),
+    );
+    serve({
+      ...answers,
+      "/api/evals/runs": { runs: [five.run] },
+      "/api/evals/runs/r_five": five,
+    });
+    render(
+      <SuiteRuns
+        target="builder"
+        name="Builder"
+        folder="agents/builder/evals/regression/"
+      />,
+    );
+    const table = await screen.findByRole("table");
+    const row = within(table).getAllByRole("row")[1] as HTMLElement;
+    expect(
+      (row.querySelectorAll("td")[1] as HTMLElement).textContent,
+    ).toContain("80%");
   });
 
   it("keeps the empty state for a target with no runs", async () => {
