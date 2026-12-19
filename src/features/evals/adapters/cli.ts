@@ -6,11 +6,7 @@ import {
   registeredRoots,
   registryFileFor,
 } from "../../plugins/adapters/wiring.ts";
-import {
-  runLines,
-  runListLines,
-  scorecardLines,
-} from "../app/render.ts";
+import { runLines, runListLines, scorecardLines } from "../app/render.ts";
 import type { RunSuite } from "../app/runner.ts";
 import { MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
@@ -74,7 +70,7 @@ export const EVALS_CLI: CliCommand = {
 
 type Ctx = Parameters<CliCommand["run"]>[0];
 
-function scorecard(ctx: Ctx, args: string[]): number | undefined {
+function scorecard(ctx: Ctx, args: string[]): number {
   const [target, ...extra] = args;
   if (extra.length > 0) {
     throw new UsageError("evals scorecard needs at most one <target>");
@@ -112,17 +108,17 @@ function scorecard(ctx: Ctx, args: string[]): number | undefined {
   if (target && view.scorecards.length === 0) return 1;
   if (ctx.json) {
     ctx.out(JSON.stringify(view, null, 2));
-    return;
+    return 0;
   }
   view.scorecards.forEach((card, i) => {
     if (i > 0) ctx.out("");
     for (const line of scorecardLines(card)) ctx.out(line);
   });
   if (view.scorecards.length === 0) ctx.out("no scorecards");
+  return 0;
 }
 
-
-function runs(ctx: Ctx, args: string[]): void {
+function runs(ctx: Ctx, args: string[]): number {
   const [target, ...extra] = args;
   if (extra.length > 0) {
     throw new UsageError("evals runs needs at most one <target>");
@@ -130,15 +126,17 @@ function runs(ctx: Ctx, args: string[]): void {
   const list = runsReader(ctx.store.evals).listRuns(target);
   if (ctx.json) {
     ctx.out(JSON.stringify({ runs: list }, null, 2));
-    return;
+    return 0;
   }
   for (const line of runListLines(list)) ctx.out(line);
   if (list.length === 0) ctx.out("no runs");
+  return 0;
 }
 
-function show(ctx: Ctx, args: string[]): number | undefined {
+function show(ctx: Ctx, args: string[]): number {
   const [id, ...extra] = args;
-  if (!id || extra.length > 0) throw new UsageError("evals show needs <run_id>");
+  if (!id || extra.length > 0)
+    throw new UsageError("evals show needs <run_id>");
   const view = runsReader(ctx.store.evals).getRun(id);
   if (!view) {
     ctx.err(`no run ${id}`);
@@ -146,19 +144,22 @@ function show(ctx: Ctx, args: string[]): number | undefined {
   }
   if (ctx.json) {
     ctx.out(JSON.stringify(view, null, 2));
-    return;
+    return 0;
   }
   for (const line of runLines(view)) ctx.out(line);
+  return 0;
 }
 
-async function startRun(ctx: Ctx, args: string[]): Promise<number | undefined> {
+async function startRun(ctx: Ctx, args: string[]): Promise<number> {
   const [target, ...extra] = args;
   if (!target || extra.length > 0) {
     throw new UsageError("evals run needs <target>");
   }
   const suite = one(ctx.flags, "suite");
   if (suite !== undefined && !SUITES.includes(suite)) {
-    throw new UsageError(`--suite must be one of ${SUITES.join(", ")}, got '${suite}'`);
+    throw new UsageError(
+      `--suite must be one of ${SUITES.join(", ")}, got '${suite}'`,
+    );
   }
   const trials = numberFlag(
     ctx.flags,

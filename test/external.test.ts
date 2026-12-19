@@ -142,6 +142,8 @@ describe("outside callers (ADR 0066)", () => {
       "register_plugin",
       "unregister_plugin",
       "list_plugins",
+      "get_eval_run",
+      "list_eval_runs",
       "subscribe",
       "unsubscribe",
       "list_subscriptions",

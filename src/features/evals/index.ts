@@ -1,6 +1,7 @@
 // Evals (ADR 0162) as a feature module (ADR 0128).
 import { defineFeature } from "../adapter-types.ts";
 import { EVALS_CLI } from "./adapters/cli.ts";
+import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
 import { EVALS_MIGRATION } from "./adapters/migration.ts";
 import { evalsRoutes } from "./adapters/route.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
@@ -14,6 +15,7 @@ export const evals = defineFeature({
   teamFrontmatter: [EVAL_PROFILE_TEAM],
   migrations: [EVALS_MIGRATION],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
+  external: EVALS_EXTERNAL,
   routes: evalsRoutes,
   cli: [EVALS_CLI],
 });

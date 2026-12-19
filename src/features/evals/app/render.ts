@@ -74,7 +74,9 @@ const REASON_LINES = 6;
 /** A run as the grid `pnpm cli evals show` prints: cases by trials, then why each one did not pass. */
 export function runLines(view: RunView): string[] {
   const r = view.run;
-  const sha = r.gitSha ? `${r.gitSha.slice(0, 7)}${r.dirty ? " (dirty)" : ""}` : "no git sha";
+  const sha = r.gitSha
+    ? `${r.gitSha.slice(0, 7)}${r.dirty ? " (dirty)" : ""}`
+    : "no git sha";
   const lines = [
     `${r.id}  ${r.target}  ${r.suite}  ${r.status}  trials ${r.trials}  ${usd(r.costUsd)}  ${sha}  by ${r.createdBy}`,
     `pass@1 ${pct(view.passAt1)}  pass^k ${pct(view.passHatK)}  skipped ${view.skipped}`,
@@ -98,7 +100,8 @@ export function runLines(view: RunView): string[] {
       for (const why of t.reasons) {
         const [first, ...more] = (why.reason ?? why.verdict).split("\n");
         lines.push(`       ${why.dim}: ${first}`);
-        for (const l of more.slice(0, REASON_LINES - 1)) lines.push(`         ${l}`);
+        for (const l of more.slice(0, REASON_LINES - 1))
+          lines.push(`         ${l}`);
       }
     }
   }

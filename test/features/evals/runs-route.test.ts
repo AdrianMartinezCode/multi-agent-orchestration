@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../../../src/adapters/system/ids.ts";
-import type { EvalRun, EvalRunView, EvalRunsView } from "../../../src/contract/evals.ts";
+import type {
+  EvalRun,
+  EvalRunsView,
+  EvalRunView,
+} from "../../../src/contract/evals.ts";
 import { systemClock } from "../../clock.ts";
 import { prolog } from "../../prolog.ts";
 
@@ -62,7 +66,12 @@ const NOW = "2026-12-19T10:00:00.000Z";
 function seed() {
   store.evals.createRun(run("e_1", "builder", "2026-12-19T09:00:00.000Z"));
   store.evals.createRun(run("e_2", "reviewer", "2026-12-19T10:00:00.000Z"));
-  const add = (id: string, dimension: string, verdict: "pass" | "fail", o = {}) =>
+  const add = (
+    id: string,
+    dimension: string,
+    verdict: "pass" | "fail",
+    o = {},
+  ) =>
     store.evals.addResult({
       id,
       runId: "e_1",

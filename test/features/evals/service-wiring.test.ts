@@ -36,7 +36,15 @@ function pluginRoot(): PluginRoot {
   const repoDir = join(tmp, "audio");
   cpSync(FIXTURE, repoDir, { recursive: true });
   put(
-    join(repoDir, ".agentbus", "agents", "mixer", "evals", "regression", "fade.md"),
+    join(
+      repoDir,
+      ".agentbus",
+      "agents",
+      "mixer",
+      "evals",
+      "regression",
+      "fade.md",
+    ),
     CASE,
   );
   return {

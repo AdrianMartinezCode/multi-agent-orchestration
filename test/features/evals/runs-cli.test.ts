@@ -76,7 +76,9 @@ beforeEach(() => {
   add(1, "t_1", "success", "pass");
   add(1, "t_1", "policy", "pass", { value: 2, grader: "code:policy" });
   add(1, "t_1", "trial", "pass", { value: 0.2, grader: "runner" });
-  add(2, "t_2", "success", "fail", { reason: "task failed, expected completed" });
+  add(2, "t_2", "success", "fail", {
+    reason: "task failed, expected completed",
+  });
   add(2, "t_2", "policy", "pass", { value: 0, grader: "code:policy" });
   add(2, "t_2", "trial", "fail", {
     value: 0.3,
