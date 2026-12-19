@@ -28,8 +28,14 @@ import {
   prepareProposeChange,
   proposeTerm,
 } from "../app/proposals.ts";
+import { scopeOf } from "../app/scorecard.ts";
 import { readSelfMeasures } from "../app/self-measures.ts";
 import { runsReader } from "../app/service.ts";
+import {
+  DEFAULT_SAMPLE,
+  MAX_SAMPLE,
+  pickSignalTasks,
+} from "../app/task-sample.ts";
 import { taskTrace } from "../app/trace.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
 import { holdoutTotals } from "../domain/run-view.ts";
@@ -39,12 +45,13 @@ import { loadAllCases } from "./service.ts";
 /** A read of the evals data; `op` names it for the gate (`eval_read(Op)`). */
 type EvalRead = {
   kind: "eval_read";
-  op: "scorecard" | "runs" | "run" | "calibration" | "self" | "task";
+  op: "scorecard" | "runs" | "run" | "calibration" | "self" | "task" | "sample";
   target?: string;
   since?: string;
   runId?: string;
   taskId?: string;
   rubric?: string;
+  n?: number;
 };
 type TeamAction =
   | RecordFinding
@@ -104,6 +111,27 @@ function parseRead(
       ...(rubric && { rubric }),
     },
   };
+}
+
+/** `sample_tasks`: a target, an optional `since`, and how many ids (`n`). */
+function parseSample(
+  args: Record<string, unknown>,
+): { action: EvalRead } | { error: string } {
+  const { n } = args;
+  if (
+    n !== undefined &&
+    (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > MAX_SAMPLE)
+  ) {
+    return {
+      error: `sample_tasks's 'n' must be a whole number from 1 to ${MAX_SAMPLE}`,
+    };
+  }
+  if (typeof args.target !== "string" || args.target.trim() === "") {
+    return { error: "sample_tasks needs a non-empty 'target'" };
+  }
+  const made = parseRead("sample_tasks", "sample", args, ["target", "since"]);
+  if ("error" in made) return made;
+  return { action: { ...made.action, ...(n !== undefined && { n }) } };
 }
 
 type Spec = {
@@ -179,6 +207,21 @@ const SPECS: Spec[] = [
     properties: { task_id: { type: "string", description: "The task id" } },
     required: ["task_id"],
     parse: (a) => parseRead("get_task_trace", "task", a, ["task_id"]),
+  },
+  {
+    name: "sample_tasks",
+    description:
+      "Task ids of one agent or team to read for error analysis: weighted to failure signals (failed, cancelled, timed out, stalled, retried, rated below good), a few completed tasks added for contrast, each with its signals. Read one with get_task_trace. Held-out trials are never listed.",
+    properties: {
+      target: TARGET,
+      since: SINCE,
+      n: {
+        type: "number",
+        description: `At most this many ids, 1 to ${MAX_SAMPLE}; ${DEFAULT_SAMPLE} by default`,
+      },
+    },
+    required: ["target"],
+    parse: parseSample,
   },
   {
     name: "get_calibration",
@@ -260,6 +303,7 @@ const READS = new Set([
   "list_eval_runs",
   "get_eval_run",
   "get_task_trace",
+  "sample_tasks",
   "get_calibration",
   "get_self_measures",
 ]);
@@ -279,6 +323,13 @@ function sinceOf(
 }
 
 const json = (v: unknown) => JSON.stringify(v);
+
+/** Whether `target` is an agent id or `team:<id>` the definitions know. */
+function knownTarget(ctx: ChainContext, target: string): boolean {
+  return target.startsWith("team:")
+    ? ctx.definitions.teams().teams.some((t) => `team:${t.id}` === target)
+    : ctx.definitions.spec(target) !== null;
+}
 
 function read(action: EvalRead | ListFindings, ctx: ChainContext): string {
   const evals = ctx.approvals.store.evals;
@@ -320,6 +371,18 @@ function read(action: EvalRead | ListFindings, ctx: ChainContext): string {
           suiteOf: (runId) => evals.getRun(runId)?.suite ?? null,
         },
         action.taskId ?? "",
+      );
+    }
+    case "sample": {
+      const target = action.target ?? "";
+      if (!knownTarget(ctx, target)) {
+        return `error: no agent or team '${target}'`;
+      }
+      return json(
+        pickSignalTasks(
+          evals.scorecardFacts(scopeOf(target), since.since),
+          action.n ?? DEFAULT_SAMPLE,
+        ),
       );
     }
     case "calibration":

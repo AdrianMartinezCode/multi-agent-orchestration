@@ -20,7 +20,9 @@ feature_rule(evals, Agent, get_eval_item(_), D, 'get_eval_item/1') :- !,
 % The evals team (ADR 0162 §6): the gate decides by the agent's runs_evals role.
 % Findings are the designer's and the lead's; every role reads; only the lead
 % starts and concludes runs; eval_read(task) is get_task_trace, a task of any
-% requester (a held-out run's tasks are refused by the tool). propose_change always asks, once for the whole
+% requester (a held-out run's tasks are refused by the tool); eval_read(sample) is
+% sample_tasks, task ids of a target weighted to failures, read-only
+% and for the same roles (an agent with no runs_evals role is denied). propose_change always asks, once for the whole
 % batch: its term holds the owning leads as JSON and a hash of the payload, so a
 % grant covers exactly that batch. Each lead must be a team lead, or ops.
 feature_rule(evals, Agent, record_finding(_), D, 'record_finding/1') :- !,

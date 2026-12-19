@@ -92,6 +92,7 @@ describe("offered", () => {
         "propose_change",
         "record_finding",
         "run_eval",
+        "sample_tasks",
       ].sort(),
     );
     const registered = new Set((evals.tools ?? []).map((t) => t.name));
@@ -118,6 +119,10 @@ describe("terms", () => {
     expect(termOf("get_task_trace", { task_id: "t_1" })).toEqual([
       "eval_read",
       "task",
+    ]);
+    expect(termOf("sample_tasks", { target: "builder" })).toEqual([
+      "eval_read",
+      "sample",
     ]);
     expect(termOf("get_calibration", {})).toEqual(["eval_read", "calibration"]);
     expect(termOf("get_self_measures", {})).toEqual(["eval_read", "self"]);

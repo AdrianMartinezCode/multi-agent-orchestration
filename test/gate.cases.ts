@@ -1471,6 +1471,22 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("eval_read/1"),
   },
   {
+    name: "a lead samples tasks of a target, which is an eval read (ADR 0168)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "eval_read",
+      op: "sample",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a builder may not sample tasks (ADR 0168)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "eval_read",
+      op: "sample",
+    }),
+    expected: deny("eval_read/1"),
+  },
+  {
     name: "a builder may not read a task's trace (ADR 0162)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "eval_read",
