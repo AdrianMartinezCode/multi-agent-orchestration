@@ -39,6 +39,34 @@
   background: none;
   border: 1px dashed var(--border);
 }
+/* The active filter of a list, with a clear button the size of a tap target. */
+.ev-filters {
+  margin: 0 0 var(--s-2);
+}
+.ev-chip.ev-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding-right: 0;
+  color: var(--ink);
+}
+.ev-filter button {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ev-filter button:hover {
+  color: var(--ink);
+}
+.ev-filter button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 
 /* A dimension: the same tile in the drawer, the table and the overview. */
 .ev-tiles {
@@ -293,12 +321,25 @@
 .ev-subtabs .tab {
   white-space: nowrap;
 }
+/* A body row's name cell is padded like its header: the table's own rule zeroes it. */
+.ev-runs tbody th[scope="row"],
+.ev-run-grid tbody th[scope="row"] {
+  padding: 7px var(--s-3);
+}
 .ev-heat tbody tr {
   position: relative;
   cursor: pointer;
 }
+/* A run's whole row opens it (the name link is the one tab stop). */
+.ev-runs tbody tr {
+  cursor: pointer;
+}
 .ev-heat tbody tr:hover,
 .ev-heat tbody tr:focus-within {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.ev-runs tbody tr:hover,
+.ev-runs tbody tr:focus-within {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 /* Only the name cell is tinted: a data cell keeps its heat fill (and hatching),
@@ -414,7 +455,407 @@
   padding-left: var(--s-4);
 }
 
+/* Runs: the table, the run detail and its grid of cases by trials. */
+.ev-back {
+  display: inline-block;
+  margin-bottom: var(--s-2);
+  color: var(--accent);
+  font-size: var(--t-sm);
+  text-decoration: none;
+}
+.ev-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ev-run h2 {
+  margin: 0;
+}
+.ev-run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-tile-value.words {
+  font-size: var(--t-lg);
+}
+/* --mono is a whole `font` shorthand, so `font-family: var(--mono)` is invalid. */
+.ev-run-id {
+  font: var(--mono);
+  font-size: var(--t-xs);
+  font-weight: 400;
+  color: var(--muted);
+}
+.ev-run-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(88px, auto);
+}
+.ev-run-grid td,
+.ev-run-grid th {
+  vertical-align: middle;
+}
+.ev-case {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ev-trial {
+  min-width: 88px;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--ev-none);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ev-trial.pass {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ev-trial.fail {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.ev-trial.on {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.ev-run-panel {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--sunk);
+  border-radius: var(--r-card);
+}
+.ev-panel-title {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-sm);
+}
+.ev-grades {
+  display: grid;
+  grid-auto-rows: minmax(24px, auto);
+  gap: var(--s-1);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.ev-grade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+}
+.ev-grade-dim {
+  min-width: 110px;
+  font-weight: 600;
+}
+.ev-grade-verdict.pass {
+  color: var(--ok);
+}
+.ev-grade-verdict.fail {
+  color: var(--bad);
+}
+.ev-grade-reason {
+  flex: 1 1 200px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+/* A judge that is not calibrated yet: grey and dashed, never a measurement. */
+.ev-grade.uncalibrated .ev-grade-verdict {
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+}
+.ev-open-task {
+  color: var(--accent);
+  font-size: var(--t-sm);
+}
+.ev-back:focus-visible,
+.ev-open-task:focus-visible,
+.ev-trial:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ev-chip.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ev-chip.warn {
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+
+.ev-chip.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.ev-chip.accent {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* Failure labels, proposals and reports. */
+.ev-labels {
+  display: grid;
+  grid-auto-rows: minmax(24px, auto);
+  gap: var(--s-1);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.ev-labels li {
+  display: grid;
+  grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) 2.5ch;
+  align-items: center;
+  gap: var(--s-2);
+}
+.ev-label-name {
+  overflow-wrap: anywhere;
+}
+.ev-bar-track {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ev-none);
+}
+.ev-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ev-heat-4);
+}
+.ev-label-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ev-link {
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ev-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-prop,
+.ev-reports {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-prop li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-1) var(--s-3);
+  min-height: 40px;
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line);
+}
+.ev-prop-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ev-prop li .ev-chip {
+  justify-self: end;
+}
+.ev-prop-why {
+  grid-column: 1 / -1;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ev-reports-view {
+  display: grid;
+  gap: var(--s-3);
+}
+.ev-report-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ev-report-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-report-title {
+  flex: 1 1 200px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ev-report-body {
+  margin-top: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  background: var(--sunk);
+  border-radius: var(--r-card);
+  overflow-wrap: anywhere;
+}
+
+/* Labels: the calibration strip and the queue. */
+.ev-labels-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ev-queue-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.ev-queue-title {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.ev-queue-head .mx-scope {
+  margin-left: auto;
+}
+.ev-calibration {
+  display: grid;
+  grid-auto-rows: minmax(32px, auto);
+  gap: var(--s-1);
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  font-size: var(--t-sm);
+}
+.ev-calibration li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+}
+.ev-rubric {
+  min-width: 120px;
+  font-weight: 600;
+}
+.ev-calibration-need {
+  color: var(--muted);
+}
+.ev-queue {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-qitem {
+  display: grid;
+  gap: var(--s-2);
+  min-height: 64px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ev-qitem.disagree {
+  box-shadow: inset 4px 0 0 var(--warn);
+}
+.ev-qitem:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-qitem.done {
+  background: var(--sunk);
+}
+.ev-qitem-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  margin: 0;
+}
+.ev-qitem-body {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  background: var(--sunk);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+}
+.ev-qitem-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ev-judge-verdict.pass {
+  color: var(--ok);
+}
+.ev-judge-verdict.fail {
+  color: var(--bad);
+}
+/* A judge that is not calibrated yet: grey and dashed, never a measurement. */
+.ev-judge.uncalibrated .ev-judge-verdict {
+  color: var(--muted);
+  padding: 0 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+}
+.ev-qitem-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.ev-qitem-actions kbd {
+  margin-left: var(--s-1);
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: var(--mono);
+  font-size: var(--t-xs);
+}
+.ev-qitem-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.ev-label-done {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+
 @media (max-width: 700px) {
+  .ev-queue-head .mx-scope {
+    margin-left: 0;
+  }
+  .ev-when {
+    display: none;
+  }
+  .ev-run-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ev-small-multiples {
     grid-template-columns: minmax(0, 1fr);
   }

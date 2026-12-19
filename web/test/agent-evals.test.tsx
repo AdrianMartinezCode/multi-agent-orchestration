@@ -147,11 +147,14 @@ describe("AgentEvals", () => {
   it("tells no suite runs from a missing profile (check 11)", async () => {
     serve(view([card("builder", weeks)]));
     render(<AgentEvals target="builder" name="Builder" />);
-    expect(
-      (await screen.findByRole("region", { name: "Latest run per suite" }))
-        .textContent,
-    ).toContain(
-      "No suite runs yet. Scores above come from Builder's real tasks.",
+    // The region shows "Loading suite run…" until its own fetch answers.
+    const region = await screen.findByRole("region", {
+      name: "Latest run per suite",
+    });
+    await waitFor(() =>
+      expect(region.textContent).toContain(
+        "No suite runs yet. Scores above come from Builder's real tasks.",
+      ),
     );
     cleanup();
     let calls = 0;

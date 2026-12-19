@@ -2,10 +2,23 @@
 // decides how a rate reads, so a tile, a heat cell and a KPI never differ.
 import type {
   Efficiency,
+  EvalCalibrationRow,
+  EvalRun,
+  EvalRunView,
   Rate,
   Scorecard,
   ScorecardsView,
   ScorecardWeek,
+} from "../../src/contract/evals.ts";
+
+export type {
+  EvalCalibrationRow,
+  EvalGradeView,
+  EvalLabelQueueItem,
+  EvalRun,
+  EvalRunsView,
+  EvalRunView,
+  EvalTrialView,
 } from "../../src/contract/evals.ts";
 
 export type EvalRate = Rate;
@@ -251,3 +264,266 @@ export function weekLabel(week: string): string {
   const d = new Date(`${week}T00:00:00Z`);
   return `${d.getUTCDate()} ${d.toLocaleString("en", { month: "short", timeZone: "UTC" })}`;
 }
+
+// ── Suite runs (GET /api/evals/runs, /runs/:id) ──────────────────────────────
+
+/** The word that always goes with a verdict's glyph. */
+export const TRIAL_WORD = {
+  pass: "✓ pass",
+  fail: "✗ fail",
+  unknown: "? unknown",
+} as const;
+
+export const shortSha = (sha: string | null) => (sha ? sha.slice(0, 7) : "—");
+
+/** A judge's grader id: `judge:<rubric>@<sha>`. */
+export const isJudgeGrader = (grader: string) => grader.startsWith("judge:");
+
+/**
+ * A grade's verdict as the page writes it. A judge that is not calibrated
+ * (ADR 0162 §5) is prefixed `~`: it is an estimate, not a measurement.
+ */
+export function gradeWord(g: {
+  verdict: string;
+  grader: string;
+  calibrated?: boolean | undefined;
+}): string {
+  return `${isJudgeGrader(g.grader) && g.calibrated !== true ? "~" : ""}${g.verdict}`;
+}
+
+export type CaseChange = {
+  kind: "fixed" | "broke" | "same" | "new";
+  /** The earlier run's passes of its trials: `1 of 3`. */
+  was?: string;
+};
+export type PairedChange = {
+  fixed: number;
+  broke: number;
+  same: number;
+  cases: Record<string, CaseChange>;
+};
+
+const allPass = (c: { n: number; c: number }) => c.n > 0 && c.c === c.n;
+
+/** A run against the run before it, case by case on pass^k. Null with no earlier run. */
+export function pairedChange(
+  now: EvalRunView,
+  before: EvalRunView | null | undefined,
+): PairedChange | null {
+  if (!before) return null;
+  const out: PairedChange = { fixed: 0, broke: 0, same: 0, cases: {} };
+  const was = new Map(before.cases.map((c) => [c.caseId, c]));
+  for (const c of now.cases) {
+    const old = was.get(c.caseId);
+    if (!old) {
+      out.cases[c.caseId] = { kind: "new" };
+      continue;
+    }
+    const wasText = `${old.c} of ${old.n}`;
+    if (allPass(c) && !allPass(old)) {
+      out.fixed++;
+      out.cases[c.caseId] = { kind: "fixed", was: wasText };
+    } else if (!allPass(c) && allPass(old)) {
+      out.broke++;
+      out.cases[c.caseId] = { kind: "broke", was: wasText };
+    } else {
+      out.same++;
+      out.cases[c.caseId] = { kind: "same" };
+    }
+  }
+  return out;
+}
+
+export const changeText = (p: PairedChange | null) =>
+  p ? `${p.fixed} fixed · ${p.broke} broke · ${p.same} same` : "first run";
+
+export const caseChangeText = (c: CaseChange | undefined) =>
+  !c
+    ? "—"
+    : c.kind === "fixed" || c.kind === "broke"
+      ? `${c.kind} (was ${c.was})`
+      : c.kind;
+
+/** What a run reads as in two numbers: trials that passed of those that ran, cases that passed every trial. */
+export function runTotals(v: EvalRunView): {
+  n: number;
+  c: number;
+  cases: number;
+  allPass: number;
+} {
+  const ran = v.cases.filter((c) => c.n > 0);
+  return {
+    n: v.cases.reduce((s, c) => s + c.n, 0),
+    c: v.cases.reduce((s, c) => s + c.c, 0),
+    cases: ran.length,
+    allPass: ran.filter(allPass).length,
+  };
+}
+
+/**
+ * pass^k of a run, the same everywhere it is printed: below the minimum n it is
+ * `x of n` with no rate, from there a percent over `x/n`. Its n is the cases.
+ */
+export function passKText(
+  allPass: number,
+  cases: number,
+): { value: string; sub: string } {
+  if (cases === 0) return { value: "—", sub: "no cases" };
+  if (cases < MIN_N) return { value: `${allPass} of ${cases}`, sub: "cases" };
+  return {
+    value: `${pct(allPass / cases)}%`,
+    sub: `${allPass}/${cases} cases`,
+  };
+}
+
+/** The earlier run of the same target and suite in a newest-first list. */
+export function runBefore(runs: EvalRun[], run: EvalRun): EvalRun | undefined {
+  return runs
+    .filter(
+      (r) =>
+        r.target === run.target &&
+        r.suite === run.suite &&
+        r.startedAt < run.startedAt,
+    )
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+}
+
+// ── Reports, proposals and failure labels (E4: not served yet) ───────────────
+// The shapes are the design's (docs/design/evals/DESIGN.md, Proposals and
+// FailureBars). Nothing serves them yet, so `findingsSource.load` answers with
+// empty lists; when E4 adds an endpoint, only this function changes.
+
+export type ProposalOutcome =
+  | "proposed"
+  | "waiting for you"
+  | "approved"
+  | "landed"
+  | "confirmed"
+  | "refuted";
+
+export type EvalProposal = {
+  id: string;
+  title: string;
+  outcome: ProposalOutcome;
+  /** The run or review that supports it: `run r_77aa`. */
+  evidence: string;
+  /** What it would change, when it is a paired change: `builder/SOUL.md`. */
+  change?: string;
+};
+
+export type EvalReport = {
+  id: string;
+  /** A weekly review by the eval lead, or an auditor's report. */
+  kind: "review" | "audit";
+  title: string;
+  /** ISO time. */
+  at: string;
+  /** The agent that wrote it. */
+  author: string;
+  markdown: string;
+};
+
+export type EvalFailure = { label: string; count: number };
+
+export type EvalFindings = {
+  reports: EvalReport[];
+  proposals: EvalProposal[];
+  /** Failure labels over labelled tasks, all agents. */
+  failures: EvalFailure[];
+  labelled: number;
+  agents: number;
+};
+
+export const NO_FINDINGS: EvalFindings = {
+  reports: [],
+  proposals: [],
+  failures: [],
+  labelled: 0,
+  agents: 0,
+};
+
+/** The one place the E4 data comes from. An object, so a test can replace `load`. */
+export const findingsSource = {
+  load: async (): Promise<EvalFindings> => NO_FINDINGS,
+};
+
+/** The failure labels by count, most first; the top `n` (the rest sit behind "By agent"). */
+export const topFailures = (failures: EvalFailure[], n = 5): EvalFailure[] =>
+  [...failures].sort((a, b) => b.count - a.count).slice(0, n);
+
+/** Reports, newest first. */
+export const newestFirst = (reports: EvalReport[]): EvalReport[] =>
+  [...reports].sort((a, b) => b.at.localeCompare(a.at));
+
+// ── Labels and calibration (GET /api/evals/labels/queue, /calibration) ───────
+
+/** A judge counts as calibrated from this many dev labels (src/features/evals/domain/calibration.ts). */
+export const MIN_DEV_LABELS = 20;
+
+/** A rubric's name as a label: `covers-request` is "Covers request". */
+export const rubricLabel = (name: string) => {
+  const spaced = name.replace(/[-_]/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+};
+
+const two = (v: number | null) => (v === null ? "—" : v.toFixed(2));
+
+/** What the calibration strip says of one judge: calibrated with its numbers, or what it still needs. */
+export function calibrationText(r: EvalCalibrationRow): {
+  calibrated: boolean;
+  text: string;
+} {
+  if (r.calibrated) {
+    return {
+      calibrated: true,
+      text: `calibrated · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · κ ${two(r.kappa)} · n ${r.n}`,
+    };
+  }
+  if (r.n < MIN_DEV_LABELS) {
+    return {
+      calibrated: false,
+      text: `needs ${MIN_DEV_LABELS - r.n} more dev labels (${r.n} of ${MIN_DEV_LABELS})`,
+    };
+  }
+  return {
+    calibrated: false,
+    text: `${r.reason ?? "below the bar"} · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · n ${r.n}`,
+  };
+}
+
+/** Whether the judge that gave a verdict (rubric version and model) is calibrated. */
+export const judgeCalibrated = (
+  rows: EvalCalibrationRow[],
+  rubric: string,
+  sha: string,
+  model: string,
+) =>
+  rows.some(
+    (r) =>
+      r.rubric === rubric &&
+      r.rubricSha === sha &&
+      r.judgeModel === model &&
+      r.calibrated,
+  );
+
+/** The dev labels a rubric has, by its best-labelled judge. */
+export const devLabels = (rows: EvalCalibrationRow[], rubric: string) =>
+  Math.max(0, ...rows.filter((r) => r.rubric === rubric).map((r) => r.n));
+
+/** The queue's counts: items waiting, and those where the judge and the caller disagree. */
+export const queueCounts = (items: { disagrees: boolean }[]) => ({
+  total: items.length,
+  disagree: items.filter((i) => i.disagrees).length,
+});
+
+export const money = (v: number | null) =>
+  v === null ? "—" : `$${v.toFixed(2)}`;
+
+/** A date and time as the tables print it. */
+export const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

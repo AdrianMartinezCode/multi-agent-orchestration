@@ -1,24 +1,30 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { api } from "../../api.ts";
 import {
   DIM_LABEL,
+  devLabels,
   doubleSince,
   type EvalRange,
   type EvalScorecard,
   efficiencyChange,
+  MIN_DEV_LABELS,
   profileProblem,
   RANGE_LABEL,
   RANGES,
   RATE_DIMS,
   type RateDim,
   rateFrom,
+  rubricLabel,
   sinceOf,
   weeksBefore,
 } from "../../evals.ts";
+import { OpenRouteContext } from "../../hooks/openRoute.ts";
 import { useFetched } from "../../hooks/useFetched.ts";
+import { formatRoute } from "../../route.ts";
 import { Icon } from "../ui.tsx";
 import { DimTile } from "./DimTile.tsx";
 import { RateChart } from "./RateChart.tsx";
+import { SuiteRuns } from "./SuiteRuns.tsx";
 
 const clock = (ms: number) =>
   new Date(ms).toLocaleTimeString("en-GB", {
@@ -76,6 +82,13 @@ export function AgentEvals({ target, name }: Props) {
     return { now, before };
   }, `evals:${target}:${range}:${tries}`);
   const retry = () => setTries((n) => n + 1);
+  // The labels behind each judge tile: how many dev labels its rubric has.
+  const open = useContext(OpenRouteContext);
+  const judges = useFetched(
+    data?.now.scorecards[0]?.total.judged ? api.evalCalibration : null,
+    `evals-cal:${target}:${tries}:${data ? 1 : 0}`,
+  );
+  const calibration = Array.isArray(judges.data) ? judges.data : [];
 
   if (error !== "" && !data) {
     return (
@@ -166,6 +179,34 @@ export function AgentEvals({ target, name }: Props) {
             extra={extras(d, card.total)}
           />
         ))}
+        {!team &&
+          Object.entries(card.total.judged ?? {}).map(([d, j]) => {
+            const labelQueue = {
+              view: "evals",
+              id: "labels",
+              query: { rubric: j.rubric },
+            } as const;
+            return (
+              <DimTile
+                key={d}
+                dim={d}
+                label={rubricLabel(d)}
+                grader="judge"
+                rate={j}
+                weekly={card.weeks.flatMap((w) =>
+                  w.judged?.[d] ? [w.judged[d]] : [],
+                )}
+                {...(!j.calibrated && {
+                  uncalibrated: {
+                    labels: devLabels(calibration, j.rubric),
+                    needed: MIN_DEV_LABELS,
+                    to: formatRoute(labelQueue),
+                  },
+                  onLabel: () => open(labelQueue),
+                })}
+              />
+            );
+          })}
         {team && (
           <DimTile
             dim="passk"
@@ -239,15 +280,7 @@ export function AgentEvals({ target, name }: Props) {
           </dl>
         </section>
       )}
-      <section className="ev-card" aria-label="Latest run per suite">
-        <h3>Latest run per suite</h3>
-        <p className="ev-empty">
-          <strong>No suite runs yet.</strong> Scores above come from {name}'s
-          real tasks. To test it on fixed cases, add them in{" "}
-          <code>{folder}</code> and run <code>pnpm cli evals run {target}</code>
-          .
-        </p>
-      </section>
+      <SuiteRuns target={target} name={name} folder={folder} />
     </div>
   );
 }

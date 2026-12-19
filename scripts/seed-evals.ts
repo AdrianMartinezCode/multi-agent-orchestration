@@ -6,6 +6,7 @@
 // project, which leaves the `operator` profile out (scripts/sandbox-ui.ts).
 import Database from "better-sqlite3";
 import type { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { splitOf } from "../src/features/evals/domain/judge.ts";
 
 const DAY = 86_400_000;
 const at = (daysAgo: number, hour = 10) =>
@@ -21,12 +22,109 @@ type Spec = {
   parent?: string;
 };
 
+const JUDGE_MODEL = "groq-oss";
+// Rubric versions are blob shas; these two are made up for the demo.
+const SHA_OVERALL = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+const SHA_COVERS = "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334";
+
+/**
+ * Judge verdicts and human labels (ADR 0162 §5). `overall` has a label on every
+ * task of the dev split, so it is calibrated; `covers-request` has 12 dev labels
+ * of the 20 it needs, so scout's tile for it stays dashed and `~`. The queue has
+ * the rest, with a few judge verdicts that go against the caller's rating.
+ */
+function seedJudges(
+  store: SqliteStore,
+  made: { id: string; agent: string; state: Spec["state"] }[],
+  ratings: { id: string; rating: string }[],
+): void {
+  const evals = store.evals;
+  const rated = new Map(ratings.map((r) => [r.id, r.rating]));
+  const real = made.filter((m) => m.state !== "canceled");
+  const truth = (m: { state: Spec["state"] }) =>
+    m.state === "completed" ? "pass" : "fail";
+  const dev = real.filter((m) => splitOf(m.id) === "dev");
+  const rest = real.filter((m) => splitOf(m.id) !== "dev");
+  let n = 0;
+  const next = () => {
+    n += 1;
+    return n;
+  };
+  const judge = (
+    id: string,
+    rubric: string,
+    sha: string,
+    verdict: "pass" | "fail",
+    reason: string,
+  ) =>
+    evals.addResult({
+      id: `er-demo-${next()}`,
+      runId: null,
+      caseId: "real",
+      trial: 0,
+      taskId: id,
+      dimension: rubric,
+      verdict,
+      value: null,
+      grader: `judge:${rubric}@${sha}`,
+      reason,
+      createdAt: at(1),
+      judgeModel: JUDGE_MODEL,
+      resultHash: "0123456789abcdef",
+    });
+  const label = (id: string, rubric: string, verdict: "pass" | "fail") =>
+    evals.addLabel({
+      id: `lb-demo-${next()}`,
+      taskId: id,
+      rubric,
+      verdict,
+      by: "human",
+      split: splitOf(id),
+      at: at(1),
+    });
+  const why = (v: "pass" | "fail") =>
+    v === "pass"
+      ? "The result does what the request asked."
+      : "The result leaves part of the request undone.";
+
+  // Dev split: the judge matches the label, except two tasks it failed that the human passed.
+  let flipped = 0;
+  for (const m of dev) {
+    const want = truth(m);
+    const flip = want === "pass" && !rated.has(m.id) && flipped < 2;
+    if (flip) flipped += 1;
+    judge(m.id, "overall", SHA_OVERALL, flip ? "fail" : want, why(want));
+    label(m.id, "overall", want);
+  }
+  // The rest wait in the queue. Some verdicts go against the caller's rating.
+  let against = 0;
+  for (const m of rest) {
+    const want = truth(m);
+    const bad = rated.get(m.id) === "bad";
+    const good = rated.get(m.id) === "good";
+    const goes =
+      against < 5 && ((want === "fail" && bad) || (want === "pass" && good));
+    if (goes) against += 1;
+    const verdict = goes ? (want === "pass" ? "fail" : "pass") : want;
+    judge(m.id, "overall", SHA_OVERALL, verdict, why(verdict));
+  }
+  // covers-request: scout's tasks, and 12 dev tasks of others that carry the labels.
+  for (const m of real.filter((x) => x.agent === "scout")) {
+    judge(m.id, "covers-request", SHA_COVERS, truth(m), why(truth(m)));
+  }
+  for (const m of dev.filter((x) => x.agent !== "scout").slice(0, 12)) {
+    judge(m.id, "covers-request", SHA_COVERS, truth(m), why(truth(m)));
+    label(m.id, "covers-request", truth(m));
+  }
+}
+
 export function seedEvals(store: SqliteStore, path: string): void {
   const t = store.tasks;
   const dates: { id: string; at: string }[] = [];
   const ratings: { id: string; agent: string; rating: string; at: string }[] =
     [];
   let seq = 0;
+  const made: { id: string; agent: string; state: Spec["state"] }[] = [];
   const add = (s: Spec): string => {
     seq += 1;
     const task = t.create({
@@ -48,6 +146,7 @@ export function seedEvals(store: SqliteStore, path: string): void {
           ? { error: "The checks failed." }
           : {},
     );
+    made.push({ id: task.id, agent: s.agent, state: s.state });
     dates.push({ id: task.id, at: at(s.daysAgo) });
     if (s.rating)
       ratings.push({
@@ -144,57 +243,102 @@ export function seedEvals(store: SqliteStore, path: string): void {
   })();
   db.close();
 
-  // Two suite runs with trials: builder passes 2 of 3, reviewer passes all.
+  seedJudges(store, made, ratings);
+
+  // Three suite runs, as the runner writes them: each trial has its grades and a
+  // `trial` roll-up. Builder's earlier run fails two trials of add-slugify; its
+  // latest run fixes that case and breaks fix-off-by-one, so the grid has a
+  // "fixed (was 1 of 3)" and a "broke (was 3 of 3)". Reviewer passes all.
   const evals = store.evals;
   const run = (
     id: string,
     target: string,
-    trials: number,
-    passes: boolean[],
+    daysAgo: number,
+    sha: string,
+    cases: Record<string, boolean[]>,
   ) => {
+    const trials = Math.max(...Object.values(cases).map((p) => p.length));
+    let cost = 0;
     evals.createRun({
       id,
       target,
       suite: "regression",
       kind: "regression",
-      gitSha: "9a1c3e7",
+      gitSha: sha,
       dirty: false,
       trials,
       status: "completed",
-      costUsd: 0.9,
+      costUsd: 0,
       createdBy: "human",
-      startedAt: at(3),
-      endedAt: at(3, 11),
+      startedAt: at(daysAgo),
+      endedAt: at(daysAgo, 11),
       pid: null,
       host: null,
     });
-    const caseId = target === "builder" ? "add-slugify" : "seeded-off-by-one";
-    passes.forEach((pass, trial) => {
-      const task = t.create({
-        agent: target,
-        requestedBy: `evals:${id}`,
-        input: `Trial ${trial + 1} of ${caseId}`,
-        budgetUsd: 1,
+    for (const [caseId, passes] of Object.entries(cases)) {
+      passes.forEach((pass, i) => {
+        const task = t.create({
+          agent: target,
+          requestedBy: `evals:${id}`,
+          input: `Trial ${i + 1} of ${caseId}`,
+          budgetUsd: 1,
+        });
+        t.setState(task.id, "working");
+        t.addCost(task.id, 0.15);
+        t.setState(task.id, "completed", { result: "Done." });
+        cost += 0.15;
+        const row = (
+          dimension: string,
+          grader: string,
+          value: number | null,
+          reason: string | null,
+          verdict: "pass" | "fail" = pass ? "pass" : "fail",
+        ) =>
+          evals.addResult({
+            id: `${id}-${caseId}-${i + 1}-${dimension}`,
+            runId: id,
+            caseId,
+            trial: i + 1,
+            taskId: task.id,
+            dimension,
+            verdict,
+            value,
+            grader,
+            reason,
+            createdAt: at(daysAgo),
+            judgeModel: null,
+            resultHash: null,
+          });
+        row(
+          "checks-pass",
+          "code:run",
+          null,
+          pass ? null : "pnpm test exited 1: 2 failing",
+        );
+        row("policy", "code:policy", 0, null, "pass");
+        row(
+          "trial",
+          "runner",
+          0.15,
+          pass ? null : "checks-pass did not pass; workspace kept",
+        );
       });
-      t.setState(task.id, "working");
-      t.setState(task.id, "completed", { result: "Done." });
-      evals.addResult({
-        id: `${id}-${trial}`,
-        runId: id,
-        caseId,
-        trial,
-        taskId: task.id,
-        dimension: "success",
-        verdict: pass ? "pass" : "fail",
-        value: null,
-        grader: "state",
-        reason: pass ? null : "The checks did not pass.",
-        createdAt: at(3),
-        judgeModel: null,
-        resultHash: null,
-      });
+    }
+    evals.finishRun(id, {
+      status: "completed",
+      costUsd: cost,
+      endedAt: at(daysAgo, 11),
     });
   };
-  run("run-demo-1", "builder", 3, [true, true, false]);
-  run("run-demo-2", "reviewer", 3, [true, true, true]);
+  run("run-demo-0", "builder", 10, "5d2b8f0", {
+    "add-slugify": [true, false, false],
+    "fix-off-by-one": [true, true, true],
+  });
+  run("run-demo-1", "builder", 3, "9a1c3e7", {
+    "add-slugify": [true, true, true],
+    "fix-off-by-one": [true, false, true],
+  });
+  run("run-demo-2", "reviewer", 3, "9a1c3e7", {
+    "seeded-off-by-one": [true, true, true],
+  });
 }

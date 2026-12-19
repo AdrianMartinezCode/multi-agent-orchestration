@@ -2,6 +2,9 @@ import { useState } from "react";
 import { api } from "../api.ts";
 import {
   DIM_LABEL,
+  findingsSource,
+  NO_FINDINGS,
+  newestFirst,
   RANGE_LABEL,
   RANGES,
   readEvalRange,
@@ -22,9 +25,14 @@ import {
 import { useFetched } from "../hooks/useFetched.ts";
 import type { Route } from "../route.ts";
 import type { TeamView } from "../wire.ts";
+import { FailureBars } from "./evals/FailureBars.tsx";
 import { HeatLegend, HeatTable } from "./evals/HeatTable.tsx";
+import { LabelQueue } from "./evals/LabelQueue.tsx";
 import { ParetoPlot } from "./evals/ParetoPlot.tsx";
 import { RateChart } from "./evals/RateChart.tsx";
+import { ReportsList } from "./evals/ReportsList.tsx";
+import { RunDetail } from "./evals/RunDetail.tsx";
+import { RunsList } from "./evals/RunsList.tsx";
 import { Tabs } from "./evals/Tabs.tsx";
 import { Icon } from "./ui.tsx";
 
@@ -40,15 +48,30 @@ const SUBS = [
 type Props = {
   /** The sub-tab: `table`, `trends`, … (the second part of the address). */
   sub: string | null;
+  /** What the sub-tab opens: the run id of `/evals/runs/<id>` (the third part). */
+  detail?: string | null;
   query: Record<string, string> | undefined;
   teams: TeamView[];
   /** Each agent's name, by id. */
   names: Record<string, string>;
   onRoute: (r: Route) => void;
+  /** The label queue's count of items still to label, for the nav. */
+  onWaiting?: (n: number) => void;
+  /** A label reached the server: the nav's count is read again. */
+  onSent?: () => void;
 };
 
 /** `/evals`: scorecards of every agent and team, in sub-tabs (docs/design/evals). */
-export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
+export function EvalsView({
+  sub,
+  detail = null,
+  query,
+  teams,
+  names,
+  onRoute,
+  onWaiting,
+  onSent,
+}: Props) {
   const range = readEvalRange(query?.range);
   const team = query?.team ?? "all";
   const source = query?.source ?? "all";
@@ -58,6 +81,7 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
     () => api.evalScorecards({ since: sinceOf(range) }),
     `evals:${range}:${tries}`,
   );
+  const found = useFetched(() => findingsSource.load(), "evals-findings");
   const go = (next: {
     sub?: string | null;
     range?: string;
@@ -95,6 +119,14 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
     ),
   ];
   const current = SUBS.find(([id]) => id === (sub ?? ""))?.[0] ?? "";
+  // Runs, labels and reports read their own endpoints, not the scorecards.
+  const needsCards = ["", "table", "trends"].includes(current);
+  const carried = query && Object.keys(query).length > 0 ? query : undefined;
+  const days = { "4w": 28, "8w": 56, all: null }[range];
+  const since =
+    days === null
+      ? null
+      : new Date(Date.now() - days * 86_400_000).toISOString();
   const rows = [
     ...teams.flatMap((t) => {
       const card = cards.find((c) => c.target === `team:${t.id}`);
@@ -121,6 +153,17 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
       why: `Profile "${m.name}" is missing: ${m.path}`,
     })),
   ];
+  // Reports, proposals and failure labels come from one adapter (E4 serves none yet).
+  const findings = found.data ?? NO_FINDINGS;
+  const latest = newestFirst(
+    findings.reports.filter((r) => r.kind === "review"),
+  )[0];
+  const waiting = findings.proposals.filter(
+    (p) => p.outcome === "waiting for you",
+  ).length;
+  const tally = [...new Set(findings.proposals.map((p) => p.outcome))].map(
+    (o) => `${findings.proposals.filter((p) => p.outcome === o).length} ${o}`,
+  );
   const dots = paretoPoints(cards);
   const weak = weakest(cards);
   return (
@@ -170,7 +213,7 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
           ))}
         </div>
       </div>
-      {error !== "" && !data && (
+      {needsCards && error !== "" && !data && (
         <div className="mx-error" role="alert">
           <Icon.Alert size={16} aria-hidden="true" />
           <p>{`Couldn't load evals: ${error}.`}</p>
@@ -217,7 +260,7 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
         onSelect={(id) => go({ sub: id })}
         tabs={SUBS.map(([id, label]) => ({ id, label }))}
       />
-      {!data && error === "" && (
+      {needsCards && !data && error === "" && (
         <div className="ev-skeletons" aria-busy="true">
           <p className="ev-visually-hidden">Loading evals…</p>
           <div className="ev-tiles">
@@ -263,7 +306,29 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
             </section>
             <section className="ev-card" aria-label="Latest review">
               <h3>Latest review</h3>
-              <p className="ev-empty">No review yet.</p>
+              {latest ? (
+                <>
+                  <button
+                    type="button"
+                    className="ev-link"
+                    onClick={() => go({ sub: "reports" })}
+                  >{`${latest.title} ›`}</button>
+                  {tally.length > 0 && (
+                    <p className="ev-tile-sub">{tally.join(" · ")}</p>
+                  )}
+                </>
+              ) : (
+                <p className="ev-empty">No review yet.</p>
+              )}
+              {waiting > 0 && (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => go({ sub: "reports" })}
+                >
+                  Review proposals ({waiting})
+                </button>
+              )}
             </section>
           </div>
           <div className="mx-pair">
@@ -287,8 +352,18 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
               />
             </section>
             <section className="ev-card" aria-label="Failure taxonomy">
-              <h3>Failure taxonomy</h3>
-              <p className="ev-empty">No labelled failures yet.</p>
+              <h3>Failure labels, all agents</h3>
+              {findings.failures.length === 0 ? (
+                <p className="ev-empty">No labelled failures yet.</p>
+              ) : (
+                <>
+                  <FailureBars failures={findings.failures} />
+                  <p className="ev-tile-sub">
+                    From {findings.labelled} labelled tasks across{" "}
+                    {findings.agents} agents.
+                  </p>
+                </>
+              )}
             </section>
           </div>
         </>
@@ -327,19 +402,40 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
           </div>
         </>
       )}
-      {data && ["runs", "labels", "reports"].includes(current) && (
-        <p className="ev-empty ev-card">
-          <strong>{SUBS.find(([id]) => id === current)?.[1]}</strong> come with
-          the next step. Suite runs are started from the CLI:{" "}
-          <code>pnpm cli evals run &lt;target&gt;</code>.
-        </p>
+      {current === "runs" &&
+        (detail ? (
+          <RunDetail
+            id={detail}
+            nameOf={nameOf}
+            query={carried}
+            onRoute={onRoute}
+          />
+        ) : (
+          <RunsList
+            keep={(r) =>
+              filtered([{ target: r.target } as never], teams, { team, source })
+                .length > 0 &&
+              (since === null || r.startedAt >= since) &&
+              (!query?.target || r.target === query.target)
+            }
+            nameOf={nameOf}
+            query={carried}
+            onRoute={onRoute}
+          />
+        ))}
+      {current === "labels" && (
+        <LabelQueue
+          query={carried}
+          nameOf={nameOf}
+          onRoute={onRoute}
+          {...(onWaiting && { onWaiting })}
+          {...(onSent && { onSent })}
+        />
       )}
-      {data &&
-        cards.length === 0 &&
-        current !== "" &&
-        !["runs", "labels", "reports"].includes(current) && (
-          <p className="ev-empty">No agent or team matches these filters.</p>
-        )}
+      {current === "reports" && <ReportsList findings={findings} />}
+      {data && cards.length === 0 && ["table", "trends"].includes(current) && (
+        <p className="ev-empty">No agent or team matches these filters.</p>
+      )}
     </div>
   );
 }
