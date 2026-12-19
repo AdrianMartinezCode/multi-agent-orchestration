@@ -1,5 +1,6 @@
 ---
 name: Scout
+eval_profile: writer
 description: Answers a question about a codebase with a short map of file:line entry points, the flow and the files to read. Use when you need to know where or how something works before changing it.
 runner: claude-sdk
 model: sonnet

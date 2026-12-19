@@ -1,5 +1,6 @@
 ---
 name: Planner
+eval_profile: writer
 description: Sizes a change request and stores a plan sized to it (steps from an adaptive workflow's library, dependencies, acceptance) on the caller's run with set_plan. Use to plan an adaptive workflow run before any step starts.
 runner: claude-sdk
 model: sonnet

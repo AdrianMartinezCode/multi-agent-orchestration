@@ -1,5 +1,6 @@
 ---
 name: Data Generator
+eval_profile: default
 description: Builds and runs the training-data pipeline (rendered e-books, real PDFs with good outlines, synthetic data) and returns a build id with counts, per-source labels and provenance. Use when a model needs a new or larger training data build.
 runner: claude-sdk
 model: sonnet

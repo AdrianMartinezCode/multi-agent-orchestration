@@ -1,5 +1,6 @@
 ---
 name: Machine learning
+eval_profile: team
 description: Trains a model toward a stated goal, one change at a time, with the caller's approval at each gate. Use to start or continue an ML training effort.
 lead: ml-planner
 members: [data-generator, data-curator, ml-engineer, model-evaluator]

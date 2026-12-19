@@ -1,5 +1,6 @@
 ---
 name: Software development
+eval_profile: team
 description: Takes a code change from request to a reviewed branch (spec, approval, build, review, one fix round). Use to hand off a whole change in a repo.
 lead: lead
 members: [scout, architect, builder, reviewer, debugger, planner, verifier]

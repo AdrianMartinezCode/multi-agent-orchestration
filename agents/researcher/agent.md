@@ -1,5 +1,6 @@
 ---
 name: Researcher
+eval_profile: writer
 description: Researches a question on the web with parallel workers and returns a cited report and its path. Use when an answer needs current outside sources (libraries, APIs, standards, products).
 runner: claude-sdk
 model: opus

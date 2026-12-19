@@ -1,5 +1,6 @@
 ---
 name: Model Evaluator
+eval_profile: checker
 description: Owns the evaluation harness and the held-out test set; recomputes a run's metrics from its saved predictions with per-book intervals and slices, and scores the test set only with your approval. Use to set up evaluation, score baselines or runs, or score a milestone.
 runner: claude-sdk
 model: sonnet

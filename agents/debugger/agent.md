@@ -1,5 +1,6 @@
 ---
 name: Debugger
+eval_profile: coder
 description: Takes a symptom (failing test, stack trace, CI log, bug report), finds the root cause, and fixes it on its own branch with a reproduction test. Use when something is broken and you do not yet know why.
 runner: claude-sdk
 model: opus
