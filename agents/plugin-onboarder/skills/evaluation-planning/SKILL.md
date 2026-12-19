@@ -4,13 +4,13 @@ description: How to run the small evaluation of a freshly registered plugin, or 
 ---
 # Evaluation planning
 
-Evaluate now only when the human chose it and a scout ran the test command green in about 2 minutes. If not, do not run anything: list the tasks below in the report for the human, and say the real eval set should grow from the first real failures.
+The human's answer decides. If they chose "now", evaluate now; if "later", run nothing and list the tasks below in the report, saying the real eval set should grow from the first real failures. You may recommend either way from the profile, for example a small repo with a declared test command, but never override the answer: scouts cannot run the test command, so "a scout ran it green" never happens and is not a condition.
 
 ## Tasks
 
 For each plugin agent, two tasks, at most 5 in all:
 
-1. **Smoke.** "Run the verified test command and report the exit code and the last lines." Use the exact command a scout ran green.
+1. **Smoke.** "Run the declared test command and report the exit code and the last lines." Use the exact command the repo declares. The plugin agent can run it, so this task is the verification of that command.
 2. **Explain.** "Explain one module in 5 lines and name the test that covers it." Pick a module from the profile that has a test.
 
 Send each with `create_task`, the checkout as `workspace`. `create_task` has no budget argument: the cost of a task is bounded by the plugin agent's own ceiling, and you stop evaluating if you estimate more than about $1 per task. Each task asks the human at the gate; that is expected. Run them one at a time.
@@ -19,7 +19,7 @@ Send each with `create_task`, the checkout as `workspace`. `create_task` has no 
 
 Grade what the agent produced, not the path it took, and with a deterministic check where you can:
 
-- smoke: the reported exit code matches what the scout saw, and the tail names real output;
+- smoke: the exit code is 0 and the tail names real output (test counts, lint clean); on a pass the command is verified, so name the "unverified" line to remove from that agent's prompt in the report (apply it only if the human asks, since the files are already landed); on a fail, leave the line and report the output;
 - explain: the named test exists and covers the module; check with `ls` and `git show`.
 
 A failed task is data. Report it with its cost and cause; do not retry it and do not tune the plugin to pass it.

@@ -61,6 +61,7 @@ No shipped file has a `rule/4`; `git grep "rule("` over `agents/` and `teams/` f
 | declaration | what it does | used by |
 |---|---|---|
 | `edit_only(Name, Subs)` | edits only under `<workspace><Sub>` | architect, ml-planner, researcher, ui-designer, ux-evaluator, the four ML agents |
+| `edit_except(Name, Subs)` | edits anywhere in the workspace except under `<workspace><Sub>` | none yet (plugin agents) |
 | `no_edit(Name)` | no edits | reviewer, scout, verifier, planner, ops, feedback, lead, ui-lead |
 | `no_delegation` | no `create_task` | builder, debugger, the four ML agents, researcher, reviewer, scout, verifier, planner, ui-designer, ux-evaluator |
 | `delegate_only(Name, List)` | tasks only for `List` | architect, feedback, ops |
