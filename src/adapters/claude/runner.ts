@@ -84,6 +84,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         this.deps.store,
         message.thread,
         agent.memoryRoot,
+        agent.pluginAgentsOf,
       );
       const context = await contextText(code, spec, message);
       // Per thread for instantiated agents (ADR 0051) and tasks naming a repo (ADR 0073).

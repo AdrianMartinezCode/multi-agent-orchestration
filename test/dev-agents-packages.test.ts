@@ -280,13 +280,14 @@ describe("dev agents' tools (ADR 0086)", () => {
       });
   };
 
-  it("builder, debugger, reviewer, architect and the plugin onboarder list a repo's commands", async () => {
+  it("builder, debugger, reviewer, architect and the onboarding agents list a repo's commands", async () => {
     for (const agent of [
       "builder",
       "debugger",
       "reviewer",
       "architect",
-      "plugin-onboarder",
+      "onboarding-lead",
+      "onboard-researcher",
     ]) {
       const text = String(
         await (await tool(agent, "repo_commands"))({ path: repo }),
@@ -306,8 +307,13 @@ describe("dev agents' tools (ADR 0086)", () => {
     expect(() => run({ path: join(repo, "nope") })).toThrow(/not a folder/);
   });
 
-  it("scout, architect and the plugin onboarder outline a repo", async () => {
-    for (const agent of ["scout", "architect", "plugin-onboarder"]) {
+  it("scout, architect and the onboarding agents outline a repo", async () => {
+    for (const agent of [
+      "scout",
+      "architect",
+      "onboarding-lead",
+      "onboard-researcher",
+    ]) {
       const text = String(
         await (await tool(agent, "repo_outline"))({ path: repo, depth: 1 }),
       );

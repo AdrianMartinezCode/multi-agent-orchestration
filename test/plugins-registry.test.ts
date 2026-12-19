@@ -52,6 +52,7 @@ beforeEach(() => {
     source: new DiskPluginSource({ home }),
     clock: testClock(() => Date.parse("2026-12-18T10:00:00Z")),
     serverRoot: h.root,
+    coreAgents: () => [],
     tasks: { store: h.store },
   };
 });

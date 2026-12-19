@@ -11,6 +11,13 @@ export interface Agent {
   readonly dir: string;
   /** Where agents' notes live (ADR 0125). */
   readonly memoryRoot: string;
+  /**
+   * The plugin agents a core agent's turn in `workspace` may see (ADR 0164),
+   * or null; unset when the agent has no plugin registry to ask.
+   */
+  readonly pluginAgentsOf?: (
+    workspace: string,
+  ) => { id: string; description: string }[] | null;
   /** Reads `agent.md`, `SOUL.md`, `user/USER.md` and the role memory now. Throws `AgentConfigError` on a bad file. */
   load(): AgentSpec;
   /**

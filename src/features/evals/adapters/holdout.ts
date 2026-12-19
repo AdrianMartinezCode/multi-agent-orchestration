@@ -1,5 +1,5 @@
 // Held-out eval cases live outside every checkout, in
-// `<data>/evals-holdout/<target>/<case>.md` (ADR 0162 §4, amended by ADR 0164).
+// `<data>/evals-holdout/<target>/<case>.md` (ADR 0162 §4, amended by ADR 0167).
 // The target folder is the id verbatim (`scout`, `team:evals`, `acme.helper`).
 // A search over `agents/` or `teams/` cannot reach them; the runner reads them here.
 import { join } from "node:path";

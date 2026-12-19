@@ -144,6 +144,7 @@ describe("the Claude notes block of a turn", () => {
     memoryRoot: join(root, "mem"),
     store: { tasks: { get: () => null } } as unknown as Store,
     thread: "t-main",
+    pluginAgentsOf: () => null,
   });
 
   it("lists each note with its type and description, never its body", () => {

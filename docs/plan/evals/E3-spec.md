@@ -43,7 +43,7 @@ A judged eval run and a weekly judged sample of real tasks write `judge:<rubric>
 - n = pairs counted. `unknown` verdicts are counted apart and are not in n.
 - `calibrated = n ≥ 20 && tpr ≥ 0.8 && tnr ≥ 0.8`. A null TPR or TNR (no positives or no negatives) is uncalibrated. `reason` names the first failing condition.
 
-**Held-out cases** move to `<serverRoot>/data/evals-holdout/<target>/<case>.md`. The target folder is the id verbatim (`team:evals`, `plugin.name`). This is outside every worktree, so a search over `agents/` cannot reach them. The loader reads that folder as a held-out source. An `evals-holdout` folder under `agents/*/evals/` or `teams/*/evals/` (core or plugin) becomes a load error and its cases are not loaded. The name-based deny `eval_holdout/1` stays as the second layer. [ADR 0164](../../decisions/0164-evals-holdout-outside-checkout.md) (number confirmed free on origin/main) amends 0162 §4.
+**Held-out cases** move to `<serverRoot>/data/evals-holdout/<target>/<case>.md`. The target folder is the id verbatim (`team:evals`, `plugin.name`). This is outside every worktree, so a search over `agents/` cannot reach them. The loader reads that folder as a held-out source. An `evals-holdout` folder under `agents/*/evals/` or `teams/*/evals/` (core or plugin) becomes a load error and its cases are not loaded. The name-based deny `eval_holdout/1` stays as the second layer. [ADR 0164](../../decisions/0167-evals-holdout-outside-checkout.md) (number confirmed free on origin/main) amends 0162 §4.
 
 **Interrupted runs.** `eval_runs` gets `pid INTEGER` and `host TEXT`, set by `startRun` from `process.pid` and `os.hostname()` through a small port. On server start, each `running` row is checked. If its host is this host and the pid is not alive (`process.kill(pid, 0)` throws ESRCH), it is set to `interrupted` with `ended_at` = now. A row from another host, a live pid, or a null pid (pre-v21 rows) is left alone. A null-pid row is logged once. The smallest start hook: an optional `onStart?: (deps: TaskServiceDeps) => void` on the feature adapter type (`src/features/adapter-types.ts`), collected by `adapter-registry.ts` like `routes` and called once in `src/main/stack.ts` next to `startWatchdog`.
 
@@ -165,7 +165,7 @@ Each piece is one commit. It runs `pnpm typecheck`, `pnpm lint` and its own `pnp
 - Move any in-repo held-out case files with `git mv` out of the tree (there are none on main today; check with `git grep -l "" -- "*/evals-holdout/*"`).
 - `app/recover.ts`: `markInterrupted(deps: { store; clock; proc: { pid: number; host: string; alive(pid): boolean } }): string[]`. Store `runningRuns()` and `interruptRun(id, endedAt)` (`status = 'interrupted'`) are added. `RunRecord.status` docs gain `interrupted`. `startRun` records `pid`/`host` from the `proc` port.
 - `src/features/adapter-types.ts`: `onStart?: (deps: TaskServiceDeps) => void`. `adapter-registry.ts` collects `reg.starts`. `src/main/stack.ts` calls each once after the store is open, next to `startWatchdog` (line 289). Evals' `onStart` calls `markInterrupted` with the real `proc` (`process.pid`, `os.hostname()`, `process.kill(pid, 0)`).
-- `docs/decisions/0164-evals-holdout-outside-checkout.md`, status accepted. Number 0164 was free on `origin/main` after `git fetch origin` (the last ADR there is 0163). Add its row in `docs/decisions/README.md`. Content: a search like `Grep(path="agents")` names no `evals-holdout` and still reached held-out files. They move to `<data>/evals-holdout/<target>/`, the loader refuses in-repo ones, and the name deny stays as a second layer. It amends 0162 §4.
+- `docs/decisions/0167-evals-holdout-outside-checkout.md`, status accepted. Number 0164 was free then; renumbered 0167 at merge (main took 0164–0166) on `origin/main` after `git fetch origin` (the last ADR there is 0163). Add its row in `docs/decisions/README.md`. Content: a search like `Grep(path="agents")` names no `evals-holdout` and still reached held-out files. They move to `<data>/evals-holdout/<target>/`, the loader refuses in-repo ones, and the name deny stays as a second layer. It amends 0162 §4.
 - `docs/guides/evals.md`: new sections "Rubrics", "Judging (runs and the weekly sample)", "Labels and the queue", "Calibration", "Held-out cases" (location, why), and "Interrupted runs". Each names its CLI and HTTP surface.
 - `docs/plan/evals/README.md`: mark E3 done and note E2 open item 3 is covered.
 
@@ -230,7 +230,7 @@ Targeted commands per piece: `pnpm typecheck && pnpm lint` (run separately: the 
 Departures from ADR 0162:
 
 1. **§5 "non-Anthropic model chain … falls back to a Claude model"**: the judge uses one model, `groq-oss`, not a chain, and has no Claude fallback. The native runner has no Anthropic provider, the catalogue has no Claude model, and a fallback chain would silently change the judge that calibration is keyed on. Recommended: accept. The alternative is a chain plus recording the answering model per row, which needs the native runner to report which link answered.
-2. **§4 held-out location**: amended by ADR 0164 as requested.
+2. **§4 held-out location**: amended by ADR 0167 as requested.
 3. **§6 "one migration (v20)"**: a second migration, v21, adds four columns. The table set is unchanged.
 
 Risks:

@@ -1,5 +1,5 @@
 % Held-out eval cases live in <data>/evals-holdout/<target>/ (ADR 0162 §4, moved out of
-% the checkout by ADR 0164). The eval runner reads them in code, no agent does.
+% the checkout by ADR 0167). The eval runner reads them in code, no agent does.
 % rules/features/tools.pl denies every agent a read, search or command that names the
 % folder (eval_holdout/1), the way ml-heldout is kept (ADR 0087), and a search of the
 % server data folder that would reach it without naming it (searches_data_dir/2).

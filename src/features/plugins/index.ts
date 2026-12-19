@@ -11,10 +11,13 @@ import { PLUGINS_CLI } from "./adapters/cli.ts";
 import { PLUGINS_EXTERNAL } from "./adapters/mcp.ts";
 import { pluginsRoutes } from "./adapters/route.ts";
 import { PLUGINS_TOOLS } from "./adapters/tools.ts";
+import { pluginAgentsContext } from "./app/context.ts";
 import { MANAGES_PLUGINS, pluginsFacts } from "./app/field.ts";
 
 export const plugins = defineFeature({
   id: "plugins",
+  // A core agent sees the agents of the plugin its task's repo holds (ADR 0164).
+  context: pluginAgentsContext,
   tools: PLUGINS_TOOLS,
   frontmatter: [MANAGES_PLUGINS],
   facts: pluginsFacts,

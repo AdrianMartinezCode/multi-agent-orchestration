@@ -45,7 +45,7 @@ export const SCAFFOLD_PLUGIN_SPEC: ToolText = {
 export const VALIDATE_PLUGIN_SPEC: ToolText = {
   name: "validate_plugin",
   description:
-    "Loads a plugin and reports its agents and every load error by file and field, without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
+    "Loads a plugin and reports its agents, every load error by file and field, and warnings (a plugin agent that a core agent could do the work of, as a sentence; a warning never blocks registering), without registering anything. Use it after any edit to a plugin and before register_plugin, or when an agent of a plugin behaves unexpectedly. Give the repo's path, or the id of a registered plugin.",
   inputSchema: {
     type: "object",
     properties: {

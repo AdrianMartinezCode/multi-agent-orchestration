@@ -1,7 +1,7 @@
-// The plugin onboarder's own rules (ADR 0160), on the real agents/ folder: it
-// writes only under .agentbus/, hands tasks to scouts and the researcher, asks
-// before a task for a plugin agent, and lands or registers only through the
-// gate.
+// The onboarding lead's own rules (ADR 0160, 0165), on the real agents/ folder:
+// it writes only under .agentbus/, hands tasks to its two members and the core
+// scout, researcher and builder, asks before a task for a plugin agent, and
+// lands or registers only through the gate.
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,7 @@ import type { GateInput } from "../src/ports/gate.ts";
 import { prolog } from "./prolog.ts";
 
 const AGENTS = join(import.meta.dirname, "..", "agents");
-const ID = "plugin-onboarder";
+const ID = "onboarding-lead";
 const WORK = "/home/u/work/target";
 
 // A tiny plugin gives the gate a real plugin agent, `demo.dev`, that accepts
@@ -39,13 +39,15 @@ const DEMO: PluginRoot = {
 
 const { gate } = prolog(AGENTS, { plugins: [DEMO] });
 const spec = new Agent({ dir: join(AGENTS, ID) }).load() as PluginsSpec;
+// The onboarder's task works in the repo it onboards, so its workspace is inside
+// the plugin's repo and it reaches the plugin's agents (ADR 0164).
 const decide = (action: Action | FeatureAction, task?: GateInput["task"]) =>
   gate({
     agent: ID,
     action,
     spec,
     workdir: WORK,
-    ...(task && { task }),
+    task: { workspace: REPO, ...task },
   } as GateInput);
 
 const tool = (name: string, input: Record<string, unknown>): Action => ({
@@ -63,7 +65,7 @@ const task = (agent: string): Action => ({
 const plugins = (op: string, args: Record<string, unknown>) =>
   ({ kind: "plugins", op, args }) as unknown as FeatureAction;
 
-describe("the plugin onboarder's agent file (ADR 0160)", () => {
+describe("the onboarding lead's agent file (ADR 0160, 0165)", () => {
   it("is a core agent that manages plugins under a hard ceiling", () => {
     expect(spec.id).toBe(ID);
     expect(spec.managesPlugins).toBe(true);
@@ -134,8 +136,14 @@ describe("what it may write (ADR 0160)", () => {
 });
 
 describe("whom it hands tasks to (ADR 0160)", () => {
-  it("lets scouts and the researcher take tasks", async () => {
-    for (const to of ["scout", "researcher"]) {
+  it("lets its members and the core scout, researcher and builder take tasks", async () => {
+    for (const to of [
+      "advocate",
+      "onboard-researcher",
+      "scout",
+      "researcher",
+      "builder",
+    ]) {
       await expect(decide(task(to)), to).resolves.toMatchObject({
         decision: "allow",
       });
@@ -145,15 +153,15 @@ describe("whom it hands tasks to (ADR 0160)", () => {
   it("asks before a task for a plugin agent", async () => {
     await expect(decide(task("demo.dev"))).resolves.toEqual({
       decision: "ask",
-      rule: `${ID}:onboarder_delegates`,
+      rule: `${ID}:onboarding_delegates`,
     });
   });
 
   it("denies a task for any other core agent", async () => {
-    for (const to of ["builder", "lead", "reviewer"]) {
+    for (const to of ["lead", "reviewer", "architect"]) {
       await expect(decide(task(to)), to).resolves.toEqual({
         decision: "deny",
-        rule: `${ID}:onboarder_delegates`,
+        rule: `${ID}:onboarding_delegates`,
       });
     }
   });
@@ -171,16 +179,16 @@ describe("whom it hands tasks to (ADR 0160)", () => {
       decide(task("demo.dev"), { registeredPlugins: ["other"] }),
     ).resolves.toEqual({
       decision: "ask",
-      rule: `${ID}:onboarder_delegates`,
+      rule: `${ID}:onboarding_delegates`,
     });
   });
 
   it("still denies a core agent when a plugin was registered", async () => {
     await expect(
-      decide(task("builder"), { registeredPlugins: ["demo"] }),
+      decide(task("reviewer"), { registeredPlugins: ["demo"] }),
     ).resolves.toEqual({
       decision: "deny",
-      rule: `${ID}:onboarder_delegates`,
+      rule: `${ID}:onboarding_delegates`,
     });
   });
 });

@@ -146,8 +146,23 @@ const SAMPLES: [string, Values][] = [
   ["edit_only", { name: "onboard_only", paths: ["/.agentbus"] }],
   [
     "delegate_only_or_ask",
-    { name: "onboarder_delegates", agents: ["scout", "researcher"] },
+    {
+      name: "onboarding_delegates",
+      agents: [
+        "advocate",
+        "onboard-researcher",
+        "scout",
+        "researcher",
+        "builder",
+      ],
+    },
   ],
+  [
+    "delegate_only",
+    { name: "onboard_researcher_delegates", agents: ["scout", "researcher"] },
+  ],
+  ["no_edit", { name: "advocate_read_only" }],
+  ["no_edit", { name: "onboard_read_only" }],
   ["no_edit", { name: "no_code" }],
   ["no_edit", { name: "read_only" }],
   ["no_edit", { name: "no_edits" }],

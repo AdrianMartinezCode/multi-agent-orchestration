@@ -117,6 +117,15 @@
     "adrs": ["0033", "0035"]
   },
   {
+    "name": "workspace_reach/2",
+    "kind": "decide",
+    "scope": "feature:messaging",
+    "file": "rules/features/messaging.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0164"]
+  },
+  {
     "name": "can_message/2",
     "kind": "decide",
     "scope": "feature:messaging",
@@ -169,6 +178,15 @@
     "strength": "invariant",
     "decisions": ["deny"],
     "adrs": ["0144"]
+  },
+  {
+    "name": "workspace_reach/2",
+    "kind": "decide",
+    "scope": "feature:tasks",
+    "file": "rules/features/tasks.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0164"]
   },
   {
     "name": "accepts_tasks/2",
@@ -276,7 +294,7 @@
     "file": "rules/features/tools.pl",
     "strength": "invariant",
     "decisions": ["deny"],
-    "adrs": ["0162", "0164"]
+    "adrs": ["0162", "0167"]
   },
   {
     "name": "read_only_tool/1",
@@ -429,7 +447,7 @@
     "file": "rules/lib/delegation.pl",
     "strength": "default",
     "params": ["Name", "Cross"],
-    "adrs": ["0086", "0147"]
+    "adrs": ["0086", "0147", "0164"]
   },
   {
     "name": "delegate_only/2",
@@ -511,6 +529,22 @@
     "strength": "default",
     "params": ["Name"],
     "adrs": ["0147"]
+  },
+  {
+    "name": "uses(no_edit(advocate_read_only))",
+    "kind": "restrict",
+    "scope": "agent:advocate",
+    "file": "agents/advocate/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0165"]
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:advocate",
+    "file": "agents/advocate/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0165"]
   },
   {
     "name": "uses(edit_only(spec_only,['/runs']))",
@@ -769,6 +803,38 @@
     "adrs": ["0087"]
   },
   {
+    "name": "uses(no_edit(onboard_read_only))",
+    "kind": "restrict",
+    "scope": "agent:onboard-researcher",
+    "file": "agents/onboard-researcher/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0165"]
+  },
+  {
+    "name": "uses(delegate_only(onboard_researcher_delegates,[scout,researcher]))",
+    "kind": "restrict",
+    "scope": "agent:onboard-researcher",
+    "file": "agents/onboard-researcher/rules/read-only.pl",
+    "strength": "default",
+    "adrs": ["0165"]
+  },
+  {
+    "name": "uses(edit_only(onboard_only,['/.agentbus']))",
+    "kind": "restrict",
+    "scope": "agent:onboarding-lead",
+    "file": "agents/onboarding-lead/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160", "0161", "0165"]
+  },
+  {
+    "name": "uses(delegate_only_or_ask(onboarding_delegates,[advocate,'onboard-researcher',scout,researcher,builder]))",
+    "kind": "restrict",
+    "scope": "agent:onboarding-lead",
+    "file": "agents/onboarding-lead/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160", "0161", "0165"]
+  },
+  {
     "name": "push_claude_only",
     "kind": "restrict",
     "scope": "agent:ops",
@@ -831,22 +897,6 @@
     "file": "agents/planner/rules/plan-only.pl",
     "strength": "default",
     "adrs": ["0120"]
-  },
-  {
-    "name": "uses(edit_only(onboard_only,['/.agentbus']))",
-    "kind": "restrict",
-    "scope": "agent:plugin-onboarder",
-    "file": "agents/plugin-onboarder/rules/onboard-only.pl",
-    "strength": "default",
-    "adrs": ["0160", "0161"]
-  },
-  {
-    "name": "uses(delegate_only_or_ask(onboarder_delegates,[scout,researcher]))",
-    "kind": "restrict",
-    "scope": "agent:plugin-onboarder",
-    "file": "agents/plugin-onboarder/rules/onboard-only.pl",
-    "strength": "default",
-    "adrs": ["0160", "0161"]
   },
   {
     "name": "uses(no_heldout)",
@@ -1165,6 +1215,20 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0154"]
+  },
+  {
+    "name": "plugin_repo/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0164"]
+  },
+  {
+    "name": "acting_workspace/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0164"]
   },
   {
     "name": "handles_feedback/1",

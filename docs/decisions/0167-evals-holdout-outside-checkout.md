@@ -1,4 +1,4 @@
-# 0164. Evals: held-out cases live outside every checkout
+# 0167. Evals: held-out cases live outside every checkout
 
 - Status: accepted
 - Date: 2026-12-19

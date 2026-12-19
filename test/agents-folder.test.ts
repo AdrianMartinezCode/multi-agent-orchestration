@@ -10,6 +10,7 @@ import {
   loadAgents,
   loadAllAgents,
 } from "../src/adapters/definitions/agents.ts";
+import { loadTeams } from "../src/adapters/definitions/teams.ts";
 import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
 import { systemMessage } from "../src/core/app/context.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
@@ -163,6 +164,25 @@ describe.each(subjects)("$label agents", (subject) => {
         expect(command, `bash: ${command}`).not.toMatch(/[;&|`<>]|\$\(/);
       }
     });
+  });
+});
+
+describe("agents/ onboarding", () => {
+  const specs = loadable(agents);
+
+  it.each(["onboarding-lead", "advocate", "onboard-researcher"])(
+    "%s is an agent that loads",
+    (id) => {
+      expect(specs.map((s) => s.id)).toContain(id);
+    },
+  );
+
+  it("team:onboarding loads, led by onboarding-lead, with advocate and onboard-researcher", () => {
+    const team = loadTeams(AGENTS).teams.find((t) => t.id === "onboarding");
+    expect(team?.lead).toBe("onboarding-lead");
+    expect(team?.members).toEqual(
+      expect.arrayContaining(["advocate", "onboard-researcher"]),
+    );
   });
 });
 

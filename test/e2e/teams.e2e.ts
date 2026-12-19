@@ -71,6 +71,7 @@ describe("teams on the page", () => {
     expect(headings).toEqual([
       "Software development",
       "Machine learning",
+      "Onboarding",
       "UI quality",
       "No team",
     ]);
@@ -105,6 +106,7 @@ describe("teams on the page", () => {
       "Teams",
       "Software development",
       "Machine learning",
+      "Onboarding",
       "UI quality",
       "No team",
       // The demo's plugins follow core's groups, named after their plugin (ADR 0154).

@@ -1,6 +1,6 @@
 ---
 name: roster-sizing
-description: How to size a repo as T0 to T3 and choose a small roster with its advisory estimate. Use after profiling, before asking the human to confirm the proposal.
+description: How to size a repo as T0 to T3 and judge a small roster with its advisory estimate. Use after profiling, when you challenge the lead's draft of the proposal.
 ---
 # Roster sizing
 
@@ -30,6 +30,10 @@ Accept one only for one of these:
 - an independent verifier or reviewer.
 
 Reject a split that is sequential or shares context (plan, then implement, then test). Propose a team only when the second and third agents each meet a reason and need a defined hand-off. For every agent, name the alternative you considered, usually a single agent.
+
+## A core agent may already do it
+
+The core agents (`scout`, `researcher`, `architect`, `builder`, `reviewer`, `verifier`, `debugger`) take a task in any repo under `~`, with the repo as `workspace`. A plugin agent next to a core twin is worth it only for domain value: tools or permissions the repo needs, knowledge it must carry, or a procedure the human repeats. Otherwise the verdict is drop, or reuse the core agent.
 
 ## Limits go in rules
 

@@ -13,7 +13,16 @@ export const EXTERNAL_TASK_SPECS = [
     name: "list_agents",
     description:
       "The agents and teams on this server, what each does, and whether it accepts tasks from you. Address a team as `team:<id>` in create_task: its lead takes the task and routes it to members.",
-    inputSchema: { type: "object", properties: {} },
+    inputSchema: {
+      type: "object",
+      properties: {
+        workspace: {
+          type: "string",
+          description:
+            "Optional: a folder (path). A plugin's agents, and their teams, whose repo does not contain it are left out",
+        },
+      },
+    },
   },
   {
     name: "create_task",

@@ -5,6 +5,10 @@
 % Then the delegation guards (ADR 0067), limits in rules/core/limits.pl.
 :- discontiguous feature_rule/5.
 
+% An agent hands a plugin's agent a task only from its own plugin or from a task
+% in the plugin's repo (ADR 0164); outside callers are not limited.
+feature_rule(tasks, Agent, create_task(To, _), deny, 'workspace_reach/2') :-
+    agent(Agent), \+ workspace_reach(Agent, To), !.
 feature_rule(tasks, Agent, create_task(To, _), deny, 'accepts_tasks/2') :-
     \+ ( agent(To), accepts_task(To, Agent) ), !.
 % 'external:*' takes every outside session, and no agent (ADR 0090).

@@ -9,7 +9,7 @@ export type Suite = (typeof SUITES)[number];
 
 /**
  * The folder of held-out cases: `<data>/evals-holdout/<target>/<case>.md`, outside
- * every checkout (ADR 0162 §4, amended by ADR 0164).
+ * every checkout (ADR 0162 §4, amended by ADR 0167).
  */
 export const HOLDOUT_FOLDER = "evals-holdout";
 

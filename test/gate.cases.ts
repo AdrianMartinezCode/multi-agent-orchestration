@@ -817,10 +817,10 @@ const SECRET_CASES: GateCase[] = [
     input: tool("Bash", { command: "ls agents/builder/evals/evals-holdout" }),
     expected: deny("eval_holdout/1"),
   },
-  // Held-out cases live in <data>/evals-holdout/ (ADR 0164): a search of the data
+  // Held-out cases live in <data>/evals-holdout/ (ADR 0167): a search of the data
   // folder, which names no evals-holdout, reaches them, so it is denied too.
   {
-    name: "a Grep rooted at the server data folder is denied from a worktree (ADR 0164)",
+    name: "a Grep rooted at the server data folder is denied from a worktree (ADR 0167)",
     input: tool(
       "Grep",
       { pattern: "x", path: "/srv/app/data" },
@@ -829,7 +829,7 @@ const SECRET_CASES: GateCase[] = [
     expected: deny("eval_holdout/1"),
   },
   {
-    name: "a Grep rooted at .. .. (the data folder) is denied from a worktree (ADR 0164)",
+    name: "a Grep rooted at .. .. (the data folder) is denied from a worktree (ADR 0167)",
     input: tool(
       "Grep",
       { pattern: "x", path: "../.." },
@@ -838,7 +838,7 @@ const SECRET_CASES: GateCase[] = [
     expected: deny("eval_holdout/1"),
   },
   {
-    name: "an absolute Glob under the server data folder is denied (ADR 0164)",
+    name: "an absolute Glob under the server data folder is denied (ADR 0167)",
     input: tool(
       "Glob",
       { pattern: "/srv/app/data/**/*.md" },
@@ -847,12 +847,12 @@ const SECRET_CASES: GateCase[] = [
     expected: deny("eval_holdout/1"),
   },
   {
-    name: "a Grep of data from the server root is denied (ADR 0164)",
+    name: "a Grep of data from the server root is denied (ADR 0167)",
     input: tool("Grep", { pattern: "x", path: "data" }, "/srv/app"),
     expected: deny("eval_holdout/1"),
   },
   {
-    name: "a Grep of the other worktrees under the data folder is allowed (ADR 0164)",
+    name: "a Grep of the other worktrees under the data folder is allowed (ADR 0167)",
     input: tool(
       "Grep",
       { pattern: "x", path: "/srv/app/data/worktrees" },
@@ -861,7 +861,7 @@ const SECRET_CASES: GateCase[] = [
     expected: allow("read_only_tool/1"),
   },
   {
-    name: "a Grep of the workspace's own data folder is allowed (ADR 0164)",
+    name: "a Grep of the workspace's own data folder is allowed (ADR 0167)",
     input: tool(
       "Grep",
       { pattern: "x", path: "data" },
@@ -870,7 +870,7 @@ const SECRET_CASES: GateCase[] = [
     expected: allow("read_only_tool/1"),
   },
   {
-    name: "a Grep of the repo source from the server root is allowed (ADR 0164)",
+    name: "a Grep of the repo source from the server root is allowed (ADR 0167)",
     input: tool("Grep", { pattern: "x", path: "src" }, "/srv/app"),
     expected: allow("read_only_tool/1"),
   },

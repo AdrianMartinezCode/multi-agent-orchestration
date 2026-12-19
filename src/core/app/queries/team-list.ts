@@ -16,12 +16,20 @@ export type TeamEntry = {
   acceptsTasks: boolean;
 };
 
-/** Every valid team; `agents` is what `listAgents` returned for the same caller. */
+/**
+ * Every valid team; `agents` is what `listAgents` returned for the same caller.
+ * `scoped` leaves out the teams whose lead is not in `agents`, as when
+ * `listAgents` was given a workspace (ADR 0164).
+ */
 export function listTeams(
   defs: Definitions,
   agents: AgentEntry[],
+  scoped = false,
 ): TeamEntry[] {
-  return defs.teams().teams.map((t) => ({
+  const teams = defs.teams().teams;
+  return (
+    scoped ? teams.filter((t) => agents.some((a) => a.id === t.lead)) : teams
+  ).map((t) => ({
     id: t.id,
     name: t.name,
     description: t.description,

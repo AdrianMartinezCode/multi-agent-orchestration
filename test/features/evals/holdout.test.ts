@@ -1,5 +1,5 @@
 // Held-out cases live outside every checkout, in <data>/evals-holdout/<target>/<case>.md
-// (ADR 0162 §4, amended by ADR 0164). An evals-holdout folder under an owner's evals/
+// (ADR 0162 §4, amended by ADR 0167). An evals-holdout folder under an owner's evals/
 // is a load error.
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

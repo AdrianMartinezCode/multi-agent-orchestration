@@ -55,7 +55,7 @@ A case is a task input with success checks (ADR 0162 §4). It is a markdown file
 
 A case that does not parse is a load error naming the file and the field (`loadCases` in `src/features/evals/adapters/cases.ts`); the other cases still load. Running them is below.
 
-**Held-out cases** live outside every checkout, at `<data>/evals-holdout/<target>/<case>.md` (`<target>` is the id verbatim: `scout`, `team:evals`, `acme.helper`), so a search of `agents/` cannot reach them (ADR 0164). The runner reads them there. An `evals-holdout` folder under `agents/<id>/evals/` or `teams/<id>/evals/` is a load error and its cases are not loaded. The gate also denies every agent a read, search or command that names the folder, or a search of the data folder (`eval_holdout/1`, an invariant deny). Tune a change on the other suites and confirm it on `--suite holdout`. An outside session cannot run them.
+**Held-out cases** live outside every checkout, at `<data>/evals-holdout/<target>/<case>.md` (`<target>` is the id verbatim: `scout`, `team:evals`, `acme.helper`), so a search of `agents/` cannot reach them (ADR 0167). The runner reads them there. An `evals-holdout` folder under `agents/<id>/evals/` or `teams/<id>/evals/` is a load error and its cases are not loaded. The gate also denies every agent a read, search or command that names the folder, or a search of the data folder (`eval_holdout/1`, an invariant deny). Tune a change on the other suites and confirm it on `--suite holdout`. An outside session cannot run them.
 
 **Fixtures.** `workspace: fixture:<name>` copies `evals/fixtures/<name>/` into a fresh git repo for each trial. The one fixture is `small-ts`: a tiny TypeScript package (`src/words.ts`, tests in `test/`) with no dependencies, whose `pnpm test` is what the `checks-pass` check of `add-slugify` runs. Its `pnpm test` runs `node --test`, so a fixture needs no install step and a trial starts at once.
 
@@ -170,7 +170,7 @@ One row per rubric version and judge model: `n` (the dev tasks where the judge s
 
 ## Held-out cases
 
-Held-out cases are at `<data>/evals-holdout/<target>/<case>.md`, outside the repo, and are read only by the runner (`--suite holdout`). Why: an agent that can read the cases it is tested on can be tuned to them, and a search such as `Grep(path="agents")` reached an in-repo folder even when the rules named the folder. Now there is nothing in a checkout to find, the loader refuses an `evals-holdout` folder inside `agents/` or `teams/`, and the gate's name deny stays as a second layer. See [ADR 0164](../decisions/0164-evals-holdout-outside-checkout.md).
+Held-out cases are at `<data>/evals-holdout/<target>/<case>.md`, outside the repo, and are read only by the runner (`--suite holdout`). Why: an agent that can read the cases it is tested on can be tuned to them, and a search such as `Grep(path="agents")` reached an in-repo folder even when the rules named the folder. Now there is nothing in a checkout to find, the loader refuses an `evals-holdout` folder inside `agents/` or `teams/`, and the gate's name deny stays as a second layer. See [ADR 0167](../decisions/0167-evals-holdout-outside-checkout.md).
 
 ## Interrupted runs
 

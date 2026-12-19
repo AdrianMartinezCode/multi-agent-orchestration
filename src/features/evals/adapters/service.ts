@@ -39,7 +39,7 @@ export function caseSources(definitions: Definitions): CaseSource[] {
 /**
  * Every case the runner may run: the repo's and plugins' suites, then the held-out
  * cases of `<serverRoot>/data/evals-holdout/`, which sit outside every checkout
- * (ADR 0164).
+ * (ADR 0167).
  */
 export function loadAllCases(definitions: Definitions): CaseLoad {
   const repo = loadCases(caseSources(definitions));

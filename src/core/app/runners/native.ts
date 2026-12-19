@@ -220,6 +220,7 @@ export async function runTurn(
     deps.store,
     trigger.thread,
     agent.memoryRoot,
+    agent.pluginAgentsOf,
   );
   if (!spec.model) throw new Error(`agent '${spec.id}' has no model`);
   const alias = spec.model;
