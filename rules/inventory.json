@@ -276,7 +276,7 @@
     "file": "rules/features/tools.pl",
     "strength": "invariant",
     "decisions": ["deny"],
-    "adrs": ["0162"]
+    "adrs": ["0162", "0164"]
   },
   {
     "name": "read_only_tool/1",
