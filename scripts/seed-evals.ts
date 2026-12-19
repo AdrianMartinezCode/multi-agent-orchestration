@@ -144,57 +144,100 @@ export function seedEvals(store: SqliteStore, path: string): void {
   })();
   db.close();
 
-  // Two suite runs with trials: builder passes 2 of 3, reviewer passes all.
+  // Three suite runs, as the runner writes them: each trial has its grades and a
+  // `trial` roll-up. Builder's earlier run fails two trials of add-slugify; its
+  // latest run fixes that case and breaks fix-off-by-one, so the grid has a
+  // "fixed (was 1 of 3)" and a "broke (was 3 of 3)". Reviewer passes all.
   const evals = store.evals;
   const run = (
     id: string,
     target: string,
-    trials: number,
-    passes: boolean[],
+    daysAgo: number,
+    sha: string,
+    cases: Record<string, boolean[]>,
   ) => {
+    const trials = Math.max(...Object.values(cases).map((p) => p.length));
+    let cost = 0;
     evals.createRun({
       id,
       target,
       suite: "regression",
       kind: "regression",
-      gitSha: "9a1c3e7",
+      gitSha: sha,
       dirty: false,
       trials,
       status: "completed",
-      costUsd: 0.9,
+      costUsd: 0,
       createdBy: "human",
-      startedAt: at(3),
-      endedAt: at(3, 11),
+      startedAt: at(daysAgo),
+      endedAt: at(daysAgo, 11),
       pid: null,
       host: null,
     });
-    const caseId = target === "builder" ? "add-slugify" : "seeded-off-by-one";
-    passes.forEach((pass, trial) => {
-      const task = t.create({
-        agent: target,
-        requestedBy: `evals:${id}`,
-        input: `Trial ${trial + 1} of ${caseId}`,
-        budgetUsd: 1,
+    for (const [caseId, passes] of Object.entries(cases)) {
+      passes.forEach((pass, i) => {
+        const task = t.create({
+          agent: target,
+          requestedBy: `evals:${id}`,
+          input: `Trial ${i + 1} of ${caseId}`,
+          budgetUsd: 1,
+        });
+        t.setState(task.id, "working");
+        t.addCost(task.id, 0.15);
+        t.setState(task.id, "completed", { result: "Done." });
+        cost += 0.15;
+        const row = (
+          dimension: string,
+          grader: string,
+          value: number | null,
+          reason: string | null,
+          verdict: "pass" | "fail" = pass ? "pass" : "fail",
+        ) =>
+          evals.addResult({
+            id: `${id}-${caseId}-${i + 1}-${dimension}`,
+            runId: id,
+            caseId,
+            trial: i + 1,
+            taskId: task.id,
+            dimension,
+            verdict,
+            value,
+            grader,
+            reason,
+            createdAt: at(daysAgo),
+            judgeModel: null,
+            resultHash: null,
+          });
+        row(
+          "checks-pass",
+          "code:run",
+          null,
+          pass ? null : "pnpm test exited 1: 2 failing",
+        );
+        row("policy", "code:policy", 0, null, "pass");
+        row(
+          "trial",
+          "runner",
+          0.15,
+          pass ? null : "checks-pass did not pass; workspace kept",
+        );
       });
-      t.setState(task.id, "working");
-      t.setState(task.id, "completed", { result: "Done." });
-      evals.addResult({
-        id: `${id}-${trial}`,
-        runId: id,
-        caseId,
-        trial,
-        taskId: task.id,
-        dimension: "success",
-        verdict: pass ? "pass" : "fail",
-        value: null,
-        grader: "state",
-        reason: pass ? null : "The checks did not pass.",
-        createdAt: at(3),
-        judgeModel: null,
-        resultHash: null,
-      });
+    }
+    evals.finishRun(id, {
+      status: "completed",
+      costUsd: cost,
+      endedAt: at(daysAgo, 11),
     });
   };
-  run("run-demo-1", "builder", 3, [true, true, false]);
-  run("run-demo-2", "reviewer", 3, [true, true, true]);
+  run("run-demo-0", "builder", 10, "5d2b8f0", {
+    "add-slugify": [true, false, false],
+    "fix-off-by-one": [true, true, true],
+  });
+  run("run-demo-1", "builder", 3, "9a1c3e7", {
+    "add-slugify": [true, true, true],
+    "fix-off-by-one": [true, false, true],
+  });
+  run("run-demo-2", "reviewer", 3, "9a1c3e7", {
+    "seeded-off-by-one": [true, true, true],
+  });
 }

@@ -10,7 +10,7 @@ let dir = "";
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the evals demo seed", () => {
-  it("spreads tasks over six weeks, rates some, and records two runs", () => {
+  it("spreads tasks over six weeks, rates some, and records three runs", () => {
     dir = mkdtempSync(join(tmpdir(), "seed-evals-"));
     const path = join(dir, "agents.db");
     const store = new SqliteStore(path);
@@ -33,14 +33,24 @@ describe("the evals demo seed", () => {
     expect(
       (db.prepare("SELECT count(*) AS n FROM eval_runs").get() as { n: number })
         .n,
-    ).toBe(2);
+    ).toBe(3);
+    // Every trial has its check, its policy grade and a `trial` roll-up.
     expect(
       (
         db.prepare("SELECT count(*) AS n FROM eval_results").get() as {
           n: number;
         }
       ).n,
-    ).toBe(6);
+    ).toBe(45);
+    expect(
+      (
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM eval_results WHERE dimension = 'trial'",
+          )
+          .get() as { n: number }
+      ).n,
+    ).toBe(15);
     db.close();
   });
 });

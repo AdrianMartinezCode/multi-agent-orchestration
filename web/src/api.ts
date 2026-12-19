@@ -1,4 +1,8 @@
-import type { ScorecardsView } from "../../src/contract/evals.ts";
+import type {
+  EvalRunsView,
+  EvalRunView,
+  ScorecardsView,
+} from "../../src/contract/evals.ts";
 import type {
   ActionError,
   Affected,
@@ -86,6 +90,14 @@ export const api = {
         return s && `?${s}`;
       })()}`,
     ),
+  /** Suite runs, newest first, of one target or of all (ADR 0162 §2). */
+  evalRuns: (target?: string) =>
+    call<EvalRunsView>(
+      `/api/evals/runs${target ? `?${new URLSearchParams({ target })}` : ""}`,
+    ),
+  /** One run as cases by trials. */
+  evalRun: (id: string) =>
+    call<EvalRunView>(`/api/evals/runs/${encodeURIComponent(id)}`),
   log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
   approvals: () => call<Approval[]>("/api/approvals"),
   questions: () => call<Question[]>("/api/questions"),

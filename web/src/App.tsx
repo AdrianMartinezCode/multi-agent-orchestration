@@ -249,6 +249,7 @@ export function App() {
               ) : view === "evals" ? (
                 <EvalsView
                   sub={route.id}
+                  detail={route.sub ?? null}
                   query={route.query}
                   teams={state.teams}
                   names={Object.fromEntries(

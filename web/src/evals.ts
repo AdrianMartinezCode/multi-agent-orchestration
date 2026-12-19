@@ -2,10 +2,22 @@
 // decides how a rate reads, so a tile, a heat cell and a KPI never differ.
 import type {
   Efficiency,
+  EvalRun,
+  EvalRunView,
   Rate,
   Scorecard,
   ScorecardsView,
   ScorecardWeek,
+} from "../../src/contract/evals.ts";
+
+export type {
+  EvalCalibrationRow,
+  EvalGradeView,
+  EvalLabelQueueItem,
+  EvalRun,
+  EvalRunsView,
+  EvalRunView,
+  EvalTrialView,
 } from "../../src/contract/evals.ts";
 
 export type EvalRate = Rate;
@@ -251,3 +263,122 @@ export function weekLabel(week: string): string {
   const d = new Date(`${week}T00:00:00Z`);
   return `${d.getUTCDate()} ${d.toLocaleString("en", { month: "short", timeZone: "UTC" })}`;
 }
+
+// ── Suite runs (GET /api/evals/runs, /runs/:id) ──────────────────────────────
+
+/** The word that always goes with a verdict's glyph. */
+export const TRIAL_WORD = {
+  pass: "✓ pass",
+  fail: "✗ fail",
+  unknown: "? unknown",
+} as const;
+
+export const shortSha = (sha: string | null) => (sha ? sha.slice(0, 7) : "—");
+
+/** A judge's grader id: `judge:<rubric>@<sha>`. */
+export const isJudgeGrader = (grader: string) => grader.startsWith("judge:");
+
+/**
+ * A grade's verdict as the page writes it. A judge that is not calibrated
+ * (ADR 0162 §5) is prefixed `~`: it is an estimate, not a measurement.
+ */
+export function gradeWord(g: {
+  verdict: string;
+  grader: string;
+  calibrated?: boolean | undefined;
+}): string {
+  return `${isJudgeGrader(g.grader) && g.calibrated !== true ? "~" : ""}${g.verdict}`;
+}
+
+export type CaseChange = {
+  kind: "fixed" | "broke" | "same" | "new";
+  /** The earlier run's passes of its trials: `1 of 3`. */
+  was?: string;
+};
+export type PairedChange = {
+  fixed: number;
+  broke: number;
+  same: number;
+  cases: Record<string, CaseChange>;
+};
+
+const allPass = (c: { n: number; c: number }) => c.n > 0 && c.c === c.n;
+
+/** A run against the run before it, case by case on pass^k. Null with no earlier run. */
+export function pairedChange(
+  now: EvalRunView,
+  before: EvalRunView | null | undefined,
+): PairedChange | null {
+  if (!before) return null;
+  const out: PairedChange = { fixed: 0, broke: 0, same: 0, cases: {} };
+  const was = new Map(before.cases.map((c) => [c.caseId, c]));
+  for (const c of now.cases) {
+    const old = was.get(c.caseId);
+    if (!old) {
+      out.cases[c.caseId] = { kind: "new" };
+      continue;
+    }
+    const wasText = `${old.c} of ${old.n}`;
+    if (allPass(c) && !allPass(old)) {
+      out.fixed++;
+      out.cases[c.caseId] = { kind: "fixed", was: wasText };
+    } else if (!allPass(c) && allPass(old)) {
+      out.broke++;
+      out.cases[c.caseId] = { kind: "broke", was: wasText };
+    } else {
+      out.same++;
+      out.cases[c.caseId] = { kind: "same" };
+    }
+  }
+  return out;
+}
+
+export const changeText = (p: PairedChange | null) =>
+  p ? `${p.fixed} fixed · ${p.broke} broke · ${p.same} same` : "first run";
+
+export const caseChangeText = (c: CaseChange | undefined) =>
+  !c
+    ? "—"
+    : c.kind === "fixed" || c.kind === "broke"
+      ? `${c.kind} (was ${c.was})`
+      : c.kind;
+
+/** What a run reads as in two numbers: trials that passed of those that ran, cases that passed every trial. */
+export function runTotals(v: EvalRunView): {
+  n: number;
+  c: number;
+  cases: number;
+  allPass: number;
+} {
+  const ran = v.cases.filter((c) => c.n > 0);
+  return {
+    n: v.cases.reduce((s, c) => s + c.n, 0),
+    c: v.cases.reduce((s, c) => s + c.c, 0),
+    cases: ran.length,
+    allPass: ran.filter(allPass).length,
+  };
+}
+
+/** The earlier run of the same target and suite in a newest-first list. */
+export function runBefore(runs: EvalRun[], run: EvalRun): EvalRun | undefined {
+  return runs
+    .filter(
+      (r) =>
+        r.target === run.target &&
+        r.suite === run.suite &&
+        r.startedAt < run.startedAt,
+    )
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+}
+
+export const money = (v: number | null) =>
+  v === null ? "—" : `$${v.toFixed(2)}`;
+
+/** A date and time as the tables print it. */
+export const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

@@ -210,6 +210,50 @@ describe("/evals", () => {
   });
 });
 
+describe("runs", () => {
+  for (const [label, width] of [
+    ["1440", 1440],
+    ["390", 390],
+  ] as const) {
+    it(`lists runs and opens a run's grid without a page scroll (${label})`, async () => {
+      const page = await open("/evals/runs", width);
+      await page.locator("table.ev-runs tbody tr").first().waitFor();
+      expect(await page.locator("table.ev-runs tbody tr").count()).toBe(3);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: `${SHOTS}/e2e-evals-runs-${label}.png` });
+      await page.getByRole("link", { name: "Builder" }).first().click();
+      await page.locator("table.ev-run-grid").waitFor();
+      await page.locator(".ev-run-tiles .ev-tile").first().waitFor();
+      // Every tile and cell has a real height: a grid row cannot collapse.
+      const sizes = await page.evaluate(() => ({
+        tiles: [...document.querySelectorAll(".ev-run-tiles .ev-tile")].map(
+          (t) => t.getBoundingClientRect().height,
+        ),
+        cells: [...document.querySelectorAll("button.ev-trial")].map(
+          (b) => b.getBoundingClientRect().height,
+        ),
+        wide: document.documentElement.scrollWidth,
+      }));
+      expect(sizes.tiles.length).toBe(4);
+      expect(Math.min(...sizes.tiles)).toBeGreaterThanOrEqual(60);
+      expect(sizes.cells.length).toBe(6);
+      expect(Math.min(...sizes.cells)).toBeGreaterThanOrEqual(28);
+      expect(sizes.wide).toBeLessThanOrEqual(width);
+      // A cell opens its checks, and the keyboard reaches it.
+      await page.locator("button.ev-trial.fail").first().focus();
+      await page.keyboard.press("Enter");
+      await page.locator(".ev-run-panel").waitFor();
+      expect(await page.locator(".ev-run-panel").textContent()).toContain(
+        "pnpm test exited 1",
+      );
+      await page.screenshot({ path: `${SHOTS}/e2e-evals-run-${label}.png` });
+      await page.close();
+    });
+  }
+});
+
 describe("the agent drawer's Evals tab", () => {
   for (const [label, width] of [
     ["1440", 1440],

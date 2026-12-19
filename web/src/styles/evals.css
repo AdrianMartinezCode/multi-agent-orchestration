@@ -414,7 +414,141 @@
   padding-left: var(--s-4);
 }
 
+/* Runs: the table, the run detail and its grid of cases by trials. */
+.ev-back {
+  display: inline-block;
+  margin-bottom: var(--s-2);
+  color: var(--accent);
+  font-size: var(--t-sm);
+  text-decoration: none;
+}
+.ev-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ev-run h2 {
+  margin: 0;
+}
+.ev-run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-tile-value.words {
+  font-size: var(--t-lg);
+}
+.ev-run-id {
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-run-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(88px, auto);
+}
+.ev-run-grid td,
+.ev-run-grid th {
+  vertical-align: middle;
+}
+.ev-case {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ev-trial {
+  min-width: 88px;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--ev-none);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ev-trial.pass {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ev-trial.fail {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.ev-trial.on {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.ev-run-panel {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--sunk);
+  border-radius: var(--r-card);
+}
+.ev-panel-title {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-sm);
+}
+.ev-grades {
+  display: grid;
+  grid-auto-rows: minmax(24px, auto);
+  gap: var(--s-1);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.ev-grade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+}
+.ev-grade-dim {
+  min-width: 110px;
+  font-weight: 600;
+}
+.ev-grade-verdict.pass {
+  color: var(--ok);
+}
+.ev-grade-verdict.fail {
+  color: var(--bad);
+}
+.ev-grade-reason {
+  flex: 1 1 200px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+/* A judge that is not calibrated yet: grey and dashed, never a measurement. */
+.ev-grade.uncalibrated .ev-grade-verdict {
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+}
+.ev-open-task {
+  color: var(--accent);
+  font-size: var(--t-sm);
+}
+.ev-back:focus-visible,
+.ev-open-task:focus-visible,
+.ev-trial:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 700px) {
+  .ev-when {
+    display: none;
+  }
+  .ev-run-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ev-small-multiples {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -19,6 +19,7 @@ import { useFetched } from "../../hooks/useFetched.ts";
 import { Icon } from "../ui.tsx";
 import { DimTile } from "./DimTile.tsx";
 import { RateChart } from "./RateChart.tsx";
+import { SuiteRuns } from "./SuiteRuns.tsx";
 
 const clock = (ms: number) =>
   new Date(ms).toLocaleTimeString("en-GB", {
@@ -239,15 +240,7 @@ export function AgentEvals({ target, name }: Props) {
           </dl>
         </section>
       )}
-      <section className="ev-card" aria-label="Latest run per suite">
-        <h3>Latest run per suite</h3>
-        <p className="ev-empty">
-          <strong>No suite runs yet.</strong> Scores above come from {name}'s
-          real tasks. To test it on fixed cases, add them in{" "}
-          <code>{folder}</code> and run <code>pnpm cli evals run {target}</code>
-          .
-        </p>
-      </section>
+      <SuiteRuns target={target} name={name} folder={folder} />
     </div>
   );
 }

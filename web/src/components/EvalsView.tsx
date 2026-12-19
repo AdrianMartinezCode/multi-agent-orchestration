@@ -25,6 +25,8 @@ import type { TeamView } from "../wire.ts";
 import { HeatLegend, HeatTable } from "./evals/HeatTable.tsx";
 import { ParetoPlot } from "./evals/ParetoPlot.tsx";
 import { RateChart } from "./evals/RateChart.tsx";
+import { RunDetail } from "./evals/RunDetail.tsx";
+import { RunsList } from "./evals/RunsList.tsx";
 import { Tabs } from "./evals/Tabs.tsx";
 import { Icon } from "./ui.tsx";
 
@@ -40,6 +42,8 @@ const SUBS = [
 type Props = {
   /** The sub-tab: `table`, `trends`, … (the second part of the address). */
   sub: string | null;
+  /** What the sub-tab opens: the run id of `/evals/runs/<id>` (the third part). */
+  detail?: string | null;
   query: Record<string, string> | undefined;
   teams: TeamView[];
   /** Each agent's name, by id. */
@@ -48,7 +52,14 @@ type Props = {
 };
 
 /** `/evals`: scorecards of every agent and team, in sub-tabs (docs/design/evals). */
-export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
+export function EvalsView({
+  sub,
+  detail = null,
+  query,
+  teams,
+  names,
+  onRoute,
+}: Props) {
   const range = readEvalRange(query?.range);
   const team = query?.team ?? "all";
   const source = query?.source ?? "all";
@@ -95,6 +106,14 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
     ),
   ];
   const current = SUBS.find(([id]) => id === (sub ?? ""))?.[0] ?? "";
+  // Runs, labels and reports read their own endpoints, not the scorecards.
+  const needsCards = ["", "table", "trends"].includes(current);
+  const carried = query && Object.keys(query).length > 0 ? query : undefined;
+  const days = { "4w": 28, "8w": 56, all: null }[range];
+  const since =
+    days === null
+      ? null
+      : new Date(Date.now() - days * 86_400_000).toISOString();
   const rows = [
     ...teams.flatMap((t) => {
       const card = cards.find((c) => c.target === `team:${t.id}`);
@@ -170,7 +189,7 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
           ))}
         </div>
       </div>
-      {error !== "" && !data && (
+      {needsCards && error !== "" && !data && (
         <div className="mx-error" role="alert">
           <Icon.Alert size={16} aria-hidden="true" />
           <p>{`Couldn't load evals: ${error}.`}</p>
@@ -217,7 +236,7 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
         onSelect={(id) => go({ sub: id })}
         tabs={SUBS.map(([id, label]) => ({ id, label }))}
       />
-      {!data && error === "" && (
+      {needsCards && !data && error === "" && (
         <div className="ev-skeletons" aria-busy="true">
           <p className="ev-visually-hidden">Loading evals…</p>
           <div className="ev-tiles">
@@ -327,19 +346,36 @@ export function EvalsView({ sub, query, teams, names, onRoute }: Props) {
           </div>
         </>
       )}
-      {data && ["runs", "labels", "reports"].includes(current) && (
+      {current === "runs" &&
+        (detail ? (
+          <RunDetail
+            id={detail}
+            nameOf={nameOf}
+            query={carried}
+            onRoute={onRoute}
+          />
+        ) : (
+          <RunsList
+            keep={(r) =>
+              filtered([{ target: r.target } as never], teams, { team, source })
+                .length > 0 &&
+              (since === null || r.startedAt >= since) &&
+              (!query?.target || r.target === query.target)
+            }
+            nameOf={nameOf}
+            query={carried}
+            onRoute={onRoute}
+          />
+        ))}
+      {data && ["labels", "reports"].includes(current) && (
         <p className="ev-empty ev-card">
           <strong>{SUBS.find(([id]) => id === current)?.[1]}</strong> come with
-          the next step. Suite runs are started from the CLI:{" "}
-          <code>pnpm cli evals run &lt;target&gt;</code>.
+          the next step.
         </p>
       )}
-      {data &&
-        cards.length === 0 &&
-        current !== "" &&
-        !["runs", "labels", "reports"].includes(current) && (
-          <p className="ev-empty">No agent or team matches these filters.</p>
-        )}
+      {data && cards.length === 0 && ["table", "trends"].includes(current) && (
+        <p className="ev-empty">No agent or team matches these filters.</p>
+      )}
     </div>
   );
 }
