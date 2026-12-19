@@ -39,6 +39,34 @@
   background: none;
   border: 1px dashed var(--border);
 }
+/* The active filter of a list, with a clear button the size of a tap target. */
+.ev-filters {
+  margin: 0 0 var(--s-2);
+}
+.ev-chip.ev-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding-right: 0;
+  color: var(--ink);
+}
+.ev-filter button {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ev-filter button:hover {
+  color: var(--ink);
+}
+.ev-filter button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 
 /* A dimension: the same tile in the drawer, the table and the overview. */
 .ev-tiles {
@@ -293,12 +321,25 @@
 .ev-subtabs .tab {
   white-space: nowrap;
 }
+/* A body row's name cell is padded like its header: the table's own rule zeroes it. */
+.ev-runs tbody th[scope="row"],
+.ev-run-grid tbody th[scope="row"] {
+  padding: 7px var(--s-3);
+}
 .ev-heat tbody tr {
   position: relative;
   cursor: pointer;
 }
 .ev-heat tbody tr:hover,
 .ev-heat tbody tr:focus-within {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+/* A run's whole row opens it (the name link is the one tab stop). */
+.ev-runs tbody tr {
+  cursor: pointer;
+}
+.ev-runs tbody tr:hover,
+.ev-runs tbody tr:focus-within {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 /* Only the name cell is tinted: a data cell keeps its heat fill (and hatching),
@@ -442,9 +483,11 @@
 .ev-tile-value.words {
   font-size: var(--t-lg);
 }
+/* --mono is a whole `font` shorthand, so `font-family: var(--mono)` is invalid. */
 .ev-run-id {
-  font-family: var(--mono);
+  font: var(--mono);
   font-size: var(--t-xs);
+  font-weight: 400;
   color: var(--muted);
 }
 .ev-run-tiles {
@@ -790,7 +833,7 @@
   padding: 0 4px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  font-family: var(--mono);
+  font: var(--mono);
   font-size: var(--t-xs);
 }
 .ev-qitem-error {
