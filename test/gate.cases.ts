@@ -1519,6 +1519,30 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("run_eval/2"),
   },
   {
+    name: "a lead cancels a run (ADR 0168)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "cancel_eval_run",
+      runId: "e_1",
+    }),
+    expected: allow("cancel_eval_run/1"),
+  },
+  {
+    name: "a designer may not cancel a run (ADR 0168)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "cancel_eval_run",
+      runId: "e_1",
+    }),
+    expected: deny("cancel_eval_run/1"),
+  },
+  {
+    name: "an agent without runs_evals may not cancel a run (ADR 0168)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "cancel_eval_run",
+      runId: "e_1",
+    }),
+    expected: deny("cancel_eval_run/1"),
+  },
+  {
     name: "a lead concludes a run (ADR 0162)",
     input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
       kind: "conclude_run",

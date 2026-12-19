@@ -91,6 +91,7 @@ describe("registry", () => {
       "conclude_run",
       "propose_change",
       "run_eval",
+      "cancel_eval_run",
     ]);
     expect(registry.interceptors).toEqual([]);
   });

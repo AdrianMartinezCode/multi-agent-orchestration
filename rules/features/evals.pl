@@ -31,6 +31,9 @@ feature_rule(evals, Agent, eval_read(_), D, 'eval_read/1') :- !,
     ( eval_role(Agent, _) -> D = allow ; D = deny ).
 feature_rule(evals, Agent, run_eval(_, _), D, 'run_eval/2') :- !,
     ( eval_role(Agent, lead) -> D = allow ; D = deny ).
+% cancel_eval_run stops a run; the tool itself checks that the caller started it.
+feature_rule(evals, Agent, cancel_eval_run(_), D, 'cancel_eval_run/1') :- !,
+    ( eval_role(Agent, lead) -> D = allow ; D = deny ).
 feature_rule(evals, Agent, conclude_run(_), D, 'conclude_run/1') :- !,
     ( eval_role(Agent, lead) -> D = allow ; D = deny ).
 feature_rule(evals, Agent, propose_change(LeadsJson, _), D, 'propose_change/2') :- !,

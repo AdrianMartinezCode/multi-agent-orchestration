@@ -81,8 +81,8 @@ export type RunRequest = {
 
 export type RunReport = {
   runId: string;
-  /** `completed`, `stopped` (the run budget was spent) or `error`. */
-  status: "completed" | "stopped" | "error";
+  /** `completed`, `stopped` (the run budget was spent), `canceled` (its starter canceled it) or `error`. */
+  status: "completed" | "stopped" | "canceled" | "error";
   summary: RunSummary;
   /** Workspaces kept because their trial did not pass. */
   kept: { caseId: string; trial: number; path: string }[];
@@ -92,6 +92,11 @@ export type RunReport = {
 };
 
 const FINAL = ["completed", "failed", "canceled"];
+
+/** What a cancel changes mid-run: the loop stops, and the trial in flight is dropped (ADR 0168 §3). */
+type Control = { canceled: boolean; taskId: string | null };
+
+const CANCELED_REASON = "run canceled";
 
 /** The folder of the agent or team that owns a case file: `<owner>/<id>/evals/<suite>/<case>.md`. */
 const ownerDir = (file: string) => file.split("/").slice(0, -3).join("/");
@@ -106,7 +111,9 @@ const selects = (c: EvalCase, suite: RunSuite) =>
 export function startRun(
   deps: RunnerDeps,
   req: RunRequest,
-): { runId: string; done: Promise<RunReport> } | { error: string } {
+):
+  | { runId: string; done: Promise<RunReport>; cancel: () => void }
+  | { error: string } {
   const suite = req.suite ?? "regression";
   let all: EvalCase[];
   let at: { sha: string; tree: string } | null = null;
@@ -163,7 +170,8 @@ export function startRun(
   });
   // What the trials spent so far, so an error part way keeps the run row true.
   const ledger = { spent: 0 };
-  const done = execute(deps, runId, req, cases, planned, ledger).catch(
+  const control: Control = { canceled: false, taskId: null };
+  const done = execute(deps, runId, req, cases, planned, ledger, control).catch(
     (err: unknown): RunReport => {
       const error = err instanceof Error ? err.message : String(err);
       deps.store.finishRun(runId, {
@@ -181,7 +189,15 @@ export function startRun(
       };
     },
   );
-  return { runId, done };
+  /** Stops the run after the trial in flight is canceled; the rest are skipped. */
+  const cancel = () => {
+    if (control.canceled) return;
+    control.canceled = true;
+    if (control.taskId) {
+      void deps.tasks.cancel(control.taskId).catch(() => {});
+    }
+  };
+  return { runId, done, cancel };
 }
 
 async function execute(
@@ -191,6 +207,7 @@ async function execute(
   cases: EvalCase[],
   planned: Record<string, number>,
   ledger: { spent: number },
+  control: Control,
 ): Promise<RunReport> {
   const budget = req.budgetUsd ?? DEFAULT_RUN_BUDGET_USD;
   const trials: TrialRow[] = [];
@@ -209,7 +226,7 @@ async function execute(
   for (const c of cases) {
     const k = planned[c.id] as number;
     for (let trial = 1; trial <= k; trial++) {
-      if (ledger.spent >= budget) {
+      if (control.canceled || ledger.spent >= budget) {
         record({
           caseId: c.id,
           trial,
@@ -218,7 +235,9 @@ async function execute(
           verdict: "unknown",
           value: 0,
           grader: "runner:skipped",
-          reason: `run budget of $${budget} spent`,
+          reason: control.canceled
+            ? CANCELED_REASON
+            : `run budget of $${budget} spent`,
         });
         trials.push({
           caseId: c.id,
@@ -238,20 +257,25 @@ async function execute(
         trial,
         left,
         record,
+        control,
       );
       ledger.spent += out.costUsd;
       trials.push({
         caseId: c.id,
         trial,
         verdict: out.verdict,
-        skipped: false,
+        skipped: out.dropped === true,
         costUsd: out.costUsd,
       });
       if (out.kept) kept.push({ caseId: c.id, trial, path: out.kept });
     }
   }
   const summary = summarizeRun(trials, planned);
-  const status = summary.skipped > 0 ? "stopped" : "completed";
+  const status = control.canceled
+    ? "canceled"
+    : summary.skipped > 0
+      ? "stopped"
+      : "completed";
   deps.store.finishRun(runId, {
     status,
     costUsd: ledger.spent,
@@ -279,10 +303,13 @@ async function runTrial(
   trial: number,
   left: number,
   record: Record_,
+  control: Control,
 ): Promise<{
   verdict: "pass" | "fail" | "unknown";
   costUsd: number;
   kept?: string;
+  /** A trial the cancel cut short: it counts in no rate. */
+  dropped?: boolean;
 }> {
   const fail = (reason: string) => {
     record({
@@ -322,12 +349,35 @@ async function runTrial(
     return fail(`task: ${made.error}`);
   }
 
+  // A cancel that came before the task existed took no task to stop.
+  if (control.canceled) await deps.tasks.cancel(made.id);
+  control.taskId = made.id;
   const snap = await deps.tasks.waitFinal(
     made.id,
     deps.trialTimeoutMs ?? DEFAULT_TRIAL_TIMEOUT_MS,
   );
+  control.taskId = null;
   if (!FINAL.includes(snap.state)) await deps.tasks.cancel(made.id);
   const workdir = deps.tasks.workdir(made.id);
+  if (control.canceled) {
+    // The task was canceled with the run, so its state says nothing about the target.
+    record({
+      caseId: c.id,
+      trial,
+      taskId: made.id,
+      dimension: "trial",
+      verdict: "unknown",
+      value: snap.costUsd,
+      grader: "runner:skipped",
+      reason: CANCELED_REASON,
+    });
+    await deps.workspaces.cleanup(ws, workdir);
+    return {
+      verdict: "unknown",
+      costUsd: snap.costUsd,
+      dropped: true,
+    };
+  }
   const counts = deps.store.taskCounts(made.id, target.startsWith("team:"));
   const changedFiles = workdir
     ? await deps.git.changedFiles(workdir, ws.baseSha).catch(() => null)

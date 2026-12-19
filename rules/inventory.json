@@ -81,6 +81,15 @@
     "adrs": ["0162"]
   },
   {
+    "name": "cancel_eval_run/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "conclude_run/1",
     "kind": "decide",
     "scope": "feature:evals",

@@ -31,11 +31,16 @@ export type StartOptions = {
 };
 
 export type EvalsService = {
-  /** The run id at once; `done` settles when the last trial is graded. An error is why nothing started. */
+  /**
+   * The run id at once; `done` settles when the last trial is graded; `cancel`
+   * stops it (ADR 0168 §3). An error is why nothing started.
+   */
   startRun(
     target: string,
     opts: StartOptions,
-  ): { runId: string; done: Promise<RunReport> } | { error: string };
+  ):
+    | { runId: string; done: Promise<RunReport>; cancel: () => void }
+    | { error: string };
   getRun(id: string): RunView | null;
   /** Newest first. */
   listRuns(target?: string): RunRecord[];

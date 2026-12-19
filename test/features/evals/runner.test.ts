@@ -627,6 +627,71 @@ describe("workspaces", () => {
   });
 });
 
+describe("cancel (ADR 0168 §3)", () => {
+  it("cancels the trial in flight, skips the rest and ends the run canceled", async () => {
+    let release: () => void = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    const t = setup(
+      [makeCase({ id: "a", trials: 2 }), makeCase({ id: "b", trials: 1 })],
+      (n) => (n === 1 ? { hold } : {}),
+    );
+    const { runId, done, cancel } = start(t.deps);
+    await expect.poll(() => t.created.length).toBe(1);
+    cancel();
+    expect(t.canceled).toContain("t_1");
+    release();
+    const report = await done;
+    expect(report.status).toBe("canceled");
+    expect(t.created).toHaveLength(1);
+    expect(t.runs.get(runId)).toMatchObject({ status: "canceled" });
+    const trials = rows(t.results, "trial");
+    expect(trials.map((r) => [r.caseId, r.trial, r.grader])).toEqual([
+      ["a", 1, "runner:skipped"],
+      ["a", 2, "runner:skipped"],
+      ["b", 1, "runner:skipped"],
+    ]);
+    expect(trials.every((r) => r.verdict === "unknown")).toBe(true);
+    expect(trials[0]?.reason).toBe("run canceled");
+    // The canceled task's state says nothing about the target: no grades, no rate.
+    expect(rows(t.results, "success")).toEqual([]);
+    expect(report.summary.skipped).toBe(3);
+    expect(report.summary.passAt1).toBeNull();
+    expect(t.runs.get(runId)?.costUsd).toBeCloseTo(0.2);
+  });
+
+  it("keeps the trials graded before the cancel", async () => {
+    let release: () => void = () => {};
+    const hold = new Promise<void>((r) => (release = r));
+    const t = setup([makeCase({ trials: 3 })], (n) =>
+      n === 2 ? { hold } : {},
+    );
+    const { done, cancel } = start(t.deps);
+    await expect.poll(() => t.created.length).toBe(2);
+    cancel();
+    release();
+    const report = await done;
+    expect(report.status).toBe("canceled");
+    expect(rows(t.results, "success")).toHaveLength(1);
+    expect(report.summary.cases[0]).toMatchObject({ n: 1, c: 1, skipped: 2 });
+  });
+
+  it("cancels a second time without effect", async () => {
+    const t = setup([makeCase({ trials: 1 })]);
+    const { done, cancel } = start(t.deps);
+    cancel();
+    cancel();
+    expect((await done).status).toBe("canceled");
+  });
+
+  it("leaves a finished run completed", async () => {
+    const t = setup([makeCase({ trials: 1 })]);
+    const { done, cancel } = start(t.deps);
+    expect((await done).status).toBe("completed");
+    cancel();
+    expect(t.canceled).toEqual([]);
+  });
+});
+
 describe("run budget", () => {
   it("skips the remaining trials once the budget is spent and marks them", async () => {
     const t = setup(

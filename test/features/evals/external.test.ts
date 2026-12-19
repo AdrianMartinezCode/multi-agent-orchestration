@@ -39,7 +39,11 @@ const fake: EvalsService = {
     started.push({ target, opts });
     return target === "nobody"
       ? { error: "no regression cases for nobody" }
-      : { runId: "e_1", done: Promise.resolve({} as never) };
+      : {
+          runId: "e_1",
+          done: Promise.resolve({} as never),
+          cancel: () => {},
+        };
   },
   getRun: (id) =>
     id === "e_1"

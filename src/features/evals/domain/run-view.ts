@@ -26,7 +26,7 @@ export type RunRecord = {
   tree?: string;
   /** Trials per case the run asked for. */
   trials: number;
-  /** `running`, `completed`, `stopped` (run budget spent), `error` or `interrupted` (its process died). */
+  /** `running`, `completed`, `stopped` (run budget spent), `canceled` (its starter stopped it), `error` or `interrupted` (its process died). */
   status: string;
   costUsd: number;
   createdBy: string;

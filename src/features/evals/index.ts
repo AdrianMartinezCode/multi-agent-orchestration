@@ -10,7 +10,12 @@ import {
 } from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { evalsRoutes } from "./adapters/route.ts";
-import { RUN_EVAL, runStarterFor, setRunStarter } from "./adapters/run-tool.ts";
+import {
+  CANCEL_EVAL_RUN,
+  RUN_EVAL,
+  runStarterFor,
+  setRunStarter,
+} from "./adapters/run-tool.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
 import { EVALS_TEAM_TOOLS } from "./adapters/team-tools.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
@@ -25,7 +30,13 @@ import {
 
 export const evals = defineFeature({
   id: "evals",
-  tools: [...EVALS_TOOLS, GET_EVAL_ITEM, ...EVALS_TEAM_TOOLS, RUN_EVAL],
+  tools: [
+    ...EVALS_TOOLS,
+    GET_EVAL_ITEM,
+    ...EVALS_TEAM_TOOLS,
+    RUN_EVAL,
+    CANCEL_EVAL_RUN,
+  ],
   // The judge reads its item in its task input and answers in text (ADR 0162 §5).
   toolless: judgesEvals,
   frontmatter: [EVAL_PROFILE, JUDGES_EVALS, RUNS_EVALS],
