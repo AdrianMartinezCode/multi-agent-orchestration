@@ -42,7 +42,9 @@ const num = (v: unknown, name: string): number | undefined => {
 const CALLS: Record<ExternalTaskName, ExternalTool["call"]> = {
   async list_agents(deps, caller, args) {
     const workspace =
-      args.workspace === undefined ? undefined : str(args.workspace, "workspace");
+      args.workspace === undefined
+        ? undefined
+        : str(args.workspace, "workspace");
     const agents = listAgents(deps, caller, {
       ...(workspace !== undefined && { workspace }),
     });

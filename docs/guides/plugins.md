@@ -89,6 +89,7 @@ An agent hands a plugin's agent a task, or sends it a message, only in two cases
 - `human` and `external:*` callers are not limited by workspace; `accepts_tasks_from` still applies to them.
 - A team lead with `delegate_team_or` may also hand a task to a plugin agent its task can reach.
 - To use a plugin's agents, create the task in its repo: for example, give the plugin's `workspace` when you ask the dev team for a change there.
+- What a core agent sees follows the same rule. When its task works inside a plugin's repo, its context has a `## This workspace's plugin: <id>` section listing that plugin's agents and what each does; a team lead is also told it may hand a step to one of them. Elsewhere it sees no plugin agent. `list_agents` takes an optional `workspace` that leaves out the agents, and their teams, of plugins whose repo does not contain it.
 
 ## Trust
 
