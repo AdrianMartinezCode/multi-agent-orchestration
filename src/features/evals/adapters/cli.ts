@@ -1,5 +1,6 @@
 import { UsageError } from "../../../adapters/cli/commands.ts";
 import { fsDefinitions } from "../../../adapters/definitions/definitions.ts";
+import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import { corePluginRoot } from "../../../core/domain/plugin-root.ts";
 import type { CliCommand } from "../../adapter-types.ts";
 import {
@@ -9,22 +10,28 @@ import {
 import { calibrationRows, LabelError, recordLabel } from "../app/labels.ts";
 import {
   calibrationLines,
+  reportListLines,
   runLines,
   runListLines,
   scorecardLines,
   selfMeasuresLines,
 } from "../app/render.ts";
+import { openReport, parseReport, reportView } from "../app/reports.ts";
 import type { RunSuite } from "../app/runner.ts";
 import { readSelfMeasures } from "../app/self-measures.ts";
 import { type EvalsService, MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
+import type { ReportStatus } from "../ports/store.ts";
 import { labelDeps } from "./label-deps.ts";
+import { reportDepsFor } from "./reports.ts";
 import { scorecardsInput } from "./scorecards.ts";
 import { evalsService, loadAllCases } from "./service.ts";
 
 type Flags = Readonly<Record<string, string | boolean | string[] | undefined>>;
 
 const SUITES = ["regression", "capability", "holdout"];
+
+const REPORT_STATUSES: string[] = ["open", "investigating", "closed"];
 
 /** A flag that holds one value, or undefined; a bare flag or a list is a usage error. */
 function one(flags: Flags, name: string): string | undefined {
@@ -63,7 +70,10 @@ export const EVALS_CLI: CliCommand = {
     "  evals label <task_id> <rubric> pass|fail   your label of a judged task; prints its split (train, dev or test)\n" +
     "  evals calibration [--rubric <r>] [--json]  each judge against the labels: n, TPR, TNR, kappa and the calibrated flag\n" +
     "  evals judge [--target <t>] [--since <YYYY-MM-DD>]  judge the week's sample of real tasks (rated ones, up to 5 per target); costs money, capped at $1 a call\n" +
-    "  evals self [--since <ISO or Nd>] [--json]  how the evals team does: proposals confirmed, judge agreement, findings made cases, spend per week",
+    "  evals self [--since <ISO or Nd>] [--json]  how the evals team does: proposals confirmed, judge agreement, findings made cases, spend per week\n" +
+    "  evals report <target> --kind <k> [--task <id>]... [--expected <text>] <what>  report something that looked wrong (kind: bug, bad-decision, suspicious, regression, other);\n" +
+    "      a bug, bad-decision or regression (or a second report on the target in a week) starts an investigation, about $3 (needs `serve` on this database)\n" +
+    "  evals reports [--target <t>] [--status open|investigating|closed] [--json]  the reports, newest first, with verdicts",
   async run(ctx, rest) {
     const [sub, ...args] = rest;
     switch (sub) {
@@ -83,9 +93,13 @@ export const EVALS_CLI: CliCommand = {
         return judgeCommand(ctx, args, evalsService(await ctx.taskDeps()));
       case "self":
         return self(ctx, args);
+      case "report":
+        return report(ctx, args, await ctx.taskDeps());
+      case "reports":
+        return reports(ctx, args);
       default:
         throw new UsageError(
-          "evals needs: scorecard | run | runs | show | label | calibration | judge | self",
+          "evals needs: scorecard | run | runs | show | label | calibration | judge | self | report | reports",
         );
     }
   },
@@ -238,6 +252,83 @@ function self(ctx: Ctx, args: string[]): number {
     return 0;
   }
   for (const line of selfMeasuresLines(measures)) ctx.out(line);
+  return 0;
+}
+
+/** `evals report`: opens a report as the human (ADR 0169); the same service as every other trigger. */
+async function report(
+  ctx: Ctx,
+  args: string[],
+  deps: TaskServiceDeps,
+): Promise<number> {
+  if (args.length !== 2) {
+    throw new UsageError("evals report needs <target> and <what>");
+  }
+  const [target, what] = args;
+  const tasks = ctx.flags.task;
+  if (tasks !== undefined && !Array.isArray(tasks)) {
+    throw new UsageError("--task needs a value");
+  }
+  const parsed = parseReport({
+    target,
+    what,
+    kind: one(ctx.flags, "kind"),
+    ...(tasks !== undefined && { task_ids: tasks }),
+    ...(one(ctx.flags, "expected") !== undefined && {
+      expected: one(ctx.flags, "expected"),
+    }),
+  });
+  if ("error" in parsed) {
+    throw new UsageError(parsed.error.replace(/^report_behaviour's /, ""));
+  }
+  const made = openReport(reportDepsFor(deps), {
+    ...parsed.action,
+    reporter: "human",
+  });
+  if ("error" in made) {
+    ctx.err(made.error);
+    return 1;
+  }
+  const { report: r, outcome, startError } = made;
+  if (ctx.json) {
+    ctx.out(JSON.stringify({ report: reportView(r), outcome }, null, 2));
+  } else {
+    // The id first: it is the contract.
+    ctx.out(
+      outcome === "opened"
+        ? `${r.id} open (waits for the weekly review)`
+        : `${r.id} ${outcome === "joined" ? "joined" : "started"} investigation ${r.investigationTask}`,
+    );
+  }
+  if (startError !== undefined) {
+    ctx.err(`recorded, but its investigation did not start: ${startError}`);
+    return 1;
+  }
+  return 0;
+}
+
+/** `evals reports`: the inbox, newest first. */
+function reports(ctx: Ctx, args: string[]): number {
+  if (args.length > 0) throw new UsageError("evals reports takes no arguments");
+  const target = one(ctx.flags, "target");
+  const status = one(ctx.flags, "status");
+  if (status !== undefined && !REPORT_STATUSES.includes(status)) {
+    throw new UsageError(
+      `--status must be one of ${REPORT_STATUSES.join(", ")}, got '${status}'`,
+    );
+  }
+  const views = ctx.store.evals
+    .reports({
+      ...(target !== undefined && { target }),
+      ...(status !== undefined && { status: status as ReportStatus }),
+    })
+    .map(reportView);
+  if (ctx.json) {
+    ctx.out(JSON.stringify({ reports: views }, null, 2));
+    return 0;
+  }
+  for (const line of reportListLines(views)) ctx.out(line);
+  if (views.length === 0) ctx.out("no reports");
   return 0;
 }
 

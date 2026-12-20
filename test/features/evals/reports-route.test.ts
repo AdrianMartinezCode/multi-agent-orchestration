@@ -75,7 +75,9 @@ function row(id: string, o: Partial<ReportRecord> = {}): ReportRecord {
 
 describe("GET /api/evals/reports", () => {
   it("answers { reports } newest first with the view shape", async () => {
-    store.evals.addReport(row("rp_1", { createdAt: "2026-12-18T10:00:00.000Z" }));
+    store.evals.addReport(
+      row("rp_1", { createdAt: "2026-12-18T10:00:00.000Z" }),
+    );
     store.evals.addReport(
       row("rp_2", {
         target: "reviewer",
@@ -129,7 +131,9 @@ describe("GET /api/evals/reports", () => {
         }),
       );
     }
-    store.evals.addReport(row("rp_other", { target: "reviewer", status: "closed" }));
+    store.evals.addReport(
+      row("rp_other", { target: "reviewer", status: "closed" }),
+    );
     const all = (await (await get("/api/evals/reports")).json()) as {
       reports: unknown[];
     };
@@ -208,9 +212,9 @@ describe("POST /api/evals/reports", () => {
 
   it("refuses a bad body, an unknown target, an unknown task and a trial task with 400", async () => {
     expect((await post("not json")).status).toBe(400);
-    expect((await post({ target: "builder", kind: "nope", what: "x" })).status).toBe(
-      400,
-    );
+    expect(
+      (await post({ target: "builder", kind: "nope", what: "x" })).status,
+    ).toBe(400);
     expect((await post({ target: "builder", kind: "bug" })).status).toBe(400);
     expect(
       (await post({ target: "nobody", kind: "bug", what: "x" })).status,

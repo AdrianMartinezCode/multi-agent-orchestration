@@ -362,9 +362,11 @@ describe("the outside session trigger: report_behaviour and list_reports on /mcp
       verdict: { verdict: "one-off", summary: "Not again" },
     });
     expect(
-      ((await call("external:u", "list_reports", {})) as never as {
-        reports: unknown[];
-      }).reports,
+      (
+        (await call("external:u", "list_reports", {})) as never as {
+          reports: unknown[];
+        }
+      ).reports,
     ).toHaveLength(1);
   });
 
