@@ -19,6 +19,7 @@ import {
   setRunStarter,
 } from "./adapters/run-tool.ts";
 import { setServerParallel } from "./adapters/service.ts";
+import { startSignalCheck } from "./adapters/signal-check.ts";
 import { SqliteEvals } from "./adapters/sqlite.ts";
 import { EVALS_TEAM_TOOLS } from "./adapters/team-tools.ts";
 import { EVALS_TOOLS } from "./app/check-action.ts";
@@ -63,6 +64,8 @@ export const evals = defineFeature({
     setRunStarter(runStarterFor(deps));
     // `report_behaviour` and `close_report` start investigations and tell reporters the same way.
     setReportDeps(deps);
+    // The daily signal check opens reports for what the scorecards and runs show (ADR 0169 §8).
+    startSignalCheck(deps);
     // The judge sample runs no more judge tasks at once than the server runs turns (ADR 0168 §7).
     setServerParallel(deps.parallel);
   },

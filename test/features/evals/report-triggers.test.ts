@@ -21,6 +21,7 @@ import {
   REPORTS_PER_TASK,
   setReportDeps,
 } from "../../../src/features/evals/adapters/reports.ts";
+import { checkSignals } from "../../../src/features/evals/adapters/signal-check.ts";
 import { systemClock } from "../../clock.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
@@ -372,6 +373,69 @@ describe("the outside session trigger: report_behaviour and list_reports on /mcp
 
   it("says when to report in the instructions", () => {
     expect(EVALS_EXTERNAL.instructions).toMatch(/report_behaviour/);
+  });
+});
+
+describe("the automatic trigger: the daily signal check", () => {
+  const rate = (taskId: string, rating: "good" | "bad") =>
+    store.feedback.upsert({
+      taskId,
+      agent: "builder",
+      givenBy: "human",
+      source: "user",
+      rating,
+      categories: [],
+      status: "noted",
+    });
+  const deps = (now: number) =>
+    ({
+      store,
+      definitions: fsDefinitions(AGENTS),
+      ids: systemIds,
+      events: { emit: (e: unknown) => void events.push(e) },
+      clock: { now: () => now, every: () => () => {} },
+    }) as unknown as TaskServiceDeps;
+
+  it("opens one system report for two bad ratings in a week, and none the second time", () => {
+    task("t_b1", "builder", "human");
+    task("t_b2", "builder", "human");
+    task("t_b3", "builder", "human");
+    rate("t_b1", "bad");
+    rate("t_b2", "bad");
+    rate("t_b3", "good");
+    // The tasks were made just now; the check runs a day later.
+    const day = Date.now() + 86_400_000;
+
+    const first = checkSignals(deps(day), day);
+    expect(first).toHaveLength(1);
+    const [row, ...more] = store.evals.reports({});
+    expect(more).toEqual([]);
+    expect(row).toMatchObject({
+      target: "builder",
+      kind: "suspicious",
+      reporter: "system",
+      status: "open",
+      investigationTask: null,
+      fromTask: null,
+      replyThread: null,
+    });
+    expect(row?.tasks.sort()).toEqual(["t_b1", "t_b2"]);
+    expect(row?.signal).toMatch(/^bad:builder:\d{4}-\d{2}-\d{2}$/);
+    // A quiet target's doubt waits for the weekly review: nothing is started.
+    expect(events).toEqual([]);
+
+    expect(checkSignals(deps(day + 3_600_000), day + 3_600_000)).toEqual([]);
+    expect(store.evals.reports({})).toHaveLength(1);
+  });
+
+  it("opens nothing for one bad rating", () => {
+    task("t_b1", "builder", "human");
+    task("t_b2", "builder", "human");
+    rate("t_b1", "bad");
+    rate("t_b2", "good");
+    const now = Date.now() + 3_600_000;
+    expect(checkSignals(deps(now), now)).toEqual([]);
+    expect(store.evals.reports({})).toEqual([]);
   });
 });
 

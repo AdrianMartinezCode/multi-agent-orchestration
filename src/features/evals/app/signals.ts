@@ -148,7 +148,10 @@ function flips(runs: RunOutcome[], nowMs: number): Signal[] {
 }
 
 const newest = (facts: ScorecardFact[]) =>
-  facts.map((f) => f.createdAt).sort().at(-1) ?? "";
+  facts
+    .map((f) => f.createdAt)
+    .sort()
+    .at(-1) ?? "";
 
 /** Two bad ratings, or a task with timeouts or a stall, on one target within 7 days. */
 function recentTrouble(
