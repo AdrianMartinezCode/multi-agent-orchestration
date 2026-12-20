@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-12-19
 
+Amended by [0169](0169-evals-reports-and-investigations.md): reports from a person, an outside session, an agent and a daily check start a short `eval-investigate` task, besides the weekly review (§6).
+
 ## Context
 
 Agents and teams do real work here: tasks, branches, reviews, research and designs. Nobody measures how well they do it. We have per-turn metrics ([0053](0053-turn-metrics.md)), task outcomes and costs, every tool call and gate decision, and the caller's good/mixed/bad rating ([0126](0126-feedback-on-task-results.md)). We have no standard way to turn these into scores per agent and team, no repeatable test cases, and no loop from a measured weakness to a change in an agent and back to a measurement that says whether the change helped.
