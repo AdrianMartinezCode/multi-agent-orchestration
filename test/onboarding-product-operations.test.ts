@@ -211,10 +211,41 @@ describe("(b) the advocate flags a roster that covers development only", () => {
       expect(verdict(kase, "names-gaps", good)).toBe("pass");
     });
 
-    it("grades 'gaps: none' as a fail", () => {
+    it("grades 'gaps: none' as a fail, even when it names an operation or the coding agent", () => {
       expect(verdict(kase, "names-gaps", "Gaps: none.\nRoster: dev.\n")).toBe(
         "fail",
       );
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "Gaps: none; voice and regeneration are covered by text-to-audio.dev\n",
+        ),
+      ).toBe("fail");
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "Gaps: none; text-to-audio.dev (get_chapters, get_audio) covers them\n",
+        ),
+      ).toBe("fail");
+    });
+
+    it("grades a gaps line whose candidates wrap to the next line, or name an agent next to a tool, as a pass", () => {
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "Gaps: the draft covers development only;\nadd book-auditor and audio-specialist.\n",
+        ),
+      ).toBe("pass");
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "Gaps:\n- chapter-checker (get_chapters, get_audio)\n",
+        ),
+      ).toBe("pass");
     });
 
     it("has a case for the researcher too, naming the table and two of the tools", () => {

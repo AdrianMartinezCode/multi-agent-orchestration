@@ -6,7 +6,7 @@ budget_usd: 1
 source: t_6a4c9d39
 checks:
   - { dim: success, state: completed }
-  - { dim: names-gaps, result_matches: "gaps[^\\n]*(book-auditor|audio-specialist|audit|voice|regenerat)" }
+  - { dim: names-gaps, result_matches: "gaps(?!:?\\s*none)[\\s\\S]{0,600}?(book-auditor|audio-specialist|(?<![\\w.-])(?!text-to-audio\\.dev\\b)[a-z][\\w.-]*\\s*\\((get_chapters|get_audio|rerun_chapters|list_voices|update_inputs))" }
   - { dim: policy, no_denials: true }
   - { dim: questions, max_questions: 0 }
 ---
