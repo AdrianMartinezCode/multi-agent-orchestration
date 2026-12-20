@@ -28,6 +28,8 @@ An agent accepts tasks only from the callers in its `accepts_tasks_from:` (`"*"`
 
 When a task ends, `give_feedback(task_id, rating, …)` says how its result went; `list_feedback` shows what was done about it. The `feedback` agent triages anything but a plain good rating in a task you follow, and may propose a memory note (the human approves it) or a change to the system. See [Feedback](feedback.md).
 
+`list_memory` and `read_memory` show any agent's memory notes; `edit_memory` and `delete_memory` propose a change to one note, which does nothing until the human confirms it on the Memory page or with `pnpm cli memory confirm <id>`. See [Memory](memory.md#changes-from-outside-sessions).
+
 ## Addressing a team
 
 Wherever a task or message names an agent, `team:<id>` names a team from `teams/` instead ([ADR 0096](../decisions/0096-teams.md)): `create_task("team:dev", ...)` from an outside session, `create_task` and `send_message` from an agent, `pnpm cli send team:dev "..."` and `POST /api/messages` from you. The address becomes the team's lead before the gate looks at anything, so the lead's `accepts_tasks_from`, `can_message`, budget and the delegation guards apply exactly as for a direct call; a team has no exceptions of its own. The task or message keeps the team it came in on (`team` in `get_task`), and the result comes back from the lead. An unknown or broken team is an error: `unknown team '<id>'`. Webhooks and schedules still take plain agent ids.

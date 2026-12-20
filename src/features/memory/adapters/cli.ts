@@ -8,9 +8,12 @@ import { loadAgents } from "../../../adapters/definitions/agents.ts";
 import { defaultMemoryRoot } from "../../../adapters/definitions/memory-root.ts";
 import type { AgentSpec } from "../../../core/domain/types.ts";
 import type { CliCommand } from "../../adapter-types.ts";
+import { confirmChange, rejectChange } from "../app/changes.ts";
 import { applyImport, knownKeys, planImport } from "../app/import.ts";
 import { memoryDir } from "../app/names.ts";
+import type { NotesCtx } from "../app/notes.ts";
 import { type MemoryTopicView, memoryView } from "../app/view.ts";
+import type { MemoryChange } from "../ports/changes.ts";
 import { memoryClaude, memoryProjects } from "./cli-views.ts";
 
 const optional = (v: string | boolean | string[] | undefined) =>
@@ -27,9 +30,38 @@ export const MEMORY_CLI: CliCommand = {
                                           current directory), read-only (--json: GET /api/memory/claude)
   memory import [--agent <id>] [--dry-run]
                                           move the old agents/<id>/memory/MEMORY.md into scoped
-                                          imported topics, then delete it (--dry-run: only print)`,
+                                          imported topics, then delete it (--dry-run: only print)
+  memory changes [--all] [--json]         edits and deletes outside sessions proposed, waiting for you
+                                          (--all: decided ones too)
+  memory confirm <id>                     apply one proposed change to the note, once
+  memory reject <id> [--reason <text>]    drop one proposed change`,
   run(ctx, rest) {
     const root = optional(ctx.flags.memory) ?? defaultMemoryRoot();
+    if (rest[0] === "changes") {
+      if (rest.length > 1) throw new UsageError("memory changes takes no <id>");
+      memoryChanges(ctx, ctx.flags.all === true, ctx.json);
+      return;
+    }
+    if (rest[0] === "confirm" || rest[0] === "reject") {
+      const id = rest[1];
+      if (id === undefined || rest.length > 2) {
+        throw new UsageError(`memory ${rest[0]} takes one <id>`);
+      }
+      const notes: NotesCtx = {
+        store: ctx.store,
+        memoryRoot: root,
+        definitions: ctx.definitions,
+      };
+      if (rest[0] === "reject") {
+        const reason = optional(ctx.flags.reason);
+        ctx.out(
+          changeLine(rejectChange(notes, id, reason), reason && ` (${reason})`),
+        );
+        return;
+      }
+      ctx.out(changeLine(confirmChange(notes, id)));
+      return;
+    }
     if (rest[0] === "import") {
       if (rest.length > 1)
         throw new UsageError("memory import takes no <agent>; use --agent");
@@ -57,6 +89,31 @@ export const MEMORY_CLI: CliCommand = {
     memory(ctx, root, rest[0], ctx.json);
   },
 };
+
+/** One change as a sentence: what happened or waits, to which note, from what to what. */
+function changeLine(c: MemoryChange, extra?: string): string {
+  const to = c.op === "delete" ? "delete" : `"${c.newText}"`;
+  return `${c.id} ${c.status}${extra ?? ""}: ${c.agent}, topic ${c.topic}, ${c.op}: "${c.oldText}" -> ${to}`;
+}
+
+/** Pending changes (or every change with `--all`) outside sessions proposed. */
+function memoryChanges(
+  ctx: Pick<CommandContext, "store" | "out">,
+  all: boolean,
+  json: boolean,
+): void {
+  const changes = all
+    ? ctx.store.memoryChanges.all()
+    : ctx.store.memoryChanges.pending();
+  if (json) {
+    ctx.out(JSON.stringify(changes, null, 2));
+    return;
+  }
+  if (changes.length === 0) ctx.out("no pending memory changes");
+  for (const c of changes) {
+    ctx.out(`${changeLine(c)} (by ${c.proposedBy})`);
+  }
+}
 
 const notesIn = (topics: MemoryTopicView[]) =>
   topics.reduce((n, t) => n + t.notes.length, 0);

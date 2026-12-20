@@ -84,6 +84,22 @@ The agent drawer on the page reads the same view from `GET /api/agents/:id` and 
 
 The **Memory** section of the page ([ADR 0152](../decisions/0152-memory-view.md)) shows every agent's notes next to the human's Claude Code notes, read-only. `/memory` lists repos (By project: one card per agent, then a dashed "Claude Code (your notes)" card); `/memory?by=agent` lists agents (role notes, then a card per repo). `?project=<key>` or `?agent=<id>` picks one, and `&q=<text>` filters topic names, descriptions and note text. It reads `GET /api/memory`.
 
+## Changes from outside sessions
+
+An outside Claude session on `/mcp/external` (or the stdio bridge) can review any agent's notes and propose a fix ([ADR 0169](../decisions/0169-outside-memory-changes-human-confirms.md)). It has four tools:
+
+- `list_memory { agent, scope?, project?, topic? }` lists notes with an id, topic, origin task, date, whether a change is pending and `read_only` (the `legacy` topic).
+- `read_memory { agent, note_id }` returns one note and its topic's description.
+- `edit_memory { agent, note_id, text }` and `delete_memory { agent, note_id }` only **propose**. The note changes after the human confirms that one change, on the Memory page ("Pending changes" above the cards, Confirm or Reject) or at the terminal:
+
+```
+pnpm cli memory changes [--all] [--json]       # waiting changes (--all: decided ones too)
+pnpm cli memory confirm <id>                   # apply it, once
+pnpm cli memory reject <id> [--reason <text>]  # drop it
+```
+
+Confirm reads the note again: when it is gone or says something else than when it was proposed, the change is marked `stale`, the file is not touched and the answer is a 409. A second proposal for the same note marks the first `replaced`. An edit keeps the note's `msg:` tag and gives it a new id (the id is a hash of agent, scope, project, topic and text). Text is at most 300 characters. No tool adds notes or changes a topic's description or `load: always`, the `legacy` topic and the human's Claude Code notes cannot be changed, and the gate denies these tools to every agent (`human_manages_memory/1`). Trusted relays ([ADR 0146](../decisions/0146-trusted-relayed-answers.md)) and `decide_approval` do not apply: only the page token or the CLI confirms. The page shows proposals when the Memory view loads; there is no live notice.
+
 ## The human's Claude Code notes
 
 Claude Code keeps its own notes per repo in `~/.claude/projects/<repo>/memory/` (`$CLAUDE_CONFIG_DIR` instead of `~/.claude` when set): a `MEMORY.md` index and one note file each ([ADR 0151](../decisions/0151-claude-memory-bridge.md)). The server reads them and never writes them.

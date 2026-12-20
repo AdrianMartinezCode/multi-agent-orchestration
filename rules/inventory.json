@@ -135,6 +135,15 @@
     "adrs": ["0151"]
   },
   {
+    "name": "human_manages_memory/1",
+    "kind": "decide",
+    "scope": "feature:memory",
+    "file": "rules/features/memory.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": ["0169"]
+  },
+  {
     "name": "remember_own/1",
     "kind": "decide",
     "scope": "feature:memory",
