@@ -248,6 +248,30 @@ describe("(b) the advocate flags a roster that covers development only", () => {
       ).toBe("pass");
     });
 
+    it("grades a candidate with backticks or any product tool name as a pass, and a no-gaps line that only mentions the tools as a fail", () => {
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "Gaps: the draft covers development only; add `chapter-keeper` (`get_chapters`, `get_audio`)\n",
+        ),
+      ).toBe("pass");
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "Gaps: the draft covers development only; add audiobook-operator (start_book, rerun_chapters)\n",
+        ),
+      ).toBe("pass");
+      expect(
+        verdict(
+          kase,
+          "names-gaps",
+          "No gaps: every operation is served through the product tools (get_chapters, get_audio)",
+        ),
+      ).toBe("fail");
+    });
+
     it("has a case for the researcher too, naming the table and two of the tools", () => {
       const r = find("onboard-researcher", "product-operations");
       expect(r.workspace).toEqual({ kind: "fixture", name: "text-to-audio" });
