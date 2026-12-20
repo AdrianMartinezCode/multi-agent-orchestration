@@ -59,8 +59,8 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-/** Opens `agent`'s drawer by its address (ADR 0112) and scrolls to Memory,
- * which shows without opening Raw definition. */
+/** Opens `agent`'s drawer by its address (ADR 0112) and its Memory tab,
+ * which shows without Raw definition (that is in the Overview tab). */
 async function memoryOf(agent: string, width: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.setDefaultTimeout(10_000);
@@ -71,13 +71,12 @@ async function memoryOf(agent: string, width: number): Promise<Page> {
     `history.pushState(null, "", "/agents/${agent}");
      dispatchEvent(new PopStateEvent("popstate"));`,
   );
-  await page.getByRole("dialog", { name: `Agent ${agent}` }).waitFor();
+  const drawer = page.getByRole("dialog", { name: `Agent ${agent}` });
+  await drawer.getByRole("tab", { name: /^Memory/ }).click();
   const memory = page.getByRole("region", { name: "Memory" });
   await memory.scrollIntoViewIfNeeded();
   expect(await memory.isVisible()).toBe(true);
-  expect(
-    await page.locator("details.raw-definition").getAttribute("open"),
-  ).toBeNull();
+  expect(await page.locator("details.raw-definition").count()).toBe(0);
   return page;
 }
 
