@@ -51,7 +51,11 @@ export function proposeChange(
         "bad_request",
       );
     }
-    if (noteText(newText) !== newText) {
+    if (
+      newText.includes("<!--") ||
+      newText.includes("-->") ||
+      noteText(newText) !== newText
+    ) {
       throw new TaskError("text may not hold a msg tag", "bad_request");
     }
     if (newText === note.text) {

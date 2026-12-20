@@ -517,6 +517,33 @@ describe("refusals store nothing and touch no file", () => {
         }),
     ],
     [
+      "text with a complete msg tag",
+      () =>
+        tool("edit_memory", {
+          agent: "writer",
+          note_id: idOf("Short"),
+          text: "foo <!-- msg:x -->",
+        }),
+    ],
+    [
+      "text with an opened msg tag that is never closed",
+      () =>
+        tool("edit_memory", {
+          agent: "writer",
+          note_id: idOf("Short"),
+          text: "foo <!-- msg:x",
+        }),
+    ],
+    [
+      "text with a closing comment mark",
+      () =>
+        tool("edit_memory", {
+          agent: "writer",
+          note_id: idOf("Short"),
+          text: "foo --> bar",
+        }),
+    ],
+    [
       "an edit of an unknown note",
       () =>
         tool("edit_memory", {
