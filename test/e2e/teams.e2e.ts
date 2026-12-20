@@ -70,6 +70,7 @@ describe("teams on the page", () => {
     const headings = await board.locator(".team-head h3").allTextContents();
     expect(headings).toEqual([
       "Software development",
+      "Evals",
       "Machine learning",
       "Onboarding",
       "UI quality",
@@ -105,6 +106,7 @@ describe("teams on the page", () => {
     expect(groups).toEqual([
       "Teams",
       "Software development",
+      "Evals",
       "Machine learning",
       "Onboarding",
       "UI quality",
