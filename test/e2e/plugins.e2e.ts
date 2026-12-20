@@ -77,14 +77,17 @@ describe("plugins on the Agents tab", () => {
     const board = page.getByRole("main", { name: "Agents" });
     await board.locator("#agents-plugin-audio").waitFor();
     const heads = await board.locator(".team-head h3").allTextContents();
-    expect(heads).toEqual([
-      "Software development",
-      "Evals",
-      "Machine learning",
-      "Onboarding",
-      "UI quality",
-      "No team",
-    ]);
+    // The ends are fixed; a team added to the repo goes in between.
+    expect(heads[0]).toBe("Software development");
+    expect(heads.at(-1)).toBe("No team");
+    expect(heads).toEqual(
+      expect.arrayContaining([
+        "Evals",
+        "Machine learning",
+        "Onboarding",
+        "UI quality",
+      ]),
+    );
     expect(
       await board
         .locator(
@@ -100,13 +103,9 @@ describe("plugins on the Agents tab", () => {
           e.classList.contains("plugin-section") ? "plugin" : "core",
         ),
       );
+    // One core section per heading above, then the fixture's three plugins.
     expect(order).toEqual([
-      "core",
-      "core",
-      "core",
-      "core",
-      "core",
-      "core",
+      ...heads.map(() => "core"),
       "plugin",
       "plugin",
       "plugin",
