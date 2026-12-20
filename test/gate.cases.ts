@@ -1575,6 +1575,62 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("conclude_run/1"),
   },
   {
+    name: "a builder reports behaviour (ADR 0169)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "report_behaviour",
+      target: "builder",
+    }),
+    expected: allow("report_behaviour/1"),
+  },
+  {
+    name: "an agent with judges_evals may not report behaviour (ADR 0169)",
+    input: evalsCall("judge", judge(), {
+      kind: "report_behaviour",
+      target: "builder",
+    }),
+    expected: deny("report_behaviour/1"),
+  },
+  {
+    name: "an eval run may not report behaviour: trials never report (ADR 0169)",
+    input: evalsCall("evals:e_1", evalsAgent("evals:e_1", null), {
+      kind: "report_behaviour",
+      target: "builder",
+    }),
+    expected: deny("report_behaviour/1"),
+  },
+  {
+    name: "a lead lists reports, which is an eval read (ADR 0169)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "eval_read",
+      op: "reports",
+    }),
+    expected: allow("eval_read/1"),
+  },
+  {
+    name: "a lead closes a report (ADR 0169)",
+    input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
+      kind: "close_report",
+      reportId: "rp_1",
+    }),
+    expected: allow("close_report/1"),
+  },
+  {
+    name: "a designer may not close a report (ADR 0169)",
+    input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
+      kind: "close_report",
+      reportId: "rp_1",
+    }),
+    expected: deny("close_report/1"),
+  },
+  {
+    name: "an agent without runs_evals may not close a report (ADR 0169)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "close_report",
+      reportId: "rp_1",
+    }),
+    expected: deny("close_report/1"),
+  },
+  {
     name: "a lead's proposals for known leads ask the human once (ADR 0162)",
     input: evalsCall(
       "eval-lead",

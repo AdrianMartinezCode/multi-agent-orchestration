@@ -87,12 +87,15 @@ describe("registry", () => {
       "get_task_trace",
       "sample_tasks",
       "list_label_queue",
+      "list_reports",
+      "close_report",
       "get_calibration",
       "get_self_measures",
       "conclude_run",
       "propose_change",
       "run_eval",
       "cancel_eval_run",
+      "report_behaviour",
     ]);
     expect(registry.interceptors).toEqual([]);
   });
