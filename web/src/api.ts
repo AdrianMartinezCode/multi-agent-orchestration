@@ -19,7 +19,7 @@ import type {
   TraceSettings,
   TraceSettingsView,
 } from "../../src/contract/gate.ts";
-import type { MemoryOverview } from "./memory-types.ts";
+import type { MemoryChange, MemoryOverview } from "./memory-types.ts";
 import type { TaskDetail } from "./tasks.ts";
 import type {
   AgentCard,
@@ -77,6 +77,20 @@ export const api = {
   models: () => call<CatalogView>("/api/models"),
   /** Every project's notes by agent, with the human's Claude Code notes (ADR 0151). */
   memory: () => call<MemoryOverview>("/api/memory"),
+  /** Changes outside sessions proposed to notes, waiting for the human (ADR 0169). */
+  memoryChanges: () =>
+    call<MemoryChange[]>("/api/memory/changes?status=pending"),
+  /** The human's Confirm: applies exactly that change, once. */
+  confirmMemoryChange: (id: string) =>
+    call<MemoryChange>(
+      `/api/memory/changes/${encodeURIComponent(id)}/confirm`,
+      { method: "POST", body: "{}" },
+    ),
+  rejectMemoryChange: (id: string, reason?: string) =>
+    call<MemoryChange>(`/api/memory/changes/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+      body: JSON.stringify(reason ? { reason } : {}),
+    }),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),
   /** Scorecards of one target or of every agent and team (ADR 0162); `since` is `28d` or a date. */

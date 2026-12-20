@@ -31,6 +31,8 @@ export type ListProps = {
   go: (r: Route) => void;
   /** Typing in the filter: replaces the address. */
   onQuery: (q: string) => void;
+  /** Changes outside sessions proposed that wait for the human (ADR 0169). */
+  pending?: number;
 };
 
 const SORTS: { id: MemorySort; label: string }[] = [
@@ -210,7 +212,10 @@ export function MemoryList(p: ListProps) {
       )}
       {data && !none && (
         <>
-          <p className="mem-total">{total}</p>
+          <p className="mem-total">
+            {total}
+            {p.pending ? ` · ${plural(p.pending, "change")} waiting` : ""}
+          </p>
           <ul className="mem-items">{items}</ul>
         </>
       )}
