@@ -1,6 +1,5 @@
 // Notes of any agent as an outside session sees them (ADR 0169): a stable id per
 // note, where it came from, and a lookup by id inside one agent's folder.
-import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { TaskError } from "../../../core/app/task-service.ts";
 import { taskIdOf } from "../../../core/domain/task.ts";
@@ -71,9 +70,9 @@ export function noteId(
   topic: string,
   text: string,
 ): string {
-  const hash = createHash("sha256")
-    .update([agent, scope, projectKey ?? "", topic, text].join("\0"))
-    .digest("hex");
+  const hash = memoryFiles().digest(
+    [agent, scope, projectKey ?? "", topic, text].join("\0"),
+  );
   return `n_${hash.slice(0, 12)}`;
 }
 

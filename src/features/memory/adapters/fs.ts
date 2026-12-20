@@ -147,5 +147,6 @@ export function fsMemoryFiles(): MemoryFiles {
     },
     projectKey,
     projects,
+    digest: (text) => createHash("sha256").update(text).digest("hex"),
   };
 }

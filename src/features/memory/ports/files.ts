@@ -46,4 +46,6 @@ export interface MemoryFiles {
   ): string;
   /** The project folders under `<agentMemDir>/projects`, sorted by key. */
   projects(agentMemDir: string): ProjectFolder[];
+  /** The sha256 of `text` as hex (the feature code holds no `node:crypto`). */
+  digest(text: string): string;
 }
