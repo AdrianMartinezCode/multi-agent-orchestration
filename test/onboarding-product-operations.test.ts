@@ -317,6 +317,19 @@ describe("(c) the lead proposes domain agents that use the product's tools", () 
     );
   });
 
+  it("states the wrapper-tool limits in the proposal step, before any file review", () => {
+    const s = step(lead, 3);
+    expect(s).toMatch(
+      /state these limits in the proposal, before the human reviews any file/,
+    );
+    expect(s).toMatch(/no MCP server can be attached to a plugin agent/);
+    expect(s).toMatch(/`land_plugin` refuses `agent\.ts`/);
+    expect(s).toMatch(/untrusted `agent\.ts` disables the agent/);
+    expect(s).toMatch(
+      /shell allow-lists match by prefix, so `curl` or `rm` prefixes cannot be scoped safely/,
+    );
+  });
+
   it("sends the advocate both tables, asks for gaps, and adds an agent for an accepted gap before asking the human", () => {
     const s = step(lead, 3);
     expect(s).toMatch(
