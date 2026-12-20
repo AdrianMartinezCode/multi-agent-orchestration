@@ -1,5 +1,6 @@
 // The evals team's files (ADR 0162 §6, E4 piece 3): agents, team, profile, and
 // the real gate over the designer's edit rule.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSpecs } from "../../../src/adapters/definitions/agents.ts";
@@ -48,16 +49,77 @@ describe("the evals agents", () => {
     expect(names(spec("eval-lead").skills)).toEqual([
       "proposal-writing",
       "error-analysis-review",
+      "shared:reporting-behaviour",
     ]);
     expect(names(spec("eval-designer").skills)).toEqual([
       "failure-taxonomy",
       "case-writing",
+      "shared:reporting-behaviour",
     ]);
-    expect(names(spec("eval-auditor").skills)).toEqual(["eval-audit"]);
+    expect(names(spec("eval-auditor").skills)).toEqual([
+      "eval-audit",
+      "shared:reporting-behaviour",
+    ]);
   });
 
   it("lets only eval-lead hand eval-judge a task", () => {
     expect(spec("eval-judge").acceptsTasksFrom).toEqual(["eval-lead"]);
+  });
+});
+
+// ADR 0169: every agent but the judge lists the shared skill and tells itself to
+// call report_behaviour in its finish step; the judge never reports.
+describe("the reporting skill (ADR 0169)", () => {
+  const SKILL = "shared:reporting-behaviour";
+  const names = (list: unknown) =>
+    (list as { name: string }[]).map((x) => x.name);
+  const ids = readdirSync(AGENTS, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .filter((id) => existsSync(join(AGENTS, id, "agent.md")));
+  const text = (id: string) =>
+    readFileSync(join(AGENTS, id, "agent.md"), "utf8");
+
+  it("covers every agent folder", () => {
+    expect(ids).toContain("builder");
+    expect(ids).toContain("eval-judge");
+    expect(ids.length).toBe(specs.length);
+  });
+
+  it("is listed by every agent except eval-judge, which is told to call report_behaviour", () => {
+    for (const id of ids.filter((x) => x !== "eval-judge")) {
+      expect(names(spec(id).skills), id).toContain(SKILL);
+      expect(text(id), id).toContain("report_behaviour");
+      expect(text(id), id).toContain(
+        "If something in this task looked wrong (see shared:reporting-behaviour), call report_behaviour before you end.",
+      );
+    }
+  });
+
+  it("leaves eval-judge without the skill and without report_behaviour", () => {
+    expect(names(spec("eval-judge").skills ?? [])).not.toContain(SKILL);
+    expect(text("eval-judge")).not.toContain("report_behaviour");
+    expect(text("eval-judge")).not.toContain("reporting-behaviour");
+  });
+
+  it("has the shared skill file with the five kinds and the three-report cap", () => {
+    const body = readFileSync(
+      join(ROOT, "shared", "skills", "reporting-behaviour", "SKILL.md"),
+      "utf8",
+    );
+    expect(body).toMatch(/^---\nname: reporting-behaviour\n/);
+    for (const kind of [
+      "bug",
+      "bad-decision",
+      "suspicious",
+      "regression",
+      "other",
+    ]) {
+      expect(body).toContain(`\`${kind}\``);
+    }
+    expect(body).toMatch(/3 reports/);
+    expect(body).toContain("give_feedback");
+    expect(body).toMatch(/eval-trial|trial/i);
   });
 });
 
