@@ -20,6 +20,15 @@ Seven items, in this order. The human answers approve, modify or deny per item.
 
 Mark every command as declared and unverified; no scout runs commands.
 
+When a plugin agent needs the product's tools, put in item 2 how it gets each one, and state these four limits in the proposal, before the human reviews any file:
+
+- no MCP server can be attached to a plugin agent (the runtime reads no `.mcp.json` of the repo and the plugin format has no field for an outside server), so the agent gets the product's tools only from an `agent.ts` tool that wraps its API or CLI;
+- an `agent.ts` wrapper reaches the repo only through a merged branch, because `land_plugin` refuses `agent.ts`;
+- an untrusted `agent.ts` disables the agent until the human runs the trust command;
+- shell allow-lists match by prefix, so `curl` or `rm` prefixes cannot be scoped safely.
+
+Where there is no way to wrap a tool, say that the tool access is missing and let the human decide. Never propose an agent that is told to use a tool it will not have.
+
 Say once that this proposal, the file review and the land approval are the three things the human will be asked, and that approving the land also registers the plugin. There is no fourth question.
 
 ## Answers

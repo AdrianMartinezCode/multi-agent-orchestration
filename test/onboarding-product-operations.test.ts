@@ -330,6 +330,33 @@ describe("(c) the lead proposes domain agents that use the product's tools", () 
     );
   });
 
+  it("the lead prompt, the proposal skill and the propose step all state the four wrapper-tool limits", () => {
+    const files = {
+      "agents/onboarding-lead/agent.md": lead,
+      "agents/onboarding-lead/skills/proposal/SKILL.md": read(
+        "agents/onboarding-lead/skills/proposal/SKILL.md",
+      ),
+      "workflows/onboard-repo/propose.md": read(
+        "workflows/onboard-repo/propose.md",
+      ),
+    };
+    for (const [path, text] of Object.entries(files)) {
+      const flat = text.replace(/\s+/g, " ");
+      expect(flat, `${path}: no MCP server`).toMatch(
+        /no MCP server can be attached to a plugin agent/,
+      );
+      expect(flat, `${path}: agent.ts via merged branch`).toMatch(
+        /`agent\.ts` wrapper reaches the repo only through a merged branch, because `land_plugin` refuses `agent\.ts`/,
+      );
+      expect(flat, `${path}: untrusted agent.ts`).toMatch(
+        /untrusted `agent\.ts` disables the agent until the human runs the trust command/,
+      );
+      expect(flat, `${path}: prefix allow-lists`).toMatch(
+        /shell allow-lists match by prefix, so `curl` or `rm` prefixes cannot be scoped safely/,
+      );
+    }
+  });
+
   it("sends the advocate both tables, asks for gaps, and adds an agent for an accepted gap before asking the human", () => {
     const s = step(lead, 3);
     expect(s).toMatch(
