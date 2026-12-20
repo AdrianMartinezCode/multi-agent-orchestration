@@ -134,6 +134,7 @@ describe("registry", () => {
     );
     expect(adapterRegistry.stores.map((s) => s.feature)).toEqual([
       "plans",
+      "memory",
       "feedback",
       "evals",
     ]);

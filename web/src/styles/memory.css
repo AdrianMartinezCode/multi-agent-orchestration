@@ -179,6 +179,37 @@
 .mem-none {
   padding: var(--s-5);
 }
+/* Changes outside sessions proposed, above the cards (ADR 0169). */
+.mem-changes {
+  max-width: 900px;
+  margin: var(--s-4) var(--s-5) 0;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+.mem-changes h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+.mem-changes ul {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.mem-change p {
+  margin: 0 0 var(--s-1);
+  overflow-wrap: anywhere;
+}
+.mem-change-head {
+  font-size: var(--t-sm);
+}
+.mem-change-actions {
+  display: flex;
+  gap: var(--s-2);
+}
 .mem-detail h2 {
   margin: 0;
   font-size: var(--t-xl);

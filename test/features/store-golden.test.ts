@@ -155,6 +155,7 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
   // covers the rest.
   "/api/memory": () => [],
+  "/api/memory/changes": () => [],
   "/api/memory/claude": () => ["/api/memory/claude"],
   "/api/tasks": () => [
     "/api/tasks",

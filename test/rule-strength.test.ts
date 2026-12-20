@@ -176,6 +176,21 @@ describe("an invariant core rule is never loosened", () => {
     ).toBe("deny claude_memory_path/1");
   });
 
+  it("an agent rule/4 cannot let an agent edit memory notes (ADR 0169)", async () => {
+    fx.agentRules(
+      "builder",
+      "rule(tool('edit_memory', _), allow, default, e).\n",
+    );
+    const edit: Action = {
+      kind: "tool",
+      tool: "edit_memory",
+      input: { agent: "other", note_id: "n_x", text: "x" },
+    };
+    expect(await fx.decide("builder", edit)).toBe(
+      "deny human_manages_memory/1",
+    );
+  });
+
   it("the open-task limit stays under an agent rule/4", async () => {
     fx.agentRules("builder", "rule(create_task(_, _), allow, default, c).\n");
     const task = { depth: 0, chainAgents: [], openTasks: 4 };
