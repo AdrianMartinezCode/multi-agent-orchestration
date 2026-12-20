@@ -11,9 +11,11 @@ import { FsAgent as Agent } from "../../../src/adapters/definitions/agents.ts";
 import { fsDefinitions } from "../../../src/adapters/definitions/definitions.ts";
 import { FakeModel } from "../../../src/adapters/fake/fake-model.ts";
 import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../../../src/adapters/system/ids.ts";
 import { Dispatcher } from "../../../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../../../src/core/app/loop.ts";
 import type { TaskServiceDeps } from "../../../src/core/app/task-service.ts";
+import { EVALS_EXTERNAL } from "../../../src/features/evals/adapters/mcp.ts";
 import {
   REPORT_BEHAVIOUR,
   REPORTS_PER_TASK,
@@ -246,6 +248,128 @@ describe("the agent trigger: report_behaviour", () => {
       });
       expect(decision.decision, agent).toBe("deny");
     }
+  });
+});
+
+describe("the outside session trigger: report_behaviour and list_reports on /mcp/external", () => {
+  const tool = (name: string) => {
+    const t = EVALS_EXTERNAL.tools.find((x) => x.name === name);
+    if (!t) throw new Error(`no tool ${name}`);
+    return t;
+  };
+  const deps = () =>
+    ({
+      store,
+      definitions: fsDefinitions(AGENTS),
+      clock: systemClock,
+      ids: systemIds,
+      events: { emit: (e: unknown) => void events.push(e) },
+    }) as unknown as TaskServiceDeps;
+  const call = (
+    caller: string,
+    name: string,
+    args: Record<string, unknown>,
+    session = "s1",
+  ) => tool(name).call(deps(), caller, args, session);
+  const subscribed = (caller: string, session = "s1") =>
+    store.subscriptions.list({ caller, session }).map((s) => s.target);
+
+  it("records the report with the caller as reporter and subscribes it to the investigation it started", async () => {
+    task("t_b1", "builder", "external:t");
+    const out = (await call("external:t", "report_behaviour", {
+      target: "builder",
+      task_ids: ["t_b1"],
+      kind: "bug",
+      what: "It skipped the tests",
+    })) as { report: { id: string; investigation_task: string } };
+
+    const [row, ...more] = store.evals.reports({});
+    expect(more).toEqual([]);
+    expect(row).toMatchObject({
+      reporter: "external:t",
+      status: "investigating",
+      fromTask: null,
+      replyThread: null,
+    });
+    expect(out.report.id).toBe(row?.id);
+    expect(store.tasks.get(row?.investigationTask as string)).toMatchObject({
+      agent: "eval-lead",
+      requestedBy: "human",
+    });
+    expect(subscribed("external:t")).toEqual([
+      `task:${row?.investigationTask}`,
+    ]);
+  });
+
+  it("subscribes nothing for a report that only waits for the weekly review", async () => {
+    await call("external:t", "report_behaviour", {
+      target: "builder",
+      kind: "suspicious",
+      what: "A doubt",
+    });
+    expect(store.evals.reports({})[0]).toMatchObject({
+      reporter: "external:t",
+      status: "open",
+    });
+    expect(subscribed("external:t")).toEqual([]);
+  });
+
+  it("refuses an unknown target and a task of an eval trial", async () => {
+    task("t_trial", "builder", "evals:e_1");
+    await expect(
+      call("external:t", "report_behaviour", {
+        target: "nobody",
+        kind: "bug",
+        what: "x",
+      }),
+    ).rejects.toThrow(/no agent or team nobody/);
+    await expect(
+      call("external:t", "report_behaviour", {
+        target: "builder",
+        task_ids: ["t_trial"],
+        kind: "bug",
+        what: "x",
+      }),
+    ).rejects.toThrow(/eval run/);
+    expect(store.evals.reports({})).toEqual([]);
+  });
+
+  it("lists only the caller's own reports, with their verdicts", async () => {
+    await call("external:t", "report_behaviour", {
+      target: "builder",
+      kind: "suspicious",
+      what: "mine",
+    });
+    await call("external:u", "report_behaviour", {
+      target: "reviewer",
+      kind: "suspicious",
+      what: "theirs",
+    });
+    const mine = store.evals.reports({ reporter: "external:t" })[0];
+    store.evals.closeReports(mine?.id as string, {
+      verdict: "one-off",
+      severity: null,
+      summary: "Not again",
+      closedAt: "2026-12-20T10:00:00.000Z",
+    });
+
+    const out = (await call("external:t", "list_reports", {})) as {
+      reports: { what: string; status: string; verdict: unknown }[];
+    };
+    expect(out.reports.map((r) => r.what)).toEqual(["mine"]);
+    expect(out.reports[0]).toMatchObject({
+      status: "closed",
+      verdict: { verdict: "one-off", summary: "Not again" },
+    });
+    expect(
+      ((await call("external:u", "list_reports", {})) as never as {
+        reports: unknown[];
+      }).reports,
+    ).toHaveLength(1);
+  });
+
+  it("says when to report in the instructions", () => {
+    expect(EVALS_EXTERNAL.instructions).toMatch(/report_behaviour/);
   });
 });
 

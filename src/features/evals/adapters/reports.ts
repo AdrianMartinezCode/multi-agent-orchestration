@@ -102,10 +102,33 @@ export function setReportDeps(
 export const currentReportHub = (): ReportHub | null => hub;
 
 /** Whether `target` is an agent id or `team:<id>` the definitions know. */
-export function knownTarget(ctx: ChainContext, target: string): boolean {
+export function knownTarget(
+  ctx: Pick<ChainContext, "definitions">,
+  target: string,
+): boolean {
   return target.startsWith("team:")
     ? ctx.definitions.teams().teams.some((t) => `team:${t.id}` === target)
     : ctx.definitions.spec(target) !== null;
+}
+
+/**
+ * What `openReport` needs on a server's task service, for the triggers that
+ * have one: a person at the CLI or the API, an outside session. A running
+ * `serve` carries out the investigation task the hub creates.
+ */
+export function reportDepsFor(
+  deps: Pick<
+    TaskServiceDeps,
+    "store" | "definitions" | "ids" | "events" | "clock"
+  >,
+): ReportDeps {
+  return {
+    store: deps.store.evals,
+    ids: deps.ids,
+    clock: deps.clock,
+    knownTarget: (t) => knownTarget(deps, t),
+    ...reportHubFor(deps),
+  };
 }
 
 /** The action's own `kind` is its name, so the report's kind is `reportKind`. */
