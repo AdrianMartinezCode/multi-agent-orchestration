@@ -7,6 +7,7 @@ import {
   EVALS_MIGRATION,
   EVALS_MIGRATION_V21,
   EVALS_MIGRATION_V22,
+  EVALS_MIGRATION_V23,
 } from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { evalsRoutes } from "./adapters/route.ts";
@@ -44,7 +45,12 @@ export const evals = defineFeature({
   facts: evalsFacts,
   factNames: ["judges_evals", "runs_evals"],
   teamFrontmatter: [EVAL_PROFILE_TEAM],
-  migrations: [EVALS_MIGRATION, EVALS_MIGRATION_V21, EVALS_MIGRATION_V22],
+  migrations: [
+    EVALS_MIGRATION,
+    EVALS_MIGRATION_V21,
+    EVALS_MIGRATION_V22,
+    EVALS_MIGRATION_V23,
+  ],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,
