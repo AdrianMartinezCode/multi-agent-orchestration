@@ -79,6 +79,7 @@ describe("plugins on the Agents tab", () => {
     const heads = await board.locator(".team-head h3").allTextContents();
     expect(heads).toEqual([
       "Software development",
+      "Evals",
       "Machine learning",
       "Onboarding",
       "UI quality",
@@ -100,6 +101,7 @@ describe("plugins on the Agents tab", () => {
         ),
       );
     expect(order).toEqual([
+      "core",
       "core",
       "core",
       "core",
@@ -282,8 +284,9 @@ describe("the chip wherever an agent is named", () => {
     expect(text).toContain("v0.1.0");
     expect(text).toContain(FIXTURE_PATH);
     // The chip follows the name, ahead of Close, and the panel has its sections.
+    // The agent drawer has tabs, so its title row holds the name.
     const order = await dialog
-      .locator(".drawer-head")
+      .locator(".drawer-head .drawer-title-row")
       .evaluate((head) =>
         [...head.children].map((c) => c.tagName + (c.className || "")),
       );
