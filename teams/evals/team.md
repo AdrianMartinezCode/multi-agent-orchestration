@@ -4,7 +4,7 @@ eval_profile: team
 description: Reviews how agents and teams are doing from their scorecards and traces, turns failures into eval cases, runs suites, and brings the human one batch of proposals. Use to review a target, or when the weekly review fires.
 lead: eval-lead
 members: [eval-designer, eval-auditor, eval-judge]
-workflows: [eval-review]
+workflows: [eval-review, eval-investigate]
 ---
 The steps are in the `eval-review` workflow. The lead reads the scorecards, routes each step to the member that owns it, and asks the human once, for the whole batch of proposals and case changes. The members have not seen the conversation, so the lead gives each the full input.
 

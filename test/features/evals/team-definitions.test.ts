@@ -41,8 +41,11 @@ describe("the evals agents", () => {
   const names = (list: unknown) =>
     (list as { name: string }[]).map((x) => x.name);
 
-  it("gives the lead the eval-review workflow", () => {
-    expect(names(spec("eval-lead").workflows)).toEqual(["eval-review"]);
+  it("gives the lead the eval-review and eval-investigate workflows", () => {
+    expect(names(spec("eval-lead").workflows)).toEqual([
+      "eval-review",
+      "eval-investigate",
+    ]);
   });
 
   it("gives each its skills", () => {
@@ -132,7 +135,7 @@ describe("team evals", () => {
     expect(team).toMatchObject({
       lead: "eval-lead",
       members: ["eval-lead", "eval-designer", "eval-auditor", "eval-judge"],
-      workflowNames: ["eval-review"],
+      workflowNames: ["eval-review", "eval-investigate"],
     });
     expect(team?.fields?.evalProfile).toBe("team");
   });
