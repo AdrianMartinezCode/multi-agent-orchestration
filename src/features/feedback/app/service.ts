@@ -192,6 +192,22 @@ export async function giveFeedback(
   }
 }
 
+/** Who requested the root of the task's tree; null when the task does not exist. */
+function rootRequester(
+  store: Pick<Repositories, "tasks">,
+  taskId: string,
+): string | null {
+  let task = store.tasks.get(taskId);
+  const seen = new Set<string>();
+  while (task?.parentTaskId && !seen.has(task.id)) {
+    seen.add(task.id);
+    const parent = store.tasks.get(task.parentTaskId);
+    if (!parent) break;
+    task = parent;
+  }
+  return task?.requestedBy ?? null;
+}
+
 /**
  * An agent's rating of a subtask it asked for (ADR 0169 §7): only a final task
  * whose parent is the agent's current task. It is stored as source agent and
@@ -216,7 +232,11 @@ export function rateSubtask(
     );
   }
   // An eval trial is never rated (ADR 0162).
-  if (task.requestedBy.startsWith("evals:")) {
+  // Nor is a task inside the tree of one: its root was requested by an eval run.
+  if (
+    task.requestedBy.startsWith("evals:") ||
+    rootRequester(store, currentTask)?.startsWith("evals:")
+  ) {
     throw bad(`task ${task.id} is an eval trial and is not rated`);
   }
   if (!RATINGS.includes(req.rating as Rating)) {

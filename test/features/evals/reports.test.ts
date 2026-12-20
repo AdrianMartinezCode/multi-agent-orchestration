@@ -44,18 +44,24 @@ const input = (o: Partial<ReportInput> = {}): ReportInput => ({
   ...o,
 });
 
-const task = (id: string, requestedBy: string, parent: string | null = null) =>
+const task = (
+  id: string,
+  requestedBy: string,
+  parent: string | null = null,
+  state = "completed",
+) =>
   db
     .prepare(
       `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, input,
                           state, cost_usd, created_at, updated_at)
-       VALUES (?, 'builder', ?, ?, ?, 'x', 'completed', 0, ?, ?)`,
+       VALUES (?, 'builder', ?, ?, ?, 'x', ?, 0, ?, ?)`,
     )
     .run(
       id,
       requestedBy,
       parent,
       `task:${id}`,
+      state,
       "2026-12-19T09:00:00.000Z",
       "2026-12-19T09:00:00.000Z",
     );
@@ -181,6 +187,34 @@ describe("openReport", () => {
       investigationTask: "t_inv1",
     });
   });
+
+  it("joins an investigation whose task is still running", () => {
+    const first = openReport(deps(), input({ kind: "bug" }));
+    task("t_inv1", "system", null, "working");
+    const second = openReport(deps(), input({ kind: "bug", what: "again" }));
+    if ("error" in first || "error" in second) throw new Error("refused");
+    expect(second.outcome).toBe("joined");
+    expect(starts).toHaveLength(1);
+  });
+
+  it.each(["failed", "canceled", "completed"])(
+    "starts a new investigation and relinks the stale reports when the old task is %s",
+    (state) => {
+      const first = openReport(deps(), input({ kind: "bug" }));
+      task("t_inv1", "system", null, state);
+      const second = openReport(deps(), input({ kind: "bug", what: "again" }));
+      if ("error" in first || "error" in second) throw new Error("refused");
+      expect(second.outcome).toBe("investigating");
+      expect(starts).toHaveLength(2);
+      expect(store.getReport(second.report.id)?.investigationTask).toBe(
+        "t_inv2",
+      );
+      expect(store.getReport(first.report.id)).toMatchObject({
+        status: "investigating",
+        investigationTask: "t_inv2",
+      });
+    },
+  );
 
   it("an investigation on another target does not take the report", () => {
     openReport(deps(), input({ kind: "bug", target: "reviewer" }));

@@ -349,8 +349,16 @@ export interface EvalsStore {
   reportsSince(target: string, since: string): ReportRecord[];
   /** The reports an agent filed from one task, oldest first. */
   reportsFromTask(taskId: string): ReportRecord[];
-  /** The investigation task of a report still investigating on `target`; null when none. */
+  /**
+   * The investigation task of a report still investigating on `target` whose
+   * task has not ended; null when none.
+   */
   openInvestigation(target: string): string | null;
+  /**
+   * Moves the reports on `target` still investigating under a task that has
+   * ended to `taskId`; answers their ids, oldest first.
+   */
+  relinkStale(target: string, taskId: string): string[];
   /** Links reports to an investigation task and marks them investigating. */
   setInvestigation(ids: string[], taskId: string): void;
   /**

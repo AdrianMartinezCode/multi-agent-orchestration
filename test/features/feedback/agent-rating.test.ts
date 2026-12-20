@@ -166,6 +166,19 @@ describe("an agent rates a subtask with give_feedback", () => {
     expect(results[1]).toMatch(/give feedback once it has ended/);
   });
 
+  it("refuses a rating from inside an eval trial tree", async () => {
+    task("t_p", "builder", "evals:r1", "working");
+    task("t_c", "reviewer", "builder", "completed", "t_p");
+    const { runner, fake } = setup("builder", [
+      toolCall("give_feedback", { task_id: "t_c", rating: "good" }),
+    ]);
+    tell("task:t_p", "builder");
+    await runner.runOnce();
+
+    expect(store.feedback.list({})).toEqual([]);
+    expect(resultsOf(fake)[0]).toMatch(/^error:.*eval/);
+  });
+
   it("is not offered to an agent with judges_evals, and is to the rest", () => {
     const spec = (id: string, judgesEvals?: boolean) =>
       ({ id, ...(judgesEvals && { judgesEvals }) }) as never;

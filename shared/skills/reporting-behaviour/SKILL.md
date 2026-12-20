@@ -37,7 +37,7 @@ Only `bug`, `bad-decision` and `regression` start an investigation at once (a se
 
 - At most 3 reports per task. The fourth is refused: keep the best three.
 - One report per problem. A report on a target that is already under investigation joins it.
-- The verdict comes as a message in your reply thread. Do not wait for it.
+- You hear the verdict only if your task is still open when the report closes: then it comes as a message in your reply thread. If your task has ended by then, you are not told. Do not wait for it, and do not plan on reading it later: you have no tool for that. The human reads it with the CLI or the API.
 
 ## 4. Rate finished subtasks
 

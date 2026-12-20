@@ -140,6 +140,7 @@ export type ReportDeps = {
     | "getReport"
     | "reportsSince"
     | "openInvestigation"
+    | "relinkStale"
     | "setInvestigation"
     | "closeReports"
     | "taskExists"
@@ -167,7 +168,8 @@ function isTrial(deps: Pick<ReportDeps, "store">, taskId: string): boolean {
 }
 
 /**
- * Opens a report. In order: an open investigation on the target takes it
+ * Opens a report. In order: an investigation on the target whose task is still
+ * running takes it
  * (`joined`); a bug, bad-decision or regression, or the second report on the
  * target within 7 days, starts one (`investigating`; the earlier open reports
  * of that week go with it); any other report stays `open` for the weekly
@@ -238,6 +240,8 @@ export function openReport(
   if ("error" in started) {
     return { report, outcome: "opened", startError: started.error };
   }
+  // Reports left under an investigation that ended without a verdict follow the new one.
+  store.relinkStale(target, started.taskId);
   const waiting = week.filter((r) => r.status === "open").map((r) => r.id);
   store.setInvestigation([...waiting, report.id], started.taskId);
   return { report: read(deps, report.id), outcome: "investigating" };

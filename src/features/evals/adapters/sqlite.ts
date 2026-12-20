@@ -900,12 +900,31 @@ export class SqliteEvals implements EvalsStore {
   openInvestigation(target: string): string | null {
     const row = this.db
       .prepare(
-        `SELECT investigation_task FROM eval_reports
-         WHERE target = ? AND status = 'investigating' AND investigation_task IS NOT NULL
-         ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+        `SELECT r.investigation_task FROM eval_reports r
+         LEFT JOIN tasks t ON t.id = r.investigation_task
+         WHERE r.target = ? AND r.status = 'investigating'
+           AND r.investigation_task IS NOT NULL
+           AND (t.state IS NULL OR t.state NOT IN ('completed', 'failed', 'canceled'))
+         ORDER BY r.created_at DESC, r.rowid DESC LIMIT 1`,
       )
       .get(target) as { investigation_task: string } | undefined;
     return row?.investigation_task ?? null;
+  }
+
+  relinkStale(target: string, taskId: string): string[] {
+    const ids = (
+      this.db
+        .prepare(
+          `SELECT r.id FROM eval_reports r
+           JOIN tasks t ON t.id = r.investigation_task
+           WHERE r.target = ? AND r.status = 'investigating'
+             AND t.state IN ('completed', 'failed', 'canceled')
+           ORDER BY r.created_at, r.rowid`,
+        )
+        .all(target) as { id: string }[]
+    ).map((r) => r.id);
+    this.setInvestigation(ids, taskId);
+    return ids;
   }
 
   setInvestigation(ids: string[], taskId: string): void {
