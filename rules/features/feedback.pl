@@ -6,6 +6,10 @@
 
 feature_rule(feedback, Agent, feedback(_), D, 'handles_feedback/1') :- !,
     ( handles_feedback(Agent) -> D = allow ; D = deny ).
+% An agent rates a finished subtask of its own task with give_feedback; the tool
+% checks the task is one. Everyone may, except a judge, which is never asked to.
+feature_rule(feedback, Agent, rate_task(_), D, 'rate_task/1') :- !,
+    ( judges_evals(Agent) -> D = deny ; D = allow ).
 feature_rule(feedback, Agent, amend_memory(Target, _, _, _), D, 'amend_memory/4') :- !,
     (   handles_feedback(Agent), agent(Target), Target \== Agent
     ->  D = ask

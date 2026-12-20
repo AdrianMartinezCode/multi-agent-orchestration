@@ -56,6 +56,7 @@ const CALLS: Record<string, [Record<string, unknown>, string]> = {
     { target: "builder", kind: "bug", what: "It skipped the tests" },
     "t1",
   ],
+  give_feedback: [{ task_id: T.child, rating: "good" }, lead],
   get_feedback: [{ feedback_id: world.feedback.id }, triage],
   list_feedback: [{}, triage],
   amend_memory: [

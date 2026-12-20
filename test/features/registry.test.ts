@@ -68,6 +68,7 @@ describe("registry", () => {
       "list_feedback",
       "amend_memory",
       "resolve_feedback",
+      "give_feedback",
       "ask_human",
       "plugin_format",
       "scaffold_plugin",

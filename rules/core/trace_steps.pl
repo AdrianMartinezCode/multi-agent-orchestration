@@ -86,6 +86,7 @@ va(list_tasks(M)) :- memberchk(M, [mine, all]).
 va(read_workflow(P)) :- va_atom(P).
 va(plan(Op, W)) :- memberchk(Op, [get, set, update]), va_atom(W).
 va(feedback(Op)) :- memberchk(Op, [get, list, resolve]).
+va(rate_task(T)) :- va_atom(T).
 va(amend_memory(T, S, Op, J)) :-
     va_atom(T), va_scope(S), memberchk(Op, [remember, forget]), va_atom(J).
 va(eval_check(T, C)) :- va_atom(T), va_atom(C).

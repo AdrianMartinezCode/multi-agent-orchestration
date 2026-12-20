@@ -12,13 +12,16 @@ import {
 import { isFinal } from "../../../core/domain/task.ts";
 import type { AgentId } from "../../../core/domain/types.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
-import type { Repositories } from "../../../ports/store/store.ts";
+import type {
+  Repositories,
+  Transactional,
+} from "../../../ports/store/store.ts";
 import type { Caller, Task } from "../../../ports/store/task.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
+  GIVEN_SOURCES,
   RATINGS,
-  SOURCES,
 } from "../domain/values.ts";
 import type {
   Feedback,
@@ -119,8 +122,8 @@ export async function giveFeedback(
     throw bad(`'rating' must be one of ${RATINGS.join(", ")}`);
   }
   const source = (req.source ?? "user") as FeedbackSource;
-  if (!SOURCES.includes(source)) {
-    throw bad(`'source' must be one of ${SOURCES.join(", ")}`);
+  if (!GIVEN_SOURCES.includes(source)) {
+    throw bad(`'source' must be one of ${GIVEN_SOURCES.join(", ")}`);
   }
   const comment = text(req.comment, "comment");
   const expected = text(req.expected, "expected");
@@ -187,6 +190,63 @@ export async function giveFeedback(
       next: `Stored as new, but its triage did not start: ${e.message}. Send it again later to retry.`,
     };
   }
+}
+
+/**
+ * An agent's rating of a subtask it asked for (ADR 0169 §7): only a final task
+ * whose parent is the agent's current task. It is stored as source agent and
+ * status noted, whatever it says: the feedback agent never triages it.
+ */
+export function rateSubtask(
+  store: Transactional & FeedbackRepos & Pick<Repositories, "tasks">,
+  by: AgentId,
+  currentTask: string,
+  req: Omit<GiveFeedback, "source">,
+): FeedbackView {
+  const task = store.tasks.get(req.taskId);
+  if (!task) throw new TaskError(`no task ${req.taskId}`, "not_found");
+  if (task.parentTaskId !== currentTask) {
+    throw bad(
+      `task ${task.id} is not a subtask of your task ${currentTask}; rate only the subtasks you asked for`,
+    );
+  }
+  if (!isFinal(task.state)) {
+    throw bad(
+      `task ${task.id} is ${task.state}; give feedback once it has ended`,
+    );
+  }
+  // An eval trial is never rated (ADR 0162).
+  if (task.requestedBy.startsWith("evals:")) {
+    throw bad(`task ${task.id} is an eval trial and is not rated`);
+  }
+  if (!RATINGS.includes(req.rating as Rating)) {
+    throw bad(`'rating' must be one of ${RATINGS.join(", ")}`);
+  }
+  const comment = text(req.comment, "comment");
+  const expected = text(req.expected, "expected");
+  const categories = categoriesOf(req.categories);
+  return store.transaction(() => {
+    const earlier = store.feedback.of(task.id, by);
+    const f = store.feedback.upsert({
+      taskId: task.id,
+      agent: task.agent,
+      givenBy: by,
+      source: "agent",
+      rating: req.rating as Rating,
+      categories,
+      ...(comment && { comment }),
+      ...(expected && { expected }),
+      status: "noted",
+    });
+    store.tasks.append(task.id, "feedback.given", {
+      feedback: f.id,
+      by,
+      rating: f.rating,
+      categories: f.categories,
+      updated: earlier !== null,
+    });
+    return feedbackView(store, f);
+  });
 }
 
 /** Feedback the caller gave (the human sees all), newest first. */

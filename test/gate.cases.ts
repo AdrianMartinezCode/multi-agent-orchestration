@@ -1708,6 +1708,22 @@ const EVAL_TEAM_CASES: GateCase[] = [
 ];
 const FEEDBACK_CASES: GateCase[] = [
   {
+    name: "a builder rates a subtask with give_feedback (ADR 0169)",
+    input: evalsCall("builder", evalsAgent("builder", null), {
+      kind: "rate_task",
+      taskId: "t_c",
+    }),
+    expected: allow("rate_task/1"),
+  },
+  {
+    name: "an agent with judges_evals may not rate a task (ADR 0169)",
+    input: evalsCall("judge", judge(), {
+      kind: "rate_task",
+      taskId: "t_c",
+    }),
+    expected: deny("rate_task/1"),
+  },
+  {
     name: "an agent with handles_feedback reads and resolves feedback (ADR 0126)",
     input: {
       agent: "curator",
