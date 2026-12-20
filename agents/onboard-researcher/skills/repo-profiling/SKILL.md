@@ -18,6 +18,8 @@ Profile for facts an agent would get wrong or never look for. Skip the architect
 
 A task is recurring when the repo shows it more than once: commit subjects that share a pattern (`git log`), a CI step or script that runs on every change, a runbook in the docs. For each, write the evidence beside it and the core agent that already covers it, or "none". Work that happens once, or that only someone might want, is not recurring.
 
+The product's own operations count too, even when git history shows none: a repo that ships a pipeline, a service or a server has operations a user runs on it (inspect its state, audit its output, regenerate part of it, tune its parameters). The evidence is the product's docs (`path:line`) and its tool list (MCP tools, API routes, declared entry points); name the tool that does each one. Work the product's own tool does is not a task for editing the repo's files.
+
 ## Helpers
 
 Use the `ci-reader` and `docs-reader` subagents for a wide repo, one area each. For a layout question a few reads cannot answer, send at most one `scout` task with the target as `workspace`; do not ask it to run the repo's commands, its shell is a short read-only list. Ask for facts with a path or a command beside each, and for "not found" instead of a guess.
