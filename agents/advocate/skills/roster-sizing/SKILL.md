@@ -27,9 +27,10 @@ Accept one only for one of these:
 - fewer tools or tighter permissions;
 - a self-contained subtask that returns a summary;
 - work that is truly parallel;
-- an independent verifier or reviewer.
+- an independent verifier or reviewer;
+- the product's own operations: an agent that runs them through the product's MCP or API tools, which the core agents do not have.
 
-Reject a split that is sequential or shares context (plan, then implement, then test). Propose a team only when the second and third agents each meet a reason and need a defined hand-off. For every agent, name the alternative you considered, usually a single agent.
+Reject a split that is sequential or shares context (plan, then implement, then test). Size from the development work and the product's operations together: a roster of development agents alone is incomplete for a repo that ships a product. Propose a team only when the second and third agents each meet a reason and need a defined hand-off. For every agent, name the alternative you considered, usually a single agent.
 
 ## A core agent may already do it
 
