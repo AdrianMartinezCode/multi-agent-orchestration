@@ -375,6 +375,7 @@ export function parse(argv: string[]) {
       agent: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       projects: { type: "boolean", default: false },
+      all: { type: "boolean", default: false },
       claude: { type: "boolean", default: false },
       models: { type: "string" },
       reason: { type: "string" },

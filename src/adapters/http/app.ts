@@ -423,6 +423,7 @@ export function createApp(deps: AppDeps): Hono {
         ...(deps.worktreesDir !== undefined && {
           worktreesDir: deps.worktreesDir,
         }),
+        ...withMemory,
       },
       session,
     );

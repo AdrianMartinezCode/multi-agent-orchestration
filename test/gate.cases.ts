@@ -1036,6 +1036,24 @@ const TAINT_CASES: GateCase[] = [
     expected: deny("human_answers_only/1"),
   },
   {
+    name: "no agent edits another agent's notes: edit_memory is denied (ADR 0169)",
+    input: tool("edit_memory", { agent: "writer", note_id: "n_x", text: "x" }),
+    expected: deny("human_manages_memory/1"),
+  },
+  {
+    name: "the agentbus delete_memory tool is denied the same way (ADR 0169)",
+    input: tool("mcp__agentbus__delete_memory", {
+      agent: "writer",
+      note_id: "n_x",
+    }),
+    expected: deny("human_manages_memory/1"),
+  },
+  {
+    name: "confirm_memory_change is denied: only the human confirms (ADR 0169)",
+    input: tool("confirm_memory_change", { change_id: "mc_1" }),
+    expected: deny("human_manages_memory/1"),
+  },
+  {
     name: "in a tainted thread an allowed Bash command asks",
     input: { ...tool("Bash", { command: "git status" }), thread: tainted },
     expected: ask("tainted_thread/1"),

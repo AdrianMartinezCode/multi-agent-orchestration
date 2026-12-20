@@ -1,5 +1,5 @@
 // Onboarding must see the operations of a product, not only its development
-// (ADR 0169, feedback fb_59223f3d and fb_bc09a0b0, run t_6a4c9d39). The fixture
+// (ADR 0170, feedback fb_59223f3d and fb_bc09a0b0, run t_6a4c9d39). The fixture
 // is the repo of an MCP server whose README lists six tools and whose history
 // and scripts are development only. Model-free: these checks read the prompts,
 // the skills, the workflow steps and the two live eval cases; the cases

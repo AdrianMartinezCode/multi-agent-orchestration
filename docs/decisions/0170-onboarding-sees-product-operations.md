@@ -1,4 +1,4 @@
-# 0169. Onboarding sees the operations of a product
+# 0170. Onboarding sees the operations of a product
 
 - Status: accepted
 - Date: 2026-12-20
