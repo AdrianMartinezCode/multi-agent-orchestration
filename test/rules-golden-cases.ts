@@ -224,6 +224,12 @@ const BASE: Case[] = [
     () => tool("mcp__agentbus__answer_question", { question_id: "q1" }),
   ],
   ["tool confirm_answer", () => tool("confirm_answer")],
+  ["tool edit_memory", () => tool("edit_memory")],
+  [
+    "tool mcp__agentbus__delete_memory",
+    () => tool("mcp__agentbus__delete_memory", { note_id: "n_000000000000" }),
+  ],
+  ["tool confirm_memory_change", () => tool("confirm_memory_change")],
 
   // Reads: the repo, a token, the held-out folder, a search outside, NotebookRead.
   read("Read", `${WORKDIR}/src/a.ts`),
