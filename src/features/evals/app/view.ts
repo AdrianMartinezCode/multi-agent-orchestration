@@ -75,19 +75,25 @@ function problemOf(e: AgentConfigError): string {
     : e.message;
 }
 
-/** The scorecards of `query.target`, or of every agent and team; a target whose profile is missing is left out and named in `errors`. */
-export function scorecardsView(
-  input: ScorecardsInput,
+/** A target a scorecard is built for, with the folder its versions come from. */
+export type ScorecardTarget = { target: string; profile: string; dir: string };
+
+/**
+ * The targets of a request: `query.target`, or every agent then every team.
+ * Throws for a bad bucket or an unknown target. The route reads their folders'
+ * git history before the view runs (ADR 0171).
+ */
+export function scorecardTargets(
+  input: Pick<ScorecardsInput, "specs" | "teams">,
   query: ScorecardsQuery = {},
-): ScorecardsView {
-  const { specs, teams, profiles, store, versions } = input;
+): ScorecardTarget[] {
+  const { specs, teams } = input;
   if (query.bucket !== undefined && query.bucket !== "week") {
     throw new ScorecardsError(
       "bad_request",
       `bucket must be week, got '${query.bucket}'`,
     );
   }
-  const since = query.since ?? null;
   const targets = [
     ...[...specs]
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -114,6 +120,17 @@ export function scorecardsView(
       `no agent or team '${query.target}'`,
     );
   }
+  return wanted;
+}
+
+/** The scorecards of `query.target`, or of every agent and team; a target whose profile is missing is left out and named in `errors`. */
+export function scorecardsView(
+  input: ScorecardsInput,
+  query: ScorecardsQuery = {},
+): ScorecardsView {
+  const { specs, teams, profiles, store, versions } = input;
+  const wanted = scorecardTargets(input, query);
+  const since = query.since ?? null;
   const byName = new Map(profiles.map((p) => [p.name, p]));
   // Calibration does not depend on the target: read it once, not per target.
   const calibrated = calibrationOf(store);

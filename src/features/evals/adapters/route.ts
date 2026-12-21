@@ -8,25 +8,37 @@ import {
   recordLabel,
 } from "../app/labels.ts";
 import { runsReader } from "../app/service.ts";
-import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
+import {
+  parseSince,
+  ScorecardsError,
+  scorecardsView,
+  scorecardTargets,
+} from "../app/view.ts";
+import { gitVersionsFor } from "./git-versions.ts";
 import { labelDeps } from "./label-deps.ts";
 import { scorecardsInput } from "./scorecards.ts";
 
 const STATUS = { not_found: 404, bad_request: 400 } as const;
 
 export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
-  app.get("/api/evals/scorecards", (c) => {
+  // The git history of each target's folder is read first, with async `git log`
+  // calls, so the server answers other requests meanwhile (ADR 0171).
+  app.get("/api/evals/scorecards", async (c) => {
     try {
       const target = c.req.query("target");
       const bucket = c.req.query("bucket");
       const since = parseSince(c.req.query("since"), deps.clock.now());
-      return c.json(
-        scorecardsView(scorecardsInput(deps.definitions, deps.store.evals), {
-          ...(target && { target }),
-          ...(bucket !== undefined && { bucket }),
-          since,
-        }),
+      const query = {
+        ...(target && { target }),
+        ...(bucket !== undefined && { bucket }),
+        since,
+      };
+      const input = scorecardsInput(deps.definitions, deps.store.evals);
+      const versions = await gitVersionsFor(
+        scorecardTargets(input, query).map((t) => t.dir),
+        since ?? undefined,
       );
+      return c.json(scorecardsView({ ...input, versions }, query));
     } catch (e) {
       if (e instanceof ScorecardsError)
         return c.json({ error: e.message }, STATUS[e.code]);
