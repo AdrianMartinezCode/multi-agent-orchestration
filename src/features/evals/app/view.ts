@@ -9,7 +9,11 @@ import type { Scorecard, ScorecardsView } from "../domain/scorecard.ts";
 import type { VersionSource } from "../ports/versions.ts";
 import { profileOf, teamProfileOf } from "./field.ts";
 import { profileErrors } from "./profiles.ts";
-import { type ScorecardReads, scorecardFor } from "./scorecard.ts";
+import {
+  calibrationOf,
+  type ScorecardReads,
+  scorecardFor,
+} from "./scorecard.ts";
 
 /** A request the view cannot answer: a target that is not there, or a bad option. */
 export class ScorecardsError extends Error {
@@ -111,6 +115,8 @@ export function scorecardsView(
     );
   }
   const byName = new Map(profiles.map((p) => [p.name, p]));
+  // Calibration does not depend on the target: read it once, not per target.
+  const calibrated = calibrationOf(store);
   const scorecards: Scorecard[] = [];
   for (const t of wanted) {
     const profile = byName.get(t.profile);
@@ -119,6 +125,7 @@ export function scorecardsView(
       scorecardFor(store, t.target, profile, {
         ...(since && { since }),
         versions: versions.commits(t.dir, since ?? undefined),
+        calibrated,
       }),
     );
   }
