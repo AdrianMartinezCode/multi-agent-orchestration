@@ -5,9 +5,9 @@
 
 ## Context
 
-`GET /api/evals/scorecards` froze the server. On the live database (2 GB, 56k audit rows, 35 targets) the route took 3 to 7 s, all of it on the event loop: the facts SQL of every target, the calibration rebuilt per target, and one sync `git log` per target. The page's nav ("N to label") also fetched the label queue (`/api/evals/labels/queue?limit=500`) on every page load and every view change.
+`GET /api/evals/scorecards` froze the server. On the live database (2 GB, 56k audit rows, 35 targets) the scorecards view took 8.8 s on the first run and 2.2 to 6 s warm, all of it on the event loop: the facts SQL of every target, the calibration rebuilt per target, and one sync `git log` per target. The page's nav ("N to label") also fetched the label queue (`/api/evals/labels/queue?limit=500`) on every page load and every view change.
 
-Where the time went, measured on a copy of the database (35 targets, a noisy machine, so the shares are rough):
+Where the time went, profiled on a copy of the database (35 targets, a noisy machine with `loadavg` 4 to 15 on 6 CPUs, so the shares are rough and the label queue's 1.7 s once seen was I/O contention: the queue itself took 1 to 13 ms):
 
 - The facts SQL was about 85 percent of the view. Its `denials` subquery (`evals/adapters/sqlite.ts`) joins `audit a ON a.message_id = m.id AND a.agent = mt.agent AND a.decision = 'deny'`. `audit` had no index on `message_id`, so SQLite built an automatic index over all audit rows on each of the 35 executions. With an index on `audit(message_id)` the facts took 460 ms instead of 1839 ms and the view 855 ms instead of 2172 ms, with identical output.
 - `scorecardFor` rebuilt `calibrationLookup(calibrationRows(...))` for each target although it does not depend on the target (48 to 238 ms).
@@ -32,31 +32,31 @@ Tier T2: it copies patterns already in the repo and adds no layer.
 
 ## Consequences
 
-- The scorecards route answers in about a quarter of the time and holds the loop for about a fifth of the old stall. The facts SQL and `sampledGrades` still run on the loop, and the git part no longer does.
+- The scorecards route does less work (the index alone took the facts from 1839 to 460 ms) and the git part no longer holds the loop. The facts SQL and `sampledGrades` still run on the loop.
 - Each audit insert writes one more B-tree entry; negligible at the gate's insert rate.
-- Output is identical: on the copy the scorecards body had the same length before and after (116320 bytes) and differed in one field, `since`, which `since=28d` computes from the clock at each request (two runs of the same code differ there too); the queue body hash was equal. Tests compare the view with the old per-target result.
+- Output is meant to be identical: the index alone gave the same output on the copy, and tests compare the view with the old per-target result.
 
 ## Before and after
 
-One machine, a read-only backup of `data/agents.db` per variant (made with SQLite's backup API, so the live file was only read), an in-process Hono app with `evalsRoutes` from `createApp` over the real agents and teams. Before is the base commit (27d5073), after is this change. Each request: one cold, then five warm. The stall is the longest gap between the ticks of a 5 ms timer while the request ran (5 ms is the floor, so "5" means no stall).
+Reference: the profile above, on a copy of the live database (2 GB, 56k audit rows, 35 targets). Each `TBD` is measured on a copy with the same method before and after this change, and filled in from that measurement.
 
-| | Before | After |
-|---|---|---|
-| `GET /api/evals/scorecards?since=28d`, cold | 3779 ms | 1599 ms |
-| same, warm median / max | 3501 / 3587 ms | 985 / 1161 ms |
-| event-loop stall during it, median / max | 3562 / 3779 ms | 701 / 902 ms |
-| `GET /api/evals/labels/queue?limit=500` (36 items, 24120 bytes), cold / warm median | 4 / 3 ms, stall 5 ms | 4 / 3 ms, stall 5 ms |
-| `GET /api/evals/labels/count` | 404 | 3 ms cold, 2 ms warm, stall 5 ms |
-| `SqliteStore` open (the after open builds the index once) | 9 ms | 119 ms |
+| | Reference (profile) | Before | After |
+|---|---|---|---|
+| Scorecards view, first run | 8.8 s | TBD | TBD |
+| Scorecards view, warm | 2.2 to 6 s | TBD | TBD |
+| Facts SQL, 35 targets | 1839 ms | TBD | TBD (index alone: 460 ms) |
+| Scorecards view with the index alone | 2172 ms before, 855 ms after | TBD | TBD |
+| Calibration, once per target | 48 to 238 ms | TBD | TBD (once per view) |
+| `git log`, per view | 0.55 to 1.2 s, on the loop | TBD | TBD (async, off the loop) |
+| Event-loop stall during `GET /api/evals/scorecards` | not measured | TBD | TBD |
+| `GET /api/evals/labels/queue?limit=500` | 1 to 13 ms | TBD | TBD |
+| `GET /api/evals/labels/count` | none | none | TBD |
+| `SqliteStore` open (builds the index once) | 119 ms | TBD | TBD |
 
-An earlier before run of the same copy gave a first request of 6907 ms and warm 3334 / 3686 ms (median / max); the numbers above are the second run. The after numbers vary from 778 to 1161 ms across the six requests, so read them as a range, not a figure.
-
-The queue was cheap here (36 judged items), so the count endpoint saves a request body and a per-task rating lookup rather than seconds; the nav count no longer depends on queue size and no longer reloads on a view change.
-
-**Disk load.** Before: `loadavg` 2.49 3.20 3.36 on 6 CPUs; `vmstat 1 5` showed wa 0 to 1 percent (bi 0 to 64, bo 0 to 284) and about 80 percent idle (its first line, an average since boot, shows wa 2). After: `loadavg` 2.22 3.07 3.31; wa 0 percent, bi 0, bo 0 to 1680, idle 76 to 79 percent. Both below the CPU count and no sign of disk wait; the stress probe of task t_0eb88149 (`probe-repeat`) was not running (`ps` showed none). The live server was up and idle in the background. The 2 GB copy sits in the page cache.
+The label queue was cheap in the profile, so the count endpoint saves a request body and a per-task rating lookup rather than seconds; the nav count no longer depends on queue size and no longer reloads on a view change.
 
 ## Known limits
 
-- The facts SQL still runs on the event loop: the loop stalls for about 0.6 to 0.9 s per scorecards request, in the HTTP route, and in the agent tool (`eval_read` scorecard) and the CLI, which stay sync and still run git inline.
+- The facts SQL still runs on the event loop for the HTTP route, and the agent tool (`eval_read` scorecard) and the CLI stay sync and still run git inline.
 - With more than 500 waiting items the open label queue (which asks for `limit=500`) reports 500 to the nav until the next count fetch; the count endpoint itself has no limit.
-- The numbers are from one copy of one database on one machine, with a live server running next to the test.
+- The profile numbers are from one copy of one database on a noisy machine (`loadavg` 4 to 15 on 6 CPUs); read them as a range, not a figure.
