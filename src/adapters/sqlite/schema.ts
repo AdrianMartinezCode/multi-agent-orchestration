@@ -63,6 +63,10 @@ CREATE TABLE IF NOT EXISTS audit (
   -- The gate_traces row of this decision, when one was kept.
   trace_id      INTEGER
 );
+-- The scorecard's denial count joins audit by message (the cheaper eval reads
+-- ADR); without it SQLite builds a temporary index over every audit row on each
+-- of its runs.
+CREATE INDEX IF NOT EXISTS audit_message ON audit (message_id);
 
 -- Proof trees of gate decisions, pruned by size and age (version 19, ADR 0153).
 -- trace_gz is the gzip of the trace JSON and size its length in bytes (ADR 0153).
