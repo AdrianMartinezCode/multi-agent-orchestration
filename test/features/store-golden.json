@@ -28132,5 +28132,15 @@
       ]
     }
   ],
-  "GET /api/memory/changes": []
+  "GET /api/memory/changes": [],
+  "GET /api/evals/labels/count": [
+    {
+      "url": "/api/evals/labels/count",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "total": 67
+      }
+    }
+  ]
 }

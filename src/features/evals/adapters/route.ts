@@ -4,6 +4,7 @@ import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import {
   calibrationRows,
   LabelError,
+  labelCount,
   labelQueue,
   recordLabel,
 } from "../app/labels.ts";
@@ -89,6 +90,11 @@ export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
     }
     return c.json(labelQueue(labelDeps(deps), limit));
   });
+
+  // The nav's "N to label": the queue's length without building its items.
+  app.get("/api/evals/labels/count", (c) =>
+    c.json({ total: labelCount(labelDeps(deps)) }),
+  );
 
   app.get("/api/evals/calibration", (c) =>
     c.json(calibrationRows(labelDeps(deps), c.req.query("rubric"))),

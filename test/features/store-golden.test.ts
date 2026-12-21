@@ -150,6 +150,7 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
     "/api/evals/labels/queue",
     "/api/evals/labels/queue?limit=0",
   ],
+  "/api/evals/labels/count": () => ["/api/evals/labels/count"],
   "/api/evals/calibration": () => ["/api/evals/calibration"],
   // The overview holds this machine's memory and Claude folders, so only the
   // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
