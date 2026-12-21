@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// The nav's "N to label" follows the label queue inside the App: after each
-// label and after the view changes, not only when the page loads.
+// The nav's "N to label" comes from the light count endpoint (ADR 0171): fetched
+// when the page loads and after each label, not when the view changes; the App
+// never fetches the queue itself, only the open queue view does.
 import {
   act,
   cleanup,
@@ -35,6 +36,9 @@ const item = (taskId: string): EvalLabelQueueItem => ({
   at: "2026-12-18T10:00:00.000Z",
 });
 
+/** Calls the fake server got for the count and for the queue, since the test began. */
+const calls = { count: 0, queue: 0 };
+
 /** A server whose queue shrinks when a label is posted. */
 function serve() {
   const queue = [item("t_1"), item("t_2"), item("t_3")];
@@ -45,7 +49,14 @@ function serve() {
       const path = String(input).split("?")[0] as string;
       const json = (data: unknown, status = 200) =>
         new Response(JSON.stringify(data), { status });
-      if (path === "/api/evals/labels/queue") return json([...queue]);
+      if (path === "/api/evals/labels/count") {
+        calls.count++;
+        return json({ total: queue.length });
+      }
+      if (path === "/api/evals/labels/queue") {
+        calls.queue++;
+        return json([...queue]);
+      }
       if (path === "/api/evals/labels") {
         const id = JSON.parse(String(init?.body)).task_id as string;
         posted.push(id);
@@ -76,6 +87,8 @@ function serve() {
 }
 
 beforeEach(() => {
+  calls.count = 0;
+  calls.queue = 0;
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
@@ -139,5 +152,41 @@ describe("the nav's evals count", () => {
     fireEvent.click(within(nav).getByRole("link", { name: "Tasks" }));
     await waitFor(() => expect(posted).toEqual(["t_1"]));
     await waitFor(() => expect(navCount()).toBe("2 to label"));
+  });
+
+  it("is not fetched again while the views change, and the App never reads the queue", async () => {
+    serve();
+    window.history.replaceState(null, "", "/tasks");
+    render(<App />);
+    await waitFor(() => expect(navCount()).toBe("3 to label"));
+    // The page's first load bumps the refresh signal once, which fetches it again.
+    await new Promise((r) => setTimeout(r, 100));
+    const loaded = calls.count;
+    expect(loaded).toBeGreaterThan(0);
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    for (const name of [/^Evals/, /^Tasks/, /^Agents/]) {
+      fireEvent.click(within(nav).getByRole("link", { name }));
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    expect(calls.count).toBe(loaded);
+    expect(calls.queue).toBe(0);
+    expect(navCount()).toBe("3 to label");
+  });
+
+  it("is fetched again when a label is sent", async () => {
+    const posted = serve();
+    render(<App />);
+    await labelFirst();
+    const before = calls.count;
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    vi.useRealTimers();
+    await waitFor(() => expect(posted).toEqual(["t_1"]));
+    await waitFor(() => expect(calls.count).toBe(before + 1));
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    fireEvent.click(within(nav).getByRole("link", { name: "Tasks" }));
+    await waitFor(() => expect(navCount()).toBe("2 to label"));
+    expect(calls.count).toBe(before + 1);
   });
 });

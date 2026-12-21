@@ -119,6 +119,8 @@ export const api = {
     call<EvalLabelQueueItem[]>(
       `/api/evals/labels/queue${limit ? `?limit=${limit}` : ""}`,
     ),
+  /** How many judged items wait for the human's label: the nav's count. */
+  evalLabelCount: () => call<{ total: number }>("/api/evals/labels/count"),
   /** How far each judge (rubric version and model) agrees with the dev labels. */
   evalCalibration: (rubric?: string) =>
     call<EvalCalibrationRow[]>(
