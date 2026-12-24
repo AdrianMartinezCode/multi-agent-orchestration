@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import { adapterRegistry } from "../../features/adapter-registry.ts";
+import { repairSteps } from "./compact-steps.ts";
 
 /**
  * The version the core schema below reaches (ADR 0153). Feature migrations hold
@@ -238,7 +239,10 @@ CREATE TABLE IF NOT EXISTS schedules (
 `;
 
 /** Opens (or creates) the database with durable settings and the current schema. */
-export function openDatabase(path: string): Database.Database {
+export function openDatabase(
+  path: string,
+  opts: { log?: (line: string) => void; repair?: boolean } = {},
+): Database.Database {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
   db.pragma("journal_mode = WAL");
@@ -309,5 +313,17 @@ export function openDatabase(path: string): Database.Database {
     db.exec("ALTER TABLE sessions ADD COLUMN prompt_hash TEXT");
   }
   db.pragma(`user_version = ${latest}`);
+  if (opts.repair) {
+    // Only `serve` asks for this: a CLI command must never strip or vacuum a
+    // database a server may be using. A failure must not stop the server; the
+    // repair is idempotent and resumes on the next open.
+    const log =
+      opts.log ?? ((line: string) => process.stderr.write(`${line}\n`));
+    try {
+      repairSteps(db, { log });
+    } catch (err) {
+      log(`steps repair stopped: ${(err as Error).message}`);
+    }
+  }
   return db;
 }

@@ -89,9 +89,16 @@ export class SqliteStore implements Store {
   private readonly seenVersions = new Set<string>();
   private readonly gateQueries: SqliteGateQueries;
 
-  constructor(path: string, opts: { maxAttempts?: number } & TraceLimits = {}) {
+  constructor(
+    path: string,
+    opts: {
+      maxAttempts?: number;
+      /** Strip and vacuum old steps once; only the server's open sets it. */
+      repair?: boolean;
+    } & TraceLimits = {},
+  ) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
-    this.db = openDatabase(path);
+    this.db = openDatabase(path, { repair: opts.repair === true });
     this.traceSettings = new SqliteGateTraceSettings(this.db);
     this.gateTraces = new SqliteGateTraces(this.db, opts);
     this.gateQueries = new SqliteGateQueries(this.db);

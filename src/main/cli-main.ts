@@ -201,7 +201,11 @@ export async function main(
     io.err(`error: ${(e as Error).message}\n\n${usage()}`);
     return 2;
   }
-  const store = new SqliteStore(values.db, limits);
+  // Only the server repairs old steps (strip and VACUUM); a CLI command must not.
+  const store = new SqliteStore(values.db, {
+    ...limits,
+    repair: command === "serve",
+  });
   let registryWarning = "";
   const ctx: CommandContext = {
     store,
