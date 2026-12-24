@@ -6,7 +6,7 @@ import type { TaskState } from "../../../core/domain/task.ts";
 import { isFinal } from "../../../core/domain/task.ts";
 import { judgeGraderParts } from "../domain/judge.ts";
 import type { Profile } from "../domain/profile.ts";
-import type { IsCalibrated } from "../domain/run-view.ts";
+import type { CalibrationBasisOf, IsCalibrated } from "../domain/run-view.ts";
 import type {
   Collaboration,
   Efficiency,
@@ -23,7 +23,11 @@ import type {
   ScorecardFact,
   ScorecardScope,
 } from "../ports/store.ts";
-import { calibrationLookup, calibrationRows } from "./labels.ts";
+import {
+  calibrationBasisLookup,
+  calibrationLookup,
+  calibrationRows,
+} from "./labels.ts";
 
 const TEAM = "team:";
 
@@ -178,16 +182,19 @@ function bucket(
 }
 
 /** The weekly sample's judge rows of a target, and which judges are calibrated. */
-export type JudgedInput = {
-  grades: SampledGrade[];
+export type JudgedInput = Calibrations & { grades: SampledGrade[] };
+
+/** Which judges are calibrated, and on whose labels. */
+export type Calibrations = {
   calibrated: IsCalibrated;
+  basisOf?: CalibrationBasisOf;
 };
 
 /** One tile per judge dimension of the profile over `grades` (the bucket's own). */
 function judgeTiles(
   profile: Profile,
   grades: SampledGrade[],
-  calibrated: IsCalibrated,
+  { calibrated, basisOf }: Calibrations,
 ): Record<string, JudgeTile> | undefined {
   const dims = profile.dimensions.filter((d) => d.grader === "judge");
   if (dims.length === 0) return undefined;
@@ -196,18 +203,28 @@ function judgeTiles(
     const known = grades.filter(
       (g) => g.dimension === d.name && g.verdict !== "unknown",
     );
+    // Every judge behind the tile must be calibrated, and some judge must be behind it.
+    const all =
+      known.length > 0 &&
+      known.every((g) => {
+        const parts = judgeGraderParts(g.grader);
+        return (
+          parts !== null && calibrated(parts.rubric, parts.sha, g.judgeModel)
+        );
+      });
+    // Judges calibrated on different labels make a mixed tile.
+    const bases = new Set(
+      known.map((g) => {
+        const parts = judgeGraderParts(g.grader);
+        return parts && basisOf?.(parts.rubric, parts.sha, g.judgeModel);
+      }),
+    );
+    const calibratedBy = bases.size > 1 ? "mixed" : [...bases][0];
     tiles[d.name] = {
       ...rateOf(known.filter((g) => g.verdict === "pass").length, known.length),
       rubric: d.rubric ?? d.name,
-      // Every judge behind the tile must be calibrated, and some judge must be behind it.
-      calibrated:
-        known.length > 0 &&
-        known.every((g) => {
-          const parts = judgeGraderParts(g.grader);
-          return (
-            parts !== null && calibrated(parts.rubric, parts.sha, g.judgeModel)
-          );
-        }),
+      calibrated: all,
+      ...(all && calibratedBy && { calibratedBy }),
     };
   }
   return tiles;
@@ -237,7 +254,7 @@ export function buildScorecard(
     gradesByWeek.set(week, [...(gradesByWeek.get(week) ?? []), g]);
   }
   const withTiles = (b: ScorecardWeek, grades: SampledGrade[]) => {
-    const tiles = judged && judgeTiles(profile, grades, judged.calibrated);
+    const tiles = judged && judgeTiles(profile, grades, judged);
     return tiles ? { ...b, judged: tiles } : b;
   };
   const weekNames = [
@@ -268,20 +285,22 @@ export type ScorecardReads = Pick<EvalsStore, "scorecardFacts"> &
  * does not depend on the target, so a view reads it once for all of them.
  * Undefined when the store keeps no labels or judged items.
  */
-export function calibrationOf(store: ScorecardReads): IsCalibrated | undefined {
+export function calibrationOf(store: ScorecardReads): Calibrations | undefined {
   const { labels, judgedItems } = store;
   if (!labels || !judgedItems) return undefined;
-  return calibrationLookup(
-    calibrationRows({
-      store: {
-        labels: labels.bind(store),
-        judgedItems: judgedItems.bind(store),
-      },
-    }),
-  );
+  const rows = calibrationRows({
+    store: {
+      labels: labels.bind(store),
+      judgedItems: judgedItems.bind(store),
+    },
+  });
+  return {
+    calibrated: calibrationLookup(rows),
+    basisOf: calibrationBasisLookup(rows),
+  };
 }
 
-/** The scorecard of one agent or `team:<id>`, read from the store; `calibrated` is `calibrationOf(store)` when the caller has it already. */
+/** The scorecard of one agent or `team:<id>`, read from the store; `calibrated` and `basisOf` are `calibrationOf(store)` when the caller has it already. */
 export function scorecardFor(
   store: ScorecardReads,
   target: string,
@@ -289,19 +308,22 @@ export function scorecardFor(
   opts: {
     since?: string;
     versions?: VersionMarker[];
-    calibrated?: IsCalibrated | undefined;
-  } = {},
+  } & Partial<Calibrations> = {},
 ): Scorecard {
   const scope = scopeOf(target);
   const facts = store.scorecardFacts(scope, opts.since);
   const { sampledGrades } = store;
-  const calibrated =
-    opts.calibrated ?? (sampledGrades ? calibrationOf(store) : undefined);
+  const { calibrated, basisOf } = opts;
+  const calibration = calibrated
+    ? { calibrated, ...(basisOf && { basisOf }) }
+    : sampledGrades
+      ? calibrationOf(store)
+      : undefined;
   const judged: JudgedInput | undefined =
-    sampledGrades && calibrated
+    sampledGrades && calibration
       ? {
           grades: sampledGrades.call(store, scope, opts.since),
-          calibrated,
+          ...calibration,
         }
       : undefined;
   return buildScorecard(target, profile, facts, opts.versions ?? [], judged);

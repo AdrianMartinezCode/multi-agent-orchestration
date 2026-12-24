@@ -1,5 +1,8 @@
 // A scorecard as text lines for `pnpm cli evals scorecard` (ADR 0162 §2).
-import type { CalibrationRow } from "../domain/calibration.ts";
+import type {
+  CalibrationBasis,
+  CalibrationRow,
+} from "../domain/calibration.ts";
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
 import type { SelfMeasures } from "../domain/self-measures.ts";
@@ -113,9 +116,7 @@ function dimensionLines(b: ScorecardWeek): string[] {
     );
   }
   for (const [name, tile] of Object.entries(b.judged ?? {})) {
-    lines.push(
-      `${name} (${tile.rubric}, judged) ${rate(tile)}${tile.calibrated ? "" : " (uncalibrated)"}`,
-    );
+    lines.push(`${name} (${tile.rubric}, judged) ${rate(tile)}${flag(tile)}`);
   }
   return lines;
 }
@@ -159,9 +160,21 @@ export function reportListLines(reports: ReportView[]): string[] {
   );
 }
 
-/** ` (uncalibrated)` beside a judge grade whose judge is not calibrated; nothing for other graders. */
-const flag = (g: { calibrated?: boolean }) =>
-  g.calibrated === false ? " (uncalibrated)" : "";
+/**
+ * What follows a judge's score: ` (uncalibrated)`, or whose labels calibrated
+ * it unless they are all the human's. Nothing for other graders.
+ */
+function flag(g: {
+  calibrated?: boolean;
+  calibratedBy?: CalibrationBasis;
+}): string {
+  if (g.calibrated === false) return " (uncalibrated)";
+  if (g.calibratedBy === "agent") return " (calibrated on agent labels)";
+  if (g.calibratedBy === "mixed") {
+    return " (calibrated on agent and human labels)";
+  }
+  return "";
+}
 
 /** How many lines of a failing check's output a grid shows. */
 const REASON_LINES = 6;
@@ -201,7 +214,7 @@ export function runLines(view: RunView): string[] {
       }
       // A judge grade that passed is not a reason, but its flag is still shown.
       for (const g of t.grades) {
-        if (g.verdict === "pass" && g.calibrated === false) {
+        if (g.verdict === "pass" && flag(g)) {
           lines.push(`       ${g.dim}: pass${flag(g)}`);
         }
       }

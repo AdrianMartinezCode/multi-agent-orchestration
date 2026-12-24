@@ -1,5 +1,6 @@
 // What a scorecard looks like on the wire (ADR 0162 §2). The page, the CLI and
 // the HTTP route share these; src/contract/evals.ts re-exports them.
+import type { CalibrationBasis } from "./calibration.ts";
 
 /** A pass rate with its Wilson 95% interval; rate, low and high are null when `n` is 0. */
 export type Rate = {
@@ -33,8 +34,13 @@ export type Collaboration = {
  * the pass and fail verdicts (unknown ones are left out), with its Wilson
  * interval. `calibrated` is false when the judge behind it has no calibration
  * that meets the bar (ADR 0162 §5); the tile is shown flagged, never hidden.
+ * `calibratedBy` says whose labels calibrated it, only when `calibrated`.
  */
-export type JudgeTile = Rate & { rubric: string; calibrated: boolean };
+export type JudgeTile = Rate & {
+  rubric: string;
+  calibrated: boolean;
+  calibratedBy?: CalibrationBasis;
+};
 
 /** One bucket of a scorecard: an ISO week (its Monday, `YYYY-MM-DD`, UTC) or `all`. */
 export type ScorecardWeek = {

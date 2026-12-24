@@ -11,18 +11,33 @@ import {
   type LabelQueueItem,
 } from "../domain/calibration.ts";
 import { cutMiddle, type Split, splitOf } from "../domain/judge.ts";
-import type { IsCalibrated } from "../domain/run-view.ts";
+import type { CalibrationBasisOf, IsCalibrated } from "../domain/run-view.ts";
 import type { EvalsStore, ResolvedLabel } from "../ports/store.ts";
+
+const judgeKey = (rubric: string, sha: string, model: string): string =>
+  [rubric, sha, model].join("\0");
 
 /** Whether a judge (rubric, version, model) is calibrated, from the rows of `calibrationRows`. */
 export function calibrationLookup(rows: CalibrationRow[]): IsCalibrated {
   const calibrated = new Set(
     rows
       .filter((r) => r.calibrated)
-      .map((r) => [r.rubric, r.rubricSha, r.judgeModel].join("\0")),
+      .map((r) => judgeKey(r.rubric, r.rubricSha, r.judgeModel)),
+  );
+  return (rubric, sha, model) => calibrated.has(judgeKey(rubric, sha, model));
+}
+
+/** Whose labels calibrated a judge, from the same rows. */
+export function calibrationBasisLookup(
+  rows: CalibrationRow[],
+): CalibrationBasisOf {
+  const basis = new Map(
+    rows
+      .filter((r) => r.calibrated)
+      .map((r) => [judgeKey(r.rubric, r.rubricSha, r.judgeModel), r.basis]),
   );
   return (rubric, sha, model) =>
-    calibrated.has([rubric, sha, model].join("\0"));
+    basis.get(judgeKey(rubric, sha, model)) ?? undefined;
 }
 
 export type LabelDeps = {
