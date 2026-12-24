@@ -45,13 +45,29 @@ Review or merge those branches yourself. `pnpm cli worktrees` lists them; `pnpm 
 | `workspaces` | Repos a task may name with `create_task(…, workspace)`. |
 | `runner` | `claude-cli` or `claude-sdk`. Keys for native agents (`tags`) are an error here. |
 | `bash` | Allowed command prefixes. Chained or piped commands are denied. |
-| `model` | Optional Claude model, such as `sonnet` or `opus`. |
-| `effort` | Optional: `low`, `medium`, `high`, `xhigh` or `max` ([ADR 0047](../decisions/0047-claude-effort.md)). |
+| `model` | Optional Claude model: an alias (`opus`, `sonnet`, `haiku`, `fable`) or a full id. See [Models](#models). |
+| `fallback_model` | Optional: a model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0177](../decisions/0177-claude-5-6-and-fallback-models.md)). |
+| `effort` | Optional: `low`, `medium`, `high`, `xhigh` or `max` ([ADR 0047](../decisions/0047-claude-effort.md)). Unset uses Claude Code's default, `medium` on Opus 5.6 and Sonnet 5.6. |
 | `subagents` | `true` allows Claude's own subagent tool; a list of names loads the agent's subagents from `agents/<agent>/subagents/*.md` and allows only those (SDK runner only, [ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)). A subagent's tool calls pass the same gate. |
 | `web` | `true` allows WebSearch and WebFetch. |
 | `max_budget_usd`, `max_concurrent_tasks` | Limits for task runs ([ADR 0067](../decisions/0067-delegation-guards.md)). |
 
 [Adding an agent](adding-an-agent.md) lists every field with the gate fact it becomes.
+
+## Models
+
+An alias means whatever the `claude` binary says it does. With the pinned SDK (0.3.357):
+
+| Alias | Model |
+| --- | --- |
+| `opus` | `claude-opus-5-6` |
+| `sonnet` | `claude-sonnet-5-6` |
+| `haiku` | `claude-haiku-5-5` |
+| `fable` | `claude-fable-5-2` |
+
+- `claude-sdk` agents use the binary bundled with `@anthropic-ai/claude-agent-sdk`, so updating that package moves the aliases. `claude-cli` agents use the installed `claude`, which `claude update` moves.
+- To stay on one model, name its full id, for example `model: claude-opus-5-5`. Opus 5.6 needs 30-day data retention, so an account under zero data retention needs this.
+- Each turn's metrics show the model that answered. When a model refuses a request and no other takes over, the turn fails with the reason and is not retried.
 
 ## The researcher
 

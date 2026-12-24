@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ClaudeSdkRunner,
   type QueryFn,
+  sdkOptions,
   WRAP_UP_PROMPT,
 } from "../src/adapters/claude/sdk-runner.ts";
 import { loadAgents } from "../src/adapters/definitions/agents.ts";
@@ -17,7 +18,8 @@ import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { actionKey } from "../src/adapters/swipl/facts.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
-import { TurnRegistry } from "../src/core/app/turns.ts";
+import { type OpenTurn, TurnRegistry } from "../src/core/app/turns.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { AgentRunner, TurnOutcome } from "../src/ports/runner.ts";
 import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
@@ -52,13 +54,18 @@ const init = (status = "connected") =>
     mcp_servers: [{ name: "agentbus", status }],
   }) as unknown as SDKMessage;
 
-const reply = (id: string, text: string, parent: string | null = null) =>
+const reply = (
+  id: string,
+  text: string,
+  parent: string | null = null,
+  model = "claude-sonnet-5-6",
+) =>
   ({
     type: "assistant",
     parent_tool_use_id: parent,
     message: {
       id,
-      model: "claude-sonnet-5-5",
+      model,
       content: [{ type: "text", text }],
       usage: { input_tokens: 10, output_tokens: 5 },
     },
@@ -193,7 +200,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
     // A resumed session's result carries the totals its transcript saved
     // (sdk.d.ts, total_cost_usd and modelUsage); a new session starts again.
     const usage = (input: number, output: number) => ({
-      "claude-sonnet-5-5": {
+      "claude-sonnet-5-6": {
         inputTokens: input,
         outputTokens: output,
         cacheReadInputTokens: input * 10,
@@ -400,6 +407,81 @@ describe("Agent SDK runner (ADR 0068)", () => {
       opts.abortController?.signal.addEventListener("abort", resolve),
     );
   };
+
+  const noFallback = {
+    type: "system",
+    subtype: "model_refusal_no_fallback",
+    original_model: "claude-sonnet-5-6",
+    api_refusal_category: "cyber",
+  } as unknown as SDKMessage;
+
+  it("fails a turn the model refused, with the reason and no retry (ADR 0177)", async () => {
+    const { dispatcher, calls } = setup(async function* () {
+      yield init();
+      yield noFallback;
+      yield result("", { stop_reason: "refusal" });
+    });
+    const msg = send("Go.");
+    await dispatcher.runUntilIdle();
+    expect(calls).toHaveLength(1);
+    expect(store.get(msg.id)).toMatchObject({
+      status: "failed",
+      lastError: "claude-sonnet-5-6 refused the request (cyber)",
+    });
+  });
+
+  it("commits a turn whose subagent was refused but which ended normally (ADR 0177)", async () => {
+    const { dispatcher } = setup(async function* () {
+      yield init();
+      yield noFallback;
+      yield reply("m1", "Done without it.");
+      yield result("Done without it.", { stop_reason: "end_turn" });
+    });
+    const msg = send("Go.");
+    await dispatcher.runUntilIdle();
+    expect(store.get(msg.id)?.status).toBe("done");
+  });
+
+  it("stores the model of the agent's own latest reply (ADR 0177)", async () => {
+    const { dispatcher } = setup(async function* () {
+      yield init();
+      yield reply("m1", "Start.");
+      yield reply("m2", "Sub.", "toolu_1", "claude-haiku-5-5");
+      yield reply("m3", "Done.", null, "claude-opus-5-5");
+      yield reply("m4", "", null, "<synthetic>");
+      yield result("Done.");
+    });
+    send("Go.");
+    await dispatcher.runUntilIdle();
+    const [turn] = store
+      .log()
+      .flatMap((r) => (r.type === "turn" ? [r.turn] : []));
+    expect(turn?.metrics?.model).toBe("claude-opus-5-5");
+  });
+
+  it("passes fallback models and sends settings over stdin, except to a custom binary (ADR 0177)", () => {
+    const options = (bin?: string) =>
+      sdkOptions({
+        spec: {
+          id: "coder",
+          bash: [],
+          fallbackModels: ["claude-opus-5-5", "sonnet"],
+        } as unknown as AgentSpec,
+        system: "SYS",
+        session: null,
+        port: 1,
+        turn: { workdir: root, token: "t" } as unknown as OpenTurn,
+        hook: async () => ({}),
+        abortController: new AbortController(),
+        env: {},
+        ...(bin && { bin }),
+      });
+    expect(options()).toMatchObject({
+      fallbackModel: "claude-opus-5-5,sonnet",
+      settingsDelivery: "initialize",
+    });
+    expect(options("/usr/bin/claude").settingsDelivery).toBe("argv");
+  });
 
   it("flags a run its own timer stopped as timed out", async () => {
     const { dispatcher, outcomes } = setup(hangsUntilAborted, {

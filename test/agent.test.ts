@@ -140,6 +140,15 @@ describe("Agent", () => {
       "effort",
       /"effort" must be one of: low, medium, high, xhigh, max/,
     ],
+    ...["[]", '[""]', '"opus,sonnet"', "3"].map(
+      (value) =>
+        [
+          `fallback_model ${value}`,
+          `---\nroute: claude-code\nworkspace: repo\nfallback_model: ${value}\n---\n`,
+          "fallback_model",
+          /"fallback_model" must be a model name or a list of model names/,
+        ] as [string, string, string, RegExp],
+    ),
     [
       "an unknown runner",
       "---\nmodel: x\nrunner: shell\n---\n",
@@ -264,6 +273,23 @@ describe("Agent", () => {
       expect(new Agent({ dir: plain }).load()).not.toHaveProperty("effort");
     },
   );
+
+  it.each([
+    ["claude-opus-5-5", ["claude-opus-5-5"]],
+    ["[claude-opus-5-5, sonnet]", ["claude-opus-5-5", "sonnet"]],
+  ])("loads fallback_model %s; unset leaves it out", (value, expected) => {
+    const load = (id: string, line: string) =>
+      new Agent({
+        dir: writeAgent(
+          id,
+          `---\nroute: claude-code\nworkspace: repo\n${line}---\nCode.`,
+        ),
+      }).load();
+    expect(load("coder", `fallback_model: ${value}\n`).fallbackModels).toEqual(
+      expected,
+    );
+    expect(load("plain", "")).not.toHaveProperty("fallbackModels");
+  });
 
   it("rejects a folder without agent.md", () => {
     expect(() => new Agent({ dir: join(root, "ghost") }).load()).toThrow(

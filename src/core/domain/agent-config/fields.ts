@@ -237,6 +237,24 @@ const subagents: Field = {
   },
 };
 
+/** Models tried in order when `model` is overloaded or unavailable (ADR 0177). */
+const fallbackModel: Field = {
+  key: "fallback_model",
+  read(value, config, fail) {
+    if (value === null) return;
+    const names = typeof value === "string" ? [value] : value;
+    // Claude Code takes them as one comma-separated string.
+    if (
+      !isStringList(names) ||
+      names.length === 0 ||
+      names.some((n) => n.trim() === "" || n.includes(","))
+    ) {
+      return fail("must be a model name or a list of model names");
+    }
+    config.fallbackModels = trimmed(names);
+  },
+};
+
 /** Fields both Claude runner kinds read. */
 export const CLAUDE_FIELDS: readonly Field[] = [
   text("workspace", "workspace"),
@@ -268,6 +286,7 @@ export const CLAUDE_FIELDS: readonly Field[] = [
   oneOf("effort", EFFORTS, (c, v) => {
     c.effort = v;
   }),
+  fallbackModel,
 ];
 
 /** The agent's own skills in `skills/` (ADR 0078). */
