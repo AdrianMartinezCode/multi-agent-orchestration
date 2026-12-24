@@ -180,18 +180,27 @@ export async function main(
     return 2;
   }
   const store = new SqliteStore(values.db, limits);
+  let registryWarning = "";
   const ctx: CommandContext = {
     store,
     db: values.db,
     agentsDir: values.agents,
     // The registry's plugins too, read when a command asks for definitions, so
-    // `send audio.mixer` works as it does on the server (ADR 0154).
-    definitions: fsDefinitions(values.agents, () =>
-      registeredRoots(
-        registryFileFor(values.db),
-        corePluginRoot(values.agents).serverRoot,
-      ),
-    ),
+    // `send audio.mixer` works as it does on the server (ADR 0154). An unreadable
+    // registry loads no plugins and warns once, so core still works, as on the server.
+    definitions: fsDefinitions(values.agents, () => {
+      try {
+        return registeredRoots(
+          registryFileFor(values.db),
+          corePluginRoot(values.agents).serverRoot,
+        );
+      } catch (err) {
+        const message = (err as Error).message;
+        if (message !== registryWarning) io.err(message);
+        registryWarning = message;
+        return [];
+      }
+    }),
     out: io.out,
   };
   try {
