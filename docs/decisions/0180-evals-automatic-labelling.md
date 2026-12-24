@@ -13,7 +13,7 @@ A new agent, `eval-labeller`, labels each judged item (task, rubric). The server
 **Agent.** `kind: instantiated`, `labels_evals: true`, `accepts_tasks_from: []`, no worktree of its own. It runs read-only in the judged task's repo (an empty one when the task had none, or its default agent names none). Its rules (`agents/eval-labeller/rules/labeller-only.pl`) are an allow list:
 
 - two tools of its own: `get_label_item` and `submit_label`, offered only to an agent with `labels_evals`;
-- `update_task`, `ToolSearch`, and Read, Grep and Glob inside the folder of its turn;
+- `ToolSearch`, and Read, Grep and Glob inside the folder of its turn (not `update_task`: it cannot ask anyone);
 - `git log` without patches, `git show` of names, of one file or of named paths, and `git grep` in named paths;
 - never `data/`, a database file, `.claude`, `evals-holdout`, `docs/research/evals/`, `docs/plan/evals-labelling/` or the `evals/` folder of an agent or team.
 
@@ -44,7 +44,7 @@ A Claude agent's agentbus call is judged at the hook under its MCP name (`mcp__a
 - The human no longer has to label every item. "Calibrated" may now rest on an agent's opinion, so it is never shown as checked by the human.
 - Every edit of a rubric labels its items again, at a model cost. Items with a human label are left alone.
 - Rows judged in suite runs are labelled too.
-- A labeller and a judge on one model share blind spots; the labeller's model (`opus`) is a placeholder until L3.
+- The decided setup is Sonnet with full evidence (the whole trace and the repository); the numbers are in the [labeller benchmark](../research/evals/labeller-benchmark.md). A labeller and a judge on one model share blind spots.
 - A written label wins over the caller's rating, so for `overall` an agent's label replaces the rating in calibration for its rubric version. Other versions fall back to the rating.
 - The human's label queue and its count still list items that have only an agent label.
 - **History-read gap.** `git log -p`, a `git show` that prints a diff without safe paths, `git show <rev>:<hidden file>` and a whole-tree `git grep` are blocked. Commit messages stay readable, as does hidden content that was copied or moved to a path that is not hidden, and `--stat` output shows the names of hidden files.

@@ -11,14 +11,12 @@ restrict(Action, deny, labeller_only) :-
 labeller_may(get_label_item(_)).
 labeller_may(submit_label(_)).
 labeller_may(turn).
-labeller_may(update_task).
 labeller_may(tool('ToolSearch', _)).
 % A Claude agent's agentbus call is also judged under its MCP name, before the
 % action itself.
 labeller_may(tool(Name, _)) :-
     memberchk(Name, ['mcp__agentbus__get_label_item',
-                     'mcp__agentbus__submit_label',
-                     'mcp__agentbus__update_task']).
+                     'mcp__agentbus__submit_label']).
 labeller_may(tool('Read',read(Path, Dir))) :-
     below(Dir, Path, Segs),
     \+ hidden(Segs).

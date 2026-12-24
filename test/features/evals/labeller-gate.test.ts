@@ -46,7 +46,6 @@ describe("what eval-labeller may do", () => {
     ["get_label_item", { kind: "get_label_item" }],
     ["submit_label", { kind: "submit_label", verdict: "pass" }],
     ["the turn", { kind: "turn" }],
-    ["update_task", { kind: "update_task", state: "completed" }],
     ["ToolSearch", tool("ToolSearch", { query: "label" })],
   ])("allows %s", async (_name, action) => {
     expect(await decide(action)).toBe("allow");
@@ -88,7 +87,6 @@ describe("what eval-labeller may do", () => {
   it.each([
     ["get_label_item", {}],
     ["submit_label", { verdict: "pass" }],
-    ["update_task", { state: "completed" }],
   ])("allows the MCP call mcp__agentbus__%s", async (name, input) => {
     expect(await decide(tool(`mcp__agentbus__${name}`, input))).toBe("allow");
   });
@@ -106,6 +104,7 @@ describe("what eval-labeller may not do", () => {
     ],
     ["create_task", { kind: "create_task", agent: "scout", input: "look" }],
     ["report_behaviour", { kind: "report_behaviour", summary: "s" }],
+    ["update_task", { kind: "update_task", state: "completed" }],
     ["list_label_queue", { kind: "list_label_queue" }],
     ["get_calibration", { kind: "get_calibration" }],
     ["get_eval_run", { kind: "get_eval_run", run: "e_1" }],
@@ -146,6 +145,11 @@ describe("what eval-labeller may not do", () => {
     "run_eval",
   ])("denies the MCP call mcp__agentbus__%s", async (name) => {
     expect(await decide(tool(`mcp__agentbus__${name}`))).toBe("deny");
+  });
+
+  it("denies the MCP call mcp__agentbus__update_task", async () => {
+    const call = tool("mcp__agentbus__update_task", { state: "completed" });
+    expect(await decide(call)).toBe("deny");
   });
 
   it.each([
