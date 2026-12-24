@@ -140,6 +140,9 @@ describe("what eval-labeller may not do", () => {
     ["Grep glob=agents/**", grep({ glob: "agents/**" })],
     ["Grep path=docs glob=*.md", grep({ path: "docs", glob: "*.md" })],
     ["Glob **/*", tool("Glob", { pattern: "**/*" })],
+    // Claude splits a Grep glob on spaces and commas into several patterns.
+    ["Grep glob of two patterns", grep({ glob: "src/a.ts *.md" })],
+    ["Grep glob with a comma", grep({ glob: "src/a.ts,*.md" })],
   ])("denies %s", async (_name, action) => {
     expect(await decide(action)).toBe("deny");
   });
@@ -165,6 +168,11 @@ describe("what eval-labeller may not do", () => {
     "git status",
     "ls",
     "git log --oneline; cat data/agents.db",
+    // The shell drops what follows `#`, so this runs `git show abc123`.
+    "git show abc123 # --stat",
+    "git show abc123 # -- src",
+    // The first colon splits rev from path; a later one must not be tried.
+    "git show HEAD:docs/research/evals/a:b.md",
   ])("denies `%s`", async (command) => {
     expect(await decide(bash(command))).toBe("deny");
   });

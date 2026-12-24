@@ -22,11 +22,13 @@ labeller_may(tool(Tool, read(Path, Dir))) :-
     memberchk(Tool, ['Grep', 'Glob']),
     below(Dir, Path, Segs),
     searchable(Segs),
-    \+ name_filter_over_hidden(Segs).
+    \+ name_filter_over_hidden(Segs),
+    % Grep splits its glob on spaces and commas into patterns not judged here.
+    \+ (member(S, Segs), member(C, [' ', ',']), sub_atom(S, _, _, _, C)).
 labeller_may(tool('Bash', bash(Raw, _))) :-
-    % The shell would expand these into words these rules never saw.
-    \+ sub_atom(Raw, _, _, _, '$'),
-    \+ sub_atom(Raw, _, _, _, '{'),
+    % The shell expands `$` and `{` into words these rules never saw, and drops
+    % what follows `#`, so a listed option there would not reach git.
+    \+ (member(C, ['$', '{', '#']), sub_atom(Raw, _, _, _, C)),
     shell_words(Raw, [git, Command|Args]),
     git_reads(Command, Args).
 
