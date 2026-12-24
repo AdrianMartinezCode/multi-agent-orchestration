@@ -107,8 +107,8 @@ export type LabelRecord = {
  */
 export type ResolvedLabel = Omit<LabelRecord, "id"> & {
   /**
-   * For an agent's `overall` label: the task's rating label it stands in front
-   * of, which counts where the agent's label does not (an older rubric version).
+   * For an agent's `overall` label: the task's rating label, which counts
+   * instead of the agent's in calibration.
    */
   rating?: Omit<LabelRecord, "id">;
 };

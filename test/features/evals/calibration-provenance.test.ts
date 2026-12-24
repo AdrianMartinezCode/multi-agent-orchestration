@@ -145,16 +145,29 @@ describe("calibration provenance", () => {
     });
   });
 
-  it("pairs the feedback label with judge rows of a version the agent label was not made against", () => {
+  it("pairs the user's rating over an agent label, for every rubric version", () => {
     const [id] = idsIn("dev", 1) as [string];
     seedTask(db, id);
-    rate(db, id, "human", "good");
-    label(id, "fail", "eval-labeller", { sha: SHA });
-    judge(store, id, "fail");
+    rate(db, id, "human", "bad");
+    label(id, "pass", "eval-labeller", { sha: SHA });
+    judge(store, id, "pass");
     judge(store, id, "pass", { sha: OTHER_SHA });
+    // The judge passed both, so the rating's fail shows as a false positive.
+    const rated = { n: 1, tp: 0, fp: 1, humanLabels: 1, agentLabels: 0 };
     expect(calibrationRows({ store })).toMatchObject([
-      { rubricSha: SHA, n: 1, humanLabels: 0, agentLabels: 1 },
-      { rubricSha: OTHER_SHA, n: 1, humanLabels: 1, agentLabels: 0 },
+      { rubricSha: SHA, ...rated },
+      { rubricSha: OTHER_SHA, ...rated },
+    ]);
+  });
+
+  it("pairs a human label over the user's rating", () => {
+    const [id] = idsIn("dev", 1) as [string];
+    seedTask(db, id);
+    rate(db, id, "human", "bad");
+    label(id, "pass", "human");
+    judge(store, id, "pass");
+    expect(calibrationRows({ store })).toMatchObject([
+      { n: 1, tp: 1, fp: 0, humanLabels: 1, agentLabels: 0 },
     ]);
   });
 

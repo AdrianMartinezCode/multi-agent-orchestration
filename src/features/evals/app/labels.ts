@@ -232,9 +232,9 @@ export function labelQueueView(
 /**
  * One row per rubric, rubric version and judge model that has judged
  * anything: the judge's latest verdict of each task against the task's label,
- * on the dev split only. An agent's label pairs only with the rubric version it
- * was made against; the human's and a rating pair with every version, and the
- * rating counts for the versions the agent's label does not.
+ * on the dev split only. In order: the human's label, then the user's rating
+ * (`overall` only), then an agent's label. The first two pair with every rubric
+ * version; an agent's pairs only with the version it was made against.
  */
 export function calibrationRows(
   deps: { store: Pick<EvalsStore, "labels" | "judgedItems"> },
@@ -268,10 +268,12 @@ export function calibrationRows(
       groups.set(key, group);
     }
     const found = dev.get(`${j.taskId}\0${j.rubric}`);
+    // `rating` is set only behind an agent's label, so it wins over that one.
     const label =
-      found && (isHumanLabel(found.by) || found.rubricSha === j.rubricSha)
+      found?.rating ??
+      (found && (isHumanLabel(found.by) || found.rubricSha === j.rubricSha)
         ? found
-        : found?.rating;
+        : undefined);
     if (label) {
       group.pairs.push({
         taskId: j.taskId,
