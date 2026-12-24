@@ -18,6 +18,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   statfsSync,
@@ -187,55 +188,75 @@ function build(o: Opts): void {
   const src = join(o.dir, SOURCE);
   const free = statfsSync(o.dir);
   log(`free disk ${((free.bavail * free.bsize) / 1e9).toFixed(0)} GB`);
-  const want = (v: string) => o.variants.includes(v);
-  const stats: Row = {};
   const A = join(o.dir, "A.db");
+  const F = join(o.dir, "F.db");
   const B = join(o.dir, "B.db");
+  const sized = (v: string, path: string) => {
+    const db = openPlain(path);
+    const s = { size: fileSize(path), tables: tableStats(db) };
+    db.close();
+    merge(o.dir, "build.json", { [v]: s });
+  };
+  // One stage per call: each can take minutes on a loaded machine, and they resume.
+  const stages: [string, string, () => void][] = [
+    ["A.copy", "A", () => { copyOf(src, A); checkpoint(A); }],
+    ["F.copy", "F", () => { copyOf(src, F); checkpoint(F); }],
+    ["B.build", "B", () => buildB(A, B)],
+    ["B.vacuum", "B", () => { const db = openPlain(B); db.exec("VACUUM"); db.close(); checkpoint(B); }],
+    ["B.stats", "B", () => sized("B", B)],
+    ["C", "C", () => merge(o.dir, "build.json", { C: buildC(o.dir, B) })],
+    ["D", "D", () => merge(o.dir, "build.json", { D: buildD(o.dir, B) })],
+    ["A.stats", "A", () => sized("A", A)],
+    ["F.stats", "F", () => merge(o.dir, "build.json", { F: { size: fileSize(F) } })],
+  ];
+  const done = readJson<Record<string, number>>(join(o.dir, "stages.json"), {});
+  for (const [name, variant, fn] of stages) {
+    if (!o.variants.includes(variant) || done[name]) continue;
+    const t = performance.now();
+    fn();
+    done[name] = Math.round(performance.now() - t);
+    writeFileSync(join(o.dir, "stages.json"), JSON.stringify(done, null, 1));
+    log(`stage ${name} done in ${done[name]} ms; stages ${JSON.stringify(done)}`);
+    return;
+  }
+  log(`nothing left for ${o.variants.join(",")}: ${JSON.stringify(done)}`);
+}
 
-  if (want("A")) {
-    copyOf(src, A);
-    checkpoint(A);
-    const db = openPlain(A);
-    stats.A = { size: fileSize(A), tables: tableStats(db) };
-    db.close();
+/** B: A without $.decision.detail, written as a fresh file (so already compact), then VACUUMed. */
+function buildB(A: string, B: string): void {
+  const tmp = `${B}.tmp`;
+  rmSync(tmp, { force: true });
+  const adb = new Database(A, { readonly: true });
+  const tables = all<{ name: string }>(adb, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").map((t) => t.name);
+  const { ddl, copy } = ddlOf(adb, tables);
+  const userVersion = adb.pragma("user_version", { simple: true });
+  adb.close();
+  const db = new Database(tmp);
+  db.pragma("journal_mode = OFF");
+  db.pragma("synchronous = OFF");
+  db.exec(`ATTACH '${A}' AS src`);
+  for (const s of ddl.filter((x) => /CREATE TABLE/i.test(x))) db.exec(s);
+  db.exec("BEGIN");
+  for (const [i, t] of tables.entries()) {
+    const t0 = performance.now();
+    db.exec(
+      t === "turn_steps"
+        ? `INSERT INTO turn_steps (message_id, seq, kind, data_json)
+           SELECT message_id, seq, kind,
+                  CASE WHEN json_type(data_json, '$.decision.detail') IS NOT NULL
+                       THEN json_remove(data_json, '$.decision.detail') ELSE data_json END
+           FROM src.turn_steps ORDER BY rowid`
+        : (copy[i] as string),
+    );
+    log(`B: ${t} ${Math.round(performance.now() - t0)} ms`);
   }
-  if (want("F")) {
-    copyOf(src, join(o.dir, "F.db"));
-    checkpoint(join(o.dir, "F.db"));
-    stats.F = { size: fileSize(join(o.dir, "F.db")) };
-  }
-  if (want("B") || want("C") || want("D")) {
-    if (!existsSync(B)) {
-      copyOf(existsSync(A) ? A : src, B);
-      const db = new Database(B);
-      db.pragma("journal_mode = OFF");
-      db.pragma("synchronous = OFF");
-      const t = performance.now();
-      const n = db
-        .prepare(
-          `UPDATE turn_steps SET data_json = json_remove(data_json, '$.decision.detail')
-           WHERE json_type(data_json, '$.decision.detail') IS NOT NULL`,
-        )
-        .run().changes;
-      log(`B: detail removed from ${n} steps in ${Math.round(performance.now() - t)} ms`);
-      const v = performance.now();
-      db.exec("VACUUM");
-      log(`B: VACUUM ${Math.round(performance.now() - v)} ms`);
-      db.pragma("journal_mode = WAL");
-      db.close();
-      merge(o.dir, "build.json", {
-        Bsteps: { stepsChanged: n },
-      });
-    }
-    checkpoint(B);
-    const db = openPlain(B);
-    stats.B = { size: fileSize(B), tables: tableStats(db) };
-    db.close();
-  }
-  if (want("C")) stats.C = buildC(o.dir, B);
-  if (want("D")) stats.D = buildD(o.dir, B);
-  merge(o.dir, "build.json", stats);
-  log(JSON.stringify(stats, (k, v) => (k === "tables" ? undefined : v)));
+  db.exec("COMMIT");
+  for (const s of ddl.filter((x) => !/CREATE TABLE/i.test(x))) db.exec(s);
+  db.exec("DETACH src");
+  db.pragma(`user_version = ${userVersion}`);
+  db.pragma("journal_mode = WAL");
+  db.close();
+  renameSync(tmp, B);
 }
 
 /** B split in files: the 10 biggest tables each in their own file (attached), the rest in main. */
@@ -838,10 +859,14 @@ async function pgLoad(o: Opts, which: string): Promise<void> {
   const tables = all<{ name: string }>(sdb, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name);
   const t0 = performance.now();
   let nul = 0;
+  let refused = 0;
+  // jsonb refuses \u0000 and a lone surrogate escape, which SQLite's JSON text allows.
+  const lone = /\\ud[89ab][0-9a-f]{2}(?!\\ud[c-f][0-9a-f]{2})|(?<!\\ud[89ab][0-9a-f]{2})\\ud[c-f][0-9a-f]{2}/gi;
   const clean = (s: string) => {
-    if (!s.includes("\u0000") && !s.includes("\\u0000")) return s;
-    nul++;
-    return s.replaceAll("\u0000", "").replaceAll("\\u0000", "");
+    if (!s.includes("\u0000") && !/\\u0000|\\ud[89a-f]/i.test(s)) return s;
+    const fixed = s.replaceAll("\u0000", "").replaceAll("\\u0000", "").replace(lone, "\\ufffd");
+    if (fixed !== s) nul++;
+    return fixed;
   };
   for (const t of tables) {
     const cols = all<{ name: string; type: string; notnull: number; pk: number }>(sdb, `PRAGMA table_info(${q(t)})`);
@@ -868,12 +893,31 @@ async function pgLoad(o: Opts, which: string): Promise<void> {
       const tuples = rows.map((r) => {
         const vals = [...names.map((k) => r[k]), ...(intPk ? [] : [r.__rowid])];
         return `(${vals.map((v, i) => {
-          params.push(typeof v === "string" ? clean(v) : v);
+          // Only jsonb needs the escapes cleaned; a text column refuses just a real NUL.
+          const json = t === "turn_steps" && insertCols[i] === '"data_json"';
+          params.push(typeof v !== "string" ? v : json ? clean(v) : v.replaceAll("\u0000", ""));
           return `$${params.length}${t === "turn_steps" && insertCols[i] === '"data_json"' ? "::jsonb" : ""}`;
         }).join(", ")})`;
       });
-      await c.query(`INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${tuples.join(", ")}`, params);
-      n += rows.length;
+      try {
+        await c.query(`INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${tuples.join(", ")}`, params);
+        n += rows.length;
+      } catch (e) {
+        if (t !== "turn_steps") throw e;
+        // Find the rows jsonb refuses: row by row, and say why.
+        for (const [k, r] of rows.entries()) {
+          const w = tuples[k] as string;
+          const own = w.replace(/\$\d+/g, (m) => `$${Number(m.slice(1)) - k * insertCols.length}`);
+          try {
+            await c.query(`INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${own}`, params.slice(k * insertCols.length, (k + 1) * insertCols.length));
+            n++;
+          } catch (e2) {
+            const text = String(r.data_json);
+            log(`jsonb refused ${r.message_id}/${r.seq} (${text.length} chars): ${(e2 as Error).message} ${JSON.stringify((e2 as { detail?: string }).detail)} ${JSON.stringify(text.slice(0, 80))}`);
+            refused++;
+          }
+        }
+      }
     }
     log(`pg ${dbName}.${t}: ${n} rows, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   }
@@ -896,6 +940,7 @@ async function pgLoad(o: Opts, which: string): Promise<void> {
     size: Number((await c.query("SELECT pg_database_size(current_database()) AS s")).rows[0]?.s),
     tables: (await c.query("SELECT relname AS table, pg_total_relation_size(oid) AS bytes, reltuples::bigint AS rows FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY 2 DESC")).rows,
     nulStripped: nul,
+    jsonbRefused: refused,
     loadSeconds: (performance.now() - t0) / 1000,
   };
   merge(o.dir, "build.json", { [which === "A" ? "EA" : "EB"]: info });
@@ -1003,6 +1048,7 @@ export async function main(argv: string[]): Promise<void> {
   if (cmd === "build") build({ ...o, variants: (positional ?? "A,F,B,C,D").split(",") });
   else if (cmd === "pg-load") await pgLoad(o, positional ?? "B");
   else if (cmd === "run") await run(o);
+  else if (cmd === "clear") rmSync(join(o.dir, "results.jsonl"), { force: true });
   else if (cmd === "growth") growth(o);
   else if (cmd === "report") report(o);
   else log("usage: storage-bench.ts build | pg-load | run | growth | report");
