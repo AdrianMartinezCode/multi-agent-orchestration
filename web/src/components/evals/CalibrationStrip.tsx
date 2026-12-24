@@ -1,4 +1,8 @@
-import { calibrationText, type EvalCalibrationRow } from "../../evals.ts";
+import {
+  calibrationText,
+  type EvalCalibrationRow,
+  provenanceText,
+} from "../../evals.ts";
 
 /**
  * One line per judge (rubric, rubric version, model): calibrated with its
@@ -23,12 +27,31 @@ export function CalibrationStrip({ rows }: { rows: EvalCalibrationRow[] }) {
               {r.rubricSha.slice(0, 7)} · {r.judgeModel}
             </span>
             {t.calibrated ? (
-              <span className="ev-chip ok">{t.text}</span>
+              <>
+                <span
+                  className={`ev-chip ${r.basis === "agent" ? "plain" : "ok"}`}
+                >
+                  {t.text}
+                </span>
+                {r.basis !== null && (
+                  <span className="ev-calibration-need">
+                    {provenanceText(r)}
+                  </span>
+                )}
+              </>
             ) : (
               <>
                 <span className="ev-chip dashed">uncalibrated</span>
                 <span className="ev-calibration-need">{t.text}</span>
               </>
+            )}
+            {r.agentModels.includes(r.judgeModel) && (
+              <span
+                className="ev-chip warn"
+                title={`The labeller and the judge run on ${r.judgeModel}, so blind spots they share look like agreement.`}
+              >
+                labeller on the judge's model
+              </span>
             )}
           </li>
         );

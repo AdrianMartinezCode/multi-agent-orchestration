@@ -10,12 +10,15 @@ export function RouteLink({
   onOpen,
   className,
   title,
+  current,
   children,
 }: {
   to: Route;
   onOpen: (r: Route) => void;
   className?: string;
   title?: string;
+  /** The link to what is on screen. */
+  current?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -23,6 +26,7 @@ export function RouteLink({
       href={formatRoute(to)}
       className={className}
       title={title}
+      aria-current={current ? "page" : undefined}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();

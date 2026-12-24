@@ -20,6 +20,7 @@ import { createApp } from "../../src/adapters/http/app.ts";
 import { SqliteStore } from "../../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
 import { isFinal, type TaskState } from "../../src/core/domain/task.ts";
+import { loadRubrics } from "../../src/features/evals/adapters/rubrics.ts";
 import { systemClock } from "../clock.ts";
 import { prolog } from "../prolog.ts";
 import { golden, Masker } from "./golden.ts";
@@ -156,7 +157,10 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   "/api/evals/calibration": () => ["/api/evals/calibration"],
   // The demo definitions hold no rubric file, so its unlabelled items are
   // `failed`; test/features/evals/route-labelling.test.ts covers the states.
-  "/api/evals/labelling": () => ["/api/evals/labelling"],
+  "/api/evals/labelling": () => [
+    "/api/evals/labelling",
+    "/api/evals/labelling?state=nope",
+  ],
   // The inbox of a fresh store is empty; test/features/evals/reports-route.test.ts
   // covers the rows.
   "/api/evals/reports": () => ["/api/evals/reports"],
@@ -333,8 +337,15 @@ describe("store golden (before phase 7)", () => {
 
     // Approval ids are 8 random hex digits, which the shared masker leaves.
     const approvalIds = store.approvals.pending().map((a) => a.id);
+    const rubricShas = [...loadRubrics(REPO).rubrics.values()].map(
+      (r) => [r.name, r.sha] as const,
+    );
     const maskApprovals = <T>(value: T): T => {
       let text = JSON.stringify(value);
+      // The seed labels against the rubric as it is, so editing it changes nothing here.
+      for (const [name, sha] of rubricShas) {
+        text = text.replaceAll(sha, `<sha:${name}>`);
+      }
       approvalIds.forEach((id, i) => {
         text = text.replaceAll(id, `<approval${i}>`);
       });

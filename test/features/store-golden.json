@@ -3186,8 +3186,8 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 76.43999999999986,
-          "budgetUsd": 316,
+          "costUsd": 76.78999999999985,
+          "budgetUsd": 324,
           "turns": 11,
           "agents": 5,
           "failedTurns": 1,
@@ -3236,7 +3236,7 @@
           {
             "key": "architect",
             "costUsd": 0.09999999999999999,
-            "budgetUsd": 17,
+            "budgetUsd": 18,
             "turns": 3,
             "agents": 1,
             "failedTurns": 1,
@@ -3349,8 +3349,8 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 76.43999999999986,
-          "budgetUsd": 316,
+          "costUsd": 76.78999999999985,
+          "budgetUsd": 324,
           "turns": 11,
           "agents": 5,
           "failedTurns": 1,
@@ -6357,8 +6357,128 @@
           },
           {
             "key": "task:<task147>",
+            "costUsd": 0.07,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task148>",
+            "costUsd": 0.07,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task149>",
+            "costUsd": 0.07,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task150>",
+            "costUsd": 0.07,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task151>",
             "costUsd": 0.05,
             "budgetUsd": 3,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task152>",
+            "costUsd": 0.03,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task153>",
+            "costUsd": 0.03,
+            "budgetUsd": 1,
             "turns": 0,
             "agents": 0,
             "failedTurns": 0,
@@ -6426,6 +6546,26 @@
             }
           },
           {
+            "key": "task:<task154>",
+            "costUsd": 0.01,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
             "key": "t-demo-fail",
             "costUsd": 0,
             "turns": 1,
@@ -6445,7 +6585,7 @@
             "models": []
           },
           {
-            "key": "task:<task148>",
+            "key": "task:<task155>",
             "costUsd": 0,
             "budgetUsd": 1,
             "turns": 0,
@@ -6465,7 +6605,7 @@
             "models": []
           },
           {
-            "key": "task:<task149>",
+            "key": "task:<task156>",
             "costUsd": 0,
             "budgetUsd": 1,
             "turns": 0,
@@ -6485,7 +6625,27 @@
             "models": []
           },
           {
-            "key": "task:<task150>",
+            "key": "task:<task157>",
+            "costUsd": 0,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "task:<task158>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -6505,7 +6665,7 @@
             "models": []
           },
           {
-            "key": "task:<task151>",
+            "key": "task:<task159>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -6533,8 +6693,8 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 76.43999999999986,
-          "budgetUsd": 316,
+          "costUsd": 76.78999999999985,
+          "budgetUsd": 324,
           "turns": 11,
           "agents": 5,
           "failedTurns": 1,
@@ -9491,8 +9651,8 @@
           },
           {
             "key": "<task147>",
-            "costUsd": 0.05,
-            "budgetUsd": 3,
+            "costUsd": 0.07,
+            "budgetUsd": 1,
             "turns": 0,
             "agents": 0,
             "failedTurns": 0,
@@ -9511,7 +9671,7 @@
           },
           {
             "key": "<task148>",
-            "costUsd": 0,
+            "costUsd": 0.07,
             "budgetUsd": 1,
             "turns": 0,
             "agents": 0,
@@ -9531,7 +9691,7 @@
           },
           {
             "key": "<task149>",
-            "costUsd": 0,
+            "costUsd": 0.07,
             "budgetUsd": 1,
             "turns": 0,
             "agents": 0,
@@ -9551,6 +9711,166 @@
           },
           {
             "key": "<task150>",
+            "costUsd": 0.07,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task151>",
+            "costUsd": 0.05,
+            "budgetUsd": 3,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task152>",
+            "costUsd": 0.03,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task153>",
+            "costUsd": 0.03,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task154>",
+            "costUsd": 0.01,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task155>",
+            "costUsd": 0,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task156>",
+            "costUsd": 0,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task157>",
+            "costUsd": 0,
+            "budgetUsd": 1,
+            "turns": 0,
+            "agents": 0,
+            "failedTurns": 0,
+            "attempts": 0,
+            "fallbacks": 0,
+            "tokens": {
+              "in": 0,
+              "cached": 0,
+              "out": 0
+            },
+            "durationMs": {
+              "p50": 0,
+              "p95": 0
+            },
+            "models": []
+          },
+          {
+            "key": "<task158>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -9570,7 +9890,7 @@
             "models": []
           },
           {
-            "key": "<task151>",
+            "key": "<task159>",
             "costUsd": 0,
             "budgetUsd": 14,
             "turns": 0,
@@ -9598,8 +9918,8 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 76.43999999999986,
-          "budgetUsd": 316,
+          "costUsd": 76.78999999999985,
+          "budgetUsd": 324,
           "turns": 11,
           "agents": 5,
           "failedTurns": 1,
@@ -9788,8 +10108,8 @@
       "type": "application/json",
       "body": {
         "summary": {
-          "costUsd": 76.43999999999986,
-          "budgetUsd": 316,
+          "costUsd": 76.78999999999985,
+          "budgetUsd": 324,
           "turns": 11,
           "agents": 5,
           "failedTurns": 1,
@@ -9838,7 +10158,7 @@
           {
             "key": "architect",
             "costUsd": 0.09999999999999999,
-            "budgetUsd": 17,
+            "budgetUsd": 18,
             "turns": 3,
             "agents": 1,
             "failedTurns": 1,
@@ -10509,11 +10829,11 @@
         },
         {
           "name": "tasks",
-          "rows": 152
+          "rows": 160
         },
         {
           "name": "task_events",
-          "rows": 464
+          "rows": 487
         },
         {
           "name": "plans",
@@ -10533,15 +10853,15 @@
         },
         {
           "name": "eval_runs",
-          "rows": 3
+          "rows": 4
         },
         {
           "name": "eval_results",
-          "rows": 163
+          "rows": 171
         },
         {
           "name": "eval_labels",
-          "rows": 51
+          "rows": 55
         },
         {
           "name": "eval_findings",
@@ -11790,7 +12110,7 @@
         "table": "tasks",
         "rows": [
           {
-            "_rowid": 152,
+            "_rowid": 160,
             "id": "<task105>",
             "agent": "builder",
             "requested_by": "lead",
@@ -11810,7 +12130,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 151,
+            "_rowid": 159,
             "id": "<task104>",
             "agent": "architect",
             "requested_by": "lead",
@@ -11830,7 +12150,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 150,
+            "_rowid": 158,
             "id": "<task103>",
             "agent": "scout",
             "requested_by": "lead",
@@ -11850,7 +12170,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 149,
+            "_rowid": 157,
             "id": "<task0>",
             "agent": "lead",
             "requested_by": "human",
@@ -11870,11 +12190,11 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 148,
+            "_rowid": 156,
             "id": "<task102>",
             "agent": "builder",
             "requested_by": "lead",
-            "parent_task_id": "<task151>",
+            "parent_task_id": "<task159>",
             "thread": "task:<task102>",
             "reply_thread": null,
             "cause": null,
@@ -11890,12 +12210,12 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 147,
-            "id": "<task151>",
+            "_rowid": 155,
+            "id": "<task159>",
             "agent": "lead",
             "requested_by": "human",
             "parent_task_id": null,
-            "thread": "task:<task151>",
+            "thread": "task:<task159>",
             "reply_thread": null,
             "cause": null,
             "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
@@ -11910,12 +12230,12 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 146,
-            "id": "<task150>",
+            "_rowid": 154,
+            "id": "<task158>",
             "agent": "lead",
             "requested_by": "human",
             "parent_task_id": null,
-            "thread": "task:<task150>",
+            "thread": "task:<task158>",
             "reply_thread": null,
             "cause": null,
             "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
@@ -11930,7 +12250,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 145,
+            "_rowid": 153,
             "id": "<task65>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -11950,7 +12270,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 144,
+            "_rowid": 152,
             "id": "<task127>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -11970,7 +12290,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 143,
+            "_rowid": 151,
             "id": "<task43>",
             "agent": "builder",
             "requested_by": "lead",
@@ -11990,7 +12310,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 142,
+            "_rowid": 150,
             "id": "<task64>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -12010,7 +12330,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 141,
+            "_rowid": 149,
             "id": "<task126>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -12030,7 +12350,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 140,
+            "_rowid": 148,
             "id": "<task63>",
             "agent": "builder",
             "requested_by": "lead",
@@ -12050,7 +12370,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 139,
+            "_rowid": 147,
             "id": "<task42>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -12070,7 +12390,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 138,
+            "_rowid": 146,
             "id": "<task125>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -12090,7 +12410,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 137,
+            "_rowid": 145,
             "id": "<task2>",
             "agent": "builder",
             "requested_by": "lead",
@@ -12110,7 +12430,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 136,
+            "_rowid": 144,
             "id": "<task41>",
             "agent": "lead",
             "requested_by": "external:term",
@@ -12130,7 +12450,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 135,
+            "_rowid": 143,
             "id": "<task124>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -12150,7 +12470,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 134,
+            "_rowid": 142,
             "id": "<task123>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -12170,7 +12490,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 133,
+            "_rowid": 141,
             "id": "<task101>",
             "agent": "builder",
             "requested_by": "lead",
@@ -12190,7 +12510,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 132,
+            "_rowid": 140,
             "id": "<task62>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -12210,7 +12530,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 131,
+            "_rowid": 139,
             "id": "<task122>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -12230,7 +12550,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 130,
+            "_rowid": 138,
             "id": "<task3>",
             "agent": "builder",
             "requested_by": "lead",
@@ -12250,7 +12570,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 129,
+            "_rowid": 137,
             "id": "<task121>",
             "agent": "lead",
             "requested_by": "external:term",
@@ -12270,7 +12590,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 128,
+            "_rowid": 136,
             "id": "<task61>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -12290,7 +12610,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 127,
+            "_rowid": 135,
             "id": "<task120>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -12310,7 +12630,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 126,
+            "_rowid": 134,
             "id": "<task60>",
             "agent": "builder",
             "requested_by": "lead",
@@ -12330,7 +12650,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 125,
+            "_rowid": 133,
             "id": "<task40>",
             "agent": "reviewer",
             "requested_by": "lead",
@@ -12350,7 +12670,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 124,
+            "_rowid": 132,
             "id": "<task119>",
             "agent": "verifier",
             "requested_by": "lead",
@@ -12370,7 +12690,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 123,
+            "_rowid": 131,
             "id": "<task13>",
             "agent": "builder",
             "requested_by": "lead",
@@ -12390,7 +12710,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 122,
+            "_rowid": 130,
             "id": "<task100>",
             "agent": "lead",
             "requested_by": "external:term",
@@ -12410,12 +12730,12 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 121,
-            "id": "<task149>",
+            "_rowid": 129,
+            "id": "<task157>",
             "agent": "audio.reviewer",
             "requested_by": "audio.mixer",
             "parent_task_id": "<task146>",
-            "thread": "task:<task149>",
+            "thread": "task:<task157>",
             "reply_thread": null,
             "cause": null,
             "input": "Review the gain ramp for clicks at the clip edges.",
@@ -12430,7 +12750,7 @@
             "updated_at": "<time>"
           },
           {
-            "_rowid": 120,
+            "_rowid": 128,
             "id": "<task146>",
             "agent": "audio.mixer",
             "requested_by": "human",
@@ -12446,6 +12766,166 @@
             "workspace": null,
             "team": null,
             "cost_usd": 0.12,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 127,
+            "id": "<task156>",
+            "agent": "architect",
+            "requested_by": "evals:run-demo-holdout",
+            "parent_task_id": null,
+            "thread": "task:<task156>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Held-out trial",
+            "state": "completed",
+            "result": "Done.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 126,
+            "id": "<task150>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task150>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task16>",
+            "state": "completed",
+            "result": "Labelled.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.07,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 125,
+            "id": "<task149>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task149>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task46>",
+            "state": "completed",
+            "result": "Labelled.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.07,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 124,
+            "id": "<task148>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task148>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task14>",
+            "state": "completed",
+            "result": "Labelled.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.07,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 123,
+            "id": "<task154>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task154>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task4>",
+            "state": "working",
+            "result": null,
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.01,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 122,
+            "id": "<task153>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task153>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task31>",
+            "state": "completed",
+            "result": "Labelled.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.03,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 121,
+            "id": "<task152>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task152>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task31>",
+            "state": "completed",
+            "result": "Labelled.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.03,
+            "created_at": "<time>",
+            "updated_at": "<time>"
+          },
+          {
+            "_rowid": 120,
+            "id": "<task147>",
+            "agent": "eval-labeller",
+            "requested_by": "evals:label",
+            "parent_task_id": null,
+            "thread": "task:<task147>",
+            "reply_thread": null,
+            "cause": null,
+            "input": "Label overall of <task67>",
+            "state": "completed",
+            "result": "Labelled.",
+            "error": null,
+            "budget_usd": 1,
+            "workspace": null,
+            "team": null,
+            "cost_usd": 0.07,
             "created_at": "<time>",
             "updated_at": "<time>"
           },
@@ -12628,169 +13108,9 @@
             "cost_usd": 0.15,
             "created_at": "<time>",
             "updated_at": "<time>"
-          },
-          {
-            "_rowid": 110,
-            "id": "<task136>",
-            "agent": "builder",
-            "requested_by": "evals:run-demo-0",
-            "parent_task_id": null,
-            "thread": "task:<task136>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Trial 3 of fix-off-by-one",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 1,
-            "workspace": null,
-            "team": null,
-            "cost_usd": 0.15,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 109,
-            "id": "<task135>",
-            "agent": "builder",
-            "requested_by": "evals:run-demo-0",
-            "parent_task_id": null,
-            "thread": "task:<task135>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Trial 2 of fix-off-by-one",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 1,
-            "workspace": null,
-            "team": null,
-            "cost_usd": 0.15,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 108,
-            "id": "<task134>",
-            "agent": "builder",
-            "requested_by": "evals:run-demo-0",
-            "parent_task_id": null,
-            "thread": "task:<task134>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Trial 1 of fix-off-by-one",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 1,
-            "workspace": null,
-            "team": null,
-            "cost_usd": 0.15,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 107,
-            "id": "<task133>",
-            "agent": "builder",
-            "requested_by": "evals:run-demo-0",
-            "parent_task_id": null,
-            "thread": "task:<task133>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Trial 3 of add-slugify",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 1,
-            "workspace": null,
-            "team": null,
-            "cost_usd": 0.15,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 106,
-            "id": "<task132>",
-            "agent": "builder",
-            "requested_by": "evals:run-demo-0",
-            "parent_task_id": null,
-            "thread": "task:<task132>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Trial 2 of add-slugify",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 1,
-            "workspace": null,
-            "team": null,
-            "cost_usd": 0.15,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 105,
-            "id": "<task131>",
-            "agent": "builder",
-            "requested_by": "evals:run-demo-0",
-            "parent_task_id": null,
-            "thread": "task:<task131>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Trial 1 of add-slugify",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 1,
-            "workspace": null,
-            "team": null,
-            "cost_usd": 0.15,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 104,
-            "id": "<task99>",
-            "agent": "reviewer",
-            "requested_by": "lead",
-            "parent_task_id": "<task30>",
-            "thread": "task:<task99>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Demo task 99 for reviewer",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 2,
-            "workspace": null,
-            "team": "dev",
-            "cost_usd": 0.4,
-            "created_at": "<time>",
-            "updated_at": "<time>"
-          },
-          {
-            "_rowid": 103,
-            "id": "<task98>",
-            "agent": "builder",
-            "requested_by": "lead",
-            "parent_task_id": "<task30>",
-            "thread": "task:<task98>",
-            "reply_thread": null,
-            "cause": null,
-            "input": "Demo task 98 for builder",
-            "state": "completed",
-            "result": "Done.",
-            "error": null,
-            "budget_usd": 2,
-            "workspace": null,
-            "team": "dev",
-            "cost_usd": 0.4,
-            "created_at": "<time>",
-            "updated_at": "<time>"
           }
         ],
-        "next": 103
+        "next": 111
       }
     },
     {
@@ -12801,7 +13121,7 @@
         "table": "task_events",
         "rows": [
           {
-            "_rowid": 464,
+            "_rowid": 487,
             "task_id": "<task0>",
             "seq": 3,
             "type": "plan.updated",
@@ -12812,7 +13132,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 463,
+            "_rowid": 486,
             "task_id": "<task105>",
             "seq": 2,
             "type": "task.state",
@@ -12823,7 +13143,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 462,
+            "_rowid": 485,
             "task_id": "<task105>",
             "seq": 1,
             "type": "task.state",
@@ -12833,7 +13153,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 461,
+            "_rowid": 484,
             "task_id": "<task104>",
             "seq": 3,
             "type": "task.state",
@@ -12845,7 +13165,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 460,
+            "_rowid": 483,
             "task_id": "<task104>",
             "seq": 2,
             "type": "task.state",
@@ -12856,7 +13176,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 459,
+            "_rowid": 482,
             "task_id": "<task104>",
             "seq": 1,
             "type": "task.state",
@@ -12866,7 +13186,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 458,
+            "_rowid": 481,
             "task_id": "<task103>",
             "seq": 3,
             "type": "task.state",
@@ -12878,7 +13198,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 457,
+            "_rowid": 480,
             "task_id": "<task103>",
             "seq": 2,
             "type": "task.state",
@@ -12889,7 +13209,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 456,
+            "_rowid": 479,
             "task_id": "<task103>",
             "seq": 1,
             "type": "task.state",
@@ -12899,7 +13219,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 455,
+            "_rowid": 478,
             "task_id": "<task0>",
             "seq": 2,
             "type": "task.state",
@@ -12910,7 +13230,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 454,
+            "_rowid": 477,
             "task_id": "<task0>",
             "seq": 1,
             "type": "task.state",
@@ -12920,8 +13240,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 453,
-            "task_id": "<task151>",
+            "_rowid": 476,
+            "task_id": "<task159>",
             "seq": 3,
             "type": "task.state",
             "data_json": {
@@ -12932,7 +13252,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 452,
+            "_rowid": 475,
             "task_id": "<task102>",
             "seq": 3,
             "type": "task.state",
@@ -12944,7 +13264,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 451,
+            "_rowid": 474,
             "task_id": "<task102>",
             "seq": 2,
             "type": "task.state",
@@ -12955,7 +13275,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 450,
+            "_rowid": 473,
             "task_id": "<task102>",
             "seq": 1,
             "type": "task.state",
@@ -12965,8 +13285,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 449,
-            "task_id": "<task151>",
+            "_rowid": 472,
+            "task_id": "<task159>",
             "seq": 2,
             "type": "task.state",
             "data_json": {
@@ -12976,8 +13296,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 448,
-            "task_id": "<task151>",
+            "_rowid": 471,
+            "task_id": "<task159>",
             "seq": 1,
             "type": "task.state",
             "data_json": {
@@ -12986,8 +13306,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 447,
-            "task_id": "<task150>",
+            "_rowid": 470,
+            "task_id": "<task158>",
             "seq": 3,
             "type": "plan.updated",
             "data_json": {
@@ -12997,8 +13317,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 446,
-            "task_id": "<task150>",
+            "_rowid": 469,
+            "task_id": "<task158>",
             "seq": 2,
             "type": "task.state",
             "data_json": {
@@ -13008,8 +13328,8 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 445,
-            "task_id": "<task150>",
+            "_rowid": 468,
+            "task_id": "<task158>",
             "seq": 1,
             "type": "task.state",
             "data_json": {
@@ -13018,7 +13338,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 444,
+            "_rowid": 467,
             "task_id": "<task41>",
             "seq": 3,
             "type": "task.state",
@@ -13030,7 +13350,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 443,
+            "_rowid": 466,
             "task_id": "<task65>",
             "seq": 3,
             "type": "task.state",
@@ -13042,7 +13362,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 442,
+            "_rowid": 465,
             "task_id": "<task65>",
             "seq": 2,
             "type": "task.state",
@@ -13053,7 +13373,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 441,
+            "_rowid": 464,
             "task_id": "<task65>",
             "seq": 1,
             "type": "task.state",
@@ -13063,7 +13383,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 440,
+            "_rowid": 463,
             "task_id": "<task127>",
             "seq": 3,
             "type": "task.state",
@@ -13075,7 +13395,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 439,
+            "_rowid": 462,
             "task_id": "<task127>",
             "seq": 2,
             "type": "task.state",
@@ -13086,7 +13406,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 438,
+            "_rowid": 461,
             "task_id": "<task127>",
             "seq": 1,
             "type": "task.state",
@@ -13096,7 +13416,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 437,
+            "_rowid": 460,
             "task_id": "<task43>",
             "seq": 3,
             "type": "task.state",
@@ -13108,7 +13428,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 436,
+            "_rowid": 459,
             "task_id": "<task43>",
             "seq": 2,
             "type": "task.state",
@@ -13119,7 +13439,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 435,
+            "_rowid": 458,
             "task_id": "<task43>",
             "seq": 1,
             "type": "task.state",
@@ -13129,7 +13449,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 434,
+            "_rowid": 457,
             "task_id": "<task64>",
             "seq": 3,
             "type": "task.state",
@@ -13141,7 +13461,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 433,
+            "_rowid": 456,
             "task_id": "<task64>",
             "seq": 2,
             "type": "task.state",
@@ -13152,7 +13472,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 432,
+            "_rowid": 455,
             "task_id": "<task64>",
             "seq": 1,
             "type": "task.state",
@@ -13162,7 +13482,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 431,
+            "_rowid": 454,
             "task_id": "<task126>",
             "seq": 3,
             "type": "task.state",
@@ -13174,7 +13494,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 430,
+            "_rowid": 453,
             "task_id": "<task126>",
             "seq": 2,
             "type": "task.state",
@@ -13185,7 +13505,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 429,
+            "_rowid": 452,
             "task_id": "<task126>",
             "seq": 1,
             "type": "task.state",
@@ -13195,7 +13515,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 428,
+            "_rowid": 451,
             "task_id": "<task63>",
             "seq": 3,
             "type": "task.state",
@@ -13207,7 +13527,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 427,
+            "_rowid": 450,
             "task_id": "<task63>",
             "seq": 2,
             "type": "task.state",
@@ -13218,7 +13538,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 426,
+            "_rowid": 449,
             "task_id": "<task63>",
             "seq": 1,
             "type": "task.state",
@@ -13228,7 +13548,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 425,
+            "_rowid": 448,
             "task_id": "<task42>",
             "seq": 3,
             "type": "task.state",
@@ -13240,7 +13560,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 424,
+            "_rowid": 447,
             "task_id": "<task42>",
             "seq": 2,
             "type": "task.state",
@@ -13251,7 +13571,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 423,
+            "_rowid": 446,
             "task_id": "<task42>",
             "seq": 1,
             "type": "task.state",
@@ -13261,7 +13581,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 422,
+            "_rowid": 445,
             "task_id": "<task125>",
             "seq": 3,
             "type": "task.state",
@@ -13273,7 +13593,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 421,
+            "_rowid": 444,
             "task_id": "<task125>",
             "seq": 2,
             "type": "task.state",
@@ -13284,7 +13604,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 420,
+            "_rowid": 443,
             "task_id": "<task125>",
             "seq": 1,
             "type": "task.state",
@@ -13294,7 +13614,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 419,
+            "_rowid": 442,
             "task_id": "<task2>",
             "seq": 3,
             "type": "task.state",
@@ -13306,7 +13626,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 418,
+            "_rowid": 441,
             "task_id": "<task2>",
             "seq": 2,
             "type": "task.state",
@@ -13317,7 +13637,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 417,
+            "_rowid": 440,
             "task_id": "<task2>",
             "seq": 1,
             "type": "task.state",
@@ -13327,7 +13647,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 416,
+            "_rowid": 439,
             "task_id": "<task41>",
             "seq": 2,
             "type": "task.state",
@@ -13338,7 +13658,7 @@
             "created_at": "<time>"
           },
           {
-            "_rowid": 415,
+            "_rowid": 438,
             "task_id": "<task41>",
             "seq": 1,
             "type": "task.state",
@@ -13348,7 +13668,7 @@
             "created_at": "<time>"
           }
         ],
-        "next": 415
+        "next": 438
       }
     },
     {
@@ -13372,7 +13692,7 @@
           },
           {
             "_rowid": 2,
-            "task_id": "<task151>",
+            "task_id": "<task159>",
             "workflow": "adaptive-change",
             "version": 1,
             "approval": "not-required",
@@ -13384,7 +13704,7 @@
           },
           {
             "_rowid": 1,
-            "task_id": "<task150>",
+            "task_id": "<task158>",
             "workflow": "adaptive-change",
             "version": 1,
             "approval": "pending",
@@ -13504,7 +13824,7 @@
           },
           {
             "_rowid": 2,
-            "task_id": "<task151>",
+            "task_id": "<task159>",
             "version": 1,
             "size": "trivial",
             "rationale": "One word in one markdown file; nothing to check beyond the diff.",
@@ -13524,7 +13844,7 @@
           },
           {
             "_rowid": 1,
-            "task_id": "<task150>",
+            "task_id": "<task158>",
             "version": 1,
             "size": "large",
             "rationale": "Touches team loading, the task store (a new column), the delegation guards in Prolog and the Teams view. Two outside questions: how other orchestrators split budgets.",
@@ -14225,6 +14545,26 @@
         "table": "eval_runs",
         "rows": [
           {
+            "_rowid": 4,
+            "id": "run-demo-holdout",
+            "target": "architect",
+            "suite": "holdout",
+            "kind": "regression",
+            "git_sha": "5d2b8f0",
+            "dirty": 0,
+            "trials": 1,
+            "status": "completed",
+            "cost_usd": 0,
+            "created_by": "human",
+            "started_at": "<time>",
+            "ended_at": "<time>",
+            "conclusions": null,
+            "pid": null,
+            "host": null,
+            "ref": null,
+            "tree": null
+          },
+          {
             "_rowid": 3,
             "id": "run-demo-2",
             "target": "reviewer",
@@ -14295,6 +14635,134 @@
       "body": {
         "table": "eval_results",
         "rows": [
+          {
+            "_rowid": 171,
+            "id": "er-demo-lb-18",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task156>",
+            "dimension": "overall",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 170,
+            "id": "run-demo-holdout-trial",
+            "run_id": "run-demo-holdout",
+            "case_id": "held-out",
+            "trial": 1,
+            "task_id": "<task156>",
+            "dimension": "trial",
+            "verdict": "pass",
+            "value": 0.2,
+            "grader": "runner",
+            "reason": null,
+            "created_at": "<time>",
+            "judge_model": null,
+            "result_hash": null
+          },
+          {
+            "_rowid": 169,
+            "id": "er-demo-lb-14",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task16>",
+            "dimension": "overall",
+            "verdict": "fail",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result leaves part of the request undone.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 168,
+            "id": "er-demo-lb-11",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task46>",
+            "dimension": "overall",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 167,
+            "id": "er-demo-lb-8",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task14>",
+            "dimension": "overall",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 166,
+            "id": "er-demo-lb-6",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task4>",
+            "dimension": "overall",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 165,
+            "id": "er-demo-lb-3",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task31>",
+            "dimension": "overall",
+            "verdict": "fail",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result leaves part of the request undone.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
+          {
+            "_rowid": 164,
+            "id": "er-demo-lb-1",
+            "run_id": null,
+            "case_id": "real",
+            "trial": 0,
+            "task_id": "<task67>",
+            "dimension": "overall",
+            "verdict": "pass",
+            "value": null,
+            "grader": "judge:overall@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            "reason": "The result does what the request asked.",
+            "created_at": "<time>",
+            "judge_model": "groq-oss",
+            "result_hash": "0123456789abcdef"
+          },
           {
             "_rowid": 163,
             "id": "run-demo-2-seeded-off-by-one-3-trial",
@@ -14966,137 +15434,9 @@
             "created_at": "<time>",
             "judge_model": null,
             "result_hash": null
-          },
-          {
-            "_rowid": 121,
-            "id": "run-demo-0-add-slugify-1-trial",
-            "run_id": "run-demo-0",
-            "case_id": "add-slugify",
-            "trial": 1,
-            "task_id": "<task131>",
-            "dimension": "trial",
-            "verdict": "pass",
-            "value": 0.15,
-            "grader": "runner",
-            "reason": null,
-            "created_at": "<time>",
-            "judge_model": null,
-            "result_hash": null
-          },
-          {
-            "_rowid": 120,
-            "id": "run-demo-0-add-slugify-1-policy",
-            "run_id": "run-demo-0",
-            "case_id": "add-slugify",
-            "trial": 1,
-            "task_id": "<task131>",
-            "dimension": "policy",
-            "verdict": "pass",
-            "value": 0,
-            "grader": "code:policy",
-            "reason": null,
-            "created_at": "<time>",
-            "judge_model": null,
-            "result_hash": null
-          },
-          {
-            "_rowid": 119,
-            "id": "run-demo-0-add-slugify-1-checks-pass",
-            "run_id": "run-demo-0",
-            "case_id": "add-slugify",
-            "trial": 1,
-            "task_id": "<task131>",
-            "dimension": "checks-pass",
-            "verdict": "pass",
-            "value": null,
-            "grader": "code:run",
-            "reason": null,
-            "created_at": "<time>",
-            "judge_model": null,
-            "result_hash": null
-          },
-          {
-            "_rowid": 118,
-            "id": "er-demo-168",
-            "run_id": null,
-            "case_id": "real",
-            "trial": 0,
-            "task_id": "<task36>",
-            "dimension": "covers-request",
-            "verdict": "fail",
-            "value": null,
-            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
-            "reason": "The result leaves part of the request undone.",
-            "created_at": "<time>",
-            "judge_model": "groq-oss",
-            "result_hash": "0123456789abcdef"
-          },
-          {
-            "_rowid": 117,
-            "id": "er-demo-166",
-            "run_id": null,
-            "case_id": "real",
-            "trial": 0,
-            "task_id": "<task72>",
-            "dimension": "covers-request",
-            "verdict": "pass",
-            "value": null,
-            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
-            "reason": "The result does what the request asked.",
-            "created_at": "<time>",
-            "judge_model": "groq-oss",
-            "result_hash": "0123456789abcdef"
-          },
-          {
-            "_rowid": 116,
-            "id": "er-demo-164",
-            "run_id": null,
-            "case_id": "real",
-            "trial": 0,
-            "task_id": "<task49>",
-            "dimension": "covers-request",
-            "verdict": "pass",
-            "value": null,
-            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
-            "reason": "The result does what the request asked.",
-            "created_at": "<time>",
-            "judge_model": "groq-oss",
-            "result_hash": "0123456789abcdef"
-          },
-          {
-            "_rowid": 115,
-            "id": "er-demo-162",
-            "run_id": null,
-            "case_id": "real",
-            "trial": 0,
-            "task_id": "<task35>",
-            "dimension": "covers-request",
-            "verdict": "fail",
-            "value": null,
-            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
-            "reason": "The result leaves part of the request undone.",
-            "created_at": "<time>",
-            "judge_model": "groq-oss",
-            "result_hash": "0123456789abcdef"
-          },
-          {
-            "_rowid": 114,
-            "id": "er-demo-160",
-            "run_id": null,
-            "case_id": "real",
-            "trial": 0,
-            "task_id": "<task7>",
-            "dimension": "covers-request",
-            "verdict": "pass",
-            "value": null,
-            "grader": "judge:covers-request@0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
-            "reason": "The result does what the request asked.",
-            "created_at": "<time>",
-            "judge_model": "groq-oss",
-            "result_hash": "0123456789abcdef"
           }
         ],
-        "next": 114
+        "next": 122
       }
     },
     {
@@ -15106,6 +15446,54 @@
       "body": {
         "table": "eval_labels",
         "rows": [
+          {
+            "_rowid": 55,
+            "id": "lb-demo-lb-17",
+            "task_id": "<task16>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "human",
+            "split": "test",
+            "at": "<time>",
+            "rubric_sha": null,
+            "model": null
+          },
+          {
+            "_rowid": 54,
+            "id": "lb-demo-lb-16",
+            "task_id": "<task16>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "eval-labeller",
+            "split": "test",
+            "at": "<time>",
+            "rubric_sha": "<sha:overall>",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "_rowid": 53,
+            "id": "lb-demo-lb-13",
+            "task_id": "<task46>",
+            "rubric": "overall",
+            "verdict": "fail",
+            "by": "eval-labeller",
+            "split": "test",
+            "at": "<time>",
+            "rubric_sha": "<sha:overall>",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "_rowid": 52,
+            "id": "lb-demo-lb-10",
+            "task_id": "<task14>",
+            "rubric": "overall",
+            "verdict": "pass",
+            "by": "eval-labeller",
+            "split": "test",
+            "at": "<time>",
+            "rubric_sha": "<sha:overall>",
+            "model": "claude-opus-5-5"
+          },
           {
             "_rowid": 51,
             "id": "lb-demo-169",
@@ -15657,57 +16045,9 @@
             "at": "<time>",
             "rubric_sha": null,
             "model": null
-          },
-          {
-            "_rowid": 5,
-            "id": "lb-demo-10",
-            "task_id": "<task5>",
-            "rubric": "overall",
-            "verdict": "fail",
-            "by": "human",
-            "split": "dev",
-            "at": "<time>",
-            "rubric_sha": null,
-            "model": null
-          },
-          {
-            "_rowid": 4,
-            "id": "lb-demo-8",
-            "task_id": "<task69>",
-            "rubric": "overall",
-            "verdict": "pass",
-            "by": "human",
-            "split": "dev",
-            "at": "<time>",
-            "rubric_sha": null,
-            "model": null
-          },
-          {
-            "_rowid": 3,
-            "id": "lb-demo-6",
-            "task_id": "<task15>",
-            "rubric": "overall",
-            "verdict": "pass",
-            "by": "human",
-            "split": "dev",
-            "at": "<time>",
-            "rubric_sha": null,
-            "model": null
-          },
-          {
-            "_rowid": 2,
-            "id": "lb-demo-4",
-            "task_id": "<task45>",
-            "rubric": "overall",
-            "verdict": "pass",
-            "by": "human",
-            "split": "dev",
-            "at": "<time>",
-            "rubric_sha": null,
-            "model": null
           }
         ],
-        "next": 2
+        "next": 6
       }
     },
     {
@@ -16335,7 +16675,7 @@
           "id": "<task102>",
           "agent": "builder",
           "requestedBy": "lead",
-          "parentTaskId": "<task151>",
+          "parentTaskId": "<task159>",
           "thread": "task:<task102>",
           "input": "Workflow: adaptive-change, step: build\n\nDo build.",
           "state": "completed",
@@ -16346,10 +16686,10 @@
           "workflow": "adaptive-change"
         },
         {
-          "id": "<task151>",
+          "id": "<task159>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task151>",
+          "thread": "task:<task159>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
           "state": "completed",
           "result": "Branch claude/fix-typo.",
@@ -16360,10 +16700,10 @@
           "workflow": "adaptive-change"
         },
         {
-          "id": "<task150>",
+          "id": "<task158>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task150>",
+          "thread": "task:<task158>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
           "state": "working",
           "budgetUsd": 14,
@@ -16732,11 +17072,11 @@
           "workflow": "verify-change"
         },
         {
-          "id": "<task149>",
+          "id": "<task157>",
           "agent": "audio.reviewer",
           "requestedBy": "audio.mixer",
           "parentTaskId": "<task146>",
-          "thread": "task:<task149>",
+          "thread": "task:<task157>",
           "input": "Review the gain ramp for clicks at the clip edges.",
           "state": "working",
           "budgetUsd": 1,
@@ -16753,6 +17093,109 @@
           "state": "working",
           "budgetUsd": 2,
           "costUsd": 0.12,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task156>",
+          "agent": "architect",
+          "requestedBy": "evals:run-demo-holdout",
+          "thread": "task:<task156>",
+          "input": "Held-out trial",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 1,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task150>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task150>",
+          "input": "Label overall of <task16>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task149>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task149>",
+          "input": "Label overall of <task46>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task148>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task148>",
+          "input": "Label overall of <task14>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task154>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task154>",
+          "input": "Label overall of <task4>",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0.01,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task153>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task153>",
+          "input": "Label overall of <task31>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.03,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task152>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task152>",
+          "input": "Label overall of <task31>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.03,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task147>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task147>",
+          "input": "Label overall of <task67>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
           "createdAt": "<time>",
           "updatedAt": "<time>"
         },
@@ -16952,11 +17395,11 @@
           "updatedAt": "<time>"
         },
         {
-          "id": "<task148>",
+          "id": "<task155>",
           "agent": "architect",
           "requestedBy": "lead",
           "parentTaskId": "<task130>",
-          "thread": "task:<task148>",
+          "thread": "task:<task155>",
           "input": "Spec a `team` filter for the Tasks view.",
           "state": "working",
           "budgetUsd": 1,
@@ -16978,10 +17421,10 @@
           "updatedAt": "<time>"
         },
         {
-          "id": "<task147>",
+          "id": "<task151>",
           "agent": "researcher",
           "requestedBy": "human",
-          "thread": "task:<task147>",
+          "thread": "task:<task151>",
           "input": "Research model routers.",
           "state": "input-required",
           "budgetUsd": 3,
@@ -17539,117 +17982,6 @@
           "costUsd": 0.4,
           "createdAt": "<time>",
           "updatedAt": "<time>"
-        },
-        {
-          "id": "<task19>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task19>",
-          "input": "Demo task 23 for builder",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "costUsd": 0.85,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task36>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task36>",
-          "input": "Demo task 30 for builder",
-          "state": "failed",
-          "error": "The checks failed.",
-          "budgetUsd": 2,
-          "costUsd": 0.7,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task71>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task71>",
-          "input": "Demo task 24 for builder",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task35>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task35>",
-          "input": "Demo task 25 for builder",
-          "state": "failed",
-          "error": "The checks failed.",
-          "budgetUsd": 2,
-          "costUsd": 0.7,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task87>",
-          "agent": "reviewer",
-          "requestedBy": "lead",
-          "parentTaskId": "<task26>",
-          "thread": "task:<task87>",
-          "input": "Demo task 83 for reviewer",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task86>",
-          "agent": "builder",
-          "requestedBy": "lead",
-          "parentTaskId": "<task26>",
-          "thread": "task:<task86>",
-          "input": "Demo task 82 for builder",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task85>",
-          "agent": "architect",
-          "requestedBy": "lead",
-          "parentTaskId": "<task26>",
-          "thread": "task:<task85>",
-          "input": "Demo task 81 for architect",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        {
-          "id": "<task26>",
-          "agent": "lead",
-          "requestedBy": "human",
-          "thread": "task:<task26>",
-          "input": "Demo task 80 for lead",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.8,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
         }
       ]
     },
@@ -18014,7 +18346,7 @@
           "id": "<task102>",
           "agent": "builder",
           "requestedBy": "lead",
-          "parentTaskId": "<task151>",
+          "parentTaskId": "<task159>",
           "thread": "task:<task102>",
           "input": "Workflow: adaptive-change, step: build\n\nDo build.",
           "state": "completed",
@@ -18059,10 +18391,10 @@
         "children": [],
         "chain": [
           {
-            "id": "<task151>",
+            "id": "<task159>",
             "agent": "lead",
             "requestedBy": "human",
-            "thread": "task:<task151>",
+            "thread": "task:<task159>",
             "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
             "state": "completed",
             "result": "Branch claude/fix-typo.",
@@ -18076,15 +18408,15 @@
       }
     },
     {
-      "url": "/api/tasks/<task151>",
+      "url": "/api/tasks/<task159>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task151>",
+          "id": "<task159>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task151>",
+          "thread": "task:<task159>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nFix the typo 'recieve' in the tasks guide.",
           "state": "completed",
           "result": "Branch claude/fix-typo.",
@@ -18096,7 +18428,7 @@
         },
         "events": [
           {
-            "taskId": "<task151>",
+            "taskId": "<task159>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -18105,7 +18437,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task151>",
+            "taskId": "<task159>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -18115,7 +18447,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task151>",
+            "taskId": "<task159>",
             "seq": 3,
             "type": "task.state",
             "data": {
@@ -18131,7 +18463,7 @@
             "id": "<task102>",
             "agent": "builder",
             "requestedBy": "lead",
-            "parentTaskId": "<task151>",
+            "parentTaskId": "<task159>",
             "thread": "task:<task102>",
             "input": "Workflow: adaptive-change, step: build\n\nDo build.",
             "state": "completed",
@@ -18146,15 +18478,15 @@
       }
     },
     {
-      "url": "/api/tasks/<task150>",
+      "url": "/api/tasks/<task158>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task150>",
+          "id": "<task158>",
           "agent": "lead",
           "requestedBy": "human",
-          "thread": "task:<task150>",
+          "thread": "task:<task158>",
           "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
           "state": "working",
           "budgetUsd": 14,
@@ -18165,7 +18497,7 @@
         },
         "events": [
           {
-            "taskId": "<task150>",
+            "taskId": "<task158>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -18174,7 +18506,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task150>",
+            "taskId": "<task158>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -18184,7 +18516,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task150>",
+            "taskId": "<task158>",
             "seq": 3,
             "type": "plan.updated",
             "data": {
@@ -20173,16 +20505,16 @@
       }
     },
     {
-      "url": "/api/tasks/<task149>",
+      "url": "/api/tasks/<task157>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task149>",
+          "id": "<task157>",
           "agent": "audio.reviewer",
           "requestedBy": "audio.mixer",
           "parentTaskId": "<task146>",
-          "thread": "task:<task149>",
+          "thread": "task:<task157>",
           "input": "Review the gain ramp for clicks at the clip edges.",
           "state": "working",
           "budgetUsd": 1,
@@ -20192,7 +20524,7 @@
         },
         "events": [
           {
-            "taskId": "<task149>",
+            "taskId": "<task157>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -20201,7 +20533,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task149>",
+            "taskId": "<task157>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -20211,7 +20543,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task149>",
+            "taskId": "<task157>",
             "seq": 3,
             "type": "run.started",
             "data": {
@@ -20288,11 +20620,11 @@
         ],
         "children": [
           {
-            "id": "<task149>",
+            "id": "<task157>",
             "agent": "audio.reviewer",
             "requestedBy": "audio.mixer",
             "parentTaskId": "<task146>",
-            "thread": "task:<task149>",
+            "thread": "task:<task157>",
             "input": "Review the gain ramp for clicks at the clip edges.",
             "state": "working",
             "budgetUsd": 1,
@@ -20301,6 +20633,426 @@
             "updatedAt": "<time>"
           }
         ],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task156>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task156>",
+          "agent": "architect",
+          "requestedBy": "evals:run-demo-holdout",
+          "thread": "task:<task156>",
+          "input": "Held-out trial",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 1,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task156>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task156>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task156>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task150>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task150>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task150>",
+          "input": "Label overall of <task16>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task150>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task150>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task150>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Labelled."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task149>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task149>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task149>",
+          "input": "Label overall of <task46>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task149>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task149>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task149>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Labelled."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task148>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task148>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task148>",
+          "input": "Label overall of <task14>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task148>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task148>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task148>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Labelled."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task154>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task154>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task154>",
+          "input": "Label overall of <task4>",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0.01,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task154>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task154>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task153>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task153>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task153>",
+          "input": "Label overall of <task31>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.03,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task153>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task153>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task153>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Labelled."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task152>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task152>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task152>",
+          "input": "Label overall of <task31>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.03,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task152>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task152>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task152>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Labelled."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task147>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task147>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task147>",
+          "input": "Label overall of <task67>",
+          "state": "completed",
+          "result": "Labelled.",
+          "budgetUsd": 1,
+          "costUsd": 0.07,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task147>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task147>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task147>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Labelled."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
         "chain": []
       }
     },
@@ -21115,16 +21867,16 @@
       }
     },
     {
-      "url": "/api/tasks/<task148>",
+      "url": "/api/tasks/<task155>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task148>",
+          "id": "<task155>",
           "agent": "architect",
           "requestedBy": "lead",
           "parentTaskId": "<task130>",
-          "thread": "task:<task148>",
+          "thread": "task:<task155>",
           "input": "Spec a `team` filter for the Tasks view.",
           "state": "working",
           "budgetUsd": 1,
@@ -21134,7 +21886,7 @@
         },
         "events": [
           {
-            "taskId": "<task148>",
+            "taskId": "<task155>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -21143,7 +21895,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task148>",
+            "taskId": "<task155>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -21153,7 +21905,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task148>",
+            "taskId": "<task155>",
             "seq": 3,
             "type": "run.started",
             "data": {
@@ -21232,11 +21984,11 @@
         ],
         "children": [
           {
-            "id": "<task148>",
+            "id": "<task155>",
             "agent": "architect",
             "requestedBy": "lead",
             "parentTaskId": "<task130>",
-            "thread": "task:<task148>",
+            "thread": "task:<task155>",
             "input": "Spec a `team` filter for the Tasks view.",
             "state": "working",
             "budgetUsd": 1,
@@ -21249,15 +22001,15 @@
       }
     },
     {
-      "url": "/api/tasks/<task147>",
+      "url": "/api/tasks/<task151>",
       "status": 200,
       "type": "application/json",
       "body": {
         "task": {
-          "id": "<task147>",
+          "id": "<task151>",
           "agent": "researcher",
           "requestedBy": "human",
-          "thread": "task:<task147>",
+          "thread": "task:<task151>",
           "input": "Research model routers.",
           "state": "input-required",
           "budgetUsd": 3,
@@ -21267,7 +22019,7 @@
         },
         "events": [
           {
-            "taskId": "<task147>",
+            "taskId": "<task151>",
             "seq": 1,
             "type": "task.state",
             "data": {
@@ -21276,7 +22028,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task147>",
+            "taskId": "<task151>",
             "seq": 2,
             "type": "task.state",
             "data": {
@@ -21286,7 +22038,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task147>",
+            "taskId": "<task151>",
             "seq": 3,
             "type": "run.started",
             "data": {
@@ -21296,7 +22048,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task147>",
+            "taskId": "<task151>",
             "seq": 4,
             "type": "run.done",
             "data": {
@@ -21307,7 +22059,7 @@
             "at": "<time>"
           },
           {
-            "taskId": "<task147>",
+            "taskId": "<task151>",
             "seq": 5,
             "type": "task.state",
             "data": {
@@ -23926,541 +24678,11 @@
       }
     },
     {
-      "url": "/api/tasks/<task19>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task19>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task19>",
-          "input": "Demo task 23 for builder",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "costUsd": 0.85,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task19>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task19>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task19>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": []
-      }
-    },
-    {
-      "url": "/api/tasks/<task36>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task36>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task36>",
-          "input": "Demo task 30 for builder",
-          "state": "failed",
-          "error": "The checks failed.",
-          "budgetUsd": 2,
-          "costUsd": 0.7,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task36>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task36>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task36>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "failed",
-              "from": "working",
-              "error": "The checks failed."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": []
-      }
-    },
-    {
-      "url": "/api/tasks/<task71>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task71>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task71>",
-          "input": "Demo task 24 for builder",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task71>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task71>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task71>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": []
-      }
-    },
-    {
-      "url": "/api/tasks/<task35>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task35>",
-          "agent": "builder",
-          "requestedBy": "human",
-          "thread": "task:<task35>",
-          "input": "Demo task 25 for builder",
-          "state": "failed",
-          "error": "The checks failed.",
-          "budgetUsd": 2,
-          "costUsd": 0.7,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task35>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task35>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task35>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "failed",
-              "from": "working",
-              "error": "The checks failed."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": []
-      }
-    },
-    {
-      "url": "/api/tasks/<task87>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task87>",
-          "agent": "reviewer",
-          "requestedBy": "lead",
-          "parentTaskId": "<task26>",
-          "thread": "task:<task87>",
-          "input": "Demo task 83 for reviewer",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task87>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task87>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task87>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": [
-          {
-            "id": "<task26>",
-            "agent": "lead",
-            "requestedBy": "human",
-            "thread": "task:<task26>",
-            "input": "Demo task 80 for lead",
-            "state": "completed",
-            "result": "Done.",
-            "budgetUsd": 2,
-            "team": "dev",
-            "costUsd": 0.8,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          }
-        ]
-      }
-    },
-    {
-      "url": "/api/tasks/<task86>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task86>",
-          "agent": "builder",
-          "requestedBy": "lead",
-          "parentTaskId": "<task26>",
-          "thread": "task:<task86>",
-          "input": "Demo task 82 for builder",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task86>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task86>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task86>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": [
-          {
-            "id": "<task26>",
-            "agent": "lead",
-            "requestedBy": "human",
-            "thread": "task:<task26>",
-            "input": "Demo task 80 for lead",
-            "state": "completed",
-            "result": "Done.",
-            "budgetUsd": 2,
-            "team": "dev",
-            "costUsd": 0.8,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          }
-        ]
-      }
-    },
-    {
-      "url": "/api/tasks/<task85>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task85>",
-          "agent": "architect",
-          "requestedBy": "lead",
-          "parentTaskId": "<task26>",
-          "thread": "task:<task85>",
-          "input": "Demo task 81 for architect",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.4,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task85>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task85>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task85>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [],
-        "chain": [
-          {
-            "id": "<task26>",
-            "agent": "lead",
-            "requestedBy": "human",
-            "thread": "task:<task26>",
-            "input": "Demo task 80 for lead",
-            "state": "completed",
-            "result": "Done.",
-            "budgetUsd": 2,
-            "team": "dev",
-            "costUsd": 0.8,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          }
-        ]
-      }
-    },
-    {
-      "url": "/api/tasks/<task26>",
-      "status": 200,
-      "type": "application/json",
-      "body": {
-        "task": {
-          "id": "<task26>",
-          "agent": "lead",
-          "requestedBy": "human",
-          "thread": "task:<task26>",
-          "input": "Demo task 80 for lead",
-          "state": "completed",
-          "result": "Done.",
-          "budgetUsd": 2,
-          "team": "dev",
-          "costUsd": 0.8,
-          "createdAt": "<time>",
-          "updatedAt": "<time>"
-        },
-        "events": [
-          {
-            "taskId": "<task26>",
-            "seq": 1,
-            "type": "task.state",
-            "data": {
-              "state": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task26>",
-            "seq": 2,
-            "type": "task.state",
-            "data": {
-              "state": "working",
-              "from": "submitted"
-            },
-            "at": "<time>"
-          },
-          {
-            "taskId": "<task26>",
-            "seq": 3,
-            "type": "task.state",
-            "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done."
-            },
-            "at": "<time>"
-          }
-        ],
-        "children": [
-          {
-            "id": "<task85>",
-            "agent": "architect",
-            "requestedBy": "lead",
-            "parentTaskId": "<task26>",
-            "thread": "task:<task85>",
-            "input": "Demo task 81 for architect",
-            "state": "completed",
-            "result": "Done.",
-            "budgetUsd": 2,
-            "team": "dev",
-            "costUsd": 0.4,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          },
-          {
-            "id": "<task86>",
-            "agent": "builder",
-            "requestedBy": "lead",
-            "parentTaskId": "<task26>",
-            "thread": "task:<task86>",
-            "input": "Demo task 82 for builder",
-            "state": "completed",
-            "result": "Done.",
-            "budgetUsd": 2,
-            "team": "dev",
-            "costUsd": 0.4,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          },
-          {
-            "id": "<task87>",
-            "agent": "reviewer",
-            "requestedBy": "lead",
-            "parentTaskId": "<task26>",
-            "thread": "task:<task87>",
-            "input": "Demo task 83 for reviewer",
-            "state": "completed",
-            "result": "Done.",
-            "budgetUsd": 2,
-            "team": "dev",
-            "costUsd": 0.4,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          }
-        ],
-        "chain": []
-      }
-    },
-    {
-      "url": "/api/tasks/<task152>",
+      "url": "/api/tasks/<task160>",
       "status": 404,
       "type": "application/json",
       "body": {
-        "error": "no task <task152>"
+        "error": "no task <task160>"
       }
     }
   ],
@@ -24600,11 +24822,11 @@
       }
     },
     {
-      "url": "/api/tasks/<task151>/plan",
+      "url": "/api/tasks/<task159>/plan",
       "status": 200,
       "type": "application/json",
       "body": {
-        "task": "<task151>",
+        "task": "<task159>",
         "workflow": "adaptive-change",
         "title": "Fix the typo 'recieve' in the tasks guide.",
         "state": "completed",
@@ -24645,11 +24867,11 @@
       }
     },
     {
-      "url": "/api/tasks/<task150>/plan",
+      "url": "/api/tasks/<task158>/plan",
       "status": 200,
       "type": "application/json",
       "body": {
-        "task": "<task150>",
+        "task": "<task158>",
         "workflow": "adaptive-change",
         "title": "Let a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
         "state": "working",
@@ -24932,7 +25154,7 @@
       }
     },
     {
-      "url": "/api/tasks/<task149>/plan",
+      "url": "/api/tasks/<task157>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -24941,6 +25163,70 @@
     },
     {
       "url": "/api/tasks/<task146>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task156>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task150>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task149>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task148>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task154>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task153>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task152>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task147>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -25068,7 +25354,7 @@
       }
     },
     {
-      "url": "/api/tasks/<task148>/plan",
+      "url": "/api/tasks/<task155>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -25084,7 +25370,7 @@
       }
     },
     {
-      "url": "/api/tasks/<task147>/plan",
+      "url": "/api/tasks/<task151>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -25420,71 +25706,7 @@
       }
     },
     {
-      "url": "/api/tasks/<task19>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task36>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task71>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task35>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task87>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task86>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task85>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task26>/plan",
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "error": "no plan for this task"
-      }
-    },
-    {
-      "url": "/api/tasks/<task152>/plan",
+      "url": "/api/tasks/<task160>/plan",
       "status": 404,
       "type": "application/json",
       "body": {
@@ -25524,13 +25746,13 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task102>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task102>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task102>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task151>/stream",
+      "url": "/api/tasks/<task159>/stream",
       "status": 200,
       "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task151>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task151>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task151>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Branch claude/fix-typo.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+      "body": "event: task_event\ndata: {\"taskId\":\"<task159>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task159>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task159>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Branch claude/fix-typo.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task150>/stream",
+      "url": "/api/tasks/<task158>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -25680,7 +25902,7 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task100>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task100>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task100>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Passed in 2 iterations on `claude/teams-json`; one minor finding left.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task149>/stream",
+      "url": "/api/tasks/<task157>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -25690,6 +25912,54 @@
       "status": 200,
       "type": "text/event-stream",
       "body": null
+    },
+    {
+      "url": "/api/tasks/<task156>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task156>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task156>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task156>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task150>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task150>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task150>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task150>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Labelled.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task149>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task149>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task149>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task149>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Labelled.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task148>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task148>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task148>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task148>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Labelled.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task154>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": null
+    },
+    {
+      "url": "/api/tasks/<task153>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task153>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task153>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task153>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Labelled.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task152>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task152>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task152>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task152>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Labelled.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task147>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task147>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task147>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task147>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Labelled.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
       "url": "/api/tasks/<task145>/stream",
@@ -25782,7 +26052,7 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task131>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task131>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task131>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task148>/stream",
+      "url": "/api/tasks/<task155>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -25794,7 +26064,7 @@
       "body": null
     },
     {
-      "url": "/api/tasks/<task147>/stream",
+      "url": "/api/tasks/<task151>/stream",
       "status": 200,
       "type": "text/event-stream",
       "body": null
@@ -26046,59 +26316,11 @@
       "body": "event: task_event\ndata: {\"taskId\":\"<task72>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task72>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task72>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
-      "url": "/api/tasks/<task19>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task19>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task19>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task19>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task36>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task36>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task36>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task36>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"failed\",\"from\":\"working\",\"error\":\"The checks failed.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task71>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task71>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task71>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task71>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task35>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"failed\",\"from\":\"working\",\"error\":\"The checks failed.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task87>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task87>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task87>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task87>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task86>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task86>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task86>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task86>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task85>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task85>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task85>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task85>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task26>/stream",
-      "status": 200,
-      "type": "text/event-stream",
-      "body": "event: task_event\ndata: {\"taskId\":\"<task26>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task26>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task26>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
-    },
-    {
-      "url": "/api/tasks/<task152>/stream",
+      "url": "/api/tasks/<task160>/stream",
       "status": 404,
       "type": "application/json",
       "body": {
-        "error": "no task <task152>"
+        "error": "no task <task160>"
       }
     }
   ],
@@ -26191,23 +26413,23 @@
             "createdAt": "<time>"
           },
           {
-            "task": "<task151>",
+            "task": "<task159>",
             "title": "Fix the typo 'recieve' in the tasks guide.",
             "state": "completed",
             "costUsd": 0,
             "budgetUsd": 14,
             "steps": 4,
-            "thread": "task:<task151>",
+            "thread": "task:<task159>",
             "createdAt": "<time>"
           },
           {
-            "task": "<task150>",
+            "task": "<task158>",
             "title": "Let a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
             "state": "working",
             "costUsd": 0,
             "budgetUsd": 14,
             "steps": 4,
-            "thread": "task:<task150>",
+            "thread": "task:<task158>",
             "createdAt": "<time>"
           }
         ],
@@ -26356,7 +26578,7 @@
               "updatedAt": "<time>"
             },
             {
-              "task": "<task151>",
+              "task": "<task159>",
               "workflow": "adaptive-change",
               "title": "Fix the typo 'recieve' in the tasks guide.",
               "state": "completed",
@@ -26396,7 +26618,7 @@
               "updatedAt": "<time>"
             },
             {
-              "task": "<task150>",
+              "task": "<task158>",
               "workflow": "adaptive-change",
               "title": "Let a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
               "state": "working",
@@ -27414,6 +27636,22 @@
             "endedAt": "<time>",
             "pid": null,
             "host": null
+          },
+          {
+            "id": "run-demo-holdout",
+            "target": "architect",
+            "suite": "holdout",
+            "kind": "regression",
+            "gitSha": "5d2b8f0",
+            "dirty": false,
+            "trials": 1,
+            "status": "completed",
+            "costUsd": 0,
+            "createdBy": "human",
+            "startedAt": "<time>",
+            "endedAt": "<time>",
+            "pid": null,
+            "host": null
           }
         ]
       }
@@ -27435,6 +27673,18 @@
       "status": 200,
       "type": "application/json",
       "body": [
+        {
+          "taskId": "<task67>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "bad",
+          "disagrees": true,
+          "at": "<time>"
+        },
         {
           "taskId": "<task29>",
           "agent": "lead",
@@ -27484,27 +27734,63 @@
           "at": "<time>"
         },
         {
-          "taskId": "<task14>",
+          "taskId": "<task31>",
           "agent": "builder",
           "rubric": "overall",
           "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
           "judgeModel": "groq-oss",
           "verdict": "fail",
           "reason": "The result leaves part of the request undone.",
-          "feedback": "good",
-          "disagrees": true,
+          "feedback": null,
+          "disagrees": false,
           "at": "<time>"
         },
         {
-          "taskId": "<task67>",
+          "taskId": "<task4>",
           "agent": "builder",
           "rubric": "overall",
           "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
           "judgeModel": "groq-oss",
           "verdict": "pass",
           "reason": "The result does what the request asked.",
-          "feedback": "bad",
-          "disagrees": true,
+          "feedback": "mixed",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task14>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": "good",
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task46>",
+          "agent": "builder",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
+          "at": "<time>"
+        },
+        {
+          "taskId": "<task156>",
+          "agent": "architect",
+          "rubric": "overall",
+          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+          "judgeModel": "groq-oss",
+          "verdict": "pass",
+          "reason": "The result does what the request asked.",
+          "feedback": null,
+          "disagrees": false,
           "at": "<time>"
         },
         {
@@ -27986,54 +28272,6 @@
           "feedback": null,
           "disagrees": false,
           "at": "<time>"
-        },
-        {
-          "taskId": "<task109>",
-          "agent": "scout",
-          "rubric": "overall",
-          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-          "judgeModel": "groq-oss",
-          "verdict": "pass",
-          "reason": "The result does what the request asked.",
-          "feedback": null,
-          "disagrees": false,
-          "at": "<time>"
-        },
-        {
-          "taskId": "<task107>",
-          "agent": "scout",
-          "rubric": "overall",
-          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-          "judgeModel": "groq-oss",
-          "verdict": "pass",
-          "reason": "The result does what the request asked.",
-          "feedback": null,
-          "disagrees": false,
-          "at": "<time>"
-        },
-        {
-          "taskId": "<task12>",
-          "agent": "builder",
-          "rubric": "overall",
-          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-          "judgeModel": "groq-oss",
-          "verdict": "pass",
-          "reason": "The result does what the request asked.",
-          "feedback": null,
-          "disagrees": false,
-          "at": "<time>"
-        },
-        {
-          "taskId": "<task39>",
-          "agent": "builder",
-          "rubric": "overall",
-          "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-          "judgeModel": "groq-oss",
-          "verdict": "pass",
-          "reason": "The result does what the request asked.",
-          "feedback": "mixed",
-          "disagrees": false,
-          "at": "<time>"
         }
       ]
     },
@@ -28295,11 +28533,197 @@
         "counts": {
           "queued": 0,
           "working": 0,
-          "labelled": 51,
-          "needs_human": 0,
-          "failed": 67
+          "labelled": 52,
+          "needs_human": 1,
+          "failed": 66
         },
         "items": [
+          {
+            "taskId": "<task67>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "fail",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "bad",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task31>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task4>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "mixed",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task14>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "eval-labeller",
+              "at": "<time>",
+              "rubricSha": "<sha:overall>",
+              "model": "claude-opus-5-5"
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task46>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "fail",
+              "by": "eval-labeller",
+              "at": "<time>",
+              "rubricSha": "<sha:overall>",
+              "model": "claude-opus-5-5"
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task156>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "needs_human",
+            "reason": "held_out",
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": null,
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
           {
             "taskId": "<task117>",
             "rubric": "covers-request",
@@ -29567,188 +29991,16 @@
             ],
             "feedback": null,
             "judgedAt": "<time>"
-          },
-          {
-            "taskId": "<task39>",
-            "rubric": "overall",
-            "rubricSha": "",
-            "agent": "builder",
-            "state": "failed",
-            "reason": null,
-            "labelTaskId": null,
-            "attempts": 0,
-            "startedAt": null,
-            "label": null,
-            "agentVerdict": null,
-            "rationale": null,
-            "evidence": [],
-            "costUsd": null,
-            "error": "no rubric",
-            "judges": [
-              {
-                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-                "judgeModel": "groq-oss",
-                "verdict": "pass",
-                "reason": "The result does what the request asked.",
-                "at": "<time>"
-              }
-            ],
-            "feedback": "mixed",
-            "judgedAt": "<time>"
-          },
-          {
-            "taskId": "<task75>",
-            "rubric": "overall",
-            "rubricSha": "",
-            "agent": "builder",
-            "state": "failed",
-            "reason": null,
-            "labelTaskId": null,
-            "attempts": 0,
-            "startedAt": null,
-            "label": null,
-            "agentVerdict": null,
-            "rationale": null,
-            "evidence": [],
-            "costUsd": null,
-            "error": "no rubric",
-            "judges": [
-              {
-                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-                "judgeModel": "groq-oss",
-                "verdict": "fail",
-                "reason": "The result leaves part of the request undone.",
-                "at": "<time>"
-              }
-            ],
-            "feedback": null,
-            "judgedAt": "<time>"
-          },
-          {
-            "taskId": "<task11>",
-            "rubric": "overall",
-            "rubricSha": "",
-            "agent": "builder",
-            "state": "failed",
-            "reason": null,
-            "labelTaskId": null,
-            "attempts": 0,
-            "startedAt": null,
-            "label": null,
-            "agentVerdict": null,
-            "rationale": null,
-            "evidence": [],
-            "costUsd": null,
-            "error": "no rubric",
-            "judges": [
-              {
-                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-                "judgeModel": "groq-oss",
-                "verdict": "pass",
-                "reason": "The result does what the request asked.",
-                "at": "<time>"
-              }
-            ],
-            "feedback": "mixed",
-            "judgedAt": "<time>"
-          },
-          {
-            "taskId": "<task38>",
-            "rubric": "overall",
-            "rubricSha": "",
-            "agent": "builder",
-            "state": "failed",
-            "reason": null,
-            "labelTaskId": null,
-            "attempts": 0,
-            "startedAt": null,
-            "label": null,
-            "agentVerdict": null,
-            "rationale": null,
-            "evidence": [],
-            "costUsd": null,
-            "error": "no rubric",
-            "judges": [
-              {
-                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-                "judgeModel": "groq-oss",
-                "verdict": "pass",
-                "reason": "The result does what the request asked.",
-                "at": "<time>"
-              }
-            ],
-            "feedback": null,
-            "judgedAt": "<time>"
-          },
-          {
-            "taskId": "<task74>",
-            "rubric": "overall",
-            "rubricSha": "",
-            "agent": "builder",
-            "state": "failed",
-            "reason": null,
-            "labelTaskId": null,
-            "attempts": 0,
-            "startedAt": null,
-            "label": {
-              "verdict": "fail",
-              "by": "feedback:human",
-              "at": "<time>",
-              "rubricSha": null,
-              "model": null
-            },
-            "agentVerdict": null,
-            "rationale": null,
-            "evidence": [],
-            "costUsd": null,
-            "error": "no rubric",
-            "judges": [
-              {
-                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-                "judgeModel": "groq-oss",
-                "verdict": "fail",
-                "reason": "The result leaves part of the request undone.",
-                "at": "<time>"
-              }
-            ],
-            "feedback": "bad",
-            "judgedAt": "<time>"
-          },
-          {
-            "taskId": "<task51>",
-            "rubric": "overall",
-            "rubricSha": "",
-            "agent": "builder",
-            "state": "failed",
-            "reason": null,
-            "labelTaskId": null,
-            "attempts": 0,
-            "startedAt": null,
-            "label": {
-              "verdict": "fail",
-              "by": "feedback:human",
-              "at": "<time>",
-              "rubricSha": null,
-              "model": null
-            },
-            "agentVerdict": null,
-            "rationale": null,
-            "evidence": [],
-            "costUsd": null,
-            "error": "no rubric",
-            "judges": [
-              {
-                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-                "judgeModel": "groq-oss",
-                "verdict": "fail",
-                "reason": "The result leaves part of the request undone.",
-                "at": "<time>"
-              }
-            ],
-            "feedback": "bad",
-            "judgedAt": "<time>"
           }
         ]
+      }
+    },
+    {
+      "url": "/api/evals/labelling?state=nope",
+      "status": 400,
+      "type": "application/json",
+      "body": {
+        "error": "state must be one of queued, working, labelled, needs_human, failed"
       }
     }
   ]

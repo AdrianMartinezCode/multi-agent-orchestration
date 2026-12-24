@@ -22,9 +22,9 @@ type Spec = {
   parent?: string;
 };
 
-const JUDGE_MODEL = "groq-oss";
+export const JUDGE_MODEL = "groq-oss";
 // Rubric versions are blob shas; these two are made up for the demo.
-const SHA_OVERALL = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+export const SHA_OVERALL = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 const SHA_COVERS = "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334";
 
 /**

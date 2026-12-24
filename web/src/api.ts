@@ -1,6 +1,8 @@
 import type {
   EvalCalibrationRow,
-  EvalLabelQueueItem,
+  EvalLabellingSettings,
+  EvalLabellingState,
+  EvalLabellingView,
   EvalReportView,
   EvalRunsView,
   EvalRunView,
@@ -121,13 +123,29 @@ export const api = {
   /** One run as cases by trials. */
   evalRun: (id: string) =>
     call<EvalRunView>(`/api/evals/runs/${encodeURIComponent(id)}`),
-  /** Judged items the human has not labelled, disagreements first (ADR 0162 §5). */
-  evalLabelQueue: (limit?: number) =>
-    call<EvalLabelQueueItem[]>(
-      `/api/evals/labels/queue${limit ? `?limit=${limit}` : ""}`,
-    ),
-  /** How many judged items wait for the human's label: the nav's count. */
-  evalLabelCount: () => call<{ total: number }>("/api/evals/labels/count"),
+  /** Every judged item with its labelling state, the counts and the settings. */
+  evalLabelling: (
+    q: {
+      state?: EvalLabellingState | undefined;
+      rubric?: string | undefined;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ) => {
+    const s = new URLSearchParams({
+      ...(q.state && { state: q.state }),
+      ...(q.rubric && { rubric: q.rubric }),
+      ...(q.limit !== undefined && { limit: String(q.limit) }),
+      ...(q.offset && { offset: String(q.offset) }),
+    }).toString();
+    return call<EvalLabellingView>(`/api/evals/labelling${s && `?${s}`}`);
+  },
+  /** Changes the settings given; the answer is what they are now. */
+  putLabellingSettings: (patch: Partial<EvalLabellingSettings>) =>
+    call<EvalLabellingSettings>("/api/evals/labelling/settings", {
+      method: "PUT",
+      body: JSON.stringify(patch),
+    }),
   /** How far each judge (rubric version and model) agrees with the dev labels. */
   evalCalibration: (rubric?: string) =>
     call<EvalCalibrationRow[]>(

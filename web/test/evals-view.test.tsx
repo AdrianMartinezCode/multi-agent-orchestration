@@ -134,8 +134,13 @@ describe("the nav (check 12)", () => {
     );
     const { rerender } = render(nav(14));
     expect(screen.getByText("14 to label")).toBeTruthy();
+    const link = (name: string) => screen.queryByRole("link", { name });
+    expect(link("Evals, 14 items to label")).toBeTruthy();
+    rerender(nav(1));
+    expect(link("Evals, 1 item to label")).toBeTruthy();
     rerender(nav(0));
     expect(screen.queryByText(/to label/)).toBeNull();
+    expect(link("Evals")).toBeTruthy();
   });
 });
 
