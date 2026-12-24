@@ -103,11 +103,12 @@ function read(line: string): AgyEvent | string | null {
       : { kind: "text", text, ...(stepIndex !== undefined && { stepIndex }) };
   }
 
-  // Only the step_update envelope was recorded: take these two nested or flat.
+  // Take these two nested or flat: a real init has its conversation_id beside
+  // `init`, a real result has it inside `result`.
   const body = isRecord(nested) ? nested : data;
 
   if (event === "init") {
-    const conversationId = str(body.conversation_id);
+    const conversationId = str(data.conversation_id ?? body.conversation_id);
     if (!conversationId) return "an init without a conversation_id";
     const model = str(body.model);
     return { kind: "init", conversationId, ...(model && { model }) };

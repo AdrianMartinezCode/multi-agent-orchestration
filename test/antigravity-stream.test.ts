@@ -53,6 +53,18 @@ describe("parseLine: tool steps", () => {
     });
   });
 
+  it("reads an ERROR step, as of a denied or failed call", () => {
+    const error = {
+      type: "TOOL_ERROR",
+      message: "tool call denied by pre-tool hook: denied by bash_allowed",
+    };
+    const tool_info = { ...STEP.tool_info, error };
+    expect(parseLine(update({ ...STEP, state: "ERROR", tool_info }))).toEqual({
+      ...tool("read_file", "p"),
+      state: "ERROR",
+    });
+  });
+
   it.each([undefined, null, "p", ["p"]])(
     "keeps a step with parameters %j as a tool event with an empty key",
     (parameters) => {
@@ -71,12 +83,37 @@ describe("parseLine: tool steps", () => {
 });
 
 describe("parseLine: text, init and result", () => {
+  // As agy 1.6.4 sends it: conversation_id beside `init`, not inside.
   const init = {
+    event: "init",
     conversation_id: "c",
-    model: "m",
-    cwd: "/w",
-    tools: [],
-    permission_mode: "default",
+    init: {
+      model: "m",
+      cwd: "/w",
+      tools: ["run_command"],
+      permission_mode: "default",
+    },
+  };
+  const response = {
+    conversation_id: "c",
+    step_index: 1,
+    state: "DONE",
+    step_type: "agent_response",
+    duration_seconds: 1.7,
+    usage: {
+      input_tokens: 18043,
+      output_tokens: 51,
+      thinking_tokens: 12,
+      cache_read_tokens: 0,
+      total_tokens: 18094,
+    },
+  };
+  const counted = {
+    input: 18043,
+    output: 51,
+    thinking: 12,
+    cacheRead: 0,
+    total: 18094,
   };
   const started: AgyEvent = { kind: "init", conversationId: "c", model: "m" };
   const result = {
@@ -114,8 +151,22 @@ describe("parseLine: text, init and result", () => {
       update({ text_delta: "hi" }),
       { kind: "text", text: "hi" },
     ],
-    ["a nested init", json({ event: "init", init }), started],
-    ["a flat init", json({ event: "init", ...init }), started],
+    [
+      "an agent_response step with usage and no text",
+      update(response),
+      { kind: "text", text: "", stepIndex: 1, usage: counted } as AgyEvent,
+    ],
+    [
+      "an agent_response step with text and usage",
+      update({ ...response, text_delta: "hi" }),
+      { kind: "text", text: "hi", stepIndex: 1, usage: counted } as AgyEvent,
+    ],
+    ["an init with its conversation_id beside it", json(init), started],
+    [
+      "a flat init",
+      json({ event: "init", conversation_id: "c", model: "m" }),
+      started,
+    ],
     [
       "an init without a model",
       json({ event: "init", conversation_id: "c" }),

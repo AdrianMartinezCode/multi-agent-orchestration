@@ -249,6 +249,191 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(outcomes[0]).toMatchObject({ status: "done" });
   });
 
+  // The same key as `ls`, but the gate denies a daemon.
+  const daemonLs = {
+    tool: "run_command",
+    args: { CommandLine: "ls", IsDaemon: true },
+  };
+
+  async function expectCommitted(steps: object[], toolWaitMs = 5000) {
+    const { dispatcher, outcomes } = setup({ steps }, { toolWaitMs });
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.error).toBeUndefined();
+    expect(outcomes[0]).toMatchObject({ status: "done" });
+  }
+
+  it.each([
+    ["at once", [push, send], 5000],
+    ["after a pause", [{ ...push, late: 100, pause: 300 }, send], 5000],
+    [
+      "and toolWaitMs then passes",
+      [{ ...push, late: 50 }, { sleep: 2000 }, send],
+      1500,
+    ],
+  ])(
+    "goes on and commits when a denied call ends in ERROR %s",
+    async (_, steps, toolWaitMs) => {
+      await expectCommitted(steps, toolWaitMs);
+      expect(sent()).toMatchObject([{ body: "fixed" }]);
+    },
+  );
+
+  it("commits when an allowed call ends in ERROR", async () => {
+    await expectCommitted([{ ...ls, fail: true }, send]);
+  });
+
+  it.each([
+    ["denied first", [daemonLs, ls]],
+    ["allowed first", [ls, daemonLs]],
+  ])(
+    "commits one command denied once and allowed once, %s",
+    async (_, steps) => {
+      await expectCommitted(steps);
+      expect(
+        records()
+          .filter((r) => r.hook === "run_command")
+          .map((r) => (r.reply as { decision: string }).decision)
+          .sort(),
+      ).toEqual(["auto_approve", "deny"]);
+    },
+  );
+
+  it("stops a denied call that never ends only after toolWaitMs", async () => {
+    const { dispatcher, outcomes } = setup(
+      {
+        steps: [
+          { ...push, states: ["ACTIVE"] },
+          { sleep: 300 },
+          send,
+          { sleep: 8000 },
+        ],
+      },
+      { toolWaitMs: 2000 },
+    );
+    const msg = task();
+    const started = Date.now();
+    await dispatcher.runOnce();
+    expect(Date.now() - started).toBeLessThan(7000);
+    // agy was still running after the ACTIVE step of the denied call.
+    expect(records().some((r) => r.mcp === "send_message")).toBe(true);
+    expectStopped(outcomes, msg);
+  }, 15_000);
+
+  it("stops the turn for good on an ERROR step with no hook call", async () => {
+    const { dispatcher, outcomes } = setup({
+      steps: [send, { ...read, hook: false, fail: true }],
+    });
+    const msg = task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.error).toContain("without an allow decision");
+    expectStopped(outcomes, msg);
+  });
+
+  /** One line of one of several `ls` calls that run at the same time. */
+  const line = (index: number, state: string, hook = true) => ({
+    ...ls,
+    index,
+    hook,
+    states: [state],
+  });
+
+  it("commits two parallel equal calls that the hook both allowed", async () => {
+    await expectCommitted([
+      line(11, "ACTIVE"),
+      line(12, "ACTIVE"),
+      line(11, "DONE", false),
+      line(12, "DONE", false),
+    ]);
+  });
+
+  it("lets a parallel call end DONE before the hook decides on its twin", async () => {
+    await expectCommitted([
+      line(11, "ACTIVE"),
+      line(12, "ACTIVE", false),
+      line(11, "DONE", false),
+      line(12, "DONE"),
+    ]);
+  });
+
+  it("stops two parallel equal calls that both end DONE on one hook call", async () => {
+    const { dispatcher, outcomes } = setup({
+      steps: [
+        send,
+        line(11, "ACTIVE"),
+        line(12, "ACTIVE", false),
+        line(11, "DONE", false),
+        line(12, "DONE", false),
+      ],
+    });
+    const msg = task();
+    await dispatcher.runOnce();
+    expectStopped(outcomes, msg);
+  });
+
+  const tokens = (input: number, output: number, cacheRead: number) => ({
+    input_tokens: input,
+    output_tokens: output,
+    thinking_tokens: 0,
+    cache_read_tokens: cacheRead,
+    total_tokens: input + output,
+  });
+
+  it("sums the usage of the turn's steps and takes the context from the last", async () => {
+    const { dispatcher } = setup({
+      steps: [
+        { reply: { usage: tokens(18043, 51, 0) } },
+        read,
+        { reply: { usage: tokens(500, 30, 17000) } },
+        read,
+      ],
+    });
+    task();
+    await dispatcher.runOnce();
+    // The last step is the final reply: 100 in, 20 out, 40 read from the cache.
+    expect(store.activity("coder").turns[0]?.metrics).toMatchObject({
+      inputTokens: 18643,
+      outputTokens: 101,
+      cachedTokens: 17040,
+      contextTokens: 140,
+    });
+  });
+
+  it("records no tokens from result.usage when no step has usage", async () => {
+    const { dispatcher } = setup({ usage: false });
+    task();
+    await dispatcher.runOnce();
+    const metrics = store.activity("coder").turns[0]?.metrics;
+    expect(metrics).toMatchObject({
+      inputTokens: 0,
+      cachedTokens: 0,
+      outputTokens: 0,
+    });
+    expect(metrics).not.toHaveProperty("contextTokens");
+  });
+
+  it("stores no model call for a step with usage only", async () => {
+    const { dispatcher } = setup({ steps: [{ reply: {} }, read] });
+    const msg = task();
+    await dispatcher.runOnce();
+    expect(
+      store.steps.forMessage(msg.id).filter((s) => s.kind === "model_call"),
+    ).toMatchObject([{ text: "Done." }]);
+  });
+
+  it("clears the session of a conversation agy does not know, then starts anew", async () => {
+    store.saveSession("coder", "t1", { id: "gone", promptHash: null });
+    const { dispatcher, outcomes } = setup({ unknown: true });
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(outcomes[0]?.error).toContain('conversation "gone" not found');
+    expect(store.getSession("coder", "t1")).toBeNull();
+    await dispatcher.runOnce();
+    expect(outcomes[1]).toMatchObject({ status: "done" });
+    expect(starts()[1]?.argv).not.toContain("--conversation");
+  });
+
   it("keeps the run files private, then removes them, with the token on no command line", async () => {
     const { dispatcher } = setup();
     task();

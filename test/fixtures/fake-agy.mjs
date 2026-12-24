@@ -2,16 +2,22 @@
 // A stand-in for `agy --print=` in runner tests. It loads the run files from
 // --add-dir as agy does: runs the hook command of hooks.json through `sh` before
 // a tool, and reaches the MCP server of mcp_config.json. FAKE_AGY (JSON):
-//   { record: "<file>", init: false, steps: [
+//   { record: "<file>", init: false, unknown: true, usage: false, steps: [
 //       { tool, args, ...opts } | { mcp: { tool, args }, ...opts }
-//       | { sleep: ms } | { raw: "line" } | { stderr: "text" } | { tamper: "hooks.json" } ],
-//     result: "success" | "error" | "none", response, error, usage, exitCode,
+//       | { reply: { text, usage } } | { sleep: ms } | { raw: "line" }
+//       | { stderr: "text" } | { tamper: "hooks.json" } ],
+//     result: "success" | "error" | "none", response, error, exitCode,
 //     loginExit }
 // `agy login ...` only records { login: argv } and exits with loginExit (0).
+// `unknown` answers --conversation as for a conversation agy does not have.
+// A `reply` is an agent_response step, as is the final response; `usage: false`
+// leaves the usage off all of them. result.usage is the conversation's total.
 // A tool step's opts: hook: false (run without calling the hook), anyway: true
-// (run and report it although denied), late: ms (report ACTIVE, wait, then call
-// the hook), states (default ["ACTIVE", "DONE"]), parameters (what the stream
-// reports, default the args). A denied call reports no step without `anyway`.
+// (run and report it although denied), fail: true (end in ERROR), late: ms
+// (report ACTIVE, wait, then call the hook), pause: ms (wait before the end),
+// index (step_index, to interleave calls), states (which of ACTIVE, DONE and
+// ERROR to report, default all), parameters (what the stream reports, default
+// the args). A denied call without `anyway` reports ACTIVE, then ERROR.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -58,12 +64,41 @@ record({
 const conversationId = flag("--conversation") ?? randomUUID();
 const out = (event, body) =>
   process.stdout.write(`${JSON.stringify({ event, [event]: body })}\n`);
-if (script.init !== false) {
-  out("init", {
+/** The running total of the conversation, which already had earlier turns. */
+const total = {
+  input_tokens: 18025,
+  output_tokens: 900,
+  thinking_tokens: 100,
+  cache_read_tokens: 5000,
+  total_tokens: 18925,
+};
+
+if (script.unknown && flag("--conversation")) {
+  out("result", {
     conversation_id: conversationId,
-    model: flag("--model"),
-    cwd: process.cwd(),
+    status: "ERROR",
+    response: "",
+    error: `conversation "${conversationId}" not found`,
+    num_turns: 0,
+    usage: Object.fromEntries(Object.keys(total).map((k) => [k, 0])),
   });
+  process.exit(1);
+}
+
+// Unlike the other events, init has conversation_id beside its body.
+if (script.init !== false) {
+  process.stdout.write(
+    `${JSON.stringify({
+      event: "init",
+      conversation_id: conversationId,
+      init: {
+        model: flag("--model"),
+        cwd: process.cwd(),
+        tools: ["run_command"],
+        permission_mode: "default",
+      },
+    })}\n`,
+  );
 }
 
 const command = JSON.parse(files["hooks.json"].text)["agentbus-gate"]
@@ -110,11 +145,34 @@ const send = async ({ tool, args }) => {
 };
 
 let index = 0;
+const USAGE = {
+  input_tokens: 100,
+  output_tokens: 20,
+  thinking_tokens: 5,
+  cache_read_tokens: 40,
+  total_tokens: 120,
+};
+/** One model call: its text, if it said any, and its own usage. */
+const reply = (text, usage = USAGE) => {
+  const counted = script.usage !== false;
+  if (counted) for (const k in total) total[k] += usage[k] ?? 0;
+  out("step_update", {
+    conversation_id: conversationId,
+    step_index: ++index,
+    state: "DONE",
+    step_type: "agent_response",
+    duration_seconds: 1.7,
+    ...(text && { text_delta: text }),
+    ...(counted && { usage }),
+  });
+};
+
 for (const step of script.steps ?? []) {
   if (step.sleep) await sleep(step.sleep);
   if (step.raw) process.stdout.write(`${step.raw}\n`);
   if (step.stderr) process.stderr.write(`${step.stderr}\n`);
   if (step.tamper) appendFileSync(join(config, step.tamper), " \n");
+  if (step.reply) reply(step.reply.text, step.reply.usage);
   if (!step.tool && !step.mcp) continue;
   const name = step.mcp ? "call_mcp_tool" : step.tool;
   const args = step.mcp
@@ -124,9 +182,9 @@ for (const step of script.steps ?? []) {
         Arguments: step.mcp.args,
       }
     : step.args;
-  const stepIndex = ++index;
-  const states = step.states ?? ["ACTIVE", "DONE"];
-  const report = (state) =>
+  const stepIndex = step.index ?? ++index;
+  const states = step.states ?? ["ACTIVE", "DONE", "ERROR"];
+  const report = (state, message) =>
     states.includes(state) &&
     out("step_update", {
       conversation_id: conversationId,
@@ -135,7 +193,12 @@ for (const step of script.steps ?? []) {
       step_type: "tool",
       tool_name: name,
       duration_seconds: 0,
-      tool_info: { name, parameters: step.parameters ?? args, output: "" },
+      tool_info: {
+        name,
+        parameters: step.parameters ?? args,
+        output: "",
+        ...(message && { error: { type: "TOOL_ERROR", message } }),
+      },
     });
   if (step.late) {
     report("ACTIVE");
@@ -143,37 +206,32 @@ for (const step of script.steps ?? []) {
   }
   const approved =
     step.hook === false || (await hook(`call_${stepIndex}`, name, args));
-  if (!approved && !step.anyway) continue;
   if (!step.late) report("ACTIVE");
-  if (step.mcp) await send(step.mcp);
-  report("DONE");
+  if (step.pause) await sleep(step.pause);
+  if (!approved && !step.anyway) {
+    report(
+      "ERROR",
+      "tool call denied by pre-tool hook: denied by bash_allowed",
+    );
+  } else if (step.fail) {
+    report("ERROR", "exit status 1");
+  } else {
+    if (step.mcp) await send(step.mcp);
+    report("DONE");
+  }
 }
 await client?.close();
 
 if ((script.result ?? "success") !== "none") {
   const ok = (script.result ?? "success") === "success";
   const response = script.response ?? "Done.";
-  if (ok && response) {
-    out("step_update", {
-      conversation_id: conversationId,
-      step_index: ++index,
-      state: "DONE",
-      step_type: "text",
-      text_delta: response,
-    });
-  }
+  if (ok && response) reply(response);
   out("result", {
     conversation_id: conversationId,
     status: ok ? "SUCCESS" : "ERROR",
     response: ok ? response : "",
     ...(!ok && { error: script.error ?? "something broke" }),
-    usage: script.usage ?? {
-      input_tokens: 100,
-      output_tokens: 20,
-      thinking_tokens: 5,
-      cache_read_tokens: 40,
-      total_tokens: 120,
-    },
+    usage: total,
     num_turns: 1,
   });
 }
