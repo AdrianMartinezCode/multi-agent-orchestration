@@ -1,11 +1,23 @@
+import { readFileSync } from "node:fs";
+import Database from "better-sqlite3";
 import {
   type CommandContext,
   UsageError,
 } from "../../../adapters/cli/commands.ts";
+import { claimsFrom } from "../../../adapters/cli/transcript-claims.ts";
+import { humanMessages } from "../../../adapters/cli/transcript-reactions.ts";
+import { SqliteTasks } from "../../../adapters/sqlite/tasks.ts";
 import type { CliCommand } from "../../adapter-types.ts";
+import { type DryRunTranscript, dryRun, reportLines } from "../app/dry-run.ts";
 import { giveFeedback, listFeedback } from "../app/service.ts";
 import { feedbackLine } from "../app/view.ts";
-import type { ReactionModel, ReactionSettings } from "../domain/values.ts";
+import {
+  REACTION_MODELS,
+  type ReactionModel,
+  type ReactionSettings,
+} from "../domain/values.ts";
+import type { ReactionReader } from "../ports/reader.ts";
+import { createClaudeReader } from "./claude-reader.ts";
 
 const REACTIONS_USAGE =
   "feedback reactions status|on|off|cap <n>|model haiku|sonnet";
@@ -18,6 +30,7 @@ export const FEEDBACK_CLI: CliCommand = {
     "feedback reactions status|on|off        rate tasks from your reactions in a Claude session (off by default)",
     "    reactions cap <n>                   most reads a day (default 40)",
     "    reactions model haiku|sonnet        which model reads them (default haiku)",
+    "    reactions dry-run <file>...         read past transcripts with the real reader and print what it would rate (--model, --db; writes nothing)",
     "feedback confirm <fb_id>                make a rating read from a reaction your own",
   ].join("\n  "),
   async run(ctx, rest) {
@@ -100,6 +113,60 @@ function reactions(ctx: CommandContext, args: string[]): void {
   else if (sub === "model" && value !== undefined)
     setReactions(ctx, { model: value as ReactionModel });
   else throw usage;
+}
+
+/** A whole transcript as the dry run reads it: the tasks it created and the human's messages. */
+function readTranscript(path: string): DryRunTranscript {
+  const lines = readFileSync(path, "utf8").split("\n");
+  return {
+    tasks: claimsFrom(lines)
+      .subscribe.map((s) => s.target)
+      .filter((t) => t.startsWith("task:"))
+      .map((t) => t.slice("task:".length)),
+    messages: humanMessages(lines),
+  };
+}
+
+/**
+ * `feedback reactions dry-run <file>... [--model haiku|sonnet] [--db <path>]`
+ * (ADR 0172): what the reader would rate in past transcripts, one call per
+ * message that has a finished task to be about. The database is opened read
+ * only, with no migration; no setting, cap or read is touched, nothing is stored.
+ */
+export async function dryRunCommand(
+  files: string[],
+  io: {
+    db: string;
+    model?: string | undefined;
+    out: (line: string) => void;
+    reader?: ReactionReader;
+  },
+): Promise<void> {
+  if (files.length === 0) {
+    throw new UsageError("feedback reactions dry-run <transcript.jsonl>...");
+  }
+  const model = io.model ?? "haiku";
+  if (!REACTION_MODELS.includes(model as ReactionModel)) {
+    throw new UsageError(
+      `--model must be one of ${REACTION_MODELS.join(", ")}`,
+    );
+  }
+  const transcripts = files.map(readTranscript);
+  const db = new Database(io.db, { readonly: true, fileMustExist: true });
+  try {
+    const tasks = new SqliteTasks(db);
+    const report = await dryRun(
+      {
+        taskOf: (id) => tasks.get(id),
+        reader: io.reader ?? createClaudeReader(),
+        model,
+      },
+      transcripts,
+    );
+    for (const line of reportLines(report)) io.out(line);
+  } finally {
+    db.close();
+  }
 }
 
 /**

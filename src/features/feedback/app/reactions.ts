@@ -126,31 +126,42 @@ const summary = (t: Task): Candidate => ({
 });
 
 /**
- * The finished tasks of the list that `caller` may read and that ended after
- * the message before this one (or the window's start) and before this one,
- * newest first, at most 3.
+ * The tasks that are finished and ended after the message before this one (or
+ * the window's start) and before this one, newest first, at most 3, as the
+ * reader is told of them. The dry run uses it too.
  */
+export function candidatesAmong(
+  tasks: Task[],
+  m: { at: string; prevAt?: string | null | undefined },
+): Candidate[] {
+  const at = Date.parse(m.at);
+  const since = m.prevAt ? Date.parse(m.prevAt) : at - DEFAULT_WINDOW_MS;
+  return tasks
+    .filter((t) => {
+      const ended = Date.parse(t.updatedAt);
+      return isFinal(t.state) && ended > since && ended < at;
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .slice(0, MAX_CANDIDATES)
+    .map(summary);
+}
+
+/** The finished tasks of the list that `caller` may read and that `m` may be about. */
 function candidatesFor(
   deps: ReactionDeps,
   caller: Caller,
   ids: string[],
   m: ReactionMessage,
 ): Candidate[] {
-  const at = Date.parse(m.at);
-  const since = m.prevAt ? Date.parse(m.prevAt) : at - DEFAULT_WINDOW_MS;
   const tasks: Task[] = [];
   for (const id of new Set(ids)) {
-    let task: Task;
     try {
-      task = readableTask(deps.store, caller, id);
+      tasks.push(readableTask(deps.store, caller, id));
     } catch {
-      continue;
+      // Not readable by the caller, or gone.
     }
-    const ended = Date.parse(task.updatedAt);
-    if (isFinal(task.state) && ended > since && ended < at) tasks.push(task);
   }
-  tasks.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-  return tasks.slice(0, MAX_CANDIDATES).map(summary);
+  return candidatesAmong(tasks, m);
 }
 
 /** The days the cap was already reported for, per store, so it is said once a day. */
