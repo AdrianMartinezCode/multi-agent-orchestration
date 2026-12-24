@@ -177,6 +177,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0177](0177-gate-detail-out-of-turn-steps.md) | A stored turn step and a live `tool_result` keep the gate decision and rule, never the detail (`StepDecision`); the audit row and `gate_traces` hold it; a repair run only by `serve` strips old steps in batches, then VACUUM (2.6 GB to 264 MB on the bench copy); step reads are bounded (`subagentSteps`, `stepCount`, steps per turn); a `slow request` warning over 1 s; amends 0045, 0153 |
 | [0178](0178-claude-5-6-and-fallback-models.md) | SDK 0.3.357 moves the `opus` and `sonnet` aliases to Claude 5.6; `fallback_model:` for Claude agents; turns store the model that answered; a refusal fails the turn with its reason; settings go to the bundled binary over stdin; amends 0047, 0053, 0068 |
 | [0180](0180-evals-automatic-labelling.md) | The server makes one task per judged item for the blind, read-only `eval-labeller`, which submits pass, fail or unsure with evidence; `unsure` stores no label; calibration counts agent labels for their rubric version and says their basis; bounded and off by default; amends 0162 §5 and §6 |
+| [0179](0179-parse-frontmatter-once.md) | `splitFrontmatter` parses each YAML text once and gives each caller a copy; files are still read every time, so an edit applies at once; one `GET /api/agents` from 160 to 720 ms to about 65 ms, which held back every other request of a page load |
 
 ## Template
 
