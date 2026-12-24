@@ -22,7 +22,7 @@ import type {
 import type { QuestionStore } from "../../ports/store/question.ts";
 import type { ActiveMessage, StoredMessage } from "../../ports/store/queue.ts";
 import type { ScheduleStore } from "../../ports/store/schedule.ts";
-import type { Session } from "../../ports/store/session.ts";
+import type { Session, SessionTotals } from "../../ports/store/session.ts";
 import type { GateTraceSettings } from "../../ports/store/settings.ts";
 import type { StepStore } from "../../ports/store/step.ts";
 import type { FeatureRepositories, Store } from "../../ports/store/store.ts";
@@ -55,7 +55,12 @@ import { SqliteQuestions } from "./questions.ts";
 import { type MessageRow, now, toEnvelope, toStored } from "./rows.ts";
 import { SqliteSchedules } from "./schedules.ts";
 import { openDatabase } from "./schema.ts";
-import { clearSession, getSession, saveSession } from "./sessions.ts";
+import {
+  clearSession,
+  getSession,
+  saveSession,
+  saveSessionTotals,
+} from "./sessions.ts";
 import { SqliteSteps } from "./steps.ts";
 import { SqliteSubscriptions } from "./subscriptions.ts";
 import { SqliteTasks } from "./tasks.ts";
@@ -404,6 +409,14 @@ export class SqliteStore implements Store {
 
   saveSession(agent: AgentId, thread: string, session: Session): void {
     saveSession(this.db, agent, thread, session);
+  }
+
+  saveSessionTotals(
+    agent: AgentId,
+    thread: string,
+    totals: SessionTotals,
+  ): void {
+    saveSessionTotals(this.db, agent, thread, totals);
   }
 
   clearSession(agent: AgentId, thread: string): void {

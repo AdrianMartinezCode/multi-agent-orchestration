@@ -99,7 +99,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       const promptHash = sha256(system);
       const session = this.deps.store.getSession(spec.id, message.thread);
       const changed = session !== null && session.promptHash !== promptHash;
-      const { exit, result, metrics } = await this.run(turn, {
+      const { exit, result, metrics, stream } = await this.run(turn, {
         args: claudeArgs({
           spec,
           system,
@@ -130,6 +130,7 @@ export class ClaudeCodeRunner implements AgentRunner {
           },
           this.deps.events,
         );
+        stream.saveTotals();
         return { status: "done", output: result.text };
       }
       const error = failure(exit, result);
@@ -158,6 +159,7 @@ export class ClaudeCodeRunner implements AgentRunner {
     exit: ProcessExit;
     result: ClaudeResult | undefined;
     metrics: TurnMetrics;
+    stream: TurnStream;
   }> {
     const stream = new TurnStream(turn, this.deps, opts.promptHash);
     let stopSampling = () => {};
@@ -180,7 +182,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       },
     });
     stopSampling();
-    return { exit, result: stream.result, metrics: stream.finish() };
+    return { exit, result: stream.result, metrics: stream.finish(), stream };
   }
 
   private release(
