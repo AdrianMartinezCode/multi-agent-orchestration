@@ -69,3 +69,15 @@ Most differences come from wording, not from facts:
 - `delegated-right` does not say what a workflow "requires" when the budget runs out, or after a last small fix.
 - `sourced-claims` does not cover incidental claims, or a claim copied from a stale source.
 - `covers-request` lists "a format" under Fail and "formatting" under Not a failure.
+
+[ADR 0182](../../decisions/0182-tighter-rubric-wording.md) decides these points.
+
+## New rubric wording (ADR 0182)
+
+The labeller ran on the 12 disputed real items with the old wording (2 runs each) and the new wording (3 runs each), and once on 36 planted items with the new wording.
+
+- **Disputed items:** on the 9 where both readers agreed, the majority of runs matched them on 6 with the old wording and on 6 with the new. All runs of an item gave the same verdict on 11 of 12 with the old wording and on 9 of 12 with the new, which had more runs to differ in.
+- **Planted items:** 32 of 36. One miss is the known one (a number altered against its web source). One was a wrong key: the labeller found a real error in a result marked as good. Two came from new rules of `covers-request`, which were then corrected.
+- **After the correction** all 8 planted `covers-request` items were right. Of the two disputed ones, one failed in both runs, as both readers said, and the other gave one pass and one fail.
+
+So the new wording settles what the rules are, but these runs do not show that it makes the labeller more accurate or steadier. The readers judged with the old wording, and the disputed items were also the source of the new rules, so this is not an independent test. It cost $14.80, on top of the total above.
