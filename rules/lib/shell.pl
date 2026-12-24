@@ -7,6 +7,20 @@ compound_shell(Raw) :-
 compound_shell(Raw) :-
     sub_atom(Raw, _, _, _, '$(').
 
+% An unquoted `{`, `$'` or `$"`: the shell rewrites that word before the
+% command sees it (`.e{nv,x}` is `.env`), so its words do not say what it names.
+unquoted_rewrite(Raw) :-
+    atom_codes(Raw, Codes),
+    rewrite_codes(Codes).
+
+rewrite_codes([123|_]) :- !.
+rewrite_codes([36, Q|_]) :- ( Q == 39 ; Q == 34 ), !.
+rewrite_codes([92, _|Cs]) :- !, rewrite_codes(Cs).
+rewrite_codes([Q|Cs]) :- ( Q == 39 ; Q == 34 ), !,
+    sw_quoted(Q, Cs, _, Rest),
+    rewrite_codes(Rest).
+rewrite_codes([_|Cs]) :- rewrite_codes(Cs).
+
 % The words of a command, cut also at `=`, `:`, `@`, `,` and braces, so the
 % path in `--file=.env` or `HEAD:.env` is one of them.
 command_path(Raw, Path) :-

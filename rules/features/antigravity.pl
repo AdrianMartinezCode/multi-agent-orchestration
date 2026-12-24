@@ -8,6 +8,10 @@ feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_secret_path/1') :-
     route(Agent, antigravity),
     agy_segment(Info, Segment),
     agy_secret(Segment), !.
+% Nor a command whose words the shell rewrites: it could name either.
+feature_rule(antigravity, Agent, tool(_, bash(Raw, _)), deny, 'agy_secret_path/1') :-
+    route(Agent, antigravity),
+    unquoted_rewrite(Raw), !.
 % A .agents folder holds hooks and MCP config, ours with the turn token.
 feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_config_path/1') :-
     route(Agent, antigravity),
@@ -29,10 +33,18 @@ agy_path(read(Path, _), Path).
 agy_path(edit(Path, _), Path).
 agy_path(bash(Raw, _), Path) :- command_path(Raw, Path).
 
-agy_secret('.env').
-agy_secret('.gemini').
-agy_secret(Segment) :- sub_atom(Segment, 0, _, _, '.env.').
+agy_secret(Segment) :- agy_secret_name(Segment).
+% Attached to an option's letters: `-f.env`.
+agy_secret(Segment) :-
+    sub_atom(Segment, 0, 1, _, '-'),
+    sub_atom(Segment, Before, _, 0, Name),
+    Before > 0,
+    agy_secret_name(Name).
 agy_secret(Segment) :-
     sub_atom(Segment, 0, _, _, '.'),
     sub_atom(Segment, _, 1, _, C),
     memberchk(C, ['*', '?', '[', '$']).
+
+agy_secret_name('.env').
+agy_secret_name('.gemini').
+agy_secret_name(Name) :- sub_atom(Name, 0, _, _, '.env.').
