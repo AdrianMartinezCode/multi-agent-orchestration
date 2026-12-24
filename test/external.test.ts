@@ -347,6 +347,27 @@ describe("outside callers (ADR 0066)", () => {
     expect(h.store.threadMessages(`task:${id}`)[0]?.status).toBe("failed");
   });
 
+  it("lists a task that waits on the human's question (ADR 0174)", async () => {
+    setup();
+    const client = await connect();
+    const { task_id: id } = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft it.",
+    })) as { task_id: string };
+    h.store.questions.add({
+      id: "q7",
+      agent: "writer",
+      thread: `task:${id}`,
+      messageId: "m1",
+      question: "Ship it?",
+      options: [],
+      multiple: false,
+    });
+    expect(await call(client, "list_tasks")).toMatchObject({
+      tasks: [{ task_id: id, waits_on_human: ["question q7"] }],
+    });
+  });
+
   it("sees and cancels the subtasks agents made for its task (ADR 0090)", async () => {
     setup();
     const client = await connect();
