@@ -43,6 +43,7 @@ import type {
   TeamView,
   ThreadGraph,
   ThreadSummary,
+  TurnStep,
   WorkflowDetail,
   WorkflowListing,
 } from "./wire.ts";
@@ -94,6 +95,11 @@ export const api = {
     }),
   agent: (id: string) =>
     call<AgentDetails>(`/api/agents/${encodeURIComponent(id)}`),
+  /** The steps of one turn of an agent; the page asks when the turn is opened. */
+  turnSteps: (id: string, messageId: string) =>
+    call<TurnStep[]>(
+      `/api/agents/${encodeURIComponent(id)}/turns/${encodeURIComponent(messageId)}/steps`,
+    ),
   /** Scorecards of one target or of every agent and team (ADR 0162); `since` is `28d` or a date. */
   evalScorecards: (
     q: { target?: string | undefined; since?: string | undefined } = {},
