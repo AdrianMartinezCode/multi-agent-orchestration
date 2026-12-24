@@ -14,7 +14,7 @@ const viewOnly: ModelFactory = {
 
 /**
  * Prints the catalog (ADR 0062): providers and whether their key is set,
- * models, chains, routers, and what each native agent uses. Never a key.
+ * models, chains, routers, and what each native and agy agent uses. Never a key.
  */
 export function models(
   ctx: CommandContext,
@@ -61,12 +61,16 @@ export function models(
     ctx.out(`    default → ${r.default}`);
   }
   const users = loadSpecs(ctx.agentsDir).filter(
-    (s) => s.route === "provider" && s.model,
+    (s) => (s.route === "provider" || s.route === "antigravity") && s.model,
   );
   ctx.out(users.length > 0 ? "agents:" : "agents: none use a provider route");
   for (const spec of users) {
     if (!spec.model) continue;
-    const kind = catalog.kind(spec.model) ?? "unknown";
+    // An agy agent's model is one of agy's slugs, not a catalog name.
+    const kind =
+      spec.route === "antigravity"
+        ? "antigravity-cli"
+        : (catalog.kind(spec.model) ?? "unknown");
     ctx.out(
       `  ${spec.id}  ${spec.model}  (${kind === "model" ? "fixed" : kind})`,
     );
