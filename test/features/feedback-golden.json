@@ -630,7 +630,9 @@
     }
   ],
   "cli.help": [
-    "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome"
+    "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+    "  feedback reactions status|on|off        rate tasks from your reactions in a Claude session (off by default)",
+    "  feedback confirm <fb_id>                make a rating read from a reaction your own"
   ],
   "agent.spec": {
     "id": "curator",
@@ -829,12 +831,12 @@
     }
   ],
   "agent.badValue": "<root>/agents/bad/agent.md: \"handles_feedback\" must be true or false",
-  "schema.userVersion": 25,
+  "schema.userVersion": 26,
   "schema.feedback": [
     {
       "type": "table",
       "name": "feedback",
-      "sql": "CREATE TABLE \"feedback\" (\n  id             TEXT PRIMARY KEY,\n  task_id        TEXT NOT NULL,\n  agent          TEXT NOT NULL,\n  given_by       TEXT NOT NULL,\n  source         TEXT NOT NULL CHECK (source IN ('user', 'model', 'agent')),\n  rating         TEXT NOT NULL CHECK (rating IN ('good', 'mixed', 'bad')),\n  categories_json TEXT NOT NULL,\n  comment        TEXT,\n  expected       TEXT,\n  status         TEXT NOT NULL CHECK (status IN\n                   ('noted', 'new', 'triaging', 'applied', 'handed-off', 'dismissed')),\n  triage_task_id TEXT,\n  resolution     TEXT,\n  actions_json   TEXT NOT NULL,\n  created_at     TEXT NOT NULL,\n  updated_at     TEXT NOT NULL,\n  UNIQUE (task_id, given_by)\n)"
+      "sql": "CREATE TABLE \"feedback\" (\n  id             TEXT PRIMARY KEY,\n  task_id        TEXT NOT NULL,\n  agent          TEXT NOT NULL,\n  given_by       TEXT NOT NULL,\n  source         TEXT NOT NULL CHECK (source IN ('user', 'model', 'agent', 'reaction')),\n  rating         TEXT NOT NULL CHECK (rating IN ('good', 'mixed', 'bad')),\n  categories_json TEXT NOT NULL,\n  comment        TEXT,\n  expected       TEXT,\n  status         TEXT NOT NULL CHECK (status IN\n                   ('noted', 'new', 'triaging', 'applied', 'handed-off', 'dismissed')),\n  triage_task_id TEXT,\n  resolution     TEXT,\n  actions_json   TEXT NOT NULL,\n  created_at     TEXT NOT NULL,\n  updated_at     TEXT NOT NULL,\n  quote          TEXT,\n  UNIQUE (task_id, given_by)\n)"
     },
     {
       "type": "index",

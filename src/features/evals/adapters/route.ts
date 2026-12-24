@@ -4,13 +4,20 @@ import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import {
   calibrationRows,
   LabelError,
+  labelCount,
   labelQueue,
   recordLabel,
 } from "../app/labels.ts";
 import { openReport, parseReport, reportView } from "../app/reports.ts";
 import { runsReader } from "../app/service.ts";
-import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
+import {
+  parseSince,
+  ScorecardsError,
+  scorecardsView,
+  scorecardTargets,
+} from "../app/view.ts";
 import type { ReportStatus } from "../ports/store.ts";
+import { gitVersionsFor } from "./git-versions.ts";
 import { labelDeps } from "./label-deps.ts";
 import { reportDepsFor } from "./reports.ts";
 import { scorecardsInput } from "./scorecards.ts";
@@ -23,18 +30,24 @@ const REPORT_STATUSES = ["open", "investigating", "closed"] as const;
 const REPORTS_LIMIT = 50;
 
 export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
-  app.get("/api/evals/scorecards", (c) => {
+  // The git history of each target's folder is read first, with async `git log`
+  // calls, so the server answers other requests meanwhile (ADR 0171).
+  app.get("/api/evals/scorecards", async (c) => {
     try {
       const target = c.req.query("target");
       const bucket = c.req.query("bucket");
       const since = parseSince(c.req.query("since"), deps.clock.now());
-      return c.json(
-        scorecardsView(scorecardsInput(deps.definitions, deps.store.evals), {
-          ...(target && { target }),
-          ...(bucket !== undefined && { bucket }),
-          since,
-        }),
+      const query = {
+        ...(target && { target }),
+        ...(bucket !== undefined && { bucket }),
+        since,
+      };
+      const input = scorecardsInput(deps.definitions, deps.store.evals);
+      const versions = await gitVersionsFor(
+        scorecardTargets(input, query).map((t) => t.dir),
+        since ?? undefined,
       );
+      return c.json(scorecardsView({ ...input, versions }, query));
     } catch (e) {
       if (e instanceof ScorecardsError)
         return c.json({ error: e.message }, STATUS[e.code]);
@@ -85,6 +98,11 @@ export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
     }
     return c.json(labelQueue(labelDeps(deps), limit));
   });
+
+  // The nav's "N to label": the queue's length without building its items.
+  app.get("/api/evals/labels/count", (c) =>
+    c.json({ total: labelCount(labelDeps(deps)) }),
+  );
 
   app.get("/api/evals/calibration", (c) =>
     c.json(calibrationRows(labelDeps(deps), c.req.query("rubric"))),

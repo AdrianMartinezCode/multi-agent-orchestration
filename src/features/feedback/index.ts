@@ -1,12 +1,18 @@
 // Feedback on task results (ADR 0126) as a feature module (ADR 0128).
 import { defineFeature } from "../adapter-types.ts";
+import { createClaudeReader } from "./adapters/claude-reader.ts";
 import { FEEDBACK_CLI } from "./adapters/cli.ts";
 import {
   FEEDBACK_MIGRATION,
   FEEDBACK_MIGRATION_V25,
+  FEEDBACK_MIGRATION_V26,
 } from "./adapters/migration.ts";
-import { feedbackRoutes } from "./adapters/route.ts";
-import { SqliteFeedback } from "./adapters/sqlite.ts";
+import { feedbackRoutes, setReactionReader } from "./adapters/route.ts";
+import {
+  SqliteFeedback,
+  SqliteReactionReads,
+  SqliteReactionSettings,
+} from "./adapters/sqlite.ts";
 import { GIVE_FEEDBACK } from "./app/agent-tool.ts";
 import { FEEDBACK_EXTERNAL } from "./app/external.ts";
 import { feedbackFacts, HANDLES_FEEDBACK } from "./app/field.ts";
@@ -18,9 +24,21 @@ export const feedback = defineFeature({
   frontmatter: [HANDLES_FEEDBACK],
   facts: feedbackFacts,
   factNames: ["handles_feedback"],
-  migrations: [FEEDBACK_MIGRATION, FEEDBACK_MIGRATION_V25],
-  stores: (db) => ({ feedback: new SqliteFeedback(db) }),
+  migrations: [
+    FEEDBACK_MIGRATION,
+    FEEDBACK_MIGRATION_V25,
+    FEEDBACK_MIGRATION_V26,
+  ],
+  stores: (db) => ({
+    feedback: new SqliteFeedback(db),
+    reactionSettings: new SqliteReactionSettings(db),
+    reactionReads: new SqliteReactionReads(db),
+  }),
   routes: feedbackRoutes,
+  onStart() {
+    // The reaction reader calls the `claude` CLI; tests set a fake (ADR 0172).
+    setReactionReader(createClaudeReader());
+  },
   cli: [FEEDBACK_CLI],
   external: FEEDBACK_EXTERNAL,
   // Its curator writes notes with the memory feature's code.

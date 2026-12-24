@@ -32,6 +32,56 @@ pnpm cli feedback [<task_id>] [--json]
 
 `GET /api/feedback?task=&agent=&status=&limit=` and `GET /api/feedback/:id` read it. The database tab shows the `feedback` table.
 
+## Ratings read from your reactions
+
+A rating can also come from what you said about a finished task in your own Claude session ([ADR 0172](../decisions/0172-ratings-from-reactions.md)). It is stored with the source `reaction`, and is kept apart from a rating anyone gave on purpose:
+
+- It has the same fields as other feedback, plus `quote`, the words of yours it was read from (an exact piece of your message). The lesson, if you named one ("next time keep it short"), is in `comment`.
+- Its status is always `noted`: **a reaction never starts a triage**, even when it is `bad` or has a lesson. The `feedback` agent does not see it.
+- It **never overwrites an explicit rating**: when the task already has feedback whose source is not `reaction`, from anyone, nothing is written. Your own later rating replaces the reaction (the row keeps one place per task and giver).
+- It is not a label for the evals until you confirm it ([Evals](evals.md#labels-and-the-queue)), and the scorecard shows it beside the rate and not in it.
+- Nobody can give the source `reaction` from outside: `give_feedback`, the HTTP route and the CLI take `user` or `model` only, and answer 400 for another source.
+
+**To confirm a reaction, give the same rating yourself**: `give_feedback` with `source: user`, the page, or the `curl` above. The row becomes a `user` rating by you, with the `reaction` source gone, and it counts as a label from then on. If the reading is wrong, rate the task as you see it: your rating wins the same way.
+
+Or confirm it with one command, using the feedback id (`pnpm cli feedback` lists them):
+
+```bash
+pnpm cli feedback confirm FB_ID
+```
+
+The row keeps its giver and its quote, its source turns to `user`, and it counts as a label. A confirmed `mixed` or `bad` starts the same triage as `give_feedback` does, since from then on it is your rating. A confirmed `good` stays `noted`, with its lesson in the comment, and starts no triage: a lesson never becomes a task by itself.
+
+### How the reactions are read
+
+1. **The hook sends your words.** The `Stop` hook ([ADR 0124](../decisions/0124-claim-subscriptions-from-transcript.md)) takes the messages you typed after a task result and posts them to `POST /external/reactions`, with a 2 s timeout. A failure is ignored: your session is never slowed or stopped by it. Tool results, commands, hook text and system reminders are not your messages and are not sent.
+2. **The server reads in the background.** It answers at once and then makes one bare `claude -p` call per message that has a task it could be about. The model is Haiku by default, with no tools, no settings and an empty working directory, so none of your hooks fire in it. The call decides which task the message is about, if any, and whether it was good, mixed or bad. Silence or a change of subject is never `good`.
+3. **The result is a row.** A rating that quotes your words exactly is stored as described above. The lesson you named, if any, is stored in the feedback `comment`. Lessons never become memory notes or tasks by themselves: the weekly eval-review reads them and proposes them in one batch, which you approve like any other change.
+4. **Each message is read once.** The key `session:uuid` is kept in the `reaction_reads` table. A failed read is written to stderr as `feedback: reaction_error: ...` and nothing else happens.
+
+It is **off by default**. Settings:
+
+```bash
+pnpm cli feedback reactions status
+pnpm cli feedback reactions on
+pnpm cli feedback reactions off
+pnpm cli feedback reactions cap 40
+pnpm cli feedback reactions model haiku
+pnpm cli feedback reactions model sonnet
+```
+
+`cap N` is the most calls made per UTC day (40 by default); at the cap, reading stops until the next day. `status` shows whether it is on, the model, and the cap with the calls used today.
+
+### Try it on past transcripts first
+
+The dry run reads transcripts you already have, calls the real reader and writes nothing: it opens the database read-only, ignores the setting and the cap, and stores no `reaction_reads`.
+
+```bash
+pnpm cli feedback reactions dry-run TRANSCRIPT.jsonl... [--model haiku] [--db data/agents.db]
+```
+
+It prints one line per call with the task, the rating, the quote, the lesson and the cost of the call, then the total and the mean cost. Run it on a few of your own sessions (they are under `~/.claude/projects/`), read the ratings against what you remember, and turn the feature on when you trust them.
+
 ## What happens to it
 
 | Feedback | Status | What follows |

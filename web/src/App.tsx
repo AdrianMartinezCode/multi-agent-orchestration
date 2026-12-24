@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api.ts";
 import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
@@ -141,21 +141,22 @@ export function App() {
       : undefined;
   const card = state.agents.find((a) => a.id === details);
   // The nav's "N to label": judged items that wait for the human's label.
-  // It is fetched again when a label is sent and when the view changes. While
-  // the label queue is open it reports its own count, so the nav never lags the
-  // queue's header (a label that waits for its Undo already counts as done).
+  // A light count endpoint feeds it, fetched on load, on the refresh signal and
+  // when a label is sent, not when the view changes. While the label queue is
+  // open it reports its own count, so the nav never lags the queue's header (a
+  // label that waits for its Undo already counts as done). Leaving the queue
+  // drops that live count, so the nav shows the server's again: a skip is only
+  // local, and a label sent on the way out refetches it.
   const [labelsSent, setLabelsSent] = useState(0);
   const [labelsLive, setLabelsLive] = useState<number | null>(null);
   const toLabel = useFetched(
-    () => api.evalLabelQueue(500),
-    `eval-labels:${refresh}:${labelsSent}:${route.view}:${route.view === "evals" ? (route.id ?? "") : ""}`,
+    api.evalLabelCount,
+    `eval-labels-count:${refresh}:${labelsSent}`,
   );
-  const onQueue = useRef(false);
-  onQueue.current = route.view === "evals" && route.id === "labels";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer from the server is the trigger
+  const onQueue = route.view === "evals" && route.id === "labels";
   useEffect(() => {
-    if (!onQueue.current) setLabelsLive(null);
-  }, [toLabel.data]);
+    if (!onQueue) setLabelsLive(null);
+  }, [onQueue]);
   // A count appears once its own data has loaded: no false 0 while it loads.
   const counts: Counts = {
     ...(world.threadsLoaded && { threads: threads.length }),
@@ -164,7 +165,7 @@ export function App() {
     ...(memory.data && { memoryNotes: noteCount(memory.data) }),
     ...(labelsLive !== null
       ? { toLabel: labelsLive }
-      : Array.isArray(toLabel.data) && { toLabel: toLabel.data.length }),
+      : toLabel.data && { toLabel: toLabel.data.total }),
     ...(state.loaded && { gateAsks: state.approvals.length }),
     ...(state.plugins.status === "ready" && {
       plugins: pluginCounts(state.plugins.plugins),

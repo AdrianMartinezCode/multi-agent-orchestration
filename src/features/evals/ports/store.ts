@@ -33,6 +33,11 @@ export type ScorecardFact = {
   /** The requester's rating, else the latest one; null when unrated. */
   rating: FactRating | null;
   /**
+   * The rating read from the human's reaction (ADR 0172), only when the task has
+   * no explicit rating; null otherwise. Never part of `rating`.
+   */
+  autoRating: FactRating | null;
+  /**
    * The verifier or reviewer task that judged this one on the first try: its
    * state and result. Null when this is a rework, a checker, has no parent, or
    * no final checker came after it.

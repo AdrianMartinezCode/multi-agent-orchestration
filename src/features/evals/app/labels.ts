@@ -104,18 +104,31 @@ export function labelQueue(
 
 type QueueStore = Pick<EvalsStore, "labels" | "judgedItems" | "taskRating">;
 
-/** Every item `labelQueue` holds, in its order. */
-function waiting(store: QueueStore): LabelQueueItem[] {
+/** The judged items the human has not labelled, in the store's order. */
+function unlabelled(store: Pick<QueueStore, "labels" | "judgedItems">) {
   const humans = new Set(
     store
       .labels()
       .filter((l) => l.by === "human")
       .map((l) => `${l.taskId}\0${l.rubric}`),
   );
+  return store
+    .judgedItems({})
+    .filter((j) => !humans.has(`${j.taskId}\0${j.rubric}`));
+}
+
+/** How many items `labelQueue` holds, without reading any task's rating. */
+export function labelCount(deps: {
+  store: Pick<QueueStore, "labels" | "judgedItems">;
+}): number {
+  return unlabelled(deps.store).length;
+}
+
+/** Every item `labelQueue` holds, in its order. */
+function waiting(store: QueueStore): LabelQueueItem[] {
   const ratings = new Map<string, LabelQueueItem["feedback"]>();
   const items: LabelQueueItem[] = [];
-  for (const j of store.judgedItems({})) {
-    if (humans.has(`${j.taskId}\0${j.rubric}`)) continue;
+  for (const j of unlabelled(store)) {
     if (!ratings.has(j.taskId)) {
       ratings.set(j.taskId, store.taskRating(j.taskId));
     }
