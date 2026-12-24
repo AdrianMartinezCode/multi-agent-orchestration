@@ -138,11 +138,23 @@ function serve(
   return asked;
 }
 
-/** Opens a turn the way the browser does: the open attribute, then a toggle event. */
-function openTurn(summary: RegExp) {
+/**
+ * Sets the open attribute and waits for the toggle event jsdom queues for it,
+ * as a browser does. Never dispatch one by hand: jsdom delivers its own, so
+ * the component would see two.
+ */
+async function setOpen(el: HTMLDetailsElement, open: boolean): Promise<void> {
+  const toggled = new Promise<void>((resolve) =>
+    el.addEventListener("toggle", () => resolve(), { once: true }),
+  );
+  el.open = open;
+  await toggled;
+}
+
+/** Opens a turn the way the browser does. */
+async function openTurn(summary: RegExp): Promise<HTMLDetailsElement> {
   const el = screen.getByText(summary).closest("details") as HTMLDetailsElement;
-  el.open = true;
-  fireEvent(el, new Event("toggle"));
+  await setOpen(el, true);
   return el;
 }
 
@@ -193,7 +205,7 @@ describe("AgentDetails", () => {
 
     const loop = section("Loop");
     expect(loop.getByText(/in t1: Run the tests/)).toBeTruthy();
-    openTurn(/in t1: Run the tests/);
+    await openTurn(/in t1: Run the tests/);
     expect(await loop.findByText("Bash")).toBeTruthy();
     expect(loop.getByText(/git push · deny by bash_allowed/)).toBeTruthy();
     expect(loop.getByText("Pushing is not allowed.")).toBeTruthy();
@@ -257,7 +269,7 @@ describe("AgentDetails", () => {
     });
     render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
     await screen.findByText(/in t1: Run the tests/);
-    openTurn(/in t1: Run the tests/);
+    await openTurn(/in t1: Run the tests/);
     const sub = await screen.findByRole("list", { name: "Subagent steps" });
     expect(within(sub).getByText("Searching.")).toBeTruthy();
     expect(within(sub).getByText(/allow by bash_allowed/)).toBeTruthy();
@@ -269,23 +281,32 @@ describe("AgentDetails", () => {
 
   it("fetches a turn's steps once, when it is first opened", async () => {
     const asked = serve(details);
+    const stepPath = "/api/agents/coder/turns/m1/steps";
+    // Hold the steps request, so the loading line stays on screen until released.
+    const served = globalThis.fetch;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (path: string) => {
+      if (path === stepPath) await gate;
+      return served(path);
+    });
     render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
     await screen.findByText(/in t1: Run the tests/);
-    const stepPath = "/api/agents/coder/turns/m1/steps";
     expect(asked).not.toContain(stepPath);
     expect(screen.queryByText("Pushing is not allowed.")).toBeNull();
 
-    const el = openTurn(/in t1: Run the tests/);
-    expect(screen.getByText("Loading steps…")).toBeTruthy();
+    const el = await openTurn(/in t1: Run the tests/);
+    expect(await screen.findByText("Loading steps…")).toBeTruthy();
+    release();
     expect(await screen.findByText("Pushing is not allowed.")).toBeTruthy();
     expect(screen.getByText(/git push · deny by bash_allowed/)).toBeTruthy();
     expect(screen.queryByText("Loading steps…")).toBeNull();
 
     // Close and open again: the steps are kept, nothing is asked twice.
-    el.open = false;
-    fireEvent(el, new Event("toggle"));
-    el.open = true;
-    fireEvent(el, new Event("toggle"));
+    await setOpen(el, false);
+    await setOpen(el, true);
     expect(screen.getByText("Pushing is not allowed.")).toBeTruthy();
     expect(asked.filter((p) => p === stepPath)).toHaveLength(1);
   });
@@ -294,7 +315,7 @@ describe("AgentDetails", () => {
     const asked = serve(details, {});
     render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
     await screen.findByText(/in t1: Run the tests/);
-    const el = openTurn(/in t1: Run the tests/);
+    const el = await openTurn(/in t1: Run the tests/);
     expect(
       await screen.findByText(/Could not load steps: no such turn/),
     ).toBeTruthy();
@@ -302,10 +323,8 @@ describe("AgentDetails", () => {
     expect(asked.filter((p) => p.endsWith("/steps"))).toHaveLength(1);
 
     const again = serve(details);
-    el.open = false;
-    fireEvent(el, new Event("toggle"));
-    el.open = true;
-    fireEvent(el, new Event("toggle"));
+    await setOpen(el, false);
+    await setOpen(el, true);
     expect(await screen.findByText("Pushing is not allowed.")).toBeTruthy();
     expect(screen.queryByText(/Could not load steps/)).toBeNull();
     expect(again.filter((p) => p.endsWith("/steps"))).toHaveLength(1);
@@ -322,7 +341,7 @@ describe("AgentDetails", () => {
     render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
     await screen.findByText(/in t1: Run the tests/);
     expect(screen.getByText(/No steps stored/)).toBeTruthy();
-    openTurn(/in t1: Run the tests/);
+    await openTurn(/in t1: Run the tests/);
     expect(screen.queryByText("Loading steps…")).toBeNull();
     expect(asked.filter((p) => p.endsWith("/steps"))).toHaveLength(0);
   });

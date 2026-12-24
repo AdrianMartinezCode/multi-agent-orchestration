@@ -1,8 +1,10 @@
 // One-time repair of stored steps (slow-steps plan, piece 2). Old tool_call
 // steps carry the gate's whole proof trace in `decision.detail`; the audit and
 // gate_traces tables hold it (ADR 0153). Only `serve` runs this, through
-// `openDatabase(path, { repair: true })`: it strips the detail in batches, each
-// its own transaction, then VACUUMs and truncates the WAL so the file shrinks.
+// `SqliteStore.repairSteps`, from `start` in main/run.ts once it holds the
+// database lock and before it recovers claims or listens: it strips the detail
+// in batches, each its own transaction, then VACUUMs and truncates the WAL so
+// the file shrinks.
 //
 // The state lives in the settings row `steps-repair`, not in user_version, so a
 // CLI open that bumps the version cannot skip the repair:

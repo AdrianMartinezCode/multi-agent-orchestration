@@ -9,6 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
+import { openDatabase } from "../src/adapters/sqlite/schema.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import {
   lockDatabase,
@@ -16,6 +18,7 @@ import {
   processAlive,
 } from "../src/adapters/system/server-lock.ts";
 import { main } from "../src/main/cli-main.ts";
+import { run } from "../src/main/run.ts";
 
 let root: string;
 let db: string;
@@ -99,6 +102,79 @@ describe("a second server on the same database", () => {
     const after = new SqliteStore(db);
     expect(after.get(claimed?.id as string)?.status).toBe("claimed");
     after.close();
+  });
+
+  it("serve that fails on the lock neither strips old steps nor marks the repair done", async () => {
+    const seeded = openDatabase(db);
+    seeded
+      .prepare(
+        "INSERT INTO turn_steps (message_id, seq, kind, data_json) VALUES ('m1', 0, 'tool_call', ?)",
+      )
+      .run(
+        JSON.stringify({
+          name: "Bash",
+          args: {},
+          decision: { decision: "deny", rule: "r1", detail: { trace: "t" } },
+        }),
+      );
+    seeded.close();
+    writeFileSync(lockPath(db), `${process.ppid}\n`);
+
+    const err: string[] = [];
+    const code = await main(
+      [
+        "serve",
+        "--port",
+        "17999",
+        "--db",
+        db,
+        "--agents",
+        join(root, "agents"),
+      ],
+      { out: () => {}, err: (l) => err.push(l) },
+    );
+
+    expect(code).toBe(1);
+    expect(err.join("\n")).toMatch(/another server/);
+    const after = openDatabase(db);
+    const flag = after
+      .prepare("SELECT value_json FROM settings WHERE key = 'steps-repair'")
+      .get();
+    const step = after
+      .prepare("SELECT data_json FROM turn_steps WHERE message_id = 'm1'")
+      .get() as { data_json: string };
+    after.close();
+    expect(flag).toBeUndefined();
+    expect(JSON.parse(step.data_json).decision.detail).toBeDefined();
+  });
+
+  it("the server takes the lock, then repairs, then recovers", async () => {
+    const store = new SqliteStore(db);
+    const order: string[] = [];
+    const recover = store.recover.bind(store);
+    store.recover = () => {
+      order.push("recover");
+      return recover();
+    };
+    const agents = join(root, "agents");
+    mkdirSync(join(agents, "planner"), { recursive: true });
+    writeFileSync(
+      join(agents, "planner", "agent.md"),
+      "---\nmodel: default\ncan_message: []\n---\nYou are planner.\n",
+    );
+    await run(
+      {
+        store,
+        db,
+        agentsDir: agents,
+        definitions: fsDefinitions(agents),
+        out: () => {},
+        repair: () => order.push(`repair, locked: ${existsSync(lockPath(db))}`),
+      },
+      { once: true },
+    );
+    store.close();
+    expect(order).toEqual(["repair, locked: true", "recover"]);
   });
 
   it("frees the lock when it ends", async () => {

@@ -96,7 +96,7 @@ curl -s -X PUT localhost:7777/api/settings/gate-traces \
 
 **Steps keep the decision only.** A tool step of a turn (and the live `tool_result` event) stores the gate's `decision` and `rule`, never the facts, layers or trace. The detail lives in the audit row and in `gate_traces`, so under the retention above: once a trace is pruned, no step has it either. Read a decision's proof with `GET /api/gate/decisions/<id>/trace` or `pnpm cli gate trace <id>`, not from the step ([ADR 0177](../decisions/0177-gate-detail-out-of-turn-steps.md)).
 
-**One-time compaction.** A database from before ADR 0177 has the detail in old steps (a 2.6 GB file in one case). `serve` strips it at its first start after the upgrade, then runs `VACUUM`, and logs to stderr:
+**One-time compaction.** A database from before ADR 0177 has the detail in old steps (a 2.6 GB file in one case). `serve` strips it at its first start after the upgrade, once it holds the one-server lock for the database and before it recovers claims, then runs `VACUUM`, and logs to stderr:
 
 ```
 steps repair: stripping decision.detail from tool_call steps, 78199 steps, 2498.1 MB on disk
@@ -105,9 +105,9 @@ steps repair: 16172 steps stripped, running VACUUM
 steps repair: done in 15.6 s, 2498.1 MB before, 252.2 MB after
 ```
 
-The size figures are binary megabytes. `serve` does not accept connections until it is done (15.6 s on the 2.6 GB copy), and `VACUUM` needs free disk of about the size of the data it keeps. If the database is busy the log says `VACUUM postponed: <reason>` and the next start finishes it. If no step carries a detail the log says `steps repair: no step carries a detail, nothing to reclaim`. The repair runs only in `serve`: a CLI command that opens the database leaves old steps alone, so the file shrinks at the next `serve` start. It never runs again once done (the settings row `steps-repair`).
+The size figures are binary megabytes. `serve` does not accept connections until it is done (15.6 s on the 2.6 GB copy in the first measurement, 73 s on a loaded machine), and a `serve` that exits because another server holds the lock does not repair. The `VACUUM` needs free disk of about the size of the data it keeps. If the database is busy the log says `VACUUM postponed: <reason>` and the next start finishes it. If no step carries a detail the log says `steps repair: no step carries a detail, nothing to reclaim`. The repair runs only in `serve`: a CLI command that opens the database leaves old steps alone, so the file shrinks at the next `serve` start. It never runs again once done (the settings row `steps-repair`).
 
-**Slow requests.** The server logs `slow request: GET /api/agents/builder 1234 ms 2 MB` (method, path, time, and the size when the response has a length) for any request that took over one second. Event streams, `/mcp/external` and `/external/notices` wait on purpose and are not logged. The server answers on one event loop, so a request that waited behind another one's blocking read is logged too; look at the slowest line first.
+**Slow requests.** The server logs `slow request: GET /api/agents/builder 1234 ms 2 MB` (method, path, time, and the size when the response has a length) for any request that took over one second. Event streams, `/mcp/external` and `/external/notices` wait on purpose and are not logged. The time is the handler's own, on one event loop: a request that waited behind another one's blocking read is not timed for that wait, so a missing line does not prove the route was fast.
 
 **Endpoints** (the same token or page-origin rules as the rest of the API; only the `PUT` writes):
 

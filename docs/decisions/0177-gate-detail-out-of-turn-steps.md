@@ -16,11 +16,12 @@ Nothing reads `detail` from a step. The audit table (facts, base answer, layer, 
 Tier T2: the change copies patterns already in the repo and adds no layer. Spec and figures: `docs/plan/slow-steps/SPEC.md` and `MEASURE.md`.
 
 1. **A step keeps the decision and the rule, never the detail.** `StepDecision = { decision; rule; detail?: never }` and `stepDecision(result)` in `src/core/domain/gate.ts`. `tool_call.decision` in a stored step and `tool_result.decision` in a live event are `StepDecision`, so passing a whole `GateResult` is a compile error. `ToolOutcome.decision` stays `GateResult`: the audit needs the detail. The three writers (`gate-route.ts`, `mcp/server.ts`, `runners/native.ts`) call `stepDecision`.
-2. **A repair migration strips the old rows, run only by `serve`.** `src/adapters/sqlite/compact-steps.ts`, called through `openDatabase(path, { repair: true })`; only the serve path sets `repair`. It removes `$.decision.detail` from `tool_call` steps in batches of 500 rowids, each batch its own transaction, then runs `VACUUM` and `wal_checkpoint(TRUNCATE)` (in WAL mode the file shrinks only at the checkpoint), then marks itself done. The state is in its own `settings` row, `steps-repair` (absent, `vacuum-pending`, `done`), not in `user_version`, so a CLI open that bumps the version cannot skip it. A `VACUUM` that finds the database busy is logged as postponed, never throws, and the flag stays; the next serve start finishes it. Nothing runs once the flag is `done`.
-   - **Why not on every open.** An old server may still be running when a CLI command opens the file. The strip and the `VACUUM` hold the write lock for seconds, longer than the 5 s `busy_timeout`, so the old server's writes would fail. `serve` already owns the database (ADR 0099), so it is the one place the repair is safe.
+2. **A repair migration strips the old rows, run only by `serve`, after it holds the database lock.** `src/adapters/sqlite/compact-steps.ts`, called through `SqliteStore.repairSteps`. `main/cli-main.ts` gives the context a `repair` hook only for `serve`, and `start` in `main/run.ts` calls it right after `lockDatabase` and before `recover()` and before the HTTP server listens. Opening the store (`openDatabase`) never repairs. It removes `$.decision.detail` from `tool_call` steps in batches of 500 rowids, each batch its own transaction, then runs `VACUUM` and `wal_checkpoint(TRUNCATE)` (in WAL mode the file shrinks only at the checkpoint), then marks itself done. The state is in its own `settings` row, `steps-repair` (absent, `vacuum-pending`, `done`), not in `user_version`, so a CLI open that bumps the version cannot skip it. A `VACUUM` that finds the database busy is logged as postponed, never throws, and the flag stays; the next serve start finishes it. Nothing runs once the flag is `done`.
+   - **Why not on every open.** An old server may still be running when a CLI command opens the file. The strip and the `VACUUM` hold the write lock for seconds, longer than the 5 s `busy_timeout`, so the old server's writes would fail. `serve` owns the database (ADR 0099) only once it holds the pid lock, so that is the one place the repair is safe.
+   - **Why after the lock, not in the store constructor.** A first version repaired while opening the store, before `serve` took the lock. A second `serve` started next to a running old one would then strip rows and hold the write lock for the `VACUUM`, the old server's writes would fail with `SQLITE_BUSY`, and the new process would set the flag to done and then exit with "another server is using this database"; the old server would go on writing steps with detail and no later start would strip them. The repair now runs after the lock, as `recover()` does, and a `serve` that fails on the lock touches nothing (`test/server-lock.test.ts`).
    - **Why a migration and not a CLI command.** It is applied by itself at the next start, with log lines, and nobody has to remember to run it. The batches mean an interrupted start keeps its progress.
 3. **Reads are bounded.** `StepStore.subagentSteps(messageId)` returns only the steps that start a subagent (`Agent`, `Task`) or have a `parent`, in order; the graph and subagents routes use it. The agent details answer carries `stepCount` per turn instead of `steps`. The steps of one turn come from the new `GET /api/agents/:id/turns/:messageId/steps` (404 when the turn is not that agent's). The page loads them the first time a turn is opened and keeps them in state.
-4. **A guard keeps it so.** Tests: `test/step-decision.test.ts` (type and live event), `test/step-size-guard.test.ts` (a deny with a 1 MB trace leaves a step row under 4 KB and agent details under 20 KB, with no `steps` key) and `test/compact-steps.test.ts` (the repair, the CLI open that leaves the rows alone, the file size on disk). A middleware in `app.ts` logs `slow request: METHOD path ms size` for any request over 1000 ms. It skips event streams, `/mcp/external` (where `watch_task` and `wait_seconds` wait on purpose) and `/external/notices`. The time is the handler time on one event loop, so a request that was held up because another request blocked the loop is logged too; the line says a route was slow, not that the route is the cause.
+4. **A guard keeps it so.** Tests: `test/step-decision.test.ts` (type and live event), `test/step-size-guard.test.ts` (a deny with a 1 MB trace leaves a step row under 4 KB and agent details under 20 KB, with no `steps` key) and `test/compact-steps.test.ts` (the repair, the CLI open that leaves the rows alone, the file size on disk). A middleware in `app.ts` logs `slow request: METHOD path ms size` for any request over 1000 ms. It skips event streams, `/mcp/external` (where `watch_task` and `wait_seconds` wait on purpose) and `/external/notices`. The time is the handler time only, from when the handler starts to when it returns. A request that waits in line behind another request on the event loop is not timed for that wait, so the line can miss a request that was slow because another one blocked the loop. `startStack` does not pass its `warn` option to `createApp`, so the lines go to stderr.
 
 ## What is recoverable
 
@@ -34,25 +35,25 @@ Measured on a copy of the database (MEASURE.md), before the strip. Detail fields
 ## Consequences
 
 - `VACUUM` rebuilds the file, so it needs free disk of about the size of the data it keeps (about 0.25 GB here; about 0.5 GB on disk at the worst moment, file plus WAL) and blocks `serve` from starting for the length of the repair: 15.6 s on the bench copy.
-- A CLI command that opens the database after the upgrade does not repair. The old rows stay until `serve` starts.
+- A CLI command that opens the database after the upgrade does not repair. The old rows stay until `serve` starts and holds the lock. A `serve` that fails on the lock does not repair either, and the flag stays unset.
 - A server that was stopped during the strip resumes on the next start; the batches already done stay done.
 - New steps are small, so the table no longer grows with the proof trees. The agent page opens fast and loads a turn's steps when asked.
 - `StepDecision` removes the field for good: a reader that wants the proof uses the audit row and `/api/gate/decisions/:id/trace`.
-- Not done here: a non-synchronous store. Reads still run on the event loop; they are now small. `GET /api/teams` was 532 ms next to two agent reads against 31 ms idle, before the step loading was contracted.
+- Remaining limits. Agent details is still about 0.9 MB for builder: one synchronous read of the last 20 turns, so its cost is bounded by the turn count, not by the step size. Reads still run on the one event loop (the store is not asynchronous), and the slow-request warning times only the handler, so a request that waits behind another is not caught for its wait (see item 4).
 - Amends [0045](0045-turn-steps-agent-details.md) (turn steps and the agent details answer: a tool step keeps decision and rule only, and the answer gives `stepCount` and loads steps per turn) and [0153](0153-gate-decision-traces.md) (the gate detail goes to the audit row and `gate_traces` only, and no longer to the step or the live event).
 
 ## Before and after
 
-Before: from the live database, 2026-12-24. After: from MEASURE.md, on a copy of `/home/amart/agentbus-bench/agents-2026-12-24.db`, one run each on a warm cache; read them as orders of magnitude.
+Before: from the live database, 2026-12-24. After: from a repaired copy of the bench database (`/home/amart/agentbus-bench/agents-2026-12-24.db`), at commit 18271f04, one run each, measured on the client side in the same process; read them as orders of magnitude.
 
 | | Before | After |
 |---|---|---|
 | Database file | 2.62 GB | 264 MB (252.2 MiB) |
 | `turn_steps` pages | 2290 MB | 46 MB |
 | Steps with a detail | 16,172 | 0 |
-| Repair on `serve` start | none | 15.6 s (strip 8.2 s, VACUUM 7.3 s) |
-| `GET /api/agents/builder` | 370 MB in 28 s | AFTER_AGENT_DETAILS_FIGURE |
-| `GET /api/teams` while agents are read | stalled 41 s | 532 ms next to two agent reads, 31 ms idle (before the per-turn loading; see the line above) |
-| `GET /api/threads/:id/graph` | 1.3 s for 442 bytes | 5 to 10 ms for 364 to 484 steps |
-
-`GET /api/threads/:id/subagents` was not measured (it answered 400 for the ids tried).
+| Repair in `serve`, after the lock | none | 15.6 s on the first measurement (strip 8.2 s, VACUUM 7.3 s), 73 s on a later run on a loaded machine; file 2.62 GB to 264 MB |
+| `GET /api/agents/builder` | 370 MB in 28 s (live) | 0.94 MB, 2.1 s cold, 0.45 to 0.78 s warm (reviewer 0.49 MB in 0.8 s, debugger 0.56 MB in 0.36 s) |
+| `GET /api/teams` | 41 s while builder ran | 16 to 41 ms idle, 63 ms in a concurrent batch of three agent requests (each of those three took about 2.3 s as the client saw it) |
+| `GET /api/threads/:id/graph` | 1.3 s for 442 B | 12 to 20 ms (258 ms on a first call) |
+| `GET /api/agents/:id/turns/:messageId/steps` | not there | 15 ms, 184 KB for a 484-step turn |
+| `GET /api/threads/:id/subagents` with `?agent=&type=` | not measured | 7 to 67 ms |

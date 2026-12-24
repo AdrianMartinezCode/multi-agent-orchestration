@@ -1,5 +1,7 @@
-// The one-time repair of stored steps (slow-steps plan, piece 2): only `serve`
-// strips decision.detail from old tool_call steps and vacuums; a CLI open never does.
+// The one-time repair of stored steps (slow-steps plan, piece 2): only `serve`,
+// once it holds the database lock, strips decision.detail from old tool_call
+// steps and vacuums; opening the store never does (test/server-lock.test.ts
+// holds the ordering).
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,6 +9,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { repairSteps } from "../src/adapters/sqlite/compact-steps.ts";
 import { openDatabase } from "../src/adapters/sqlite/schema.ts";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 
 let dir: string;
 let path: string;
@@ -92,20 +95,23 @@ function collect(): { lines: string[]; log: (l: string) => void } {
 }
 
 describe("the steps repair", () => {
-  it("a CLI-style open leaves rows and the pending state alone, a serve open strips them", () => {
+  it("opening the store leaves rows and the pending state alone, the server's repair strips them", () => {
     const first = openDatabase(path);
     seed(first, 3, 2000);
     first.close();
 
-    const cli = collect();
-    const cliDb = openDatabase(path, { log: cli.log, repair: false });
+    const store = new SqliteStore(path);
+    store.close();
+    const cliDb = openDatabase(path);
     expect(dataOf(cliDb, "m0").decision.detail).toBeDefined();
     expect(flag(cliDb)).toBeUndefined();
-    expect(cli.lines).toEqual([]);
     cliDb.close();
 
     const serve = collect();
-    const db = openDatabase(path, { log: serve.log, repair: true });
+    const repairing = new SqliteStore(path);
+    repairing.repairSteps(serve.log);
+    repairing.close();
+    const db = openDatabase(path);
     for (let i = 0; i < 3; i++) {
       expect(dataOf(db, `m${i}`)).toEqual({
         id: `call-${i}`,
@@ -133,17 +139,24 @@ describe("the steps repair", () => {
     db.close();
   });
 
-  it("a second serve open logs nothing and does nothing", () => {
+  it("a second repair logs nothing and does nothing", () => {
     const first = openDatabase(path);
     seed(first, 2, 500);
-    first.close();
-    openDatabase(path, { log: () => {}, repair: true }).close();
+    repairSteps(first, { log: () => {} });
 
     const again = collect();
-    const db = openDatabase(path, { log: again.log, repair: true });
+    repairSteps(first, { log: again.log });
     expect(again.lines).toEqual([]);
-    expect(flag(db)).toBe("done");
-    db.close();
+    expect(flag(first)).toBe("done");
+    first.close();
+  });
+
+  it("the store's repair logs a failure and does not throw", () => {
+    const store = new SqliteStore(path);
+    const lines: string[] = [];
+    store.close();
+    store.repairSteps((l) => lines.push(l));
+    expect(lines).toEqual([expect.stringMatching(/^steps repair stopped: /)]);
   });
 
   it("a fresh database neither vacuums nor logs", () => {
@@ -159,13 +172,6 @@ describe("the steps repair", () => {
     expect(fresh.lines).toEqual([]);
     expect(vacuums).toBe(0);
     db.close();
-
-    const viaOpen = collect();
-    openDatabase(join(dir, "other.db"), {
-      log: viaOpen.log,
-      repair: true,
-    }).close();
-    expect(viaOpen.lines).toEqual([]);
   });
 
   it("a busy VACUUM is logged as postponed, never thrown, and the repair stays pending", () => {
@@ -195,7 +201,8 @@ describe("the steps repair", () => {
     // The next serve open finishes with the VACUUM, without a second strip.
     db.close();
     const next = collect();
-    const reopened = openDatabase(path, { log: next.log, repair: true });
+    const reopened = openDatabase(path);
+    repairSteps(reopened, { log: next.log });
     expect(flag(reopened)).toBe("done");
     expect(next.lines.join("\n")).toMatch(/VACUUM/);
     reopened.close();
@@ -238,7 +245,8 @@ describe("the steps repair", () => {
     expect(remaining).toBeLessThan(6);
     db.close();
 
-    const resumed = openDatabase(path, { log: () => {}, repair: true });
+    const resumed = openDatabase(path);
+    repairSteps(resumed, { log: () => {} });
     for (let i = 0; i < 6; i++) {
       expect(dataOf(resumed, `m${i}`).decision).toEqual({
         decision: "deny",

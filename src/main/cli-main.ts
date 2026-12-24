@@ -201,11 +201,7 @@ export async function main(
     io.err(`error: ${(e as Error).message}\n\n${usage()}`);
     return 2;
   }
-  // Only the server repairs old steps (strip and VACUUM); a CLI command must not.
-  const store = new SqliteStore(values.db, {
-    ...limits,
-    repair: command === "serve",
-  });
+  const store = new SqliteStore(values.db, limits);
   let registryWarning = "";
   const ctx: CommandContext = {
     store,
@@ -228,6 +224,11 @@ export async function main(
       }
     }),
     out: io.out,
+    // Only the server repairs old steps (strip and VACUUM), once it holds the
+    // lock (`start` in run.ts); a CLI command must never.
+    ...(command === "serve" && {
+      repair: () => store.repairSteps(io.err),
+    }),
   };
   try {
     switch (command) {
