@@ -38,18 +38,20 @@ type Tool = {
 /** A tool on one file; its `Path` arrives checked and absolute. */
 const fileTool = (
   tool: string,
-  more: Omit<Tool, "claude" | "required"> & {
-    required?: Tool["required"];
+  {
+    required,
+    optional = {},
+    input,
+  }: Partial<Pick<Tool, "required" | "optional">> & {
+    /** The rest of the Claude input, beside `file_path`. */
+    input?: (args: Args) => Args;
   } = {},
 ): Tool => ({
-  ...more,
-  required: { Path: "text", ...more.required },
-  claude: ({ Content }, path) => ({
+  required: { Path: "text", ...required },
+  optional,
+  claude: (args, path) => ({
     tool,
-    input: {
-      file_path: path,
-      ...(Content !== undefined && { content: Content }),
-    },
+    input: { file_path: path, ...input?.(args) },
   }),
 });
 
@@ -78,17 +80,26 @@ const TOOLS: Record<string, Tool> = {
       input: { command: CommandLine },
     }),
   },
-  read_file: fileTool("Read"),
+  read_file: fileTool("Read", {
+    optional: { StartLine: "number", EndLine: "number" },
+  }),
   write_file: fileTool("Write", {
     required: { Content: "string" },
     optional: { Overwrite: "boolean" },
+    input: ({ Content }) => ({ content: Content }),
   }),
-  // Its other arguments were never captured, so any of them is a deny.
-  edit_file: fileTool("Edit"),
-  // Likewise: no argument name of search_web is known.
+  // One agy call replaces every occurrence of `Target`.
+  edit_file: fileTool("Edit", {
+    required: { Target: "string", Replacement: "string" },
+    input: ({ Target, Replacement }) => ({
+      old_string: Target,
+      new_string: Replacement,
+      replace_all: true,
+    }),
+  }),
   search_web: {
-    required: {},
-    claude: () => ({ tool: "WebSearch", input: {} }),
+    required: { query: "text" },
+    claude: ({ query }) => ({ tool: "WebSearch", input: { query } }),
   },
   invoke_subagent: {
     required: { Prompt: "string", Role: "string", TypeName: "text" },
@@ -113,6 +124,7 @@ const KEYS: Record<string, string[]> = {
   read_file: ["Path"],
   write_file: ["Path"],
   edit_file: ["Path"],
+  search_web: ["query"],
   invoke_subagent: ["TypeName"],
   call_mcp_tool: ["ServerName", "ToolName"],
 };

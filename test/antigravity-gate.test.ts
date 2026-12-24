@@ -15,6 +15,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mapAgyCall } from "../src/adapters/antigravity/tool-map.ts";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
@@ -180,6 +181,20 @@ const mcp = (Arguments: Args, more: Args = {}) => ({
 });
 const subagent = { Prompt: "look", Role: "scout", TypeName: "explore" };
 
+/** agy's edit_file arguments, and the Claude Edit input they stand for. */
+const edit = (Path: string, more: Args = {}) => ({
+  Path,
+  Target: "old",
+  Replacement: "new",
+  ...more,
+});
+const claudeEdit = (file_path: string) => ({
+  file_path,
+  old_string: "old",
+  new_string: "new",
+  replace_all: true,
+});
+
 type Parity = {
   name: string;
   decision: "allow" | "deny";
@@ -201,13 +216,20 @@ const file = (
   return {
     name,
     decision,
-    agy: () => [tool, { Path: path(), ...more, toolSummary: "file" }],
+    agy: () => [
+      tool,
+      tool === "edit_file"
+        ? edit(path(), { toolSummary: "file" })
+        : { Path: path(), ...more, toolSummary: "file" },
+    ],
     claude: () => [
       twin[tool],
-      {
-        file_path: resolved(),
-        ...(tool === "write_file" && { content: "x" }),
-      },
+      tool === "edit_file"
+        ? claudeEdit(resolved())
+        : {
+            file_path: resolved(),
+            ...(tool === "write_file" && { content: "x" }),
+          },
     ],
   };
 };
@@ -262,10 +284,19 @@ const PARITY: Parity[] = [
     join(root, "outside", "a.ts"),
   ),
   {
+    name: "read_file with line numbers is Read",
+    decision: "allow",
+    agy: () => [
+      "read_file",
+      { Path: join(wt, "a.ts"), StartLine: 1, EndLine: 20 },
+    ],
+    claude: () => ["Read", { file_path: join(wt, "a.ts") }],
+  },
+  {
     name: "search_web is WebSearch",
     decision: "allow",
-    agy: () => ["search_web", { toolSummary: "search" }],
-    claude: () => ["WebSearch", {}],
+    agy: () => ["search_web", { query: "x", toolSummary: "search" }],
+    claude: () => ["WebSearch", { query: "x" }],
   },
   {
     name: "invoke_subagent is Agent, which is denied",
@@ -388,12 +419,66 @@ const DENIED: Denied[] = [
     "Url",
   ),
   bad(
-    "any edit_file argument besides Path",
-    "edit_file",
-    { Path: "a", NewText: "x" },
-    "NewText",
+    "a read_file StartLine of the wrong type",
+    "read_file",
+    { Path: "a", StartLine: "1" },
+    "'StartLine' of read_file must be",
   ),
-  bad("any search_web argument", "search_web", { query: "x" }, "query"),
+  bad(
+    "a read_file EndLine of the wrong type",
+    "read_file",
+    { Path: "a", EndLine: "2" },
+    "'EndLine' of read_file must be",
+  ),
+  bad(
+    "an edit_file without Target",
+    "edit_file",
+    { Path: "a", Replacement: "y" },
+    "'Target' of edit_file must be",
+  ),
+  bad(
+    "an edit_file without Replacement",
+    "edit_file",
+    { Path: "a", Target: "x" },
+    "'Replacement' of edit_file must be",
+  ),
+  bad(
+    "an edit_file Target of the wrong type",
+    "edit_file",
+    edit("a", { Target: 1 }),
+    "'Target' of edit_file must be",
+  ),
+  bad(
+    "an edit_file Replacement of the wrong type",
+    "edit_file",
+    edit("a", { Replacement: null }),
+    "'Replacement' of edit_file must be",
+  ),
+  bad(
+    "an unknown edit_file argument",
+    "edit_file",
+    edit("a", { ArtifactMetadata: {} }),
+    "ArtifactMetadata",
+  ),
+  bad("a search_web without query", "search_web", {}, "query"),
+  bad(
+    "a search_web query of the wrong type",
+    "search_web",
+    { query: 1 },
+    "'query' of search_web must be",
+  ),
+  bad(
+    "an empty search_web query",
+    "search_web",
+    { query: "" },
+    "'query' of search_web must be",
+  ),
+  bad(
+    "an unknown search_web argument",
+    "search_web",
+    { query: "x", domain: "example.com" },
+    "domain",
+  ),
   bad(
     "an unknown invoke_subagent argument",
     "invoke_subagent",
@@ -448,10 +533,10 @@ const SECRETS: [rule: string, path: string, ...commands: string[]][] = [
   ],
 ];
 
-const onPath = (tool: string, Path: string): Args => ({
-  Path,
-  ...(tool === "write_file" && { Content: "x" }),
-});
+const onPath = (tool: string, Path: string): Args =>
+  tool === "edit_file"
+    ? edit(Path)
+    : { Path, ...(tool === "write_file" && { Content: "x" }) };
 const FILE_TOOLS = ["read_file", "write_file", "edit_file"];
 
 const SECRET_CALLS = SECRETS.flatMap(([rule, path, ...lines]) => [
@@ -571,9 +656,36 @@ describe("POST /gate/antigravity", () => {
     ]);
   });
 
+  it.each(SECRETS)(
+    "denies a read_file of some lines by %s on %s",
+    async (rule, path) => {
+      const args = { Path: path, StartLine: 1, EndLine: 2 };
+      expect((await call("read_file", args)).decision).toBe("deny");
+      expect(audits()).toEqual([
+        expect.objectContaining({ decision: "deny", rule }),
+      ]);
+    },
+  );
+
+  it("audits an allowed edit_file as the Edit of that path", async () => {
+    const path = join(wt, "a.ts");
+    await claudeCall("Edit", claudeEdit(path));
+    const [twin] = audits("coder");
+    const reply = await call("edit_file", edit("a.ts"));
+    expect(audits()).toEqual([
+      expect.objectContaining({
+        action: twin?.action,
+        args: claudeEdit(path),
+        decision: "allow",
+        rule: twin?.rule,
+      }),
+    ]);
+    expect(reply.decision).toBe("auto_approve");
+  });
+
   it.each([
     ["read_file", () => ({ Path: notes() })],
-    ["edit_file", () => ({ Path: notes() })],
+    ["edit_file", () => edit(notes())],
     ["run_command", () => command(`ls ${notes()}`)],
   ])("denies %s on the human's Claude notes", async (tool, args) => {
     expect((await call(tool, args())).decision).toBe("deny");
@@ -618,7 +730,7 @@ describe("POST /gate/antigravity", () => {
     await call("run_command", command("git push"));
     await call("read_file", { Path: "sub/../a.ts" });
     await call("write_file", { Path: "b.ts", Content: "x", Overwrite: true });
-    await call("edit_file", { Path: "~/c.ts" });
+    await call("edit_file", edit("~/c.ts"));
     await call("call_mcp_tool", mcp(send("planner")));
     await call("call_mcp_tool", mcp({}, { ServerName: "evil" }));
     await call("invoke_subagent", subagent);
@@ -697,6 +809,33 @@ describe("POST /gate and antigravity's rules", () => {
   });
 });
 
+describe("mapAgyCall", () => {
+  const mapped = (name: string, args: Args) =>
+    mapAgyCall(name, args, { cwd: wt, workdir: wt });
+
+  it("maps edit_file to an Edit of every occurrence", () => {
+    expect(mapped("edit_file", edit("a.ts"))).toEqual({
+      tool: "Edit",
+      input: claudeEdit(join(wt, "a.ts")),
+    });
+  });
+
+  it("maps read_file with line numbers to Read of the path alone", () => {
+    const args = { Path: "a.ts", StartLine: 1, EndLine: 2 };
+    expect(mapped("read_file", args)).toEqual({
+      tool: "Read",
+      input: { file_path: join(wt, "a.ts") },
+    });
+  });
+
+  it("maps search_web to WebSearch of its query", () => {
+    expect(mapped("search_web", { query: "x" })).toEqual({
+      tool: "WebSearch",
+      input: { query: "x" },
+    });
+  });
+});
+
 describe("keyArgument", () => {
   it("returns the argument that identifies a call, or an empty string", async () => {
     const path = "../src/adapters/antigravity/tool-map.ts";
@@ -707,7 +846,7 @@ describe("keyArgument", () => {
     }
     expect(keyArgument("call_mcp_tool", mcp({}))).toBe("bus_turn/send_message");
     expect(keyArgument("invoke_subagent", subagent)).toBe("explore");
-    expect(keyArgument("search_web", { query: "x" })).toBe("");
+    expect(keyArgument("search_web", { query: "x" })).toBe("x");
     expect(keyArgument("run_command", { CommandLine: 1 })).toBe("");
     expect(keyArgument("read_file", {})).toBe("");
   });

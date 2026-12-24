@@ -17,3 +17,13 @@ What `runner: antigravity-cli` relies on. The design that uses these is in
 - Policy (https://antigravity.google/docs/faq): headless use of the unmodified CLI from another harness is permitted; using its OAuth credentials elsewhere, using it as a raw model proxy, and pooling accounts are not. The old `gemini` CLI stopped serving personal accounts on 2026-06-18.
 - Only tested against the fake: signed-out and quota output.
 - agy approves a call only when the hook answers `{"decision":"auto_approve"}`; `allow` was never tested.
+- Tool arguments captured from the real CLI after the spec was written:
+  - `edit_file` `{Path, Target, Replacement}`, all strings; one call replaced every occurrence. Its stream step carries only `Path`.
+  - `read_file` `{Path, StartLine?, EndLine?}`, the line numbers as numbers.
+  - `search_web` `{query}`, a string; its stream step carries `query`.
+
+## From the official hooks page (read 2026-12-24, not run against agy)
+Source: <https://antigravity.google/docs/hooks>.
+- `hooks.json` maps a hook name to its events: `{"name":{"PreToolUse":[{"matcher":"*","hooks":[{"type":"command","command":"...","timeout":30}]}]}}`. The command runs through `sh`; `matcher` `""` or `*` is every tool.
+- A missing or non-zero command, a timeout, invalid JSON or an unknown decision fails open. A decision left out means `allow`.
+- It lists optional arguments the tool map does not accept, so a call using one is denied: `read_file` `ByteOffset`; `write_file` `Append`, `ArtifactMetadata`; `edit_file` `ArtifactMetadata`; `search_web` `domain`.
