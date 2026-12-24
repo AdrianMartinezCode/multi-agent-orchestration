@@ -3,6 +3,7 @@ import type { CalibrationRow } from "../domain/calibration.ts";
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
 import type { SelfMeasures } from "../domain/self-measures.ts";
+import type { ReportView } from "./reports.ts";
 
 const percent = (x: number | null) =>
   x === null ? "-" : `${Math.round(x * 100)}`;
@@ -120,6 +121,27 @@ export function runListLines(runs: RunRecord[]): string[] {
       usd(r.costUsd).padEnd(7),
       r.startedAt.slice(0, 16).replace("T", " "),
       `by ${r.createdBy}`,
+    ].join(" "),
+  );
+}
+
+/** One line per report: id, target, kind, status, reporter, the verdict once closed, then what happened. */
+export function reportListLines(reports: ReportView[]): string[] {
+  return reports.map((r) =>
+    [
+      r.id.padEnd(12),
+      r.target.padEnd(18),
+      r.kind.padEnd(12),
+      r.status.padEnd(13),
+      r.reporter.padEnd(10),
+      ...(r.verdict !== null
+        ? [
+            `${r.verdict.verdict}${r.verdict.severity !== null ? ` (${r.verdict.severity})` : ""}`,
+          ]
+        : r.investigation_task !== null
+          ? [`inv ${r.investigation_task}`]
+          : []),
+      r.what.length > 60 ? `${r.what.slice(0, 57)}...` : r.what,
     ].join(" "),
   );
 }

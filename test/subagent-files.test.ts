@@ -121,6 +121,7 @@ describe("subagent files (ADR 0069)", () => {
       "research-method",
       "report-format",
       "source-quality",
+      "shared:reporting-behaviour",
     ]);
     expect(
       spec.subagentDefs?.find((d) => d.name === "research-worker")?.skills,

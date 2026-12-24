@@ -99,6 +99,24 @@
     "adrs": ["0162"]
   },
   {
+    "name": "close_report/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "report_behaviour/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "propose_change/2",
     "kind": "decide",
     "scope": "feature:evals",
@@ -109,6 +127,15 @@
   },
   {
     "name": "handles_feedback/1",
+    "kind": "decide",
+    "scope": "feature:feedback",
+    "file": "rules/features/feedback.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0126"]
+  },
+  {
+    "name": "rate_task/1",
     "kind": "decide",
     "scope": "feature:feedback",
     "file": "rules/features/feedback.pl",

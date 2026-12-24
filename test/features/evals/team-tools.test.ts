@@ -84,6 +84,7 @@ describe("offered", () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
         "cancel_eval_run",
+        "close_report",
         "conclude_run",
         "get_calibration",
         "get_eval_run",
@@ -93,6 +94,7 @@ describe("offered", () => {
         "list_eval_runs",
         "list_findings",
         "list_label_queue",
+        "list_reports",
         "propose_change",
         "record_finding",
         "run_eval",
@@ -129,6 +131,17 @@ describe("terms", () => {
       "sample",
     ]);
     expect(termOf("list_label_queue", {})).toEqual(["eval_read", "queue"]);
+    expect(termOf("list_reports", { status: "open" })).toEqual([
+      "eval_read",
+      "reports",
+    ]);
+    expect(
+      termOf("close_report", {
+        report_id: "rp_1",
+        verdict: "one-off",
+        summary: "s",
+      }),
+    ).toEqual(["close_report", "rp_1"]);
     expect(termOf("get_calibration", {})).toEqual(["eval_read", "calibration"]);
     expect(termOf("get_self_measures", {})).toEqual(["eval_read", "self"]);
     expect(termOf("run_eval", { target: "builder" })).toEqual([

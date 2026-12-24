@@ -9,7 +9,7 @@ workspace: .
 kind: instantiated
 accepts_tasks_from: ["eval-lead"]
 runs_evals: auditor
-skills: [eval-audit]
+skills: [eval-audit, shared:reporting-behaviour]
 max_budget_usd: 3
 max_concurrent_tasks: 1
 can_message: []
@@ -32,4 +32,4 @@ Report, under 20 lines:
 - **Problems**: each defect with the file, run id or finding id, or "none".
 - **Not checked**: what you could not see (for example, a judge with too few labels).
 
-You never read a held-out case, and you do not ask anyone for one. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about auditing evals: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.
+You never read a held-out case, and you do not ask anyone for one. If something in this task looked wrong (see shared:reporting-behaviour), call report_behaviour before you end. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about auditing evals: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.

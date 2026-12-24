@@ -37,20 +37,21 @@ export function setRunStarter(next: RunStarter | null): void {
 export const liveRuns = new Map<string, () => void>();
 
 /**
- * Tells the task of `thread` how a run ended, as a message in its thread that
- * wakes its agent. A thread that is not a task's, or a task already over, gets nothing.
+ * Tells the task of `thread` a message from `evals:<source>` (how a run ended,
+ * a report's verdict), in its thread so that it wakes its agent. A thread that
+ * is not a task's, or a task already over, gets nothing.
  */
-function tellStarter(
-  deps: TaskServiceDeps,
+export function tellThread(
+  deps: Pick<TaskServiceDeps, "store" | "events">,
   thread: string,
-  runId: string,
+  source: string,
   message: string,
 ) {
   const taskId = taskIdOf(thread);
   if (!taskId) return;
   const { queued } = deps.store.transaction(() =>
     applyTaskOps(deps.store, [
-      { op: "reply", taskId, from: `evals:${runId}`, message },
+      { op: "reply", taskId, from: `evals:${source}`, message },
     ]),
   );
   for (const m of queued)
@@ -72,7 +73,7 @@ export function runStarterFor(
       .then((report) => {
         liveRuns.delete(started.runId);
         if (replyThread === undefined) return;
-        tellStarter(
+        tellThread(
           deps,
           replyThread,
           started.runId,

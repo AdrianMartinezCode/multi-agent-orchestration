@@ -62,6 +62,7 @@ describe("agentFacts", () => {
         "own_skill(researcher, researcher:report-format)",
         "own_skill(researcher, source-quality)",
         "own_skill(researcher, researcher:source-quality)",
+        "own_skill(researcher, shared:reporting-behaviour)",
         "agent(scout)",
         "route(scout, claude_code)",
         "kind(scout, instantiated)",
@@ -85,6 +86,7 @@ describe("agentFacts", () => {
         "own_skill(scout, scout:code-map)",
         "own_skill(scout, shared:architecture-fit)",
         "own_skill(scout, shared:follow-conventions)",
+        "own_skill(scout, shared:reporting-behaviour)",
       ]
     `);
   });

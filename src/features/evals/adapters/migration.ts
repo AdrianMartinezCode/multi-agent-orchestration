@@ -104,6 +104,41 @@ export const EVALS_MIGRATION_V22: Migration = {
 };
 
 /**
+ * Version 24 (ADR 0173): the reports inbox. A report names a target and the tasks
+ * that show it, who reported, and, once it is investigated, the task that does so
+ * and the verdict. Idempotent, like the first migration.
+ */
+export const EVALS_MIGRATION_V24: Migration = {
+  version: 24,
+  up: (db) => {
+    db.exec(`
+CREATE TABLE IF NOT EXISTS eval_reports (
+  id                 TEXT PRIMARY KEY,
+  target             TEXT NOT NULL,
+  task_ids_json      TEXT NOT NULL,
+  kind               TEXT NOT NULL CHECK (kind IN
+                       ('bug', 'bad-decision', 'suspicious', 'regression', 'other')),
+  what               TEXT NOT NULL,
+  expected           TEXT,
+  reporter           TEXT NOT NULL,
+  signal             TEXT,
+  from_task          TEXT,
+  reply_thread       TEXT,
+  status             TEXT NOT NULL CHECK (status IN ('open', 'investigating', 'closed')),
+  investigation_task TEXT,
+  verdict            TEXT CHECK (verdict IS NULL OR verdict IN
+                       ('confirmed', 'not-reproduced', 'one-off', 'not-an-agent-problem')),
+  severity           TEXT CHECK (severity IS NULL OR severity IN ('low', 'medium', 'high')),
+  summary            TEXT,
+  created_at         TEXT NOT NULL,
+  closed_at          TEXT
+);
+CREATE INDEX IF NOT EXISTS eval_reports_target ON eval_reports (target, created_at);
+`);
+  },
+};
+
+/**
  * Version 21 (E3, ADR 0162 §5): what the judge cache is keyed on
  * (`judge_model`, `result_hash`) and what tells a run a dead process left
  * `running` (`pid`, `host`). Each column is added only when it is missing.

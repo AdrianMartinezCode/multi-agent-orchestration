@@ -61,6 +61,10 @@ export async function startTasksSandbox(opts: {
   cpSync(resolve("config/models.json"), join(root, "config", "models.json"));
   const researcher = join(root, "agents", "researcher");
   cpSync(resolve("agents/researcher"), researcher, { recursive: true });
+  // The researcher lists shared skills; without them its folder does not load.
+  cpSync(resolve("shared/skills"), join(root, "shared", "skills"), {
+    recursive: true,
+  });
   rmSync(join(researcher, "memory"), { recursive: true, force: true });
   const spec = join(researcher, "agent.md");
   writeFileSync(

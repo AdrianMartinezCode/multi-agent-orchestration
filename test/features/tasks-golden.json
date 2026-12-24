@@ -13,7 +13,9 @@
         "remember",
         "recall",
         "forget",
-        "ask_human"
+        "give_feedback",
+        "ask_human",
+        "report_behaviour"
       ],
       "coder": [
         "send_message",
@@ -27,7 +29,9 @@
         "remember",
         "recall",
         "forget",
-        "ask_human"
+        "give_feedback",
+        "ask_human",
+        "report_behaviour"
       ]
     },
     "agentbus": {
@@ -43,7 +47,9 @@
         "remember",
         "recall",
         "forget",
-        "ask_human"
+        "give_feedback",
+        "ask_human",
+        "report_behaviour"
       ],
       "coder": [
         "send_message",
@@ -57,7 +63,9 @@
         "remember",
         "recall",
         "forget",
-        "ask_human"
+        "give_feedback",
+        "ask_human",
+        "report_behaviour"
       ]
     },
     "specs": [

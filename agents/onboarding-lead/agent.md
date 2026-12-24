@@ -11,7 +11,7 @@ workspaces: ["~"]
 kind: instantiated
 accepts_tasks_from: ["human", "external:*"]
 manages_plugins: true
-skills: [proposal, plugin-writing, evaluation-planning]
+skills: [proposal, plugin-writing, evaluation-planning, shared:reporting-behaviour]
 # Profiling targets about $5 and the largest tier estimate is $16; this ceiling is the one enforced limit (ADR 0160).
 max_budget_usd: 25
 max_concurrent_tasks: 1
@@ -52,4 +52,4 @@ Report:
 - **Refusals**: each one and its cause, or "none".
 - **Not done**: anything left out, and anything the human should change.
 
-Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about onboarding a repo: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.
+If something in this task looked wrong (see shared:reporting-behaviour), call report_behaviour before you end. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about onboarding a repo: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.

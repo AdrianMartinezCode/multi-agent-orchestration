@@ -183,6 +183,62 @@ export type ProposalOutcome = {
   updatedAt: string;
 };
 
+export const REPORT_KINDS = [
+  "bug",
+  "bad-decision",
+  "suspicious",
+  "regression",
+  "other",
+] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+export type ReportStatus = "open" | "investigating" | "closed";
+export const REPORT_VERDICTS = [
+  "confirmed",
+  "not-reproduced",
+  "one-off",
+  "not-an-agent-problem",
+] as const;
+export type ReportVerdict = (typeof REPORT_VERDICTS)[number];
+export const REPORT_SEVERITIES = ["low", "medium", "high"] as const;
+export type ReportSeverity = (typeof REPORT_SEVERITIES)[number];
+
+/** Something someone saw go wrong in an agent or team (`eval_reports`, ADR 0173). */
+export type ReportRecord = {
+  /** `rp_...` */
+  id: string;
+  /** An agent id or `team:<id>`. */
+  target: string;
+  /** Tasks that show it. */
+  tasks: string[];
+  kind: ReportKind;
+  what: string;
+  expected: string | null;
+  /** `human`, `system`, `external:<name>` or an agent id. */
+  reporter: string;
+  /** The dedupe key of a signal the daily check found. */
+  signal: string | null;
+  /** The task an agent reporter filed it from. */
+  fromTask: string | null;
+  /** Where an agent reporter hears the verdict. */
+  replyThread: string | null;
+  status: ReportStatus;
+  /** The eval-investigate task, once there is one. */
+  investigationTask: string | null;
+  verdict: ReportVerdict | null;
+  severity: ReportSeverity | null;
+  summary: string | null;
+  createdAt: string;
+  closedAt: string | null;
+};
+
+/** What closing a report records. */
+export type ReportClose = {
+  verdict: ReportVerdict;
+  severity: ReportSeverity | null;
+  summary: string;
+  closedAt: string;
+};
+
 /** What happened in one trial's task (and its subtasks for a team). */
 export type TaskCounts = {
   denials: number;
@@ -280,6 +336,43 @@ export interface EvalsStore {
     target?: string;
     status?: ProposalStatus;
   }): ProposalRecord[];
+  addReport(report: ReportRecord): void;
+  getReport(id: string): ReportRecord | null;
+  /** Reports, newest first; `limit` caps the list. */
+  reports(filter: {
+    target?: string;
+    status?: ReportStatus;
+    reporter?: string;
+    limit?: number;
+  }): ReportRecord[];
+  /** The reports on `target` made at or after `since` (an ISO time), oldest first. */
+  reportsSince(target: string, since: string): ReportRecord[];
+  /** The reports an agent filed from one task, oldest first. */
+  reportsFromTask(taskId: string): ReportRecord[];
+  /**
+   * The investigation task of a report still investigating on `target` whose
+   * task has not ended; null when none.
+   */
+  openInvestigation(target: string): string | null;
+  /**
+   * Moves the reports on `target` still investigating under a task that has
+   * ended to `taskId`; answers their ids, oldest first.
+   */
+  relinkStale(target: string, taskId: string): string[];
+  /** Links reports to an investigation task and marks them investigating. */
+  setInvestigation(ids: string[], taskId: string): void;
+  /**
+   * Closes the report and every other open or investigating report that shares
+   * its investigation task; answers the ids it closed, oldest first.
+   */
+  closeReports(id: string, close: ReportClose): string[];
+  /** A report with this signal key was made at or after `since` (an ISO time). */
+  signalSeen(signal: string, since: string): boolean;
+  /**
+   * Who requested the root of the task's tree; null when the task does not
+   * exist. A tree of an eval trial has a requester `evals:<run>`.
+   */
+  rootRequester(taskId: string): string | null;
   /** Writes what the team concluded from a run (`eval_runs.conclusions`). */
   setConclusions(runId: string, text: string): void;
   /** When each run started and what it cost, oldest first, from `since` (an ISO time) on. */

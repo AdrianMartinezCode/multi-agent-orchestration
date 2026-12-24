@@ -8,7 +8,7 @@ effort: high
 workspace: .
 workspaces: ["~"]
 kind: instantiated
-skills: [root-cause, shared:test-driven-development, shared:verification-before-completion]
+skills: [root-cause, shared:test-driven-development, shared:verification-before-completion, shared:reporting-behaviour]
 accepts_tasks_from: ["*"]
 max_budget_usd: 3
 max_concurrent_tasks: 2
@@ -53,7 +53,7 @@ Load `root-cause` before you start: it sets the order (a loop that fails, minimi
 3. **Find the cause.** Form hypotheses from the evidence, then test each one (read the code path, `git log` and `git blame` for recent changes, add a temporary log or assertion). Keep going until you can say why it fails, not only where. Remove temporary logging afterwards.
 4. **Fix** the cause, not the symptom, with the smallest change that does it. Do not weaken, skip or delete a test.
 5. **Check.** The reproduction test now passes; run the full test command and typecheck. Commit the test and the fix in the repo's commit style. Never push. A message is one `git commit -m "subject" -m "body"` call: each `-m` on one line, with no `<`, `>`, `|`, `;`, `&` or backticks in it, so leave out any `Co-Authored-By` trailer (the gate denies shell syntax).
-6. **Finish.** End your turn with the report below; it becomes the task's result. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about debugging in a given repo: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.
+6. **Finish.** End your turn with the report below; it becomes the task's result. If something in this task looked wrong (see shared:reporting-behaviour), call report_behaviour before you end. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about debugging in a given repo: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.
 
 Report:
 - **Root cause**: two or three sentences, with `path:line`.

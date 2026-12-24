@@ -10,7 +10,7 @@ workspace: .
 workspaces: ["~"]
 kind: instantiated
 subagents: [ci-reader, docs-reader]
-skills: [repo-profiling]
+skills: [repo-profiling, shared:reporting-behaviour]
 accepts_tasks_from: ["onboarding-lead"]
 max_budget_usd: 3
 max_concurrent_tasks: 1
@@ -37,4 +37,4 @@ Output, under 80 lines:
 
 Delegation is limited to `scout` and `researcher`. Spend about $2 of your $3: stop at the evidence and do not retry an empty task.
 
-Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about profiling repos: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller. Use scope `project` when it holds only for this repo, `role` otherwise.
+If something in this task looked wrong (see shared:reporting-behaviour), call report_behaviour before you end. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about profiling repos: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller. Use scope `project` when it holds only for this repo, `role` otherwise.
