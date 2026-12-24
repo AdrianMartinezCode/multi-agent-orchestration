@@ -42,7 +42,7 @@ L3 needs L2. L4 can start once L1 fixes the API.
 
 - **Seeded items** with an answer known by construction: real finished tasks copied and changed in one way (a deliverable removed, a source stripped, a claimed check that never ran), each paired with its unchanged original where that one is clearly good.
 - **Rated tasks**: tasks the human rated `good` or `bad`, for the `overall` rubric. The human's ten ratings so far are eight `good` and two `mixed` (`mixed` is no label), so this source only tests false alarms.
-- **Adjudicated real items**: the judged items in the live queue, decided by this session from the full evidence before any configuration runs. This is a model's opinion, and the report has to say so.
+- **Adjudicated real items**: the judged items in the live queue, decided from the full evidence before any configuration runs, by a fresh reviewer that has not seen the judge's verdicts (this session has seen them, so it does not decide). This is a model's opinion, and the report has to say so. Items the reviewer marks as low confidence are reported apart.
 
 **Configurations**, changing one thing at a time:
 
