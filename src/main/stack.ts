@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { AntigravityRunner } from "../adapters/antigravity/runner.ts";
 import { capabilityHost } from "../adapters/capabilities/session.ts";
 import { defaultWorktreesDir } from "../adapters/claude/instances.ts";
 import {
@@ -246,14 +247,13 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
-    // A stub until piece 7 of docs/plan/antigravity-cli/spec.md builds the runner.
-    "antigravity-cli": {
-      async deliver(message) {
-        const error = "runner antigravity-cli is not ready yet";
-        store.fail(message.id, error);
-        return { status: "failed", error };
-      },
-    },
+    "antigravity-cli": new AntigravityRunner({
+      store,
+      turns,
+      port,
+      events,
+      worktreesDir,
+    }),
     code: new CodeRunner({
       store,
       gate,
