@@ -113,6 +113,7 @@ const details: Details = {
         },
         { kind: "model_call", round: 2, text: "Pushing is not allowed." },
       ],
+      stepCount: 3,
       audit: [],
     },
   ],

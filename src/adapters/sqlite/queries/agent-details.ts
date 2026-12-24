@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import type { TurnMetrics } from "../../../core/domain/metrics.ts";
+import type { TurnStep } from "../../../core/domain/steps.ts";
 import type { AgentId } from "../../../core/domain/types.ts";
 import type { AgentActivity } from "../../../ports/store/agent-activity.ts";
 import type { StepStore } from "../../../ports/store/step.ts";
@@ -9,6 +10,19 @@ import {
   toAuditEntry,
   toStored,
 } from "../rows.ts";
+
+/** The steps of a turn of `agent`, or undefined when the message is not that agent's turn. */
+export function turnSteps(
+  db: Database.Database,
+  steps: StepStore,
+  agent: AgentId,
+  messageId: string,
+): TurnStep[] | undefined {
+  const turn = db
+    .prepare("SELECT 1 FROM turns WHERE message_id = ? AND agent = ?")
+    .get(messageId, agent);
+  return turn ? steps.forMessage(messageId) : undefined;
+}
 
 export function agentActivity(
   db: Database.Database,
@@ -45,6 +59,9 @@ export function agentActivity(
   const auditFor = db.prepare(
     "SELECT * FROM audit WHERE message_id = ? ORDER BY seq",
   );
+  const countSteps = db.prepare(
+    "SELECT COUNT(*) AS n FROM turn_steps WHERE message_id = ?",
+  );
   const turns = (
     db
       .prepare(
@@ -69,6 +86,7 @@ export function agentActivity(
     output: r.output_text,
     at: r.created_at,
     steps: steps.forMessage(r.message_id),
+    stepCount: (countSteps.get(r.message_id) as { n: number }).n,
     audit: (auditFor.all(r.message_id) as AuditRow[]).map(toAuditEntry),
     ...(r.metrics_json && {
       metrics: JSON.parse(r.metrics_json) as TurnMetrics,

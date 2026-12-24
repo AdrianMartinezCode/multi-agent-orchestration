@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
+import type { TurnStep } from "../../core/domain/steps.ts";
 import type {
   AgentId,
   Envelope,
@@ -41,7 +42,7 @@ import {
   SqliteGateTraces,
   type TraceLimits,
 } from "./gate-store.ts";
-import { agentActivity } from "./queries/agent-details.ts";
+import { agentActivity, turnSteps } from "./queries/agent-details.ts";
 import { readTable, tableCounts } from "./queries/browse.ts";
 import { readLog } from "./queries/log.ts";
 import { metricsRollup, metricsTurns } from "./queries/metrics-rollup.ts";
@@ -126,6 +127,10 @@ export class SqliteStore implements Store {
 
   activity(agent: AgentId, turnLimit?: number): AgentActivity {
     return agentActivity(this.db, this.steps, agent, turnLimit);
+  }
+
+  turnSteps(agent: AgentId, messageId: string): TurnStep[] | undefined {
+    return turnSteps(this.db, this.steps, agent, messageId);
   }
 
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope {

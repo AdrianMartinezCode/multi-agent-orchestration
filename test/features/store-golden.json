@@ -286,6 +286,7 @@
                 }
               }
             ],
+            "stepCount": 1,
             "audit": [
               {
                 "agent": "architect",
@@ -320,6 +321,7 @@
             "output": "Waiting for facts before writing the spec.",
             "at": "<time>",
             "steps": [],
+            "stepCount": 0,
             "audit": [],
             "metrics": {
               "contextTokens": 9000,
@@ -500,6 +502,7 @@
                 }
               }
             ],
+            "stepCount": 2,
             "audit": [
               {
                 "agent": "builder",
@@ -588,6 +591,7 @@
                 "text": "Done."
               }
             ],
+            "stepCount": 5,
             "audit": [
               {
                 "agent": "builder",
@@ -714,6 +718,7 @@
             "output": "On it: architect specs a `team` filter on `GET /api/tasks` and the Tasks view, then builder implements it.",
             "at": "<time>",
             "steps": [],
+            "stepCount": 0,
             "audit": [],
             "metrics": {
               "contextTokens": 11200,
@@ -736,6 +741,7 @@
             "output": "Here is the spec.",
             "at": "<time>",
             "steps": [],
+            "stepCount": 0,
             "audit": [
               {
                 "agent": "lead",
@@ -783,6 +789,7 @@
                 }
               }
             ],
+            "stepCount": 1,
             "audit": [
               {
                 "agent": "lead",
@@ -842,6 +849,7 @@
                 }
               }
             ],
+            "stepCount": 2,
             "audit": [
               {
                 "agent": "lead",
@@ -1060,6 +1068,7 @@
                 }
               }
             ],
+            "stepCount": 6,
             "audit": [
               {
                 "agent": "researcher",
@@ -28268,6 +28277,80 @@
       "type": "application/json",
       "body": {
         "error": "no such report"
+      }
+    }
+  ],
+  "GET /api/agents/:id/turns/:messageId/steps": [
+    {
+      "url": "/api/agents/architect/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/builder/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/lead/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/planner/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/researcher/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/reviewer/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/scout/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/verifier/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
+      }
+    },
+    {
+      "url": "/api/agents/nobody/turns/nope/steps",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such turn of this agent"
       }
     }
   ]

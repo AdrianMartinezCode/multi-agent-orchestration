@@ -221,4 +221,63 @@ describe("GET /api/agents/:id", () => {
     h.writeAgent("planner", []);
     expect((await get("ghost")).status).toBe(404);
   });
+
+  describe("turn steps without the page loading them all", () => {
+    const getPath = async (path: string) => {
+      const app = createApp({
+        ids: systemIds,
+        clock: systemClock,
+        store: h.store,
+        agentsDir: join(h.root, "agents"),
+        token: "t",
+        port: 7777,
+        rulesDir: RULES_DIR,
+        ...prolog(join(h.root, "agents")),
+      });
+      return app.request(`http://127.0.0.1:7777${path}`, {
+        headers: { authorization: "Bearer t" },
+      });
+    };
+
+    it("counts a turn's steps in the agent details", async () => {
+      const { runner } = h.setup({
+        planner: [[send("writer", "draft it")], [text("Done.")]],
+      });
+      h.fromHuman("planner", "write a haiku");
+      await runner.runOnce();
+      // biome-ignore lint/suspicious/noExplicitAny: a JSON body checked field by field
+      const body = (await (await getPath("/api/agents/planner")).json()) as any;
+      expect(body.turns[0].stepCount).toBe(3);
+    });
+
+    it("serves the steps of one turn of the agent", async () => {
+      const { runner } = h.setup({
+        planner: [[send("writer", "draft it")], [text("Done.")]],
+      });
+      const first = h.fromHuman("planner", "write a haiku");
+      await runner.runOnce();
+      const res = await getPath(`/api/agents/planner/turns/${first.id}/steps`);
+      expect(res.status).toBe(200);
+      const steps = await res.json();
+      expect(steps).toHaveLength(3);
+      expect(steps).toEqual(h.store.steps.forMessage(first.id));
+    });
+
+    it("is 404 for another agent's turn and for an unknown message", async () => {
+      const { runner } = h.setup({
+        planner: [[send("writer", "draft it")], [text("Done.")]],
+      });
+      const first = h.fromHuman("planner", "write a haiku");
+      await runner.runOnce();
+      expect(
+        (await getPath(`/api/agents/writer/turns/${first.id}/steps`)).status,
+      ).toBe(404);
+      expect(
+        (await getPath("/api/agents/planner/turns/nope/steps")).status,
+      ).toBe(404);
+      expect(
+        (await getPath(`/api/agents/ghost/turns/${first.id}/steps`)).status,
+      ).toBe(404);
+    });
+  });
 });
