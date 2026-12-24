@@ -1075,3 +1075,32 @@ describe("a card whose label was saved after the Undo time", () => {
     await waitFor(() => expect(stateLinks()).toContain(document.activeElement));
   });
 });
+
+describe("the state cell of a row that already has a label", () => {
+  const rated = (i: LabellingItem): LabellingItem => ({
+    ...i,
+    label: {
+      verdict: "pass",
+      by: "feedback:lead",
+      at: at(12, 0),
+      rubricSha: null,
+      model: null,
+    },
+  });
+  const cell = async (c: HTMLElement, id: string) =>
+    text((await entry(c, id)).querySelector(".ev-lrow-state"));
+
+  it("says Working or Queued, as the item's state does", async () => {
+    serve([rated(working("t_w")), rated(queued("t_q"))]);
+    const { container } = open();
+    expect(await cell(container, "t_w")).toBe("Working");
+    expect(await cell(container, "t_q")).toBe("Queued");
+  });
+
+  it("says Waiting for a queued item while labelling is off", async () => {
+    const server = serve([rated(queued("t_q"))]);
+    server.settings.enabled = false;
+    const { container } = open();
+    expect(await cell(container, "t_q")).toBe("Waiting");
+  });
+});

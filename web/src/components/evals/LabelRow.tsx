@@ -74,7 +74,7 @@ export function LabelRow(p: ItemProps & { waiting: boolean }) {
       ) : (
         <>
           <p className="ev-lrow-state">
-            {label ? (
+            {state === "labelled" && label ? (
               <span className={`ev-pill ${label.verdict}`}>
                 {TRIAL_WORD[label.verdict]}
               </span>
