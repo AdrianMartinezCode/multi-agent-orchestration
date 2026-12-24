@@ -56,25 +56,79 @@ export function sameNames(saved: unknown, actual: string[]) {
   expect([...actual].sort()).toEqual([...(saved as string[])].sort());
 }
 
-/** Checks `actual` (already masked) against `key` of the golden file. */
+/**
+ * Checks `actual` (already masked) against `key` of the golden file.
+ *
+ * For a key whose value is an object of answers (one per case) that is asked
+ * in several tests, the returned function has two more checks, each
+ * independent of the others (so one test may run alone with `-t`):
+ * `check.part(key, answers)` compares one test's answers with their part of
+ * the entry, and `check.names(key, names)` compares the entry's case names
+ * with the names the code asks, so a missing or an extra case fails.
+ */
 export function golden(file: string) {
   const saved: Record<string, unknown> = existsSync(file)
     ? JSON.parse(readFileSync(file, "utf8"))
     : {};
-  return (key: string, actual: unknown) => {
-    if (process.env.GOLDEN_RECORD === "1") {
-      // A key is rewritten only when its value changed, so recording leaves
-      // untouched keys (and their key order) as saved.
-      const value = JSON.parse(JSON.stringify(actual));
-      if (!isDeepStrictEqual(saved[key], value)) {
-        saved[key] = value;
-        writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
-      }
+  const recording = () => process.env.GOLDEN_RECORD === "1";
+  // A key is rewritten only when its value changed, so recording leaves
+  // untouched keys (and their key order) as saved.
+  const record = (key: string, actual: unknown) => {
+    const value = JSON.parse(JSON.stringify(actual));
+    if (!isDeepStrictEqual(saved[key], value)) {
+      saved[key] = value;
+      writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
     }
+  };
+  const entry = (key: string) => {
+    expect(
+      key in saved,
+      `${basename(file)} has no "${key}"; record it with GOLDEN_RECORD=1`,
+    ).toBe(true);
+    return saved[key] as Record<string, unknown>;
+  };
+  const check = (key: string, actual: unknown) => {
+    if (recording()) record(key, actual);
     expect(
       key in saved,
       `${basename(file)} has no "${key}"; record it with GOLDEN_RECORD=1`,
     ).toBe(true);
     expect(actual).toEqual(saved[key]);
   };
+  const part = (key: string, answers: Record<string, unknown>) => {
+    if (recording()) {
+      const old = (saved[key] ?? {}) as Record<string, unknown>;
+      record(key, { ...old, ...answers });
+    }
+    const whole = entry(key);
+    // A case the entry lacks stays out of `expected`, so it fails as extra.
+    const expected = Object.fromEntries(
+      Object.keys(answers)
+        .filter((name) => name in whole)
+        .map((name) => [name, whole[name]]),
+    );
+    expect(answers, `${basename(file)} "${key}"`).toEqual(expected);
+  };
+  const names = (key: string, asked: string[]) => {
+    if (recording()) {
+      // Drops what is no longer asked and puts the cases in the asked order.
+      const old = (saved[key] ?? {}) as Record<string, unknown>;
+      record(
+        key,
+        Object.fromEntries(
+          asked.filter((name) => name in old).map((name) => [name, old[name]]),
+        ),
+      );
+    }
+    const whole = entry(key);
+    const askedSet = new Set(asked);
+    expect(
+      {
+        missing: asked.filter((name) => !(name in whole)),
+        extra: Object.keys(whole).filter((name) => !askedSet.has(name)),
+      },
+      `${basename(file)} "${key}": cases recorded and cases asked`,
+    ).toEqual({ missing: [], extra: [] });
+  };
+  return Object.assign(check, { part, names });
 }
