@@ -263,28 +263,45 @@ export function buildScorecard(
 export type ScorecardReads = Pick<EvalsStore, "scorecardFacts"> &
   Partial<Pick<EvalsStore, "sampledGrades" | "labels" | "judgedItems">>;
 
-/** The scorecard of one agent or `team:<id>`, read from the store. */
+/**
+ * Whether a judge is calibrated, from the store's labels and judged items. It
+ * does not depend on the target, so a view reads it once for all of them.
+ * Undefined when the store keeps no labels or judged items.
+ */
+export function calibrationOf(store: ScorecardReads): IsCalibrated | undefined {
+  const { labels, judgedItems } = store;
+  if (!labels || !judgedItems) return undefined;
+  return calibrationLookup(
+    calibrationRows({
+      store: {
+        labels: labels.bind(store),
+        judgedItems: judgedItems.bind(store),
+      },
+    }),
+  );
+}
+
+/** The scorecard of one agent or `team:<id>`, read from the store; `calibrated` is `calibrationOf(store)` when the caller has it already. */
 export function scorecardFor(
   store: ScorecardReads,
   target: string,
   profile: Profile,
-  opts: { since?: string; versions?: VersionMarker[] } = {},
+  opts: {
+    since?: string;
+    versions?: VersionMarker[];
+    calibrated?: IsCalibrated | undefined;
+  } = {},
 ): Scorecard {
   const scope = scopeOf(target);
   const facts = store.scorecardFacts(scope, opts.since);
-  const { sampledGrades, labels, judgedItems } = store;
+  const { sampledGrades } = store;
+  const calibrated =
+    opts.calibrated ?? (sampledGrades ? calibrationOf(store) : undefined);
   const judged: JudgedInput | undefined =
-    sampledGrades && labels && judgedItems
+    sampledGrades && calibrated
       ? {
           grades: sampledGrades.call(store, scope, opts.since),
-          calibrated: calibrationLookup(
-            calibrationRows({
-              store: {
-                labels: labels.bind(store),
-                judgedItems: judgedItems.bind(store),
-              },
-            }),
-          ),
+          calibrated,
         }
       : undefined;
   return buildScorecard(target, profile, facts, opts.versions ?? [], judged);

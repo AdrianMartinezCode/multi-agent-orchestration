@@ -150,6 +150,7 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
     "/api/evals/labels/queue",
     "/api/evals/labels/queue?limit=0",
   ],
+  "/api/evals/labels/count": () => ["/api/evals/labels/count"],
   "/api/evals/calibration": () => ["/api/evals/calibration"],
   // The inbox of a fresh store is empty; test/features/evals/reports-route.test.ts
   // covers the rows.
