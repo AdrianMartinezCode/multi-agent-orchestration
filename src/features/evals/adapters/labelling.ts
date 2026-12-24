@@ -4,6 +4,7 @@
 // `dailyUsd`. A job is inserted in the transaction of its task, so a restart
 // neither loses an item nor makes a second task.
 import { projectPath } from "../../../adapters/git/workspace.ts";
+import { emitCancelled } from "../../../core/app/dismiss.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import { applyTaskOps } from "../../../core/app/tasks.ts";
 import { isFinal } from "../../../core/domain/task.ts";
@@ -39,7 +40,7 @@ const NO_WORKSPACE = "/dev/null/no-repo";
 
 export type LabellingHubDeps = Pick<
   TaskServiceDeps,
-  "store" | "definitions" | "ids" | "events" | "clock" | "workspace"
+  "store" | "definitions" | "ids" | "events" | "clock" | "workspace" | "cancels"
 >;
 
 /** What the view and the dispatcher read, from a server's task service. */
@@ -170,6 +171,24 @@ function committedUsd(
 const working = (jobs: LabelJob[]): LabelJob[] =>
   jobs.filter((j) => j.state === "working");
 
+/**
+ * Ends a labelling task that asked a question: nobody can answer it, and while
+ * it waits it holds a place under `maxRunning` and its budget.
+ */
+function cancelAsking(deps: LabellingHubDeps, taskId: string): void {
+  const { cancelled } = deps.store.transaction(() =>
+    applyTaskOps(deps.store, [
+      {
+        op: "cancel",
+        taskId,
+        by: LABEL_CALLER,
+        reason: "the labelling task asked a question",
+      },
+    ]),
+  );
+  emitCancelled(deps, cancelled);
+}
+
 /** One round of the dispatcher at `now`. */
 export function labellingTick(deps: LabellingHubDeps, now: number): void {
   const store = deps.store.evals;
@@ -184,6 +203,9 @@ export function labellingTick(deps: LabellingHubDeps, now: number): void {
 
   // Retries go on with the switch off: they finish what was started.
   for (const job of working(store.labelJobs())) {
+    if (deps.store.tasks.get(job.labelTaskId)?.state === "input-required") {
+      cancelAsking(deps, job.labelTaskId);
+    }
     const task = deps.store.tasks.get(job.labelTaskId);
     if (task && !isFinal(task.state)) continue;
     const fail = (error: string): void => {
