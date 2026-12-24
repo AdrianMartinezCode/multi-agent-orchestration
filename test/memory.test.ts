@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { claudeSystemPrompt } from "../src/adapters/claude/args.ts";
 import { agentToolSpecs } from "../src/core/app/tools.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import { featureContext } from "../src/features/context.ts";
@@ -216,7 +217,12 @@ const loadSpecFor = (id: string) => {
     "utf8",
   );
   const judges = /^judges_evals: true$/m.test(md);
-  return { id, ...(judges && { judgesEvals: true }) } as unknown as AgentSpec;
+  const labels = /^labels_evals: true$/m.test(md);
+  return {
+    id,
+    ...(judges && { judgesEvals: true }),
+    ...(labels && { labelsEvals: true }),
+  } as unknown as AgentSpec;
 };
 const NO_TURN = { memoryRoot: "/nonexistent", thread: null } as never;
 
@@ -244,20 +250,75 @@ describe("every agent's finish step (ADR 0150)", () => {
 });
 
 /**
- * Agents that keep no memory, with why. Each is toolless, so it is not offered
- * `remember` at all (test/features/evals/toolless.test.ts).
+ * Agents that keep no memory, with why. None is offered a memory tool. The judge
+ * is toolless (test/features/evals/toolless.test.ts); the labeller is not.
  */
 const NO_MEMORY: Record<string, string> = {
   // Notes would change its verdicts between calibrations, and a calibration is
   // per rubric version and judge model (ADR 0162 §5).
   "eval-judge": "a judge must give the same verdict for the same item",
+  "eval-labeller": "notes would change its verdicts over time",
 };
 
 describe("agents without memory", () => {
-  it.each(Object.keys(NO_MEMORY))("%s is offered no remember tool", (id) => {
+  const toolNames = (spec: AgentSpec) =>
+    agentToolSpecs(spec).map((t) => t.name);
+
+  it.each(Object.keys(NO_MEMORY))("%s is offered no memory tool", (id) => {
     const spec = loadSpecFor(id);
-    expect(agentToolSpecs(spec).map((t) => t.name)).not.toContain("remember");
+    for (const tool of ["remember", "recall", "forget", "amend_memory"]) {
+      expect(toolNames(spec)).not.toContain(tool);
+    }
     expect(featureContext(spec, NO_TURN)).not.toContain("## Memory");
+  });
+
+  it("eval-labeller has no memory but keeps its label tools", () => {
+    const names = toolNames(loadSpecFor("eval-labeller"));
+    expect(names).toContain("get_label_item");
+    expect(names).toContain("submit_label");
+    expect(names).not.toContain("remember");
+  });
+
+  it("a labeller that handles feedback is not offered amend_memory", () => {
+    const curator = { id: "x", handlesFeedback: true };
+    expect(toolNames(curator as unknown as AgentSpec)).toContain(
+      "amend_memory",
+    );
+    const labeller = { ...curator, labelsEvals: true };
+    expect(toolNames(labeller as unknown as AgentSpec)).not.toContain(
+      "amend_memory",
+    );
+  });
+
+  it("a labeller's Claude prompt names no memory tool", () => {
+    const spec: AgentSpec = {
+      id: "x",
+      name: "X",
+      route: "claude-code",
+      runner: "claude-cli",
+      workspace: "/repo",
+      canMessage: [],
+      bash: [],
+      web: false,
+      systemPrompt: "You label.",
+      featureContext: "",
+      dir: "/agents/x",
+    };
+    const memory = [
+      "mcp__agentbus__remember",
+      "mcp__agentbus__recall",
+      "mcp__agentbus__forget",
+      "Your only memory",
+    ];
+    const kept = ["mcp__agentbus__send_message", "mcp__agentbus__ask_human"];
+    const control = claudeSystemPrompt(spec, "/wt");
+    for (const text of [...memory, ...kept]) expect(control).toContain(text);
+    const labeller = claudeSystemPrompt(
+      { ...spec, labelsEvals: true } as AgentSpec,
+      "/wt",
+    );
+    for (const text of kept) expect(labeller).toContain(text);
+    for (const text of memory) expect(labeller).not.toContain(text);
   });
 });
 

@@ -37,6 +37,7 @@ import {
   JUDGES_EVALS,
   judgesEvals,
   LABELS_EVALS,
+  labelsEvals,
   RUNS_EVALS,
 } from "./app/field.ts";
 
@@ -54,6 +55,8 @@ export const evals = defineFeature({
   ],
   // The judge reads its item in its task input and answers in text (ADR 0162 §5).
   toolless: judgesEvals,
+  // Notes would change the labeller's verdicts over time; it keeps its two tools.
+  memoryless: labelsEvals,
   frontmatter: [EVAL_PROFILE, JUDGES_EVALS, RUNS_EVALS, LABELS_EVALS],
   facts: evalsFacts,
   factNames: ["judges_evals", "runs_evals", "labels_evals"],
