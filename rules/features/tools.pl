@@ -8,6 +8,12 @@ feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
     ( sub_atom(Path, _, _, _, '/data/externals/')
     ; sub_atom(Path, _, _, 0, '.token')
     ), !.
+% agy's per-turn run folders (agentbus-agy-* in the temp folder, one file holds
+% the turn token) are read, edited or named by no agent.
+feature_rule(tools, _, tool(_, Info), deny, 'secret_path/1') :-
+    agy_path(Info, Path),
+    atom(Path),
+    sub_atom(Path, _, _, _, 'agentbus-agy-'), !.
 % The human's own Claude Code notes (<config>/projects/*/memory/) are never
 % read by an agent; part 2 offers them read-only through a tool (ADR 0149).
 feature_rule(tools, _, tool(Tool, read(Path, _)), deny, 'claude_memory_path/1') :-

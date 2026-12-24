@@ -130,6 +130,9 @@ core_strength(R, D, S) :-
 rule_strength('human_any/0', allow, invariant).
 rule_strength('secret_path/1', deny, invariant).
 rule_strength('claude_memory_path/1', deny, invariant).
+rule_strength('agy_secret_path/1', deny, invariant).
+rule_strength('agy_config_path/1', deny, invariant).
+rule_strength('agy_search_root/1', deny, firm).
 rule_strength('eval_holdout/1', deny, invariant).
 rule_strength('human_answers_only/1', deny, invariant).
 rule_strength('human_manages_memory/1', deny, invariant).
@@ -275,12 +278,12 @@ taint(Agent, Action, allow, _, ask, 'tainted_thread/1') :-
 taint(_, _, D, R, D, R).
 
 % Running a command, editing a file, starting a subagent, or handing work
-% to a Claude agent.
+% to a Claude or agy agent.
 risky(tool(_, bash(_, _))).
 risky(tool(_, edit(_, _))).
 risky(tool(Name, _)) :- subagent_tool(Name).
-risky(send(To)) :- route(To, claude_code).
-risky(create_task(To, _)) :- route(To, claude_code).
+risky(send(To)) :- coding_agent(To).
+risky(create_task(To, _)) :- coding_agent(To).
 % Stopping work someone else started (ADR 0090).
 risky(cancel_task(other)).
 risky(reply_task(other)).
@@ -288,6 +291,10 @@ risky(reply_task(other)).
 risky(tool(_, capability(Cap, Tool, _))) :- capability_risky(Cap, Tool).
 % An agent.ts tool its agent marked risky: true (ADR 0082).
 risky_tool_call(Agent, custom_tool(Name, _)) :- risky_tool(Agent, Name).
+
+% The agents that run a coding harness, with a shell and files of their own.
+coding_agent(Agent) :- route(Agent, claude_code).
+coding_agent(Agent) :- route(Agent, antigravity).
 
 % The rules, in order: the human may do anything, then each feature's rules
 % in the order of feature_order/1, then the default. The order is explicit
@@ -300,7 +307,7 @@ decide_rule(A, Act, D, R) :-
 decide_rule(_, _, deny, 'default_deny/0').
 
 feature_order([messaging, turns, memory, tasks, workflows, feedback, plugins,
-               agent_code, questions, tools, capabilities, evals]).
+               agent_code, questions, antigravity, tools, capabilities, evals]).
 
 % Claude Code's subagent tool (ADR 0048): Agent, called Task before. A
 % subagent's own tool calls reach the gate as the same agent's.

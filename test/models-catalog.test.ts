@@ -234,4 +234,72 @@ describe("pnpm cli models", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  const AGY =
+    "runner: antigravity-cli\nmodel: gemini-4-hydrogen-low\nworkspace: .";
+  const CLAUDE = "route: claude-code\nworkspace: .\nmodel: sonnet";
+
+  /** The lines `models` prints for a root holding these agents' frontmatter. */
+  const printed = (agents: Record<string, string>) => {
+    const root = mkdtempSync(join(tmpdir(), "models-cli-"));
+    try {
+      const file = join(root, "models.json");
+      writeFileSync(
+        file,
+        JSON.stringify({
+          providers: { groq: { baseURL: "https://g/v1" } },
+          models: { g: { provider: "groq", model: "llama" } },
+          chains: { free: { models: ["g"] } },
+        }),
+      );
+      for (const [id, frontmatter] of Object.entries(agents)) {
+        mkdirSync(join(root, "agents", id), { recursive: true });
+        writeFileSync(
+          join(root, "agents", id, "agent.md"),
+          `---\n${frontmatter}\n---\nP.\n`,
+        );
+      }
+      const lines: string[] = [];
+      modelsCommand(
+        {
+          store: undefined as never,
+          agentsDir: join(root, "agents"),
+          definitions: fsDefinitions(join(root, "agents")),
+          out: (l) => lines.push(l),
+        },
+        systemClock,
+        file,
+        {},
+      );
+      return lines;
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  it("lists an antigravity-cli agent with its model and runner, beside provider agents, and no claude-cli agent", () => {
+    const lines = printed({
+      a: "model: free",
+      agy: AGY,
+      b: "model: g",
+      "claude-dev": CLAUDE,
+    });
+    expect(lines).toContain("agents:");
+    expect(lines).toContain("  agy  gemini-4-hydrogen-low  (antigravity-cli)");
+    expect(lines).toContain("  a  free  (chain)");
+    expect(lines).toContain("  b  g  (fixed)");
+    expect(lines.join("\n")).not.toContain("claude-dev");
+  });
+
+  it("heads the agents section agents: when the only one listed is an antigravity agent", () => {
+    const without = printed({ "claude-dev": CLAUDE });
+    expect(without).toContain("agents: none use a provider route");
+
+    const lines = printed({ agy: AGY, "claude-dev": CLAUDE });
+    expect(lines).not.toContain("agents: none use a provider route");
+    expect(lines.slice(lines.indexOf("agents:"))).toEqual([
+      "agents:",
+      "  agy  gemini-4-hydrogen-low  (antigravity-cli)",
+    ]);
+  });
 });

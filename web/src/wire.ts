@@ -59,7 +59,7 @@ export type AgentCard = {
   /** The plugin the agent comes from (ADR 0154); absent for core's. */
   plugin?: string;
   name?: string;
-  route?: "provider" | "claude-code";
+  route?: "provider" | "claude-code" | "antigravity";
   model?: string;
   /** What `model` names, for provider agents (ADR 0062). */
   modelKind?: "model" | "chain" | "router" | "inline";

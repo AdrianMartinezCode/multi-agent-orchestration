@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   runProcess,
   stopAllProcesses,
-} from "../src/adapters/claude/process.ts";
+} from "../src/adapters/headless/process.ts";
 
 describe("runProcess", () => {
   it("stopAllProcesses ends every child still running", async () => {

@@ -69,8 +69,8 @@ export function Card({
         <OriginChip plugin={agent.plugin} link />
         <span className="card-tags">
           {lead && <span className="badge">lead</span>}
-          {agent.route === "claude-code" && (
-            <span className="badge">claude-code</span>
+          {(agent.route === "claude-code" || agent.route === "antigravity") && (
+            <span className="badge">{agent.route}</span>
           )}
           {codeOff ? (
             <span className="status tone-warn">

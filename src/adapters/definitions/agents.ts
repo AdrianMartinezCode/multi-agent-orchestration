@@ -7,7 +7,10 @@ import {
 import type { Agent, LoadedAgent } from "../../core/domain/agent.ts";
 import { toolDefs } from "../../core/domain/agent-code.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
-import { RUNNER_KINDS } from "../../core/domain/agent-config/runners.ts";
+import {
+  RUNNER_KINDS,
+  worksInFolder,
+} from "../../core/domain/agent-config/runners.ts";
 import { within } from "../../core/domain/plugin-code.ts";
 import { type PluginScope, qualify } from "../../core/domain/plugin-ids.ts";
 import type { LoadedPlugin } from "../../core/domain/plugin-manifest.ts";
@@ -152,7 +155,7 @@ export class FsAgent implements Agent {
       checkPluginAgent(this.dir, config, root, scope);
       // A plugin agent that works in a folder defaults to the plugin's repo.
       if (
-        RUNNER_KINDS[config.runner].route === "claude-code" &&
+        worksInFolder(RUNNER_KINDS[config.runner].route) &&
         !config.workspace &&
         config.workspaces.length === 0
       ) {
