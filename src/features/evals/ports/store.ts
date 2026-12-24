@@ -94,6 +94,9 @@ export type LabelRecord = {
   by: string;
   split: Split;
   at: string;
+  /** For an agent label: the rubric version it was made against, and the model that made it. */
+  rubricSha?: string;
+  model?: string;
 };
 
 /**
@@ -102,6 +105,49 @@ export type LabelRecord = {
  * split is worked out from the task id.
  */
 export type ResolvedLabel = Omit<LabelRecord, "id">;
+
+/** One piece of evidence an agent label names (L2). */
+export type LabelEvidence =
+  | { kind: "step"; taskId: string; step: number; quote: string }
+  | { kind: "result"; quote: string }
+  | { kind: "file"; path: string; line: number; quote: string };
+
+export type LabelJobState =
+  | "working"
+  | "labelled"
+  | "unsure"
+  | "failed"
+  | "retried";
+
+/**
+ * One labelling attempt (`eval_label_jobs`): the item (task, rubric at one
+ * version), the task that labels it and, once it ends, what it answered. An
+ * `unsure` answer lives here and writes no label.
+ */
+export type LabelJob = {
+  id: string;
+  taskId: string;
+  rubric: string;
+  rubricSha: string;
+  attempt: number;
+  labelTaskId: string;
+  state: LabelJobState;
+  verdict: "pass" | "fail" | "unsure" | null;
+  rationale: string | null;
+  evidence: LabelEvidence[];
+  error: string | null;
+  model: string | null;
+  createdAt: string;
+  endedAt: string | null;
+};
+
+/** The single settings row of the labelling dispatcher (`eval_labelling`); it starts off. */
+export type LabellingSettings = {
+  enabled: boolean;
+  maxRunning: number;
+  dailyUsd: number;
+  taskUsd: number;
+};
 
 /** The latest answer of one judge (a rubric at one version, one model) on one task. */
 export type JudgedItem = {
@@ -311,6 +357,32 @@ export interface EvalsStore {
    * pass, bad is fail, mixed has no label.
    */
   labels(rubric?: string): ResolvedLabel[];
+  labellingSettings(): LabellingSettings;
+  /** Changes the fields given and returns the settings now. */
+  setLabellingSettings(patch: Partial<LabellingSettings>): LabellingSettings;
+  /** Every labelling attempt, oldest first. */
+  labelJobs(): LabelJob[];
+  /** Throws when the task, rubric, version and attempt already have a job. */
+  insertLabelJob(job: LabelJob): void;
+  updateLabelJob(
+    id: string,
+    patch: Partial<
+      Pick<
+        LabelJob,
+        | "state"
+        | "verdict"
+        | "rationale"
+        | "evidence"
+        | "error"
+        | "model"
+        | "endedAt"
+      >
+    >,
+  ): void;
+  /** The job whose labelling task is `labelTaskId`, or null. */
+  labelJobByTask(labelTaskId: string): LabelJob | null;
+  /** What the tasks requested by `evals:label` cost, created at or after `sinceIso`. */
+  labellingSpend(sinceIso: string): number;
   /**
    * The latest judge row of each task, rubric, rubric version and model
    * (`eval_results` where the grader is `judge:<rubric>@<sha>`), oldest first.

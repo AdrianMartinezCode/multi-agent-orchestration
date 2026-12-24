@@ -8,6 +8,7 @@ import {
   EVALS_MIGRATION_V21,
   EVALS_MIGRATION_V22,
   EVALS_MIGRATION_V24,
+  EVALS_MIGRATION_V27,
 } from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { REPORT_BEHAVIOUR, setReportDeps } from "./adapters/reports.ts";
@@ -53,6 +54,7 @@ export const evals = defineFeature({
     EVALS_MIGRATION_V21,
     EVALS_MIGRATION_V22,
     EVALS_MIGRATION_V24,
+    EVALS_MIGRATION_V27,
   ],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,

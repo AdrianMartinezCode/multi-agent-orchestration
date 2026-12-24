@@ -1300,7 +1300,7 @@
       "error": "missing or bad token"
     }
   },
-  "schema.userVersion": 26,
+  "schema.userVersion": 27,
   "schema.plans": [
     {
       "type": "table",

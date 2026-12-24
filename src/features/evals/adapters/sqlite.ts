@@ -11,6 +11,9 @@ import type {
   FactRating,
   FindingRecord,
   JudgedItem,
+  LabelEvidence,
+  LabelJob,
+  LabellingSettings,
   LabelRecord,
   ProposalOutcome,
   ProposalRecord,
@@ -269,7 +272,57 @@ type LabelRow = {
   verdict: "pass" | "fail";
   by: string;
   at: string;
+  rubric_sha: string | null;
+  model: string | null;
 };
+
+type JobRow = {
+  id: string;
+  task_id: string;
+  rubric: string;
+  rubric_sha: string;
+  attempt: number;
+  label_task_id: string;
+  state: LabelJob["state"];
+  verdict: LabelJob["verdict"];
+  rationale: string | null;
+  evidence: string | null;
+  error: string | null;
+  model: string | null;
+  created_at: string;
+  ended_at: string | null;
+};
+
+type SettingsRow = {
+  enabled: number;
+  max_running: number;
+  daily_usd: number;
+  task_usd: number;
+};
+
+const toJob = (r: JobRow): LabelJob => ({
+  id: r.id,
+  taskId: r.task_id,
+  rubric: r.rubric,
+  rubricSha: r.rubric_sha,
+  attempt: r.attempt,
+  labelTaskId: r.label_task_id,
+  state: r.state,
+  verdict: r.verdict,
+  rationale: r.rationale,
+  evidence: r.evidence ? (JSON.parse(r.evidence) as LabelEvidence[]) : [],
+  error: r.error,
+  model: r.model,
+  createdAt: r.created_at,
+  endedAt: r.ended_at,
+});
+
+const toSettings = (r: SettingsRow): LabellingSettings => ({
+  enabled: r.enabled === 1,
+  maxRunning: r.max_running,
+  dailyUsd: r.daily_usd,
+  taskUsd: r.task_usd,
+});
 
 type JudgeRow = {
   task_id: string;
@@ -624,18 +677,120 @@ export class SqliteEvals implements EvalsStore {
   addLabel(l: LabelRecord): void {
     this.db
       .prepare(
-        `INSERT INTO eval_labels (id, task_id, rubric, verdict, by, split, at)
-         VALUES (@id, @taskId, @rubric, @verdict, @by, @split, @at)
+        `INSERT INTO eval_labels (id, task_id, rubric, verdict, by, split, at, rubric_sha, model)
+         VALUES (@id, @taskId, @rubric, @verdict, @by, @split, @at, @rubricSha, @model)
          ON CONFLICT (task_id, rubric, by) DO UPDATE
-           SET verdict = excluded.verdict, split = excluded.split, at = excluded.at`,
+           SET verdict = excluded.verdict, split = excluded.split, at = excluded.at,
+               rubric_sha = excluded.rubric_sha, model = excluded.model`,
       )
-      .run(l);
+      .run({ ...l, rubricSha: l.rubricSha ?? null, model: l.model ?? null });
+  }
+
+  labellingSettings(): LabellingSettings {
+    return toSettings(
+      this.db
+        .prepare(
+          "SELECT enabled, max_running, daily_usd, task_usd FROM eval_labelling WHERE id = 1",
+        )
+        .get() as SettingsRow,
+    );
+  }
+
+  setLabellingSettings(patch: Partial<LabellingSettings>): LabellingSettings {
+    this.db
+      .prepare(
+        `UPDATE eval_labelling SET
+           enabled = coalesce(@enabled, enabled),
+           max_running = coalesce(@maxRunning, max_running),
+           daily_usd = coalesce(@dailyUsd, daily_usd),
+           task_usd = coalesce(@taskUsd, task_usd)
+         WHERE id = 1`,
+      )
+      .run({
+        enabled: patch.enabled === undefined ? null : patch.enabled ? 1 : 0,
+        maxRunning: patch.maxRunning ?? null,
+        dailyUsd: patch.dailyUsd ?? null,
+        taskUsd: patch.taskUsd ?? null,
+      });
+    return this.labellingSettings();
+  }
+
+  labelJobs(): LabelJob[] {
+    return (
+      this.db
+        .prepare("SELECT * FROM eval_label_jobs ORDER BY created_at, rowid")
+        .all() as JobRow[]
+    ).map(toJob);
+  }
+
+  insertLabelJob(j: LabelJob): void {
+    this.db
+      .prepare(
+        `INSERT INTO eval_label_jobs (id, task_id, rubric, rubric_sha, attempt, label_task_id,
+           state, verdict, rationale, evidence, error, model, created_at, ended_at)
+         VALUES (@id, @taskId, @rubric, @rubricSha, @attempt, @labelTaskId,
+           @state, @verdict, @rationale, @evidence, @error, @model, @createdAt, @endedAt)`,
+      )
+      .run({ ...j, evidence: JSON.stringify(j.evidence) });
+  }
+
+  updateLabelJob(
+    id: string,
+    patch: Parameters<EvalsStore["updateLabelJob"]>[1],
+  ): void {
+    const has = (k: keyof typeof patch): number => (k in patch ? 1 : 0);
+    this.db
+      .prepare(
+        `UPDATE eval_label_jobs SET
+           state = CASE WHEN @hasState THEN @state ELSE state END,
+           verdict = CASE WHEN @hasVerdict THEN @verdict ELSE verdict END,
+           rationale = CASE WHEN @hasRationale THEN @rationale ELSE rationale END,
+           evidence = CASE WHEN @hasEvidence THEN @evidence ELSE evidence END,
+           error = CASE WHEN @hasError THEN @error ELSE error END,
+           model = CASE WHEN @hasModel THEN @model ELSE model END,
+           ended_at = CASE WHEN @hasEndedAt THEN @endedAt ELSE ended_at END
+         WHERE id = @id`,
+      )
+      .run({
+        id,
+        hasState: has("state"),
+        state: patch.state ?? null,
+        hasVerdict: has("verdict"),
+        verdict: patch.verdict ?? null,
+        hasRationale: has("rationale"),
+        rationale: patch.rationale ?? null,
+        hasEvidence: has("evidence"),
+        evidence: patch.evidence ? JSON.stringify(patch.evidence) : null,
+        hasError: has("error"),
+        error: patch.error ?? null,
+        hasModel: has("model"),
+        model: patch.model ?? null,
+        hasEndedAt: has("endedAt"),
+        endedAt: patch.endedAt ?? null,
+      });
+  }
+
+  labelJobByTask(labelTaskId: string): LabelJob | null {
+    const row = this.db
+      .prepare("SELECT * FROM eval_label_jobs WHERE label_task_id = ?")
+      .get(labelTaskId) as JobRow | undefined;
+    return row ? toJob(row) : null;
+  }
+
+  labellingSpend(sinceIso: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT coalesce(SUM(cost_usd), 0) AS spent FROM tasks
+         WHERE requested_by = 'evals:label' AND created_at >= ?`,
+      )
+      .get(sinceIso) as { spent: number };
+    return row.spent;
   }
 
   labels(rubric?: string): ResolvedLabel[] {
     const rows = this.db
       .prepare(
-        `SELECT task_id, rubric, verdict, by, at FROM eval_labels
+        `SELECT task_id, rubric, verdict, by, at, rubric_sha, model FROM eval_labels
          WHERE @rubric IS NULL OR rubric = @rubric ORDER BY at, rowid`,
       )
       .all({ rubric: rubric ?? null }) as LabelRow[];
@@ -653,6 +808,8 @@ export class SqliteEvals implements EvalsStore {
       by: r.by,
       split: splitOf(r.task_id),
       at: r.at,
+      ...(r.rubric_sha ? { rubricSha: r.rubric_sha } : {}),
+      ...(r.model ? { model: r.model } : {}),
     }));
     if (rubric === undefined || rubric === "overall") {
       const rated = this.db

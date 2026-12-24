@@ -125,9 +125,9 @@ CREATE INDEX feedback_triage ON feedback (triage_task_id);
     expect(() => insert(db, "fb_2", "reaction")).not.toThrow();
   });
 
-  it("a fresh store is at user_version 26 and takes a reaction row", () => {
+  it("a fresh store is at user_version 27 and takes a reaction row", () => {
     const db = openDatabase(":memory:");
-    expect(db.pragma("user_version", { simple: true })).toBe(26);
+    expect(db.pragma("user_version", { simple: true })).toBe(27);
     expect(() => insert(db, "fb_1", "reaction")).not.toThrow();
     expect(columns(db, "feedback")).toContain("quote");
   });
