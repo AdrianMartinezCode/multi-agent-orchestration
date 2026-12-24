@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: shell syntax under test
 // agy may not reach its secrets through shell spellings the literal path rules
 // miss: braces, $'..' and $"..", a path glued to a short flag, and variables.
 import {

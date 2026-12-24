@@ -11344,7 +11344,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rules_version": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "action_term": "tool('Bash',bash('git diff','git diff'))",
             "trace_id": null
           },
@@ -11372,7 +11372,7 @@
             "base_decision": "deny",
             "base_rule": "bash_simple/1",
             "layer": "decide_rule",
-            "rules_version": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rules_version": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "action_term": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
             "trace_id": 4
           },
@@ -11400,7 +11400,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "agent",
-            "rules_version": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rules_version": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "action_term": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
             "trace_id": 3
           },
@@ -11429,7 +11429,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rules_version": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 2
           },
@@ -11457,7 +11457,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "decide_rule",
-            "rules_version": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rules_version": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 1
           },
@@ -26854,7 +26854,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rulesVersion": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "traced": false
           },
           {
@@ -26881,7 +26881,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rulesVersion": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "traced": true
           },
           {
@@ -26908,7 +26908,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "df328928e352b597d10de59e3d2e1aac2ee9a9648ed1d190575ca9c4ffd0b70c",
+            "rulesVersion": "d8c7f567c75ed4eed1e5ec748e3cfc8111f40e57b9f6a432a23c386a5b82d5ac",
             "traced": true
           }
         ],
