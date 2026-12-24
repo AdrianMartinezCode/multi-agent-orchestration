@@ -246,6 +246,14 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
   const runners: Record<RunnerName, AgentRunner> = {
     native,
     "claude-cli": new ClaudeCodeRunner(claudeDeps),
+    // A stub until piece 7 of docs/plan/antigravity-cli/spec.md builds the runner.
+    "antigravity-cli": {
+      async deliver(message) {
+        const error = "runner antigravity-cli is not ready yet";
+        store.fail(message.id, error);
+        return { status: "failed", error };
+      },
+    },
     code: new CodeRunner({
       store,
       gate,

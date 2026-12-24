@@ -103,7 +103,7 @@ describe("runner: code (ADR 0084)", () => {
     expect(spec).not.toHaveProperty("model");
     write("bot", "agent.md", "---\nrunner: code\nbash: [ls]\n---\nA bot.\n");
     expect(() => new Agent({ dir: join(agentsDir, "bot") }).load()).toThrow(
-      /"bash" is read by runner claude-cli, claude-sdk, not code/,
+      /"bash" is read by runner claude-cli, claude-sdk, antigravity-cli, not code/,
     );
   });
 

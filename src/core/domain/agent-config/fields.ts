@@ -255,8 +255,8 @@ const fallbackModel: Field = {
   },
 };
 
-/** Fields both Claude runner kinds read. */
-export const CLAUDE_FIELDS: readonly Field[] = [
+/** Fields every runner that works in a folder through the gate reads. */
+export const FOLDER_FIELDS: readonly Field[] = [
   text("workspace", "workspace"),
   list(
     "workspaces",
@@ -282,10 +282,17 @@ export const CLAUDE_FIELDS: readonly Field[] = [
       config.web = value;
     },
   },
+];
+
+export const EFFORT: Field = oneOf("effort", EFFORTS, (c, v) => {
+  c.effort = v;
+});
+
+/** Fields both Claude runner kinds read. */
+export const CLAUDE_FIELDS: readonly Field[] = [
+  ...FOLDER_FIELDS,
   subagents,
-  oneOf("effort", EFFORTS, (c, v) => {
-    c.effort = v;
-  }),
+  EFFORT,
   fallbackModel,
 ];
 

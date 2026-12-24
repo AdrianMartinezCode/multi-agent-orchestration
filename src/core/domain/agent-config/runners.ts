@@ -7,7 +7,9 @@ import type { AgentConfig } from "./config.ts";
 import {
   CAPABILITIES,
   CLAUDE_FIELDS,
+  EFFORT,
   type Field,
+  FOLDER_FIELDS,
   SKILLS,
   TAGS,
 } from "./fields.ts";
@@ -31,10 +33,18 @@ function claudeCheck(config: AgentConfig, fail: Fail): void {
       `must be one Claude model for runner ${config.runner} (chains are for native agents)`,
     );
   }
+  requireFolder(config, fail);
+}
+
+function requireFolder(config: AgentConfig, fail: Fail): void {
   if (!config.workspace && config.workspaces.length === 0) {
     fail("workspace", `or workspaces is required for runner ${config.runner}`);
   }
 }
+
+/** Whether agents on `route` work in a git folder: a worktree and a task workspace. */
+export const worksInFolder = (route: Route): boolean =>
+  route === "claude-code" || route === "antigravity";
 
 export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
   native: {
@@ -62,6 +72,28 @@ export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
     fields: [...CLAUDE_FIELDS, SKILLS, CAPABILITIES],
     check: claudeCheck,
   },
+  // Google's agy CLI (docs/plan/antigravity-cli/spec.md).
+  "antigravity-cli": {
+    name: "antigravity-cli",
+    route: "antigravity",
+    fields: [...FOLDER_FIELDS, EFFORT],
+    check(config, fail) {
+      if (!config.model) fail("model", "is required");
+      if (config.model?.includes(">")) {
+        fail(
+          "model",
+          `must be one model for runner ${config.runner} (chains are for native agents)`,
+        );
+      }
+      if (config.maxBudgetUsd !== undefined) {
+        fail(
+          "max_budget_usd",
+          `cannot be set for runner ${config.runner}: agy reports no cost`,
+        );
+      }
+      requireFolder(config, fail);
+    },
+  },
   // The agent's own run(turn) in agent.ts (ADR 0084); no model needed.
   code: {
     name: "code",
@@ -72,7 +104,7 @@ export const RUNNER_KINDS: Record<RunnerName, RunnerKind> = {
 };
 
 export const RUNNER_NAMES = Object.keys(RUNNER_KINDS) as RunnerName[];
-/** Routes the older `route:` key may name; `code` is reached by `runner: code` only. */
+/** Routes the older `route:` key may name; the others are reached by `runner:` only. */
 const ROUTES: readonly Route[] = ["provider", "claude-code"];
 
 const isRunnerName = (v: unknown): v is RunnerName =>
