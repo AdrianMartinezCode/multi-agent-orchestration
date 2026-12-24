@@ -9,7 +9,7 @@ import type { EventPublisher } from "../../ports/events.ts";
 import type { SessionRepo } from "../../ports/store/session.ts";
 import { throttle } from "../headless/throttle.ts";
 import { type RunFiles, runFilesUnchanged } from "./run-files.ts";
-import type { AgyEvent } from "./stream.ts";
+import type { AgyEvent, AgyUsage } from "./stream.ts";
 
 export type AgyResult = Extract<AgyEvent, { kind: "result" }>;
 type ToolEvent = Extract<AgyEvent, { kind: "tool" }>;
@@ -82,17 +82,14 @@ export class AgyTurnStream {
       );
       if (this.opts.model) this.tracker.served(this.opts.model);
     } else if (event.kind === "text") {
-      this.text(event.text, event.stepIndex);
+      if (event.usage) this.usage(event.usage, event.stepIndex);
+      if (event.text) this.text(event.text, event.stepIndex);
     } else if (event.kind === "tool") {
       this.toolStep(event);
     } else if (event.kind === "result") {
+      // Its usage adds up the whole conversation, so the turn's counts come
+      // from the steps instead.
       this.result = event;
-      const { input, output, cacheRead } = event.usage ?? {};
-      this.tracker.end({
-        ...(input !== undefined && { input }),
-        ...(output !== undefined && { output }),
-        ...(cacheRead !== undefined && { cached: cacheRead }),
-      });
       this.checkAll();
     } else {
       // It may hide a tool step.
@@ -190,6 +187,23 @@ export class AgyTurnStream {
   private violate(reason: string): void {
     this.violation ??= reason;
     this.stop(this.violation);
+  }
+
+  /**
+   * One model call's usage, once per step. `input` excludes cache reads. A call
+   * without both main counts is left out.
+   */
+  private usage(
+    { input, output, cacheRead }: AgyUsage,
+    stepIndex: number | undefined,
+  ): void {
+    if (input === undefined || output === undefined) return;
+    this.tracker.reply(
+      String(stepIndex),
+      { input, output, cacheRead: cacheRead ?? 0, cacheWrite: 0 },
+      true,
+    );
+    this.live.call();
   }
 
   /** Pieces of the reply; a new `step_index` is a new model call. */

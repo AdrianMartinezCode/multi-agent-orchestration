@@ -13,8 +13,11 @@ export type AgyUsage = {
 
 export type AgyEvent =
   | { kind: "init"; conversationId: string; model?: string }
-  /** A piece of the reply. */
-  | { kind: "text"; text: string; stepIndex?: number }
+  /**
+   * A piece of the reply. An `agent_response` step also carries the usage of its
+   * model call, with an empty `text` when the model only called tools.
+   */
+  | { kind: "text"; text: string; stepIndex?: number; usage?: AgyUsage }
   /**
    * A tool step. It has no call id: match `tool` and `key` to a `HookCall`.
    * `ERROR` is a call that was refused, or one that ran and failed.
@@ -100,10 +103,18 @@ function read(line: string): AgyEvent | string | null {
     if (!isRecord(nested)) return "a step_update without its step";
     if (isToolStep(nested)) return toolStep(nested);
     const text = str(nested.text_delta);
+    const usage =
+      nested.step_type === "agent_response" && isRecord(nested.usage)
+        ? usageOf(nested.usage)
+        : undefined;
+    if (text === undefined && !usage) return null;
     const stepIndex = num(nested.step_index);
-    return text === undefined
-      ? null
-      : { kind: "text", text, ...(stepIndex !== undefined && { stepIndex }) };
+    return {
+      kind: "text",
+      text: text ?? "",
+      ...(stepIndex !== undefined && { stepIndex }),
+      ...(usage && { usage }),
+    };
   }
 
   // Take these two nested or flat: a real init has its conversation_id beside
