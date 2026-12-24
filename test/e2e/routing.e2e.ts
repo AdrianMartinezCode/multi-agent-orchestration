@@ -64,12 +64,15 @@ async function openTab(label: string) {
     .click();
 }
 
-/** The Loop is in the drawer's Activity tab. */
+/** The Loop is in the drawer's Activity tab. A turn's steps are fetched when
+ * it is opened (ADR 0177), so this waits for them to be shown. */
 async function openLastTurn(agent: string) {
   await openDetails(agent);
   await openTab("Activity");
   const loop = page.getByRole("region", { name: "Loop" });
-  await loop.locator("details.turn summary").first().click();
+  const turn = loop.locator("details.turn").first();
+  await turn.locator("summary").click();
+  await turn.locator("ol.steps > li").first().waitFor();
   return loop;
 }
 
