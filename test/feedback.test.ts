@@ -8,6 +8,9 @@ import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
+import type { TaskServiceDeps } from "../src/core/app/task-service.ts";
+import { recordReaction } from "../src/features/feedback/app/reaction-rating.ts";
+import { giveFeedback } from "../src/features/feedback/app/service.ts";
 import { readTopic } from "../src/features/memory/app/files.ts";
 import { systemClock } from "./clock.ts";
 import { Harness, text, toolCall } from "./harness.ts";
@@ -315,6 +318,182 @@ describe("feedback over HTTP (ADR 0126)", () => {
     expect(await list.json()).toMatchObject([
       { taskId: id, givenBy: "human", status: "noted" },
     ]);
+  });
+});
+
+describe("ratings read from the human's reactions (ADR 0172)", () => {
+  const CALLER = "external:term";
+  const QUOTE = "fine, merged; next time keep the changelog short";
+
+  async function finished() {
+    const { runner } = setup();
+    const client = await connect();
+    const { id, run } = await finishedTask(client, runner);
+    await run();
+    return { client, id };
+  }
+
+  it("stores a noted rating with the lesson and the quote, and never starts a triage", async () => {
+    const { id } = await finished();
+    const before = h.store.tasks.list().length;
+    const f = recordReaction(h.store, CALLER, {
+      taskId: id,
+      rating: "bad",
+      lesson: "keep the changelog short",
+      quote: QUOTE,
+    });
+    expect(f).toMatchObject({
+      taskId: id,
+      agent: "writer",
+      givenBy: CALLER,
+      source: "reaction",
+      rating: "bad",
+      comment: "keep the changelog short",
+      quote: QUOTE,
+      status: "noted",
+    });
+    expect(f).not.toHaveProperty("triageTaskId");
+    expect(h.store.tasks.list()).toHaveLength(before);
+    expect(h.store.tasks.eventsOfType(id, "feedback.given")).toMatchObject([
+      {
+        data: {
+          feedback: f?.id,
+          by: CALLER,
+          rating: "bad",
+          source: "reaction",
+        },
+      },
+    ]);
+  });
+
+  it("writes nothing when the task already has an explicit rating, from any giver", async () => {
+    const { client, id } = await finished();
+    await call(client, "give_feedback", { task_id: id, rating: "good" });
+    expect(recordReaction(h.store, CALLER, { taskId: id, rating: "bad" })).toBe(
+      null,
+    );
+    h.store.feedback.upsert({
+      taskId: id,
+      agent: "writer",
+      givenBy: "human",
+      source: "model",
+      rating: "mixed",
+      categories: [],
+      status: "noted",
+    });
+    const list = h.store.feedback.list({ taskId: id });
+    expect(list.map((x) => x.source).sort()).toEqual(["model", "user"]);
+    expect(h.store.tasks.eventsOfType(id, "feedback.given")).toHaveLength(1);
+  });
+
+  it("skips a rating another giver made explicitly, even for a different caller", async () => {
+    const { id } = await finished();
+    h.store.feedback.upsert({
+      taskId: id,
+      agent: "writer",
+      givenBy: "human",
+      source: "user",
+      rating: "good",
+      categories: [],
+      status: "noted",
+    });
+    expect(recordReaction(h.store, CALLER, { taskId: id, rating: "bad" })).toBe(
+      null,
+    );
+    expect(h.store.feedback.list({ taskId: id })).toHaveLength(1);
+  });
+
+  it("keeps one row for a task read twice, and an explicit rating by the same caller replaces it", async () => {
+    const { client, id } = await finished();
+    const first = recordReaction(h.store, CALLER, {
+      taskId: id,
+      rating: "mixed",
+      quote: QUOTE,
+    });
+    const second = recordReaction(h.store, CALLER, {
+      taskId: id,
+      rating: "good",
+      lesson: "keep the changelog short",
+      quote: QUOTE,
+    });
+    expect(second?.id).toBe(first?.id);
+    expect(h.store.feedback.list({ taskId: id })).toHaveLength(1);
+    const out = (await call(client, "give_feedback", {
+      task_id: id,
+      rating: "good",
+    })) as { feedback: { id: string; source: string } };
+    expect(out.feedback).toMatchObject({ id: first?.id, source: "user" });
+    const [only] = h.store.feedback.list({ taskId: id });
+    expect(only).toMatchObject({ source: "user", rating: "good" });
+    expect(only).not.toHaveProperty("quote");
+    // A reaction after the explicit rating does not take it back.
+    expect(recordReaction(h.store, CALLER, { taskId: id, rating: "bad" })).toBe(
+      null,
+    );
+  });
+
+  it("only rates a finished task the caller may read", async () => {
+    const { runner } = setup();
+    const client = await connect();
+    const created = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft the outro.",
+    })) as { task_id: string };
+    expect(
+      recordReaction(h.store, CALLER, {
+        taskId: created.task_id,
+        rating: "bad",
+      }),
+    ).toBe(null);
+    await runner.runOnce();
+    expect(() =>
+      recordReaction(h.store, "external:other", {
+        taskId: created.task_id,
+        rating: "bad",
+      }),
+    ).toThrow(/no task/);
+    expect(h.store.feedback.list({ taskId: created.task_id })).toEqual([]);
+  });
+
+  it("cannot be given from outside: source reaction is rejected by agentbus and the page ignores it", async () => {
+    const { client, id } = await finished();
+    expect(
+      await call(client, "give_feedback", {
+        task_id: id,
+        rating: "good",
+        source: "reaction",
+      }),
+    ).toMatch(/'source' must be one of user, model/);
+    const tools = (await client.listTools()).tools;
+    const props = tools.find((t) => t.name === "give_feedback")?.inputSchema
+      .properties as { source: { enum: string[] } };
+    expect(props.source.enum).toEqual(["user", "model"]);
+    expect(h.store.feedback.list({ taskId: id })).toEqual([]);
+
+    const res = await app.request(`${BASE}/api/tasks/${id}/feedback`, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer page-token",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ rating: "good", source: "reaction" }),
+    });
+    expect(res.status).toBe(201);
+    expect(h.store.feedback.list({ taskId: id })).toMatchObject([
+      { givenBy: "human", source: "user" },
+    ]);
+  });
+
+  it("is refused by giveFeedback itself with a 400", async () => {
+    const { id } = await finished();
+    const deps = { store: h.store } as unknown as TaskServiceDeps;
+    await expect(
+      giveFeedback(deps, "human", {
+        taskId: id,
+        rating: "good",
+        source: "reaction",
+      }),
+    ).rejects.toMatchObject({ code: "bad_request" });
   });
 });
 
