@@ -28132,5 +28132,25 @@
       ]
     }
   ],
-  "GET /api/memory/changes": []
+  "GET /api/memory/changes": [],
+  "GET /api/evals/reports": [
+    {
+      "url": "/api/evals/reports",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "reports": []
+      }
+    }
+  ],
+  "GET /api/evals/reports/:id": [
+    {
+      "url": "/api/evals/reports/rp_00000000",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no such report"
+      }
+    }
+  ]
 }

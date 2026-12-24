@@ -781,6 +781,51 @@
         },
         "required": ["feedback_id", "status", "summary"]
       }
+    },
+    {
+      "name": "give_feedback",
+      "description": "Rate how a subtask you asked for went, once it has ended: good, mixed or bad, with a comment. Only a direct subtask of your current task is accepted. The rating is recorded for the human and the evals team; it changes nothing by itself and nobody triages it. Rating the same task again replaces your earlier rating.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": "The subtask you asked for"
+          },
+          "rating": {
+            "type": "string",
+            "enum": ["good", "mixed", "bad"]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "wrong",
+                "incomplete",
+                "ignored-instructions",
+                "off-scope",
+                "quality",
+                "too-slow",
+                "too-costly",
+                "unsafe",
+                "great",
+                "other"
+              ]
+            },
+            "description": "Optional labels for what went well or wrong"
+          },
+          "comment": {
+            "type": "string",
+            "description": "What was good or wrong, in a sentence or two"
+          },
+          "expected": {
+            "type": "string",
+            "description": "Optional: what the right result would have been"
+          }
+        },
+        "required": ["task_id", "rating"]
+      }
     }
   ],
   "agent.badValue": "<root>/agents/bad/agent.md: \"handles_feedback\" must be true or false",
