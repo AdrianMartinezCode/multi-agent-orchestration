@@ -183,9 +183,7 @@ describe("runner: antigravity-cli", () => {
       });
       await stack.dispatcher.runUntilIdle();
 
-      expect(outcomes).toEqual([
-        expect.objectContaining({ status: "done" }),
-      ]);
+      expect(outcomes).toEqual([expect.objectContaining({ status: "done" })]);
       expect(store.get(trigger.id)?.status).toBe("done");
     } finally {
       await stack?.close();
