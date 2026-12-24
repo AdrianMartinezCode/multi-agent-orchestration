@@ -7,6 +7,15 @@ compound_shell(Raw) :-
 compound_shell(Raw) :-
     sub_atom(Raw, _, _, _, '$(').
 
+% The words of a command, cut also at `=`, `:`, `@`, `,` and braces, so the
+% path in `--file=.env` or `HEAD:.env` is one of them.
+command_path(Raw, Path) :-
+    shell_words(Raw, Words),
+    member(Word, Words),
+    split_string(Word, "=:@,{}", "", Parts),
+    member(Part, Parts),
+    atom_string(Path, Part).
+
 % shell_words(+Cmd, -Words): the words of a command as a shell reads them.
 % Words split at unquoted spaces and tabs. 'single' and "double" quotes and
 % backslashes are removed, so a quoted word is the text inside it ("/etc/x"

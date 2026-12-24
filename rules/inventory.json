@@ -9,6 +9,33 @@
     "adrs": ["0082"]
   },
   {
+    "name": "agy_secret_path/1",
+    "kind": "decide",
+    "scope": "feature:antigravity",
+    "file": "rules/features/antigravity.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": []
+  },
+  {
+    "name": "agy_config_path/1",
+    "kind": "decide",
+    "scope": "feature:antigravity",
+    "file": "rules/features/antigravity.pl",
+    "strength": "invariant",
+    "decisions": ["deny"],
+    "adrs": []
+  },
+  {
+    "name": "agy_search_root/1",
+    "kind": "decide",
+    "scope": "feature:antigravity",
+    "file": "rules/features/antigravity.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": []
+  },
+  {
     "name": "capability_denied/2",
     "kind": "decide",
     "scope": "feature:capabilities",

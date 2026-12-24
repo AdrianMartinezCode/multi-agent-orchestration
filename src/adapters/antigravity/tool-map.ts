@@ -1,8 +1,8 @@
 // agy's tool calls as the Claude tool names and inputs the rules decide on
 // (docs/plan/antigravity-cli/spec.md, "Tool map"). Only names and arguments
 // seen or documented are mapped; anything else is a deny that names it.
-import { existsSync, realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 export type MappedCall =
   | { tool: string; input: Record<string, unknown> }
@@ -140,6 +140,31 @@ function inside(dir: string, root: string): boolean {
 }
 
 /**
+ * True when the disk would follow a symlink on the way to `path` (absolute,
+ * as sent). The rules match the path as text, so only a path without one is
+ * the file it names. The folders leading down to `workdir` may be links.
+ */
+function throughLink(path: string, workdir: string): boolean {
+  const isLink = (p: string) =>
+    lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+  let at = "/";
+  for (const part of path.split("/")) {
+    if (part === "" || part === ".") continue;
+    // `link/..` is the parent of the link's target, not the folder named.
+    if (part === "..") {
+      if (isLink(at)) return true;
+      at = dirname(at);
+      continue;
+    }
+    at = join(at, part);
+    if (at !== workdir && !workdir.startsWith(`${at}/`) && isLink(at)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Maps one agy call. `cwd` is the hook's working directory: a command must run
  * inside `workdir`, and a relative path is only meaningful from inside it.
  */
@@ -188,8 +213,14 @@ export function mapAgyCall(
           deny: `relative 'Path' of ${name} from outside the worktree`,
         };
       }
-      path = resolve(cwd as string, path);
+      path = `${cwd}/${path}`;
     }
+    if (throughLink(path, resolve(workdir))) {
+      return {
+        deny: `'Path' of ${name} goes through a symlink; name the real path`,
+      };
+    }
+    path = resolve(path);
   }
   return tool.claude(rest, path);
 }

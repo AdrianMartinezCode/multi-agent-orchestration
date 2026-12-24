@@ -9,7 +9,7 @@ import { isRecord, keyArgument, mapAgyCall } from "../antigravity/tool-map.ts";
 import { bearer } from "./auth.ts";
 import { decideToolUse, type HookDeps } from "./gate-route.ts";
 
-/** The reply agy's hook prints. */
+/** A decision, and the reason agy's model sees. */
 type Reply = { decision: HookCall["decision"]; reason: string };
 
 const RULE = "antigravity_tool_map";
@@ -70,5 +70,9 @@ export async function antigravityGateHook(
     key: keyArgument(name, isRecord(call.args) ? call.args : {}),
     decision: reply.decision,
   });
-  return c.json(reply);
+  // agy runs a call only on `auto_approve`; `allow` was never probed.
+  return c.json({
+    decision: reply.decision === "allow" ? "auto_approve" : "deny",
+    reason: reply.reason,
+  });
 }

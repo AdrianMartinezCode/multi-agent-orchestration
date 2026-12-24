@@ -1,6 +1,6 @@
 // POST /gate/antigravity: agy's PreToolUse hook, mapped to Claude Code's tool
 // names and decided by the same rules as POST /gate. Anything unknown,
-// malformed or failing is a deny.
+// malformed or failing is a deny. agy says "auto_approve" for allow.
 import {
   mkdirSync,
   mkdtempSync,
@@ -11,6 +11,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
@@ -61,7 +63,10 @@ beforeEach(() => {
     "agy",
     `runner: antigravity-cli\nmodel: gemini-3-pro\n${FIELDS}`,
   );
-  const coderDir = define("coder", `route: claude-code\n${FIELDS}`);
+  const coderDir = define(
+    "coder",
+    `route: claude-code\n${FIELDS.replace("[planner]", "[planner, agy]")}`,
+  );
   turns = new TurnRegistry(systemIds);
   app = createApp({
     ids: systemIds,
@@ -125,11 +130,16 @@ const replyOf = async (res: Response) => {
 const call = async (name: string, args: unknown, cwd?: string | null) =>
   replyOf(await post(URL_AGY, stdin(name, args, cwd)));
 
-const claudeCall = async (tool: string, input: Args): Promise<Reply> => {
+/** POST /gate with a turn's token: coder's unless another is given. */
+const claudeCall = async (
+  tool: string,
+  input: Args,
+  turn: OpenTurn = claude,
+): Promise<Reply> => {
   const res = await post(
     `${BASE}/gate`,
     JSON.stringify({ tool_name: tool, tool_input: input, tool_use_id: "t1" }),
-    { authorization: `Bearer ${claude.token}` },
+    { authorization: `Bearer ${turn.token}` },
   );
   const out = (
     (await res.json()) as { hookSpecificOutput: Record<string, string> }
@@ -139,6 +149,12 @@ const claudeCall = async (tool: string, input: Args): Promise<Reply> => {
     reason: out.permissionDecisionReason as string,
   };
 };
+
+/** A POST /gate reply as agy's hook expects it. */
+const asAgy = ({ decision, reason }: Reply): Reply => ({
+  decision: decision === "allow" ? "auto_approve" : decision,
+  reason,
+});
 
 const audits = (agent = "agy") =>
   store
@@ -419,18 +435,57 @@ const DENIED: Denied[] = [
   ),
 ];
 
+/** What agy may never touch: rule, path from the worktree, commands. */
+const SECRETS: [rule: string, path: string, ...commands: string[]][] = [
+  ["agy_secret_path/1", ".env", "ls .env", "ls .env*", "ls --file=.env"],
+  ["agy_secret_path/1", ".env.local", "ls sub/.env.local"],
+  ["agy_secret_path/1", ".gemini/settings.json", "ls ~/.gemini"],
+  ["agy_config_path/1", ".agents/hooks.json", "ls .agents/hooks.json"],
+  [
+    "secret_path/1",
+    "../data/antigravity/w/notes.json",
+    "ls data//antigravity/x",
+  ],
+];
+
+const onPath = (tool: string, Path: string): Args => ({
+  Path,
+  ...(tool === "write_file" && { Content: "x" }),
+});
+const FILE_TOOLS = ["read_file", "write_file", "edit_file"];
+
+const SECRET_CALLS = SECRETS.flatMap(([rule, path, ...lines]) => [
+  ...FILE_TOOLS.map((tool) => ({
+    rule,
+    tool,
+    on: path,
+    args: onPath(tool, path),
+  })),
+  ...lines.map((line) => ({
+    rule,
+    tool: "run_command",
+    on: line,
+    args: command(line) as Args,
+  })),
+]);
+
+const notes = () =>
+  join(root, ".claude", "projects", "p", "memory", "MEMORY.md");
+
 describe("POST /gate/antigravity", () => {
   it.each(PARITY)("$name, like Claude", async (row) => {
     const twin = await claudeCall(...row.claude());
     expect(twin.decision).toBe(row.decision);
-    expect(await call(...row.agy())).toEqual(twin);
+    expect(await call(...row.agy())).toEqual(asAgy(twin));
   });
 
   it("decides a send to an unlisted agent like Claude", async () => {
     const reply = await call("call_mcp_tool", mcp(send("stranger")));
-    expect(reply).toEqual(
-      await claudeCall("mcp__agentbus__send_message", send("stranger")),
+    const twin = await claudeCall(
+      "mcp__agentbus__send_message",
+      send("stranger"),
     );
+    expect(reply).toEqual(asAgy(twin));
   });
 
   it.each(DENIED)("denies and audits $name", async (row) => {
@@ -509,6 +564,55 @@ describe("POST /gate/antigravity", () => {
     expect((await post(URL_AGY, body, origin)).status).toBe(403);
   });
 
+  it.each(SECRET_CALLS)("denies $tool on $on by $rule", async (row) => {
+    expect((await call(row.tool, row.args)).decision).toBe("deny");
+    expect(audits()).toEqual([
+      expect.objectContaining({ decision: "deny", rule: row.rule }),
+    ]);
+  });
+
+  it.each([
+    ["read_file", () => ({ Path: notes() })],
+    ["edit_file", () => ({ Path: notes() })],
+    ["run_command", () => command(`ls ${notes()}`)],
+  ])("denies %s on the human's Claude notes", async (tool, args) => {
+    expect((await call(tool, args())).decision).toBe("deny");
+  });
+
+  it.each([
+    ...[".environment", "env.ts", "data/antigravity-cli/a"].flatMap((path) =>
+      ["read_file", "write_file"].map(
+        (tool) => [tool, path, onPath(tool, path)] as const,
+      ),
+    ),
+    ["run_command", "ls .github", command("ls .github")] as const,
+  ])("allows %s on the near miss %s", async (tool, _, args) => {
+    expect((await call(tool, args)).decision).toBe("auto_approve");
+  });
+
+  it.each<[string, string, string, string?]>([
+    ["a link to .env", "read_file", "to-env"],
+    ["a .env that links to an innocent file", "edit_file", "sub/.env"],
+    ["a linked folder leading outside", "write_file", "link/a.ts"],
+    ["link/.. leaving the worktree on disk", "read_file", "link/../a.ts"],
+    ["a dangling link", "write_file", "dangling"],
+    ["a cwd that is a link", "read_file", "a.ts", "sub-link"],
+  ])("denies a path through %s", async (_, tool, path, cwd) => {
+    writeFileSync(join(wt, ".env"), "KEY=1");
+    writeFileSync(join(wt, "a.ts"), "");
+    symlinkSync(join(wt, ".env"), join(wt, "to-env"));
+    symlinkSync(join(wt, "a.ts"), join(wt, "sub", ".env"));
+    symlinkSync(join(root, "outside", "missing"), join(wt, "dangling"));
+    symlinkSync(join(wt, "sub"), join(root, "sub-link"));
+    const from = cwd ? join(root, cwd) : wt;
+    const reply = await call(tool, onPath(tool, path), from);
+    expect(reply.decision).toBe("deny");
+    expect(reply.reason).toContain("symlink");
+    expect(audits()).toEqual([
+      expect.objectContaining({ rule: "antigravity_tool_map" }),
+    ]);
+  });
+
   it("records every authenticated hook call on the turn, in order", async () => {
     await call("run_command", command("git status"));
     await call("run_command", command("git push"));
@@ -539,6 +643,57 @@ describe("POST /gate/antigravity", () => {
       entry("run_command", ""),
       entry("", ""),
     ]);
+  });
+});
+
+describe("POST /gate and antigravity's rules", () => {
+  it.each([
+    ["Read", ".env", "allow", "read_only_tool/1"],
+    ["Bash", "ls .agents", "allow", "bash_allowed/2"],
+    ["Read", "data/antigravity/x", "deny", "secret_path/1"],
+    ["Write", "data/antigravity/x", "deny", "secret_path/1"],
+    ["Bash", "ls data/antigravity", "deny", "secret_path/1"],
+  ])("decides coder's %s of %s: %s", async (tool, on, decision, rule) => {
+    const input =
+      tool === "Bash"
+        ? { command: on }
+        : { file_path: join(wt, on), content: "x" };
+    expect((await claudeCall(tool, input)).decision).toBe(decision);
+    expect(audits("coder")).toEqual([
+      expect.objectContaining({ decision, rule }),
+    ]);
+  });
+
+  it.each(["Grep", "Glob", "LS"])(
+    "keeps agy's %s inside the worktree, not coder's",
+    async (tool) => {
+      const at = (path: string) => ({ path, pattern: "x" });
+      const outside = at(join(root, "outside"));
+      expect((await claudeCall(tool, outside, agy)).decision).toBe("deny");
+      expect(audits().at(-1)).toMatchObject({ rule: "agy_search_root/1" });
+      const inside = await claudeCall(tool, at(join(wt, "sub")), agy);
+      expect(inside.decision).toBe("allow");
+      expect((await claudeCall(tool, outside)).decision).toBe("allow");
+    },
+  );
+
+  it("asks before a send to an antigravity agent in a tainted thread", async () => {
+    vi.spyOn(store, "threadTainted").mockReturnValue(true);
+    const client = new Client({ name: "test", version: "0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), {
+        requestInit: { headers: { authorization: `Bearer ${claude.token}` } },
+        fetch: async (url, init) => app.request(String(url), init),
+      }),
+    );
+    const result = await client.callTool({
+      name: "send_message",
+      arguments: send("agy"),
+    });
+    expect(audits("coder")).toEqual([
+      expect.objectContaining({ decision: "ask", rule: "tainted_thread/1" }),
+    ]);
+    expect(JSON.stringify(result.content)).toMatch(/end your turn/);
   });
 });
 

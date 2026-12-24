@@ -16,3 +16,4 @@ What `runner: antigravity-cli` relies on. The design that uses these is in
 - stdin input works (140 KB fine). `-p -` does not read stdin; bare `-p` swallows the next flag.
 - Policy (https://antigravity.google/docs/faq): headless use of the unmodified CLI from another harness is permitted; using its OAuth credentials elsewhere, using it as a raw model proxy, and pooling accounts are not. The old `gemini` CLI stopped serving personal accounts on 2026-06-18.
 - Only tested against the fake: signed-out and quota output.
+- agy approves a call only when the hook answers `{"decision":"auto_approve"}`; `allow` was never tested.

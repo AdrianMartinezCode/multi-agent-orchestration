@@ -8,6 +8,15 @@ feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
     ( sub_atom(Path, _, _, _, '/data/externals/')
     ; sub_atom(Path, _, _, 0, '.token')
     ), !.
+% agy's run files (data/antigravity/<worktree>/, one holding the turn token)
+% are read, edited or named by no agent.
+feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
+    names_agy_run_files(Path), !.
+feature_rule(tools, _, tool(_, edit(Path, _)), deny, 'secret_path/1') :-
+    names_agy_run_files(Path), !.
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'secret_path/1') :-
+    command_path(Raw, Path),
+    names_agy_run_files(Path), !.
 % The human's own Claude Code notes (<config>/projects/*/memory/) are never
 % read by an agent; part 2 offers them read-only through a tool (ADR 0149).
 feature_rule(tools, _, tool(Tool, read(Path, _)), deny, 'claude_memory_path/1') :-
@@ -57,6 +66,13 @@ read_only_tool('Grep').
 read_only_tool('LS').
 read_only_tool('TodoWrite').
 read_only_tool('ToolSearch').
+
+% The folder data/antigravity, or anything below it.
+names_agy_run_files(Text) :-
+    atom(Text),
+    claude_collapse(Text, Collapsed),
+    atomic_list_concat(Segments, '/', Collapsed),
+    append(_, [data, antigravity|_], Segments).
 
 % A path or one word of a command naming <config>/projects/<project>/memory/.
 % The config dir is not a fact, so match its usual `.claude` name; an encoded

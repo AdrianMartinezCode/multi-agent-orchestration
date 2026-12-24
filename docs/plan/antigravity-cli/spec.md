@@ -6,7 +6,7 @@ Non-goals: no change to existing agents, runners or gate decisions; no sample ag
 
 ## Design
 Model: `ClaudeCodeRunner` (`src/adapters/claude/runner.ts:68`) and its fake-binary test (`test/claude-runner.test.ts:32`). Adapter in `src/adapters/antigravity/`; shared process/sample/throttle/workdir in `src/adapters/headless/`. `TurnStream` is not shared.
-New route `antigravity`, reached only by `runner:` (like `code`, `runners.ts:75`). `POST /gate/antigravity` decides through `decideToolUse` (`gate-route.ts:70`).
+New route `antigravity`, reached only by `runner:` (like `code`, `runners.ts:75`). `POST /gate/antigravity` decides through `decideToolUse` (`gate-route.ts:70`). agy approves a call only when the hook answers `{"decision":"auto_approve"}` (`allow` was never tested), so the route replies `auto_approve` for an allowed call and `deny` otherwise.
 
 Turn flow: (1) load spec, worktree, open turn as `runner.ts:77-97`; (2) refusal checks, write run files, preflight the hook; (3) spawn `agy`; (4) follow the stream, then `commitTurn` or fail.
 
@@ -41,7 +41,7 @@ Accepted leftover risk (state it in ADR and guide): if the hook dies, one write 
 Do NOT guess names for grep, glob or folder listing (the model has none). Map only names seen or documented. `toolSummary` is ignored; a missing path or command, or any other unknown argument, is a deny naming it. A command working directory outside the worktree is denied. An `ask` becomes a deny telling the agent to end its turn (`gate-route.ts:40`). Subagent calls arrive with their own `conversationId` and the parent `rootConversationId`.
 
 ### Secrets (new Prolog rules, only for `route(Agent, antigravity)`)
-`agy_secret_path` (invariant deny): reads, edits or command words naming `.env`, `.env.*`, `.gemini/`. `agy_config_path` (invariant deny): edits or command words naming `.agents/`. `agy_search_root` (firm deny): searches rooted outside the worktree. `secret_path/1` also covers `/data/antigravity/` for every agent (new folder, no current decision changes). Existing rules for the human's Claude notes apply via mapped names. `risky/1` (`gate.pl:279-280`) gains `antigravity`.
+`agy_secret_path` (invariant deny): reads, edits or command words naming `.env`, `.env.*`, `.gemini/`. `agy_config_path` (invariant deny): reads, edits or command words naming `.agents/`. `agy_search_root` (firm deny): searches rooted outside the worktree. `secret_path/1` also covers `/data/antigravity/` (reads, edits, command words) for every agent (new folder, no current decision changes). A tool `Path` that goes through a symlink is denied by the tool map: the rules match a path as text. Existing rules for the human's Claude notes apply via mapped names. `risky/1` (`gate.pl:279-280`) gains `antigravity`.
 
 ### System prompt, budgets, errors
 No system-prompt flag: the prompt goes at the start of the first message under `[runtime] Your instructions`; when its hash changes send it again (`claudePrompt`, `args.ts:125`). Do not write `GEMINI.md` (a global `~/.gemini/GEMINI.md` would load; say so in the guide). A resumed run failing before `init` clears the session.
