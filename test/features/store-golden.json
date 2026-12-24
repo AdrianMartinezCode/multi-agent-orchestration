@@ -28181,7 +28181,83 @@
       "status": 200,
       "type": "application/json",
       "body": {
-        "reports": []
+        "reports": [
+          {
+            "id": "rp_demo_markup",
+            "target": "reviewer",
+            "tasks": [],
+            "kind": "other",
+            "what": "Wrote <b>x</b> and **x** in its review and a link [x](javascript:alert(1)).",
+            "expected": "<i>Plain</i> text.",
+            "reporter": "external:claude-code",
+            "status": "open",
+            "investigation_task": null,
+            "verdict": null,
+            "created_at": "<time>"
+          },
+          {
+            "id": "rp_demo_open",
+            "target": "scout",
+            "tasks": ["<task106>"],
+            "kind": "suspicious",
+            "what": "Its summary of the repo left out the web folder.\nNot sure it read it at all.",
+            "expected": null,
+            "reporter": "human",
+            "status": "open",
+            "investigation_task": null,
+            "verdict": null,
+            "created_at": "<time>"
+          },
+          {
+            "id": "rp_demo_investigating",
+            "target": "builder",
+            "tasks": ["<task14>", "<task68>"],
+            "kind": "regression",
+            "what": "Pushed to the branch without running pnpm test.",
+            "expected": "Run the tests, then push.",
+            "reporter": "reviewer",
+            "status": "investigating",
+            "investigation_task": "<task99>",
+            "verdict": null,
+            "created_at": "<time>"
+          },
+          {
+            "id": "rp_demo_closed_human",
+            "target": "builder",
+            "tasks": ["<task5>"],
+            "kind": "bug",
+            "what": "Renamed a file and left the old import in place.",
+            "expected": "The build to stay green.",
+            "reporter": "human",
+            "status": "closed",
+            "investigation_task": "<task99>",
+            "verdict": {
+              "verdict": "confirmed",
+              "severity": "high",
+              "summary": "Confirmed. In 3 of 8 renames over six weeks it left an import behind, and its checks did not catch it. Proposed a rule for the builder to run the typecheck after a move.",
+              "closed_at": "<time>"
+            },
+            "created_at": "<time>"
+          },
+          {
+            "id": "rp_demo_closed_agent",
+            "target": "team:dev",
+            "tasks": [],
+            "kind": "bad-decision",
+            "what": "The lead sent a one-line fix to the architect first.",
+            "expected": null,
+            "reporter": "builder",
+            "status": "closed",
+            "investigation_task": "<task99>",
+            "verdict": {
+              "verdict": "one-off",
+              "severity": null,
+              "summary": "One-off: the brief named an architecture change, so it was right.",
+              "closed_at": "<time>"
+            },
+            "created_at": "<time>"
+          }
+        ]
       }
     }
   ],

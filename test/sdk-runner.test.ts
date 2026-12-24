@@ -189,6 +189,52 @@ describe("Agent SDK runner (ADR 0068)", () => {
     });
   });
 
+  it("stores each turn's own share of a resumed session's running totals", async () => {
+    // A resumed session's result carries the totals its transcript saved
+    // (sdk.d.ts, total_cost_usd and modelUsage); a new session starts again.
+    const usage = (input: number, output: number) => ({
+      "claude-sonnet-5-5": {
+        inputTokens: input,
+        outputTokens: output,
+        cacheReadInputTokens: input * 10,
+        cacheCreationInputTokens: 0,
+      },
+    });
+    const results = [
+      { session_id: "sess-1", total_cost_usd: 0.25, modelUsage: usage(10, 5) },
+      { session_id: "sess-1", total_cost_usd: 0.375, modelUsage: usage(30, 8) },
+      { session_id: "sess-1", total_cost_usd: 0.375, modelUsage: usage(30, 8) },
+      { session_id: "sess-2", total_cost_usd: 0.125, modelUsage: usage(4, 2) },
+    ];
+    let n = 0;
+    const { dispatcher } = setup(async function* () {
+      const r = results[n++] ?? { session_id: "sess-1" };
+      yield { ...init(), session_id: r.session_id } as unknown as SDKMessage;
+      yield reply(`m${n}`, "Looking.");
+      yield result("Done.", r);
+    });
+    for (const body of ["one", "two", "three", "four"]) {
+      send(body);
+      await dispatcher.runUntilIdle();
+    }
+    const metrics = store
+      .log()
+      .flatMap((r) => (r.type === "turn" ? [r.turn.metrics] : []));
+    expect(
+      metrics.map((m) => [
+        m?.costUsd,
+        m?.inputTokens,
+        m?.cachedTokens,
+        m?.outputTokens,
+      ]),
+    ).toEqual([
+      [0.25, 10, 100, 5],
+      [0.125, 20, 200, 3],
+      [0, 0, 0, 0],
+      [0.125, 4, 40, 2],
+    ]);
+  });
+
   it("decides tool calls in-process with the gate, and records them", async () => {
     const decisions: unknown[] = [];
     const { dispatcher } = setup(async function* (_o, hook) {

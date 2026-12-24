@@ -267,7 +267,9 @@ A report says that something looked wrong in an agent or a team, so the evals te
 
 **Closing and verdicts.** `close_report(report_id, verdict, severity?, summary)` is the lead's. Verdicts: `confirmed` (with a severity of `low`, `medium` or `high`), `not-reproduced`, `one-off`, `not-an-agent-problem`. It closes the report and every report linked to the same investigation. An agent reporter gets the verdict as a message in its task's thread only if that task is still open; if the task has ended, the agent is not told (the report still closes, and you read the verdict with the CLI or the API, because `list_reports` is offered only to agents that run evals); an outside session is subscribed to the investigation task and reads the verdict with `list_reports`; you read it with the CLI or the API. A report of the system tells no one.
 
-**API.** There is no page for reports yet.
+**Page.** "Report behaviour" is on a task and on an agent's or team's Evals tab. Reports show there and on Evals › Reports, and the verdict on a report of yours shows in "Needs you" until you mark it read.
+
+**API.**
 
 - `GET /api/evals/reports?target=&status=&limit=` returns `{ reports: ReportView[] }`, newest first, `limit` 50 by default.
 - `GET /api/evals/reports/:id` returns one `ReportView`, or 404.

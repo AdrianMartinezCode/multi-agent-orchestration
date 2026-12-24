@@ -4,6 +4,7 @@ import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
 import type { TaskEvent, TeamView } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
 import { Composer } from "./Composer.tsx";
+import { ReportForm, useReportForm } from "./evals/ReportForm.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { AgentOrigin } from "./OriginChip.tsx";
 import { TaskState, TaskTree, TeamChip } from "./TaskTree.tsx";
@@ -28,6 +29,7 @@ export function TaskPanel({
   onError: (e: unknown) => void;
 }) {
   const [detail, setDetail] = useState<TaskDetail | null>(null);
+  const report = useReportForm();
   const refresh = useCallback(
     () =>
       api.task(id).then((d) => {
@@ -99,24 +101,41 @@ export function TaskPanel({
           {task.budgetUsd === undefined && ` · ${money(task.costUsd)}`}
         </span>
         <BudgetMeter spent={task.costUsd} max={task.budgetUsd} />
-        <span className="spacer" />
-        <button
-          type="button"
-          className="btn secondary sm"
-          onClick={() => onThread(task.thread)}
-        >
-          Open thread
-        </button>
-        {!final && (
+        <span className="task-actions">
           <button
             type="button"
             className="btn secondary sm"
-            onClick={() => api.cancelTask(task.id).then(refresh, onError)}
+            {...report.trigger}
           >
-            Cancel task
+            Report behaviour
           </button>
-        )}
+          <button
+            type="button"
+            className="btn secondary sm"
+            onClick={() => onThread(task.thread)}
+          >
+            Open thread
+          </button>
+          {!final && (
+            <button
+              type="button"
+              className="btn secondary sm"
+              onClick={() => api.cancelTask(task.id).then(refresh, onError)}
+            >
+              Cancel task
+            </button>
+          )}
+        </span>
       </header>
+      {report.open && (
+        <ReportForm
+          key={task.id}
+          target={task.agent}
+          targetName={task.agent}
+          taskId={task.id}
+          onClose={report.onClose}
+        />
+      )}
       {detail.chain.length > 0 && (
         <p className="muted">
           Part of{" "}

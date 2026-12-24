@@ -111,6 +111,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   -- sha256 of the system prompt the session started with (ADR 0029).
   prompt_hash TEXT,
   updated_at TEXT NOT NULL,
+  -- The session's running totals at its last committed turn (ADR 0175).
+  totals_json TEXT,
   PRIMARY KEY (agent, thread)
 );
 
@@ -289,6 +291,8 @@ export function openDatabase(path: string): Database.Database {
     ["audit", "rules_version", "TEXT"],
     ["audit", "action_term", "TEXT"],
     ["audit", "trace_id", "INTEGER"],
+    // ADR 0175: a session's running totals, so a turn stores its own share.
+    ["sessions", "totals_json", "TEXT"],
   ]) {
     const have = db.pragma(`table_info(${table})`) as { name: string }[];
     if (have.length > 0 && !have.some((c) => c.name === column)) {

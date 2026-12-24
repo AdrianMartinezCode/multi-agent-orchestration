@@ -1,3 +1,4 @@
+import type { EvalReportView } from "../../../src/contract/evals.ts";
 import type { useActions } from "../hooks/useActions.ts";
 import type { UiState } from "../model.ts";
 import { Drawer } from "./Drawer.tsx";
@@ -10,6 +11,9 @@ type Props = {
   onClose: () => void;
   onThread: (thread: string) => void;
   onTask: (id: string) => void;
+  /** Verdicts on the human's own reports they have not read (ADR 0173). */
+  verdicts?: EvalReportView[];
+  onReport?: (id: string) => void;
 };
 
 /** "Needs you" as a drawer: questions, approvals and tasks that wait for the human (ADR 0111). */
@@ -20,6 +24,8 @@ export function NeedsDrawer({
   onClose,
   onThread,
   onTask,
+  verdicts,
+  onReport,
 }: Props) {
   return (
     <Drawer title={`Needs you (${count})`} label="Needs you" onClose={onClose}>
@@ -34,6 +40,11 @@ export function NeedsDrawer({
         }}
         onOpenTask={(id) => {
           onTask(id);
+          onClose();
+        }}
+        {...(verdicts && { verdicts })}
+        onOpenReport={(id) => {
+          onReport?.(id);
           onClose();
         }}
       />

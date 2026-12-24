@@ -22,6 +22,7 @@ import {
   teamOf,
   weakest,
 } from "../evals-view.ts";
+import { unseenVerdicts, useSeen } from "../evalsSeen.ts";
 import { useFetched } from "../hooks/useFetched.ts";
 import type { Route } from "../route.ts";
 import type { TeamView } from "../wire.ts";
@@ -82,6 +83,10 @@ export function EvalsView({
     `evals:${range}:${tries}`,
   );
   const found = useFetched(() => findingsSource.load(), "evals-findings");
+  // Verdicts on the human's own reports they have not opened: the sub-tab's count.
+  const mine = useFetched(() => api.evalReports(), "evals-reports-count");
+  const seen = useSeen();
+  const fresh = unseenVerdicts(mine.data?.reports ?? [], seen).length;
   const go = (next: {
     sub?: string | null;
     range?: string;
@@ -258,7 +263,17 @@ export function EvalsView({
         idBase="evals"
         selected={current}
         onSelect={(id) => go({ sub: id })}
-        tabs={SUBS.map(([id, label]) => ({ id, label }))}
+        tabs={SUBS.map(([id, label]) => ({
+          id,
+          label,
+          ...(id === "reports" &&
+            fresh > 0 && {
+              alert: {
+                text: String(fresh),
+                label: `${fresh} new verdict${fresh === 1 ? "" : "s"}`,
+              },
+            }),
+        }))}
       />
       {needsCards && !data && error === "" && (
         <div className="ev-skeletons" aria-busy="true">
@@ -432,7 +447,13 @@ export function EvalsView({
           {...(onSent && { onSent })}
         />
       )}
-      {current === "reports" && <ReportsList findings={findings} />}
+      {current === "reports" && (
+        <ReportsList
+          findings={findings}
+          nameOf={nameOf}
+          reveal={query?.report}
+        />
+      )}
       {data && cards.length === 0 && ["table", "trends"].includes(current) && (
         <p className="ev-empty">No agent or team matches these filters.</p>
       )}

@@ -2,6 +2,8 @@
 // the CLI and the HTTP route. They are defined with the feature that builds them.
 import type { RunRecord } from "../features/evals/domain/run-view.ts";
 
+// A behaviour report as `GET /api/evals/reports` lists it (ADR 0173).
+export type { ReportView as EvalReportView } from "../features/evals/app/reports.ts";
 // A judge's agreement with the labels, and the judged items waiting for one.
 export type {
   Calibration as EvalCalibration,

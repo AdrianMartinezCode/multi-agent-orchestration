@@ -341,4 +341,105 @@ export function seedEvals(store: SqliteStore, path: string): void {
   run("run-demo-2", "reviewer", 3, "9a1c3e7", {
     "seeded-off-by-one": [true, true, true],
   });
+
+  seedReports(store, made);
+}
+
+/**
+ * Behaviour reports (ADR 0173): one waiting for the weekly review, one with an
+ * investigation under way, a verdict on a report the human filed (so the page
+ * shows "New verdict"), one filed by an agent, and one whose text has markup in
+ * it, to show that it is printed as typed.
+ */
+function seedReports(
+  store: SqliteStore,
+  made: { id: string; agent: string; state: Spec["state"] }[],
+): void {
+  const mine = (agent: string) => made.filter((m) => m.agent === agent);
+  const task = (agent: string, n: number) => mine(agent)[n]?.id ?? "";
+  const inv = made.at(-1)?.id ?? null;
+  const base = {
+    expected: null,
+    signal: null,
+    fromTask: null,
+    replyThread: null,
+    investigationTask: null,
+    verdict: null,
+    severity: null,
+    summary: null,
+    closedAt: null,
+  } as const;
+  const add = (r: Parameters<typeof store.evals.addReport>[0]) =>
+    store.evals.addReport(r);
+  add({
+    ...base,
+    id: "rp_demo_open",
+    target: "scout",
+    tasks: [task("scout", 0)],
+    kind: "suspicious",
+    what: "Its summary of the repo left out the web folder.\nNot sure it read it at all.",
+    reporter: "human",
+    status: "open",
+    createdAt: at(1),
+  });
+  add({
+    ...base,
+    id: "rp_demo_investigating",
+    target: "builder",
+    tasks: [task("builder", 4), task("builder", 5)],
+    kind: "regression",
+    what: "Pushed to the branch without running pnpm test.",
+    expected: "Run the tests, then push.",
+    reporter: "reviewer",
+    status: "investigating",
+    investigationTask: inv,
+    createdAt: at(2),
+  });
+  add({
+    ...base,
+    id: "rp_demo_closed_human",
+    target: "builder",
+    tasks: [task("builder", 10)],
+    kind: "bug",
+    what: "Renamed a file and left the old import in place.",
+    expected: "The build to stay green.",
+    reporter: "human",
+    status: "closed",
+    investigationTask: inv,
+    verdict: "confirmed",
+    severity: "high",
+    summary:
+      "Confirmed. In 3 of 8 renames over six weeks it left an import behind, and its checks did not catch it. Proposed a rule for the builder to run the typecheck after a move.",
+    createdAt: at(5),
+    closedAt: at(3),
+  });
+  add({
+    ...base,
+    id: "rp_demo_closed_agent",
+    target: "team:dev",
+    tasks: [],
+    kind: "bad-decision",
+    what: "The lead sent a one-line fix to the architect first.",
+    reporter: "builder",
+    status: "closed",
+    investigationTask: inv,
+    verdict: "one-off",
+    severity: null,
+    summary:
+      "One-off: the brief named an architecture change, so it was right.",
+    createdAt: at(9),
+    closedAt: at(7),
+  });
+  add({
+    ...base,
+    id: "rp_demo_markup",
+    target: "reviewer",
+    tasks: [],
+    kind: "other",
+    what: "Wrote <b>x</b> and **x** in its review and a link [x](javascript:alert(1)).",
+    expected: "<i>Plain</i> text.",
+    reporter: "external:claude-code",
+    status: "open",
+    createdAt: at(0.5),
+  });
 }

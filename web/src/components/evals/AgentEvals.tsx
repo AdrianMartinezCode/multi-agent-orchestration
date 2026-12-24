@@ -22,8 +22,10 @@ import { OpenRouteContext } from "../../hooks/openRoute.ts";
 import { useFetched } from "../../hooks/useFetched.ts";
 import { formatRoute } from "../../route.ts";
 import { Icon } from "../ui.tsx";
+import { BehaviourReports } from "./BehaviourReports.tsx";
 import { DimTile } from "./DimTile.tsx";
 import { RateChart } from "./RateChart.tsx";
+import { ReportForm, useReportForm } from "./ReportForm.tsx";
 import { SuiteRuns } from "./SuiteRuns.tsx";
 
 const clock = (ms: number) =>
@@ -64,9 +66,11 @@ type Props = {
  */
 export function AgentEvals({ target, name }: Props) {
   const team = target.startsWith("team:");
+  const report = useReportForm();
   const [range, setRange] = useState<EvalRange>("8w");
   const [dim, setDim] = useState<RateDim>("success");
   const [tries, setTries] = useState(0);
+  const [filed, setFiled] = useState(0);
   const [at, setAt] = useState(Date.now());
   const { data, error } = useFetched(async () => {
     const [now, before] = await Promise.all([
@@ -114,24 +118,49 @@ export function AgentEvals({ target, name }: Props) {
       </div>
     );
   }
+  // Reports do not depend on a scorecard: the button, the form and the list
+  // show with or without one.
+  const reportButton = (
+    <button type="button" className="btn secondary sm" {...report.trigger}>
+      Report behaviour
+    </button>
+  );
+  const reportForm = report.open && (
+    <ReportForm
+      target={target}
+      targetName={name}
+      onClose={report.onClose}
+      onSent={() => setFiled((n) => n + 1)}
+    />
+  );
+  const reports = (
+    <BehaviourReports target={target} nameOf={() => name} refresh={filed} />
+  );
   const card = data.now.scorecards[0];
   if (!card) {
     const problem = profileProblem(data.now.errors, target);
-    return problem ? (
-      <div className="ev-notice" role="status">
-        <p>
-          <strong>
-            Can't score {name}: profile "{problem.name}" is missing.
-          </strong>{" "}
-          Add <code>evals/profiles/{problem.name}.md</code>, or change{" "}
-          <code>eval_profile</code> in <code>{problem.path}</code>.
-        </p>
-        <button type="button" className="btn secondary sm" onClick={retry}>
-          Retry
-        </button>
+    return (
+      <div className="ev-drawer">
+        {problem ? (
+          <div className="ev-notice" role="status">
+            <p>
+              <strong>
+                Can't score {name}: profile "{problem.name}" is missing.
+              </strong>{" "}
+              Add <code>evals/profiles/{problem.name}.md</code>, or change{" "}
+              <code>eval_profile</code> in <code>{problem.path}</code>.
+            </p>
+            <button type="button" className="btn secondary sm" onClick={retry}>
+              Retry
+            </button>
+          </div>
+        ) : (
+          <p className="hint">No scorecard for {name}.</p>
+        )}
+        <div className="ev-bar">{reportButton}</div>
+        {reportForm}
+        {reports}
       </div>
-    ) : (
-      <p className="hint">No scorecard for {name}.</p>
     );
   }
   const has = (d: string) => card.dimensions.includes(d);
@@ -153,6 +182,7 @@ export function AgentEvals({ target, name }: Props) {
           {card.versions.length} version{card.versions.length === 1 ? "" : "s"}{" "}
           in range · last scored {clock(at)}
         </span>
+        {reportButton}
         <div className="mx-range" role="radiogroup" aria-label="Range">
           {RANGES.map((r) => (
             <label key={r} className={r === range ? "on" : undefined}>
@@ -168,6 +198,8 @@ export function AgentEvals({ target, name }: Props) {
           ))}
         </div>
       </div>
+      {reportForm}
+      {reports}
       <div className={`ev-tiles${team ? " two" : ""}`}>
         {(team ? dims.filter((d) => d === "success") : dims).map((d) => (
           <DimTile
