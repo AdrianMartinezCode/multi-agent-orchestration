@@ -4,6 +4,7 @@
 import type { AgentId } from "../../../core/domain/types.ts";
 import type { FactRating } from "../domain/calibration.ts";
 import type { Split, TrajectoryStep } from "../domain/judge.ts";
+import type { LabelEvidence } from "../domain/labelling.ts";
 import type { RunRecord } from "../domain/run-view.ts";
 
 /** What a scorecard covers: one agent's tasks, or a team's task trees. */
@@ -106,11 +107,7 @@ export type LabelRecord = {
  */
 export type ResolvedLabel = Omit<LabelRecord, "id">;
 
-/** One piece of evidence an agent label names (L2). */
-export type LabelEvidence =
-  | { kind: "step"; taskId: string; step: number; quote: string }
-  | { kind: "result"; quote: string }
-  | { kind: "file"; path: string; line: number; quote: string };
+export type { LabelEvidence };
 
 export type LabelJobState =
   | "working"

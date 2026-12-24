@@ -5,6 +5,7 @@ import type { EvalItem, TrajectoryStep } from "../domain/judge.ts";
 
 /** The agent that judges; it never judges its own tasks, so no verdict is judged in a loop. */
 export const JUDGE_AGENT = "eval-judge";
+export const LABELLER_AGENT = "eval-labeller";
 
 /** The task fields an item needs. */
 export type ItemTask = {
