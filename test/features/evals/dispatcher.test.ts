@@ -203,6 +203,21 @@ describe("labellingTick", () => {
     },
   );
 
+  it.each([true, false])(
+    "does not retry a failed task for an item a human has labelled meanwhile (enabled=%s)",
+    async (enabled) => {
+      queue("t_a");
+      settings();
+      await tick();
+      settings({ enabled });
+      human("t_a");
+      end(made()[0]?.id as string, "failed", "boom");
+      await tick();
+      expect(jobs()).toMatchObject([{ attempt: 1, state: "failed" }]);
+      expect(made()).toHaveLength(1);
+    },
+  );
+
   it.each(["labelled", "unsure"] as const)(
     "leaves a job a submission ended as %s alone when its task completes",
     async (state) => {

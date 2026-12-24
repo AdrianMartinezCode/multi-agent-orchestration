@@ -186,16 +186,25 @@ export function labellingTick(deps: LabellingHubDeps, now: number): void {
   for (const job of working(store.labelJobs())) {
     const task = deps.store.tasks.get(job.labelTaskId);
     if (task && !isFinal(task.state)) continue;
+    const fail = (error: string): void => {
+      store.updateLabelJob(job.id, {
+        state: "failed",
+        error,
+        endedAt: new Date(now).toISOString(),
+      });
+    };
+    // A retry costs money, and a human's label wins whatever it would say.
+    const label = store.labels(job.rubric).find((l) => l.taskId === job.taskId);
+    if (label?.by === "human") {
+      fail("a human labelled the item meanwhile");
+      continue;
+    }
     // A new version of the rubric is a new item's worth of work, not a retry.
     if (
       job.attempt >= MAX_ATTEMPTS ||
       view.rubricSha(job.rubric) !== job.rubricSha
     ) {
-      store.updateLabelJob(job.id, {
-        state: "failed",
-        error: task?.error ?? "the labelling task ended without a label",
-        endedAt: new Date(now).toISOString(),
-      });
+      fail(task?.error ?? "the labelling task ended without a label");
       continue;
     }
     const agent = task?.agent ?? LABELLER_AGENT;
