@@ -410,7 +410,7 @@ const SPECS: Spec[] = [
   {
     name: "get_calibration",
     description:
-      "Each judge against the human's labels: n, TPR, TNR, kappa and whether it is calibrated.",
+      "Each judge against the labels: n, TPR, TNR, kappa, whether it is calibrated, and whose labels those are (the human's, or an agent's: basis, humanLabels, agentLabels).",
     properties: { rubric: { type: "string", description: "Only this rubric" } },
     parse: (a) => parseRead("get_calibration", "calibration", a, ["rubric"]),
   },

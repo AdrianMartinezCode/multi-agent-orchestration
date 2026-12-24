@@ -7,11 +7,12 @@ import {
   type CalibrationPair,
   type CalibrationRow,
   calibrate,
+  isHumanLabel,
   type LabelQueueItem,
 } from "../domain/calibration.ts";
 import { cutMiddle, type Split, splitOf } from "../domain/judge.ts";
 import type { IsCalibrated } from "../domain/run-view.ts";
-import type { EvalsStore } from "../ports/store.ts";
+import type { EvalsStore, ResolvedLabel } from "../ports/store.ts";
 
 /** Whether a judge (rubric, version, model) is calibrated, from the rows of `calibrationRows`. */
 export function calibrationLookup(rows: CalibrationRow[]): IsCalibrated {
@@ -216,15 +217,16 @@ export function labelQueueView(
 /**
  * One row per rubric, rubric version and judge model that has judged
  * anything: the judge's latest verdict of each task against the task's label,
- * on the dev split only.
+ * on the dev split only. An agent's label pairs only with the rubric version it
+ * was made against; the human's and a rating pair with every version.
  */
 export function calibrationRows(
   deps: { store: Pick<EvalsStore, "labels" | "judgedItems"> },
   rubric?: string,
 ): CalibrationRow[] {
-  const dev = new Map<string, "pass" | "fail">();
+  const dev = new Map<string, ResolvedLabel>();
   for (const l of deps.store.labels(rubric)) {
-    if (l.split === "dev") dev.set(`${l.taskId}\0${l.rubric}`, l.verdict);
+    if (l.split === "dev") dev.set(`${l.taskId}\0${l.rubric}`, l);
   }
   const groups = new Map<
     string,
@@ -250,7 +252,15 @@ export function calibrationRows(
       groups.set(key, group);
     }
     const label = dev.get(`${j.taskId}\0${j.rubric}`);
-    if (label) group.pairs.push({ taskId: j.taskId, judge: j.verdict, label });
+    if (label && (isHumanLabel(label.by) || label.rubricSha === j.rubricSha)) {
+      group.pairs.push({
+        taskId: j.taskId,
+        judge: j.verdict,
+        label: label.verdict,
+        by: label.by,
+        ...(label.model && { model: label.model }),
+      });
+    }
   }
   return [...groups.values()]
     .map(({ pairs, ...id }) => ({ ...id, ...calibrate(pairs) }))

@@ -32,7 +32,11 @@ export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
     num(r.tpr, 2),
     num(r.tnr, 2),
     num(r.kappa, 2),
-    r.calibrated ? "calibrated" : `uncalibrated (${r.reason})`,
+    !r.calibrated
+      ? `uncalibrated (${r.reason})`
+      : r.basis === "human"
+        ? "calibrated"
+        : `calibrated (agent ${r.agentLabels}, human ${r.humanLabels})`,
   ]);
   const table = [
     ["rubric", "sha", "model", "n", "TPR", "TNR", "κ", "flag"],

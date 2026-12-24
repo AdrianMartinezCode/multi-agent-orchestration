@@ -474,9 +474,14 @@ export function calibrationText(r: EvalCalibrationRow): {
   text: string;
 } {
   if (r.calibrated) {
+    // A bare "calibrated" means the human's labels alone.
+    const flag =
+      r.basis === "human"
+        ? "calibrated"
+        : `calibrated (agent ${r.agentLabels}, human ${r.humanLabels})`;
     return {
       calibrated: true,
-      text: `calibrated · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · κ ${two(r.kappa)} · n ${r.n}`,
+      text: `${flag} · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · κ ${two(r.kappa)} · n ${r.n}`,
     };
   }
   if (r.n < MIN_DEV_LABELS) {

@@ -10,6 +10,13 @@ export const MIN_RATE = 0.8;
 /** A requester's rating of a finished task (`feedback`). */
 export type FactRating = "good" | "mixed" | "bad";
 
+/** Where the labels behind a judge's numbers came from. */
+export type CalibrationBasis = "human" | "mixed" | "agent";
+
+/** The human's labels and a caller's rating count as human; any other labeller is an agent. */
+export const isHumanLabel = (by: string): boolean =>
+  by === "human" || by.startsWith("feedback:");
+
 /**
  * One calibration row, as `GET /api/evals/calibration` gives it: how a judge
  * (a rubric at one version, run by one model) agrees with the labels.
@@ -44,6 +51,9 @@ export type CalibrationPair = {
   taskId: string;
   judge: "pass" | "fail" | "unknown";
   label: "pass" | "fail";
+  /** Who wrote the label, and the model when an agent did. */
+  by: string;
+  model?: string;
 };
 
 export type Calibration = {
@@ -64,6 +74,13 @@ export type Calibration = {
   calibrated: boolean;
   /** The first condition that fails, null when calibrated. */
   reason: string | null;
+  /** The labels of the pairs in `n`, by who wrote them. */
+  humanLabels: number;
+  agentLabels: number;
+  /** null when `n` is 0. */
+  basis: CalibrationBasis | null;
+  /** The models of the agent labels in `n`. */
+  agentModels: string[];
 };
 
 const rate = (hit: number, total: number): number | null =>
@@ -75,10 +92,21 @@ export function calibrate(pairs: readonly CalibrationPair[]): Calibration {
   let tn = 0;
   let fp = 0;
   let unknown = 0;
+  let humanLabels = 0;
+  let agentLabels = 0;
+  const models = new Set<string>();
   for (const p of pairs) {
-    if (p.judge === "unknown") unknown++;
-    else if (p.label === "pass") p.judge === "pass" ? tp++ : fn++;
+    if (p.judge === "unknown") {
+      unknown++;
+      continue;
+    }
+    if (p.label === "pass") p.judge === "pass" ? tp++ : fn++;
     else p.judge === "pass" ? fp++ : tn++;
+    if (isHumanLabel(p.by)) humanLabels++;
+    else {
+      agentLabels++;
+      if (p.model) models.add(p.model);
+    }
   }
   const n = tp + fn + tn + fp;
   const tpr = rate(tp, tp + fn);
@@ -116,5 +144,16 @@ export function calibrate(pairs: readonly CalibrationPair[]): Calibration {
     kappa,
     calibrated: reason === null,
     reason,
+    humanLabels,
+    agentLabels,
+    basis:
+      n === 0
+        ? null
+        : agentLabels === 0
+          ? "human"
+          : humanLabels === 0
+            ? "agent"
+            : "mixed",
+    agentModels: [...models].sort(),
   };
 }

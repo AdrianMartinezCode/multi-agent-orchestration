@@ -12,6 +12,14 @@ Status: approved spec (architect, tier T2). The approved changes block overrides
 6. Redacting the item's own trace is not needed. Leave out the page's re-run endpoint; the CLI covers it.
 7. L3 will run on a second `serve` over a copy of the live database with seeded tasks inserted there. Nothing in the dispatcher or tools may assume the default database path or port: take paths and ports from the deps and config the server already passes.
 
+## Approved additions (from page design)
+1. GET /api/evals/labelling: each working item has startedAt, the time its current labelling task started.
+2. The same route takes offset (one state can hold more than 200 items).
+3. It also takes rubric, and counts then covers that rubric only.
+4. After a human overrides an agent label, the item keeps agentVerdict, rationale, evidence and labelTaskId.
+5. A human label given while a labelling task is running wins: the agent later submission must not replace it or bring the item back to another state. Test it.
+Left out: cap reset time, judged task title, retry endpoint.
+
 ## Spec
 
 Base: local branch claude/festive-williamson-6ce3e7; its docs/plan/evals-labelling/README.md "Decisions to hold" are settled.

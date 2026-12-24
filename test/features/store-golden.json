@@ -28066,7 +28066,11 @@
           "tnr": 1,
           "kappa": 1,
           "calibrated": false,
-          "reason": "n < 20"
+          "reason": "n < 20",
+          "humanLabels": 12,
+          "agentLabels": 0,
+          "basis": "human",
+          "agentModels": []
         },
         {
           "rubric": "overall",
@@ -28082,7 +28086,11 @@
           "tnr": 1,
           "kappa": 0.8737864077669902,
           "calibrated": true,
-          "reason": null
+          "reason": null,
+          "humanLabels": 39,
+          "agentLabels": 0,
+          "basis": "human",
+          "agentModels": []
         }
       ]
     }

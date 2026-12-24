@@ -42,6 +42,10 @@ const row = (o: Partial<EvalCalibrationRow>): EvalCalibrationRow => ({
   kappa: 0.69,
   calibrated: true,
   reason: null,
+  humanLabels: 31,
+  agentLabels: 0,
+  basis: "human",
+  agentModels: [],
   ...o,
 });
 
@@ -51,6 +55,23 @@ describe("calibrationText", () => {
       calibrated: true,
       text: "calibrated · TPR 0.86 · TNR 0.83 · κ 0.69 · n 31",
     });
+  });
+
+  it("says how many labels are an agent's when they are not all human", () => {
+    const text = (agentLabels: number, humanLabels: number) =>
+      calibrationText(
+        row({
+          n: 20,
+          agentLabels,
+          humanLabels,
+          basis: humanLabels === 0 ? "agent" : "mixed",
+          agentModels: ["opus"],
+        }),
+      ).text;
+    expect(text(18, 2)).toBe(
+      "calibrated (agent 18, human 2) · TPR 0.86 · TNR 0.83 · κ 0.69 · n 20",
+    );
+    expect(text(20, 0)).toMatch(/^calibrated \(agent 20, human 0\) · TPR /);
   });
 
   it("counts the dev labels still needed under 20", () => {
