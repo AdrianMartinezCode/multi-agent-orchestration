@@ -18,6 +18,7 @@ import {
   waitForFinal,
   watchTask,
 } from "../../../core/app/task-service.ts";
+import { taskIdOf } from "../../../core/domain/task.ts";
 import type { ExternalPart, ExternalTool } from "../../types.ts";
 import {
   EXTERNAL_TASK_SPECS,
@@ -75,7 +76,25 @@ const CALLS: Record<ExternalTaskName, ExternalTool["call"]> = {
     if (open !== undefined && typeof open !== "boolean") {
       throw new TaskError("'open_only' must be true or false", "bad_request");
     }
-    return { tasks: listTasks(deps, caller, { open: open ?? true }) };
+    // A pending question or approval in a task's thread: the task waits on
+    // the human, which its state alone does not show (ADR 0174).
+    const waits = new Map<string, string[]>();
+    const add = (thread: string, what: string) => {
+      const id = taskIdOf(thread);
+      if (id) waits.set(id, [...(waits.get(id) ?? []), what]);
+    };
+    for (const q of deps.store.questions.pending()) {
+      add(q.thread, `question ${q.id}`);
+    }
+    for (const a of deps.store.approvals.pending()) {
+      add(a.thread, `approval ${a.id}`);
+    }
+    return {
+      tasks: listTasks(deps, caller, { open: open ?? true }).map((t) => {
+        const w = waits.get(t.task_id);
+        return w ? { ...t, waits_on_human: w } : t;
+      }),
+    };
   },
   async get_task(deps, caller, args) {
     const { task, events } = getTask(

@@ -277,3 +277,61 @@ describe("the waiter's pid files (ADR 0140)", () => {
     expect(existsSync(stale)).toBe(false);
   });
 });
+
+describe("a wake the session never showed is told again (ADR 0174)", () => {
+  const transcript = () => join(h.root, "transcript.jsonl");
+  const runWith = (event: string, fetchImpl: typeof fetch = fetchVia) => {
+    const errs: string[] = [];
+    const code = waitNoticesCommand("term", 7777, {
+      err: (t) => errs.push(t),
+      fetch: fetchImpl,
+      root: h.root,
+      stdin: JSON.stringify({
+        session_id: "sess-a",
+        hook_event_name: event,
+        transcript_path: transcript(),
+      }),
+      retryMs: 1,
+      deadlineMs: 200,
+    });
+    return { errs, code };
+  };
+  /** A server with nothing new: the poll returns at once. */
+  const quiet: typeof fetch = async () =>
+    Response.json({ subscribed: true, notices: [] });
+
+  beforeEach(() => {
+    saveToken();
+    followWithWakingNotice();
+    writeFileSync(transcript(), '{"type":"user"}\n');
+  });
+
+  it("wakes again with the lost notices when the transcript does not show the wake", async () => {
+    const first = runWith("Stop");
+    expect(await first.code).toBe(2);
+    expect(first.errs.join("\n")).toContain("Tone?");
+    // The woken turn never ran: the session comes back with no trace of it.
+    const second = runWith("SessionStart", quiet);
+    expect(await second.code).toBe(2);
+    expect(second.errs.join("\n")).toContain("Tone?");
+    expect(logLines().some((l) => / replay \d+$/.test(l))).toBe(true);
+  });
+
+  it("replays a lost wake once, not on every start", async () => {
+    expect(await runWith("Stop").code).toBe(2);
+    expect(await runWith("SessionStart", quiet).code).toBe(2);
+    expect(await runWith("SessionStart", quiet).code).toBe(0);
+  });
+
+  it("does not replay a wake the transcript shows", async () => {
+    const first = runWith("Stop");
+    expect(await first.code).toBe(2);
+    writeFileSync(
+      transcript(),
+      `{"type":"user"}\n${JSON.stringify({ type: "attachment", content: first.errs[0] })}\n`,
+    );
+    const second = runWith("Stop", quiet);
+    expect(await second.code).toBe(0);
+    expect(second.errs).toEqual([]);
+  });
+});
