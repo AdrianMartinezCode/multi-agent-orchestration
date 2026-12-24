@@ -399,6 +399,50 @@ describe("AntigravityRunner with a fake agy", () => {
     expectStopped(outcomes, msg);
   });
 
+  /** An allowed `ls` that ends in ERROR, then one more that no hook saw. */
+  const unseenAfterError = [
+    line(11, "ACTIVE"),
+    { ...line(11, "ERROR", false), fail: true },
+    line(12, "ACTIVE", false),
+  ];
+
+  it("stops an unfinished call with no hook call after an allowed one of its key ended in ERROR", async () => {
+    // Longer than the test may take: only the end of the run can stop it.
+    const { dispatcher, outcomes } = setup(
+      { steps: [send, ...unseenAfterError] },
+      { toolWaitMs: 60_000 },
+    );
+    const msg = task();
+    await dispatcher.runOnce();
+    expectStopped(outcomes, msg);
+    expect(outcomes[0]?.error).toContain("without an allow decision");
+  });
+
+  it("stops after toolWaitMs a call with no hook call after an allowed one of its key ended in ERROR", async () => {
+    const { dispatcher, outcomes } = setup(
+      { steps: [...unseenAfterError, { sleep: 300 }, send, { sleep: 8000 }] },
+      { toolWaitMs: 2000 },
+    );
+    const msg = task();
+    const started = Date.now();
+    await dispatcher.runOnce();
+    expect(Date.now() - started).toBeLessThan(7000);
+    // agy was still running after the ACTIVE step no hook saw.
+    expect(records().some((r) => r.mcp === "send_message")).toBe(true);
+    expectStopped(outcomes, msg);
+    expect(outcomes[0]?.error).toContain("without an allow decision");
+  }, 15_000);
+
+  it.each([
+    ["at once", ls],
+    ["after its ACTIVE step", { ...ls, late: 150 }],
+  ])(
+    "commits a second allowed call after one that ended in ERROR, the hook answering %s",
+    async (_, second) => {
+      await expectCommitted([{ ...ls, fail: true }, second, send]);
+    },
+  );
+
   const tokens = (input: number, output: number, cacheRead: number) => ({
     input_tokens: input,
     output_tokens: output,

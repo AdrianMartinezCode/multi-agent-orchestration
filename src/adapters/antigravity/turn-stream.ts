@@ -143,22 +143,28 @@ export class AgyTurnStream {
     return { decided: calls.length, allowed };
   }
 
-  /** Whether an allow decision is there for every call that may have run. */
+  /**
+   * Whether there is a decision for every step of the key, and an allow one for
+   * every call that may have run.
+   */
   private covered(step: Step): boolean {
-    const mayRun = this.steps.filter(
-      (s) => s.tool === step.tool && s.key === step.key && s.state !== "ERROR",
+    const same = this.steps.filter(
+      (s) => s.tool === step.tool && s.key === step.key,
     );
-    return mayRun.length <= this.decisions(step).allowed;
+    const mayRun = same.filter((s) => s.state !== "ERROR");
+    const { decided, allowed } = this.decisions(step);
+    return same.length <= decided && mayRun.length <= allowed;
   }
 
   /**
    * Every ended step needs a decision of the hook, and every `DONE` one an allow
-   * decision. With `overdue`, an `ACTIVE` step counts as one that ran.
+   * decision. With `overdue`, an `ACTIVE` step needs a decision too and counts
+   * as one that ran.
    */
   private check(step: Step, steps: Step[], overdue = false): void {
     const { tool, key } = step;
     const same = steps.filter((s) => s.tool === tool && s.key === key);
-    const ended = same.filter((s) => s.state !== "ACTIVE").length;
+    const ended = same.filter((s) => overdue || s.state !== "ACTIVE").length;
     const ran = same.filter(
       (s) => s.state === "DONE" || (overdue && s.state === "ACTIVE"),
     ).length;
