@@ -12,9 +12,11 @@ import { describe, expect, it } from "vitest";
 import { loadAllSpecs } from "../src/adapters/definitions/agents.ts";
 import {
   cachedSpecs,
+  RACY_MARGIN_MS,
   specLoader,
 } from "../src/adapters/definitions/spec-cache.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
+import type { AgentSpec } from "../src/core/domain/types.ts";
 import { prolog } from "./prolog.ts";
 
 const agentMd = (canMessage: string, extra = "") =>
@@ -33,24 +35,45 @@ function project() {
   return { root, agents, memory, write };
 }
 
+/** A clock well past the margin of any file the tests just wrote. */
+const aged = () => Date.now() + 10 * RACY_MARGIN_MS;
+
 /** A loader that counts full reads. */
-function counted(agents: string, memory: string, roots: () => PluginRoot[]) {
+function counted(
+  agents: string,
+  memory: string,
+  roots: () => PluginRoot[],
+  now: () => number = aged,
+) {
   let reads = 0;
-  const specs = specLoader(agents, roots, memory, () => {
-    reads++;
-    return loadAllSpecs(agents, roots, memory);
-  });
+  const specs = specLoader(
+    agents,
+    roots,
+    memory,
+    () => {
+      reads++;
+      return loadAllSpecs(agents, roots, memory);
+    },
+    now,
+  );
   return { specs, reads: () => reads };
 }
 
 const ids = (specs: { id: string }[]) => specs.map((s) => s.id);
+
+/** The first item, or a failure: a test that finds none has already gone wrong. */
+function head<T>(items: T[]): T {
+  const [item] = items;
+  if (item === undefined) throw new Error("expected at least one item");
+  return item;
+}
 
 describe("the gate's specs", () => {
   // The actor's own spec comes with the input; every other agent's from the loader.
   it("a target broken by a same-size edit, removed or restored applies on the very next decision", async () => {
     const p = project();
     const { gate } = prolog(p.agents);
-    const spec = loadAllSpecs(p.agents, [])[0]!;
+    const spec = head(loadAllSpecs(p.agents, []));
     const send = () =>
       gate({
         agent: "a",
@@ -133,7 +156,7 @@ describe("specLoader", () => {
     roots = [{ definitionsDir: plugin, repoDir: plugin, serverRoot: plugin }];
     c.specs();
     expect(c.reads()).toBe(2);
-    roots = [{ ...roots[0]!, trustedHash: "abc" }];
+    roots = [{ ...head(roots), trustedHash: "abc" }];
     c.specs();
     expect(c.reads()).toBe(3);
     writeFileSync(join(plugin, "plugin.md"), "x");
@@ -148,13 +171,13 @@ describe("specLoader", () => {
     const p = project();
     const c = counted(p.agents, p.memory, () => []);
     const first = c.specs();
-    first[0]!.canMessage.push("z");
-    first[0]!.name = "changed";
+    head(first).canMessage.push("z");
+    head(first).name = "changed";
     first.pop();
     const second = c.specs();
     expect(ids(second)).toEqual(["a", "b"]);
-    expect(second[0]!.canMessage).toEqual(["b"]);
-    expect(second[0]!.name).toBe("X");
+    expect(head(second).canMessage).toEqual(["b"]);
+    expect(head(second).name).toBe("X");
   });
 
   it("reads in full, keeping nothing, when the signature cannot be taken", () => {
@@ -163,12 +186,13 @@ describe("specLoader", () => {
     const specs = cachedSpecs(
       () => {
         if (fail) throw new Error("EACCES");
-        return "same";
+        return { sig: "same", newest: 0 };
       },
       () => {
         reads++;
         return [];
       },
+      () => 1_000_000,
     );
     specs();
     fail = true;
@@ -177,5 +201,108 @@ describe("specLoader", () => {
     fail = false;
     specs();
     expect(reads).toBe(4);
+  });
+
+  it("reads in full while a file is newer than the margin, however it was written", () => {
+    const p = project();
+    const c = counted(p.agents, p.memory, () => [], Date.now);
+    c.specs();
+    c.specs();
+    c.specs();
+    expect(c.reads()).toBe(3);
+  });
+});
+
+// Back-to-back same-size writes often share inode, size, mtime and ctime
+// (ADR 0176), so the signature alone cannot tell them apart.
+describe("cachedSpecs, files too new to trust", () => {
+  const T0 = 1_000_000_000;
+  /** A cache over a signature that never changes; `content` is what a read finds. */
+  function racy(newest: () => number, clock: () => number) {
+    let content = "old";
+    let reads = 0;
+    const specs = cachedSpecs(
+      () => ({ sig: "same", newest: newest() }),
+      () => {
+        reads++;
+        return [{ id: content }] as unknown as AgentSpec[];
+      },
+      clock,
+    );
+    return {
+      specs,
+      reads: () => reads,
+      edit: (to: string) => {
+        content = to;
+      },
+    };
+  }
+
+  it("returns the new content of an edit within the margin, signature unchanged", () => {
+    const c = racy(
+      () => T0,
+      () => T0 + 1,
+    );
+    expect(ids(c.specs())).toEqual(["old"]);
+    c.edit("new");
+    expect(ids(c.specs())).toEqual(["new"]);
+  });
+
+  it("keeps a read once the files are older than the margin, and parses an unchanged folder once", () => {
+    let clock = T0 + 1;
+    const c = racy(
+      () => T0,
+      () => clock,
+    );
+    c.specs();
+    c.edit("kept");
+    clock = T0 + RACY_MARGIN_MS + 1;
+    expect(ids(c.specs())).toEqual(["kept"]);
+    c.edit("not read");
+    expect(ids(c.specs())).toEqual(["kept"]);
+    expect(ids(c.specs())).toEqual(["kept"]);
+    expect(c.reads()).toBe(2);
+  });
+
+  it("is exact at the margin: kept only when strictly older", () => {
+    const at = racy(
+      () => T0,
+      () => T0 + RACY_MARGIN_MS,
+    );
+    at.specs();
+    at.specs();
+    expect(at.reads()).toBe(2);
+    const past = racy(
+      () => T0,
+      () => T0 + RACY_MARGIN_MS + 1,
+    );
+    past.specs();
+    past.specs();
+    expect(past.reads()).toBe(1);
+  });
+
+  it("never keeps a timestamp in the future", () => {
+    const c = racy(
+      () => T0 + 60_000,
+      () => T0,
+    );
+    c.specs();
+    c.specs();
+    c.specs();
+    expect(c.reads()).toBe(3);
+  });
+
+  it("takes the time before the signature, so a file written during the walk is not kept", () => {
+    let clock = T0;
+    const c = racy(
+      () => {
+        clock += 10 * RACY_MARGIN_MS; // the walk is slow
+        return T0 - 1;
+      },
+      () => clock,
+    );
+    c.specs();
+    c.specs();
+    expect(c.reads()).toBe(2);
   });
 });
