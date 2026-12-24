@@ -15,10 +15,13 @@ export type AgyEvent =
   | { kind: "init"; conversationId: string; model?: string }
   /** A piece of the reply. */
   | { kind: "text"; text: string; stepIndex?: number }
-  /** A tool step. It has no call id: match `tool` and `key` to a `HookCall`. */
+  /**
+   * A tool step. It has no call id: match `tool` and `key` to a `HookCall`.
+   * `ERROR` is a call that was refused, or one that ran and failed.
+   */
   | {
       kind: "tool";
-      state: "ACTIVE" | "DONE";
+      state: "ACTIVE" | "DONE" | "ERROR";
       tool: string;
       stepIndex: number;
       /** `keyArgument` of the step's parameters; empty when they lack it. */
@@ -71,7 +74,7 @@ function toolStep(step: Json): AgyEvent | string {
   const stepIndex = num(step.step_index);
   if (stepIndex === undefined) return "a tool step without a step_index";
   const { state } = step;
-  if (state !== "ACTIVE" && state !== "DONE") {
+  if (state !== "ACTIVE" && state !== "DONE" && state !== "ERROR") {
     return `a tool step in state ${JSON.stringify(state)}`;
   }
   const parameters = isRecord(info.parameters) ? info.parameters : {};
