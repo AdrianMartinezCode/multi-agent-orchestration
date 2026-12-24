@@ -11344,7 +11344,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rules_version": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "action_term": "tool('Bash',bash('git diff','git diff'))",
             "trace_id": null
           },
@@ -11372,7 +11372,7 @@
             "base_decision": "deny",
             "base_rule": "bash_simple/1",
             "layer": "decide_rule",
-            "rules_version": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rules_version": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "action_term": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
             "trace_id": 4
           },
@@ -11400,7 +11400,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "agent",
-            "rules_version": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rules_version": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "action_term": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
             "trace_id": 3
           },
@@ -11429,7 +11429,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rules_version": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 2
           },
@@ -11457,7 +11457,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "decide_rule",
-            "rules_version": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rules_version": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 1
           },
@@ -26854,7 +26854,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rulesVersion": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "traced": false
           },
           {
@@ -26881,7 +26881,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rulesVersion": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "traced": true
           },
           {
@@ -26908,7 +26908,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "73e04585525e9f99150ffbb89e2c97e0ac7259b3b5f899e86fdb3becbf7d1ac5",
+            "rulesVersion": "f7e50fd46450d6b5187c7527a7097ccae1d6377460bf8518b54fee19fccd428f",
             "traced": true
           }
         ],
@@ -27005,6 +27005,7 @@
             "rules/core/trace.pl": "<sha256>",
             "rules/core/trace_steps.pl": "<sha256>",
             "rules/features/agent_code.pl": "<sha256>",
+            "rules/features/antigravity.pl": "<sha256>",
             "rules/features/capabilities.pl": "<sha256>",
             "rules/features/evals.pl": "<sha256>",
             "rules/features/feedback.pl": "<sha256>",
@@ -27035,6 +27036,12 @@
             "id": "feature:agent_code",
             "kind": "feature",
             "label": "agent_code",
+            "clauseCount": "<n>"
+          },
+          {
+            "id": "feature:antigravity",
+            "kind": "feature",
+            "label": "antigravity",
             "clauseCount": "<n>"
           },
           {
