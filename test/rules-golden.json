@@ -7917,7 +7917,7 @@
     "create_task verifier": "deny eval-labeller:labeller_only",
     "create_task builder in /nowhere/x": "deny workspace_allowed/2",
     "create_task unknown agent": "deny accepts_tasks/2",
-    "update_task": "allow own_task/0",
+    "update_task": "deny eval-labeller:labeller_only",
     "reply_task own": "deny eval-labeller:labeller_only",
     "cancel_task own": "deny eval-labeller:labeller_only",
     "get_task own": "deny eval-labeller:labeller_only",
