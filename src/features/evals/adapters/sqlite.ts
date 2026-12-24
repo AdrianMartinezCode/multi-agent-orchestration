@@ -5,6 +5,7 @@
 // app/scorecard.ts; this file only selects and counts.
 import type Database from "better-sqlite3";
 import { SqliteGateQueries } from "../../../adapters/sqlite/gate-queries.ts";
+import { isHumanLabel } from "../domain/calibration.ts";
 import { splitOf, type TrajectoryStep } from "../domain/judge.ts";
 import type {
   EvalsStore,
@@ -825,16 +826,21 @@ export class SqliteEvals implements EvalsStore {
         given_by: string;
         updated_at: string;
       }[];
+      const written = new Map(
+        out.filter((l) => l.rubric === "overall").map((l) => [l.taskId, l]),
+      );
       for (const r of rated) {
-        if (resolved.has(`${r.task_id}\0overall`)) continue;
-        out.push({
+        const rating: ResolvedLabel = {
           taskId: r.task_id,
           rubric: "overall",
           verdict: r.rating === "good" ? "pass" : "fail",
           by: `feedback:${r.given_by}`,
           split: splitOf(r.task_id),
           at: r.updated_at,
-        });
+        };
+        const label = written.get(r.task_id);
+        if (!label) out.push(rating);
+        else if (!isHumanLabel(label.by)) label.rating = rating;
       }
     }
     return out;

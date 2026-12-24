@@ -105,7 +105,13 @@ export type LabelRecord = {
  * written, else for `overall` the task's rating (`by: feedback:<rater>`). The
  * split is worked out from the task id.
  */
-export type ResolvedLabel = Omit<LabelRecord, "id">;
+export type ResolvedLabel = Omit<LabelRecord, "id"> & {
+  /**
+   * For an agent's `overall` label: the task's rating label it stands in front
+   * of, which counts where the agent's label does not (an older rubric version).
+   */
+  rating?: Omit<LabelRecord, "id">;
+};
 
 export type { LabelEvidence };
 

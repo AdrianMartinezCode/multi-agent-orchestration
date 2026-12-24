@@ -10,7 +10,7 @@ import {
   calibrate,
 } from "../../../src/features/evals/domain/calibration.ts";
 import { splitOf } from "../../../src/features/evals/domain/judge.ts";
-import { idsIn, judge, SHA, seedTask } from "./label-seed.ts";
+import { idsIn, judge, rate, SHA, seedTask } from "./label-seed.ts";
 
 const OTHER_SHA = "b".repeat(40);
 
@@ -143,6 +143,19 @@ describe("calibration provenance", () => {
       agentLabels: 0,
       basis: "human",
     });
+  });
+
+  it("pairs the feedback label with judge rows of a version the agent label was not made against", () => {
+    const [id] = idsIn("dev", 1) as [string];
+    seedTask(db, id);
+    rate(db, id, "human", "good");
+    label(id, "fail", "eval-labeller", { sha: SHA });
+    judge(store, id, "fail");
+    judge(store, id, "pass", { sha: OTHER_SHA });
+    expect(calibrationRows({ store })).toMatchObject([
+      { rubricSha: SHA, n: 1, humanLabels: 0, agentLabels: 1 },
+      { rubricSha: OTHER_SHA, n: 1, humanLabels: 1, agentLabels: 0 },
+    ]);
   });
 
   it("prints the label counts beside calibrated unless every label is human", () => {
