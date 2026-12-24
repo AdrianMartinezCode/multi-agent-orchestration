@@ -29,8 +29,6 @@ export const LABEL_EVERY_MS = 5 * 60_000;
 /** Who requests the labelling tasks; a trial's are not part of the daily cap. */
 export const LABEL_CALLER = "evals:label";
 export const LABEL_TRIAL_CALLER = "evals:label-trial";
-/** The first attempt and one retry. */
-const MAX_ATTEMPTS = 2;
 /**
  * The workspace of an item whose task had no repo. No folder can exist there, so
  * the runner gives the labeller an empty repo. With none named, the labeller
@@ -171,6 +169,29 @@ function committedUsd(
 const working = (jobs: LabelJob[]): LabelJob[] =>
   jobs.filter((j) => j.state === "working");
 
+/** The attempts at one item, at every rubric version. */
+const jobsOf = (
+  jobs: LabelJob[],
+  item: Pick<LabelJob, "taskId" | "rubric">,
+): LabelJob[] =>
+  jobs.filter((j) => j.taskId === item.taskId && j.rubric === item.rubric);
+
+/** The number after the last attempt at this version. */
+const nextAttempt = (jobs: LabelJob[], rubricSha: string): number =>
+  Math.max(
+    0,
+    ...jobs.filter((j) => j.rubricSha === rubricSha).map((j) => j.attempt),
+  ) + 1;
+
+/** One retry only: whether `job` is it, as the attempt before it was retried. */
+const isRetry = (jobs: LabelJob[], job: LabelJob): boolean =>
+  jobsOf(jobs, job).some(
+    (j) =>
+      j.state === "retried" &&
+      j.rubricSha === job.rubricSha &&
+      j.attempt === job.attempt - 1,
+  );
+
 /**
  * Ends a labelling task that asked a question: nobody can answer it, and while
  * it waits it holds a place under `maxRunning` and its budget.
@@ -223,7 +244,7 @@ export function labellingTick(deps: LabellingHubDeps, now: number): void {
     }
     // A new version of the rubric is a new item's worth of work, not a retry.
     if (
-      job.attempt >= MAX_ATTEMPTS ||
+      isRetry(store.labelJobs(), job) ||
       view.rubricSha(job.rubric) !== job.rubricSha
     ) {
       fail(task?.error ?? "the labelling task ended without a label");
@@ -250,13 +271,19 @@ export function labellingTick(deps: LabellingHubDeps, now: number): void {
   let running = working(store.labelJobs()).length;
   for (const item of dispatchable(allLabellingItems(view))) {
     if (running >= maxRunning || !affordable(LABELLER_AGENT)) return;
+    const jobs = jobsOf(store.labelJobs(), item);
+    // A job at an older version may still run: one task per item at a time.
+    if (working(jobs).length > 0) continue;
     const made = hub.start({
       taskId: item.taskId,
       rubric: item.rubric,
       agent: LABELLER_AGENT,
       caller: LABEL_CALLER,
       taskUsd,
-      job: { rubricSha: item.rubricSha, attempt: 1 },
+      job: {
+        rubricSha: item.rubricSha,
+        attempt: nextAttempt(jobs, item.rubricSha),
+      },
     });
     if ("error" in made) throw new Error(made.error);
     running++;
@@ -296,22 +323,17 @@ export function labelItem(
   if (item.label?.by === "human") {
     return { error: `${ref} has a human label` };
   }
-  const jobs = deps.store.evals
-    .labelJobs()
-    .filter((j) => j.taskId === taskId && j.rubric === rubric);
+  const jobs = jobsOf(deps.store.evals.labelJobs(), { taskId, rubric });
   // A current label keeps the item `labelled` during a relabel: ask the jobs.
   if (working(jobs).length > 0) {
     return { error: `${ref} is already being labelled` };
   }
-  const attempts = jobs
-    .filter((j) => j.rubricSha === item.rubricSha)
-    .map((j) => j.attempt);
   return hub.start({
     ...start,
     caller: LABEL_CALLER,
     job: {
       rubricSha: item.rubricSha,
-      attempt: Math.max(0, ...attempts) + 1,
+      attempt: nextAttempt(jobs, item.rubricSha),
     },
   });
 }

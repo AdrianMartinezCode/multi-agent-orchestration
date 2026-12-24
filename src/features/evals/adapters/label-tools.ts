@@ -277,7 +277,9 @@ function checkAnswer(action: SubmitLabel, ctx: ChainContext) {
     return { error: "this item was already answered" };
   }
   const wrong = wrongEvidence(ctx, current.item, action.evidence);
-  return wrong === null ? { job } : { error: wrong };
+  return wrong === null
+    ? { job, currentSha: current.item.rubric.sha }
+    : { error: wrong };
 }
 
 export const SUBMIT_LABEL: FeatureTool = {
@@ -342,7 +344,7 @@ export const SUBMIT_LABEL: FeatureTool = {
     const { verdict, rationale, evidence } = asSubmit(action);
     const made = checkAnswer(asSubmit(action), ctx);
     if ("error" in made) return `error: ${made.error}`;
-    const { job } = made;
+    const { job, currentSha } = made;
     const answer = { verdict, rationale, evidence };
     if (!job) return JSON.stringify({ recorded: false, ...answer });
     if (!hub) return "error: labels cannot be recorded from here";
@@ -350,8 +352,14 @@ export const SUBMIT_LABEL: FeatureTool = {
     const at = new Date(ctx.clock.now()).toISOString();
     const model = ctx.spec.model ?? null;
     store.transaction(() => {
+      // An answer at an older version never replaces a label of the current one.
+      const outdated =
+        job.rubricSha !== currentSha &&
+        store.evals
+          .labels(job.rubric)
+          .some((l) => l.taskId === job.taskId && l.rubricSha === currentSha);
       // A human's label stands over this one wherever labels are read.
-      if (verdict !== "unsure") {
+      if (verdict !== "unsure" && !outdated) {
         store.evals.addLabel({
           id: ctx.ids.uuid(),
           taskId: job.taskId,

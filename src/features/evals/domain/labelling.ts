@@ -133,8 +133,11 @@ export function itemState(item: {
   if (job?.state === "working") return is("working");
   if (job?.state === "unsure") return is("needs_human", "unsure");
   if (job?.state === "failed") return is("failed", null, job.error);
-  // An attempt that ended with a label is never made again.
-  if (job?.state === "labelled") return is("labelled");
+  // An attempt that ended with a label is never made again, unless a label of
+  // another version has replaced its own since.
+  if (job?.state === "labelled" && label?.rubricSha === undefined) {
+    return is("labelled");
+  }
   return is("queued");
 }
 
