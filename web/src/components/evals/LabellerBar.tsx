@@ -194,9 +194,9 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
       )}
       {full && (
         <p className="ev-lb-cap">
-          <strong>Today's cap is reached.</strong> The {queued} queued item
-          {queued === 1 ? " waits" : "s wait"} until tomorrow, or until you
-          raise the cap.
+          <strong>Today's cap is reached.</strong>
+          {enabled &&
+            ` The ${queued} queued item${queued === 1 ? " waits" : "s wait"} until tomorrow, or until you raise the cap.`}
         </p>
       )}
     </section>

@@ -856,6 +856,16 @@ describe("the automatic labelling bar", () => {
         "Queued 30 · waiting: today's cap is reached.",
       ),
     );
+    expect(text(await region())).toContain("30 queued items wait until");
+  });
+
+  it("promises no start at a reached cap while labelling is off", async () => {
+    const server = serve([queued("t_q")]);
+    server.spentUsd = 5;
+    server.settings.enabled = false;
+    open();
+    expect(await screen.findByText("Today's cap is reached.")).toBeTruthy();
+    expect(text(await region())).not.toContain("until tomorrow");
   });
 });
 
