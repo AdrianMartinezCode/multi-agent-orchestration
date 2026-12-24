@@ -72,4 +72,25 @@ The human confirms an automatic rating in one click. The page work needs:
 
 ## As built
 
-Step 1 (pieces A1 to A5): the schema and values, the store's `quote`, `recordReaction`, the labels, the scorecard fact and the render line, each with its tests, on the branch `claude/reaction-ratings-safe`. Step 2 (B1 to B6) is not built; this section is to be completed in PR B.
+Step 1 (pieces A1 to A5): the schema and values, the store's `quote`, `recordReaction`, the labels, the scorecard fact and the render line, each with its tests, on the branch `claude/reaction-ratings-safe`. Step 2 (B1 to B6): the reader, the setting and the commands, the route, the hook and the dry run, then the docs.
+
+What differs from the text above, or was decided while building:
+
+- **The hook sends nothing when the session has no known task id.** With no task the session created, there is nothing a message could react to, so no post is made.
+- **Compaction summaries are not the human's messages.** Entries marked `isCompactSummary` or `isVisibleInTranscriptOnly` are dropped by `humanMessages`, in addition to the filter in point 7.
+- **The dry run uses every task the transcript created**, with no cap of 20. It is a superset of the live path, which keeps the last 20 per session, so it may read a message the live hook would not have found a candidate for.
+- **`feedback confirm <fb_id>` keeps the row's giver and turns the source to `user`.** A confirmed `mixed` or `bad` starts the same triage as `give_feedback`.
+- **The HTTP feedback route ignores `body.source`**, so a rating from the page is always `user`.
+- **Lessons stay in the feedback `comment`.** The weekly eval-review proposes them in one batch. They never become memory notes or tasks by themselves.
+- **The hook keeps `data/notices/<session>.reactions.json`** (the last task ids and the time of the last human message sent), next to the transcript offset.
+
+### Cost per call
+
+Not measured by the builders. The human's own test, with Claude Code CLI 2.1.345, gave about $0.0002 per call with Haiku and $0.005 per call with Sonnet. The dry run prints the cost of each call and the mean, and `reaction_reads` stores it in the live path.
+
+### Not verified
+
+- A read-only open of a WAL database against the live `data/agents.db`.
+- The real reader on real transcripts.
+- The hook against a real desktop session.
+- The full `pnpm check`, the rules golden and the e2e run.
