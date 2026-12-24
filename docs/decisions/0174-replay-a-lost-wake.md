@@ -22,6 +22,6 @@ From another session of the same caller, `list_tasks` showed t_17de8460 as plain
 ## Consequences
 
 - A session that comes back (resume, re-attach, or its next turn) hears what a lost wake carried, together with the question or approval still pending. While it stays closed or idle with no hook running, nothing can wake it: a hook's exit 2 is the only wake there is.
-- This relies on Claude Code writing the rewake text into the transcript. If it does not, every wake is told once more at the next start; the `replay` lines in the waiter log show it.
+- This relies on Claude Code writing the rewake text into the transcript. Checked on 2026-12-24 in session c51bf8d5…: its delivered wakes are there with that first line, and two wakes of 2026-12-20 (05:56 and 06:12 UTC) are not, so this loss had happened before. If a later version stops writing it, every wake is told once more at the next start; the `replay` lines in the waiter log show it.
 - No schema change.
 - `list_subscriptions` through the Windows bridge still shows the shared subscriber with no session (0124, 0145); this does not change it.
