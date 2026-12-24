@@ -1,6 +1,6 @@
 ---
 name: eval-labeller
-description: Labels one judged item (a finished task against one rubric) without seeing how it was judged or rated, and submits pass, fail or unsure with evidence. Use for automatic labelling, through a task that names the item.
+description: Labels one judged item (a finished task against one rubric) without seeing how it was judged or rated, and submits pass, fail or unsure with evidence. Use when automatic labelling gives it a task that names the item.
 runner: claude-sdk
 # A placeholder until the labeller is benchmarked.
 model: opus
