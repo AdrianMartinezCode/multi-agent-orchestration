@@ -135,7 +135,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       }
       const error = failure(exit, result);
       if (!exit.stopped && result?.reason === REFUSED) {
-        // Retrying would only be refused again (ADR 0177).
+        // Retrying would only be refused again (ADR 0178).
         this.deps.store.fail(message.id, error);
         return { status: "failed", error };
       }

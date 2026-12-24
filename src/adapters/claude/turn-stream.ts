@@ -28,7 +28,7 @@ const knownWindows = new Map<string, number>();
 export class TurnStream {
   readonly tracker = new MetricsTracker(Date.now);
   result: ClaudeResult | undefined;
-  /** The model of the agent's latest reply; a fallback can change it mid-turn (ADR 0177). */
+  /** The model of the agent's latest reply; a fallback can change it mid-turn (ADR 0178). */
   private mainModel: string | undefined;
   /** Why the model refused, for a result that ends in a refusal. */
   private refusal: string | undefined;

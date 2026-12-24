@@ -415,7 +415,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
     api_refusal_category: "cyber",
   } as unknown as SDKMessage;
 
-  it("fails a turn the model refused, with the reason and no retry (ADR 0177)", async () => {
+  it("fails a turn the model refused, with the reason and no retry (ADR 0178)", async () => {
     const { dispatcher, calls } = setup(async function* () {
       yield init();
       yield noFallback;
@@ -430,7 +430,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
     });
   });
 
-  it("commits a turn whose subagent was refused but which ended normally (ADR 0177)", async () => {
+  it("commits a turn whose subagent was refused but which ended normally (ADR 0178)", async () => {
     const { dispatcher } = setup(async function* () {
       yield init();
       yield noFallback;
@@ -442,7 +442,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
     expect(store.get(msg.id)?.status).toBe("done");
   });
 
-  it("stores the model of the agent's own latest reply (ADR 0177)", async () => {
+  it("stores the model of the agent's own latest reply (ADR 0178)", async () => {
     const { dispatcher } = setup(async function* () {
       yield init();
       yield reply("m1", "Start.");
@@ -459,7 +459,7 @@ describe("Agent SDK runner (ADR 0068)", () => {
     expect(turn?.metrics?.model).toBe("claude-opus-5-5");
   });
 
-  it("passes fallback models and sends settings over stdin, except to a custom binary (ADR 0177)", () => {
+  it("passes fallback models and sends settings over stdin, except to a custom binary (ADR 0178)", () => {
     const options = (bin?: string) =>
       sdkOptions({
         spec: {

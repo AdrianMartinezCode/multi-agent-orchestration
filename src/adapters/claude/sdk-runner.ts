@@ -167,7 +167,7 @@ export function sdkOptions(opts: {
       permissions: { deny: claudeDeny(spec) },
     },
     // Off the command line, and confirmed before the first prompt is sent. A
-    // custom binary may be older than 2.1.327 or a stand-in (ADR 0177).
+    // custom binary may be older than 2.1.327 or a stand-in (ADR 0178).
     settingsDelivery: opts.bin ? "argv" : "initialize",
     mcpServers: {
       // The agent's capabilities, one stdio server each (ADR 0100).

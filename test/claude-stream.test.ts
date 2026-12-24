@@ -47,7 +47,7 @@ describe("parseLine on real output", () => {
 });
 
 describe("parseLine edge cases", () => {
-  it("reads a result that stopped on a refusal as a failure (ADR 0177)", () => {
+  it("reads a result that stopped on a refusal as a failure (ADR 0178)", () => {
     expect(
       parseLine(
         '{"type":"result","subtype":"success","is_error":false,"stop_reason":"refusal","result":"","session_id":"s"}',
@@ -55,7 +55,7 @@ describe("parseLine edge cases", () => {
     ).toMatchObject({ kind: "result", success: false, reason: "refusal" });
   });
 
-  it("reads why the model refused when no other model took over (ADR 0177)", () => {
+  it("reads why the model refused when no other model took over (ADR 0178)", () => {
     const line = (extra: object) =>
       parseLine(
         JSON.stringify({

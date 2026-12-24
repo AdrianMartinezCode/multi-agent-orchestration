@@ -1,6 +1,6 @@
 import type { ReplyUsage } from "../../core/domain/metrics.ts";
 
-/** The `reason` of a run whose model refused to answer (ADR 0177). */
+/** The `reason` of a run whose model refused to answer (ADR 0178). */
 export const REFUSED = "refusal";
 
 /** The parts of Claude Code's stream-json output the runner uses (ADR 0026). */
@@ -33,7 +33,7 @@ export type ClaudeEvent =
       status: string;
       summary?: string;
     }
-  /** The model refused and no other model took over: what to tell the caller (ADR 0177). */
+  /** The model refused and no other model took over: what to tell the caller (ADR 0178). */
   | { kind: "refused"; notice: string }
   | {
       kind: "result";
@@ -200,7 +200,7 @@ export function parseMessage(data: unknown): ClaudeEvent | null {
     const errors = Array.isArray(data.errors)
       ? data.errors.filter((e): e is string => typeof e === "string")
       : [];
-    // A refusal can come as a "success" with little or no text (ADR 0177).
+    // A refusal can come as a "success" with little or no text (ADR 0178).
     const refused = data.stop_reason === REFUSED;
     const reason = refused
       ? REFUSED

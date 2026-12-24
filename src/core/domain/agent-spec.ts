@@ -56,7 +56,7 @@ export type AgentSpec = {
   skills?: SkillDef[];
   /** `claude --effort` (claude-code agents, ADR 0047); unset uses the CLI default. */
   effort?: Effort;
-  /** Models tried in order when `model` is overloaded or unavailable (Claude agents, ADR 0177). */
+  /** Models tried in order when `model` is overloaded or unavailable (Claude agents, ADR 0178). */
   fallbackModels?: string[];
   /** Tools from the agent's `agent.ts`, when loaded with its code (ADR 0082). */
   tools?: CodeToolDef[];

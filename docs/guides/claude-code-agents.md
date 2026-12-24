@@ -46,7 +46,7 @@ Review or merge those branches yourself. `pnpm cli worktrees` lists them; `pnpm 
 | `runner` | `claude-cli` or `claude-sdk`. Keys for native agents (`tags`) are an error here. |
 | `bash` | Allowed command prefixes. Chained or piped commands are denied. |
 | `model` | Optional Claude model: an alias (`opus`, `sonnet`, `haiku`, `fable`) or a full id. See [Models](#models). |
-| `fallback_model` | Optional: a model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0177](../decisions/0177-claude-5-6-and-fallback-models.md)). |
+| `fallback_model` | Optional: a model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0178](../decisions/0178-claude-5-6-and-fallback-models.md)). |
 | `effort` | Optional: `low`, `medium`, `high`, `xhigh` or `max` ([ADR 0047](../decisions/0047-claude-effort.md)). Unset uses Claude Code's default, `medium` on Opus 5.6 and Sonnet 5.6. |
 | `subagents` | `true` allows Claude's own subagent tool; a list of names loads the agent's subagents from `agents/<agent>/subagents/*.md` and allows only those (SDK runner only, [ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)). A subagent's tool calls pass the same gate. |
 | `web` | `true` allows WebSearch and WebFetch. |

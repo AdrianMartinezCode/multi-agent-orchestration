@@ -695,7 +695,7 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     expect(outcomes[1]?.status).toBe("done");
   });
 
-  it("fails a refused turn at once, with the reason (ADR 0177)", async () => {
+  it("fails a refused turn at once, with the reason (ADR 0178)", async () => {
     const line = (m: object) => ({ raw: JSON.stringify(m) });
     const { dispatcher, outcomes } = setup({
       steps: [

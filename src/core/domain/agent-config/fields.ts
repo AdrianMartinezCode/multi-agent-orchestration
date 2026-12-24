@@ -237,7 +237,7 @@ const subagents: Field = {
   },
 };
 
-/** Models tried in order when `model` is overloaded or unavailable (ADR 0177). */
+/** Models tried in order when `model` is overloaded or unavailable (ADR 0178). */
 const fallbackModel: Field = {
   key: "fallback_model",
   read(value, config, fail) {

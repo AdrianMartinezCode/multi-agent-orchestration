@@ -75,7 +75,7 @@ Parsed by `src/adapters/definitions/frontmatter.ts` over the field tables in `sr
 | `workspace` | claude-* | required (or `workspaces`) | Git repo it works on; it gets its own worktree. | `workspace_root/2` |
 | `workspaces` | claude-* | none | Repos a task may name with `create_task(…, workspace)` ([ADR 0073](../decisions/0073-task-workspace.md)). | `workspace_root/2` → `workspace_allowed/2` |
 | `effort` | claude-* | CLI default (`medium` on the 5.6 models) | `low`, `medium`, `high`, `xhigh`, `max`. | |
-| `fallback_model` | claude-* | none | A model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0177](../decisions/0177-claude-5-6-and-fallback-models.md)). | |
+| `fallback_model` | claude-* | none | A model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0178](../decisions/0178-claude-5-6-and-fallback-models.md)). | |
 | `bash` | claude-* | none | Allowed command prefixes, whole words (`ls` does not allow `lsof`). Chained, piped or redirected commands are always denied. | `bash_prefix/2` → `bash_simple/1`, `bash_allowed/2` |
 | `web` | claude-* | `false` | Allows WebSearch and WebFetch. | `web/1` → `web_allowed/1` |
 | `subagents` | claude-* | `false` | `true`: any Claude subagent. A list of names: only those, from `subagents/<name>.md`; needs `runner: claude-sdk`. | `subagents/1`, `named_subagent/2` → `subagent_allowed/1` |

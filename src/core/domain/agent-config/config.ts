@@ -35,7 +35,7 @@ export type AgentConfig = {
   workflowNames: string[];
   kind: AgentKind;
   effort?: Effort;
-  /** Models tried when `model` is unavailable (ADR 0177). */
+  /** Models tried when `model` is unavailable (ADR 0178). */
   fallbackModels?: string[];
   /** Labels a router's rules can match on (ADR 0062). */
   tags: string[];

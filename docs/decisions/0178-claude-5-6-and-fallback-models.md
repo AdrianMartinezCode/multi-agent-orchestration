@@ -1,4 +1,4 @@
-# 0177. Claude 5.6 through the SDK's aliases, and fallback models
+# 0178. Claude 5.6 through the SDK's aliases, and fallback models
 
 - Status: accepted
 - Date: 2026-12-24
