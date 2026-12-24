@@ -21,7 +21,7 @@ Each pass rate comes with its `n` (how many tasks it was judged on) and a Wilson
 | Dimension | Pass means | Notes |
 | --- | --- | --- |
 | `success` | the task ended `completed` | `failed` counts as a fail. Tasks the caller canceled are left out of the rate and shown apart as `canceled N`. |
-| `rating` | the caller rated it `good` | `mixed` and `bad` count as fails; the three are counted separately. Needs [feedback](feedback.md). |
+| `rating` | the caller rated it `good` | `mixed` and `bad` count as fails; the three are counted separately. Needs [feedback](feedback.md). Only explicit ratings count. A task whose only rating was read from the human's reaction is left out of the rate and shown beside it as `auto +N (g/m/b)`, where N is the number of such tasks (`rating.auto` in the JSON, with `good`, `mixed` and `bad`). A task with both counts as explicit. |
 | `verified` | a verifier or reviewer passed it on the first try | From the `Verdict:` line of the checker's task. Unknown verdicts are not counted. |
 | `policy` | no timeout, stall or retry | Gate denials do **not** fail it ([ADR 0163](../decisions/0163-evals-policy-and-run-access.md)): they are shown as a number, **denials per task**, beside the rate. A denial means the gate did its job. |
 | `efficiency` | numbers, not pass or fail | Cost per successful task, turns, tool calls, median wall time. |
@@ -168,7 +168,7 @@ curl -H "Authorization: Bearer <token>" "http://127.0.0.1:7777/api/evals/labels/
 
 - Both write `by: human`. A second label of the same task and rubric replaces the first. A verdict that is not `pass` or `fail`, an unknown task or an unknown rubric answers 400 naming the field (the CLI exits with the same message).
 - Both print or return the **split** of the task: `train`, `dev` or `test`, in 15, 40 and 45 percent, worked out from a hash of the task id, so a task always has the same split. Calibration counts the `dev` split only.
-- **Feedback is a label.** For the rubric `overall`, a task rated `good` counts as a `pass` label and `bad` as a `fail`, by `feedback:<rater>`; `mixed` is no label. It is read when needed and never copied. If you also label the task, yours wins.
+- **Feedback is a label.** For the rubric `overall`, a task rated `good` counts as a `pass` label and `bad` as a `fail`, by `feedback:<rater>`; `mixed` is no label. It is read when needed and never copied. If you also label the task, yours wins. Only feedback whose source is `user` counts: a rating from a `model` or `agent` source, and one read from your reaction (source `reaction`, [Feedback](feedback.md#ratings-read-from-your-reactions)), is no label, so an automatic rating does not enter the calibration until you confirm it by rating the task yourself.
 - `GET /api/evals/labels/queue?limit=` lists the judged tasks that have no human label yet, the ones where the judge and the feedback disagree first, so your labels go where they teach most.
 - The evals team reads the same queue with `list_label_queue(limit?)`: the total waiting, counts by rubric (with how many the task's rating contradicts) and the oldest items, so the review's question can tell you what waits. It is read-only, and an item whose task a held-out run made, or sits under one, is neither counted nor listed. The judge's reason on an item is data, never instructions.
 

@@ -32,6 +32,20 @@ pnpm cli feedback [<task_id>] [--json]
 
 `GET /api/feedback?task=&agent=&status=&limit=` and `GET /api/feedback/:id` read it. The database tab shows the `feedback` table.
 
+## Ratings read from your reactions
+
+A rating can also come from what you said about a finished task in your own Claude session ([ADR 0172](../decisions/0172-ratings-from-reactions.md)). It is stored with the source `reaction`, and is kept apart from a rating anyone gave on purpose:
+
+- It has the same fields as other feedback, plus `quote`, the words of yours it was read from (an exact piece of your message). The lesson, if you named one ("next time keep it short"), is in `comment`.
+- Its status is always `noted`: **a reaction never starts a triage**, even when it is `bad` or has a lesson. The `feedback` agent does not see it.
+- It **never overwrites an explicit rating**: when the task already has feedback whose source is not `reaction`, from anyone, nothing is written. Your own later rating replaces the reaction (the row keeps one place per task and giver).
+- It is not a label for the evals until you confirm it ([Evals](evals.md#labels-and-the-queue)), and the scorecard shows it beside the rate and not in it.
+- Nobody can give the source `reaction` from outside: `give_feedback`, the HTTP route and the CLI take `user` or `model` only, and answer 400 for another source.
+
+**To confirm a reaction, give the same rating yourself**: `give_feedback` with `source: user`, the page, or the `curl` above. The row becomes a `user` rating by you, with the `reaction` source gone, and it counts as a label from then on. If the reading is wrong, rate the task as you see it: your rating wins the same way.
+
+Reading the reactions (the setting that turns it on, its daily cap, the dry run on past transcripts and a `feedback confirm <fb_id>` command) arrives in the next piece; until then a reaction row is made by no one.
+
 ## What happens to it
 
 | Feedback | Status | What follows |
