@@ -5,9 +5,9 @@ import { workspaceOf } from "../../core/app/task-workspace.ts";
 import { corePluginRoot } from "../../core/domain/plugin-root.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentId, AgentSpec } from "../../core/domain/types.ts";
+import type { Definitions } from "../../ports/definitions.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
-import { loadAgents } from "../definitions/agents.ts";
 import { git, instanceWorktrees } from "../git/worktree.ts";
 
 /** `data/worktrees` next to the agents folder, as the runner uses it. */
@@ -41,22 +41,16 @@ const tryGit = (cwd: string, args: string[]): string | null => {
 /** Every instance worktree, with what it holds and whether its thread has work. */
 export function listInstances(deps: {
   store: Pick<Repositories, "tasks"> & Pick<ThreadQueries, "threadMessages">;
-  agentsDir: string;
+  /** Core's agents and each plugin's (ADR 0154). */
+  definitions: Definitions;
   worktreesDir: string;
   /** Only this agent's instances. */
   agent?: AgentId;
-  /** Where agents' notes live (ADR 0125). */
-  memoryRoot?: string;
 }): InstanceInfo[] {
-  const specs = new Map<string, AgentSpec>();
-  for (const a of loadAgents(deps.agentsDir, deps.memoryRoot)) {
-    try {
-      const spec = a.load();
-      specs.set(spec.id, spec);
-    } catch {
-      // A broken agent.md: its instances show with an unknown workspace.
-    }
-  }
+  // A broken agent.md is left out: its instances show with an unknown workspace.
+  const specs = new Map<string, AgentSpec>(
+    deps.definitions.specs().map((spec) => [spec.id, spec]),
+  );
   const all = instanceWorktrees(deps.worktreesDir);
   const chosen = deps.agent ? all.filter((w) => w.agent === deps.agent) : all;
   return chosen.map((w) => {

@@ -2,8 +2,6 @@ import {
   type CommandContext,
   UsageError,
 } from "../../../adapters/cli/commands.ts";
-import { listWorkflows } from "../../../adapters/definitions/workflow-listing.ts";
-import { loadWorkflow } from "../../../adapters/definitions/workflows.ts";
 import {
   type AdaptiveSettings,
   readAdaptive,
@@ -38,14 +36,12 @@ export const PLANS_CLI: CliCommand[] = [
 function plan(ctx: CommandContext, taskId: string, json: boolean) {
   const stored = ctx.store.plans.get(taskId);
   if (!stored) return false;
-  const entry = listWorkflows(ctx.agentsDir).workflows.find(
-    (w) => w.name === stored.workflow,
-  );
+  const entry = ctx.definitions
+    .workflows()
+    .workflows.find((w) => w.name === stored.workflow);
   let settings: AdaptiveSettings | undefined;
   try {
-    if (entry) {
-      settings = readAdaptive(loadWorkflow(entry.dir, 1, ctx.agentsDir));
-    }
+    if (entry) settings = readAdaptive(ctx.definitions.workflow(entry.dir));
   } catch {
     // A broken folder still shows the stored plan, with agents as written.
   }

@@ -1,11 +1,11 @@
 import type { Hono } from "hono";
+import type { Definitions } from "../../ports/definitions.ts";
 import type {
   MetricsBucket,
   MetricsBy,
   MetricsQueries,
   MetricsResult,
 } from "../../ports/store/metrics.ts";
-import { loadAgents } from "../definitions/agents.ts";
 import {
   METRICS_BUCKETS,
   METRICS_BY,
@@ -45,7 +45,7 @@ export function resolveSince(
  */
 export function metricsRoutes(
   app: Hono,
-  deps: { store: MetricsQueries; agentsDir: string; memoryRoot?: string },
+  deps: { store: MetricsQueries; definitions: Definitions },
 ): void {
   app.get("/api/metrics", (c) => {
     const by = c.req.query("by") ?? "agent";
@@ -91,14 +91,10 @@ export function metricsRoutes(
       throw err;
     }
     if (by === "agent") {
+      // Core's agents and each plugin's; a broken agent.md is left out, not fatal.
       const configured = new Map<string, string>();
-      for (const agent of loadAgents(deps.agentsDir, deps.memoryRoot)) {
-        try {
-          const { model } = agent.load();
-          if (model) configured.set(agent.id, model);
-        } catch {
-          // One broken agent.md must not hide the others.
-        }
+      for (const { id, model } of deps.definitions.specs()) {
+        if (model) configured.set(id, model);
       }
       for (const row of result.rows) {
         const model = configured.get(row.key);

@@ -184,7 +184,14 @@ export async function main(
     store,
     db: values.db,
     agentsDir: values.agents,
-    definitions: fsDefinitions(values.agents),
+    // The registry's plugins too, read when a command asks for definitions, so
+    // `send audio.mixer` works as it does on the server (ADR 0154).
+    definitions: fsDefinitions(values.agents, () =>
+      registeredRoots(
+        registryFileFor(values.db),
+        corePluginRoot(values.agents).serverRoot,
+      ),
+    ),
     out: io.out,
   };
   try {

@@ -1,5 +1,4 @@
 import type { CommandContext } from "../../../adapters/cli/commands.ts";
-import { listWorkflows } from "../../../adapters/definitions/workflow-listing.ts";
 import { DEFAULT_KIND } from "../../../core/domain/workflows/kinds/index.ts";
 import type { CliCommand } from "../../adapter-types.ts";
 
@@ -19,7 +18,7 @@ export const WORKFLOWS_CLI: CliCommand[] = [
  * names that resolve nowhere (ADR 0108). It only reports.
  */
 function workflows(ctx: CommandContext, json: boolean): void {
-  const listing = listWorkflows(ctx.agentsDir);
+  const listing = ctx.definitions.workflows();
   const list = listing.workflows;
   const errors = listing.errors.map(({ file, message }) => ({ file, message }));
   const { unresolved } = listing;

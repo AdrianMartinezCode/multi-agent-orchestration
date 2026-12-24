@@ -10,6 +10,7 @@ import {
   removeInstance,
 } from "../src/adapters/claude/instances.ts";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
 import { CancelRegistry } from "../src/core/app/cancel.ts";
@@ -482,7 +483,7 @@ describe("the worktree of a task that stalled is kept", () => {
 
     const found = listInstances({
       store: h.store,
-      agentsDir: join(h.root, "agents"),
+      definitions: fsDefinitions(join(h.root, "agents")),
       worktreesDir: worktrees,
     }).find((i) => i.thread === `task:${id}`);
     if (!found) throw new Error("no instance");
