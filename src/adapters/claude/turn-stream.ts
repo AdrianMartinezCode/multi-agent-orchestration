@@ -8,10 +8,13 @@ import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { SessionRepo, SessionTotals } from "../../ports/store/session.ts";
 import type { Repositories } from "../../ports/store/store.ts";
-import type { ClaudeEvent } from "./stream.ts";
+import { type ClaudeEvent, REFUSED } from "./stream.ts";
 import { throttle } from "./throttle.ts";
 
 export type ClaudeResult = Extract<ClaudeEvent, { kind: "result" }>;
+
+/** The "model" of messages Claude Code writes itself, such as API errors. */
+const SYNTHETIC = "<synthetic>";
 
 /** Context windows learned from results, by model, for the next turns' live view. */
 const knownWindows = new Map<string, number>();
@@ -25,7 +28,10 @@ const knownWindows = new Map<string, number>();
 export class TurnStream {
   readonly tracker = new MetricsTracker(Date.now);
   result: ClaudeResult | undefined;
+  /** The model of the agent's latest reply; a fallback can change it mid-turn (ADR 0178). */
   private mainModel: string | undefined;
+  /** Why the model refused, for a result that ends in a refusal. */
+  private refusal: string | undefined;
   private readonly live: ReturnType<typeof throttle>;
   // Rounds are counted per agent, and per subagent (keyed by parent).
   private readonly rounds = new Map<string, number>();
@@ -102,8 +108,17 @@ export class TurnStream {
       });
     } else if (event.kind === "assistant") {
       this.assistant(event, events);
+    } else if (event.kind === "refused") {
+      // A subagent's refusal comes here too; only the result says the turn ended in one.
+      this.refusal = event.notice;
     } else {
-      this.result = event;
+      this.result =
+        event.reason === REFUSED
+          ? {
+              ...event,
+              errors: [this.refusal ?? "the model refused the request"],
+            }
+          : event;
       this.latest = endMetrics(
         this.tracker,
         event,
@@ -141,10 +156,14 @@ export class TurnStream {
   ): void {
     const { turn, tracker } = this;
     const { parent } = event;
-    if (!parent && event.model && !this.mainModel) {
+    if (
+      !parent &&
+      event.model &&
+      event.model !== SYNTHETIC &&
+      event.model !== this.mainModel
+    ) {
       this.mainModel = event.model;
-      const window = knownWindows.get(this.mainModel);
-      if (window !== undefined) tracker.end({ contextWindow: window });
+      tracker.served(event.model, knownWindows.get(event.model));
     }
     if (event.usage) {
       tracker.reply(event.messageId, event.usage, !parent);

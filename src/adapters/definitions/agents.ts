@@ -227,6 +227,7 @@ export class FsAgent implements Agent {
       ...(subagentDefs.length > 0 && { subagentDefs }),
       ...(skills.length > 0 && { skills }),
       ...(config.effort && { effort: config.effort }),
+      ...(config.fallbackModels && { fallbackModels: config.fallbackModels }),
       ...(config.tags.length > 0 && { tags: config.tags }),
       ...(config.capabilities.length > 0 && {
         capabilities: config.capabilities,

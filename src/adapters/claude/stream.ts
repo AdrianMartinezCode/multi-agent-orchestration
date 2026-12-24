@@ -1,5 +1,8 @@
 import type { ReplyUsage } from "../../core/domain/metrics.ts";
 
+/** The `reason` of a run whose model refused to answer (ADR 0178). */
+export const REFUSED = "refusal";
+
 /** The parts of Claude Code's stream-json output the runner uses (ADR 0026). */
 export type ClaudeEvent =
   | { kind: "init"; sessionId: string; agentbus: string | undefined }
@@ -30,6 +33,8 @@ export type ClaudeEvent =
       status: string;
       summary?: string;
     }
+  /** The model refused and no other model took over: what to tell the caller (ADR 0178). */
+  | { kind: "refused"; notice: string }
   | {
       kind: "result";
       success: boolean;
@@ -157,6 +162,16 @@ export function parseMessage(data: unknown): ClaudeEvent | null {
       : null;
   }
 
+  if (data.type === "system" && data.subtype === "model_refusal_no_fallback") {
+    const model = str(data.original_model) ?? "the model";
+    const category = str(data.api_refusal_category);
+    const why = str(data.api_refusal_explanation);
+    return {
+      kind: "refused",
+      notice: `${model} refused the request${category ? ` (${category})` : ""}${why ? `: ${why}` : ""}`,
+    };
+  }
+
   if (data.type === "assistant" && isRecord(data.message)) {
     const parent = str(data.parent_tool_use_id);
     const messageId = str(data.message.id) ?? "";
@@ -185,11 +200,17 @@ export function parseMessage(data: unknown): ClaudeEvent | null {
     const errors = Array.isArray(data.errors)
       ? data.errors.filter((e): e is string => typeof e === "string")
       : [];
-    const reason = data.subtype !== "success" ? str(data.subtype) : undefined;
+    // A refusal can come as a "success" with little or no text (ADR 0178).
+    const refused = data.stop_reason === REFUSED;
+    const reason = refused
+      ? REFUSED
+      : data.subtype !== "success"
+        ? str(data.subtype)
+        : undefined;
     return {
       kind: "result",
       ...(reason && { reason }),
-      success: data.subtype === "success" && data.is_error !== true,
+      success: data.subtype === "success" && data.is_error !== true && !refused,
       text: str(data.result) ?? "",
       errors,
       sessionId: str(data.session_id),

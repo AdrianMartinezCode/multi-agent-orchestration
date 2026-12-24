@@ -72,7 +72,7 @@ export function fakeResearcher(opts: { stepMs?: number } = {}): QueryFn {
         session_id: session,
         message: {
           id: `m-${run}-plan`,
-          model: "claude-opus-5-5",
+          model: "claude-opus-5-6",
           content: [
             { type: "text", text: "Two parts; one worker each, then cite." },
           ],

@@ -74,6 +74,20 @@ describe("claudeArgs", () => {
     expect(args()).not.toContain("--effort");
   });
 
+  it("passes --fallback-model, comma-separated, only when the agent sets it", () => {
+    const args = (fallbackModels?: string[]) =>
+      claudeArgs({
+        spec: { ...spec, ...(fallbackModels && { fallbackModels }) },
+        system: "SYS",
+        port: 7777,
+        session: null,
+      });
+    expect(value(args(["claude-opus-5-5", "sonnet"]), "--fallback-model")).toBe(
+      "claude-opus-5-5,sonnet",
+    );
+    expect(args()).not.toContain("--fallback-model");
+  });
+
   it("resumes only when a session is known, and passes the model when set", () => {
     const first = claudeArgs({ spec, system: "SYS", port: 1, session: null });
     expect(first).not.toContain("--resume");

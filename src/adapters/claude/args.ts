@@ -154,6 +154,9 @@ export function claudeArgs(opts: {
     ...(session ? ["--resume", session] : ["--append-system-prompt", system]),
     ...(spec.model ? ["--model", spec.model] : []),
     ...(spec.effort ? ["--effort", spec.effort] : []),
+    ...(spec.fallbackModels
+      ? ["--fallback-model", spec.fallbackModels.join(",")]
+      : []),
     // Without it the stream carries a subagent's tool calls but not its text (ADR 0048).
     ...(spec.subagents ? ["--forward-subagent-text"] : []),
     "--settings",

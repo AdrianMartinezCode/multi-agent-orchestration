@@ -64,7 +64,7 @@ Parsed by `src/adapters/definitions/frontmatter.ts` over the field tables in `sr
 | `name` | all | folder id | Display name. | |
 | `description` | all | none | One line, at most 300 characters: what it does and returns, then "Use when …" (or before, after, to). Shown by `list_agents` to orchestrators, who pick agents by it; keep trigger words distinct from other agents'. Checked by the folder test (ADR 0076). | |
 | `runner` | all | `native` | The runner kind ([ADR 0081](../decisions/0081-runner-registry.md)): `native` (our loop and a model from `config/models.json`), `claude-cli` (`claude -p`) `claude-sdk` (the Agent SDK, [ADR 0068](../decisions/0068-agent-sdk-runner.md); needed for named subagents, skills and budgets) or `code` (the agent's own `run(turn)` in `agent.ts`, no model, [ADR 0084](../decisions/0084-agent-code-hooks-runner.md)). The older `route: provider \| claude-code` plus `runner: cli \| sdk` still loads. | `route/2` (`provider`, `claude_code` or `code`) |
-| `model` | all | required for `provider` | Provider: a model, chain or router name from `config/models.json`, or an inline list (a fallback chain). Claude: one model (`opus`, `sonnet`, `haiku`). | |
+| `model` | all | required for `provider` | Provider: a model, chain or router name from `config/models.json`, or an inline list (a fallback chain). Claude: one model, an alias (`opus`, `sonnet`, `haiku`, `fable`) or a full id such as `claude-opus-5-6` ([what the aliases mean](claude-code-agents.md#models)). | |
 | `tags` | native | none | Labels a router's rules match on ([ADR 0062](../decisions/0062-providers-chains-routers.md)). | |
 | `kind` | all | `static` | `static`: one instance, one turn at a time. `instantiated`: one instance per thread, turns in parallel ([ADR 0049](../decisions/0049-instances-and-agent-kinds.md)). | `kind/2` |
 | `can_message` | all | none | Agents it may `send_message` to. The human can always write to any agent. | `can_message/2` → `can_message/2` rule, `reachable/2` |
@@ -74,7 +74,8 @@ Parsed by `src/adapters/definitions/frontmatter.ts` over the field tables in `sr
 | `manages_tasks` | all | `false` | May read, list, cancel and answer any task, not only its own and those below ([ADR 0090](../decisions/0090-task-trees-and-ops-agent.md)). Only for agents that take tasks from the human and outside sessions alone. | `manages_tasks/1` → `manages_tasks/1` |
 | `workspace` | claude-* | required (or `workspaces`) | Git repo it works on; it gets its own worktree. | `workspace_root/2` |
 | `workspaces` | claude-* | none | Repos a task may name with `create_task(…, workspace)` ([ADR 0073](../decisions/0073-task-workspace.md)). | `workspace_root/2` → `workspace_allowed/2` |
-| `effort` | claude-* | CLI default | `low`, `medium`, `high`, `xhigh`, `max`. | |
+| `effort` | claude-* | CLI default (`medium` on the 5.6 models) | `low`, `medium`, `high`, `xhigh`, `max`. | |
+| `fallback_model` | claude-* | none | A model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0178](../decisions/0178-claude-5-6-and-fallback-models.md)). | |
 | `bash` | claude-* | none | Allowed command prefixes, whole words (`ls` does not allow `lsof`). Chained, piped or redirected commands are always denied. | `bash_prefix/2` → `bash_simple/1`, `bash_allowed/2` |
 | `web` | claude-* | `false` | Allows WebSearch and WebFetch. | `web/1` → `web_allowed/1` |
 | `subagents` | claude-* | `false` | `true`: any Claude subagent. A list of names: only those, from `subagents/<name>.md`; needs `runner: claude-sdk`. | `subagents/1`, `named_subagent/2` → `subagent_allowed/1` |
