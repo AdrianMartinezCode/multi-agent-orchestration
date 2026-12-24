@@ -16,7 +16,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
-import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
+import type {
+  PluginRoot,
+  PluginRoots,
+} from "../src/core/domain/plugin-root.ts";
 import type { AgentSpec } from "../src/core/domain/types.ts";
 import type { GateInput } from "../src/ports/gate.ts";
 import { golden } from "./features/golden.ts";
@@ -25,22 +28,39 @@ import { AGENTS, casesFor, specs } from "./rules-golden-cases.ts";
 
 // The gate reads every spec on each decision; reading the agents/ folder
 // thousands of times takes minutes, so it is read once here and shared.
+// The gate reads them with loadAllSpecs (core and plugins), which does not
+// call the exported loadSpecs, so both are cached.
 vi.mock("../src/adapters/definitions/agents.ts", async (importOriginal) => {
   const real =
     await importOriginal<
       typeof import("../src/adapters/definitions/agents.ts")
     >();
   const cache = new Map<string, AgentSpec[]>();
+  const cached = (key: string, read: () => AgentSpec[]): AgentSpec[] => {
+    let specs = cache.get(key);
+    if (!specs) {
+      specs = read();
+      cache.set(key, specs);
+    }
+    return specs;
+  };
   return {
     ...real,
-    loadSpecs: (root: string, memoryRoot?: string) => {
-      const key = `${root}\n${memoryRoot ?? ""}`;
-      let specs = cache.get(key);
-      if (!specs) {
-        specs = real.loadSpecs(root, memoryRoot);
-        cache.set(key, specs);
-      }
-      return specs;
+    loadSpecs: (root: string, memoryRoot?: string) =>
+      cached(`specs\n${root}\n${memoryRoot ?? ""}`, () =>
+        real.loadSpecs(root, memoryRoot),
+      ),
+    loadAllSpecs: (
+      root: string,
+      pluginRoots: PluginRoots,
+      memoryRoot?: string,
+    ) => {
+      const roots =
+        typeof pluginRoots === "function" ? pluginRoots() : pluginRoots;
+      return cached(
+        `all\n${root}\n${memoryRoot ?? ""}\n${JSON.stringify(roots)}`,
+        () => real.loadAllSpecs(root, roots, memoryRoot),
+      );
     },
   };
 });
