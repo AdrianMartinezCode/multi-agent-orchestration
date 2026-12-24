@@ -149,6 +149,77 @@ describe("GET /api/evals/labels/queue", () => {
   });
 });
 
+describe("GET /api/evals/labels/count", () => {
+  const count = async (): Promise<number> => {
+    const res = await get("/api/evals/labels/count");
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { total: number }).total;
+  };
+  const queueLength = async (): Promise<number> =>
+    (
+      (await (
+        await get("/api/evals/labels/queue?limit=100000")
+      ).json()) as unknown[]
+    ).length;
+  const label = (id: string, taskId: string, by: string) =>
+    store.evals.addLabel({
+      id,
+      taskId,
+      rubric: "overall",
+      verdict: "pass",
+      by,
+      split: "dev",
+      at: "2026-12-19T10:00:00.000Z",
+    });
+
+  function seedMixed() {
+    const ids = ["t_a", "t_b", "t_c", "t_d", "t_e", "t_f"];
+    for (const id of ids) {
+      seedTask(db, id);
+      judge(store.evals, id, "pass");
+    }
+    label("l_1", "t_a", "human");
+    label("l_2", "t_b", "human");
+    label("l_3", "t_c", "feedback");
+    label("l_4", "t_d", "agent");
+    return ids;
+  }
+
+  it("counts the items the queue holds, those only a human label takes out", async () => {
+    seedMixed();
+    const queue = await queueLength();
+    expect(queue).toBe(4);
+    expect(await count()).toBe(queue);
+  });
+
+  it("is 0 with nothing judged, and needs the token", async () => {
+    expect(await count()).toBe(0);
+    expect((await app.request(`${BASE}/api/evals/labels/count`)).status).toBe(
+      401,
+    );
+  });
+
+  it("drops by one when the human labels a waiting item", async () => {
+    seedMixed();
+    const before = await count();
+    expect(
+      (await post({ task_id: "t_e", rubric: "overall", verdict: "pass" }))
+        .status,
+    ).toBe(200);
+    expect(await count()).toBe(before - 1);
+    expect(await count()).toBe(await queueLength());
+  });
+
+  it("is the whole number of waiting items when there are more than 500", async () => {
+    const WAITING = 520;
+    db.transaction(() => {
+      for (let i = 0; i < WAITING; i++) seedTask(db, `t_many_${i}`);
+    })();
+    for (let i = 0; i < WAITING; i++) judge(store.evals, `t_many_${i}`, "pass");
+    expect(await count()).toBe(WAITING);
+  });
+});
+
 describe("GET /api/evals/calibration", () => {
   function twenty() {
     for (const [i, id] of idsIn("dev", 20).entries()) {

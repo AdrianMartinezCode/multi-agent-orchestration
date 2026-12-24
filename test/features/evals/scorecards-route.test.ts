@@ -107,6 +107,12 @@ describe("GET /api/evals/scorecards", () => {
     expect(((await res.json()) as { error: string }).error).toMatch(/week/);
   });
 
+  it("rejects a bad bucket with 400 even when the target is unknown too", async () => {
+    const res = await get("/api/evals/scorecards?target=nope&bucket=day");
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/week/);
+  });
+
   it("rejects a since that is not a time with 400", async () => {
     const res = await get("/api/evals/scorecards?since=yesterday-ish");
     expect(res.status).toBe(400);

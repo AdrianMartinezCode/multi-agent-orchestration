@@ -124,7 +124,8 @@ const TOOL_CALLS = `coalesce(sum((SELECT count(*) FROM turn_steps st
                                    WHERE st.message_id = tu.message_id
                                      AND st.kind = 'tool_call')), 0)`;
 
-const SQL = `
+// Exported so a test can read its query plan.
+export const SCORECARD_FACTS_SQL = `
 WITH RECURSIVE ${EVAL_TASKS}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
        (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
@@ -503,7 +504,7 @@ export class SqliteEvals implements EvalsStore {
   }
 
   scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[] {
-    const rows = this.db.prepare(SQL).all({
+    const rows = this.db.prepare(SCORECARD_FACTS_SQL).all({
       id: scope.id,
       team: scope.kind === "team" ? 1 : 0,
       since: since ?? null,
