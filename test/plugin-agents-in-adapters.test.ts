@@ -20,9 +20,12 @@ import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
+import { FilePluginRegistry } from "../src/features/plugins/adapters/file-registry.ts";
+import { main } from "../src/main/cli-main.ts";
 import type { MetricsResult } from "../src/ports/store/metrics.ts";
 import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
+import { pluginRepo, tempHome } from "./plugins-repo.ts";
 import { prolog } from "./prolog.ts";
 
 const FIXTURE = join(
@@ -232,5 +235,81 @@ describe("listInstances of a plugin agent's worktrees", () => {
     const [found] = instances(plugin);
     expect(found).toMatchObject({ agent: "audio.reviewer", workspace: null });
     expect(found && prunable(found)).toBe(false);
+  });
+});
+
+describe("pnpm cli send", () => {
+  let home: { home: string; drop: () => void };
+  let savedHome: string | undefined;
+
+  beforeEach(() => {
+    home = tempHome();
+    savedHome = process.env.HOME;
+    process.env.HOME = home.home;
+    mkdirSync(join(root, "data"), { recursive: true });
+    const helper = join(coreAgents(), "helper");
+    mkdirSync(helper, { recursive: true });
+    writeFileSync(join(helper, "agent.md"), "---\nmodel: m1\n---\nHelp.\n");
+  });
+
+  afterEach(() => {
+    if (savedHome === undefined) delete process.env.HOME;
+    else process.env.HOME = savedHome;
+    home.drop();
+  });
+
+  /** Registers the audio plugin in the registry file next to the database. */
+  const register = () => {
+    const repo = pluginRepo(home.home);
+    new FilePluginRegistry(join(root, "data", "plugins.json")).write([
+      {
+        id: "audio",
+        path: repo,
+        enabled: true,
+        trustedHash: "",
+        workspaces: [repo],
+        addedAt: "2026-12-18T00:00:00.000Z",
+      },
+    ]);
+  };
+
+  async function send(to: string) {
+    const out: string[] = [];
+    const err: string[] = [];
+    const code = await main(
+      [
+        "send",
+        to,
+        "hello",
+        "--db",
+        join(root, "data", "agents.db"),
+        "--agents",
+        join(root, "agents"),
+      ],
+      { out: (l) => out.push(l), err: (l) => err.push(l) },
+    );
+    return { code, out, err };
+  }
+
+  it("accepts an agent of a registered plugin", async () => {
+    register();
+    const { code, out, err } = await send("audio.mixer");
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out[0]).toMatch(/ {2}thread t-/);
+  });
+
+  it("rejects an agent the registered plugin does not have", async () => {
+    register();
+    const { code, err } = await send("audio.nobody");
+    expect(code).toBe(1);
+    expect(err.join("\n")).toContain("unknown agent 'audio.nobody'");
+  });
+
+  it("works without a registry file: core's agents in, plugin agents out", async () => {
+    expect((await send("helper")).code).toBe(0);
+    const { code, err } = await send("audio.mixer");
+    expect(code).toBe(1);
+    expect(err.join("\n")).toContain("unknown agent 'audio.mixer'");
   });
 });
