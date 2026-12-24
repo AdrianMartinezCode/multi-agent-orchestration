@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
-import { parseCpuTime, readProcess } from "../src/adapters/claude/sample.ts";
-import { throttle } from "../src/adapters/claude/throttle.ts";
+import { parseCpuTime, readProcess } from "../src/adapters/headless/sample.ts";
+import { throttle } from "../src/adapters/headless/throttle.ts";
 import { MetricsTracker } from "../src/core/domain/metrics.ts";
 import { loadModelsConfig } from "../src/main/models-config.ts";
 
@@ -93,7 +93,9 @@ describe("models config context", () => {
 
 describe("procCpuSeconds", () => {
   it("adds utime and stime after a command name with spaces", async () => {
-    const { procCpuSeconds } = await import("../src/adapters/claude/sample.ts");
+    const { procCpuSeconds } = await import(
+      "../src/adapters/headless/sample.ts"
+    );
     const fields = Array.from({ length: 20 }, (_, i) => String(i));
     fields[11] = "150"; // utime
     fields[12] = "25"; // stime
