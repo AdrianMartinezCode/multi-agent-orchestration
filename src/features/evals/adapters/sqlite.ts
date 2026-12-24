@@ -122,6 +122,7 @@ const SQL = `
 WITH RECURSIVE ${EVAL_TASKS}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
        (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
+          AND f.source <> 'reaction'
         ORDER BY (f.given_by = u.requested_by) DESC, f.updated_at DESC, f.rowid DESC
         LIMIT 1) AS rating,
        c.state AS check_state, c.result AS check_result,
@@ -241,9 +242,10 @@ type ResultRow = {
 };
 
 // A task's rating, the one the scorecard reads (SQL above): the requester's,
-// else the latest. `t` is the task; the row is the feedback chosen for it.
-const RATING_OF = `
-  (SELECT f.id FROM feedback f WHERE f.task_id = t.id
+// else the latest, among the feedback rows `where` keeps. `t` is the task; the row
+// is the feedback chosen for it.
+const ratingOf = (where: string) => `
+  (SELECT f.id FROM feedback f WHERE f.task_id = t.id AND ${where}
    ORDER BY (f.given_by = t.requested_by) DESC, f.updated_at DESC, f.rowid DESC
    LIMIT 1)`;
 
@@ -601,7 +603,7 @@ export class SqliteEvals implements EvalsStore {
       const rated = this.db
         .prepare(
           `SELECT t.id AS task_id, f.rating, f.given_by, f.updated_at
-           FROM tasks t JOIN feedback f ON f.id = ${RATING_OF}
+           FROM tasks t JOIN feedback f ON f.id = ${ratingOf("f.source = 'user'")}
            WHERE f.rating IN ('good', 'bad')
            ORDER BY f.updated_at, f.rowid`,
         )
@@ -665,7 +667,8 @@ export class SqliteEvals implements EvalsStore {
   taskRating(taskId: string): FactRating | null {
     const row = this.db
       .prepare(
-        `SELECT f.rating FROM tasks t JOIN feedback f ON f.id = ${RATING_OF}
+        `SELECT f.rating FROM tasks t
+         JOIN feedback f ON f.id = ${ratingOf("f.source <> 'reaction'")}
          WHERE t.id = ?`,
       )
       .get(taskId) as { rating: FactRating } | undefined;
