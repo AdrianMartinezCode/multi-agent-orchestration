@@ -45,13 +45,43 @@ export function NeedsYou({
   const total = need.count + verdicts.length;
   const box = useRef<HTMLElement>(null);
   const before = useRef(total);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Set by "Mark read": the report whose row gets focus once the read one is
+  // gone (null: none follows).
+  const afterRead = useRef<{ next: string | null; others: boolean } | null>(
+    null,
+  );
+  const markRead = (id: string) => {
+    const at = verdicts.findIndex((v) => v.id === id);
+    afterRead.current = {
+      next: verdicts[at + 1]?.id ?? null,
+      others: verdicts.length > 1,
+    };
+    markSeen(id);
+  };
   // After an answer the card is gone and focus falls to the page: move it to
-  // the next card, or to the list itself when none is left.
+  // the next card, or to the list itself when none is left. After "Mark read"
+  // it stays among the reports, never on a button that answers or decides.
   useEffect(() => {
     const dropped = total < before.current;
     before.current = total;
     const el = box.current;
     if (!dropped || !el || el.contains(document.activeElement)) return;
+    const read = afterRead.current;
+    afterRead.current = null;
+    if (read) {
+      const row = read.next
+        ? [...el.querySelectorAll<HTMLElement>("[data-verdict]")].find(
+            (n) => n.dataset.verdict === read.next,
+          )
+        : undefined;
+      (
+        row?.querySelector<HTMLElement>("button") ??
+        (read.others ? heading.current : null) ??
+        el
+      ).focus();
+      return;
+    }
     const next = el.querySelector<HTMLElement>(
       "textarea, input, button, [tabindex]",
     );
@@ -99,11 +129,14 @@ export function NeedsYou({
         />
       ))}
       {verdicts.length > 0 && (
-        <h3 className="group">Verdicts on your reports</h3>
+        <h3 className="group" ref={heading} tabIndex={-1}>
+          Verdicts on your reports
+        </h3>
       )}
       {verdicts.map((r) => (
         <section
           key={r.id}
+          data-verdict={r.id}
           className="card needs ev-rep-need"
           aria-label={`verdict on your report about ${targetName(state, r.target)}`}
         >
@@ -122,7 +155,7 @@ export function NeedsYou({
               <button
                 type="button"
                 className="btn secondary"
-                onClick={() => markSeen(r.id)}
+                onClick={() => markRead(r.id)}
               >
                 Mark read
               </button>

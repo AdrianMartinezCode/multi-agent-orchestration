@@ -101,26 +101,31 @@ export function TaskPanel({
           {task.budgetUsd === undefined && ` · ${money(task.costUsd)}`}
         </span>
         <BudgetMeter spent={task.costUsd} max={task.budgetUsd} />
-        <span className="spacer" />
-        <button type="button" className="btn secondary sm" {...report.trigger}>
-          Report behaviour
-        </button>
-        <button
-          type="button"
-          className="btn secondary sm"
-          onClick={() => onThread(task.thread)}
-        >
-          Open thread
-        </button>
-        {!final && (
+        <span className="task-actions">
           <button
             type="button"
             className="btn secondary sm"
-            onClick={() => api.cancelTask(task.id).then(refresh, onError)}
+            {...report.trigger}
           >
-            Cancel task
+            Report behaviour
           </button>
-        )}
+          <button
+            type="button"
+            className="btn secondary sm"
+            onClick={() => onThread(task.thread)}
+          >
+            Open thread
+          </button>
+          {!final && (
+            <button
+              type="button"
+              className="btn secondary sm"
+              onClick={() => api.cancelTask(task.id).then(refresh, onError)}
+            >
+              Cancel task
+            </button>
+          )}
+        </span>
       </header>
       {report.open && (
         <ReportForm

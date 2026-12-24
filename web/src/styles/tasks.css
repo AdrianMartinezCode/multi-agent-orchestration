@@ -96,8 +96,16 @@
   margin: 0;
   font-size: 18px;
 }
-.task-head .spacer {
-  flex: 1;
+/* The buttons wrap as one group, so Report behaviour stays before Open thread. */
+.task-head .task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+/* The report form sits under the header, not against it. */
+.task-head + .ev-form {
+  margin-top: var(--s-3);
 }
 .task-input,
 .task-result {

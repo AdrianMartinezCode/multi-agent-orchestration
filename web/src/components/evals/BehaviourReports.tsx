@@ -71,6 +71,8 @@ type Props = {
   nameOf: (target: string) => string;
   /** A report id to open and scroll to (from "Open report" and "View report"). */
   reveal?: string | null | undefined;
+  /** Changes when a report was just filed, so the list fetches again. */
+  refresh?: number;
 };
 
 /** A link to a task the server named (never one found in the text of a report). */
@@ -96,11 +98,16 @@ export function TaskLink({ id }: { id: string }) {
  * agent's or team's Evals tab. Everything a report says is written by agents and
  * outside sessions, so it is shown as text and nothing in it becomes a link.
  */
-export function BehaviourReports({ target, nameOf, reveal }: Props) {
+export function BehaviourReports({
+  target,
+  nameOf,
+  reveal,
+  refresh = 0,
+}: Props) {
   const [tries, setTries] = useState(0);
   const { data, error } = useFetched(
     () => api.evalReports(target),
-    `evals-reports:${target ?? ""}:${tries}`,
+    `evals-reports:${target ?? ""}:${tries}:${refresh}`,
   );
   const seen = useSeen();
   const [open, setOpen] = useState<string | null>(null);

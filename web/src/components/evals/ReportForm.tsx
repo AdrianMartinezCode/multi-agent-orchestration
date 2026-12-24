@@ -37,6 +37,8 @@ type Props = {
   /** The task the report is about, when it is filed from a task. */
   taskId?: string | undefined;
   onClose: () => void;
+  /** Called once the report is stored, so a list of reports can fetch again. */
+  onSent?: (() => void) | undefined;
 };
 
 /**
@@ -61,7 +63,13 @@ export function useReportForm() {
 }
 
 /** "Report behaviour" (ADR 0173): what happened, what was expected, and what it costs. */
-export function ReportForm({ target, targetName, taskId, onClose }: Props) {
+export function ReportForm({
+  target,
+  targetName,
+  taskId,
+  onClose,
+  onSent,
+}: Props) {
   const open = useContext(OpenRouteContext);
   const [kind, setKind] = useState<Kind | null>(null);
   const [what, setWhat] = useState("");
@@ -71,6 +79,7 @@ export function ReportForm({ target, targetName, taskId, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const first = useRef<HTMLInputElement>(null);
+  const whatBox = useRef<HTMLTextAreaElement>(null);
   useEffect(() => first.current?.focus(), []);
 
   if (sent) {
@@ -94,7 +103,11 @@ export function ReportForm({ target, targetName, taskId, onClose }: Props) {
     e.preventDefault();
     const missing = { kind: kind === null, what: what.trim() === "" };
     setInvalid(missing);
-    if (kind === null || missing.what) return;
+    if (kind === null || missing.what) {
+      // Focus goes to the first field with a problem, whose error is tied to it.
+      (missing.kind ? first : whatBox).current?.focus();
+      return;
+    }
     setBusy(true);
     setProblem("");
     api
@@ -105,8 +118,12 @@ export function ReportForm({ target, targetName, taskId, onClose }: Props) {
         ...(expected.trim() !== "" && { expected: expected.trim() }),
         ...(taskId && { task_ids: [taskId] }),
       })
-      .then(setSent, (err) =>
-        setProblem(err instanceof Error ? err.message : String(err)),
+      .then(
+        (done) => {
+          setSent(done);
+          onSent?.();
+        },
+        (err) => setProblem(err instanceof Error ? err.message : String(err)),
       )
       .finally(() => setBusy(false));
   };
@@ -125,7 +142,15 @@ export function ReportForm({ target, targetName, taskId, onClose }: Props) {
           value={k.kind}
           ref={k.kind === "bug" ? first : undefined}
           checked={kind === k.kind}
-          aria-describedby={k.hint ? `ev-form-hint-${k.kind}` : undefined}
+          aria-invalid={invalid.kind ? "true" : undefined}
+          aria-describedby={
+            [
+              invalid.kind ? "ev-form-kind-error" : "",
+              k.hint ? `ev-form-hint-${k.kind}` : "",
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           onChange={() => {
             setKind(k.kind);
             setInvalid((v) => ({ ...v, kind: false }));
@@ -176,6 +201,7 @@ export function ReportForm({ target, targetName, taskId, onClose }: Props) {
       <label className="ev-form-field">
         <span>What happened</span>
         <textarea
+          ref={whatBox}
           rows={4}
           value={what}
           aria-required="true"
@@ -244,8 +270,14 @@ function ReportResult({
 }) {
   const { report, outcome, warning } = sent;
   const link = report.investigation_task;
+  // The form that was focused is gone: focus the message, so it is read and
+  // the next Tab reaches View report.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus(), []);
   return (
     <div
+      ref={box}
+      tabIndex={-1}
       className={`ev-form-result${warning !== undefined ? " warn" : ""}`}
       role="status"
     >
