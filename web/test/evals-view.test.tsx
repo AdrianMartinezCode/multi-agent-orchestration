@@ -50,7 +50,13 @@ const card = (
       tasks: n,
       canceled: 0,
       success: { ...rateFrom(pass, n), failed: n - pass },
-      rating: { ...rateFrom(0, 0), good: 0, mixed: 0, bad: 0 },
+      rating: {
+        ...rateFrom(0, 0),
+        good: 0,
+        mixed: 0,
+        bad: 0,
+        auto: { good: 0, mixed: 0, bad: 0 },
+      },
       efficiency: eff(cost),
     },
     weeks: [

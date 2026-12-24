@@ -134,12 +134,15 @@ function bucket(
       };
     } else if (dim === "rating") {
       const count = (r: string) => facts.filter((f) => f.rating === r).length;
+      const auto = (r: string) =>
+        facts.filter((f) => f.autoRating === r).length;
       const [good, mixed, bad] = [count("good"), count("mixed"), count("bad")];
       out.rating = {
         ...rateOf(good, good + mixed + bad),
         good,
         mixed,
         bad,
+        auto: { good: auto("good"), mixed: auto("mixed"), bad: auto("bad") },
       };
     } else if (dim === "verified") {
       const known = facts

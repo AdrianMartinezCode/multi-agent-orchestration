@@ -100,6 +100,48 @@ describe("labels from feedback", () => {
     expect(store.taskRating("t_none")).toBeNull();
   });
 
+  it("makes a label of a user rating only, not of a model or reaction one (ADR 0172)", () => {
+    for (const id of ["t_u", "t_m", "t_r"]) seedTask(db, id);
+    const at = "2026-12-19T09:00:00.000Z";
+    rate(db, "t_u", "alice", "good", at, "user");
+    rate(db, "t_m", "alice", "bad", at, "model");
+    rate(db, "t_r", "external:cc", "good", at, "reaction");
+    expect(store.labels("overall").map((l) => l.taskId)).toEqual(["t_u"]);
+  });
+
+  it("takes the user rating for the label when a task has a reaction too", () => {
+    seedTask(db, "t_a", { by: "external:cc" });
+    rate(
+      db,
+      "t_a",
+      "external:cc",
+      "good",
+      "2026-12-19T09:00:00.000Z",
+      "reaction",
+    );
+    rate(db, "t_a", "alice", "bad", "2026-12-19T08:30:00.000Z", "user");
+    expect(store.labels("overall")[0]).toMatchObject({
+      verdict: "fail",
+      by: "feedback:alice",
+    });
+  });
+
+  it("reads taskRating from explicit ratings: a reaction alone is no rating", () => {
+    seedTask(db, "t_a");
+    seedTask(db, "t_b");
+    rate(
+      db,
+      "t_a",
+      "external:cc",
+      "good",
+      "2026-12-19T09:00:00.000Z",
+      "reaction",
+    );
+    rate(db, "t_b", "alice", "bad", "2026-12-19T09:00:00.000Z", "model");
+    expect(store.taskRating("t_a")).toBeNull();
+    expect(store.taskRating("t_b")).toBe("bad");
+  });
+
   it("is a label for overall only, never for another rubric", () => {
     seedTask(db, "t_a");
     rate(db, "t_a", "alice", "good");

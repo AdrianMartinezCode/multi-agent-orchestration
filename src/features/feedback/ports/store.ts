@@ -10,6 +10,8 @@ import type {
   FeedbackSource,
   FeedbackStatus,
   Rating,
+  ReactionSettings,
+  ReadOutcome,
   Resolution,
 } from "../domain/values.ts";
 
@@ -18,6 +20,8 @@ export type {
   FeedbackSource,
   FeedbackStatus,
   Rating,
+  ReactionSettings,
+  ReadOutcome,
   Resolution,
 };
 
@@ -48,6 +52,8 @@ export type Feedback = {
   comment?: string;
   /** What the right result would have been. */
   expected?: string;
+  /** The human's words a reaction rating was read from (ADR 0172). */
+  quote?: string;
   status: FeedbackStatus;
   triageTaskId?: string;
   /** The feedback agent's summary of what it did and why. */
@@ -66,6 +72,7 @@ export type NewFeedback = {
   categories: FeedbackCategory[];
   comment?: string;
   expected?: string;
+  quote?: string;
   status: FeedbackStatus;
 };
 
@@ -99,10 +106,49 @@ export interface FeedbackStore {
   resolve(id: string, status: Resolution, resolution: string): Feedback;
 }
 
+/** Whether reactions are read and how much (ADR 0172), kept in the `settings` table. */
+export interface ReactionSettingsStore {
+  /** The stored value, or the default (off) when there is none or it cannot be read. */
+  get(): ReactionSettings;
+  /** Throws on a value out of range. */
+  put(settings: ReactionSettings): void;
+}
+
+/** What became of a message read, set when its read ends. */
+export type ReadResult = {
+  taskId?: string | null;
+  rating: Rating | "none" | null;
+  costUsd: number | null;
+  outcome: ReadOutcome;
+};
+
+/** The messages read, to read each once, cap the calls a day and measure the cost (ADR 0172). */
+export interface ReactionReads {
+  /**
+   * Notes that the message `key` is being read; false when it already was, so
+   * the caller skips it. `at` is the time, ISO, for tests and a pinned clock.
+   */
+  claim(
+    key: string,
+    session: string,
+    taskId: string | null,
+    at?: string,
+  ): boolean;
+  finish(key: string, result: ReadResult): void;
+  /** Reads that called the reader on this UTC day (`YYYY-MM-DD`): every one but those with no candidate task. */
+  callsToday(dayUtc: string): number;
+}
+
 /** What code that reads or writes feedback takes: the feedback repository, under the name callers use. */
 export type FeedbackRepos = { readonly feedback: FeedbackStore };
 
-// The feature adds its repository to the store port; core never names it.
+/** What the reaction flow takes besides the feedback itself. */
+export type ReactionRepos = {
+  readonly reactionSettings: ReactionSettingsStore;
+  readonly reactionReads: ReactionReads;
+};
+
+// The feature adds its repositories to the store port; core never names them.
 declare module "../../../ports/store/store.ts" {
-  interface FeatureRepositories extends FeedbackRepos {}
+  interface FeatureRepositories extends FeedbackRepos, ReactionRepos {}
 }

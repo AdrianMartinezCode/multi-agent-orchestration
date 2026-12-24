@@ -15,6 +15,7 @@ const fact = (o: Partial<ScorecardFact> & { id: string }): ScorecardFact => ({
   updatedAt: "2026-12-02T00:00:00.000Z",
   costUsd: 0,
   rating: null,
+  autoRating: null,
   check: null,
   denials: 0,
   timeouts: 0,

@@ -44,7 +44,16 @@ export type ScorecardWeek = {
   /** Canceled tasks: shown apart, out of the success rate. */
   canceled: number;
   success?: Rate & { failed: number };
-  rating?: Rate & { good: number; mixed: number; bad: number };
+  /**
+   * Explicit ratings only. `auto` counts the tasks whose only rating is one read
+   * from the human's reaction (ADR 0172); it never enters the rate.
+   */
+  rating?: Rate & {
+    good: number;
+    mixed: number;
+    bad: number;
+    auto: { good: number; mixed: number; bad: number };
+  };
   verified?: Rate;
   /** Passes when the task had no timeout, stall or retry; gate denials are only counted. */
   policy?: Rate & {
