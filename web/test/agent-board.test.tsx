@@ -289,6 +289,29 @@ describe("AgentBoard with no agents", () => {
   });
 });
 
+describe("agent card route badge", () => {
+  it("badges an antigravity card antigravity, a claude-code card claude-code and a provider card neither", () => {
+    const { container } = show({
+      ...initialState,
+      teams: [],
+      agents: [
+        card("agy", { route: "antigravity" }),
+        card("claude", { route: "claude-code" }),
+        card("native", { route: "provider" }),
+      ],
+    });
+    const badges = (id: string) =>
+      [
+        ...container.querySelectorAll(
+          `article[aria-label="${id}"] .card-tags .badge`,
+        ),
+      ].map((b) => b.textContent);
+    expect(badges("agy")).toEqual(["antigravity"]);
+    expect(badges("claude")).toEqual(["claude-code"]);
+    expect(badges("native")).toEqual([]);
+  });
+});
+
 describe("agent card name styling", () => {
   const css = readFileSync(
     resolve(process.cwd(), "web/src/styles/agents.css"),
