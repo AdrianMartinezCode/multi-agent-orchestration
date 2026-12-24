@@ -3,125 +3,31 @@
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { gitWorkspace } from "../../../src/adapters/git/workspace.ts";
-import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
-import { splitOf } from "../../../src/features/evals/domain/judge.ts";
+import {
+  deps,
+  end,
+  events,
+  holdOut,
+  human,
+  jobs,
+  MISSING,
+  made,
+  mod,
+  nextTaskId,
+  queue,
+  repo,
+  reset,
+  seed,
+  setNextTaskId,
+  settings,
+  specs,
+  store,
+  tick,
+  timers,
+} from "./dispatcher-seed.ts";
 import { judge, SHA } from "./label-seed.ts";
 
-const repo = resolve(".");
-const MISSING = "/nonexistent/project";
-// Loaded per call, so each test reports the missing module on its own.
-const mod = () => import("../../../src/features/evals/adapters/labelling.ts");
-type Deps = Parameters<Awaited<ReturnType<typeof mod>>["labellingTick"]>[0];
-
-let store: SqliteStore;
-let specs: Record<string, object>;
-let events: { type: string }[];
-let timers: number[];
-let nextTaskId: () => string;
-let n = 0;
-
-beforeEach(() => {
-  store = new SqliteStore(":memory:");
-  events = [];
-  timers = [];
-  nextTaskId = () => `t_new${n++}`;
-  specs = {
-    "eval-labeller": {
-      route: "claude-code",
-      labelsEvals: true,
-      maxBudgetUsd: 1,
-      workspace: repo,
-      workspaces: ["~", "/"],
-    },
-    builder: { route: "claude-code", workspace: MISSING },
-  };
-});
-
-const deps = () =>
-  ({
-    store,
-    definitions: {
-      root: { repoDir: repo, definitionsDir: repo },
-      spec: (id: string) => ({ id, ...specs[id] }),
-    },
-    ids: { uuid: () => `id_${n++}`, taskId: () => nextTaskId() },
-    events: { emit: (e: { type: string }) => events.push(e) },
-    clock: {
-      now: () => Date.now(),
-      every: (ms: number) => {
-        timers.push(ms);
-        return () => {};
-      },
-    },
-    workspace: gitWorkspace,
-  }) as unknown as Deps;
-
-function seed(
-  id: string,
-  o: {
-    agent?: string;
-    by?: "human" | "evals:e_h";
-    parent?: string;
-    workspace?: string;
-  } = {},
-) {
-  store.tasks.create({
-    id,
-    agent: o.agent ?? "builder",
-    requestedBy: o.by ?? "human",
-    input: "do it",
-    ...(o.parent && { parentTaskId: o.parent }),
-    ...(o.workspace && { workspace: o.workspace }),
-  });
-}
-/** A judged task for each id, judged one hour apart in the order given. */
-function queue(...ids: string[]) {
-  ids.forEach((id, i) => {
-    seed(id);
-    judge(store.evals, id, "fail", { at: `2026-12-19T1${i}:00:00.000Z` });
-  });
-}
-const settings = (patch: object = {}) =>
-  store.evals.setLabellingSettings({ enabled: true, ...patch });
-const tick = async () => (await mod()).labellingTick(deps(), Date.now());
-const made = (by: "evals:label" | "evals:label-trial" = "evals:label") =>
-  store.tasks.list({ requestedBy: by });
-const jobs = () => store.evals.labelJobs();
-function end(id: string, state: "completed" | "failed", error?: string) {
-  store.tasks.setState(id, "working");
-  store.tasks.setState(id, state, { ...(error && { error }) });
-}
-function human(taskId: string) {
-  store.evals.addLabel({
-    id: `l_${n++}`,
-    taskId,
-    rubric: "overall",
-    verdict: "pass",
-    by: "human",
-    split: splitOf(taskId),
-    at: new Date().toISOString(),
-  });
-}
-function holdOut(taskId: string) {
-  store.evals.createRun({
-    id: "e_h",
-    target: "builder",
-    suite: "holdout",
-    kind: "regression",
-    gitSha: null,
-    dirty: false,
-    trials: 1,
-    status: "completed",
-    costUsd: 0,
-    createdBy: "human",
-    startedAt: "2026-12-19T08:00:00.000Z",
-    endedAt: null,
-    pid: null,
-    host: null,
-  });
-  seed(taskId, { by: "evals:e_h" });
-  judge(store.evals, taskId, "fail");
-}
+beforeEach(reset);
 
 describe("labellingTick", () => {
   it("makes no task and no job while labelling is off", async () => {
@@ -167,7 +73,7 @@ describe("labellingTick", () => {
     queue("t_a");
     settings();
     const good = nextTaskId;
-    nextTaskId = () => "t_a";
+    setNextTaskId(() => "t_a");
     const { labellingTick } = await mod();
     try {
       labellingTick(deps(), Date.now());
@@ -175,33 +81,60 @@ describe("labellingTick", () => {
       // whether the tick throws or logs is not part of the behaviour
     }
     expect(jobs()).toEqual([]);
-    nextTaskId = good;
+    setNextTaskId(good);
     await tick();
     expect(jobs()).toMatchObject([{ taskId: "t_a", attempt: 1 }]);
   });
 
-  it.each([true, false])(
-    "retries a failed labelling task once, then fails the job (enabled=%s)",
-    async (enabled) => {
+  const NO_LABEL = "the labelling task ended without a label";
+  it.each([
+    ["failed", true, "boom", "boom"],
+    ["failed", false, "boom", "boom"],
+    ["completed", true, undefined, NO_LABEL],
+    ["completed", false, undefined, NO_LABEL],
+    ["canceled", true, undefined, NO_LABEL],
+    ["canceled", false, undefined, NO_LABEL],
+  ] as const)(
+    "retries a %s labelling task once, then fails the job (enabled=%s)",
+    async (state, enabled, error, failure) => {
       queue("t_a");
       settings();
       await tick();
       settings({ enabled });
-      end(made()[0]?.id as string, "failed", "boom");
+      end(made()[0]?.id as string, state, error);
       await tick();
       expect(jobs()).toMatchObject([
         { attempt: 1, state: "retried" },
         { attempt: 2, state: "working" },
       ]);
       expect(made()).toHaveLength(2);
-      end(jobs()[1]?.labelTaskId as string, "failed", "boom again");
+      end(jobs()[1]?.labelTaskId as string, state, error);
       await tick();
       await tick();
-      expect(jobs()[1]).toMatchObject({ state: "failed", error: "boom again" });
+      expect(jobs()[1]).toMatchObject({ state: "failed", error: failure });
       expect(jobs()).toHaveLength(2);
       expect(made()).toHaveLength(2);
     },
   );
+
+  it("holds a retry back while the daily cap is full, until it is raised", async () => {
+    queue("t_a");
+    settings({ dailyUsd: 1 });
+    await tick();
+    const first = made()[0]?.id as string;
+    store.tasks.addCost(first, 1);
+    end(first, "failed", "boom");
+    await tick();
+    expect(jobs()).toMatchObject([{ attempt: 1, state: "working" }]);
+    expect(made()).toHaveLength(1);
+    settings({ dailyUsd: 5 });
+    await tick();
+    expect(jobs()).toMatchObject([
+      { attempt: 1, state: "retried" },
+      { attempt: 2, state: "working" },
+    ]);
+    expect(made()).toHaveLength(2);
+  });
 
   it.each([true, false])(
     "does not retry a failed task for an item a human has labelled meanwhile (enabled=%s)",
