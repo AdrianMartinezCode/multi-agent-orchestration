@@ -152,6 +152,10 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   ],
   "/api/evals/labels/count": () => ["/api/evals/labels/count"],
   "/api/evals/calibration": () => ["/api/evals/calibration"],
+  // The inbox of a fresh store is empty; test/features/evals/reports-route.test.ts
+  // covers the rows.
+  "/api/evals/reports": () => ["/api/evals/reports"],
+  "/api/evals/reports/:id": () => ["/api/evals/reports/rp_00000000"],
   // The overview holds this machine's memory and Claude folders, so only the
   // rejected call is recorded (ADR 0151); test/memory-claude-adapters.test.ts
   // covers the rest.

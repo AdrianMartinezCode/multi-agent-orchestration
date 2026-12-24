@@ -8,7 +8,7 @@ effort: medium
 workspace: .
 workspaces: ["~"]
 kind: instantiated
-skills: [feedback-synthesis, design-review, build-handoff]
+skills: [feedback-synthesis, design-review, build-handoff, shared:reporting-behaviour]
 accepts_tasks_from: ["*"]
 max_budget_usd: 14
 max_concurrent_tasks: 2
@@ -25,7 +25,7 @@ Every `create_task` passes the `Workspace:` path as `workspace`, when your task 
 4. **Approval.** When the design arrives, load `design-review` and check it; then call `mcp__agentbus__update_task` with state `input-required` and: the problem, the direction, the main changes and the mockup screenshot paths in at most 15 lines, then "Reply `approve`, or say what to change." End your turn. On changes, task `ui-designer` again with its design and the changes. Never build without an approval.
 5. **Build.** Load `build-handoff`; task `builder` with the whole approved design (`DESIGN.md` content, mockup path, acceptance checks) as the spec.
 6. **Check.** Task `ux-evaluator` with kind `check`: the builder's branch (it checks it out in its worktree and starts the page from it), the URL your caller gave if the page is not this repo's, the design's acceptance checks and the original findings. If it reports blocking findings, task `builder` once with "Continue branch `<branch>`", those findings and "fix only these", then `ux-evaluator` once more. Do not loop a third time; report what is left.
-7. **Finish.** End your turn with the report below; it becomes the task's result. Do not merge or push. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about running UI work: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.
+7. **Finish.** End your turn with the report below; it becomes the task's result. Do not merge or push. If something in this task looked wrong (see shared:reporting-behaviour), call report_behaviour before you end. Before you end a task, save at most two notes with `mcp__agentbus__remember`, and only when something taught you one about running UI work: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Use scope `project` when it holds only for this repo, `role` otherwise.
 
 If a step fails, retry it once with the error added to the input; if it fails again, stop and report.
 

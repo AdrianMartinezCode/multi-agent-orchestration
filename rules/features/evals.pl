@@ -37,6 +37,16 @@ feature_rule(evals, Agent, cancel_eval_run(_), D, 'cancel_eval_run/1') :- !,
     ( eval_role(Agent, lead) -> D = allow ; D = deny ).
 feature_rule(evals, Agent, conclude_run(_), D, 'conclude_run/1') :- !,
     ( eval_role(Agent, lead) -> D = allow ; D = deny ).
+% Reports: eval_read(reports) is list_reports, read-only for every role. close_report
+% gives a report its verdict and is the lead's. report_behaviour is the tool an agent
+% files a report with: anyone but a judge and an eval run (which never report).
+feature_rule(evals, Agent, close_report(_), D, 'close_report/1') :- !,
+    ( eval_role(Agent, lead) -> D = allow ; D = deny ).
+feature_rule(evals, Agent, report_behaviour(_), D, 'report_behaviour/1') :- !,
+    (   ( judges_evals(Agent) ; eval_caller(Agent) )
+    ->  D = deny
+    ;   D = allow
+    ).
 feature_rule(evals, Agent, propose_change(LeadsJson, Hash), D, 'propose_change/2') :- !,
     (   eval_role(Agent, lead), atom_length(Hash, HashLen), HashLen > 0,
         proposal_leads(LeadsJson, Leads),

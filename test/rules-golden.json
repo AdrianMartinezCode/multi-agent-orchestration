@@ -5720,7 +5720,7 @@
     "Agent its own subagent": "deny subagent_allowed/1",
     "Task Explore": "deny subagent_allowed/1",
     "Skill its own": "allow skill_allowed/1",
-    "Skill its own, qualified": "deny skill_allowed/1",
+    "Skill its own, qualified": "allow skill_allowed/1",
     "Skill another's": "deny skill_allowed/1",
     "browser_navigate http://localhost:3000": "deny capability_allowed/2",
     "browser_navigate http://localhost:3000/a/b": "deny capability_allowed/2",

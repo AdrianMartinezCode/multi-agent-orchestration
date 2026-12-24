@@ -8,7 +8,7 @@ An eval says how well an agent or a team does its work. The project has five par
 - **Labels and calibration**, your verdicts on judged tasks, which say how far each judge can be trusted.
 - **The evals team**, which reads all of the above each week, turns failures into cases and brings you one batch of proposals (see [Evals team](#evals-team)).
 
-Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md) and [ADR 0168](../decisions/0168-evals-first-review-fixes.md); research: [docs/research/evals](../research/evals/README.md).
+Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md), [ADR 0168](../decisions/0168-evals-first-review-fixes.md) and [ADR 0173](../decisions/0173-evals-reports-and-investigations.md); research: [docs/research/evals](../research/evals/README.md).
 
 ## Targets
 
@@ -238,6 +238,61 @@ pnpm cli evals self [--since <ISO or Nd>] [--json]
 `get_self_measures` gives the same to the team's agents.
 
 **Held-out cases.** They are outside every checkout ([Held-out cases](#held-out-cases)), and the gate denies every agent a read of them, the team's members included. `eval-designer` writes only eval paths, and a case it writes is one the agent can be tuned on, so it is never held out. The lead may run the holdout suite as a whole (`run_eval(target, "holdout")`) and read its scores; it never reads, names or asks for an individual held-out case.
+
+## Reports
+
+<a id="reports"></a>
+
+A report says that something looked wrong in an agent or a team, so the evals team looks at it without waiting for the weekly review ([ADR 0173](../decisions/0173-evals-reports-and-investigations.md)). Every report is a row of `eval_reports`: the target (an agent id or `team:<id>`), the tasks that show it, a kind, what happened, what was expected, who reported it and a status.
+
+**Kinds.** `bug`, `bad-decision`, `suspicious`, `regression`, `other`.
+
+**Status.** `open` (waits for the weekly review), `investigating` (linked to an `eval-investigate` task) and `closed` (with a verdict).
+
+**Four triggers** (you have two doors, the CLI and the API). They all go through one service, so the same noise control applies:
+
+| Trigger | How | Reporter |
+| --- | --- | --- |
+| You, at the CLI | `pnpm cli evals report <target> [--task <id>]... --kind <kind> [--expected "<text>"] "<what>"`; list with `pnpm cli evals reports [--target <t>] [--status <s>] [--json]` | `human` |
+| You, over HTTP | `POST /api/evals/reports` (below) | `human` |
+| An outside session | the `report_behaviour` tool on `/mcp/external`; `list_reports` there shows the caller's own reports | `external:<name>` |
+| An agent | the `report_behaviour` tool, offered to every agent except `eval-judge`; the shared skill `reporting-behaviour` says when. At most 3 reports from one task, and an eval trial never reports | the agent |
+| The daily signal check | once per UTC day, from the server | `system` |
+
+**The daily check** opens a report for a signal it finds: a dimension whose last full week is below the pooled Wilson low of the four weeks before it (needing 3 scored tasks in the week and 10 pooled); a regression case that passed in the previous finished run and fails in the latest; two or more bad ratings on a target in 7 days; a task with two timeouts, or a stall. The keys are `dim:<target>:<dim>:<week>`, `flip:<case>:<run>`, `bad:<target>:<week>` and `stall:<target>:<week>`, and a key is not reported again within 7 days. A flip or a dimension report cites no tasks. The check starts at most **3 investigations a day**; a signal past the cap stays `open`.
+
+**Noise control.** In this order: (1) an investigation already open on the target takes the new report; (2) a `bug`, `bad-decision` or `regression` report, or the second report on the target within 7 days, starts an investigation, and the earlier open reports on that target from the last 7 days link to it; (3) otherwise the report stays `open`. Only (2) spends money, about $3.
+
+**The investigation.** The server creates a task for `eval-lead` as `human`, with a $3 budget, whose input starts with `Workflow: eval-investigate`. The workflow (`workflows/eval-investigate/`) has six steps: `intake` (read the report and the tasks it cites), `classify`, `measure` (the scorecard, recent tasks and at most one small regression run), `verdict`, `act` and `close`. It asks you one thing, and only for a confirmed report that needs a change to an agent or team: the same `propose_change` as the weekly review.
+
+**Closing and verdicts.** `close_report(report_id, verdict, severity?, summary)` is the lead's. Verdicts: `confirmed` (with a severity of `low`, `medium` or `high`), `not-reproduced`, `one-off`, `not-an-agent-problem`. It closes the report and every report linked to the same investigation. An agent reporter gets the verdict as a message in its task's thread only if that task is still open; if the task has ended, the agent is not told (the report still closes, and you read the verdict with the CLI or the API, because `list_reports` is offered only to agents that run evals); an outside session is subscribed to the investigation task and reads the verdict with `list_reports`; you read it with the CLI or the API. A report of the system tells no one.
+
+**API.** There is no page for reports yet.
+
+- `GET /api/evals/reports?target=&status=&limit=` returns `{ reports: ReportView[] }`, newest first, `limit` 50 by default.
+- `GET /api/evals/reports/:id` returns one `ReportView`, or 404.
+- `POST /api/evals/reports` with `{ target, kind, what, task_ids?, expected? }` opens a report as `human` and returns `{ report, outcome, warning? }`: `report` is a `ReportView`, `outcome` is `opened`, `joined` or `investigating`, and `warning` says that an investigation was due and did not start (the report is then `open`). A bad body or target answers 400.
+
+```ts
+type ReportView = {
+  id: string;
+  target: string;
+  tasks: string[];
+  kind: "bug" | "bad-decision" | "suspicious" | "regression" | "other";
+  what: string;
+  expected: string | null;
+  reporter: string;
+  status: "open" | "investigating" | "closed";
+  investigation_task: string | null;
+  verdict: null | {
+    verdict: "confirmed" | "not-reproduced" | "one-off" | "not-an-agent-problem";
+    severity: "low" | "medium" | "high" | null;
+    summary: string;
+    closed_at: string;
+  };
+  created_at: string;
+};
+```
 
 ## Interrupted runs
 

@@ -121,7 +121,9 @@ describe("agentbus MCP endpoint", () => {
       "remember",
       "recall",
       "forget",
+      "give_feedback",
       "ask_human",
+      "report_behaviour",
     ]);
     expect(tools[0]?.inputSchema).toMatchObject({ required: ["to", "body"] });
   });

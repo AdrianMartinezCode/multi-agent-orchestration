@@ -52,6 +52,11 @@ const CALLS: Record<string, [Record<string, unknown>, string]> = {
   get_plan: [{ workflow: "x" }, lead],
   set_plan: [{ workflow: "x", steps: [{ step: "build" }] }, lead],
   update_plan: [{ workflow: "x", step: "build", status: "done" }, lead],
+  report_behaviour: [
+    { target: "builder", kind: "bug", what: "It skipped the tests" },
+    "t1",
+  ],
+  give_feedback: [{ task_id: T.child, rating: "good" }, lead],
   get_feedback: [{ feedback_id: world.feedback.id }, triage],
   list_feedback: [{}, triage],
   amend_memory: [
@@ -273,6 +278,8 @@ const EFFECT_WRITERS: Record<string, string> = {
     "propose_change's effect, run only after the human's grant (ADR 0162)",
   "src/features/evals/adapters/run-tool.ts":
     "tells the starter of a run, from the server, that its run ended; it moves no task and runs no tool (ADR 0168)",
+  "src/features/evals/adapters/reports.ts":
+    "report_behaviour's execute, run only after the gate allowed the call, creates the investigation task as the human (eval-lead takes tasks from the human only) (ADR 0173)",
   "src/features/plugins/app/unregister.ts":
     "plugins remove --force: the human's operator command cancels the plugin's tasks (ADR 0154)",
 };
