@@ -3,18 +3,12 @@
 // the worktree instances and the CLI's `send`. Plugin agents are
 // `<plugin>.<name>`; the fixture is `test/fixtures/plugins/audio`.
 import { execFileSync } from "node:child_process";
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { listInstances, prunable } from "../src/adapters/claude/instances.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
@@ -238,7 +232,7 @@ describe("listInstances of a plugin agent's worktrees", () => {
   });
 });
 
-describe("pnpm cli send", () => {
+describe("pnpm cli with a registered plugin", () => {
   let home: { home: string; drop: () => void };
   let savedHome: string | undefined;
 
@@ -271,16 +265,15 @@ describe("pnpm cli send", () => {
         addedAt: "2026-12-18T00:00:00.000Z",
       },
     ]);
+    return repo;
   };
 
-  async function send(to: string) {
+  async function cli(...args: string[]) {
     const out: string[] = [];
     const err: string[] = [];
     const code = await main(
       [
-        "send",
-        to,
-        "hello",
+        ...args,
         "--db",
         join(root, "data", "agents.db"),
         "--agents",
@@ -290,6 +283,8 @@ describe("pnpm cli send", () => {
     );
     return { code, out, err };
   }
+
+  const send = (to: string) => cli("send", to, "hello");
 
   it("accepts an agent of a registered plugin", async () => {
     register();
@@ -311,5 +306,59 @@ describe("pnpm cli send", () => {
     const { code, err } = await send("audio.mixer");
     expect(code).toBe(1);
     expect(err.join("\n")).toContain("unknown agent 'audio.mixer'");
+  });
+
+  it("lists the plugin's workflows with core's in `workflows`", async () => {
+    register();
+    const { code, out } = await cli("workflows", "--json");
+    expect(code).toBe(0);
+    const { workflows } = JSON.parse(out.join("\n")) as {
+      workflows: { name: string }[];
+    };
+    expect(workflows.map((w) => w.name)).toContain("audio.change");
+  });
+
+  it("shows a plugin workflow's step agents in `plan`", async () => {
+    const repo = register();
+    const flow = join(repo, ".agentbus", "workflows", "flow");
+    mkdirSync(flow, { recursive: true });
+    writeFileSync(
+      join(flow, "WORKFLOW.md"),
+      "---\nname: flow\ndescription: A planned change\nkind: adaptive\nplanner: mixer\n---\nPlan it.\n",
+    );
+    writeFileSync(
+      join(flow, "build.md"),
+      "---\nname: build\ndescription: Build it\nwhen: always\nagent: mixer\nwrites: true\n---\n",
+    );
+    const db = new SqliteStore(join(root, "data", "agents.db"));
+    const task = db.tasks.create({
+      agent: "audio.mixer",
+      requestedBy: "human",
+      input: "Workflow: audio.flow\n\nAdd a filter",
+    });
+    db.plans.revise(
+      task.id,
+      "audio.flow",
+      {
+        size: "small",
+        rationale: "Because.",
+        risks: [],
+        by: "audio.mixer",
+        steps: [
+          {
+            id: "build",
+            template: "build",
+            title: "Build it",
+            dependsOn: [],
+            acceptance: [],
+          },
+        ],
+      },
+      { approval: "not-required" },
+    );
+    db.close();
+    const { code, out } = await cli("plan", task.id);
+    expect(code).toBe(0);
+    expect(out.join("\n")).toContain("build  pending  agent audio.mixer");
   });
 });
