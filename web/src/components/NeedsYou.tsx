@@ -1,11 +1,26 @@
 import { useEffect, useRef } from "react";
+import type { EvalReportView } from "../../../src/contract/evals.ts";
+import { markSeen } from "../evalsSeen.ts";
 import type { UiState } from "../model.ts";
 import { needsYou } from "../selectors.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
+import { VerdictChip } from "./evals/BehaviourReports.tsx";
 import { type Answer, QuestionCard } from "./QuestionCard.tsx";
 import { TaskQuestionCard } from "./TaskQuestionCard.tsx";
 
+const NO_VERDICTS: EvalReportView[] = [];
+
+/** The name of an agent or `team:<id>` for a sentence. */
+const targetName = (state: UiState, target: string): string =>
+  target.startsWith("team:")
+    ? (state.teams.find((t) => `team:${t.id}` === target)?.name ?? target)
+    : (state.agents.find((a) => a.id === target)?.name ?? target);
+
 type Props = {
+  /** Closed reports the human filed and has not read (ADR 0173); they add to the count. */
+  verdicts?: EvalReportView[];
+  /** Goes to the report's row on Evals › Reports. */
+  onOpenReport?: (id: string) => void;
   state: UiState;
   onDecide: (id: string, approve: boolean, reason?: string) => void;
   onAnswer: (id: string, answer: Answer) => void;
@@ -22,23 +37,26 @@ export function NeedsYou({
   onAnswerTask,
   onSelect,
   onOpenTask,
+  verdicts = NO_VERDICTS,
+  onOpenReport,
 }: Props) {
   const need = needsYou(state);
   const questions = need.questions.length + need.tasks.length;
+  const total = need.count + verdicts.length;
   const box = useRef<HTMLElement>(null);
-  const before = useRef(need.count);
+  const before = useRef(total);
   // After an answer the card is gone and focus falls to the page: move it to
   // the next card, or to the list itself when none is left.
   useEffect(() => {
-    const dropped = need.count < before.current;
-    before.current = need.count;
+    const dropped = total < before.current;
+    before.current = total;
     const el = box.current;
     if (!dropped || !el || el.contains(document.activeElement)) return;
     const next = el.querySelector<HTMLElement>(
       "textarea, input, button, [tabindex]",
     );
     (next ?? el).focus();
-  }, [need.count]);
+  }, [total]);
   return (
     <section
       className="needs-you"
@@ -46,7 +64,7 @@ export function NeedsYou({
       ref={box}
       tabIndex={-1}
     >
-      {need.count === 0 && (
+      {total === 0 && (
         <p className="empty">
           Nothing needs you. Questions, approvals and tasks waiting on you show
           here.
@@ -79,6 +97,48 @@ export function NeedsYou({
           onDecide={onDecide}
           onSelect={onSelect}
         />
+      ))}
+      {verdicts.length > 0 && (
+        <h3 className="group">Verdicts on your reports</h3>
+      )}
+      {verdicts.map((r) => (
+        <section
+          key={r.id}
+          className="card needs ev-rep-need"
+          aria-label={`verdict on your report about ${targetName(state, r.target)}`}
+        >
+          <div className="card-head">
+            <span>
+              <b>{targetName(state, r.target)}</b> · {r.kind.replace("-", " ")}
+            </span>
+            {r.verdict && <VerdictChip verdict={r.verdict} />}
+          </div>
+          {r.verdict && (
+            <p className="ev-rep-summary clamp">{r.verdict.summary}</p>
+          )}
+          <div className="card-foot">
+            <span />
+            <span className="actions">
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => markSeen(r.id)}
+              >
+                Mark read
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  markSeen(r.id);
+                  onOpenReport?.(r.id);
+                }}
+              >
+                Open report
+              </button>
+            </span>
+          </div>
+        </section>
       ))}
     </section>
   );

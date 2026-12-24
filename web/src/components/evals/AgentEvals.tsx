@@ -22,6 +22,7 @@ import { OpenRouteContext } from "../../hooks/openRoute.ts";
 import { useFetched } from "../../hooks/useFetched.ts";
 import { formatRoute } from "../../route.ts";
 import { Icon } from "../ui.tsx";
+import { BehaviourReports } from "./BehaviourReports.tsx";
 import { DimTile } from "./DimTile.tsx";
 import { RateChart } from "./RateChart.tsx";
 import { SuiteRuns } from "./SuiteRuns.tsx";
@@ -168,6 +169,7 @@ export function AgentEvals({ target, name }: Props) {
           ))}
         </div>
       </div>
+      <BehaviourReports target={target} nameOf={() => name} />
       <div className={`ev-tiles${team ? " two" : ""}`}>
         {(team ? dims.filter((d) => d === "success") : dims).map((d) => (
           <DimTile

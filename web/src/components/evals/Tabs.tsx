@@ -5,6 +5,8 @@ export type TabDef = {
   label: string;
   /** A muted number after the label: what is in the tab. */
   count?: number | string | undefined;
+  /** A filled pill that asks to be looked at: `text` is shown, `label` is read out. */
+  alert?: { text: string; label: string } | undefined;
 };
 
 type Props = {
@@ -102,6 +104,15 @@ export function Tabs({
         >
           <span>{t.label}</span>
           {t.count !== undefined && <span className="count">{t.count}</span>}
+          {t.alert && (
+            <span
+              className="count ev-tab-alert"
+              role="img"
+              aria-label={t.alert.label}
+            >
+              {t.alert.text}
+            </span>
+          )}
         </button>
       ))}
     </div>

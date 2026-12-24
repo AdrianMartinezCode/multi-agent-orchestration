@@ -1,6 +1,7 @@
 import type {
   EvalCalibrationRow,
   EvalLabelQueueItem,
+  EvalReportView,
   EvalRunsView,
   EvalRunView,
   ScorecardsView,
@@ -124,6 +125,24 @@ export const api = {
     call<EvalCalibrationRow[]>(
       `/api/evals/calibration${rubric ? `?${new URLSearchParams({ rubric })}` : ""}`,
     ),
+  /** Behaviour reports, newest first, up to 50 (ADR 0173); `target` is an agent id or `team:<id>`. */
+  evalReports: (target?: string) =>
+    call<{ reports: EvalReportView[] }>(
+      `/api/evals/reports${target ? `?${new URLSearchParams({ target })}` : ""}`,
+    ),
+  /** The human files a report; `warning` says an investigation was due and did not start. */
+  evalReport: (r: {
+    target: string;
+    kind: string;
+    what: string;
+    expected?: string;
+    task_ids?: string[];
+  }) =>
+    call<{
+      report: EvalReportView;
+      outcome: "opened" | "joined" | "investigating";
+      warning?: string;
+    }>("/api/evals/reports", { method: "POST", body: JSON.stringify(r) }),
   /** The human's label of a judged task; `keepalive` lets it outlive the page. */
   evalLabel: (
     l: {
