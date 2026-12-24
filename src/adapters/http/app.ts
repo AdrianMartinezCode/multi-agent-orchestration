@@ -47,6 +47,7 @@ import { type GateApiStore, gateApiRoutes } from "./gate-api-route.ts";
 import { gateHook } from "./gate-route.ts";
 import { hookRoutes } from "./hooks-route.ts";
 import { metricsRoutes } from "./metrics-route.ts";
+import { slowRequests } from "./slow-request.ts";
 import { liveEvents } from "./sse.ts";
 import { teamsRoutes } from "./teams-route.ts";
 import { threadRoutes } from "./threads-route.ts";
@@ -108,6 +109,10 @@ export type AppDeps = {
   pluginsFile?: string;
   /** Explain, matrix and the rules browser (ADR 0153); those endpoints answer 503 without it. */
   explainer?: GateExplainer;
+  /** Where the slow request warning goes; stderr by default. */
+  warn?: (line: string) => void;
+  /** Milliseconds after which a request is slow; 1000 by default, tests make it short. */
+  slowRequestMs?: number;
 };
 
 /**
@@ -148,6 +153,15 @@ export function createApp(deps: AppDeps): Hono {
   });
   const stateOf = (id: string): AgentState => runState(runs.get(id));
   const app = new Hono();
+  app.use(
+    "*",
+    slowRequests({
+      ...(deps.warn && { warn: deps.warn }),
+      ...(deps.slowRequestMs !== undefined && {
+        thresholdMs: deps.slowRequestMs,
+      }),
+    }),
+  );
   app.use(
     "*",
     localAccess({
