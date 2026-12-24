@@ -17,6 +17,8 @@
 :- dynamic handles_feedback/1.
 % judges_evals(Agent): it reads the items an eval judge task names (ADR 0162).
 :- dynamic judges_evals/1.
+% labels_evals(Agent): it labels judged items, blind to how they were judged (ADR 0162).
+:- dynamic labels_evals/1.
 % runs_evals(Agent, Role): the evals team's role, lead | designer | auditor (ADR 0162).
 :- dynamic runs_evals/2.
 % manages_plugins(Agent): it sets up project plugins with the plugin tools (ADR 0160).
@@ -54,6 +56,7 @@
 % Op, NoteJson) with Op remember | forget (ADR 0126),
 % eval_check(Target, Cmd) for a case's command in a trial (ADR 0162),
 % get_eval_item(Item) for the judge's read of one item (ADR 0162),
+% get_label_item(Task) and submit_label(Verdict) for the labeller,
 % custom_tool(Name, InputJson) for an agent.ts tool (ADR 0082), other(Kind).
 action_term([tool, Name, InfoList], tool(Name, Info)) :- !,
     Info =.. InfoList.

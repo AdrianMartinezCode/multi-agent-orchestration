@@ -1,8 +1,13 @@
 // A scorecard as text lines for `pnpm cli evals scorecard` (ADR 0162 §2).
-import type { CalibrationRow } from "../domain/calibration.ts";
+import type {
+  CalibrationBasis,
+  CalibrationRow,
+} from "../domain/calibration.ts";
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
 import type { SelfMeasures } from "../domain/self-measures.ts";
+import type { LabellingSettings } from "../ports/store.ts";
+import type { LabellingView } from "./labelling.ts";
 import type { ReportView } from "./reports.ts";
 
 const percent = (x: number | null) =>
@@ -32,7 +37,11 @@ export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
     num(r.tpr, 2),
     num(r.tnr, 2),
     num(r.kappa, 2),
-    r.calibrated ? "calibrated" : `uncalibrated (${r.reason})`,
+    !r.calibrated
+      ? `uncalibrated (${r.reason})`
+      : r.basis === "human"
+        ? "calibrated"
+        : `calibrated (agent ${r.agentLabels}, human ${r.humanLabels})`,
   ]);
   const table = [
     ["rubric", "sha", "model", "n", "TPR", "TNR", "κ", "flag"],
@@ -47,6 +56,35 @@ export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
       .join("  ")
       .trimEnd(),
   );
+}
+
+/** The dispatcher's switch and limits on one line. */
+export function labellingSettingsLine(s: LabellingSettings): string {
+  return `labelling ${s.enabled ? "on" : "off"}: max running ${s.maxRunning}, ${usd(s.dailyUsd)} a day, ${usd(s.taskUsd)} a task`;
+}
+
+/** The labelling view as text: the settings, the counts, then one line per item. */
+export function labellingLines(view: LabellingView): string[] {
+  return [
+    `${labellingSettingsLine(view.settings)}, spent today ${usd(view.today.spentUsd)}`,
+    Object.entries(view.counts)
+      .map(([state, n]) => `${state} ${n}`)
+      .join(", "),
+    ...view.items.map((i) =>
+      [
+        i.taskId.padEnd(12),
+        i.rubric.padEnd(16),
+        i.state.padEnd(11),
+        i.label ? `${i.label.verdict} by ${i.label.by}` : "",
+        i.reason ?? "",
+        i.state === "working" ? `task ${i.labelTaskId}` : "",
+        i.error ?? "",
+      ]
+        .filter((part) => part !== "")
+        .join(" ")
+        .trimEnd(),
+    ),
+  ];
 }
 
 /** The evals team's self-measures as text lines (ADR 0162 §7). */
@@ -109,9 +147,7 @@ function dimensionLines(b: ScorecardWeek): string[] {
     );
   }
   for (const [name, tile] of Object.entries(b.judged ?? {})) {
-    lines.push(
-      `${name} (${tile.rubric}, judged) ${rate(tile)}${tile.calibrated ? "" : " (uncalibrated)"}`,
-    );
+    lines.push(`${name} (${tile.rubric}, judged) ${rate(tile)}${flag(tile)}`);
   }
   return lines;
 }
@@ -155,9 +191,21 @@ export function reportListLines(reports: ReportView[]): string[] {
   );
 }
 
-/** ` (uncalibrated)` beside a judge grade whose judge is not calibrated; nothing for other graders. */
-const flag = (g: { calibrated?: boolean }) =>
-  g.calibrated === false ? " (uncalibrated)" : "";
+/**
+ * What follows a judge's score: ` (uncalibrated)`, or whose labels calibrated
+ * it unless they are all the human's. Nothing for other graders.
+ */
+function flag(g: {
+  calibrated?: boolean;
+  calibratedBy?: CalibrationBasis;
+}): string {
+  if (g.calibrated === false) return " (uncalibrated)";
+  if (g.calibratedBy === "agent") return " (calibrated on agent labels)";
+  if (g.calibratedBy === "mixed") {
+    return " (calibrated on agent and human labels)";
+  }
+  return "";
+}
 
 /** How many lines of a failing check's output a grid shows. */
 const REASON_LINES = 6;
@@ -197,7 +245,7 @@ export function runLines(view: RunView): string[] {
       }
       // A judge grade that passed is not a reason, but its flag is still shown.
       for (const g of t.grades) {
-        if (g.verdict === "pass" && g.calibrated === false) {
+        if (g.verdict === "pass" && flag(g)) {
           lines.push(`       ${g.dim}: pass${flag(g)}`);
         }
       }

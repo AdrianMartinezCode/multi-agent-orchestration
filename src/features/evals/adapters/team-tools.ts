@@ -47,10 +47,11 @@ import {
   MAX_SAMPLE,
   pickSignalTasks,
 } from "../app/task-sample.ts";
-import { heldOut, type TraceSource, taskTrace } from "../app/trace.ts";
+import { heldOut, taskTrace } from "../app/trace.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
 import { holdoutTotals } from "../domain/run-view.ts";
 import type { ReportStatus } from "../ports/store.ts";
+import { traceSource } from "./item-tool.ts";
 import { currentReportHub, knownTarget } from "./reports.ts";
 import { scorecardsInput } from "./scorecards.ts";
 import { loadAllCases } from "./service.ts";
@@ -410,7 +411,7 @@ const SPECS: Spec[] = [
   {
     name: "get_calibration",
     description:
-      "Each judge against the human's labels: n, TPR, TNR, kappa and whether it is calibrated.",
+      "Each judge against the labels: n, TPR, TNR, kappa, whether it is calibrated, and whose labels those are (the human's, or an agent's: basis, humanLabels, agentLabels).",
     properties: { rubric: { type: "string", description: "Only this rubric" } },
     parse: (a) => parseRead("get_calibration", "calibration", a, ["rubric"]),
   },
@@ -508,18 +509,6 @@ function sinceOf(
 }
 
 const json = (v: unknown) => JSON.stringify(v);
-
-/** What the trace and the queue read of tasks, steps and runs. */
-function traceSource(ctx: ChainContext): TraceSource {
-  const { tasks } = ctx.approvals.store;
-  const evals = ctx.approvals.store.evals;
-  return {
-    task: (id) => tasks.get(id) ?? null,
-    chain: (id) => tasks.chain(id),
-    trajectory: (thread) => evals.trajectory(thread),
-    suiteOf: (runId) => evals.getRun(runId)?.suite ?? null,
-  };
-}
 
 function read(action: EvalRead | ListFindings, ctx: ChainContext): string {
   const evals = ctx.approvals.store.evals;

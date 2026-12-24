@@ -125,6 +125,7 @@ describe("a plugin agent's fields", () => {
     ["manages_plugins", "manages_plugins: true\n"],
     ["judges_evals", "judges_evals: true\n"],
     ["runs_evals", "runs_evals: lead\n"],
+    ["labels_evals", "labels_evals: true\n"],
   ])("refuses %s, naming the agent.md and the field", (field, line) => {
     const agentsDir = coreProject();
     const broken = plugin({ "agents/mixer/agent.md": agentMd(line) });

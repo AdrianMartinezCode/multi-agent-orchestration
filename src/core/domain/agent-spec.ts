@@ -46,6 +46,8 @@ export type AgentSpec = {
   web: boolean;
   /** May read and cancel any task, not only its own (ADR 0090). */
   managesTasks?: boolean;
+  /** `false`: its turns run in the repo itself, with no worktree (an agent that writes nothing). */
+  worktree?: false;
   /** Unset means static (ADR 0049). */
   kind?: AgentKind;
   /** Whether the gate allows Claude's subagent tool (claude-code agents, ADR 0048). */

@@ -46,6 +46,7 @@ function call(
   term: string | null,
   decision: string,
   rule: string,
+  argsJson = "{}",
 ) {
   const mid = `m_${n++}`;
   db.prepare(
@@ -56,8 +57,8 @@ function call(
   db.prepare(
     `INSERT INTO audit (agent, action, args_json, decision, rule, message_id,
                         action_term, created_at)
-     VALUES ('builder', ?, '{}', ?, ?, ?, ?, ?)`,
-  ).run(kind, decision, rule, mid, term, NOW);
+     VALUES ('builder', ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(kind, argsJson, decision, rule, mid, term, NOW);
 }
 
 /** The context the tool reads: the tasks, the evals store and the definitions root. */
@@ -79,7 +80,11 @@ function ctx(): ChainContext {
   };
   return {
     approvals: { store: { tasks: { get }, evals } },
-    definitions: { root: { definitionsDir: repo } },
+    definitions: {
+      root: { definitionsDir: repo },
+      spec: (id: string) =>
+        id === "eval-labeller-sonnet" ? { id, labelsEvals: true } : null,
+    },
   } as unknown as ChainContext;
 }
 
@@ -127,6 +132,34 @@ describe("trajectory of a task (the gate traces' read)", () => {
     task("t_1");
     call("t_1", "turn", "turn", "allow", "turn_limit/1");
     expect(evals.trajectory("task:t_1")).toEqual([]);
+  });
+
+  it("shows the arguments of an old row with no action_term", () => {
+    task("t_1");
+    const read = '{"file_path":"/repo/a.ts"}';
+    const bash = '{"command":"git diff"}';
+    call("t_1", "tool:Read", null, "allow", "r1", read);
+    call("t_1", "tool:Bash", null, "allow", "r2", bash);
+    expect(evals.trajectory("task:t_1").map((s) => s.args)).toEqual([
+      read,
+      bash,
+    ]);
+  });
+
+  it("shows a Write's path and size but none of its text", () => {
+    task("t_1");
+    const content = "const secretSauce = 1;\n".repeat(80);
+    call(
+      "t_1",
+      "tool:Write",
+      "tool('Write',write('a.ts'))",
+      "allow",
+      "r1",
+      JSON.stringify({ file_path: "a.ts", content }),
+    );
+    const [step] = evals.trajectory("task:t_1");
+    expect(step?.args).toBe('{"file_path":"a.ts","content":"1840 chars"}');
+    expect(step?.args).not.toContain("secretSauce");
   });
 });
 
@@ -218,6 +251,12 @@ describe("get_eval_item", () => {
     task("t_j", "eval-judge");
     const prepared = GET_EVAL_ITEM.prepare?.(action("t_j:overall"), ctx());
     expect(prepared).toEqual({ error: expect.stringMatching(/eval-judge/) });
+  });
+
+  it("refuses an item whose task is a labeller copy's", () => {
+    task("t_l", "eval-labeller-sonnet");
+    const prepared = GET_EVAL_ITEM.prepare?.(action("t_l:overall"), ctx());
+    expect(prepared).toEqual({ error: expect.stringMatching(/labeller/) });
   });
 
   it("refuses an unknown task and an unknown rubric, naming it", () => {

@@ -1,6 +1,7 @@
 // Scorecards over HTTP (ADR 0162 §2): one target's, or every agent's and team's.
 import type { Hono } from "hono";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
+import { labellingView } from "../app/labelling.ts";
 import {
   calibrationRows,
   LabelError,
@@ -16,9 +17,16 @@ import {
   scorecardsView,
   scorecardTargets,
 } from "../app/view.ts";
-import type { ReportStatus } from "../ports/store.ts";
+import {
+  isAmountUsd,
+  isLabellingState,
+  isRunningLimit,
+  LABELLING_STATES,
+} from "../domain/labelling.ts";
+import type { LabellingSettings, ReportStatus } from "../ports/store.ts";
 import { gitVersionsFor } from "./git-versions.ts";
 import { labelDeps } from "./label-deps.ts";
+import { labellingDepsFor } from "./labelling.ts";
 import { reportDepsFor } from "./reports.ts";
 import { scorecardsInput } from "./scorecards.ts";
 
@@ -28,6 +36,27 @@ const REPORT_STATUSES = ["open", "investigating", "closed"] as const;
 
 /** How many reports the inbox lists unless asked for fewer or more. */
 const REPORTS_LIMIT = 50;
+
+/** What each labelling setting takes. */
+const SETTINGS: Record<
+  keyof LabellingSettings,
+  { ok: (v: unknown) => boolean; what: string }
+> = {
+  enabled: { ok: (v) => typeof v === "boolean", what: "true or false" },
+  maxRunning: { ok: isRunningLimit, what: "a whole number above 0" },
+  dailyUsd: { ok: isAmountUsd, what: "a number above 0" },
+  taskUsd: { ok: isAmountUsd, what: "a number above 0" },
+};
+
+/** A query number of at least `min`; undefined when not asked, null when bad. */
+function wholeQuery(
+  raw: string | undefined,
+  min: number,
+): number | null | undefined {
+  if (raw === undefined) return undefined;
+  const n = Number(raw);
+  return raw.trim() !== "" && Number.isInteger(n) && n >= min ? n : null;
+}
 
 export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
   // The git history of each target's folder is read first, with async `git log`
@@ -103,6 +132,60 @@ export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
   app.get("/api/evals/labels/count", (c) =>
     c.json({ total: labelCount(labelDeps(deps)) }),
   );
+
+  // Automatic labelling (L2): the judged items and the dispatcher's settings.
+  app.get("/api/evals/labelling", (c) => {
+    const state = c.req.query("state");
+    if (state && !isLabellingState(state)) {
+      return c.json(
+        { error: `state must be one of ${LABELLING_STATES.join(", ")}` },
+        400,
+      );
+    }
+    const limit = wholeQuery(c.req.query("limit"), 1);
+    if (limit === null) {
+      return c.json({ error: "limit must be a whole number above 0" }, 400);
+    }
+    const offset = wholeQuery(c.req.query("offset"), 0);
+    if (offset === null) {
+      return c.json({ error: "offset must be a whole number, 0 or more" }, 400);
+    }
+    const rubric = c.req.query("rubric");
+    return c.json(
+      labellingView(labellingDepsFor(deps), {
+        ...(state && isLabellingState(state) && { state }),
+        ...(rubric && { rubric }),
+        ...(limit !== undefined && { limit }),
+        ...(offset !== undefined && { offset }),
+      }),
+    );
+  });
+
+  app.put("/api/evals/labelling/settings", async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: "body must be JSON" }, 400);
+    }
+    const o = (typeof body === "object" && body !== null ? body : {}) as Record<
+      string,
+      unknown
+    >;
+    const patch: Record<string, unknown> = {};
+    for (const [field, { ok, what }] of Object.entries(SETTINGS)) {
+      if (o[field] === undefined) continue;
+      if (!ok(o[field])) {
+        return c.json({ error: `${field} must be ${what}`, field }, 400);
+      }
+      patch[field] = o[field];
+    }
+    return c.json(
+      deps.store.evals.setLabellingSettings(
+        patch as Partial<LabellingSettings>,
+      ),
+    );
+  });
 
   app.get("/api/evals/calibration", (c) =>
     c.json(calibrationRows(labelDeps(deps), c.req.query("rubric"))),

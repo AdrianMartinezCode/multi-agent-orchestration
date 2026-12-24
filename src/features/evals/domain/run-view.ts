@@ -1,6 +1,7 @@
 // A suite run as the grid a person reads (ADR 0162 §2): cases by trials with
 // each verdict, its reasons and task, pass@1, pass^k and the policy rate with
 // the gate denials per task. Pure: built from the run row and its result rows.
+import type { CalibrationBasis } from "./calibration.ts";
 import { judgeGraderParts } from "./judge.ts";
 import { type Interval, type Verdict, wilson } from "./stats.ts";
 import { summarizeRun, type TrialRow } from "./summary.ts";
@@ -52,6 +53,8 @@ export type GradeView = {
    * False is a flag to show, never a reason to hide the grade.
    */
   calibrated?: boolean;
+  /** Whose labels calibrated it; only when `calibrated`. */
+  calibratedBy?: CalibrationBasis;
 };
 
 /** Whether a judge (rubric, rubric version, judge model) is calibrated. */
@@ -60,6 +63,13 @@ export type IsCalibrated = (
   sha: string,
   judgeModel: string,
 ) => boolean;
+
+/** Whose labels calibrated a judge; undefined when it is not calibrated. */
+export type CalibrationBasisOf = (
+  rubric: string,
+  sha: string,
+  judgeModel: string,
+) => CalibrationBasis | undefined;
 
 export type TrialView = {
   trial: number;
@@ -146,29 +156,43 @@ type Result = {
   judgeModel?: string | null;
 };
 
-const grade = (r: Result, isCalibrated?: IsCalibrated): GradeView => {
+/** The calibration fields of a judge's grade; none for any other grader. */
+function calibrationFields(
+  r: Result,
+  isCalibrated?: IsCalibrated,
+  basisOf?: CalibrationBasisOf,
+): Pick<GradeView, "calibrated" | "calibratedBy"> {
   const judge = judgeGraderParts(r.grader);
-  return {
-    dim: r.dimension,
-    verdict: r.verdict,
-    value: r.value,
-    grader: r.grader,
-    reason: r.reason,
-    ...(judge && {
-      calibrated:
-        isCalibrated?.(judge.rubric, judge.sha, r.judgeModel ?? "") ?? false,
-    }),
-  };
-};
+  if (!judge) return {};
+  const of = [judge.rubric, judge.sha, r.judgeModel ?? ""] as const;
+  const calibrated = isCalibrated?.(...of) ?? false;
+  const calibratedBy = calibrated ? basisOf?.(...of) : undefined;
+  return { calibrated, ...(calibratedBy && { calibratedBy }) };
+}
+
+const grade = (
+  r: Result,
+  isCalibrated?: IsCalibrated,
+  basisOf?: CalibrationBasisOf,
+): GradeView => ({
+  dim: r.dimension,
+  verdict: r.verdict,
+  value: r.value,
+  grader: r.grader,
+  reason: r.reason,
+  ...calibrationFields(r, isCalibrated, basisOf),
+});
 
 /**
  * `results` come ordered by case, trial and the order they were written.
  * `isCalibrated` says which judges are calibrated; none are when it is absent.
+ * `basisOf` says on whose labels.
  */
 export function runView(
   run: RunRecord,
   results: Result[],
   isCalibrated?: IsCalibrated,
+  basisOf?: CalibrationBasisOf,
 ): RunView {
   const byTrial = new Map<string, Result[]>();
   for (const r of results) {
@@ -188,7 +212,7 @@ export function runView(
     const skipped = roll.grader === "runner:skipped";
     const grades = mine
       .filter((r) => r.dimension !== "trial")
-      .map((r) => grade(r, isCalibrated));
+      .map((r) => grade(r, isCalibrated, basisOf));
     const policy = mine.find((r) => r.dimension === "policy");
     const view: TrialView = {
       trial: first.trial,

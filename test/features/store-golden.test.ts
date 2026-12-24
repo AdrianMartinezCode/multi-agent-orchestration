@@ -154,6 +154,9 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   ],
   "/api/evals/labels/count": () => ["/api/evals/labels/count"],
   "/api/evals/calibration": () => ["/api/evals/calibration"],
+  // The demo definitions hold no rubric file, so its unlabelled items are
+  // `failed`; test/features/evals/route-labelling.test.ts covers the states.
+  "/api/evals/labelling": () => ["/api/evals/labelling"],
   // The inbox of a fresh store is empty; test/features/evals/reports-route.test.ts
   // covers the rows.
   "/api/evals/reports": () => ["/api/evals/reports"],

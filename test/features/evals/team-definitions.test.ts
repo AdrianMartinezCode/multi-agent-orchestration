@@ -89,8 +89,11 @@ describe("the reporting skill (ADR 0173)", () => {
     expect(ids.length).toBe(specs.length);
   });
 
-  it("is listed by every agent except eval-judge, which is told to call report_behaviour", () => {
-    for (const id of ids.filter((x) => x !== "eval-judge")) {
+  // The labeller is denied report_behaviour, so it is not told to call it.
+  const SILENT = ["eval-judge", "eval-labeller"];
+
+  it("is listed by every agent except eval-judge and eval-labeller, which is told to call report_behaviour", () => {
+    for (const id of ids.filter((x) => !SILENT.includes(x))) {
       expect(names(spec(id).skills), id).toContain(SKILL);
       expect(text(id), id).toContain("report_behaviour");
       expect(text(id), id).toContain(
@@ -99,10 +102,12 @@ describe("the reporting skill (ADR 0173)", () => {
     }
   });
 
-  it("leaves eval-judge without the skill and without report_behaviour", () => {
-    expect(names(spec("eval-judge").skills ?? [])).not.toContain(SKILL);
-    expect(text("eval-judge")).not.toContain("report_behaviour");
-    expect(text("eval-judge")).not.toContain("reporting-behaviour");
+  it("leaves eval-judge and eval-labeller without the skill and without report_behaviour", () => {
+    for (const id of SILENT) {
+      expect(names(spec(id).skills ?? []), id).not.toContain(SKILL);
+      expect(text(id), id).not.toContain("report_behaviour");
+      expect(text(id), id).not.toContain("reporting-behaviour");
+    }
   });
 
   it("has the shared skill file with the five kinds and the three-report cap", () => {

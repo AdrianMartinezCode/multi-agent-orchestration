@@ -221,6 +221,7 @@ export class FsAgent implements Agent {
       bash: config.bash,
       web: config.web,
       ...(config.managesTasks && { managesTasks: true }),
+      ...(config.worktree === false && { worktree: false }),
       ...setFields(config.fields),
       ...(config.kind === "instantiated" && { kind: config.kind }),
       ...(config.subagents && { subagents: true }),

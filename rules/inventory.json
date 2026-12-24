@@ -54,6 +54,24 @@
     "adrs": ["0162"]
   },
   {
+    "name": "get_label_item/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
+    "name": "submit_label/1",
+    "kind": "decide",
+    "scope": "feature:evals",
+    "file": "rules/features/evals.pl",
+    "strength": "default",
+    "decisions": ["any"],
+    "adrs": ["0162"]
+  },
+  {
     "name": "record_finding/1",
     "kind": "decide",
     "scope": "feature:evals",
@@ -805,6 +823,14 @@
     "adrs": ["0083", "0162"]
   },
   {
+    "name": "labeller_only",
+    "kind": "restrict",
+    "scope": "agent:eval-labeller",
+    "file": "agents/eval-labeller/rules/labeller-only.pl",
+    "strength": "default",
+    "adrs": ["0083"]
+  },
+  {
     "name": "uses(delegate_team_or(eval_team_only,[]))",
     "kind": "restrict",
     "scope": "agent:eval-lead",
@@ -1377,6 +1403,13 @@
   },
   {
     "name": "judges_evals/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0162"]
+  },
+  {
+    "name": "labels_evals/1",
     "kind": "fact",
     "scope": "global",
     "file": "rules/core/gate.pl",
