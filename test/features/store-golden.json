@@ -11344,7 +11344,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rules_version": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "action_term": "tool('Bash',bash('git diff','git diff'))",
             "trace_id": null
           },
@@ -11372,7 +11372,7 @@
             "base_decision": "deny",
             "base_rule": "bash_simple/1",
             "layer": "decide_rule",
-            "rules_version": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rules_version": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "action_term": "tool('Bash',bash('pnpm test && rm -rf build','pnpm test && rm -rf build'))",
             "trace_id": 4
           },
@@ -11400,7 +11400,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "agent",
-            "rules_version": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rules_version": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "action_term": "tool('Bash',bash('git push -u origin fix/greet-typo','git push -u origin fix/greet-typo'))",
             "trace_id": 3
           },
@@ -11429,7 +11429,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "taint",
-            "rules_version": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rules_version": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 2
           },
@@ -11457,7 +11457,7 @@
             "base_decision": "allow",
             "base_rule": "bash_allowed/2",
             "layer": "decide_rule",
-            "rules_version": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rules_version": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "action_term": "tool('Bash',bash('git status','git status'))",
             "trace_id": 1
           },
@@ -26954,7 +26954,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rulesVersion": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "traced": false
           },
           {
@@ -26981,7 +26981,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rulesVersion": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "traced": true
           },
           {
@@ -27008,7 +27008,7 @@
               "capability_risky(browser,browser_type)",
               "capability_risky(devserver,devserver_start)"
             ],
-            "rulesVersion": "ac4f56f9f899d693b1a976029b92d0fe26416fa6a931b0847c2f35b69b056283",
+            "rulesVersion": "3548e2cf57a4e735b7531741f4449daa02e3d7b6362e46414591f17e17a03645",
             "traced": true
           }
         ],
@@ -28273,6 +28273,1482 @@
       "type": "application/json",
       "body": {
         "error": "no such turn of this agent"
+      }
+    }
+  ],
+  "GET /api/evals/labelling": [
+    {
+      "url": "/api/evals/labelling",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "enabled": false,
+          "maxRunning": 2,
+          "dailyUsd": 5,
+          "taskUsd": 1
+        },
+        "today": {
+          "spentUsd": 0,
+          "capUsd": 5
+        },
+        "counts": {
+          "queued": 0,
+          "working": 0,
+          "labelled": 51,
+          "needs_human": 0,
+          "failed": 67
+        },
+        "items": [
+          {
+            "taskId": "<task117>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task116>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task115>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task114>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task113>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task112>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task111>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task110>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task109>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task108>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task107>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task106>",
+            "rubric": "covers-request",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task99>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "reviewer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task97>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task30>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task96>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task94>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task29>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task93>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "reviewer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task92>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task91>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task28>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task90>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task89>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task88>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task27>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task87>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "reviewer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task85>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task26>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task25>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task79>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "architect",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task24>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task23>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "lead",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task57>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "audio.mixer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task56>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "audio.mixer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task55>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "audio.mixer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task54>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "audio.mixer",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "pass",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "good",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task116>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task115>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task113>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task112>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task109>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task107>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "scout",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task12>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task39>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "mixed",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task75>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task11>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "mixed",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task38>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": null,
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "pass",
+                "reason": "The result does what the request asked.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": null,
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task74>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "fail",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "bad",
+            "judgedAt": "<time>"
+          },
+          {
+            "taskId": "<task51>",
+            "rubric": "overall",
+            "rubricSha": "",
+            "agent": "builder",
+            "state": "failed",
+            "reason": null,
+            "labelTaskId": null,
+            "attempts": 0,
+            "startedAt": null,
+            "label": {
+              "verdict": "fail",
+              "by": "feedback:human",
+              "at": "<time>",
+              "rubricSha": null,
+              "model": null
+            },
+            "agentVerdict": null,
+            "rationale": null,
+            "evidence": [],
+            "costUsd": null,
+            "error": "no rubric",
+            "judges": [
+              {
+                "rubricSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "judgeModel": "groq-oss",
+                "verdict": "fail",
+                "reason": "The result leaves part of the request undone.",
+                "at": "<time>"
+              }
+            ],
+            "feedback": "bad",
+            "judgedAt": "<time>"
+          }
+        ]
       }
     }
   ]
