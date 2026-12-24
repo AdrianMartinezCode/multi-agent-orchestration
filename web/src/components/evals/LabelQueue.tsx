@@ -188,6 +188,27 @@ export function LabelQueue({
   const tell = useRef({ onWaiting, onSent });
   tell.current = { onWaiting, onSent };
 
+  /**
+   * A saved item leaves its place: focus inside it would drop to the page, so it
+   * goes to the next item, the one before, or the state filter.
+   */
+  const leave = useCallback((key: string) => {
+    const root = list.current;
+    const items = Array.from(
+      root?.querySelectorAll<HTMLElement>("[data-key]") ?? [],
+    );
+    const at = items.findIndex((el) => el.dataset.key === key);
+    if (items[at]?.contains(document.activeElement)) {
+      const to =
+        items[at + 1] ??
+        items[at - 1] ??
+        root?.querySelector<HTMLElement>(".ev-states [aria-current]");
+      to?.focus();
+    }
+    // Its open "Why" goes with it, so it no longer pins anything.
+    setOpened((s) => new Set([...s].filter((k) => k !== key)));
+  }, []);
+
   const send = useCallback(
     (
       item: EvalLabellingItem,
@@ -202,6 +223,7 @@ export function LabelQueue({
           keepalive,
         )
         .then(() => {
+          leave(key);
           seq.current += 1;
           const sent: Mark = { kind: "sent", seq: seq.current, needy };
           setMarks((m) => ({ ...m, [key]: sent }));
@@ -216,7 +238,7 @@ export function LabelQueue({
         })
         .finally(() => tell.current.onSent?.());
     },
-    [],
+    [leave],
   );
 
   // What still waits for its 10 s is sent when the page is hidden or closed, and
@@ -318,7 +340,11 @@ export function LabelQueue({
     before.current.view === data.view ? before.current.items : [],
     pinned,
   );
-  before.current = { view: data.view, items: held };
+  // A sent item's old copy is not kept: the next answer says where it is now.
+  before.current = {
+    view: data.view,
+    items: held.filter((i) => markOf(keyOf(i))?.kind !== "sent"),
+  };
   // Skipped and sent items are gone; a label waiting for its 10 s still shows.
   const visible = held.filter((i) => {
     const kind = markOf(keyOf(i))?.kind;

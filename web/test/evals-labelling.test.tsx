@@ -1006,3 +1006,72 @@ describe("empty, failed and refreshed", () => {
     ).toBeTruthy();
   });
 });
+
+describe("a card whose label was saved after the Undo time", () => {
+  const cards = (c: HTMLElement) =>
+    [...c.querySelectorAll<HTMLElement>("li.ev-nitem[data-key]")].map(
+      (e) => e.dataset.key,
+    );
+  const stateLinks = () =>
+    within(
+      screen.getByRole("navigation", { name: "Show items by state" }),
+    ).getAllByRole("link");
+  const save = async () => {
+    await wait10s();
+    vi.useRealTimers();
+  };
+  /** Presses P on the focused card, then lets the label reach the server. */
+  const passFocused = async (
+    server: ReturnType<typeof serve>,
+    card: HTMLElement,
+    after: LabellingItem[],
+  ) => {
+    fakeTimers();
+    card.focus();
+    fireEvent.keyDown(card, { key: "p" });
+    server.items = after;
+    await save();
+  };
+
+  it("is gone, though its Why was opened, and agrees with the count", async () => {
+    const server = serve([item("t_a", { evidence }), item("t_b")]);
+    const { container } = open();
+    const a = await entry(container, "t_a");
+    fireEvent.click(a.querySelector("summary") as HTMLElement);
+    await act(() => new Promise<void>((done) => setTimeout(done, 0)));
+    fakeTimers();
+    press(a, "Pass t_a (overall)");
+    server.items = [labelled("t_a", "human", "pass"), item("t_b")];
+    await save();
+    await waitFor(() => expect(headings()).toContain("Needs you 1"));
+    await waitFor(() => expect(cards(container)).toEqual(["t_b:overall"]));
+    expect(find(container, "t_a")?.matches("li.ev-lrow.labelled")).toBe(true);
+  });
+
+  it("hands its focus to a neighbour when it was the last card", async () => {
+    const server = serve([failed("t_a"), failed("t_b")]);
+    const { container } = open({ state: "failed" });
+    const b = await entry(container, "t_b");
+    await passFocused(server, b, [
+      failed("t_a"),
+      labelled("t_b", "human", "pass"),
+    ]);
+    await waitFor(() => expect(text(stateLinks()[2])).toMatch(/^Failed ?1$/));
+    await waitFor(() => expect(cards(container)).toEqual(["t_a:overall"]));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(find(container, "t_a")),
+    );
+  });
+
+  it("hands its focus to the state filter when the list is empty", async () => {
+    const server = serve([item("t_a")]);
+    const { container } = open({ state: "needs_human" });
+    const a = await entry(container, "t_a");
+    await passFocused(server, a, [labelled("t_a", "human", "pass")]);
+    await waitFor(() =>
+      expect(text(stateLinks()[1])).toMatch(/^Needs you ?0$/),
+    );
+    await waitFor(() => expect(cards(container)).toEqual([]));
+    await waitFor(() => expect(stateLinks()).toContain(document.activeElement));
+  });
+});
