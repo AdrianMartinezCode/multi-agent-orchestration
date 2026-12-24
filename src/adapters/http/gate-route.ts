@@ -16,7 +16,7 @@ import {
   TASK_PREFIX,
   type TurnRegistry,
 } from "../../core/app/turns.ts";
-import { describeDecision } from "../../core/domain/gate.ts";
+import { describeDecision, stepDecision } from "../../core/domain/gate.ts";
 import type { GateResult } from "../../core/domain/types.ts";
 import { registry } from "../../features/registry.ts";
 import type { EventPublisher } from "../../ports/events.ts";
@@ -115,7 +115,7 @@ export async function decideToolUse(
     name: tool,
     args: input,
     result: text,
-    decision: result,
+    decision: stepDecision(result),
   });
   deps.events?.emit({
     type: "tool_result",
@@ -123,7 +123,7 @@ export async function decideToolUse(
     messageId: turn.message.id,
     call: { id, name: tool, args: input },
     result: text,
-    decision: result,
+    decision: stepDecision(result),
     ...tag,
   });
   return hookReply(result, text);

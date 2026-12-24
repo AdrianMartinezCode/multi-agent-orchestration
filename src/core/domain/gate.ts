@@ -10,6 +10,23 @@ export type GateResult = {
   detail?: GateDetail;
 };
 
+/**
+ * What a turn step and a live event keep of a decision: the answer and the
+ * rule, never the detail (the proof trace is megabytes; the audit entry and
+ * `gate_traces` keep it). `detail?: never` makes a whole `GateResult` a
+ * compile error here.
+ */
+export type StepDecision = {
+  decision: GateDecision;
+  rule: string;
+  detail?: never;
+};
+
+export const stepDecision = (r: GateResult): StepDecision => ({
+  decision: r.decision,
+  rule: r.rule,
+});
+
 /** The last step of the gate that changed the answer (decide/4's four steps). */
 export type GateLayer =
   | "decide_rule"
