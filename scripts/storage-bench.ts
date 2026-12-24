@@ -683,7 +683,7 @@ const WORKLOADS: Workload[] = [
     pg: true,
     run: async (c, t) => {
       if (c.kind === "sqlite") {
-        // The page read every step of these turns when this was measured (before ADR 0176).
+        // The page read every step of these turns when this was measured (before ADR 0177).
         const steps = new SqliteSteps(c.db);
         for (const turn of agentActivity(c.db, "builder", 20).turns)
           steps.forMessage(turn.messageId);
