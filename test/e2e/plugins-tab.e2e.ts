@@ -40,6 +40,12 @@ const open = async (path: string) => {
         `${err.message}\n${page.url()}\n${(await page.locator("body").textContent())?.slice(0, 300)}`,
       );
     });
+  // The view is up before `/api/plugins` answers: skeleton rows in the list,
+  // "Loading plugins…" in the pane. Nothing below is about that state.
+  await page
+    .locator(".pl-skeletons, .pl-note-pane.muted")
+    .first()
+    .waitFor({ state: "detached", timeout: 8000 });
 };
 const hrefs = () =>
   list()

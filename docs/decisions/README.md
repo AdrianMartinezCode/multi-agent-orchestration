@@ -176,6 +176,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0176](0176-gate-spec-cache.md) | The gate reuses agent specs until a signature (inode, size, mtime, ctime of every file below the agents, teams, workflows, shared, user, memory and plugin folders, plus the plugin roots) changes; taken before each read; a read is not kept while a signed file is newer than 2 s (same-tick writes share a stamp), nor when the signature cannot be taken; a copy per caller; the `rules:` reload check is unchanged |
 | [0177](0177-gate-detail-out-of-turn-steps.md) | A stored turn step and a live `tool_result` keep the gate decision and rule, never the detail (`StepDecision`); the audit row and `gate_traces` hold it; a repair run only by `serve` strips old steps in batches, then VACUUM (2.6 GB to 264 MB on the bench copy); step reads are bounded (`subagentSteps`, `stepCount`, steps per turn); a `slow request` warning over 1 s; amends 0045, 0153 |
 | [0178](0178-claude-5-6-and-fallback-models.md) | SDK 0.3.357 moves the `opus` and `sonnet` aliases to Claude 5.6; `fallback_model:` for Claude agents; turns store the model that answered; a refusal fails the turn with its reason; settings go to the bundled binary over stdin; amends 0047, 0053, 0068 |
+| [0179](0179-parse-frontmatter-once.md) | `splitFrontmatter` parses each YAML text once and gives each caller a copy; files are still read every time, so an edit applies at once; one `GET /api/agents` from 160 to 720 ms to about 65 ms, which held back every other request of a page load |
 
 ## Template
 
