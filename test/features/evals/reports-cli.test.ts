@@ -1,4 +1,4 @@
-// `pnpm cli evals report` and `evals reports` (ADR 0169, E7) through main() on a
+// `pnpm cli evals report` and `evals reports` (ADR 0171, E7) through main() on a
 // temp database: the reporter of a report made here is the human.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

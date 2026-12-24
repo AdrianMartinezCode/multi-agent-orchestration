@@ -504,7 +504,7 @@ describe("a relayed answer waiting for the human (ADR 0144)", () => {
     old.close();
 
     const db = openDatabase(path);
-    expect(db.pragma("user_version", { simple: true })).toBe(24);
+    expect(db.pragma("user_version", { simple: true })).toBe(25);
     const columns = db.pragma("table_info(questions)") as { name: string }[];
     expect(columns.map((c) => c.name)).toEqual(
       expect.arrayContaining(["proposed_json", "proposed_by", "proposed_at"]),
@@ -580,7 +580,7 @@ describe("the team a message or task was addressed to (ADR 0096)", () => {
     old.close();
 
     const db = openDatabase(path);
-    expect(db.pragma("user_version", { simple: true })).toBe(24);
+    expect(db.pragma("user_version", { simple: true })).toBe(25);
     for (const table of ["messages", "tasks"]) {
       const columns = db.pragma(`table_info(${table})`) as { name: string }[];
       expect(columns.map((c) => c.name)).toContain("team");

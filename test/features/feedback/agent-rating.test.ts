@@ -1,4 +1,4 @@
-// An agent rates a finished subtask with give_feedback (ADR 0169 §7, deferred
+// An agent rates a finished subtask with give_feedback (ADR 0171 §7, deferred
 // in ADR 0126). A builder on a scripted model calls it through the real gate
 // and chain over a temp database; the rating is stored as source agent, status
 // noted, and never starts a triage task. Migration v24 lets the table hold it.
@@ -15,7 +15,7 @@ import { Dispatcher } from "../../../src/core/app/dispatcher.ts";
 import { NativeRunner } from "../../../src/core/app/loop.ts";
 import {
   FEEDBACK_MIGRATION,
-  FEEDBACK_MIGRATION_V24,
+  FEEDBACK_MIGRATION_V25,
 } from "../../../src/features/feedback/adapters/migration.ts";
 import { GIVE_FEEDBACK } from "../../../src/features/feedback/app/agent-tool.ts";
 import { systemClock } from "../../clock.ts";
@@ -187,9 +187,9 @@ describe("an agent rates a subtask with give_feedback", () => {
   });
 });
 
-describe("feedback migration v24", () => {
-  it("is version 24", () => {
-    expect(FEEDBACK_MIGRATION_V24.version).toBe(24);
+describe("feedback migration v25", () => {
+  it("is version 25", () => {
+    expect(FEEDBACK_MIGRATION_V25.version).toBe(25);
   });
 
   it("keeps the rows of a v17 table and then accepts source agent", () => {
@@ -211,8 +211,8 @@ describe("feedback migration v24", () => {
         .run(),
     ).toThrow(/CHECK/);
 
-    FEEDBACK_MIGRATION_V24.up(db);
-    expect(() => FEEDBACK_MIGRATION_V24.up(db)).not.toThrow();
+    FEEDBACK_MIGRATION_V25.up(db);
+    expect(() => FEEDBACK_MIGRATION_V25.up(db)).not.toThrow();
 
     const rows = db.prepare("SELECT * FROM feedback ORDER BY id").all() as {
       id: string;

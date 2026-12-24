@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS feedback_agent ON feedback (agent, created_at);
 CREATE INDEX IF NOT EXISTS feedback_triage ON feedback (triage_task_id);
 `;
 
-/** The table as version 24 has it: the source CHECK also allows `agent`. */
+/** The table as version 25 has it: the source CHECK also allows `agent`. */
 const FEEDBACK_SQL_V24 = `
 CREATE TABLE feedback_v24 (
   id             TEXT PRIMARY KEY,
@@ -49,12 +49,12 @@ CREATE TABLE feedback_v24 (
 `;
 
 /**
- * Version 24 (ADR 0169): an agent may rate a subtask, so the source CHECK also
+ * Version 25 (ADR 0171): an agent may rate a subtask, so the source CHECK also
  * allows `agent`. SQLite cannot change a CHECK, so the table is rebuilt with its
  * rows and indexes. Idempotent: a table that already allows `agent` is kept.
  */
-export const FEEDBACK_MIGRATION_V24: Migration = {
-  version: 24,
+export const FEEDBACK_MIGRATION_V25: Migration = {
+  version: 25,
   up: (db) => {
     const row = db
       .prepare(

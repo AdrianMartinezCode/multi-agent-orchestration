@@ -1,7 +1,7 @@
-// The reports inbox: one service behind every trigger (ADR 0169, E7 piece 1).
+// The reports inbox: one service behind every trigger (ADR 0171, E7 piece 1).
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
-import { EVALS_MIGRATION_V23 } from "../../../src/features/evals/adapters/migration.ts";
+import { EVALS_MIGRATION_V24 } from "../../../src/features/evals/adapters/migration.ts";
 import { SqliteEvals } from "../../../src/features/evals/adapters/sqlite.ts";
 import {
   closeReport,
@@ -76,10 +76,10 @@ beforeEach(() => {
 });
 afterEach(() => db.close());
 
-describe("migration v23", () => {
-  it("is version 23, creates eval_reports and runs twice", () => {
-    expect(EVALS_MIGRATION_V23.version).toBe(23);
-    expect(() => EVALS_MIGRATION_V23.up(db)).not.toThrow();
+describe("migration v24", () => {
+  it("is version 24, creates eval_reports and runs twice", () => {
+    expect(EVALS_MIGRATION_V24.version).toBe(24);
+    expect(() => EVALS_MIGRATION_V24.up(db)).not.toThrow();
     const columns = (
       db.pragma("table_info(eval_reports)") as { name: string }[]
     ).map((c) => c.name);

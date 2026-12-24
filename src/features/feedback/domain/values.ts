@@ -6,7 +6,7 @@ export type Rating = "good" | "mixed" | "bad";
 
 /**
  * Who judged: the person using the client, the client's own model, or an agent
- * that rated a subtask it asked for (ADR 0169). Outside callers give user or model.
+ * that rated a subtask it asked for (ADR 0171). Outside callers give user or model.
  */
 export type FeedbackSource = "user" | "model" | "agent";
 

@@ -1,5 +1,5 @@
 // GET /api/evals/reports, GET /api/evals/reports/:id and POST /api/evals/reports
-// (ADR 0169, E7): the inbox as the page will read it, and a person's way to
+// (ADR 0171, E7): the inbox as the page will read it, and a person's way to
 // open a report. The reporter of a POST is the human.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

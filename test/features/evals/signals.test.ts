@@ -1,4 +1,4 @@
-// The daily signal check (ADR 0169, E7 §8). The pure finder first: what in the
+// The daily signal check (ADR 0171, E7 §8). The pure finder first: what in the
 // scorecards, the recent tasks and the latest runs makes a signal.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

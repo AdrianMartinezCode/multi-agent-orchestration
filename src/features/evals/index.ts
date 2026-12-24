@@ -7,7 +7,7 @@ import {
   EVALS_MIGRATION,
   EVALS_MIGRATION_V21,
   EVALS_MIGRATION_V22,
-  EVALS_MIGRATION_V23,
+  EVALS_MIGRATION_V24,
 } from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { REPORT_BEHAVIOUR, setReportDeps } from "./adapters/reports.ts";
@@ -52,7 +52,7 @@ export const evals = defineFeature({
     EVALS_MIGRATION,
     EVALS_MIGRATION_V21,
     EVALS_MIGRATION_V22,
-    EVALS_MIGRATION_V23,
+    EVALS_MIGRATION_V24,
   ],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
@@ -64,7 +64,7 @@ export const evals = defineFeature({
     setRunStarter(runStarterFor(deps));
     // `report_behaviour` and `close_report` start investigations and tell reporters the same way.
     setReportDeps(deps);
-    // The daily signal check opens reports for what the scorecards and runs show (ADR 0169 §8).
+    // The daily signal check opens reports for what the scorecards and runs show (ADR 0171 §8).
     startSignalCheck(deps);
     // The judge sample runs no more judge tasks at once than the server runs turns (ADR 0168 §7).
     setServerParallel(deps.parallel);

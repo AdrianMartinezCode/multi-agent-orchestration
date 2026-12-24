@@ -1,4 +1,4 @@
-// The reports inbox's side of a server (ADR 0169, E7): `report_behaviour`, the
+// The reports inbox's side of a server (ADR 0171, E7): `report_behaviour`, the
 // tool an agent files a report with, and the hub that lets a turn start an
 // investigation and tell a reporter. Like `run_eval`'s starter, the hub holds
 // what the task service gives it, set from the feature's `onStart`, because a
@@ -19,7 +19,7 @@ import {
 import { REPORT_KINDS, type ReportRecord } from "../ports/store.ts";
 import { tellThread } from "./run-tool.ts";
 
-/** An agent may file at most this many reports from one task (ADR 0169 §5). */
+/** An agent may file at most this many reports from one task (ADR 0171 §5). */
 export const REPORTS_PER_TASK = 3;
 
 /** The agent that investigates; it takes tasks from the human only. */
@@ -46,7 +46,7 @@ export function investigationInput(report: ReportRecord): string {
 
 /**
  * A hub over a server's task service. An investigation is a task for
- * eval-lead created as `human` (ADR 0169 §3): eval-lead accepts tasks from the
+ * eval-lead created as `human` (ADR 0171 §3): eval-lead accepts tasks from the
  * human only, and a task of the reporter's or an `evals:` caller would count as
  * a trial. It is made here and not by `createTask`, whose gate check is async
  * and which a turn cannot wait for; like a run's end message it is an op the

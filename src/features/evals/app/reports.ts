@@ -1,4 +1,4 @@
-// The reports inbox (ADR 0169, E7): one service every trigger goes through, so a
+// The reports inbox (ADR 0171, E7): one service every trigger goes through, so a
 // report from a person, an outside session, an agent or the daily check meets
 // the same noise control. Like findings.ts it takes the store and a few
 // injected functions and nothing of the task service: starting an investigation
@@ -29,7 +29,7 @@ export const COSTLY_KINDS: readonly ReportKind[] = [
   "regression",
 ];
 
-/** What an investigation may cost (ADR 0169 §3). */
+/** What an investigation may cost (ADR 0171 §3). */
 export const INVESTIGATION_BUDGET_USD = 3;
 
 const EVAL_TRIAL = "evals:";

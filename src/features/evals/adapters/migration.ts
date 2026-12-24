@@ -104,12 +104,12 @@ export const EVALS_MIGRATION_V22: Migration = {
 };
 
 /**
- * Version 23 (ADR 0169): the reports inbox. A report names a target and the tasks
+ * Version 24 (ADR 0171): the reports inbox. A report names a target and the tasks
  * that show it, who reported, and, once it is investigated, the task that does so
  * and the verdict. Idempotent, like the first migration.
  */
-export const EVALS_MIGRATION_V23: Migration = {
-  version: 23,
+export const EVALS_MIGRATION_V24: Migration = {
+  version: 24,
   up: (db) => {
     db.exec(`
 CREATE TABLE IF NOT EXISTS eval_reports (

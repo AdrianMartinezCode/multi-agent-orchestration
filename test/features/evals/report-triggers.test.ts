@@ -1,4 +1,4 @@
-// How a report gets in (ADR 0169, E7). The agent trigger, piece 2: a builder
+// How a report gets in (ADR 0171, E7). The agent trigger, piece 2: a builder
 // on a scripted model calls report_behaviour through the real gate and chain
 // over a temp database; the evals lead closes the report with close_report and
 // the verdict reaches the builder's thread. The hub is the real one over the

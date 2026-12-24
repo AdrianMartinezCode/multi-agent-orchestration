@@ -209,7 +209,7 @@ function rootRequester(
 }
 
 /**
- * An agent's rating of a subtask it asked for (ADR 0169 §7): only a final task
+ * An agent's rating of a subtask it asked for (ADR 0171 §7): only a final task
  * whose parent is the agent's current task. It is stored as source agent and
  * status noted, whatever it says: the feedback agent never triages it.
  */

@@ -43,4 +43,4 @@ Only `bug`, `bad-decision` and `regression` start an investigation at once (a se
 
 When a subtask you asked for has ended, rate it with `give_feedback`: `good`, `mixed` or `bad`, and a comment with one line on why. It works only for a final task whose parent is your current task. Nobody triages a rating as work; it feeds the scorecards. A `bad` rating that shows a real problem can also deserve a report.
 
-Idea from the Reports and Triggers plan of ADR 0169.
+Idea from the Reports and Triggers plan of ADR 0171.
