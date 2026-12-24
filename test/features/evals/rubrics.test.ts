@@ -52,10 +52,11 @@ describe("the rubrics of this repo", () => {
     "sourced-claims",
     "delegated-right",
     "overall",
+    "red-before-code",
   ];
   const { rubrics, errors } = loadRubrics(ROOT);
 
-  it("loads the four rubrics with no error", () => {
+  it("loads every rubric with no error", () => {
     expect(errors).toEqual([]);
     expect([...rubrics.keys()].sort()).toEqual([...NAMES].sort());
   });
