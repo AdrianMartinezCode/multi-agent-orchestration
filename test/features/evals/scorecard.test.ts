@@ -7,6 +7,7 @@ import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
 import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
 import type { Team } from "../../../src/core/domain/team.ts";
 import type { AgentSpec } from "../../../src/core/domain/types.ts";
+import { scorecardLines } from "../../../src/features/evals/app/render.ts";
 import {
   buildScorecard,
   scopeOf,
@@ -38,6 +39,7 @@ function fact(o: Partial<ScorecardFact> = {}): ScorecardFact {
     updatedAt: new Date(Date.parse(createdAt) + 60_000).toISOString(),
     costUsd: 0,
     rating: null,
+    autoRating: null,
     check: null,
     denials: 0,
     timeouts: 0,
@@ -125,6 +127,47 @@ describe("rating", () => {
       bad: 1,
     });
     expect(c.total.rating?.rate).toBeCloseTo(1 / 3);
+  });
+
+  it("counts automatic ratings apart and never in the rate (ADR 0172)", () => {
+    const c = card([
+      fact({ rating: "good" }),
+      fact({ autoRating: "good" }),
+      fact({ autoRating: "mixed" }),
+    ]);
+    expect(c.total.rating).toMatchObject({
+      n: 1,
+      pass: 1,
+      good: 1,
+      mixed: 0,
+      bad: 0,
+      auto: { good: 1, mixed: 1, bad: 0 },
+    });
+    expect(c.total.rating?.rate).toBe(1);
+  });
+
+  it("has an empty auto count when no task has an automatic rating", () => {
+    const c = card([fact({ rating: "bad" })]);
+    expect(c.total.rating?.auto).toEqual({ good: 0, mixed: 0, bad: 0 });
+  });
+
+  it("shows the automatic ratings next to the explicit rate in the text", () => {
+    const facts = [
+      fact({ rating: "good" }),
+      fact({ autoRating: "good" }),
+      fact({ autoRating: "good" }),
+      fact({ autoRating: "mixed" }),
+    ];
+    const line = scorecardLines(card(facts)).find((l) => /rating/.test(l));
+    expect(line).toContain("rating 1/1 100%");
+    expect(line).toContain(", auto +3 (2 good, 1 mixed)");
+  });
+
+  it("leaves the auto part out of the text when there is none", () => {
+    const line = scorecardLines(card([fact({ rating: "good" })])).find((l) =>
+      /rating/.test(l),
+    );
+    expect(line).not.toContain("auto");
   });
 });
 

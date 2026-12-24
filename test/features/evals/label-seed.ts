@@ -42,12 +42,13 @@ export function rate(
   by: string,
   rating: "good" | "mixed" | "bad",
   at = "2026-12-19T09:00:00.000Z",
+  source: "user" | "model" | "agent" | "reaction" = "user",
 ): void {
   db.prepare(
     `INSERT INTO feedback (id, task_id, agent, given_by, source, rating,
                            categories_json, status, actions_json, created_at, updated_at)
-     VALUES (?, ?, 'builder', ?, 'user', ?, '[]', 'noted', '[]', ?, ?)`,
-  ).run(`fb_${feedbackSeq++}`, taskId, by, rating, at, at);
+     VALUES (?, ?, 'builder', ?, ?, ?, '[]', 'noted', '[]', ?, ?)`,
+  ).run(`fb_${feedbackSeq++}`, taskId, by, source, rating, at, at);
 }
 
 let resultSeq = 0;

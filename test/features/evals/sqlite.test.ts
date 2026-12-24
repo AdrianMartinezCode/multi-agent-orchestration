@@ -100,12 +100,18 @@ function event(taskId: string, type: string) {
   ).run(taskId, seq++, type, at(4));
 }
 
-function rate(taskId: string, by: string, rating: string, updated: string) {
+function rate(
+  taskId: string,
+  by: string,
+  rating: string,
+  updated: string,
+  source = "user",
+) {
   db.prepare(
     `INSERT INTO feedback (id, task_id, agent, given_by, source, rating,
                            categories_json, status, actions_json, created_at, updated_at)
-     VALUES (?, ?, 'builder', ?, 'user', ?, '[]', 'noted', '[]', ?, ?)`,
-  ).run(`fb_${seq++}`, taskId, by, rating, updated, updated);
+     VALUES (?, ?, 'builder', ?, ?, ?, '[]', 'noted', '[]', ?, ?)`,
+  ).run(`fb_${seq++}`, taskId, by, source, rating, updated, updated);
 }
 
 function evalResult(taskId: string) {
@@ -276,6 +282,31 @@ describe("scorecardFacts: rating", () => {
   it("is null for an unrated task", () => {
     task({ id: "t1" });
     expect(store.scorecardFacts(agent("builder"))[0]?.rating).toBeNull();
+  });
+
+  it("does not read a reaction as a rating, even the requester's (ADR 0172)", () => {
+    task({ id: "t1", by: "external:cc" });
+    task({ id: "t2", by: "external:cc" });
+    rate("t1", "external:cc", "good", at(10), "reaction");
+    rate("t2", "external:cc", "good", at(10), "reaction");
+    rate("t2", "external:other", "bad", at(20), "user");
+    const facts = store.scorecardFacts(agent("builder"));
+    expect(facts.find((f) => f.id === "t1")?.rating).toBeNull();
+    expect(facts.find((f) => f.id === "t2")?.rating).toBe("bad");
+  });
+
+  it("reads a reaction as the automatic rating, only when no explicit rating exists", () => {
+    task({ id: "t1" });
+    task({ id: "t2" });
+    task({ id: "t3" });
+    rate("t1", "external:cc", "mixed", at(10), "reaction");
+    rate("t2", "external:cc", "good", at(10), "reaction");
+    rate("t2", "human", "bad", at(20), "user");
+    const facts = store.scorecardFacts(agent("builder"));
+    const of = (id: string) => facts.find((f) => f.id === id);
+    expect(of("t1")).toMatchObject({ rating: null, autoRating: "mixed" });
+    expect(of("t2")).toMatchObject({ rating: "bad", autoRating: null });
+    expect(of("t3")).toMatchObject({ rating: null, autoRating: null });
   });
 });
 

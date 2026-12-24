@@ -13798,7 +13798,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 31,
@@ -13816,7 +13817,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 30,
@@ -13834,7 +13836,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 29,
@@ -13852,7 +13855,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 28,
@@ -13870,7 +13874,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 27,
@@ -13888,7 +13893,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 26,
@@ -13906,7 +13912,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 25,
@@ -13924,7 +13931,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 24,
@@ -13942,7 +13950,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 23,
@@ -13960,7 +13969,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 22,
@@ -13978,7 +13988,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 21,
@@ -13996,7 +14007,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 20,
@@ -14014,7 +14026,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 19,
@@ -14032,7 +14045,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 18,
@@ -14050,7 +14064,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 17,
@@ -14068,7 +14083,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 16,
@@ -14086,7 +14102,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 15,
@@ -14104,7 +14121,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 14,
@@ -14122,7 +14140,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 13,
@@ -14140,7 +14159,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 12,
@@ -14158,7 +14178,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 11,
@@ -14176,7 +14197,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 10,
@@ -14194,7 +14216,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 9,
@@ -14212,7 +14235,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 8,
@@ -14230,7 +14254,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 7,
@@ -14248,7 +14273,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 6,
@@ -14266,7 +14292,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 5,
@@ -14284,7 +14311,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 4,
@@ -14302,7 +14330,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 3,
@@ -14320,7 +14349,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 2,
@@ -14338,7 +14368,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           },
           {
             "_rowid": 1,
@@ -14356,7 +14387,8 @@
             "resolution": null,
             "actions_json": [],
             "created_at": "<time>",
-            "updated_at": "<time>"
+            "updated_at": "<time>",
+            "quote": null
           }
         ],
         "next": null

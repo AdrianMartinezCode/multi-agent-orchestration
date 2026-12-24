@@ -257,6 +257,7 @@ describe("bad ratings, timeouts and stalls", () => {
     updatedAt: "2026-12-17T11:00:00.000Z",
     costUsd: 0,
     rating: null,
+    autoRating: null,
     check: null,
     denials: 0,
     timeouts: 0,
