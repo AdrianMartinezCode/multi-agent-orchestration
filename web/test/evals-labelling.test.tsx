@@ -585,11 +585,12 @@ describe("cards and rows", () => {
     ) as HTMLElement;
     expect(
       within(why)
-        .getByText("Step 12 of t_z ›")
+        .getByText("Task t_z ›")
         .closest("a")
         ?.getAttribute("href"),
     ).toMatch(/^\/tasks\/t_z/);
     for (const part of [
+      "Step 12 · Task t_z ›",
       "src/a.ts:7",
       "Result",
       "ran no tests",

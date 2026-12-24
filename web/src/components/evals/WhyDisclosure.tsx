@@ -14,10 +14,14 @@ function Source({
   if (e.kind === "file") {
     return <code>{`${e.path}:${e.line}`}</code>;
   }
+  // The task page cannot open at a step, so the link names only the task.
   return (
-    <RouteLink to={{ view: "tasks", id: e.taskId }} onOpen={open}>
-      {`Step ${e.step} of ${e.taskId} ›`}
-    </RouteLink>
+    <span>
+      {`Step ${e.step} · `}
+      <RouteLink to={{ view: "tasks", id: e.taskId }} onOpen={open}>
+        {`Task ${e.taskId} ›`}
+      </RouteLink>
+    </span>
   );
 }
 
