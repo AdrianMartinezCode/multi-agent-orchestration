@@ -40,6 +40,7 @@ import { EventBus } from "../memory/event-bus.ts";
 import type { GateExplainer } from "../swipl/gate-explain.ts";
 import type { Reaches } from "../swipl/reach.ts";
 import { agentRoutes } from "./agent-route.ts";
+import { antigravityGateHook } from "./antigravity-gate-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
 import { externalRoutes } from "./external-route.ts";
@@ -122,6 +123,7 @@ export type AppDeps = {
  */
 const TURN_PATHS = [
   "/gate",
+  "/gate/antigravity",
   "/mcp",
   "/mcp/external",
   "/external/stream",
@@ -391,6 +393,15 @@ export function createApp(deps: AppDeps): Hono {
 
   app.post("/gate", (c) =>
     gateHook(c, { store, gate, actionKey: deps.actionKey, turns, events }),
+  );
+  app.post("/gate/antigravity", (c) =>
+    antigravityGateHook(c, {
+      store,
+      gate,
+      actionKey: deps.actionKey,
+      turns,
+      events,
+    }),
   );
 
   app.all("/mcp", async (c) => {

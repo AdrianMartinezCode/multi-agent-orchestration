@@ -9,6 +9,15 @@ import type { TaskOp } from "./tasks.ts";
 /** Marks a subagent parent not yet known by tool call id: `task:<task id>`. */
 export const TASK_PREFIX = "task:";
 
+/** One call `/gate/antigravity` answered. */
+export type HookCall = {
+  /** agy's tool name, as a stream step's `tool_name`; empty when unreadable. */
+  tool: string;
+  /** Its key argument (`keyArgument`): command, path or `server/tool`. */
+  key: string;
+  decision: "allow" | "deny";
+};
+
 /** A Claude Code turn in progress, as `/gate` and `/mcp` see it (ADR 0021). */
 export type OpenTurn = {
   token: string;
@@ -28,6 +37,8 @@ export type OpenTurn = {
   steps: TurnStep[];
   /** Subagent task id → the id of the tool call that started it (ADR 0048). */
   tasks: Map<string, string>;
+  /** Every agy hook call and its decision, in order, for the runner's check. */
+  hookCalls: HookCall[];
 };
 
 /**
@@ -50,6 +61,7 @@ export class TurnRegistry {
       toolCalls: [],
       steps: [],
       tasks: new Map<string, string>(),
+      hookCalls: [],
     };
     this.turns.set(open.token, open);
     return open;
