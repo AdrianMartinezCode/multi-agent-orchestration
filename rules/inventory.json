@@ -823,6 +823,14 @@
     "adrs": ["0083", "0162"]
   },
   {
+    "name": "labeller_only",
+    "kind": "restrict",
+    "scope": "agent:eval-labeller",
+    "file": "agents/eval-labeller/rules/labeller-only.pl",
+    "strength": "default",
+    "adrs": ["0083"]
+  },
+  {
     "name": "uses(delegate_team_or(eval_team_only,[]))",
     "kind": "restrict",
     "scope": "agent:eval-lead",
