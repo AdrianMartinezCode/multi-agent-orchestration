@@ -274,17 +274,15 @@ export function labelItem(
   if (item.label?.by === "human") {
     return { error: `${ref} has a human label` };
   }
-  if (item.state === "working") {
+  const jobs = deps.store.evals
+    .labelJobs()
+    .filter((j) => j.taskId === taskId && j.rubric === rubric);
+  // A current label keeps the item `labelled` during a relabel: ask the jobs.
+  if (working(jobs).length > 0) {
     return { error: `${ref} is already being labelled` };
   }
-  const attempts = deps.store.evals
-    .labelJobs()
-    .filter(
-      (j) =>
-        j.taskId === taskId &&
-        j.rubric === rubric &&
-        j.rubricSha === item.rubricSha,
-    )
+  const attempts = jobs
+    .filter((j) => j.rubricSha === item.rubricSha)
     .map((j) => j.attempt);
   return hub.start({
     ...start,
