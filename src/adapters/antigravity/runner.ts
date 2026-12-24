@@ -23,6 +23,7 @@ import {
   antigravityPrompt,
   antigravitySystemPrompt,
 } from "./args.ts";
+import { diagnose } from "./diagnose.ts";
 import {
   type RunFiles,
   removeRunFiles,
@@ -129,8 +130,9 @@ export class AntigravityRunner implements AgentRunner {
         toolWaitMs: this.deps.toolWaitMs ?? DEFAULT_TOOL_WAIT_MS,
       });
       let stopSampling = () => {};
+      const bin = this.deps.bin ?? "agy";
       const exit = await runProcess({
-        bin: this.deps.bin ?? "agy",
+        bin,
         args: antigravityArgs({
           spec,
           dir: files.dir,
@@ -190,11 +192,23 @@ export class AntigravityRunner implements AgentRunner {
         }
         error = `agy returned an empty response${tail(exit)}`;
       }
+      error ??= "agy failed";
+      const permanent = await diagnose({
+        bin,
+        cwd: workdir,
+        env,
+        exit,
+        result,
+        sawInit: stream.sawInit,
+        error,
+        ...(signal && { signal }),
+      });
+      if (permanent) return this.fail(message, permanent);
       if (session && !stream.sawInit && !signal?.aborted) {
         // The conversation may be gone; the retry starts a new one.
         store.clearSession(spec.id, message.thread);
       }
-      return this.release(message, error ?? "agy failed", exit.timedOut);
+      return this.release(message, error, exit.timedOut);
     } catch (err) {
       return this.release(message, errorMessage(err));
     } finally {

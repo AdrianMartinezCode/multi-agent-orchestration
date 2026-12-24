@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AntigravityRunner } from "../src/adapters/antigravity/runner.ts";
 import { loadAgents } from "../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { freePort, listenLocal } from "../src/adapters/http/start.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
@@ -22,10 +23,12 @@ import {
   cancelThread,
 } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
+import { createTask } from "../src/core/app/task-service.ts";
 import { TurnRegistry } from "../src/core/app/turns.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import { systemClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 const FAKE = join(import.meta.dirname, "fixtures", "fake-agy.mjs");
@@ -39,10 +42,10 @@ let server: { close: () => Promise<void> };
 let port: number;
 let recordFile: string;
 
-const writeCoder = (prompt = "Prompt.") =>
+const writeCoder = (prompt = "Prompt.", frontmatter = "") =>
   writeFileSync(
     join(root, "agents", "coder", "agent.md"),
-    `---\nrunner: antigravity-cli\nmodel: gemini-3-pro\nworkspace: repo\ncan_message: [planner]\nbash: [ls]\n---\n${prompt}\n`,
+    `---\nrunner: antigravity-cli\nmodel: gemini-3-pro\nworkspace: repo\ncan_message: [planner]\nbash: [ls]\n${frontmatter}---\n${prompt}\n`,
   );
 
 beforeEach(async () => {
@@ -93,6 +96,7 @@ function setup(
     toolWaitMs?: number;
     port?: number;
     cancels?: CancelRegistry;
+    bin?: string;
   } = {},
 ) {
   const runner = new AntigravityRunner({
@@ -101,7 +105,7 @@ function setup(
     port: opts.port ?? port,
     worktreesDir: join(root, "worktrees"),
     events: bus,
-    bin: FAKE,
+    bin: opts.bin ?? FAKE,
     home,
     ...(opts.timeoutMs !== undefined && { timeoutMs: opts.timeoutMs }),
     ...(opts.toolWaitMs !== undefined && { toolWaitMs: opts.toolWaitMs }),
@@ -481,5 +485,132 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(sent()).toEqual([]);
     expect(turns.size).toBe(0);
     expect(existsSync(runDir())).toBe(false);
+  });
+});
+
+describe("AntigravityRunner on agy errors", () => {
+  const logins = () => records().flatMap((r) => (r.login ? [r.login] : []));
+
+  /** One attempt only, failed with `error`; a second round finds nothing to do. */
+  async function expectFailedForGood(
+    { dispatcher, outcomes }: ReturnType<typeof setup>,
+    msg: { id: string },
+    error: string,
+  ): Promise<void> {
+    await dispatcher.runOnce();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("failed");
+    expect(outcomes[0]?.error).toContain(error);
+    expect(outcomes).toHaveLength(1);
+    expect(store.get(msg.id)?.status).toBe("failed");
+    expect(sent()).toEqual([]);
+    expect(committed()).toEqual([]);
+  }
+
+  it("fails for good when the agy binary is missing", async () => {
+    const run = setup({}, { bin: join(root, "no-such-agy") });
+    await expectFailedForGood(run, task(), "agy was not found");
+    expect(starts()).toEqual([]);
+  });
+
+  const signedOut = { result: "none", exitCode: 1, loginExit: 1 };
+
+  it("fails for good when agy is signed out, as login --status tells", async () => {
+    await expectFailedForGood(setup(signedOut), task(), "agy is signed out");
+    expect(starts()).toHaveLength(1);
+    expect(logins()).toEqual([["login", "--status"]]);
+  });
+
+  it("fails a task for good with the clear error when agy is signed out", async () => {
+    writeCoder("Prompt.", 'accepts_tasks_from: ["*"]\n');
+    const agents = join(root, "agents");
+    const created = await createTask(
+      {
+        clock: systemClock,
+        ids: systemIds,
+        store,
+        definitions: fsDefinitions(agents),
+        workspace: hostPorts.workspace,
+        ...prolog(agents),
+      },
+      "external:term",
+      { agent: "coder", input: "Fix it." },
+    );
+    const { dispatcher } = setup(signedOut);
+    await dispatcher.runOnce();
+    await dispatcher.runOnce();
+    expect(store.tasks.get(created.id)).toMatchObject({
+      state: "failed",
+      error: expect.stringContaining("agy is signed out"),
+    });
+    expect(starts()).toHaveLength(1);
+    expect(committed()).toEqual([]);
+  });
+
+  const unknownModel = {
+    init: false,
+    result: "error",
+    error: "invalid model selection: nope",
+    exitCode: 1,
+  };
+
+  it("fails for good on an unknown model", async () => {
+    await expectFailedForGood(
+      setup(unknownModel),
+      task(),
+      "invalid model selection",
+    );
+    expect(starts()).toHaveLength(1);
+  });
+
+  it("keeps the stored session on an unknown model", async () => {
+    const session = { id: "kept", promptHash: null };
+    store.saveSession("coder", "t1", session);
+    const { dispatcher } = setup(unknownModel);
+    task();
+    await dispatcher.runOnce();
+    expect(store.getSession("coder", "t1")).toMatchObject(session);
+  });
+
+  it.each([
+    [
+      "stderr",
+      {
+        result: "none",
+        exitCode: 1,
+        steps: [{ stderr: "RESOURCE_EXHAUSTED: quota exceeded" }],
+      },
+    ],
+    ["the result error", { result: "error", error: "429 rate limit reached" }],
+  ])("fails for good when %s reports a spent quota", async (_, script) => {
+    await expectFailedForGood(setup(script), task(), "agy quota");
+    expect(starts()).toHaveLength(1);
+  });
+
+  it("still tries any other error three times", async () => {
+    const { dispatcher, outcomes } = setup({ result: "error" });
+    const msg = task();
+    await dispatcher.runOnce();
+    expect(store.get(msg.id)?.status).toBe("queued");
+    await dispatcher.runOnce();
+    expect(store.get(msg.id)?.status).toBe("queued");
+    await dispatcher.runOnce();
+    // The store fails a message with no attempts left at the next claim.
+    await dispatcher.runOnce();
+    expect(outcomes.map((o) => o.status)).toEqual([
+      "released",
+      "released",
+      "released",
+    ]);
+    expect(store.get(msg.id)?.status).toBe("failed");
+    expect(starts()).toHaveLength(3);
+  });
+
+  it("does not ask for the login status after a successful run", async () => {
+    const { dispatcher, outcomes } = setup();
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]).toMatchObject({ status: "done" });
+    expect(logins()).toEqual([]);
   });
 });

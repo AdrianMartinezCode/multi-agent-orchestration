@@ -5,7 +5,9 @@
 //   { record: "<file>", init: false, steps: [
 //       { tool, args, ...opts } | { mcp: { tool, args }, ...opts }
 //       | { sleep: ms } | { raw: "line" } | { stderr: "text" } | { tamper: "hooks.json" } ],
-//     result: "success" | "error" | "none", response, error, usage, exitCode }
+//     result: "success" | "error" | "none", response, error, usage, exitCode,
+//     loginExit }
+// `agy login ...` only records { login: argv } and exits with loginExit (0).
 // A tool step's opts: hook: false (run without calling the hook), anyway: true
 // (run and report it although denied), late: ms (report ACTIVE, wait, then call
 // the hook), states (default ["ACTIVE", "DONE"]), parameters (what the stream
@@ -26,6 +28,12 @@ const flag = (name) => {
 const record = (entry) =>
   script.record && appendFileSync(script.record, `${JSON.stringify(entry)}\n`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Not an `argv` key: the tests count those as spawns of a turn.
+if (argv[0] === "login") {
+  record({ login: argv });
+  process.exit(script.loginExit ?? 0);
+}
 
 const stdin = readFileSync(0, "utf8");
 const config = join(flag("--add-dir"), ".agents");
