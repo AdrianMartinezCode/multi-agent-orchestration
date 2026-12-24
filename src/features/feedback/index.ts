@@ -1,11 +1,12 @@
 // Feedback on task results (ADR 0126) as a feature module (ADR 0128).
 import { defineFeature } from "../adapter-types.ts";
+import { createClaudeReader } from "./adapters/claude-reader.ts";
 import { FEEDBACK_CLI } from "./adapters/cli.ts";
 import {
   FEEDBACK_MIGRATION,
   FEEDBACK_MIGRATION_V26,
 } from "./adapters/migration.ts";
-import { feedbackRoutes } from "./adapters/route.ts";
+import { feedbackRoutes, setReactionReader } from "./adapters/route.ts";
 import {
   SqliteFeedback,
   SqliteReactionReads,
@@ -28,6 +29,10 @@ export const feedback = defineFeature({
     reactionReads: new SqliteReactionReads(db),
   }),
   routes: feedbackRoutes,
+  onStart() {
+    // The reaction reader calls the `claude` CLI; tests set a fake (ADR 0172).
+    setReactionReader(createClaudeReader());
+  },
   cli: [FEEDBACK_CLI],
   external: FEEDBACK_EXTERNAL,
   // Its curator writes notes with the memory feature's code.
