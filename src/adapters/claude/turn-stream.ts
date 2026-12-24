@@ -6,7 +6,7 @@ import { MetricsTracker, type TurnMetrics } from "../../core/domain/metrics.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventPublisher } from "../../ports/events.ts";
-import type { SessionRepo } from "../../ports/store/session.ts";
+import type { SessionRepo, SessionTotals } from "../../ports/store/session.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import type { ClaudeEvent } from "./stream.ts";
 import { throttle } from "./throttle.ts";
@@ -32,17 +32,25 @@ export class TurnStream {
   private readonly lastMessage = new Map<string, string>();
   private readonly subagentTypes = new Map<string, string>();
   private readonly taskId: string | null;
+  /** The session's totals before this turn, and after its latest result (ADR 0175). */
+  private readonly before: SessionTotals | undefined;
+  private latest: SessionTotals | undefined;
 
   constructor(
     private readonly turn: OpenTurn,
     private readonly deps: {
-      store: Pick<SessionRepo, "saveSession"> & Pick<Repositories, "tasks">;
+      store: Pick<
+        SessionRepo,
+        "getSession" | "saveSession" | "saveSessionTotals"
+      > &
+        Pick<Repositories, "tasks">;
       events?: EventPublisher;
     },
     private readonly promptHash: string,
   ) {
     const { message } = turn;
     this.taskId = taskIdOf(message.thread);
+    this.before = deps.store.getSession(turn.agent.id, message.thread)?.totals;
     this.live = throttle(
       () =>
         deps.events?.emit({
@@ -96,7 +104,27 @@ export class TurnStream {
       this.assistant(event, events);
     } else {
       this.result = event;
-      endMetrics(this.tracker, event, this.mainModel);
+      this.latest = endMetrics(
+        this.tracker,
+        event,
+        this.mainModel,
+        this.before,
+      );
+    }
+  }
+
+  /**
+   * After the turn is committed: its result's running totals become the
+   * baseline of the next turn. A failed turn leaves the baseline, so its
+   * spend counts in the next committed turn of the session.
+   */
+  saveTotals(): void {
+    if (this.latest) {
+      this.deps.store.saveSessionTotals(
+        this.turn.agent.id,
+        this.turn.message.thread,
+        this.latest,
+      );
     }
   }
 
@@ -174,14 +202,21 @@ function resolveParents(turn: OpenTurn): void {
 }
 
 /**
- * The result's totals over every model (subagents included), its cost and
- * time, and the main model's context window, remembered for next turns.
+ * This turn's share of the result's totals over every model (subagents
+ * included) and of its cost, its time, and the main model's context window,
+ * remembered for next turns. Returns the result's running totals.
+ *
+ * Results carry the session's running totals, a resumed session's included
+ * (ADR 0175), so the totals before the turn are taken off. They count as
+ * zero when the session differs or any total fell (a /clear, a zeroed
+ * crash result): then the result is all this turn's, never negative.
  */
 function endMetrics(
   tracker: MetricsTracker,
   result: ClaudeResult,
   mainModel: string | undefined,
-): void {
+  before: SessionTotals | undefined,
+): SessionTotals | undefined {
   const models = Object.entries(result.models);
   for (const [model, m] of models) {
     if (m.contextWindow !== undefined) knownWindows.set(model, m.contextWindow);
@@ -192,14 +227,36 @@ function endMetrics(
     Math.max(0, ...models.map(([, m]) => m.contextWindow ?? 0));
   const sum = (k: "input" | "cached" | "output") =>
     models.reduce((n, [, m]) => n + m[k], 0);
+  const now = result.sessionId
+    ? {
+        sessionId: result.sessionId,
+        ...(result.costUsd !== undefined && { costUsd: result.costUsd }),
+        input: sum("input"),
+        cached: sum("cached"),
+        output: sum("output"),
+      }
+    : undefined;
+  const base =
+    now &&
+    before?.sessionId === now.sessionId &&
+    (before.costUsd ?? 0) <= (now.costUsd ?? 0) &&
+    before.input <= now.input &&
+    before.cached <= now.cached &&
+    before.output <= now.output
+      ? before
+      : undefined;
+  const share = (k: "input" | "cached" | "output") => sum(k) - (base?.[k] ?? 0);
   tracker.end({
     ...(models.length > 0 && {
-      input: sum("input"),
-      cached: sum("cached"),
-      output: sum("output"),
+      input: share("input"),
+      cached: share("cached"),
+      output: share("output"),
     }),
     ...(window > 0 && { contextWindow: window }),
-    ...(result.costUsd !== undefined && { costUsd: result.costUsd }),
+    ...(result.costUsd !== undefined && {
+      costUsd: result.costUsd - (base?.costUsd ?? 0),
+    }),
     ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
   });
+  return now;
 }
