@@ -20,8 +20,8 @@ import {
   readFileSync,
   renameSync,
   rmSync,
-  statSync,
   statfsSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
@@ -199,15 +199,42 @@ function build(o: Opts): void {
   };
   // One stage per call: each can take minutes on a loaded machine, and they resume.
   const stages: [string, string, () => void][] = [
-    ["A.copy", "A", () => { copyOf(src, A); checkpoint(A); }],
-    ["F.copy", "F", () => { copyOf(src, F); checkpoint(F); }],
+    [
+      "A.copy",
+      "A",
+      () => {
+        copyOf(src, A);
+        checkpoint(A);
+      },
+    ],
+    [
+      "F.copy",
+      "F",
+      () => {
+        copyOf(src, F);
+        checkpoint(F);
+      },
+    ],
     ["B.build", "B", () => buildB(A, B)],
-    ["B.vacuum", "B", () => { const db = openPlain(B); db.exec("VACUUM"); db.close(); checkpoint(B); }],
+    [
+      "B.vacuum",
+      "B",
+      () => {
+        const db = openPlain(B);
+        db.exec("VACUUM");
+        db.close();
+        checkpoint(B);
+      },
+    ],
     ["B.stats", "B", () => sized("B", B)],
     ["C", "C", () => merge(o.dir, "build.json", { C: buildC(o.dir, B) })],
     ["D", "D", () => merge(o.dir, "build.json", { D: buildD(o.dir, B) })],
     ["A.stats", "A", () => sized("A", A)],
-    ["F.stats", "F", () => merge(o.dir, "build.json", { F: { size: fileSize(F) } })],
+    [
+      "F.stats",
+      "F",
+      () => merge(o.dir, "build.json", { F: { size: fileSize(F) } }),
+    ],
   ];
   const done = readJson<Record<string, number>>(join(o.dir, "stages.json"), {});
   for (const [name, variant, fn] of stages) {
@@ -216,7 +243,9 @@ function build(o: Opts): void {
     fn();
     done[name] = Math.round(performance.now() - t);
     writeFileSync(join(o.dir, "stages.json"), JSON.stringify(done, null, 1));
-    log(`stage ${name} done in ${done[name]} ms; stages ${JSON.stringify(done)}`);
+    log(
+      `stage ${name} done in ${done[name]} ms; stages ${JSON.stringify(done)}`,
+    );
     return;
   }
   log(`nothing left for ${o.variants.join(",")}: ${JSON.stringify(done)}`);
@@ -227,7 +256,10 @@ function buildB(A: string, B: string): void {
   const tmp = `${B}.tmp`;
   rmSync(tmp, { force: true });
   const adb = new Database(A, { readonly: true });
-  const tables = all<{ name: string }>(adb, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").map((t) => t.name);
+  const tables = all<{ name: string }>(
+    adb,
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  ).map((t) => t.name);
   const { ddl, copy } = ddlOf(adb, tables);
   const userVersion = adb.pragma("user_version", { simple: true });
   adb.close();
@@ -317,7 +349,10 @@ function buildD(dir: string, B: string): Row {
   const D = join(dir, "D.db");
   const H = join(dir, "D-history.db");
   const bdb = new Database(B, { readonly: true });
-  const snapshot = one<{ at: string }>(bdb, "SELECT max(created_at) AS at FROM audit").at;
+  const snapshot = one<{ at: string }>(
+    bdb,
+    "SELECT max(created_at) AS at FROM audit",
+  ).at;
   const { ddl } = ddlOf(bdb, HISTORY_TABLES);
   bdb.close();
   const cutoff = new Date(Date.parse(snapshot) - 7 * DAY_MS).toISOString();
@@ -331,8 +366,12 @@ function buildD(dir: string, B: string): Row {
     db.pragma("journal_mode = OFF");
     db.pragma("synchronous = OFF");
     db.exec(`ATTACH '${H}' AS h`);
-    db.exec(`CREATE TEMP TABLE old_tasks AS SELECT id, thread FROM tasks WHERE state IN ${ENDED} AND updated_at < '${cutoff}'`);
-    db.exec("CREATE TEMP TABLE old_msgs AS SELECT id FROM messages WHERE thread IN (SELECT thread FROM old_tasks)");
+    db.exec(
+      `CREATE TEMP TABLE old_tasks AS SELECT id, thread FROM tasks WHERE state IN ${ENDED} AND updated_at < '${cutoff}'`,
+    );
+    db.exec(
+      "CREATE TEMP TABLE old_msgs AS SELECT id FROM messages WHERE thread IN (SELECT thread FROM old_tasks)",
+    );
     db.exec("CREATE INDEX temp.old_msgs_id ON old_msgs (id)");
     const moves: [string, string][] = [
       ["messages", "id IN (SELECT id FROM old_msgs)"],
@@ -343,7 +382,9 @@ function buildD(dir: string, B: string): Row {
     ];
     const moved: Record<string, number> = {};
     for (const [t, where] of moves) {
-      moved[t] = db.prepare(`INSERT INTO h.${t} SELECT * FROM main.${t} WHERE ${where}`).run().changes;
+      moved[t] = db
+        .prepare(`INSERT INTO h.${t} SELECT * FROM main.${t} WHERE ${where}`)
+        .run().changes;
       db.exec(`DELETE FROM main.${t} WHERE ${where}`);
     }
     log(`D: moved ${JSON.stringify(moved)} (tasks ended before ${cutoff})`);
@@ -376,12 +417,26 @@ function buildD(dir: string, B: string): Row {
 
 // ---------- opening a variant ----------
 
-type SqliteConn = { kind: "sqlite"; variant: string; db: Db; close: () => void; tpl?: Templates };
+type SqliteConn = {
+  kind: "sqlite";
+  variant: string;
+  db: Db;
+  close: () => void;
+  tpl?: Templates;
+};
 type PgClient = {
-  query: (sql: string, p?: unknown[]) => Promise<{ rows: Row[]; rowCount: number | null }>;
+  query: (
+    sql: string,
+    p?: unknown[],
+  ) => Promise<{ rows: Row[]; rowCount: number | null }>;
   end: () => Promise<void>;
 };
-type PgConn = { kind: "pg"; variant: string; client: PgClient; tpl?: Templates };
+type PgConn = {
+  kind: "pg";
+  variant: string;
+  client: PgClient;
+  tpl?: Templates;
+};
 type Conn = SqliteConn | PgConn;
 
 const sqliteFiles = (dir: string, v: string) =>
@@ -390,7 +445,9 @@ const sqliteFiles = (dir: string, v: string) =>
 function openSqlite(dir: string, v: string): SqliteConn {
   let db: Db;
   if (v === "C") {
-    const files = readJson<{ C?: { files: { file: string; schema: string | null }[] } }>(join(dir, "build.json"), {}).C?.files;
+    const files = readJson<{
+      C?: { files: { file: string; schema: string | null }[] };
+    }>(join(dir, "build.json"), {}).C?.files;
     if (!files) throw new Error("build C first");
     db = openPlain(join(dir, "C", "main.db"));
     for (const f of files.filter((x) => x.schema)) {
@@ -402,7 +459,9 @@ function openSqlite(dir: string, v: string): SqliteConn {
     db.exec(`ATTACH '${join(dir, "D-history.db")}' AS h`);
     db.pragma("h.synchronous = FULL");
     for (const t of HISTORY_TABLES)
-      db.exec(`CREATE TEMP VIEW ${t} AS SELECT * FROM main.${t} UNION ALL SELECT * FROM h.${t}`);
+      db.exec(
+        `CREATE TEMP VIEW ${t} AS SELECT * FROM main.${t} UNION ALL SELECT * FROM h.${t}`,
+      );
   } else {
     db = openPlain(sqliteFiles(dir, v) as string);
     if (v === "F") {
@@ -414,7 +473,9 @@ function openSqlite(dir: string, v: string): SqliteConn {
   return { kind: "sqlite", variant: v, db, close: () => db.close() };
 }
 
-function pgRequire(dir: string): { Client: new (c: object) => PgClient & { connect: () => Promise<void> } } {
+function pgRequire(dir: string): {
+  Client: new (c: object) => PgClient & { connect: () => Promise<void> };
+} {
   return createRequire(join(dir, "package.json"))("pg");
 }
 
@@ -447,9 +508,17 @@ function pickParams(dir: string): Params {
   const have = readJson<Params | null>(path, null);
   if (have) return have;
   const db = new Database(join(dir, "B.db"), { readonly: true });
-  const snapshot = one<{ at: string }>(db, "SELECT max(created_at) AS at FROM audit").at;
+  const snapshot = one<{ at: string }>(
+    db,
+    "SELECT max(created_at) AS at FROM audit",
+  ).at;
   const cutoff = new Date(Date.parse(snapshot) - 7 * DAY_MS).toISOString();
-  const threads = all<{ thread: string; n: number; state: string; updated_at: string }>(
+  const threads = all<{
+    thread: string;
+    n: number;
+    state: string;
+    updated_at: string;
+  }>(
     db,
     `SELECT m.thread AS thread, count(*) AS n, k.state, k.updated_at
      FROM turn_steps s JOIN messages m ON m.id = s.message_id JOIN tasks k ON k.thread = m.thread
@@ -457,7 +526,11 @@ function pickParams(dir: string): Params {
   );
   db.close();
   const recent = threads.find((t) => t.updated_at >= cutoff);
-  const old = threads.find((t) => t.updated_at < cutoff && ["completed", "failed", "canceled"].includes(t.state));
+  const old = threads.find(
+    (t) =>
+      t.updated_at < cutoff &&
+      ["completed", "failed", "canceled"].includes(t.state),
+  );
   if (!recent || !old) throw new Error("no thread to pick");
   // From A: a recent turn with 60+ steps none over 2 MB, so the commit carries today's detail.
   const adb = new Database(join(dir, "A.db"), { readonly: true });
@@ -491,7 +564,9 @@ Database.prototype.prepare = function (this: Db, sql: string) {
     const f = (methods[m] as (...a: unknown[]) => unknown).bind(st);
     methods[m] = (...a: unknown[]) => {
       const r = f(...a);
-      if (tally) for (const row of Array.isArray(r) ? r : r ? [r] : []) count(tally, row as Row);
+      if (tally)
+        for (const row of Array.isArray(r) ? r : r ? [r] : [])
+          count(tally, row as Row);
       return r;
     };
   }
@@ -521,7 +596,9 @@ function timedParse(stat: ParseStat): typeof JSON.parse {
 
 const rchar = (): number => {
   try {
-    return Number(/rchar: (\d+)/.exec(readFileSync("/proc/self/io", "utf8"))?.[1] ?? 0);
+    return Number(
+      /rchar: (\d+)/.exec(readFileSync("/proc/self/io", "utf8"))?.[1] ?? 0,
+    );
   } catch {
     return 0;
   }
@@ -536,7 +613,12 @@ type Workload = {
 
 type Templates = { steps: { kind: string; data_json: string }[]; audit: Row[] };
 
-async function pgq(c: PgConn, t: Tally, sql: string, p: unknown[] = []): Promise<Row[]> {
+async function pgq(
+  c: PgConn,
+  t: Tally,
+  sql: string,
+  p: unknown[] = [],
+): Promise<Row[]> {
   const r = await c.client.query(sql, p);
   for (const row of r.rows) count(t, row);
   return r.rows;
@@ -562,20 +644,35 @@ const PG_FACTS = `
   ORDER BY t.created_at, m.seq`;
 
 const parseAll = (rows: Row[], ...cols: string[]) => {
-  for (const r of rows) for (const c of cols) if (r[c]) JSON.parse(r[c] as string);
+  for (const r of rows)
+    for (const c of cols) if (r[c]) JSON.parse(r[c] as string);
 };
 
 async function pgThread(c: PgConn, t: Tally, thread: string): Promise<void> {
-  const msgs = await pgq(c, t, "SELECT * FROM messages WHERE thread = $1 ORDER BY seq", [thread]);
+  const msgs = await pgq(
+    c,
+    t,
+    "SELECT * FROM messages WHERE thread = $1 ORDER BY seq",
+    [thread],
+  );
   parseAll(msgs, "attempt_errors");
   for (const m of msgs) {
-    const steps = await pgq(c, t, "SELECT kind, data_json::text AS data_json FROM turn_steps WHERE message_id = $1 ORDER BY seq", [m.id]);
+    const steps = await pgq(
+      c,
+      t,
+      "SELECT kind, data_json::text AS data_json FROM turn_steps WHERE message_id = $1 ORDER BY seq",
+      [m.id],
+    );
     parseAll(steps, "data_json");
   }
 }
 
 function sqliteThread(c: SqliteConn, thread: string): void {
-  const msgs = all<MessageRow>(c.db, "SELECT * FROM messages WHERE thread = ? ORDER BY seq", thread).map(toStored);
+  const msgs = all<MessageRow>(
+    c.db,
+    "SELECT * FROM messages WHERE thread = ? ORDER BY seq",
+    thread,
+  ).map(toStored);
   const steps = new SqliteSteps(c.db);
   for (const m of msgs) steps.forMessage(m.id);
 }
@@ -589,8 +686,18 @@ const WORKLOADS: Workload[] = [
         agentActivity(c.db, new SqliteSteps(c.db), "builder", 20);
         return;
       }
-      await pgq(c, t, "SELECT thread, session_id, prompt_hash, updated_at FROM sessions WHERE agent = $1 ORDER BY updated_at DESC", ["builder"]);
-      await pgq(c, t, "SELECT * FROM messages WHERE to_agent = $1 AND status IN ('queued', 'claimed') ORDER BY seq", ["builder"]);
+      await pgq(
+        c,
+        t,
+        "SELECT thread, session_id, prompt_hash, updated_at FROM sessions WHERE agent = $1 ORDER BY updated_at DESC",
+        ["builder"],
+      );
+      await pgq(
+        c,
+        t,
+        "SELECT * FROM messages WHERE to_agent = $1 AND status IN ('queued', 'claimed') ORDER BY seq",
+        ["builder"],
+      );
       const turns = await pgq(
         c,
         t,
@@ -601,8 +708,24 @@ const WORKLOADS: Workload[] = [
       );
       parseAll(turns, "metrics_json");
       for (const r of turns) {
-        parseAll(await pgq(c, t, "SELECT kind, data_json::text AS data_json FROM turn_steps WHERE message_id = $1 ORDER BY seq", [r.message_id]), "data_json");
-        parseAll(await pgq(c, t, "SELECT * FROM audit WHERE message_id = $1 ORDER BY seq", [r.message_id]), "args_json");
+        parseAll(
+          await pgq(
+            c,
+            t,
+            "SELECT kind, data_json::text AS data_json FROM turn_steps WHERE message_id = $1 ORDER BY seq",
+            [r.message_id],
+          ),
+          "data_json",
+        );
+        parseAll(
+          await pgq(
+            c,
+            t,
+            "SELECT * FROM audit WHERE message_id = $1 ORDER BY seq",
+            [r.message_id],
+          ),
+          "args_json",
+        );
       }
     },
   },
@@ -615,10 +738,19 @@ const WORKLOADS: Workload[] = [
         return;
       }
       parseAll(await pgq(c, t, PG_FACTS, [null]), "metrics_json");
-      await pgq(c, t, `SELECT id AS message, to_agent AS agent, thread, updated_at AS at, attempts, last_error AS error
+      await pgq(
+        c,
+        t,
+        `SELECT id AS message, to_agent AS agent, thread, updated_at AS at, attempts, last_error AS error
         FROM messages WHERE status = 'failed' AND attempts > 0 AND to_agent <> 'human' AND to_agent NOT LIKE 'external:%'
-        AND ($1::text IS NULL OR updated_at >= $1) ORDER BY updated_at, seq`, [null]);
-      await pgq(c, t, "SELECT id, agent, thread, budget_usd, cost_usd, true AS in_range FROM tasks");
+        AND ($1::text IS NULL OR updated_at >= $1) ORDER BY updated_at, seq`,
+        [null],
+      );
+      await pgq(
+        c,
+        t,
+        "SELECT id, agent, thread, budget_usd, cost_usd, true AS in_range FROM tasks",
+      );
     },
   },
   {
@@ -626,7 +758,9 @@ const WORKLOADS: Workload[] = [
     pg: true,
     run: async (c, t) => {
       if (c.kind === "sqlite") {
-        c.db.prepare(SCORECARD_FACTS_SQL).all({ id: "builder", team: 0, since: null });
+        c.db
+          .prepare(SCORECARD_FACTS_SQL)
+          .all({ id: "builder", team: 0, since: null });
         return;
       }
       await pgq(c, t, PG_SCORECARD, [null, 0, "builder"]);
@@ -637,21 +771,36 @@ const WORKLOADS: Workload[] = [
     pg: true,
     run: async (c, t) => {
       if (c.kind === "sqlite") {
-        c.db.prepare("SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?").all(100);
+        c.db
+          .prepare(
+            "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?",
+          )
+          .all(100);
         return;
       }
-      await pgq(c, t, "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT $1", [100]);
+      await pgq(
+        c,
+        t,
+        "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT $1",
+        [100],
+      );
     },
   },
   {
     id: "thread-recent",
     pg: true,
-    run: async (c, t, p) => (c.kind === "sqlite" ? sqliteThread(c, p.recentThread) : pgThread(c, t, p.recentThread)),
+    run: async (c, t, p) =>
+      c.kind === "sqlite"
+        ? sqliteThread(c, p.recentThread)
+        : pgThread(c, t, p.recentThread),
   },
   {
     id: "thread-old",
     pg: true,
-    run: async (c, t, p) => (c.kind === "sqlite" ? sqliteThread(c, p.oldThread) : pgThread(c, t, p.oldThread)),
+    run: async (c, t, p) =>
+      c.kind === "sqlite"
+        ? sqliteThread(c, p.oldThread)
+        : pgThread(c, t, p.oldThread),
   },
   { id: "commit", pg: true, run: (c, t, p) => commitTurn(c, t, p) },
 ];
@@ -659,7 +808,8 @@ const WORKLOADS: Workload[] = [
 // ---------- the turn commit ----------
 
 let commitNo = 0;
-const hot = (c: Conn, table: string) => (c.variant === "D" ? `main.${table}` : table);
+const hot = (c: Conn, table: string) =>
+  c.variant === "D" ? `main.${table}` : table;
 
 /** The first 60 steps of one real recent turn and the 60 latest audit rows, the same in every variant. */
 async function templates(c: Conn, p: Params): Promise<Templates> {
@@ -668,15 +818,36 @@ async function templates(c: Conn, p: Params): Promise<Templates> {
   const stepSql = `SELECT kind, data_json${text} FROM turn_steps WHERE message_id = ${c.kind === "pg" ? "$1" : "?"} ORDER BY seq LIMIT 60`;
   const auditSql = `SELECT ${AUDIT_COLS.join(", ")} FROM ${hot(c, "audit")} ORDER BY seq DESC LIMIT 60`;
   if (c.kind === "sqlite") {
-    c.tpl = { steps: all(c.db, stepSql, p.templateMsg), audit: all(c.db, auditSql) };
+    c.tpl = {
+      steps: all(c.db, stepSql, p.templateMsg),
+      audit: all(c.db, auditSql),
+    };
   } else {
-    c.tpl = { steps: (await c.client.query(stepSql, [p.templateMsg])).rows as Templates["steps"], audit: (await c.client.query(auditSql)).rows };
+    c.tpl = {
+      steps: (await c.client.query(stepSql, [p.templateMsg]))
+        .rows as Templates["steps"],
+      audit: (await c.client.query(auditSql)).rows,
+    };
   }
   return c.tpl;
 }
 
-const AUDIT_COLS = ["agent", "action", "args_json", "decision", "rule", "created_at", "facts_json", "base_decision", "base_rule", "layer", "rules_version", "action_term"];
-const MSG_COLS = "id, thread, from_agent, to_agent, kind, body, hops, status, attempts, created_at, updated_at";
+const AUDIT_COLS = [
+  "agent",
+  "action",
+  "args_json",
+  "decision",
+  "rule",
+  "created_at",
+  "facts_json",
+  "base_decision",
+  "base_rule",
+  "layer",
+  "rules_version",
+  "action_term",
+];
+const MSG_COLS =
+  "id, thread, from_agent, to_agent, kind, body, hops, status, attempts, created_at, updated_at";
 
 async function commitTurn(c: Conn, t: Tally, p: Params): Promise<void> {
   const tpl = await templates(c, p);
@@ -684,26 +855,45 @@ async function commitTurn(c: Conn, t: Tally, p: Params): Promise<void> {
   const at = new Date().toISOString();
   const metrics = JSON.stringify({ bench: true });
   if (c.kind === "sqlite") {
-    const T = (n: string) => hot(c, n);
+    const tableOf = (n: string) => hot(c, n);
     const db = c.db;
-    const insMsg = db.prepare(`INSERT INTO ${T("messages")} (${MSG_COLS}) VALUES (?, 'bench', 'builder', 'lead', 'reply', 'bench', 0, 'done', 1, ?, ?)`);
-    const insTurn = db.prepare(`INSERT INTO ${T("turns")} (message_id, agent, output_text, tool_calls_json, created_at, metrics_json) VALUES (?, 'builder', 'bench', '[]', ?, ?)`);
-    const insStep = db.prepare(`INSERT INTO ${T("turn_steps")} (message_id, seq, kind, data_json) VALUES (?, ?, ?, ?)`);
-    const insAudit = db.prepare(`INSERT INTO ${T("audit")} (${AUDIT_COLS.join(", ")}, message_id) VALUES (${AUDIT_COLS.map(() => "?").join(", ")}, ?)`);
-    const insEvent = db.prepare(`INSERT INTO ${T("task_events")} (task_id, seq, type, data_json, created_at) VALUES (?, 1, 'bench', '{}', ?)`);
+    const insMsg = db.prepare(
+      `INSERT INTO ${tableOf("messages")} (${MSG_COLS}) VALUES (?, 'bench', 'builder', 'lead', 'reply', 'bench', 0, 'done', 1, ?, ?)`,
+    );
+    const insTurn = db.prepare(
+      `INSERT INTO ${tableOf("turns")} (message_id, agent, output_text, tool_calls_json, created_at, metrics_json) VALUES (?, 'builder', 'bench', '[]', ?, ?)`,
+    );
+    const insStep = db.prepare(
+      `INSERT INTO ${tableOf("turn_steps")} (message_id, seq, kind, data_json) VALUES (?, ?, ?, ?)`,
+    );
+    const insAudit = db.prepare(
+      `INSERT INTO ${tableOf("audit")} (${AUDIT_COLS.join(", ")}, message_id) VALUES (${AUDIT_COLS.map(() => "?").join(", ")}, ?)`,
+    );
+    const insEvent = db.prepare(
+      `INSERT INTO ${tableOf("task_events")} (task_id, seq, type, data_json, created_at) VALUES (?, 1, 'bench', '{}', ?)`,
+    );
     t.rows = 1 + 1 + tpl.steps.length + tpl.audit.length + 1;
     t.bytes = tpl.steps.reduce((s, x) => s + x.data_json.length, 0);
     db.transaction(() => {
       insMsg.run(id, at, at);
       insTurn.run(id, at, metrics);
-      tpl.steps.forEach((s, i) => insStep.run(id, i, s.kind, s.data_json));
-      for (const a of tpl.audit) insAudit.run(...AUDIT_COLS.map((k) => a[k] ?? null), id);
+      tpl.steps.forEach((s, i) => {
+        insStep.run(id, i, s.kind, s.data_json);
+      });
+      for (const a of tpl.audit)
+        insAudit.run(...AUDIT_COLS.map((k) => a[k] ?? null), id);
       insEvent.run(id, at);
     })();
     // The run is cleaned outside the timed part by the caller through cleanup().
     pendingCleanup.push(() => {
-      for (const [tbl, col] of [["messages", "id"], ["turns", "message_id"], ["turn_steps", "message_id"], ["audit", "message_id"], ["task_events", "task_id"]] as const)
-        db.prepare(`DELETE FROM ${T(tbl)} WHERE ${col} = ?`).run(id);
+      for (const [tbl, col] of [
+        ["messages", "id"],
+        ["turns", "message_id"],
+        ["turn_steps", "message_id"],
+        ["audit", "message_id"],
+        ["task_events", "task_id"],
+      ] as const)
+        db.prepare(`DELETE FROM ${tableOf(tbl)} WHERE ${col} = ?`).run(id);
     });
     return;
   }
@@ -711,16 +901,38 @@ async function commitTurn(c: Conn, t: Tally, p: Params): Promise<void> {
   t.rows = 1 + 1 + tpl.steps.length + tpl.audit.length + 1;
   t.bytes = tpl.steps.reduce((s, x) => s + x.data_json.length, 0);
   await cl.query("BEGIN");
-  await cl.query(`INSERT INTO messages (${MSG_COLS}) VALUES ($1, 'bench', 'builder', 'lead', 'reply', 'bench', 0, 'done', 1, $2, $2)`, [id, at]);
+  await cl.query(
+    `INSERT INTO messages (${MSG_COLS}) VALUES ($1, 'bench', 'builder', 'lead', 'reply', 'bench', 0, 'done', 1, $2, $2)`,
+    [id, at],
+  );
   // (seq comes from the identity column, as AUTOINCREMENT does in SQLite)
-  await cl.query("INSERT INTO turns (message_id, agent, output_text, tool_calls_json, created_at, metrics_json) VALUES ($1, 'builder', 'bench', '[]', $2, $3)", [id, at, metrics]);
-  for (const [i, s] of tpl.steps.entries()) await cl.query("INSERT INTO turn_steps (message_id, seq, kind, data_json) VALUES ($1, $2, $3, $4::jsonb)", [id, i, s.kind, s.data_json]);
+  await cl.query(
+    "INSERT INTO turns (message_id, agent, output_text, tool_calls_json, created_at, metrics_json) VALUES ($1, 'builder', 'bench', '[]', $2, $3)",
+    [id, at, metrics],
+  );
+  for (const [i, s] of tpl.steps.entries())
+    await cl.query(
+      "INSERT INTO turn_steps (message_id, seq, kind, data_json) VALUES ($1, $2, $3, $4::jsonb)",
+      [id, i, s.kind, s.data_json],
+    );
   for (const a of tpl.audit)
-    await cl.query(`INSERT INTO audit (${AUDIT_COLS.join(", ")}, message_id) VALUES (${AUDIT_COLS.map((_, i) => `$${i + 1}`).join(", ")}, $${AUDIT_COLS.length + 1})`, [...AUDIT_COLS.map((k) => a[k] ?? null), id]);
-  await cl.query("INSERT INTO task_events (task_id, seq, type, data_json, created_at) VALUES ($1, 1, 'bench', '{}', $2)", [id, at]);
+    await cl.query(
+      `INSERT INTO audit (${AUDIT_COLS.join(", ")}, message_id) VALUES (${AUDIT_COLS.map((_, i) => `$${i + 1}`).join(", ")}, $${AUDIT_COLS.length + 1})`,
+      [...AUDIT_COLS.map((k) => a[k] ?? null), id],
+    );
+  await cl.query(
+    "INSERT INTO task_events (task_id, seq, type, data_json, created_at) VALUES ($1, 1, 'bench', '{}', $2)",
+    [id, at],
+  );
   await cl.query("COMMIT");
   pendingCleanup.push(async () => {
-    for (const [tbl, col] of [["messages", "id"], ["turns", "message_id"], ["turn_steps", "message_id"], ["audit", "message_id"], ["task_events", "task_id"]])
+    for (const [tbl, col] of [
+      ["messages", "id"],
+      ["turns", "message_id"],
+      ["turn_steps", "message_id"],
+      ["audit", "message_id"],
+      ["task_events", "task_id"],
+    ])
       await cl.query(`DELETE FROM ${tbl} WHERE ${col} = $1`, [id]);
   });
 }
@@ -747,14 +959,21 @@ type Sample = {
 async function pgBlocks(c: PgConn): Promise<number | null> {
   try {
     await c.client.query("SELECT pg_stat_force_next_flush()");
-    const r = await c.client.query("SELECT blks_read + blks_hit AS b FROM pg_stat_database WHERE datname = current_database()");
+    const r = await c.client.query(
+      "SELECT blks_read + blks_hit AS b FROM pg_stat_database WHERE datname = current_database()",
+    );
     return Number(r.rows[0]?.b);
   } catch {
     return null;
   }
 }
 
-async function sample(c: Conn, w: Workload, run: number, p: Params): Promise<Sample> {
+async function sample(
+  c: Conn,
+  w: Workload,
+  run: number,
+  p: Params,
+): Promise<Sample> {
   const t: Tally = { rows: 0, bytes: 0 };
   const parse: ParseStat = { ms: 0, bytes: 0, calls: 0 };
   const io0 = rchar();
@@ -815,7 +1034,12 @@ async function run(o: Opts): Promise<void> {
     lastRunAt: new Date().toISOString(),
     loadAtStart: os.loadavg(),
   });
-  log(`drop_caches: ${dropped}; load ${os.loadavg().map((x) => x.toFixed(1)).join(" ")}`);
+  log(
+    `drop_caches: ${dropped}; load ${os
+      .loadavg()
+      .map((x) => x.toFixed(1))
+      .join(" ")}`,
+  );
   for (const wid of o.workloads) {
     const w = WORKLOADS.find((x) => x.id === wid);
     if (!w) throw new Error(`unknown workload ${wid}`);
@@ -830,7 +1054,10 @@ async function run(o: Opts): Promise<void> {
       for (const c of order) {
         const s = await sample(c, w, r, p);
         appendFileSync(out, `${JSON.stringify(s)}\n`);
-        if (r === 0 || r === o.rounds) log(`${wid} ${c.variant} run ${r}: ${s.ms.toFixed(1)} ms (parse ${s.parseMs.toFixed(1)}), rows ${s.rows}, load ${s.load1.toFixed(1)}`);
+        if (r === 0 || r === o.rounds)
+          log(
+            `${wid} ${c.variant} run ${r}: ${s.ms.toFixed(1)} ms (parse ${s.parseMs.toFixed(1)}), rows ${s.rows}, load ${s.load1.toFixed(1)}`,
+          );
       }
     }
     for (const c of conns) {
@@ -842,7 +1069,12 @@ async function run(o: Opts): Promise<void> {
 
 // ---------- Postgres load ----------
 
-const PG_TYPES: Record<string, string> = { TEXT: "text", INTEGER: "bigint", REAL: "double precision", BLOB: "bytea" };
+const PG_TYPES: Record<string, string> = {
+  TEXT: "text",
+  INTEGER: "bigint",
+  REAL: "double precision",
+  BLOB: "bytea",
+};
 
 async function pgLoad(o: Opts, which: string): Promise<void> {
   const { Client } = pgRequire(o.dir);
@@ -856,80 +1088,144 @@ async function pgLoad(o: Opts, which: string): Promise<void> {
   const c = new Client({ ...PG, database: dbName });
   await c.connect();
   const sdb = new Database(srcFile);
-  const tables = all<{ name: string }>(sdb, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name);
+  const tables = all<{ name: string }>(
+    sdb,
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+  ).map((t) => t.name);
   const t0 = performance.now();
   let nul = 0;
   let refused = 0;
   // jsonb refuses \u0000 and a lone surrogate escape, which SQLite's JSON text allows.
-  const lone = /\\ud[89ab][0-9a-f]{2}(?!\\ud[c-f][0-9a-f]{2})|(?<!\\ud[89ab][0-9a-f]{2})\\ud[c-f][0-9a-f]{2}/gi;
+  const lone =
+    /\\ud[89ab][0-9a-f]{2}(?!\\ud[c-f][0-9a-f]{2})|(?<!\\ud[89ab][0-9a-f]{2})\\ud[c-f][0-9a-f]{2}/gi;
   const clean = (s: string) => {
     if (!s.includes("\u0000") && !/\\u0000|\\ud[89a-f]/i.test(s)) return s;
-    const fixed = s.replaceAll("\u0000", "").replaceAll("\\u0000", "").replace(lone, "\\ufffd");
+    const fixed = s
+      .replaceAll("\u0000", "")
+      .replaceAll("\\u0000", "")
+      .replace(lone, "\\ufffd");
     if (fixed !== s) nul++;
     return fixed;
   };
   for (const t of tables) {
-    const cols = all<{ name: string; type: string; notnull: number; pk: number }>(sdb, `PRAGMA table_info(${q(t)})`);
+    const cols = all<{
+      name: string;
+      type: string;
+      notnull: number;
+      pk: number;
+    }>(sdb, `PRAGMA table_info(${q(t)})`);
     const pks = cols.filter((x) => x.pk > 0).sort((a, b) => a.pk - b.pk);
     const intPk = pks.length === 1 && pks[0]?.type.toUpperCase() === "INTEGER";
     const colSql = cols.map((x) => {
-      const type = t === "turn_steps" && x.name === "data_json" ? "jsonb" : (PG_TYPES[x.type.toUpperCase().split(" ")[0] as string] ?? "text");
-      if (intPk && x.pk > 0) return `${q(x.name)} bigint GENERATED BY DEFAULT AS IDENTITY`;
+      const type =
+        t === "turn_steps" && x.name === "data_json"
+          ? "jsonb"
+          : (PG_TYPES[x.type.toUpperCase().split(" ")[0] as string] ?? "text");
+      if (intPk && x.pk > 0)
+        return `${q(x.name)} bigint GENERATED BY DEFAULT AS IDENTITY`;
       return `${q(x.name)} ${type}${x.notnull || x.pk ? " NOT NULL" : ""}`;
     });
     if (!intPk) colSql.push("rowid bigint");
-    if (pks.length) colSql.push(`PRIMARY KEY (${pks.map((x) => q(x.name)).join(", ")})`);
+    if (pks.length)
+      colSql.push(`PRIMARY KEY (${pks.map((x) => q(x.name)).join(", ")})`);
     await c.query(`CREATE TABLE ${q(t)} (${colSql.join(", ")})`);
     const names = cols.map((x) => x.name);
     const insertCols = [...names.map(q), ...(intPk ? [] : ["rowid"])];
-    const per = t === "turn_steps" ? 40 : Math.max(1, Math.min(500, Math.floor(30000 / insertCols.length)));
+    const per =
+      t === "turn_steps"
+        ? 40
+        : Math.max(1, Math.min(500, Math.floor(30000 / insertCols.length)));
     let last = -1;
     let n = 0;
     for (;;) {
-      const rows = all<Row>(sdb, `SELECT rowid AS __rowid, * FROM ${q(t)} WHERE rowid > ? ORDER BY rowid LIMIT ?`, last, per);
+      const rows = all<Row>(
+        sdb,
+        `SELECT rowid AS __rowid, * FROM ${q(t)} WHERE rowid > ? ORDER BY rowid LIMIT ?`,
+        last,
+        per,
+      );
       if (rows.length === 0) break;
       last = rows[rows.length - 1]?.__rowid as number;
       const params: unknown[] = [];
       const tuples = rows.map((r) => {
         const vals = [...names.map((k) => r[k]), ...(intPk ? [] : [r.__rowid])];
-        return `(${vals.map((v, i) => {
-          // Only jsonb needs the escapes cleaned; a text column refuses just a real NUL.
-          const json = t === "turn_steps" && insertCols[i] === '"data_json"';
-          params.push(typeof v !== "string" ? v : json ? clean(v) : v.replaceAll("\u0000", ""));
-          return `$${params.length}${t === "turn_steps" && insertCols[i] === '"data_json"' ? "::jsonb" : ""}`;
-        }).join(", ")})`;
+        return `(${vals
+          .map((v, i) => {
+            // Only jsonb needs the escapes cleaned; a text column refuses just a real NUL.
+            const json = t === "turn_steps" && insertCols[i] === '"data_json"';
+            params.push(
+              typeof v !== "string"
+                ? v
+                : json
+                  ? clean(v)
+                  : v.replaceAll("\u0000", ""),
+            );
+            return `$${params.length}${t === "turn_steps" && insertCols[i] === '"data_json"' ? "::jsonb" : ""}`;
+          })
+          .join(", ")})`;
       });
       try {
-        await c.query(`INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${tuples.join(", ")}`, params);
+        await c.query(
+          `INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${tuples.join(", ")}`,
+          params,
+        );
         n += rows.length;
       } catch (e) {
         if (t !== "turn_steps") throw e;
         // Find the rows jsonb refuses: row by row, and say why.
         for (const [k, r] of rows.entries()) {
           const w = tuples[k] as string;
-          const own = w.replace(/\$\d+/g, (m) => `$${Number(m.slice(1)) - k * insertCols.length}`);
+          const own = w.replace(
+            /\$\d+/g,
+            (m) => `$${Number(m.slice(1)) - k * insertCols.length}`,
+          );
           try {
-            await c.query(`INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${own}`, params.slice(k * insertCols.length, (k + 1) * insertCols.length));
+            await c.query(
+              `INSERT INTO ${q(t)} (${insertCols.join(", ")}) VALUES ${own}`,
+              params.slice(k * insertCols.length, (k + 1) * insertCols.length),
+            );
             n++;
           } catch (e2) {
             const text = String(r.data_json);
-            log(`jsonb refused ${r.message_id}/${r.seq} (${text.length} chars): ${(e2 as Error).message} ${JSON.stringify((e2 as { detail?: string }).detail)} ${JSON.stringify(text.slice(0, 80))}`);
+            log(
+              `jsonb refused ${r.message_id}/${r.seq} (${text.length} chars): ${(e2 as Error).message} ${JSON.stringify((e2 as { detail?: string }).detail)} ${JSON.stringify(text.slice(0, 80))}`,
+            );
             refused++;
           }
         }
       }
     }
-    log(`pg ${dbName}.${t}: ${n} rows, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+    log(
+      `pg ${dbName}.${t}: ${n} rows, ${((performance.now() - t0) / 1000).toFixed(0)} s`,
+    );
   }
   // The same indexes as SQLite (explicit ones and UNIQUE constraints), then ANALYZE.
-  for (const i of all<{ sql: string }>(sdb, "SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")) await c.query(i.sql);
+  for (const i of all<{ sql: string }>(
+    sdb,
+    "SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL",
+  ))
+    await c.query(i.sql);
   for (const t of tables)
-    for (const ix of all<{ name: string; unique: number; origin: string }>(sdb, `PRAGMA index_list(${q(t)})`).filter((x) => x.origin === "u")) {
-      const cols = all<{ name: string }>(sdb, `PRAGMA index_info(${q(ix.name)})`).map((x) => q(x.name));
-      await c.query(`CREATE UNIQUE INDEX ${q(`${t}_${cols.length}_uq`)} ON ${q(t)} (${cols.join(", ")})`);
+    for (const ix of all<{ name: string; unique: number; origin: string }>(
+      sdb,
+      `PRAGMA index_list(${q(t)})`,
+    ).filter((x) => x.origin === "u")) {
+      const cols = all<{ name: string }>(
+        sdb,
+        `PRAGMA index_info(${q(ix.name)})`,
+      ).map((x) => q(x.name));
+      await c.query(
+        `CREATE UNIQUE INDEX ${q(`${t}_${cols.length}_uq`)} ON ${q(t)} (${cols.join(", ")})`,
+      );
     }
-  for (const [t, col] of [["messages", "seq"], ["audit", "seq"], ["gate_traces", "id"]] as const)
-    await c.query(`SELECT setval(pg_get_serial_sequence('${t}', '${col}'), coalesce((SELECT max(${q(col)}) FROM ${q(t)}), 1))`);
+  for (const [t, col] of [
+    ["messages", "seq"],
+    ["audit", "seq"],
+    ["gate_traces", "id"],
+  ] as const)
+    await c.query(
+      `SELECT setval(pg_get_serial_sequence('${t}', '${col}'), coalesce((SELECT max(${q(col)}) FROM ${q(t)}), 1))`,
+    );
   await c.query("ANALYZE");
   const info = {
     version: (await c.query("SHOW server_version")).rows[0],
@@ -937,8 +1233,15 @@ async function pgLoad(o: Opts, which: string): Promise<void> {
     work_mem: (await c.query("SHOW work_mem")).rows[0],
     fsync: (await c.query("SHOW fsync")).rows[0],
     synchronous_commit: (await c.query("SHOW synchronous_commit")).rows[0],
-    size: Number((await c.query("SELECT pg_database_size(current_database()) AS s")).rows[0]?.s),
-    tables: (await c.query("SELECT relname AS table, pg_total_relation_size(oid) AS bytes, reltuples::bigint AS rows FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY 2 DESC")).rows,
+    size: Number(
+      (await c.query("SELECT pg_database_size(current_database()) AS s"))
+        .rows[0]?.s,
+    ),
+    tables: (
+      await c.query(
+        "SELECT relname AS table, pg_total_relation_size(oid) AS bytes, reltuples::bigint AS rows FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY 2 DESC",
+      )
+    ).rows,
     nulStripped: nul,
     jsonbRefused: refused,
     loadSeconds: (performance.now() - t0) / 1000,
@@ -955,13 +1258,34 @@ function growth(o: Opts): void {
   const db = new Database(join(o.dir, "B.db"), { readonly: true });
   const day = (col: string) => `substr(${col}, 1, 10)`;
   const parts: [string, string][] = [
-    ["steps", `SELECT ${day("t.created_at")} AS d, sum(length(s.data_json) + 40) AS b FROM turns t JOIN turn_steps s ON s.message_id = t.message_id GROUP BY 1`],
-    ["audit", `SELECT ${day("created_at")} AS d, sum(length(args_json) + length(rule) + length(action) + coalesce(length(facts_json), 0) + coalesce(length(action_term), 0) + 120) AS b FROM audit GROUP BY 1`],
-    ["traces", `SELECT ${day("created_at")} AS d, sum(length(trace_gz)) AS b FROM gate_traces GROUP BY 1`],
-    ["events", `SELECT ${day("created_at")} AS d, sum(length(data_json) + 60) AS b FROM task_events GROUP BY 1`],
-    ["messages", `SELECT ${day("created_at")} AS d, sum(length(body) + 250) AS b FROM messages GROUP BY 1`],
-    ["tasks", `SELECT ${day("created_at")} AS d, sum(length(input) + coalesce(length(result), 0) + 250) AS b FROM tasks GROUP BY 1`],
-    ["turns", `SELECT ${day("created_at")} AS d, sum(length(output_text) + length(tool_calls_json) + coalesce(length(metrics_json), 0) + 80) AS b FROM turns GROUP BY 1`],
+    [
+      "steps",
+      `SELECT ${day("t.created_at")} AS d, sum(length(s.data_json) + 40) AS b FROM turns t JOIN turn_steps s ON s.message_id = t.message_id GROUP BY 1`,
+    ],
+    [
+      "audit",
+      `SELECT ${day("created_at")} AS d, sum(length(args_json) + length(rule) + length(action) + coalesce(length(facts_json), 0) + coalesce(length(action_term), 0) + 120) AS b FROM audit GROUP BY 1`,
+    ],
+    [
+      "traces",
+      `SELECT ${day("created_at")} AS d, sum(length(trace_gz)) AS b FROM gate_traces GROUP BY 1`,
+    ],
+    [
+      "events",
+      `SELECT ${day("created_at")} AS d, sum(length(data_json) + 60) AS b FROM task_events GROUP BY 1`,
+    ],
+    [
+      "messages",
+      `SELECT ${day("created_at")} AS d, sum(length(body) + 250) AS b FROM messages GROUP BY 1`,
+    ],
+    [
+      "tasks",
+      `SELECT ${day("created_at")} AS d, sum(length(input) + coalesce(length(result), 0) + 250) AS b FROM tasks GROUP BY 1`,
+    ],
+    [
+      "turns",
+      `SELECT ${day("created_at")} AS d, sum(length(output_text) + length(tool_calls_json) + coalesce(length(metrics_json), 0) + 80) AS b FROM turns GROUP BY 1`,
+    ],
   ];
   const perDay = new Map<string, Record<string, number>>();
   for (const [name, sql] of parts)
@@ -972,17 +1296,27 @@ function growth(o: Opts): void {
     }
   db.close();
   const days = [...perDay.keys()].sort();
-  const payload = days.map((d) => Object.values(perDay.get(d) as Record<string, number>).reduce((s, n) => s + n, 0));
+  const payload = days.map((d) =>
+    Object.values(perDay.get(d) as Record<string, number>).reduce(
+      (s, n) => s + n,
+      0,
+    ),
+  );
   const total = payload.reduce((s, n) => s + n, 0);
   const size = fileSize(join(o.dir, "B.db"));
   const k = size / total;
   const rate = (from: string, to: string) => {
     const span = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
-    const sum = days.reduce((s, d, i) => (d >= from && d <= to ? s + (payload[i] as number) : s), 0);
+    const sum = days.reduce(
+      (s, d, i) => (d >= from && d <= to ? s + (payload[i] as number) : s),
+      0,
+    );
     return { calendarDays: span, bytesPerMonth: ((sum * k) / span) * 30 };
   };
   const last = days[days.length - 1] as string;
-  const lastWeekFrom = new Date(Date.parse(last) - 6 * DAY_MS).toISOString().slice(0, 10);
+  const lastWeekFrom = new Date(Date.parse(last) - 6 * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
   const out = {
     bSize: size,
     payloadTotal: total,
@@ -993,7 +1327,11 @@ function growth(o: Opts): void {
       last7days: rate(lastWeekFrom, last),
       busiest7days: rate("2026-12-15", "2026-12-21"),
     },
-    perDay: days.map((d, i) => ({ day: d, mb: ((payload[i] as number) * k) / 1e6, ...perDay.get(d) })),
+    perDay: days.map((d, i) => ({
+      day: d,
+      mb: ((payload[i] as number) * k) / 1e6,
+      ...perDay.get(d),
+    })),
   };
   merge(o.dir, "growth.json", out);
   log(JSON.stringify(out.perMonth, null, 1));
@@ -1002,25 +1340,49 @@ function growth(o: Opts): void {
 // ---------- report ----------
 
 function report(o: Opts): void {
-  const lines = readFileSync(join(o.dir, "results.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Sample);
-  const build = readJson<Record<string, { size?: number }>>(join(o.dir, "build.json"), {});
+  const lines = readFileSync(join(o.dir, "results.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as Sample);
+  const build = readJson<Record<string, { size?: number }>>(
+    join(o.dir, "build.json"),
+    {},
+  );
   const meta = readJson<Row>(join(o.dir, "meta.json"), {});
   const out: string[] = [];
   const f = (n: number, d = 1) => (Number.isNaN(n) ? "-" : n.toFixed(d));
   out.push("| variant | file MB |", "|---|---|");
-  for (const [v, s] of Object.entries(build)) if (s && typeof s === "object" && "size" in s && s.size) out.push(`| ${v} | ${mb(s.size)} |`);
+  for (const [v, s] of Object.entries(build))
+    if (s && typeof s === "object" && "size" in s && s.size)
+      out.push(`| ${v} | ${mb(s.size)} |`);
   for (const wid of WORKLOADS.map((w) => w.id)) {
     const ws = lines.filter((l) => l.workload === wid);
     if (!ws.length) continue;
-    out.push("", `### ${wid}`, "", "| variant | first ms | warm n | median ms | p95 ms | max ms | parse median ms | parse KB | rows | KB returned | read KB (median) | load1 (mean) |", "|---|---|---|---|---|---|---|---|---|---|---|---|");
+    out.push(
+      "",
+      `### ${wid}`,
+      "",
+      "| variant | first ms | warm n | median ms | p95 ms | max ms | parse median ms | parse KB | rows | KB returned | read KB (median) | load1 (mean) |",
+      "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    );
     for (const v of ["A", "B", "C", "D", "EB", "EA", "F"]) {
       const vs = ws.filter((l) => l.variant === v);
       if (!vs.length) continue;
       const first = vs.find((l) => l.run === 0);
       const warm = vs.filter((l) => l.run > 0);
-      const med = (k: keyof Sample) => percentile(warm.map((l) => l[k] as number), 50);
+      const med = (k: keyof Sample) =>
+        percentile(
+          warm.map((l) => l[k] as number),
+          50,
+        );
       out.push(
-        `| ${v} | ${f(first?.ms ?? Number.NaN)} | ${warm.length} | ${f(med("ms"), 2)} | ${f(percentile(warm.map((l) => l.ms), 95), 2)} | ${f(Math.max(...warm.map((l) => l.ms)), 2)} | ${f(med("parseMs"), 2)} | ${f(med("parseKB"), 0)} | ${f(med("rows"), 0)} | ${f(med("kb"), 0)} | ${f(med("readKB"), 0)} | ${f(warm.reduce((s, l) => s + l.load1, 0) / Math.max(1, warm.length), 1)} |`,
+        `| ${v} | ${f(first?.ms ?? Number.NaN)} | ${warm.length} | ${f(med("ms"), 2)} | ${f(
+          percentile(
+            warm.map((l) => l.ms),
+            95,
+          ),
+          2,
+        )} | ${f(Math.max(...warm.map((l) => l.ms)), 2)} | ${f(med("parseMs"), 2)} | ${f(med("parseKB"), 0)} | ${f(med("rows"), 0)} | ${f(med("kb"), 0)} | ${f(med("readKB"), 0)} | ${f(warm.reduce((s, l) => s + l.load1, 0) / Math.max(1, warm.length), 1)} |`,
       );
     }
   }
@@ -1041,14 +1403,18 @@ export async function main(argv: string[]): Promise<void> {
   const positional = rest[0]?.startsWith("--") ? undefined : rest[0];
   const o: Opts = {
     dir: flag("dir", DEFAULT_DIR),
-    variants: (flag("variants", positional ?? "A,B,C,D,F,EB")).split(","),
-    workloads: flag("workloads", WORKLOADS.map((w) => w.id).join(",")).split(","),
+    variants: flag("variants", positional ?? "A,B,C,D,F,EB").split(","),
+    workloads: flag("workloads", WORKLOADS.map((w) => w.id).join(",")).split(
+      ",",
+    ),
     rounds: Number(flag("rounds", "25")),
   };
-  if (cmd === "build") build({ ...o, variants: (positional ?? "A,F,B,C,D").split(",") });
+  if (cmd === "build")
+    build({ ...o, variants: (positional ?? "A,F,B,C,D").split(",") });
   else if (cmd === "pg-load") await pgLoad(o, positional ?? "B");
   else if (cmd === "run") await run(o);
-  else if (cmd === "clear") rmSync(join(o.dir, "results.jsonl"), { force: true });
+  else if (cmd === "clear")
+    rmSync(join(o.dir, "results.jsonl"), { force: true });
   else if (cmd === "growth") growth(o);
   else if (cmd === "report") report(o);
   else log("usage: storage-bench.ts build | pg-load | run | growth | report");
