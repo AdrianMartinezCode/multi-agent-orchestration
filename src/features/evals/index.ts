@@ -7,6 +7,7 @@ import {
   SUBMIT_LABEL,
   setLabelDeps,
 } from "./adapters/label-tools.ts";
+import { startLabelling } from "./adapters/labelling.ts";
 import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
 import {
   EVALS_MIGRATION,
@@ -78,6 +79,8 @@ export const evals = defineFeature({
     setLabelDeps(deps);
     // The daily signal check opens reports for what the scorecards and runs show (ADR 0173 §8).
     startSignalCheck(deps);
+    // Automatic labelling: a tick now and every 5 minutes; off until switched on.
+    startLabelling(deps);
     // The judge sample runs no more judge tasks at once than the server runs turns (ADR 0168 §7).
     setServerParallel(deps.parallel);
   },

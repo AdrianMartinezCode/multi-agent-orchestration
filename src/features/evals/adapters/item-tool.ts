@@ -36,8 +36,14 @@ export function itemSource(
 }
 
 /** What the trace reader (app/trace.ts) reads of tasks, steps and runs. */
-export function traceSource(ctx: ChainContext): TraceSource {
-  const { tasks, evals } = ctx.approvals.store;
+export const traceSource = (ctx: ChainContext): TraceSource =>
+  traceSourceOf(ctx.approvals.store);
+
+/** The same, from a store. */
+export function traceSourceOf(
+  store: Pick<ChainContext["approvals"]["store"], "tasks" | "evals">,
+): TraceSource {
+  const { tasks, evals } = store;
   return {
     task: (id) => tasks.get(id) ?? null,
     chain: (id) => tasks.chain(id),
