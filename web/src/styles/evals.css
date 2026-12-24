@@ -1245,7 +1245,8 @@
   border-radius: var(--r-control);
   overflow: hidden;
 }
-.ev-state {
+/* Two classes, so the view's link colour does not paint the whole filter. */
+.ev-states .ev-state {
   display: inline-flex;
   align-items: center;
   justify-content: center;
