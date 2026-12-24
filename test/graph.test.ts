@@ -326,6 +326,64 @@ describe("thread API", () => {
     ).toBe(404);
   });
 
+  it("reads only subagent starts and their child steps (slow steps piece 3)", async () => {
+    const toCoder = store.threadMessages("t1").find((m) => m.to === "coder");
+    const allow = { decision: "allow" as const, rule: "subagent_allowed/1" };
+    const unrelated = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        kind: "tool_call" as const,
+        id: `u${i}`,
+        name: "Bash",
+        args: { command: `echo ${i}` },
+        decision: allow,
+      }));
+    store.steps.save(toCoder?.id as string, [
+      { kind: "model_call", round: 1 },
+      ...unrelated(5),
+      {
+        kind: "tool_call",
+        id: "a1",
+        name: "Agent",
+        args: { subagent_type: "Explore", prompt: "p" },
+        decision: allow,
+      },
+      { kind: "model_call", round: 1, parent: "a1", text: "Found it." },
+      ...unrelated(5),
+      {
+        kind: "tool_call",
+        id: "b1",
+        parent: "a1",
+        name: "Grep",
+        args: { pattern: "x" },
+      },
+      { kind: "model_call", round: 2, text: "Done." },
+    ]);
+    const rows = store.steps.subagentSteps(toCoder?.id as string);
+    expect(rows).toEqual([
+      expect.objectContaining({ kind: "tool_call", id: "a1", name: "Agent" }),
+      { kind: "model_call", round: 1, parent: "a1", text: "Found it." },
+      expect.objectContaining({ kind: "tool_call", id: "b1", parent: "a1" }),
+    ]);
+    expect(store.steps.subagentSteps("no-such-message")).toEqual([]);
+
+    const g = (await (await get("/api/threads/t1/graph")).json()) as {
+      subagents: unknown[];
+    };
+    expect(g.subagents).toEqual([
+      { agent: "coder", type: "Explore", turns: 1, calls: 1 },
+    ]);
+    const runs = (await (
+      await get("/api/threads/t1/subagents?agent=coder&type=Explore")
+    ).json()) as { id: string; steps: unknown[]; report: string }[];
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.id).toBe("a1");
+    expect(runs[0]?.report).toBe("Found it.");
+    expect(runs[0]?.steps).toEqual([
+      { kind: "model_call", round: 1, parent: "a1", text: "Found it." },
+      expect.objectContaining({ kind: "tool_call", id: "b1" }),
+    ]);
+  });
+
   it("returns one conversation's messages, both directions, in order", async () => {
     const res = await get("/api/threads/t1/messages?a=researcher&b=coder");
     const msgs = (await res.json()) as Envelope[];

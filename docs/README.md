@@ -73,3 +73,4 @@ Background reading done before larger decisions.
 | [Feedback](research/feedback/README.md): rating results and turning it into memory or changes safely | [ADR 0126](decisions/0126-feedback-on-task-results.md) |
 | [Software architecture](research/software-architecture/README.md): how to organise the server's own code | [ADR 0128](decisions/0128-feature-modules-tool-call-chain.md), then [ADR 0142](decisions/0142-full-hexagonal.md) |
 | [Adaptive architecture](research/adaptive-architecture/README.md): architecture sized to the project (small stays simple, structured follows conventions, messy is restructured step by step), and the components it needs | [ADR 0127](decisions/0127-shared-skills-architecture-fit.md) (phase 1) |
+| [Storage](research/storage/README.md): six ways to store the agents database, measured; recommends dropping `decision.detail` | none yet; see [ADR 0153](decisions/0153-gate-decision-traces.md) for the trace cap |

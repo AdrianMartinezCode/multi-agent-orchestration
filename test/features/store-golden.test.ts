@@ -50,6 +50,8 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   "/api/agents": () => ["/api/agents"],
   "/api/agents/:id": (s) =>
     [...s.agents, "nobody"].map((a) => `/api/agents/${a}`),
+  "/api/agents/:id/turns/:messageId/steps": (s) =>
+    [...s.agents, "nobody"].map((a) => `/api/agents/${a}/turns/nope/steps`),
   "/api/models": () => ["/api/models"],
   "/api/plugins": () => ["/api/plugins"],
   "/api/log": () => [

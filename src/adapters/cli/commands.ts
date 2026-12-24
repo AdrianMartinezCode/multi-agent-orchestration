@@ -23,6 +23,11 @@ export type CommandContext = {
   /** The definition files; `main/` builds it on `agentsDir`. */
   definitions: Definitions;
   out: (line: string) => void;
+  /**
+   * Maintenance only `serve` asks for. `start` calls it once it holds the
+   * database lock, before it recovers claims and before the server listens.
+   */
+  repair?: () => void;
 };
 
 /** A bad command line: the usage text follows the message, exit code 2. */

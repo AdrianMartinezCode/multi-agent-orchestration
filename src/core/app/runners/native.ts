@@ -16,6 +16,7 @@ import type { ThreadQueries } from "../../../ports/store/thread.ts";
 import type { Workspace } from "../../../ports/workspace.ts";
 import type { Agent } from "../../domain/agent.ts";
 import { type AgentTool, contextText } from "../../domain/agent-code.ts";
+import { stepDecision } from "../../domain/gate.ts";
 import { MetricsTracker } from "../../domain/metrics.ts";
 import type { TurnStep } from "../../domain/steps.ts";
 import type {
@@ -157,7 +158,7 @@ export async function callTool(
     name: call.name,
     args: call.args,
     result: content,
-    ...(decision && { decision }),
+    ...(decision && { decision: stepDecision(decision) }),
   });
   deps.events?.emit({
     type: "tool_result",
@@ -165,7 +166,7 @@ export async function callTool(
     messageId: trigger.id,
     call,
     result: content,
-    ...(decision && { decision }),
+    ...(decision && { decision: stepDecision(decision) }),
   });
   return content;
 }

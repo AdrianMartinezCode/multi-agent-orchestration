@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
+import type { TurnStep } from "../../core/domain/steps.ts";
 import type {
   AgentId,
   Envelope,
@@ -34,6 +35,7 @@ import type {
 } from "../../ports/store/thread.ts";
 import type { TurnRecord } from "../../ports/store/turn.ts";
 import { SqliteApprovals } from "./approvals.ts";
+import { repairSteps } from "./compact-steps.ts";
 import { SqliteExternals } from "./externals.ts";
 import { SqliteGateQueries } from "./gate-queries.ts";
 import {
@@ -41,7 +43,7 @@ import {
   SqliteGateTraces,
   type TraceLimits,
 } from "./gate-store.ts";
-import { agentActivity } from "./queries/agent-details.ts";
+import { agentActivity, turnSteps } from "./queries/agent-details.ts";
 import { readTable, tableCounts } from "./queries/browse.ts";
 import { readLog } from "./queries/log.ts";
 import { metricsRollup, metricsTurns } from "./queries/metrics-rollup.ts";
@@ -106,6 +108,20 @@ export class SqliteStore implements Store {
       Object.assign(this, s.build(this.db));
   }
 
+  /**
+   * Strips and vacuums old steps once (compact-steps.ts). Only the server calls
+   * it, after it took the database lock: a CLI command must never strip or
+   * vacuum a database another server may be using. A failure must not stop the
+   * server; the repair is idempotent and resumes on the next start.
+   */
+  repairSteps(log: (line: string) => void): void {
+    try {
+      repairSteps(this.db, { log });
+    } catch (err) {
+      log(`steps repair stopped: ${(err as Error).message}`);
+    }
+  }
+
   tableCounts(): { name: DbTable; rows: number }[] {
     return tableCounts(this.db);
   }
@@ -118,7 +134,11 @@ export class SqliteStore implements Store {
   }
 
   activity(agent: AgentId, turnLimit?: number): AgentActivity {
-    return agentActivity(this.db, this.steps, agent, turnLimit);
+    return agentActivity(this.db, agent, turnLimit);
+  }
+
+  turnSteps(agent: AgentId, messageId: string): TurnStep[] | undefined {
+    return turnSteps(this.db, this.steps, agent, messageId);
   }
 
   enqueue(msg: Omit<Envelope, "id" | "createdAt">): Envelope {

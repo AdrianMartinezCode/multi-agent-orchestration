@@ -59,7 +59,7 @@ export function threadRoutes(
     graph.subagents = threadSubagents(
       messages.map((m) => ({
         agent: m.to,
-        steps: store.steps.forMessage(m.id),
+        steps: store.steps.subagentSteps(m.id),
       })),
     );
     return c.json(graph);
@@ -80,7 +80,7 @@ export function threadRoutes(
         messages.map((m) => ({
           messageId: m.id,
           agent: m.to,
-          steps: store.steps.forMessage(m.id),
+          steps: store.steps.subagentSteps(m.id),
         })),
         agent,
         type,

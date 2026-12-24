@@ -224,6 +224,11 @@ export async function main(
       }
     }),
     out: io.out,
+    // Only the server repairs old steps (strip and VACUUM), once it holds the
+    // lock (`start` in run.ts); a CLI command must never.
+    ...(command === "serve" && {
+      repair: () => store.repairSteps(io.err),
+    }),
   };
   try {
     switch (command) {
