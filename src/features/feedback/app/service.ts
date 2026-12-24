@@ -44,6 +44,10 @@ export type GiveFeedback = {
   comment?: unknown;
   expected?: unknown;
   source?: unknown;
+  /** The human's words a reaction rating was read from; kept when a confirmation gives it again (ADR 0172). */
+  quote?: string;
+  /** Store it as noted and start no triage, whatever it says: a confirmed good rating (ADR 0172). */
+  noTriage?: boolean;
 };
 
 export type GivenFeedback = {
@@ -137,7 +141,8 @@ export async function giveFeedback(
       `your feedback ${earlier?.id} is being triaged in task ${running.id}; answer or cancel that task first`,
     );
   }
-  const asks = req.rating !== "good" || !!comment || !!expected;
+  const asks =
+    !req.noTriage && (req.rating !== "good" || !!comment || !!expected);
   const fb = store.transaction(() => {
     const f = store.feedback.upsert({
       taskId: task.id,
@@ -148,6 +153,7 @@ export async function giveFeedback(
       categories,
       ...(comment && { comment }),
       ...(expected && { expected }),
+      ...(req.quote && { quote: req.quote }),
       status: asks ? "new" : "noted",
     });
     store.tasks.append(task.id, "feedback.given", {
@@ -162,7 +168,9 @@ export async function giveFeedback(
   if (!asks) {
     return {
       feedback: feedbackView(store, fb),
-      next: "Noted; a plain good rating changes nothing. Add a comment if something should change.",
+      next: req.noTriage
+        ? "Noted as your own rating; no triage starts, and a lesson stays in its comment."
+        : "Noted; a plain good rating changes nothing. Add a comment if something should change.",
     };
   }
   const curator = feedbackAgent(deps.definitions);

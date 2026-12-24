@@ -22,6 +22,7 @@ import { PrologEngine } from "../adapters/swipl/engine.ts";
 import type { TaskServiceDeps } from "../core/app/task-service.ts";
 import { corePluginRoot } from "../core/domain/plugin-root.ts";
 import { adapterRegistry } from "../features/adapter-registry.ts";
+import { dryRunCommand } from "../features/feedback/adapters/cli.ts";
 import {
   registeredRoots,
   registryFileFor,
@@ -170,6 +171,27 @@ export async function main(
     return waitNoticesCommand(name, port, {
       err: (text) => process.stderr.write(`${text}\n`),
     });
+  }
+
+  // The reaction dry run reads the database read only, with no migration, so
+  // it opens no store (ADR 0172).
+  if (
+    command === "feedback" &&
+    rest[0] === "reactions" &&
+    rest[1] === "dry-run"
+  ) {
+    try {
+      await dryRunCommand(rest.slice(2), {
+        db: values.db,
+        model: values.model,
+        out: io.out,
+      });
+      return 0;
+    } catch (e) {
+      const help = e instanceof UsageError ? `\n\n${usage()}` : "";
+      io.err(`error: ${(e as Error).message}${help}`);
+      return e instanceof UsageError ? 2 : 1;
+    }
   }
 
   let limits: TraceLimits;
@@ -382,6 +404,7 @@ export function parse(argv: string[]) {
       all: { type: "boolean", default: false },
       claude: { type: "boolean", default: false },
       models: { type: "string" },
+      model: { type: "string" },
       reason: { type: "string" },
       id: { type: "string" },
       json: { type: "boolean", default: false },

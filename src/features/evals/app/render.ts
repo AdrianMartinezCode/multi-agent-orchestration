@@ -71,13 +71,22 @@ export function selfMeasuresLines(m: SelfMeasures): string[] {
   ];
 }
 
+/** `, auto +3 (2 good, 1 mixed)`: tasks rated by a reaction only; empty when none. */
+function autoRating(auto: { good: number; mixed: number; bad: number }) {
+  const parts = (["good", "mixed", "bad"] as const)
+    .filter((k) => auto[k] > 0)
+    .map((k) => `${auto[k]} ${k}`);
+  const total = auto.good + auto.mixed + auto.bad;
+  return total === 0 ? "" : `, auto +${total} (${parts.join(", ")})`;
+}
+
 /** One line per dimension of the profile that the bucket holds. */
 function dimensionLines(b: ScorecardWeek): string[] {
   const lines: string[] = [];
   if (b.success) lines.push(`success ${rate(b.success)}`);
   if (b.rating) {
     lines.push(
-      `rating ${rate(b.rating)}${b.rating.n === 0 ? "" : ` good ${b.rating.good} mixed ${b.rating.mixed} bad ${b.rating.bad}`}`,
+      `rating ${rate(b.rating)}${b.rating.n === 0 ? "" : ` good ${b.rating.good} mixed ${b.rating.mixed} bad ${b.rating.bad}`}${autoRating(b.rating.auto)}`,
     );
   }
   if (b.verified) lines.push(`verified ${rate(b.verified)}`);

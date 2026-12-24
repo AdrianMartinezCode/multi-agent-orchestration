@@ -122,6 +122,7 @@ const TURN_PATHS = [
   "/external/stream",
   "/external/notices",
   "/external/subscriptions",
+  "/external/reactions",
 ];
 
 const errorMessage = (e: unknown) =>
