@@ -172,7 +172,8 @@ export async function dryRunCommand(
 /**
  * `feedback confirm <fb_id>`: the person agrees with a rating read from their
  * reaction, so it is given again as their own, the way `give_feedback` does for
- * the same giver (ADR 0172): the row keeps its id and becomes source `user`.
+ * the same giver (ADR 0172): the row keeps its id and its quote and becomes
+ * source `user`. A good rating stays noted (no triage); mixed or bad is triaged.
  */
 async function confirm(
   ctx: Parameters<CliCommand["run"]>[0],
@@ -191,7 +192,11 @@ async function confirm(
     taskId: f.taskId,
     rating: f.rating,
     ...(f.comment && { comment: f.comment }),
+    ...(f.quote && { quote: f.quote }),
     source: "user",
+    // A good rating with a lesson is not a request: the lesson stays in the
+    // comment for the weekly review. A confirmed mixed or bad is triaged.
+    ...(f.rating === "good" && { noTriage: true }),
   });
   ctx.out(
     `confirmed ${id}: ${f.rating} on ${f.taskId}, now the person's own rating`,

@@ -110,6 +110,9 @@ describe("the human's own messages in transcript lines (ADR 0172)", () => {
     typed("u-cmd", T0, "<command-name>/clear</command-name>"),
     typed("u-local", T0, "<local-command-stdout>ok</local-command-stdout>"),
     typed("u-int", T0, "[Request interrupted by user]"),
+    typed("u-bash-in", T0, "<bash-input>ls -la</bash-input>"),
+    typed("u-bash-out", T0, "<bash-stdout>total 0</bash-stdout>"),
+    typed("u-bash-err", T0, "<bash-stderr>ls: nope</bash-stderr>"),
     JSON.stringify({
       type: "assistant",
       uuid: "a-1",

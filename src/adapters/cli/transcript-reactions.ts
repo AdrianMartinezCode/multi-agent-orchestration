@@ -79,6 +79,9 @@ const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const NOT_TYPED = [
   "<command-",
   "<local-command",
+  "<bash-input>",
+  "<bash-stdout>",
+  "<bash-stderr>",
   "Stop hook feedback",
   "[Request interrupted",
 ];

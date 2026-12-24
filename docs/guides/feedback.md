@@ -50,7 +50,7 @@ Or confirm it with one command, using the feedback id (`pnpm cli feedback` lists
 pnpm cli feedback confirm FB_ID
 ```
 
-The row keeps its giver, its source turns to `user`, and it counts as a label. A confirmed `mixed` or `bad` starts the same triage as `give_feedback` does, since from then on it is your rating.
+The row keeps its giver and its quote, its source turns to `user`, and it counts as a label. A confirmed `mixed` or `bad` starts the same triage as `give_feedback` does, since from then on it is your rating. A confirmed `good` stays `noted`, with its lesson in the comment, and starts no triage: a lesson never becomes a task by itself.
 
 ### How the reactions are read
 

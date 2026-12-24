@@ -4,16 +4,19 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import type { FakeScript } from "../src/adapters/fake/fake-model.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import { decideApproval } from "../src/core/app/approvals.ts";
 import type { TaskServiceDeps } from "../src/core/app/task-service.ts";
+import { FEEDBACK_CLI } from "../src/features/feedback/adapters/cli.ts";
 import { recordReaction } from "../src/features/feedback/app/reaction-rating.ts";
 import { giveFeedback } from "../src/features/feedback/app/service.ts";
 import { readTopic } from "../src/features/memory/app/files.ts";
 import { systemClock } from "./clock.ts";
 import { Harness, text, toolCall } from "./harness.ts";
+import { hostPorts } from "./ports.ts";
 import { prolog } from "./prolog.ts";
 
 const BASE = "http://127.0.0.1:7777";
@@ -494,6 +497,83 @@ describe("ratings read from the human's reactions (ADR 0172)", () => {
         source: "reaction",
       }),
     ).rejects.toMatchObject({ code: "bad_request" });
+  });
+});
+
+describe("feedback confirm (ADR 0172)", () => {
+  const CALLER = "external:term";
+  const QUOTE = "fine, merged; next time keep the changelog short";
+
+  /** A reaction row on a finished task, and `feedback confirm` over the same store. */
+  async function confirmWith(rating: "good" | "mixed" | "bad") {
+    const { runner } = setup([[text("Triaged.")]]);
+    const client = await connect();
+    const { id, run } = await finishedTask(client, runner);
+    await run();
+    const row = recordReaction(h.store, CALLER, {
+      taskId: id,
+      rating,
+      lesson: "keep the changelog short",
+      quote: QUOTE,
+    });
+    const agentsDir = join(h.root, "agents");
+    const definitions = fsDefinitions(agentsDir);
+    const out: string[] = [];
+    const before = h.store.tasks.list().length;
+    await FEEDBACK_CLI.run(
+      {
+        store: h.store,
+        agentsDir,
+        definitions,
+        out: (l) => out.push(l),
+        err: (l) => out.push(l),
+        json: false,
+        flags: {},
+        taskDeps: async () => ({
+          clock: systemClock,
+          store: h.store,
+          definitions,
+          ...hostPorts,
+          ...prolog(agentsDir),
+        }),
+      },
+      ["confirm", row?.id ?? "none"],
+    );
+    return {
+      row,
+      out,
+      newTasks: h.store.tasks.list().length - before,
+      after: h.store.feedback.get(row?.id ?? "none"),
+    };
+  }
+
+  it("keeps a good rating with a lesson as the person's own, noted, with its quote and no triage", async () => {
+    const { row, newTasks, after } = await confirmWith("good");
+    expect(after).toMatchObject({
+      id: row?.id,
+      source: "user",
+      givenBy: CALLER,
+      rating: "good",
+      status: "noted",
+      comment: "keep the changelog short",
+      quote: QUOTE,
+    });
+    expect(after).not.toHaveProperty("triageTaskId");
+    expect(newTasks).toBe(0);
+  });
+
+  it("starts the triage for a confirmed mixed rating, and keeps the quote", async () => {
+    const { row, newTasks, after } = await confirmWith("mixed");
+    expect(after).toMatchObject({
+      id: row?.id,
+      source: "user",
+      rating: "mixed",
+      status: "triaging",
+      comment: "keep the changelog short",
+      quote: QUOTE,
+    });
+    expect(after?.triageTaskId).toMatch(/^t_/);
+    expect(newTasks).toBe(1);
   });
 });
 

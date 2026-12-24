@@ -79,7 +79,7 @@ What differs from the text above, or was decided while building:
 - **The hook sends nothing when the session has no known task id.** With no task the session created, there is nothing a message could react to, so no post is made.
 - **Compaction summaries are not the human's messages.** Entries marked `isCompactSummary` or `isVisibleInTranscriptOnly` are dropped by `humanMessages`, in addition to the filter in point 7.
 - **The dry run uses every task the transcript created**, with no cap of 20. It is a superset of the live path, which keeps the last 20 per session, so it may read a message the live hook would not have found a candidate for.
-- **`feedback confirm <fb_id>` keeps the row's giver and turns the source to `user`.** A confirmed `mixed` or `bad` starts the same triage as `give_feedback`.
+- **`feedback confirm <fb_id>` keeps the row's giver and its quote, and turns the source to `user`.** A confirmed `mixed` or `bad` starts the same triage as `give_feedback`. A confirmed `good` stays `noted` with its lesson in the comment and starts no triage, since lessons never become tasks by themselves (next point).
 - **The HTTP feedback route ignores `body.source`**, so a rating from the page is always `user`.
 - **Lessons stay in the feedback `comment`.** The weekly eval-review proposes them in one batch. They never become memory notes or tasks by themselves.
 - **The hook keeps `data/notices/<session>.reactions.json`** (the last task ids and the time of the last human message sent), next to the transcript offset.
