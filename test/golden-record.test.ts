@@ -30,6 +30,73 @@ describe("goldenFiles", () => {
   });
 });
 
+describe("golden().part and .names", () => {
+  const withFile = (saved: unknown, run: (file: string) => void) => {
+    const dir = mkdtempSync(join(tmpdir(), "golden-"));
+    try {
+      const file = join(dir, "x-golden.json");
+      writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
+      run(file);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const SAVED = { k: { a: "x", b: "y", c: "z" } };
+
+  it("compares a part with its part of the entry, whatever the other parts", () => {
+    withFile(SAVED, (file) => {
+      const check = golden(file);
+      check.part("k", { a: "x", b: "y" });
+      check.part("k", { c: "z" });
+    });
+  });
+
+  it("fails a part whose answer, or whose case, the entry does not have", () => {
+    withFile(SAVED, (file) => {
+      const check = golden(file);
+      expect(() => check.part("k", { a: "x", b: "no" })).toThrow(/b: 'no'/);
+      expect(() => check.part("k", { a: "x", d: "w" })).toThrow(/d: 'w'/);
+      expect(() => check.part("other", { a: "x" })).toThrow(/no "other"/);
+    });
+  });
+
+  it("fails when the entry has a case that is not asked, or lacks one that is", () => {
+    withFile(SAVED, (file) => {
+      const check = golden(file);
+      check.names("k", ["a", "b", "c"]);
+      expect(() => check.names("k", ["a", "b"])).toThrow(/extra: \[ 'c' \]/);
+      expect(() => check.names("k", ["a", "b", "c", "d"])).toThrow(
+        /missing: \[ 'd' \]/,
+      );
+    });
+  });
+
+  it("records parts one by one and the names drop what is not asked", () => {
+    withFile({ k: { a: "x", gone: "q" } }, (file) => {
+      vi.stubEnv("GOLDEN_RECORD", "1");
+      const check = golden(file);
+      check.part("k", { b: "y" });
+      check.part("k", { a: "x2" });
+      check.names("k", ["a", "b"]);
+      expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
+        k: { a: "x2", b: "y" },
+      });
+    });
+  });
+
+  it("leaves the file byte-identical when recording what is saved", () => {
+    withFile(SAVED, (file) => {
+      const before = readFileSync(file, "utf8");
+      vi.stubEnv("GOLDEN_RECORD", "1");
+      const check = golden(file);
+      check.part("k", { b: "y", a: "x" });
+      check.part("k", { c: "z" });
+      check.names("k", ["a", "b", "c"]);
+      expect(readFileSync(file, "utf8")).toBe(before);
+    });
+  });
+});
+
 describe("golden() when recording", () => {
   it("leaves the file byte-identical when only the key order differs", () => {
     const dir = mkdtempSync(join(tmpdir(), "golden-"));

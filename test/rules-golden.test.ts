@@ -79,26 +79,44 @@ describe("the gate's decisions over the real agents/ and teams/", () => {
     expect(specs.length).toBeGreaterThan(10);
   });
 
-  it.each(specs.map((s) => [s.id, s] as const))(
-    "%s",
-    async (id, spec) => {
-      const answers: Record<string, string> = {};
-      for (const [label, make] of casesFor(id)) {
-        const { granted = false, ...made } = make(spec);
-        grant = granted;
-        const result = await gate({
-          agent: id,
-          action: { kind: "turn" },
-          spec,
-          ...made,
-        });
-        answers[label] = `${result.decision} ${result.rule}`;
-      }
-      grant = false;
-      check(id, answers);
-    },
-    60_000,
-  );
+  // One agent is asked about 300 cases, about 15 s on a quiet machine and over
+  // a minute on a busy one, so its cases go in tests of CHUNK each. Each chunk
+  // compares its answers with its part of the agent's entry, and one more test
+  // per agent compares the entry's case names with the cases asked, so a case
+  // missing from or extra in the file fails whichever chunk runs alone.
+  const CHUNK = 50;
+  describe.each(specs.map((s) => [s.id, s] as const))("%s", (id, spec) => {
+    const cases = casesFor(id);
+    for (let from = 0; from < cases.length; from += CHUNK) {
+      const chunk = cases.slice(from, from + CHUNK);
+      it(`cases ${from + 1}-${from + chunk.length}`, async () => {
+        const answers: Record<string, string> = {};
+        try {
+          for (const [label, make] of chunk) {
+            const { granted = false, ...made } = make(spec);
+            grant = granted;
+            const result = await gate({
+              agent: id,
+              action: { kind: "turn" },
+              spec,
+              ...made,
+            });
+            answers[label] = `${result.decision} ${result.rule}`;
+          }
+        } finally {
+          grant = false;
+        }
+        check.part(id, answers);
+      }, 60_000);
+    }
+
+    it("records exactly the cases asked", () => {
+      check.names(
+        id,
+        cases.map(([label]) => label),
+      );
+    });
+  });
 });
 
 // A few cases for the plugin's agents, on purpose and small: the mixer's own
