@@ -628,7 +628,9 @@
     }
   ],
   "cli.help": [
-    "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome"
+    "  feedback [<task_id>] [--json]           feedback on task results: rating, status, outcome",
+    "  feedback reactions status|on|off        rate tasks from your reactions in a Claude session (off by default)",
+    "  feedback confirm <fb_id>                make a rating read from a reaction your own"
   ],
   "agent.spec": {
     "id": "curator",

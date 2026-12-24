@@ -5,6 +5,10 @@ import { randomBytes } from "node:crypto";
 import type Database from "better-sqlite3";
 import { now } from "../../../adapters/sqlite/rows.ts";
 import type { Caller } from "../../../ports/store/task.ts";
+import {
+  DEFAULT_REACTION_SETTINGS,
+  parseReactionSettings,
+} from "../domain/values.ts";
 import type {
   Feedback,
   FeedbackAction,
@@ -14,6 +18,10 @@ import type {
   FeedbackStore,
   NewFeedback,
   Rating,
+  ReactionReads,
+  ReactionSettings,
+  ReactionSettingsStore,
+  ReadResult,
   Resolution,
 } from "../ports/store.ts";
 
@@ -56,6 +64,85 @@ const toFeedback = (r: FeedbackRow): Feedback => ({
 });
 
 export const newFeedbackId = () => `fb_${randomBytes(4).toString("hex")}`;
+
+const SETTINGS_KEY = "feedback.reactions";
+
+/** The reactions setting in the `settings` table (ADR 0172), as the gate's trace setting is. */
+export class SqliteReactionSettings implements ReactionSettingsStore {
+  constructor(private readonly db: Database.Database) {}
+
+  get(): ReactionSettings {
+    try {
+      const row = this.db
+        .prepare("SELECT value_json FROM settings WHERE key = ?")
+        .get(SETTINGS_KEY) as { value_json: string } | undefined;
+      return row
+        ? parseReactionSettings(JSON.parse(row.value_json))
+        : DEFAULT_REACTION_SETTINGS;
+    } catch (err) {
+      // A bad value must not turn reading on: fall back to the default (off).
+      process.stderr.write(
+        `feedback: reaction_error: settings: ${String(err)}\n`,
+      );
+      return DEFAULT_REACTION_SETTINGS;
+    }
+  }
+
+  put(settings: ReactionSettings): void {
+    const valid = parseReactionSettings(settings);
+    this.db
+      .prepare(
+        `INSERT INTO settings (key, value_json, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+      )
+      .run(SETTINGS_KEY, JSON.stringify(valid), now());
+  }
+}
+
+/** The `reaction_reads` table (ADR 0172). */
+export class SqliteReactionReads implements ReactionReads {
+  constructor(private readonly db: Database.Database) {}
+
+  claim(
+    key: string,
+    session: string,
+    taskId: string | null,
+    at: string = now(),
+  ): boolean {
+    const r = this.db
+      .prepare(
+        `INSERT OR IGNORE INTO reaction_reads (key, session, task_id, created_at)
+         VALUES (?, ?, ?, ?)`,
+      )
+      .run(key, session, taskId, at);
+    return r.changes === 1;
+  }
+
+  finish(key: string, result: ReadResult): void {
+    this.db
+      .prepare(
+        `UPDATE reaction_reads SET task_id = COALESCE(?, task_id), rating = ?,
+           cost_usd = ?, outcome = ? WHERE key = ?`,
+      )
+      .run(
+        result.taskId ?? null,
+        result.rating,
+        result.costUsd,
+        result.outcome,
+        key,
+      );
+  }
+
+  callsToday(dayUtc: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM reaction_reads
+         WHERE substr(created_at, 1, 10) = ? AND (outcome IS NULL OR outcome <> 'no_candidate')`,
+      )
+      .get(dayUtc) as { n: number };
+    return row.n;
+  }
+}
 
 export class SqliteFeedback implements FeedbackStore {
   constructor(private readonly db: Database.Database) {}

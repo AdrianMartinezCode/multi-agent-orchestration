@@ -6,7 +6,11 @@ import {
   FEEDBACK_MIGRATION_V26,
 } from "./adapters/migration.ts";
 import { feedbackRoutes } from "./adapters/route.ts";
-import { SqliteFeedback } from "./adapters/sqlite.ts";
+import {
+  SqliteFeedback,
+  SqliteReactionReads,
+  SqliteReactionSettings,
+} from "./adapters/sqlite.ts";
 import { FEEDBACK_EXTERNAL } from "./app/external.ts";
 import { feedbackFacts, HANDLES_FEEDBACK } from "./app/field.ts";
 import { FEEDBACK_TOOLS } from "./app/tools.ts";
@@ -18,7 +22,11 @@ export const feedback = defineFeature({
   facts: feedbackFacts,
   factNames: ["handles_feedback"],
   migrations: [FEEDBACK_MIGRATION, FEEDBACK_MIGRATION_V26],
-  stores: (db) => ({ feedback: new SqliteFeedback(db) }),
+  stores: (db) => ({
+    feedback: new SqliteFeedback(db),
+    reactionSettings: new SqliteReactionSettings(db),
+    reactionReads: new SqliteReactionReads(db),
+  }),
   routes: feedbackRoutes,
   cli: [FEEDBACK_CLI],
   external: FEEDBACK_EXTERNAL,
