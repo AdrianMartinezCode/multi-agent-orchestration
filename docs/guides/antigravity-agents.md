@@ -53,7 +53,8 @@ On the page the agent's card has an `antigravity` badge, and `pnpm cli models` l
 Besides what it denies any agent:
 
 - `agy` tools and arguments the server does not know, its own `send_message`, browser, knowledge, scheduling and subagent tools, and every MCP server but `bus_turn`.
-- Reading, editing or naming `.env*`, `.gemini/` or `.agents/`; commands with an unquoted `{`, `$'` or `$"`, or with a variable (`$HOME`) outside single quotes.
+- Reading, editing or naming `.env`, `.env.*`, `.gemini/` or `.agents/`; commands with an unquoted `{`, `$'` or `$"`, or with a variable (`$HOME`) outside single quotes.
+- Commands with `.env` or `.gemini` as a name of its own inside a word (`':(top).env'`, `sh -c 'cat .env'`). This also denies a commit message that names `.env` as its own word; `process.env` and `.envrc` are allowed.
 - Searches rooted outside the worktree, and paths that go through a symlink.
 
 For **every** agent, a path or command word containing `agentbus-agy-` is denied: that names the run folder, which holds the turn token.

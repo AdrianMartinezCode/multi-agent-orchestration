@@ -23,7 +23,8 @@ import { prolog } from "./prolog.ts";
 
 const PORT = 7777;
 const BASE = `http://127.0.0.1:${PORT}`;
-const FIELDS = "workspace: repo\nbash: [ls, git status, git diff]";
+const FIELDS =
+  "workspace: repo\nbash: [ls, git status, git diff, git grep, git commit, sh, sed]";
 
 let root: string;
 let wt: string;
@@ -204,6 +205,44 @@ describe("agy's secret words", () => {
   ])("still allows agy the literal dollar: %s", async (line) => {
     expect(await agyBash(line)).toBe("auto_approve");
     expect(audits("agy")).toEqual(decided("allow", "bash_allowed/2"));
+  });
+
+  it.each([
+    "git grep --no-index -h . -- ':(top).env'",
+    "git grep --no-index -h . -- ':(top).gemini'",
+    "sh -c 'cat .env'",
+    "sed -n 'r .env'",
+    "sh -c 'cat .env.local'",
+    "git commit -m 'never read .env here'",
+  ])("denies agy a secret name inside a word: %s", async (line) => {
+    expect(await agyBash(line)).toBe("deny");
+    expect(audits("agy")).toEqual(decided("deny", "agy_secret_path/1"));
+  });
+
+  it.each(["ls config.env.ts", "ls src/env.ts", "ls .envoy", "ls .envrc"])(
+    "still allows agy a name that only looks secret: %s",
+    async (line) => {
+      expect(await agyBash(line)).toBe("auto_approve");
+      expect(audits("agy")).toEqual(decided("allow", "bash_allowed/2"));
+    },
+  );
+
+  it("still allows agy process.env in a commit message", async () => {
+    expect(await agyBash("git commit -m 'load process.env'")).toBe(
+      "auto_approve",
+    );
+    expect(audits("agy")).toEqual(decided("allow", "bash_allowed/2"));
+  });
+
+  it("leaves coder's words alone: ls ':(top).env'", async () => {
+    await post(`${BASE}/gate`, open("coder").token, {
+      tool_name: "Bash",
+      tool_input: { command: "ls ':(top).env'" },
+      tool_use_id: "t1",
+    });
+    expect(audits("coder")).toEqual([
+      expect.not.objectContaining({ rule: "agy_secret_path/1" }),
+    ]);
   });
 
   it.each(["ls $Z.env", 'ls "$HOME"'])(

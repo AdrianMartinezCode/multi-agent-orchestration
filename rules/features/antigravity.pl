@@ -12,6 +12,12 @@ feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_secret_path/1') :-
 feature_rule(antigravity, Agent, tool(_, bash(Raw, _)), deny, 'agy_secret_path/1') :-
     route(Agent, antigravity),
     shell_rewrite(Raw), !.
+% Nor a command with either name inside a word: `:(top).env`, `'cat .env'`.
+feature_rule(antigravity, Agent, tool(_, bash(Raw, _)), deny, 'agy_secret_path/1') :-
+    route(Agent, antigravity),
+    shell_words(Raw, Words),
+    member(Word, Words),
+    agy_secret_inside(Word), !.
 % A .agents folder holds hooks and MCP config, ours with the turn token.
 feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_config_path/1') :-
     route(Agent, antigravity),
@@ -48,3 +54,16 @@ agy_secret(Segment) :-
 agy_secret_name('.env').
 agy_secret_name('.gemini').
 agy_secret_name(Name) :- sub_atom(Name, 0, _, _, '.env.').
+
+% `.env` or `.gemini` at a name boundary: no name character or dot before it,
+% no name character after it (`.env.local` counts, `.envrc` does not).
+agy_secret_inside(Word) :-
+    member(Secret, ['.env', '.gemini']),
+    sub_atom(Word, Before, Length, _, Secret),
+    \+ ( sub_atom(Word, P, 1, _, C), P =:= Before - 1,
+         ( agy_name_char(C) ; C == '.' ) ),
+    \+ ( sub_atom(Word, N, 1, _, D), N =:= Before + Length,
+         agy_name_char(D) ).
+
+agy_name_char(C) :- code_type(C, csym), !.
+agy_name_char('-').
