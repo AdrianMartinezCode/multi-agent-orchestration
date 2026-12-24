@@ -18,7 +18,7 @@ What `runner: antigravity-cli` relies on. The design that uses these is in
 - agy opens `GET /mcp`. A stream that closes makes it drop the server after 5 retries (`standalone SSE stream: exceeded 5 retries without progress`); answering 405 works.
 - stdin input works (140 KB fine). `-p -` does not read stdin; bare `-p` swallows the next flag.
 - Policy (https://antigravity.google/docs/faq): headless use of the unmodified CLI from another harness is permitted; using its OAuth credentials elsewhere, using it as a raw model proxy, and pooling accounts are not. The old `gemini` CLI stopped serving personal accounts on 2026-06-18.
-- Only tested against the fake: signed-out and quota output.
+- Only tested against the fake: signed-out and quota output, the `hooks.json` format below, the usage field names, the stream shape of MCP steps, and whether a denied call shows a stream step (if it does, every denial stops the turn).
 - agy approves a call only when the hook answers `{"decision":"auto_approve"}`; `allow` was never tested.
 - Tool arguments captured from the real CLI after the spec was written:
   - `edit_file` `{Path, Target, Replacement}`, all strings; one call replaced every occurrence. Its stream step carries only `Path`.

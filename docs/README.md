@@ -11,6 +11,7 @@ How to use it.
 | [Getting started](guides/getting-started.md) | Install, models and the catalog, the CLI, the agents in this repo |
 | [The web page](guides/web-page.md) | The page, its HTTP API, sandboxes that need no model |
 | [Claude Code agents](guides/claude-code-agents.md) | `runner: claude-cli \| claude-sdk`, worktrees, the researcher |
+| [Antigravity agents](guides/antigravity-agents.md) | `runner: antigravity-cli`, what the gate denies, accepted risk and what is not verified |
 | [Rules, approvals and questions](guides/rules-and-approvals.md) | The Prolog gate, its layers and strengths, decision traces, limits, approvals, `ask_human` |
 | [Tasks and outside sessions](guides/tasks-and-orchestrators.md) | Task tools, `external:` callers, the agentbus plugin, watching runs |
 | [Memory](guides/memory.md) | Agent notes by role and project, `remember`/`recall`/`forget`, `pnpm cli memory`, the Memory view, the human's Claude Code notes |
