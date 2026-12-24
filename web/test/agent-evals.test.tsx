@@ -53,7 +53,13 @@ const card = (
     tasks: weeks.reduce((s, w) => s + w.tasks, 0),
     canceled: 2,
     success: { ...rateFrom(28, 34), failed: 6 },
-    rating: { ...rateFrom(0, 0), good: 0, mixed: 0, bad: 0 },
+    rating: {
+      ...rateFrom(0, 0),
+      good: 0,
+      mixed: 0,
+      bad: 0,
+      auto: { good: 0, mixed: 0, bad: 0 },
+    },
     policy: {
       ...rateFrom(2, 3),
       denials: 1,
