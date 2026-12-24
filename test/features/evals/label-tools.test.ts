@@ -262,6 +262,23 @@ describe("get_label_item", () => {
     expect(item.steps[1]).toMatchObject({ step: 1, decision: "deny" });
   });
 
+  it("shows the raw input of a step without file contents or secrets", async () => {
+    call("t_item", "tool('Write',write('/b',none))");
+    db.prepare(
+      "UPDATE audit SET args_json = ? WHERE seq = (SELECT max(seq) FROM audit)",
+    ).run(
+      JSON.stringify({
+        file_path: "/b",
+        content: "FILEBODY",
+        api_key: "KEYVALUE",
+      }),
+    );
+    const { steps } = await get();
+    expect(steps.at(-1).args).toBe(
+      '{"file_path":"/b","content":"8 chars","api_key":"[redacted]"}',
+    );
+  });
+
   it("lists descendants at every level, without judge and labeller tasks", async () => {
     const { descendants } = await get();
     expect(descendants).toHaveLength(2);
