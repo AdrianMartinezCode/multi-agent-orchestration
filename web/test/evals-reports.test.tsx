@@ -146,7 +146,7 @@ describe("FailureBars", () => {
 describe("the Reports tab", () => {
   it("shows empty states while nothing writes reports", async () => {
     open("reports", () => {}, null);
-    expect(await screen.findByText("No reports yet.")).toBeTruthy();
+    expect(await screen.findByText("No reviews yet.")).toBeTruthy();
     expect(screen.getByText("No proposals yet.")).toBeTruthy();
   });
 

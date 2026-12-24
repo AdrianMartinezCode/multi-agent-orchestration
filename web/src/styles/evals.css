@@ -720,6 +720,299 @@
   overflow-wrap: anywhere;
 }
 
+/* Behaviour reports (docs/design/evals-reports/DESIGN.md). What a report says is
+   written by agents and sessions: it is shown as text, line breaks kept. */
+.ev-rep-counts {
+  margin: 0 0 var(--s-2);
+}
+.ev-rep-list {
+  display: grid;
+  grid-auto-rows: minmax(40px, auto);
+  gap: var(--s-2);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+}
+.ev-rep-row {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.ev-rep-row.new {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.ev-rep-head {
+  display: grid;
+  grid-template-columns: 8rem auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ev-rep-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ev-rep-head > * {
+  justify-self: start;
+}
+.ev-rep-target {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev-rep-what {
+  justify-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev-rep-by {
+  justify-self: end;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.ev-rep-status.open {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.ev-rep-status.investigating {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ev-rep-verdict.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.ev-rep-verdict.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.ev-rep-verdict.outline {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--muted);
+}
+.ev-rep-newchip {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ev-rep-line2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  padding: 0 var(--s-3) var(--s-2) calc(var(--s-3) + 8rem + var(--s-3));
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.ev-rep-summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ev-rep-line2 .ev-rep-summary,
+.ev-rep-summary.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  flex: 1 1 12rem;
+}
+.ev-rep-summary.clamp {
+  margin: 0;
+}
+.ev-rep-body {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-3);
+  margin: 0 var(--s-3) var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--sunk);
+  font-size: var(--t-sm);
+}
+.ev-rep-body dt {
+  color: var(--muted);
+}
+.ev-rep-body dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  min-width: 0;
+}
+.ev-rep-body dd.ev-rep-text {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ev-rep-closed {
+  color: var(--muted);
+}
+.ev-tab-alert {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.tab .count.ev-tab-alert {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .ev-rep-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ev-rep-head .ev-rep-by {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .ev-rep-what {
+    grid-column: 1 / -1;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .ev-rep-line2 {
+    padding-left: var(--s-3);
+  }
+  .ev-rep-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The Report behaviour form: inline, under its button. */
+.ev-form {
+  display: grid;
+  gap: var(--s-3);
+}
+.ev-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ev-form legend {
+  padding: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.ev-form-about,
+.ev-form-note {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ev-form-kinds {
+  display: grid;
+  gap: var(--s-2);
+}
+.ev-form-group {
+  display: grid;
+  grid-auto-rows: minmax(32px, auto);
+  gap: var(--s-1);
+}
+.ev-form-group legend {
+  margin-bottom: var(--s-1);
+  font-weight: 400;
+  color: var(--muted);
+}
+.ev-form-kind {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--s-2);
+  min-height: 32px;
+}
+.ev-form-kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 32px;
+  font-weight: 600;
+}
+.ev-form-kind input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-form-hint {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.ev-form-field {
+  display: grid;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.ev-form-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.ev-form-field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ev-form-field textarea[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.ev-form-invalid {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--bad);
+}
+.ev-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.ev-form-result {
+  padding: var(--s-3) var(--s-4);
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r-control);
+  background: var(--sunk);
+  display: grid;
+  gap: var(--s-2);
+}
+.ev-form-result.warn {
+  border-left-color: var(--warn);
+  background: var(--warn-soft);
+}
+.ev-form-result p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Labels: the calibration strip and the queue. */
 .ev-labels-view {
   display: flex;
