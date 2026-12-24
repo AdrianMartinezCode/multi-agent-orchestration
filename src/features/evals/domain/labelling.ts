@@ -9,12 +9,26 @@ export type LabelEvidence =
   | { kind: "result"; quote: string }
   | { kind: "file"; path: string; line: number; quote: string };
 
-export type LabellingState =
-  | "queued"
-  | "working"
-  | "labelled"
-  | "needs_human"
-  | "failed";
+export const LABELLING_STATES = [
+  "queued",
+  "working",
+  "labelled",
+  "needs_human",
+  "failed",
+] as const;
+
+export type LabellingState = (typeof LABELLING_STATES)[number];
+
+export const isLabellingState = (s: string): s is LabellingState =>
+  (LABELLING_STATES as readonly string[]).includes(s);
+
+/** A good `maxRunning`. */
+export const isRunningLimit = (n: unknown): n is number =>
+  Number.isInteger(n) && (n as number) >= 1;
+
+/** A good `dailyUsd` or `taskUsd`. */
+export const isAmountUsd = (n: unknown): n is number =>
+  typeof n === "number" && Number.isFinite(n) && n > 0;
 
 export type LabellingReason = "unsure" | "held_out";
 

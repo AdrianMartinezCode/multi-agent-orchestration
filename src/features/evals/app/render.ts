@@ -6,6 +6,8 @@ import type {
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import type { Rate, Scorecard, ScorecardWeek } from "../domain/scorecard.ts";
 import type { SelfMeasures } from "../domain/self-measures.ts";
+import type { LabellingSettings } from "../ports/store.ts";
+import type { LabellingView } from "./labelling.ts";
 import type { ReportView } from "./reports.ts";
 
 const percent = (x: number | null) =>
@@ -54,6 +56,35 @@ export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
       .join("  ")
       .trimEnd(),
   );
+}
+
+/** The dispatcher's switch and limits on one line. */
+export function labellingSettingsLine(s: LabellingSettings): string {
+  return `labelling ${s.enabled ? "on" : "off"}: max running ${s.maxRunning}, ${usd(s.dailyUsd)} a day, ${usd(s.taskUsd)} a task`;
+}
+
+/** The labelling view as text: the settings, the counts, then one line per item. */
+export function labellingLines(view: LabellingView): string[] {
+  return [
+    `${labellingSettingsLine(view.settings)}, spent today ${usd(view.today.spentUsd)}`,
+    Object.entries(view.counts)
+      .map(([state, n]) => `${state} ${n}`)
+      .join(", "),
+    ...view.items.map((i) =>
+      [
+        i.taskId.padEnd(12),
+        i.rubric.padEnd(16),
+        i.state.padEnd(11),
+        i.label ? `${i.label.verdict} by ${i.label.by}` : "",
+        i.reason ?? "",
+        i.state === "working" ? `task ${i.labelTaskId}` : "",
+        i.error ?? "",
+      ]
+        .filter((part) => part !== "")
+        .join(" ")
+        .trimEnd(),
+    ),
+  ];
 }
 
 /** The evals team's self-measures as text lines (ADR 0162 §7). */
