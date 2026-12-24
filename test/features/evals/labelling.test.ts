@@ -39,6 +39,8 @@ const view = (query?: Parameters<typeof labellingView>[1]) =>
         name in shas ? (shas[name] as string | null) : SHA,
       heldOut: (taskId: string) => held.has(taskId),
       taskCost: (taskId: string) => costs.get(taskId) ?? null,
+      labeller: (agent: string) =>
+        agent === "eval-labeller" || agent === "eval-labeller-sonnet",
     },
     query,
   );
@@ -166,6 +168,14 @@ describe("labelling item", () => {
         },
       ]),
     );
+  });
+});
+
+describe("labeller tasks", () => {
+  it("never lists the task of a labeller copy as an item", () => {
+    judged("t_a", { agent: "eval-labeller-sonnet" });
+    judged("t_b");
+    expect(view().items.map((i) => i.taskId)).toEqual(["t_b"]);
   });
 });
 

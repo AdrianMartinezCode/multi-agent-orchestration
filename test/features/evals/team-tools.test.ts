@@ -60,7 +60,11 @@ describe("the field", () => {
   });
 
   it("is a fact name and a frontmatter key of the feature", () => {
-    expect(evals.factNames).toEqual(["judges_evals", "runs_evals"]);
+    expect(evals.factNames).toEqual([
+      "judges_evals",
+      "runs_evals",
+      "labels_evals",
+    ]);
     expect(evals.frontmatter?.map((f) => f.key)).toContain("runs_evals");
   });
 });

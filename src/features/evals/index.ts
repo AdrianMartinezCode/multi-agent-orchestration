@@ -2,6 +2,11 @@
 import { defineFeature } from "../adapter-types.ts";
 import { EVALS_CLI } from "./adapters/cli.ts";
 import { GET_EVAL_ITEM } from "./adapters/item-tool.ts";
+import {
+  GET_LABEL_ITEM,
+  SUBMIT_LABEL,
+  setLabelDeps,
+} from "./adapters/label-tools.ts";
 import { EVALS_EXTERNAL } from "./adapters/mcp.ts";
 import {
   EVALS_MIGRATION,
@@ -30,6 +35,7 @@ import {
   evalsFacts,
   JUDGES_EVALS,
   judgesEvals,
+  LABELS_EVALS,
   RUNS_EVALS,
 } from "./app/field.ts";
 
@@ -42,12 +48,14 @@ export const evals = defineFeature({
     RUN_EVAL,
     CANCEL_EVAL_RUN,
     REPORT_BEHAVIOUR,
+    GET_LABEL_ITEM,
+    SUBMIT_LABEL,
   ],
   // The judge reads its item in its task input and answers in text (ADR 0162 §5).
   toolless: judgesEvals,
-  frontmatter: [EVAL_PROFILE, JUDGES_EVALS, RUNS_EVALS],
+  frontmatter: [EVAL_PROFILE, JUDGES_EVALS, RUNS_EVALS, LABELS_EVALS],
   facts: evalsFacts,
-  factNames: ["judges_evals", "runs_evals"],
+  factNames: ["judges_evals", "runs_evals", "labels_evals"],
   teamFrontmatter: [EVAL_PROFILE_TEAM],
   migrations: [
     EVALS_MIGRATION,
@@ -66,6 +74,8 @@ export const evals = defineFeature({
     setRunStarter(runStarterFor(deps));
     // `report_behaviour` and `close_report` start investigations and tell reporters the same way.
     setReportDeps(deps);
+    // `submit_label` writes a label and ends its job in one transaction of the server's store.
+    setLabelDeps(deps);
     // The daily signal check opens reports for what the scorecards and runs show (ADR 0173 §8).
     startSignalCheck(deps);
     // The judge sample runs no more judge tasks at once than the server runs turns (ADR 0168 §7).

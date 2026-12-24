@@ -8,7 +8,7 @@ import {
   labellingItems,
 } from "../domain/labelling.ts";
 import type { EvalsStore, LabellingSettings } from "../ports/store.ts";
-import { JUDGE_AGENT, LABELLER_AGENT } from "./item.ts";
+import { JUDGE_AGENT } from "./item.ts";
 
 export type LabellingDeps = {
   store: Pick<
@@ -27,6 +27,8 @@ export type LabellingDeps = {
   heldOut: (taskId: string) => boolean;
   /** What a task has cost; null when there is no such task. */
   taskCost: (taskId: string) => number | null;
+  /** Whether the agent is a labeller (`isLabeller`). */
+  labeller: (agent: string) => boolean;
 };
 
 export const DEFAULT_LABELLING_LIMIT = 50;
@@ -56,7 +58,7 @@ const memo = <T>(read: (key: string) => T): ((key: string) => T) => {
 
 /**
  * Every judged item, of one rubric when named, in the view's order. The judge's
- * and the labeller's own tasks are not items, so neither labels the other.
+ * and every labeller's own tasks are not items, so neither labels the other.
  */
 export function allLabellingItems(
   deps: LabellingDeps,
@@ -66,7 +68,7 @@ export function allLabellingItems(
   return labellingItems({
     judged: store
       .judgedItems(rubric === undefined ? {} : { rubric })
-      .filter((j) => j.agent !== JUDGE_AGENT && j.agent !== LABELLER_AGENT),
+      .filter((j) => j.agent !== JUDGE_AGENT && !deps.labeller(j.agent)),
     labels: store.labels(rubric),
     jobs: store.labelJobs(),
     rubricSha: memo(deps.rubricSha),

@@ -120,6 +120,6 @@ function evalJudge(
     rubric: (name) => loadRubrics(dir).rubrics.get(name) ?? null,
     model: () => definitions.spec(JUDGE_TARGET)?.model ?? "unknown",
     item: (taskId, rubric) =>
-      buildItem(itemSource(store, dir), `${taskId}:${rubric}`),
+      buildItem(itemSource(store, definitions), `${taskId}:${rubric}`),
   };
 }

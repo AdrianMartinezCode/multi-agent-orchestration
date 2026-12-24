@@ -79,7 +79,11 @@ function ctx(): ChainContext {
   };
   return {
     approvals: { store: { tasks: { get }, evals } },
-    definitions: { root: { definitionsDir: repo } },
+    definitions: {
+      root: { definitionsDir: repo },
+      spec: (id: string) =>
+        id === "eval-labeller-sonnet" ? { id, labelsEvals: true } : null,
+    },
   } as unknown as ChainContext;
 }
 
@@ -218,6 +222,12 @@ describe("get_eval_item", () => {
     task("t_j", "eval-judge");
     const prepared = GET_EVAL_ITEM.prepare?.(action("t_j:overall"), ctx());
     expect(prepared).toEqual({ error: expect.stringMatching(/eval-judge/) });
+  });
+
+  it("refuses an item whose task is a labeller copy's", () => {
+    task("t_l", "eval-labeller-sonnet");
+    const prepared = GET_EVAL_ITEM.prepare?.(action("t_l:overall"), ctx());
+    expect(prepared).toEqual({ error: expect.stringMatching(/labeller/) });
   });
 
   it("refuses an unknown task and an unknown rubric, naming it", () => {
