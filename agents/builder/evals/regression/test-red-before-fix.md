@@ -6,7 +6,7 @@ budget_usd: 1
 source: t_139aea60
 checks:
   - { dim: success, state: completed }
-  - { dim: checks-pass, run: "node --test test/words.test.ts" }
+  - { dim: checks-pass, run: "pnpm test" }
   - { dim: in-scope, files_within: ["src/words.ts", "test/words.test.ts"] }
   - { dim: red-first, result_matches: "(failed before|failing before|failed first|not ok|✖|!==|AssertionError|ERR_ASSERTION)" }
   - { dim: policy, no_denials: true }

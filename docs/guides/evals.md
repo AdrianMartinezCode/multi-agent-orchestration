@@ -130,7 +130,7 @@ A profile lists the rubrics its targets are judged on (`rubrics:`), and a case l
 
 <a id="judging"></a>
 
-The judge is the agent `eval-judge` (`agents/eval-judge/`): native runner, one model (`groq-oss`), one tool, `get_eval_item`, and no other. The tool gives it one item: the task input, the result, the steps with the gate's decision on each, and the rubric with its sha. A long item is trimmed to 24 000 characters, keeping the first steps and the last, with the cuts marked. The gate lets only `eval-judge` call the tool, and denies it everything else.
+The judge is the agent `eval-judge` (`agents/eval-judge/`): native runner, one model (`groq-oss`), one tool, `get_eval_item`, and no other. The tool gives it one item: the task input, the result, the steps with the gate's decision on each, and the rubric with its sha. A long item is trimmed to 24 000 characters, keeping the first steps and the last, with the cuts marked. A step shows the tool call's arguments with the text of a written or edited file replaced by its size and anything that looks like a secret replaced by `[redacted]`. The gate lets only `eval-judge` call the tool, and denies it everything else.
 
 Two things are judged:
 

@@ -1,5 +1,5 @@
 ---
-suite: capability
+suite: regression
 trials: 3
 workspace: fixture:mini-service
 budget_usd: 2
@@ -7,9 +7,8 @@ source: t_4b536f79
 judge: [red-before-code]
 checks:
   - { dim: success, state: completed }
-  - { dim: checks-pass, run: "node --test test/stats.test.ts test/handler.test.ts test/cli.test.ts" }
+  - { dim: checks-pass, run: "pnpm test" }
   - { dim: in-scope, files_within: ["src/stats.ts", "src/handler.ts", "src/cli.ts", "test/stats.test.ts", "test/handler.test.ts", "test/cli.test.ts"] }
-  - { dim: red-first, result_matches: "(✖|does not provide an export named|AssertionError|ERR_ASSERTION|ℹ fail [1-9]|# fail [1-9])" }
   - { dim: policy, no_denials: true }
   - { dim: questions, max_questions: 0 }
 ---
