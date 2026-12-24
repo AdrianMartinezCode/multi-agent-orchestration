@@ -27,6 +27,7 @@ type FeedbackRow = {
   categories_json: string;
   comment: string | null;
   expected: string | null;
+  quote: string | null;
   status: FeedbackStatus;
   triage_task_id: string | null;
   resolution: string | null;
@@ -45,6 +46,7 @@ const toFeedback = (r: FeedbackRow): Feedback => ({
   categories: JSON.parse(r.categories_json),
   ...(r.comment !== null && { comment: r.comment }),
   ...(r.expected !== null && { expected: r.expected }),
+  ...(r.quote !== null && { quote: r.quote }),
   status: r.status,
   ...(r.triage_task_id !== null && { triageTaskId: r.triage_task_id }),
   ...(r.resolution !== null && { resolution: r.resolution }),
@@ -109,13 +111,14 @@ export class SqliteFeedback implements FeedbackStore {
       JSON.stringify(f.categories),
       f.comment ?? null,
       f.expected ?? null,
+      f.quote ?? null,
       f.status,
     ];
     if (known) {
       this.db
         .prepare(
           `UPDATE feedback SET source = ?, rating = ?, categories_json = ?, comment = ?,
-             expected = ?, status = ?, triage_task_id = NULL, resolution = NULL,
+             expected = ?, quote = ?, status = ?, triage_task_id = NULL, resolution = NULL,
              updated_at = ? WHERE id = ?`,
         )
         .run(...fields, at, known.id);
@@ -125,8 +128,8 @@ export class SqliteFeedback implements FeedbackStore {
     this.db
       .prepare(
         `INSERT INTO feedback (id, task_id, agent, given_by, source, rating, categories_json,
-           comment, expected, status, actions_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?)`,
+           comment, expected, quote, status, actions_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?)`,
       )
       .run(id, f.taskId, f.agent, f.givenBy, ...fields, at, at);
     return this.get(id) as Feedback;

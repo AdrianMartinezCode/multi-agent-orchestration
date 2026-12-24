@@ -317,3 +317,51 @@ describe("feedback over HTTP (ADR 0126)", () => {
     ]);
   });
 });
+
+describe("the quote a rating came from (ADR 0172)", () => {
+  it("is stored and read back, and a replacing rating without one clears it", async () => {
+    const { runner } = setup();
+    const client = await connect();
+    const { id, run } = await finishedTask(client, runner);
+    await run();
+    const first = h.store.feedback.upsert({
+      taskId: id,
+      agent: "writer",
+      givenBy: "external:term",
+      source: "reaction",
+      rating: "good",
+      categories: [],
+      comment: "keep the changelog short",
+      quote: "fine, merged; next time keep the changelog short",
+      status: "noted",
+    });
+    expect(first).toMatchObject({
+      source: "reaction",
+      quote: "fine, merged; next time keep the changelog short",
+    });
+    expect(h.store.feedback.get(first.id)?.quote).toBe(
+      "fine, merged; next time keep the changelog short",
+    );
+    const replaced = h.store.feedback.upsert({
+      taskId: id,
+      agent: "writer",
+      givenBy: "external:term",
+      source: "user",
+      rating: "good",
+      categories: [],
+      status: "noted",
+    });
+    expect(replaced.id).toBe(first.id);
+    expect(replaced).not.toHaveProperty("quote");
+  });
+
+  it("is absent on feedback given without one", async () => {
+    const { runner } = setup();
+    const client = await connect();
+    const { id, run } = await finishedTask(client, runner);
+    await run();
+    await call(client, "give_feedback", { task_id: id, rating: "good" });
+    const [f] = h.store.feedback.list({ taskId: id });
+    expect(f).not.toHaveProperty("quote");
+  });
+});

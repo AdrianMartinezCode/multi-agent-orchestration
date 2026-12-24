@@ -48,6 +48,8 @@ export type Feedback = {
   comment?: string;
   /** What the right result would have been. */
   expected?: string;
+  /** The human's words a reaction rating was read from (ADR 0172). */
+  quote?: string;
   status: FeedbackStatus;
   triageTaskId?: string;
   /** The feedback agent's summary of what it did and why. */
@@ -66,6 +68,7 @@ export type NewFeedback = {
   categories: FeedbackCategory[];
   comment?: string;
   expected?: string;
+  quote?: string;
   status: FeedbackStatus;
 };
 
