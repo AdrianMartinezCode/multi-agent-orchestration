@@ -10,12 +10,24 @@ import { tokenFile } from "./bridge-command.ts";
 import { HOOK_TIMEOUT_SECONDS } from "./notices-hook.ts";
 import { logWaiter } from "./notices-log.ts";
 import { takeOver } from "./notices-pids.ts";
-import { claimsFrom, linesSince } from "./transcript-claims.ts";
+import {
+  claimsFrom,
+  linesSince,
+  type TranscriptClaim,
+} from "./transcript-claims.ts";
+import {
+  humanMessages,
+  readReactionState,
+  TASKS_KEPT,
+  writeReactionState,
+} from "./transcript-reactions.ts";
 
 /** The waiter stops a little before Claude Code would kill it. */
 const DEADLINE_MS = (HOOK_TIMEOUT_SECONDS - 300) * 1000;
 const POLL_SECONDS = 25;
 const RETRY_MS = 10_000;
+/** The human's messages are best effort: the hook waits this long for the server. */
+const REACTIONS_TIMEOUT_MS = 2000;
 
 /** How far the session's transcript was read for claims (ADR 0124). */
 export const offsetFile = (session: string) =>
@@ -42,7 +54,8 @@ async function claimFromTranscript(
   root: string,
   session: string,
   transcript: string,
-  post: (body: unknown) => Promise<Response>,
+  post: (path: string, body: unknown, timeoutMs?: number) => Promise<Response>,
+  reactionTimeoutMs: number,
 ): Promise<"ok" | "fail" | null> {
   const path = join(root, offsetFile(session));
   let offset = 0;
@@ -61,14 +74,58 @@ async function claimFromTranscript(
   const claimed = claim.subscribe.length > 0 || claim.unsubscribe.length > 0;
   if (claimed) {
     try {
-      const res = await post({ session, ...claim });
+      const res = await post("/external/subscriptions", { session, ...claim });
       if (!res.ok) return "fail";
     } catch {
       return "fail";
     }
   }
+  await sendReactions(root, session, read.lines, claim, (body) =>
+    post("/external/reactions", body, reactionTimeoutMs),
+  );
   writeFileSync(path, `${read.next}\n`);
   return claimed ? "ok" : null;
+}
+
+/**
+ * Hands the server the human's own messages since the last read, so it can
+ * rate the session's finished tasks from them (ADR 0172). Best effort and
+ * silent: any failure is ignored, and with no message or no known task there
+ * is no request at all.
+ */
+async function sendReactions(
+  root: string,
+  session: string,
+  lines: string[],
+  claim: TranscriptClaim,
+  post: (body: unknown) => Promise<Response>,
+): Promise<void> {
+  try {
+    const state = readReactionState(root, session);
+    const messages = humanMessages(lines, state.lastHumanAt);
+    const made = claim.subscribe
+      .map((s) => s.target)
+      .filter((t) => t.startsWith("task:"))
+      .map((t) => t.slice("task:".length));
+    const tasks = [...new Set([...state.tasks, ...made])].slice(-TASKS_KEPT);
+    const last = messages.at(-1);
+    if (!last && tasks.join() === state.tasks.join()) return;
+    if (last && tasks.length > 0) {
+      const sent = messages.slice(-5).map((m) => ({
+        uuid: m.uuid,
+        at: m.at,
+        ...(m.prevAt && { prevAt: m.prevAt }),
+        text: m.text,
+      }));
+      await post({ session, tasks, messages: sent }).catch(() => {});
+    }
+    writeReactionState(root, session, {
+      tasks,
+      lastHumanAt: last?.at ?? state.lastHumanAt,
+    });
+  } catch {
+    // Never changes what the hook does.
+  }
 }
 
 /** What the woken session reads, framed as data. */
@@ -163,6 +220,8 @@ export type WaitIO = {
   stdin?: string;
   deadlineMs?: number;
   retryMs?: number;
+  /** How long the human's messages may take to send, 2 s by default (ADR 0172). */
+  reactionTimeoutMs?: number;
   /** The checkout `data/` sits in; the current folder by default. */
   root?: string;
 };
@@ -190,15 +249,23 @@ export async function waitNoticesCommand(
   const doFetch = io.fetch ?? fetch;
   const transcript = transcriptFrom(stdin);
   if (transcript) {
-    const claim = await claimFromTranscript(root, session, transcript, (body) =>
-      doFetch(`http://127.0.0.1:${port}/external/subscriptions`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-      }),
+    const claim = await claimFromTranscript(
+      root,
+      session,
+      transcript,
+      (path, body, timeoutMs) =>
+        doFetch(`http://127.0.0.1:${port}${path}`, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+          ...(timeoutMs !== undefined && {
+            signal: AbortSignal.timeout(timeoutMs),
+          }),
+        }),
+      io.reactionTimeoutMs ?? REACTIONS_TIMEOUT_MS,
     );
     if (claim) log("claim", claim);
   }
