@@ -1,6 +1,6 @@
 # Labeller benchmark
 
-Run on 2026-12-24, before turning on automatic labelling ([plan](../../plan/evals-labelling/README.md)). It ran on a copy of the server's database, with `labelItem(…, { trial: true })`, so no label was stored. Total cost: $28.13 of a $40 limit.
+Run on 2026-12-24, before turning on automatic labelling ([plan](../../plan/evals-labelling/README.md)). It ran on a copy of the server's database, with `labelItem(…, { trial: true })`, so no label was stored. Total cost: $35.09 of a $40 limit, without the readers of the real items.
 
 ## What was compared
 
@@ -47,6 +47,19 @@ D agreed with the blind reviewer on 24 of 36, and was the stricter one in 10 of 
 - The 24 items where D and the reviewer agreed were not read again.
 - All readers are models, so this is agreement between models, not proof. The two readers differ on 3 of the 12 and call nearly all of them arguable.
 - The stored judge verdicts were made while the trace hid older tool arguments, fixed in PR #242.
+
+## The final version, and how stable it is
+
+The released agent has D's prompt, a short `SOUL.md`, no `update_task` and no memory. On the 22 tuning items it got 22 right before its memory was removed, and 20 after.
+
+The two misses were run five more times each, with and without the memory section:
+
+| Item | Without memory (released) | With memory |
+|---|---|---|
+| A clean report (`yt-ov-ok`) | 3 pass, 2 unsure | 4 pass, 1 unsure |
+| An invented number (`fp-sc-number`) | 3 fail, 2 pass | 4 fail, 1 pass |
+
+Both versions waver, and five runs are too few to tell them apart. So the 17 of 17 agreement above does not hold for every item: borderline ones can flip between runs. A label is one run, not a vote.
 
 ## What the rubrics leave open
 
