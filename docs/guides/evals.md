@@ -199,7 +199,7 @@ pnpm cli evals labelling run <task_id>:<rubric> [--trial] [--agent <id>]
 
 `serve` must be running on the database: it looks for work when it starts and every 5 minutes, so `on` takes effect at the next round. `off` stops new items; a task already running ends, and a task that ended without an answer is still retried once. A labelling task that asks a question is canceled at the next round, as nobody can answer it, and counts as ended without an answer. An item whose agent label is of an older rubric version is queued again, and an answer at an older version does not replace a label of the current one.
 
-`run` labels one item now, whatever the switch and the daily cap say, and prints the task id. It refuses an item that you labelled, a held-out one, and one in state `working`. With `--trial` it makes only the task: nothing is recorded and it is not counted against the cap.
+`run` labels one item now, whatever the switch and the daily cap say, and prints the task id. It refuses an item that you labelled, a held-out one, and one with a labelling task still working, whatever state the item shows. With `--trial` it makes only the task: nothing is recorded and it is not counted against the cap.
 
 ### States
 
