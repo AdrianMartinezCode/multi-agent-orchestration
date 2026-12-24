@@ -19,11 +19,11 @@ describe("the eval-labeller agent file", () => {
     return s as AgentSpec & { worktree?: boolean };
   };
 
-  it("loads on claude-sdk with opus, instantiated, budget 1, no callers", () => {
+  it("loads on claude-sdk with sonnet, instantiated, budget 1, no callers", () => {
     const s = load();
     expect(s).toMatchObject({
       runner: "claude-sdk",
-      model: "opus",
+      model: "sonnet",
       kind: "instantiated",
       maxBudgetUsd: 1,
     });
