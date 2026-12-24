@@ -19,7 +19,10 @@ import { judgeSample, type SampleDeps, type SampleReport } from "./sample.ts";
 
 export type EvalsServiceDeps = Omit<RunnerDeps, "store"> & {
   store: RunnerDeps["store"] &
-    Pick<EvalsStore, "getRun" | "listRuns" | "results" | "sampleTasks">;
+    Pick<
+      EvalsStore,
+      "getRun" | "listRuns" | "results" | "sampleTasks" | "realJudgeRows"
+    >;
   /** The eval profile of an agent, for the weekly sample; none judges nothing. */
   profile?: SampleDeps["profile"];
   /** Which agents label judged items; the weekly sample leaves their tasks out. */
@@ -52,10 +55,15 @@ export type EvalsService = {
   getRun(id: string): RunView | null;
   /** Newest first. */
   listRuns(target?: string): RunRecord[];
-  /** Judges the week's sample of real tasks (rated ones and up to 5 per target); `since` is an ISO time, a week back by default. */
+  /**
+   * Judges the week's sample of real tasks (rated ones and up to 5 per target),
+   * then the stale pairs; `since` (an ISO time) judges that period alone, and
+   * `stale` the stale pairs alone.
+   */
   judgeSample(opts: {
     target?: string;
     since?: string;
+    stale?: boolean;
   }): Promise<SampleReport | { error: string }>;
 };
 
