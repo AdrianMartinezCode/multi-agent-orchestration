@@ -83,6 +83,15 @@ describe("what eval-labeller may do", () => {
   ])("allows %s in its own checkout under data/", async (_name, action) => {
     expect(await decide(action, OWN)).toBe("allow");
   });
+
+  // A Claude agent's agentbus call is judged first under its MCP tool name.
+  it.each([
+    ["get_label_item", {}],
+    ["submit_label", { verdict: "pass" }],
+    ["update_task", { state: "completed" }],
+  ])("allows the MCP call mcp__agentbus__%s", async (name, input) => {
+    expect(await decide(tool(`mcp__agentbus__${name}`, input))).toBe("allow");
+  });
 });
 
 describe("what eval-labeller may not do", () => {
@@ -108,6 +117,35 @@ describe("what eval-labeller may not do", () => {
     ["Agent", tool("Agent", { subagent_type: "general-purpose" })],
   ])("denies %s", async (_name, action) => {
     expect(await decide(action)).toBe("deny");
+  });
+
+  it.each([
+    "send_message",
+    "create_task",
+    "remember",
+    "recall",
+    "ask_human",
+    "report_behaviour",
+    "list_tasks",
+    "get_task",
+    "list_label_queue",
+    "get_calibration",
+    "get_eval_run",
+    "get_eval_item",
+    "record_finding",
+    "list_findings",
+    "get_scorecard",
+    "list_eval_runs",
+    "get_task_trace",
+    "sample_tasks",
+    "list_reports",
+    "close_report",
+    "get_self_measures",
+    "conclude_run",
+    "propose_change",
+    "run_eval",
+  ])("denies the MCP call mcp__agentbus__%s", async (name) => {
+    expect(await decide(tool(`mcp__agentbus__${name}`))).toBe("deny");
   });
 
   it.each([

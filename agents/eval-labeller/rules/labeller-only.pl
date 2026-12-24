@@ -13,7 +13,13 @@ labeller_may(submit_label(_)).
 labeller_may(turn).
 labeller_may(update_task).
 labeller_may(tool('ToolSearch', _)).
-labeller_may(tool('Read', read(Path, Dir))) :-
+% A Claude agent's agentbus call is also judged under its MCP name, before the
+% action itself.
+labeller_may(tool(Name, _)) :-
+    memberchk(Name, ['mcp__agentbus__get_label_item',
+                     'mcp__agentbus__submit_label',
+                     'mcp__agentbus__update_task']).
+labeller_may(tool('Read',read(Path, Dir))) :-
     below(Dir, Path, Segs),
     \+ hidden(Segs).
 % Grep and Glob also get the pattern appended to Path, and a pattern with no
