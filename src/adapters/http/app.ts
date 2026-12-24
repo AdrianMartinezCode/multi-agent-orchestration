@@ -240,7 +240,7 @@ export function createApp(deps: AppDeps): Hono {
   agentRoutes(app, {
     store,
     agentsDir,
-    plugins: () => definitions.plugins().plugins,
+    definitions,
     reaches: deps.reaches,
     ...(deps.rulesDir !== undefined && { rulesDir: deps.rulesDir }),
     ...(deps.worktreesDir !== undefined && {
@@ -330,7 +330,7 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
   threadRoutes(app, { store, definitions });
-  metricsRoutes(app, { store, agentsDir, ...withMemory });
+  metricsRoutes(app, { store, definitions });
   gateApiRoutes(app, {
     store,
     ...(deps.explainer && { explainer: deps.explainer }),
