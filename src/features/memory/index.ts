@@ -14,6 +14,7 @@ import { memoryView } from "./app/view.ts";
 export const memory = defineFeature({
   id: "memory",
   context: memoryContext,
+  memorySection: true,
   tools: MEMORY_TOOLS,
   frontmatter: [CLAUDE_MEMORY],
   facts: claudeMemoryFacts,

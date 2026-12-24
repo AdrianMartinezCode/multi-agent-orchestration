@@ -1,4 +1,4 @@
-import { isToolless } from "../../features/context.ts";
+import { isMemoryless, isToolless } from "../../features/context.ts";
 import { registry } from "../../features/registry.ts";
 import type { FeatureAction } from "../../features/types.ts";
 import type { Action, AgentSpec, ToolCall, ToolSpec } from "../domain/types.ts";
@@ -35,8 +35,9 @@ export function agentToolSpecs(spec: AgentSpec): ToolSpec[] {
   // its answer into a call to a tool that does not exist.
   if (isToolless(spec)) return [];
   // The feature tools this agent is offered (ADR 0128).
+  const memoryless = isMemoryless(spec);
   const offered = [...registry.tools.values()].filter(
-    (t) => t.offered?.(spec) !== false,
+    (t) => !(memoryless && t.memory) && t.offered?.(spec) !== false,
   );
   const specOf = ({ name, description, inputSchema }: (typeof offered)[0]) => ({
     name,

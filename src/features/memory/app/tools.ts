@@ -76,10 +76,11 @@ const SPECS: ToolSpec[] = [
 const asFeature = (action: MemoryAction) => action as unknown as FeatureAction;
 const asMemory = (action: FeatureAction) => action as unknown as MemoryAction;
 
-/** The tools as the registry lists them: every agent has them. */
+/** The tools as the registry lists them: every agent with memory has them. */
 export const MEMORY_TOOLS: FeatureTool[] = SPECS.map((t) => ({
   name: t.name,
   kind: t.name,
+  memory: true,
   description: t.description,
   inputSchema: t.parameters as Record<string, unknown>,
   toAction(call) {
