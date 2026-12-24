@@ -318,6 +318,26 @@ describe("pnpm cli with a registered plugin", () => {
     expect(workflows.map((w) => w.name)).toContain("audio.change");
   });
 
+  it("keeps core working, with one warning, when the registry file is corrupt", async () => {
+    writeFileSync(join(root, "data", "plugins.json"), "{");
+    const team = join(root, "teams", "dev");
+    mkdirSync(team, { recursive: true });
+    writeFileSync(
+      join(team, "team.md"),
+      "---\nname: Dev\ndescription: Builds\nlead: helper\nmembers: [helper]\n---\nRoute.\n",
+    );
+    const workflows = await cli("workflows", "--json");
+    expect(workflows.code).toBe(0);
+    expect(workflows.err).toHaveLength(1);
+    const sent = await send("team:dev");
+    expect(sent.code).toBe(0);
+    expect(sent.err).toHaveLength(1);
+    expect(sent.out[0]).toMatch(/ {2}thread t-/);
+    const plugin = await send("audio.mixer");
+    expect(plugin.code).toBe(1);
+    expect(plugin.err.join("\n")).toContain("unknown agent 'audio.mixer'");
+  });
+
   it("shows a plugin workflow's step agents in `plan`", async () => {
     const repo = register();
     const flow = join(repo, ".agentbus", "workflows", "flow");
