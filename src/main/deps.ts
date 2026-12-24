@@ -1,11 +1,11 @@
 // The gate and reachability over one rules folder and one agents folder.
 
 import { join } from "node:path";
-import { loadAllSpecs } from "../adapters/definitions/agents.ts";
 import {
   loadRuleAssignments,
   readCatalogue,
 } from "../adapters/definitions/rule-assignments.ts";
+import { specLoader } from "../adapters/definitions/spec-cache.ts";
 import { PrologEngine } from "../adapters/swipl/engine.ts";
 import { PrologExplainer } from "../adapters/swipl/explain.ts";
 import { actionKey } from "../adapters/swipl/facts.ts";
@@ -64,7 +64,8 @@ export async function startExplainer(
 }
 
 /**
- * Agent specs are read from `agentsDir` on every call; team rules from
+ * Agent specs are read from `agentsDir` again whenever a file they come from
+ * has changed since the last call (ADR 0176); team rules from
  * `teamsDir`, which sits next to `agentsDir` unless given.
  */
 export function prologDeps(opts: {
@@ -94,7 +95,8 @@ export function prologDeps(opts: {
         teamsDir,
       ),
   );
-  const agents = () => loadAllSpecs(opts.agentsDir, opts.plugins ?? []);
+  // Read again only after a file the specs come from changes (ADR 0176).
+  const agents = specLoader(opts.agentsDir, opts.plugins ?? []);
   return {
     gate: createPrologGate({
       rules,

@@ -5,29 +5,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentSpec } from "../src/core/domain/types.ts";
 import { AGENTS, casesFor, specs } from "./rules-golden-cases.ts";
 import { tracedGate, traceOf } from "./trace-gate.ts";
-
-vi.mock("../src/adapters/definitions/agents.ts", async (importOriginal) => {
-  const real =
-    await importOriginal<
-      typeof import("../src/adapters/definitions/agents.ts")
-    >();
-  const cache = new Map<string, AgentSpec[]>();
-  return {
-    ...real,
-    loadSpecs: (root: string, memoryRoot?: string) => {
-      const key = `${root}\n${memoryRoot ?? ""}`;
-      let loaded = cache.get(key);
-      if (!loaded) {
-        loaded = real.loadSpecs(root, memoryRoot);
-        cache.set(key, loaded);
-      }
-      return loaded;
-    },
-  };
-});
 
 const golden: Record<string, Record<string, string>> = JSON.parse(
   readFileSync(join(import.meta.dirname, "rules-golden.json"), "utf8"),
