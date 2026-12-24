@@ -809,6 +809,41 @@ describe("POST /gate and antigravity's rules", () => {
   });
 });
 
+describe("/mcp of an antigravity turn", () => {
+  const get = (turn: OpenTurn) =>
+    app.request(`${BASE}/mcp`, {
+      headers: {
+        authorization: `Bearer ${turn.token}`,
+        accept: "text/event-stream",
+      },
+    });
+
+  it("answers GET with 405", async () => {
+    const res = await get(agy);
+    await res.body?.cancel();
+    expect(res.status).toBe(405);
+  });
+
+  it("still streams on GET to another agent's turn", async () => {
+    const res = await get(claude);
+    await res.body?.cancel();
+    expect(res.status).toBe(200);
+  });
+
+  it("still serves POST", async () => {
+    const client = new Client({ name: "test", version: "0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), {
+        requestInit: { headers: { authorization: `Bearer ${agy.token}` } },
+        fetch: async (url, init) => app.request(String(url), init),
+      }),
+    );
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toContain("send_message");
+    await client.close();
+  });
+});
+
 describe("mapAgyCall", () => {
   const mapped = (name: string, args: Args) =>
     mapAgyCall(name, args, { cwd: wt, workdir: wt });

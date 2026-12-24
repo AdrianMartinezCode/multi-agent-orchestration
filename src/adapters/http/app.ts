@@ -407,6 +407,11 @@ export function createApp(deps: AppDeps): Hono {
   app.all("/mcp", async (c) => {
     const turn = turns.get(bearer(c));
     if (!turn) return c.json({ error: "missing or bad turn token" }, 401);
+    // agy opens an event stream with GET. Ours is stateless and closes it, and
+    // agy then drops the server after a few retries; 405 says there is none.
+    if (c.req.method === "GET" && turn.agent.load().route === "antigravity") {
+      return c.body(null, 405, { Allow: "POST" });
+    }
     return handleAgentbus(c.req.raw, turn, {
       store,
       gate,
