@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { api } from "../api.ts";
+import { useFetched } from "../hooks/useFetched.ts";
 import type { MemoryOverview } from "../memory-types.ts";
 import {
   addressRoute,
@@ -13,6 +15,7 @@ import type { Route } from "../route.ts";
 import type { AgentCard } from "../wire.ts";
 import { ListDetail } from "./ListDetail.tsx";
 import { AgentDetail } from "./MemoryAgentDetail.tsx";
+import { MemoryChanges } from "./MemoryChanges.tsx";
 import { FilterBar, ProjectDetail } from "./MemoryDetail.tsx";
 import { MemoryList } from "./MemoryList.tsx";
 
@@ -47,6 +50,17 @@ export function MemoryView({
   onRoute,
 }: Props) {
   const [sort, setSort] = useState<MemorySort>("recent");
+  // Proposals from outside sessions; read when the view loads (ADR 0169).
+  const [changeTries, setChangeTries] = useState(0);
+  const fetched = useFetched(
+    api.memoryChanges,
+    `memory-changes:${changeTries}`,
+  );
+  const changes = Array.isArray(fetched.data) ? fetched.data : [];
+  const changesDone = () => {
+    setChangeTries((n) => n + 1);
+    onRetry();
+  };
   const { mode, q } = address;
   const picked = mode === "project" ? address.project : address.agent;
   const ids = agentIds(data, agents);
@@ -119,9 +133,15 @@ export function MemoryView({
           onSort={setSort}
           go={common.go}
           onQuery={setQuery}
+          pending={changes.length}
         />
       }
-      detail={detail}
+      detail={
+        <>
+          <MemoryChanges changes={changes} onDone={changesDone} />
+          {detail}
+        </>
+      }
     />
   );
 }

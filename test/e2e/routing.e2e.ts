@@ -56,15 +56,27 @@ async function openDetails(agent: string) {
   await page.getByRole("button", { name: `Open ${agent}'s details` }).click();
 }
 
+/** Picks a tab of the open agent drawer; its count, if any, follows the label. */
+async function openTab(label: string) {
+  await page
+    .getByRole("tablist", { name: / sections$/ })
+    .getByRole("tab", { name: new RegExp(`^${label}`) })
+    .click();
+}
+
+/** The Loop is in the drawer's Activity tab. */
 async function openLastTurn(agent: string) {
   await openDetails(agent);
+  await openTab("Activity");
   const loop = page.getByRole("region", { name: "Loop" });
   await loop.locator("details.turn summary").first().click();
   return loop;
 }
 
-/** The model routing of the open agent drawer, inside its "Raw definition" (ADR 0111). */
+/** The model routing of the open agent drawer, inside its "Raw definition"
+ * (ADR 0111) in the Overview tab. */
 async function routingOf() {
+  await openTab("Overview");
   const raw = page.locator("details.raw-definition");
   if ((await raw.getAttribute("open")) === null)
     await raw.locator("summary").click();
