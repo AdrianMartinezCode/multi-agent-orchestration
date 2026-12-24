@@ -1,11 +1,16 @@
+import { useState } from "react";
+import { api } from "../api.ts";
 import { when } from "../format.ts";
 import { fullRows, summaryLine } from "../metrics.ts";
 import type { LiveUse } from "../model.ts";
-import type { AgentDetails as Details } from "../wire.ts";
+import type { AgentDetails as Details, TurnStep } from "../wire.ts";
 import { Instances } from "./Instances.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { RunningRow } from "./RunningRow.tsx";
 import { TurnSteps } from "./TurnSteps.tsx";
+
+/** A turn's steps once fetched; empty while the fetch runs, `error` when it failed. */
+type Loaded = { steps?: TurnStep[]; error?: string };
 
 const firstLine = (s: string) => s.split("\n", 1)[0] ?? "";
 
@@ -17,6 +22,22 @@ export function AgentActivity({
   details: Details;
   running: LiveUse[];
 }) {
+  // A turn's steps are fetched when it is first opened and kept by message id.
+  const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
+  const load = (messageId: string, stepCount: number) => {
+    const have = loaded[messageId];
+    if (stepCount === 0 || (have && !have.error)) return;
+    setLoaded((l) => ({ ...l, [messageId]: {} }));
+    api.turnSteps(details.id, messageId).then(
+      (steps) => setLoaded((l) => ({ ...l, [messageId]: { steps } })),
+      (e: unknown) =>
+        setLoaded((l) => ({
+          ...l,
+          [messageId]: { error: e instanceof Error ? e.message : String(e) },
+        })),
+    );
+  };
+
   return (
     <>
       <section aria-label="Sessions">
@@ -94,7 +115,13 @@ export function AgentActivity({
         <h3>Loop: last turns</h3>
         {details.turns.length === 0 && <p className="hint">No turns yet.</p>}
         {details.turns.map((t) => (
-          <details key={t.messageId} className="turn">
+          <details
+            key={t.messageId}
+            className="turn"
+            onToggle={(e) => {
+              if (e.currentTarget.open) load(t.messageId, t.stepCount);
+            }}
+          >
             <summary>
               {when(t.at)} · from <b>{t.from}</b> in {t.thread}:{" "}
               {firstLine(t.trigger)}
@@ -114,11 +141,18 @@ export function AgentActivity({
                 </tbody>
               </table>
             )}
-            <TurnSteps steps={t.steps} />
-            {t.steps.length === 0 && (
+            {t.stepCount === 0 ? (
               <p className="hint">
                 No steps stored (turn from before steps were kept).
               </p>
+            ) : loaded[t.messageId]?.steps ? (
+              <TurnSteps steps={loaded[t.messageId]?.steps ?? []} />
+            ) : loaded[t.messageId]?.error ? (
+              <p className="hint">
+                Could not load steps: {loaded[t.messageId]?.error}
+              </p>
+            ) : (
+              loaded[t.messageId] && <p className="hint">Loading steps…</p>
             )}
             {t.output.trim() && (
               <div className="output">

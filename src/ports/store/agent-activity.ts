@@ -20,7 +20,8 @@ export type TurnDetail = {
   trigger: string;
   output: string;
   at: string;
-  steps: TurnStep[];
+  /** How many steps the turn stored; the page loads them on demand. */
+  stepCount: number;
   audit: AuditEntry[];
   /** What the turn used (ADR 0053); absent for turns from before metrics were kept. */
   metrics?: TurnMetrics;
@@ -38,4 +39,6 @@ export type AgentActivity = {
 export interface AgentDetailsQueries {
   /** Sessions, pending messages and recent turns of one agent (ADR 0045). */
   activity(agent: AgentId, turnLimit?: number): AgentActivity;
+  /** The steps of one turn of the agent, or undefined when the message is not a turn of that agent. */
+  turnSteps(agent: AgentId, messageId: string): TurnStep[] | undefined;
 }

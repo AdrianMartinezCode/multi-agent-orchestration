@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentDetails } from "../src/components/AgentDetails.tsx";
-import type { AgentDetails as Details } from "../src/wire.ts";
+import type { AgentDetails as Details, TurnStep } from "../src/wire.ts";
 
 const details: Details = {
   id: "coder",
@@ -102,28 +102,52 @@ const details: Details = {
       trigger: "Run the tests",
       output: "All **green**.",
       at: "2026-12-01T10:00:00.000Z",
-      steps: [
-        { kind: "model_call", round: 1 },
-        {
-          kind: "tool_call",
-          name: "Bash",
-          args: { command: "git push" },
-          result: "denied by bash_allowed",
-          decision: { decision: "deny", rule: "bash_allowed/2" },
-        },
-        { kind: "model_call", round: 2, text: "Pushing is not allowed." },
-      ],
+      stepCount: 3,
       audit: [],
     },
   ],
 };
 
+const turnSteps: TurnStep[] = [
+  { kind: "model_call", round: 1 },
+  {
+    kind: "tool_call",
+    name: "Bash",
+    args: { command: "git push" },
+    result: "denied by bash_allowed",
+    decision: { decision: "deny", rule: "bash_allowed/2" },
+  },
+  { kind: "model_call", round: 2, text: "Pushing is not allowed." },
+];
+
+/** Serves the agent and a turn's steps; returns the paths asked for. */
+function serve(
+  d: Details,
+  stepsOf: Record<string, TurnStep[]> = { m1: turnSteps },
+): string[] {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (path: string) => {
+    asked.push(path);
+    if (path === `/api/agents/${d.id}`) return new Response(JSON.stringify(d));
+    const m = /^\/api\/agents\/[^/]+\/turns\/([^/]+)\/steps$/.exec(path);
+    const found = m?.[1] ? stepsOf[m[1]] : undefined;
+    if (found) return new Response(JSON.stringify(found));
+    const error = m ? "no such turn of this agent" : "no agent";
+    return new Response(JSON.stringify({ error }), { status: 404 });
+  });
+  return asked;
+}
+
+/** Opens a turn the way the browser does: the open attribute, then a toggle event. */
+function openTurn(summary: RegExp) {
+  const el = screen.getByText(summary).closest("details") as HTMLDetailsElement;
+  el.open = true;
+  fireEvent(el, new Event("toggle"));
+  return el;
+}
+
 beforeEach(() => {
-  vi.stubGlobal("fetch", async (path: string) =>
-    path === "/api/agents/coder"
-      ? new Response(JSON.stringify(details))
-      : new Response(JSON.stringify({ error: "no agent" }), { status: 404 }),
-  );
+  serve(details);
 });
 afterEach(() => {
   cleanup();
@@ -169,7 +193,8 @@ describe("AgentDetails", () => {
 
     const loop = section("Loop");
     expect(loop.getByText(/in t1: Run the tests/)).toBeTruthy();
-    expect(loop.getByText("Bash")).toBeTruthy();
+    openTurn(/in t1: Run the tests/);
+    expect(await loop.findByText("Bash")).toBeTruthy();
     expect(loop.getByText(/git push · deny by bash_allowed/)).toBeTruthy();
     expect(loop.getByText("Pushing is not allowed.")).toBeTruthy();
     expect(loop.getByText("green").tagName).toBe("STRONG");
@@ -208,36 +233,31 @@ describe("AgentDetails", () => {
   });
 
   it("nests a subagent's steps under the call that started it", async () => {
-    const withSub: Details = {
-      ...details,
-      turns: [
+    serve(details, {
+      m1: [
+        { kind: "model_call", round: 1 },
         {
-          ...(details.turns[0] as Details["turns"][number]),
-          steps: [
-            { kind: "model_call", round: 1 },
-            {
-              kind: "tool_call",
-              id: "a1",
-              name: "Agent",
-              args: { subagent_type: "Explore", prompt: "find it" },
-              decision: { decision: "allow", rule: "subagent_allowed/1" },
-            },
-            { kind: "model_call", round: 1, parent: "a1", text: "Searching." },
-            {
-              kind: "tool_call",
-              id: "b1",
-              parent: "a1",
-              name: "Bash",
-              args: { command: "ls" },
-              decision: { decision: "allow", rule: "bash_allowed/2" },
-            },
-            { kind: "model_call", round: 2, text: "Found it." },
-          ],
+          kind: "tool_call",
+          id: "a1",
+          name: "Agent",
+          args: { subagent_type: "Explore", prompt: "find it" },
+          decision: { decision: "allow", rule: "subagent_allowed/1" },
         },
+        { kind: "model_call", round: 1, parent: "a1", text: "Searching." },
+        {
+          kind: "tool_call",
+          id: "b1",
+          parent: "a1",
+          name: "Bash",
+          args: { command: "ls" },
+          decision: { decision: "allow", rule: "bash_allowed/2" },
+        },
+        { kind: "model_call", round: 2, text: "Found it." },
       ],
-    };
-    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(withSub)));
+    });
     render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
+    await screen.findByText(/in t1: Run the tests/);
+    openTurn(/in t1: Run the tests/);
     const sub = await screen.findByRole("list", { name: "Subagent steps" });
     expect(within(sub).getByText("Searching.")).toBeTruthy();
     expect(within(sub).getByText(/allow by bash_allowed/)).toBeTruthy();
@@ -245,6 +265,66 @@ describe("AgentDetails", () => {
     expect(sub.closest("li")?.textContent).toMatch(/^Agent subagent Explore/);
     expect(within(sub).queryByText("Found it.")).toBeNull();
     expect(screen.getByText("Found it.")).toBeTruthy();
+  });
+
+  it("fetches a turn's steps once, when it is first opened", async () => {
+    const asked = serve(details);
+    render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
+    await screen.findByText(/in t1: Run the tests/);
+    const stepPath = "/api/agents/coder/turns/m1/steps";
+    expect(asked).not.toContain(stepPath);
+    expect(screen.queryByText("Pushing is not allowed.")).toBeNull();
+
+    const el = openTurn(/in t1: Run the tests/);
+    expect(screen.getByText("Loading steps…")).toBeTruthy();
+    expect(await screen.findByText("Pushing is not allowed.")).toBeTruthy();
+    expect(screen.getByText(/git push · deny by bash_allowed/)).toBeTruthy();
+    expect(screen.queryByText("Loading steps…")).toBeNull();
+
+    // Close and open again: the steps are kept, nothing is asked twice.
+    el.open = false;
+    fireEvent(el, new Event("toggle"));
+    el.open = true;
+    fireEvent(el, new Event("toggle"));
+    expect(screen.getByText("Pushing is not allowed.")).toBeTruthy();
+    expect(asked.filter((p) => p === stepPath)).toHaveLength(1);
+  });
+
+  it("says why the steps did not load, and asks again on the next open", async () => {
+    const asked = serve(details, {});
+    render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
+    await screen.findByText(/in t1: Run the tests/);
+    const el = openTurn(/in t1: Run the tests/);
+    expect(
+      await screen.findByText(/Could not load steps: no such turn/),
+    ).toBeTruthy();
+
+    expect(asked.filter((p) => p.endsWith("/steps"))).toHaveLength(1);
+
+    const again = serve(details);
+    el.open = false;
+    fireEvent(el, new Event("toggle"));
+    el.open = true;
+    fireEvent(el, new Event("toggle"));
+    expect(await screen.findByText("Pushing is not allowed.")).toBeTruthy();
+    expect(screen.queryByText(/Could not load steps/)).toBeNull();
+    expect(again.filter((p) => p.endsWith("/steps"))).toHaveLength(1);
+  });
+
+  it("shows the hint for a turn without steps and fetches nothing", async () => {
+    const empty: Details = {
+      ...details,
+      turns: [
+        { ...(details.turns[0] as Details["turns"][number]), stepCount: 0 },
+      ],
+    };
+    const asked = serve(empty);
+    render(<AgentDetails id="coder" tab="activity" onClose={() => {}} />);
+    await screen.findByText(/in t1: Run the tests/);
+    expect(screen.getByText(/No steps stored/)).toBeTruthy();
+    openTurn(/in t1: Run the tests/);
+    expect(screen.queryByText("Loading steps…")).toBeNull();
+    expect(asked.filter((p) => p.endsWith("/steps"))).toHaveLength(0);
   });
 
   it("lists instance worktrees", async () => {
