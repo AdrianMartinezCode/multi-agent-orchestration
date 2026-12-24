@@ -695,6 +695,29 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     expect(outcomes[1]?.status).toBe("done");
   });
 
+  it("fails a refused turn at once, with the reason (ADR 0178)", async () => {
+    const line = (m: object) => ({ raw: JSON.stringify(m) });
+    const { dispatcher, outcomes } = setup({
+      steps: [
+        line({
+          type: "system",
+          subtype: "model_refusal_no_fallback",
+          original_model: "claude-opus-5-6",
+          api_refusal_category: "cyber",
+        }),
+        line({ type: "result", subtype: "success", stop_reason: "refusal" }),
+      ],
+      result: "none",
+    });
+    task();
+    await dispatcher.runUntilIdle();
+    expect(outcomes).toHaveLength(1);
+    expect(outcomes[0]).toMatchObject({
+      status: "failed",
+      error: "claude-opus-5-6 refused the request (cyber)",
+    });
+  });
+
   it("releases when the workspace is not a git repo", async () => {
     writeFileSync(
       join(root, "agents", "coder", "agent.md"),

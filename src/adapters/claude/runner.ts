@@ -22,7 +22,7 @@ import {
 } from "./args.ts";
 import { type ProcessExit, runProcess } from "./process.ts";
 import { sampleProcess } from "./sample.ts";
-import { parseLine } from "./stream.ts";
+import { parseLine, REFUSED } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
 import { turnWorkdir } from "./workdir.ts";
 
@@ -134,6 +134,11 @@ export class ClaudeCodeRunner implements AgentRunner {
         return { status: "done", output: result.text };
       }
       const error = failure(exit, result);
+      if (!exit.stopped && result?.reason === REFUSED) {
+        // Retrying would only be refused again (ADR 0178).
+        this.deps.store.fail(message.id, error);
+        return { status: "failed", error };
+      }
       if (session && error.includes(MISSING_SESSION)) {
         // The transcript is gone; the retry starts a new session.
         this.deps.store.clearSession(spec.id, message.thread);

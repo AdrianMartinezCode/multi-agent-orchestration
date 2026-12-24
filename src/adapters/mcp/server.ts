@@ -15,6 +15,7 @@ import { agentToolSpecs } from "../../core/app/tools.ts";
 import type { OpenTurn } from "../../core/app/turns.ts";
 import type { LoadedAgent } from "../../core/domain/agent.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
+import { stepDecision } from "../../core/domain/gate.ts";
 import type { ToolCall } from "../../core/domain/types.ts";
 import type { Clock } from "../../ports/clock.ts";
 import type { Definitions } from "../../ports/definitions.ts";
@@ -111,7 +112,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       name: call.name,
       args: call.args,
       result: content,
-      ...(decision && { decision }),
+      ...(decision && { decision: stepDecision(decision) }),
     });
     deps.events.emit({
       type: "tool_result",
@@ -119,7 +120,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       messageId: turn.message.id,
       call,
       result: content,
-      ...(decision && { decision }),
+      ...(decision && { decision: stepDecision(decision) }),
     });
     return {
       content: [{ type: "text", text: content }],

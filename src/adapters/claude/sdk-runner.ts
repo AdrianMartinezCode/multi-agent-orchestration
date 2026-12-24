@@ -33,7 +33,7 @@ import {
 } from "./args.ts";
 import { type ClaudeStore, DEFAULT_TIMEOUT_MS } from "./runner.ts";
 import { claudeSkillPlugins } from "./skill-plugins.ts";
-import { parseMessage } from "./stream.ts";
+import { parseMessage, REFUSED } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
 import { turnWorkdir } from "./workdir.ts";
 
@@ -123,6 +123,9 @@ export function sdkOptions(opts: {
         }),
     ...(spec.model && { model: spec.model }),
     ...(spec.effort && { effort: spec.effort }),
+    ...(spec.fallbackModels && {
+      fallbackModel: spec.fallbackModels.join(","),
+    }),
     // Without it the stream carries a subagent's tool calls but not its text (ADR 0048).
     ...(spec.subagents && { forwardSubagentText: true }),
     // The agent's own subagents, run inside its run (ADR 0069).
@@ -163,6 +166,9 @@ export function sdkOptions(opts: {
       autoMemoryEnabled: false,
       permissions: { deny: claudeDeny(spec) },
     },
+    // Off the command line, and confirmed before the first prompt is sent. A
+    // custom binary may be older than 2.1.327 or a stand-in (ADR 0178).
+    settingsDelivery: opts.bin ? "argv" : "initialize",
     mcpServers: {
       // The agent's capabilities, one stdio server each (ADR 0100).
       ...claudeCapabilityServers(spec),
@@ -354,8 +360,8 @@ export class ClaudeSdkRunner implements AgentRunner {
         return { status: "done", output: result.text };
       }
       const error = failure(stopped, thrown, result);
-      if (result?.reason === BUDGET_SPENT) {
-        // Retrying would spend more of a budget that is gone.
+      if (result?.reason === BUDGET_SPENT || result?.reason === REFUSED) {
+        // Retrying would spend more of a budget that is gone, or be refused again.
         this.deps.store.fail(message.id, error);
         return { status: "failed", error };
       }
