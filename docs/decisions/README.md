@@ -178,7 +178,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0178](0178-claude-5-6-and-fallback-models.md) | SDK 0.3.357 moves the `opus` and `sonnet` aliases to Claude 5.6; `fallback_model:` for Claude agents; turns store the model that answered; a refusal fails the turn with its reason; settings go to the bundled binary over stdin; amends 0047, 0053, 0068 |
 | [0180](0180-evals-automatic-labelling.md) | The server makes one task per judged item for the blind, read-only `eval-labeller`, which submits pass, fail or unsure with evidence; `unsure` stores no label; calibration counts agent labels for their rubric version and says their basis; bounded and off by default; amends 0162 §5 and §6 |
 | [0179](0179-parse-frontmatter-once.md) | `splitFrontmatter` parses each YAML text once and gives each caller a copy; files are still read every time, so an edit applies at once; one `GET /api/agents` from 160 to 720 ms to about 65 ms, which held back every other request of a page load |
-| [0181](0181-antigravity-cli-runner.md) | `runner: antigravity-cli` runs Google's `agy` behind the same gate and fails closed (hook preflight, a ledger of allowed calls); run files are closed to every agent; no cost; tested only against a fake `agy`; accepts one possible write if the hook dies; amends 0081 |
+| [0181](0181-antigravity-cli-runner.md) | `runner: antigravity-cli` runs Google's `agy` behind the same gate and fails closed (hook preflight, a ledger of allowed calls); run files in a private temp folder that every agent is denied by name; token counts summed from the steps; no cost; five turns run on the real `agy`; accepts one possible write if the hook dies; amends 0081 |
 
 ## Template
 

@@ -2,7 +2,7 @@
 
 An agent with `runner: antigravity-cli` runs Google's `agy` CLI instead of a catalog model. Each message it gets runs one headless `agy` turn in its own git worktree, and every tool call it makes passes the same gate as any other agent ([ADR 0181](../decisions/0181-antigravity-cli-runner.md)). No agent in `agents/` uses it.
 
-The runner has only been tested against a fake `agy`. Read [What is not verified](#what-is-not-verified) before you rely on it.
+On 2026-12-24, with `agy` 1.6.4, five turns passed through this runner on the real CLI: work with a commit and a message, a resumed conversation, forbidden actions denied, a web search, and the agentbus tools. Read [What is not verified](#what-is-not-verified) before you rely on it.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The runner has only been tested against a fake `agy`. Read [What is not verified
 ```markdown
 ---
 runner: antigravity-cli
-model: gemini-3-pro        # one model slug that your agy offers; this one is an example
+model: gemini-4-hydrogen-low   # one model slug; `agy models` lists them
 workspace: .
 kind: instantiated
 description: Makes small code changes and reports what it ran. Use for a single, clear edit.
@@ -40,11 +40,13 @@ You make one small change, run the tests and report the result.
 
 ## How a turn works
 
-The server writes `hooks.json` and `mcp_config.json` to `data/antigravity/<worktree>/` and checks that the hook denies a test call. Then it starts `agy`. The agentbus tools reach the agent as the MCP server `bus_turn`. `agy` has no system prompt flag, so the instructions go at the start of the first message, and again when they change.
+For each turn the server makes a fresh private folder `agentbus-agy-<random>` (mode 0700, its files 0600) in the OS temp folder, writes `hooks.json` and `mcp_config.json` there, and checks that the hook denies a test call. Then it starts `agy` with that folder as `--add-dir`, and removes the folder when the turn ends. The agentbus tools reach the agent as the MCP server `bus_turn`. `agy` has no system prompt flag, so the instructions go at the start of the first message, and again when they change.
 
-The turn is stopped for good (no retry, nothing committed, held messages dropped) when a tool step has no allow decision from the gate, or when the run files change. A missing `agy`, a signed-out account, an unknown model or an exhausted quota also fails at once. A turn times out after 15 minutes.
+The turn is stopped for good (no retry, nothing committed, held messages dropped) when a tool step ran without an allow decision from the gate, or when the run files change. A call the gate denies ends in an error and the turn goes on. A missing `agy`, a signed-out account, an unknown model or an exhausted quota also fails at once. A turn times out after 15 minutes.
 
-**No cost is reported.** Turns store tokens only, and a task budget cannot stop an agy agent's own turns.
+**No cost is reported.** A turn stores input, output and cache-read token counts, summed from its steps (`result.usage` in the stream is a running total over the whole conversation). A task budget cannot stop an agy agent's own turns.
+
+On the page the agent's card has an `antigravity` badge, and `pnpm cli models` lists it with its model as `(antigravity-cli)`.
 
 ## What the gate denies
 
@@ -54,23 +56,19 @@ Besides what it denies any agent:
 - Reading, editing or naming `.env*`, `.gemini/` or `.agents/`; commands with unquoted `{`, `$'` or `$"`.
 - Searches rooted outside the worktree, and paths that go through a symlink.
 
-For **every** agent, the run files under `data/antigravity` are closed too: a command with `..` before `antigravity`, or with a glob or braces that could expand to `data/antigravity` (`*/*`, `{a,b}/{c,d}`), is denied.
+For **every** agent, a path or command word containing `agentbus-agy-` is denied: that names the run folder, which holds the turn token.
+
+**The limit of this:** agents run as the same OS user, so the rule guards against accidents and simple attempts, not against an agent allowed to run arbitrary readers over the whole disk.
 
 ## Accepted risk and open gaps
 
 - If the hook dies, **one write inside the worktree or under `/tmp` may land** before the runner stops the turn. The runner does not commit it, and shell commands stay blocked.
-- A command or search can read the run files without naming them (`grep -r Bearer ../..`, or the Grep tool on the data folder). They hold the current turn token.
+- A command or search can read the run files without naming them (`grep -r Bearer` over the temp folder). They hold the current turn token.
 - Command paths are resolved from the turn workdir, not from a subfolder the command starts in.
 - Command words are not followed through symlinks.
 
 ## What is not verified
 
-Tested only against a fake `agy`:
+Tested only against a fake `agy`: what a signed-out account and an exhausted quota print.
 
-- the `hooks.json` format, taken from the agy online docs;
-- what a signed-out account and an exhausted quota print;
-- the usage field names;
-- the stream shape of MCP steps;
-- whether a denied call shows a stream step. If it does, every denial stops the turn.
-
-The page badge and the `pnpm cli models` label are not built yet. What was probed on the real CLI is in the [research notes](../research/antigravity-cli/README.md).
+What was probed on the real CLI is in the [research notes](../research/antigravity-cli/README.md).

@@ -264,7 +264,7 @@ status: queued -> claimed -> done   (or failed after N attempts)
 | Runs as | `ModelAdapter` HTTP call (OpenRouter, Ollama, other OpenAI-compatible) | `claude -p --resume <id> --output-format stream-json` in a worktree |
 | Paid by | Free tiers | User's Claude subscription |
 
-A third route, `antigravity` (`runner: antigravity-cli`, [ADR 0181](decisions/0181-antigravity-cli-runner.md)), runs Google's `agy --print=` in a worktree on the user's own account. Its `PreToolUse` hook calls `POST /gate/antigravity`, the turn fails closed, and no cost is reported ([guide](guides/antigravity-agents.md)).
+A third route, `antigravity` (`runner: antigravity-cli`, [ADR 0181](decisions/0181-antigravity-cli-runner.md)), runs Google's `agy --print=` in a worktree on the user's own account. Its `PreToolUse` hook calls `POST /gate/antigravity`, the turn fails closed, and no cost is reported ([guide](guides/antigravity-agents.md)). Each turn's run files are in a fresh private `agentbus-agy-*` folder in the OS temp folder, removed when the turn ends; its token counts are summed from the stream's steps.
 
 ```ts
 interface ModelAdapter {
