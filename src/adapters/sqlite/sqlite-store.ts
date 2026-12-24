@@ -35,6 +35,7 @@ import type {
 } from "../../ports/store/thread.ts";
 import type { TurnRecord } from "../../ports/store/turn.ts";
 import { SqliteApprovals } from "./approvals.ts";
+import { repairSteps } from "./compact-steps.ts";
 import { SqliteExternals } from "./externals.ts";
 import { SqliteGateQueries } from "./gate-queries.ts";
 import {
@@ -90,16 +91,9 @@ export class SqliteStore implements Store {
   private readonly seenVersions = new Set<string>();
   private readonly gateQueries: SqliteGateQueries;
 
-  constructor(
-    path: string,
-    opts: {
-      maxAttempts?: number;
-      /** Strip and vacuum old steps once; only the server's open sets it. */
-      repair?: boolean;
-    } & TraceLimits = {},
-  ) {
+  constructor(path: string, opts: { maxAttempts?: number } & TraceLimits = {}) {
     this.maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
-    this.db = openDatabase(path, { repair: opts.repair === true });
+    this.db = openDatabase(path);
     this.traceSettings = new SqliteGateTraceSettings(this.db);
     this.gateTraces = new SqliteGateTraces(this.db, opts);
     this.gateQueries = new SqliteGateQueries(this.db);
@@ -112,6 +106,20 @@ export class SqliteStore implements Store {
     this.subscriptions = new SqliteSubscriptions(this.db);
     for (const s of adapterRegistry.stores)
       Object.assign(this, s.build(this.db));
+  }
+
+  /**
+   * Strips and vacuums old steps once (compact-steps.ts). Only the server calls
+   * it, after it took the database lock: a CLI command must never strip or
+   * vacuum a database another server may be using. A failure must not stop the
+   * server; the repair is idempotent and resumes on the next start.
+   */
+  repairSteps(log: (line: string) => void): void {
+    try {
+      repairSteps(this.db, { log });
+    } catch (err) {
+      log(`steps repair stopped: ${(err as Error).message}`);
+    }
   }
 
   tableCounts(): { name: DbTable; rows: number }[] {

@@ -52,6 +52,9 @@ async function start(
   const release = () => lock?.release();
   process.once("exit", release);
   try {
+    // After the lock, like recover: a second server must not strip or vacuum a
+    // database the first one is writing. Synchronous, so the server listens only after it.
+    ctx.repair?.();
     return { stack: await recoverAndStart(ctx, port, dev, parallel), release };
   } catch (err) {
     release();
