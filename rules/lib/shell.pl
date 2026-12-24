@@ -7,19 +7,33 @@ compound_shell(Raw) :-
 compound_shell(Raw) :-
     sub_atom(Raw, _, _, _, '$(').
 
-% An unquoted `{`, `$'` or `$"`: the shell rewrites that word before the
-% command sees it (`.e{nv,x}` is `.env`), so its words do not say what it names.
-unquoted_rewrite(Raw) :-
+% An unquoted `{`, `$'` or `$"`, or a variable unquoted or in double quotes:
+% the shell rewrites that word before the command sees it (`.e{nv,x}` and an
+% unset `$x.env` are `.env`), so its words do not say what it names.
+shell_rewrite(Raw) :-
     atom_codes(Raw, Codes),
     rewrite_codes(Codes).
 
 rewrite_codes([123|_]) :- !.
 rewrite_codes([36, Q|_]) :- ( Q == 39 ; Q == 34 ), !.
+rewrite_codes([36, C|_]) :- expands_after_dollar(C), !.
 rewrite_codes([92, _|Cs]) :- !, rewrite_codes(Cs).
-rewrite_codes([Q|Cs]) :- ( Q == 39 ; Q == 34 ), !,
-    sw_quoted(Q, Cs, _, Rest),
+rewrite_codes([39|Cs]) :- !,
+    sw_quoted(39, Cs, _, Rest),
     rewrite_codes(Rest).
+rewrite_codes([34|Cs]) :- !, double_quoted_rewrite(Cs).
 rewrite_codes([_|Cs]) :- rewrite_codes(Cs).
+
+% Inside double quotes only a `$` that is not escaped expands.
+double_quoted_rewrite([34|Cs]) :- !, rewrite_codes(Cs).
+double_quoted_rewrite([92, _|Cs]) :- !, double_quoted_rewrite(Cs).
+double_quoted_rewrite([36, C|_]) :- expands_after_dollar(C), !.
+double_quoted_rewrite([_|Cs]) :- double_quoted_rewrite(Cs).
+
+% A name or a positional parameter, `${`, `$(`, `$[` or a special parameter.
+% A `$` before anything else stays a `$`.
+expands_after_dollar(C) :- code_type(C, csym), !.
+expands_after_dollar(C) :- memberchk(C, `{([*@#?-$!`).
 
 % The words of a command, cut also at `=`, `:`, `@`, `,` and braces, so the
 % path in `--file=.env` or `HEAD:.env` is one of them.

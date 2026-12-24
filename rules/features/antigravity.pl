@@ -11,7 +11,7 @@ feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_secret_path/1') :-
 % Nor a command whose words the shell rewrites: it could name either.
 feature_rule(antigravity, Agent, tool(_, bash(Raw, _)), deny, 'agy_secret_path/1') :-
     route(Agent, antigravity),
-    unquoted_rewrite(Raw), !.
+    shell_rewrite(Raw), !.
 % A .agents folder holds hooks and MCP config, ours with the turn token.
 feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_config_path/1') :-
     route(Agent, antigravity),

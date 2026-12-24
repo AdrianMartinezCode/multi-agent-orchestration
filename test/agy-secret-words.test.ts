@@ -1,5 +1,5 @@
 // agy may not reach its secrets through shell spellings the literal path rules
-// miss: braces, $'..' and $"..", and a path glued to a short flag.
+// miss: braces, $'..' and $"..", a path glued to a short flag, and variables.
 import {
   mkdirSync,
   mkdtempSync,
@@ -22,7 +22,7 @@ import { prolog } from "./prolog.ts";
 
 const PORT = 7777;
 const BASE = `http://127.0.0.1:${PORT}`;
-const FIELDS = "workspace: repo\nbash: [ls, git status]";
+const FIELDS = "workspace: repo\nbash: [ls, git status, git diff]";
 
 let root: string;
 let wt: string;
@@ -157,4 +157,66 @@ describe("agy's secret words", () => {
     });
     expect(audits("coder")).toEqual(decided("allow", "bash_allowed/2"));
   });
+
+  it.each([
+    "git diff --no-index /dev/null $Z.env",
+    'git diff --no-index /dev/null "$Z.env"',
+    'git diff --no-index /dev/null "${Z}.env"',
+    "ls $Z",
+    'ls "$Z"',
+    "ls ${Z}",
+    'ls "${Z}"',
+    "ls $1",
+    'ls "$1"',
+    "ls $0",
+    'ls "$0"',
+    "ls $@",
+    'ls "$@"',
+    "ls $*",
+    'ls "$*"',
+    "ls $#",
+    'ls "$#"',
+    "ls $?",
+    'ls "$?"',
+    "ls $-",
+    'ls "$-"',
+    "ls $$",
+    'ls "$$"',
+    "ls $!",
+    'ls "$!"',
+    String.raw`ls "a\"$Z"`,
+    String.raw`ls \\$Z`,
+    String.raw`ls "\\$Z"`,
+  ])("denies agy the expansion: %s", async (line) => {
+    expect(await agyBash(line)).toBe("deny");
+    expect(audits("agy")).toEqual(decided("deny", "agy_secret_path/1"));
+  });
+
+  it.each([
+    "ls 'costs $5'",
+    "ls '$Z.env'",
+    String.raw`ls \$Z`,
+    String.raw`ls "\$Z"`,
+    "ls a$",
+    'ls "a$"',
+    "ls $/x",
+  ])("still allows agy the literal dollar: %s", async (line) => {
+    expect(await agyBash(line)).toBe("auto_approve");
+    expect(audits("agy")).toEqual(decided("allow", "bash_allowed/2"));
+  });
+
+  it.each(["ls $Z.env", 'ls "$HOME"'])(
+    "leaves coder's expansions alone: %s",
+    async (line) => {
+      const res = await post(`${BASE}/gate`, open("coder").token, {
+        tool_name: "Bash",
+        tool_input: { command: line },
+        tool_use_id: "t1",
+      });
+      expect(await res.json()).toMatchObject({
+        hookSpecificOutput: { permissionDecision: "allow" },
+      });
+      expect(audits("coder")).toEqual(decided("allow", "bash_allowed/2"));
+    },
+  );
 });
