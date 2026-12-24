@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { api } from "../../api.ts";
 import { type EvalLabellingSettings, money } from "../../evals.ts";
 import { LABELLER } from "./labelItem.tsx";
@@ -34,6 +34,14 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
   const close = () => {
     setForm(null);
     toggle.current?.focus();
+  };
+  const limits = useRef<HTMLButtonElement>(null);
+  const closeLimits = () => {
+    setForm(null);
+    limits.current?.focus();
+  };
+  const escapeLimits = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && form === "limits") closeLimits();
   };
   const full = spentUsd >= dailyUsd;
   return (
@@ -81,8 +89,10 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
           {maxRunning} at once · up to {money(taskUsd)} per item
         </span>
         <button
+          ref={limits}
           type="button"
           className="btn ghost sm ev-lb-limits-btn"
+          onKeyDown={escapeLimits}
           aria-expanded={form === "limits"}
           onClick={() => setForm(form === "limits" ? null : "limits")}
         >
@@ -121,7 +131,10 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
             <button
               type="button"
               className="btn ghost"
-              onClick={() => setForm("limits")}
+              onClick={() => {
+                setForm("limits");
+                limits.current?.focus();
+              }}
             >
               Change limits
             </button>
@@ -132,6 +145,7 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
         <form
           className="ev-lb-form"
           aria-label="Limits"
+          onKeyDown={escapeLimits}
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -140,6 +154,7 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
               taskUsd: Number(f.get("taskUsd")),
               dailyUsd: Number(f.get("dailyUsd")),
             });
+            limits.current?.focus();
           }}
         >
           <label>
@@ -182,7 +197,7 @@ export function LabellerBar({ settings, spentUsd, queued, onSaved }: Props) {
           <button type="submit" className="btn primary">
             Save limits
           </button>
-          <button type="button" className="btn secondary" onClick={close}>
+          <button type="button" className="btn secondary" onClick={closeLimits}>
             Cancel
           </button>
         </form>

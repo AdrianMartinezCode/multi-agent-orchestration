@@ -819,6 +819,27 @@ describe("the automatic labelling bar", () => {
       taskUsd: 2,
       dailyUsd: 10,
     });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Change limits" }),
+    );
+  });
+
+  it("closes the limits on Escape or Cancel, back to Change limits", async () => {
+    const server = serve([item("t_a")]);
+    open();
+    const change = await screen.findByRole("button", { name: "Change limits" });
+    const form = () => screen.queryByRole("form", { name: "Limits" });
+    fireEvent.click(change);
+    const field = screen.getByLabelText("At once");
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(form()).toBeNull();
+    expect(document.activeElement).toBe(change);
+    fireEvent.click(change);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(form()).toBeNull();
+    expect(document.activeElement).toBe(change);
+    expect(server.puts()).toEqual([]);
   });
 
   it("says why a setting could not be changed and keeps the switch", async () => {
