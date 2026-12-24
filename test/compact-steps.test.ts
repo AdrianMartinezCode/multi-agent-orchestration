@@ -210,7 +210,9 @@ describe("the steps repair", () => {
 
   it("makes the file on disk, db plus wal, smaller", () => {
     const db = openDatabase(path);
-    seed(db, 6, 400_000);
+    // Steps far larger than the empty schema, which every new table makes
+    // bigger, so the ratio below measures the repair.
+    seed(db, 6, 1_000_000);
     const before = diskSize(path);
     expect(before).toBeGreaterThan(2_000_000);
     repairSteps(db, { log: () => {}, batchSize: 2 });
