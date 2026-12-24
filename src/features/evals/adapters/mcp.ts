@@ -192,7 +192,7 @@ export function evalsExternal(
   };
 
   // The caller is the reporter; it hears an investigation it started or joined
-  // the way a feedback giver hears its triage (ADR 0118, 0171).
+  // the way a feedback giver hears its triage (ADR 0118, 0173).
   const REPORT_BEHAVIOUR: ExternalTool = {
     name: "report_behaviour",
     description:

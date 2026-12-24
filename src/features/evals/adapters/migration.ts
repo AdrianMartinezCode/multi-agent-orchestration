@@ -104,7 +104,7 @@ export const EVALS_MIGRATION_V22: Migration = {
 };
 
 /**
- * Version 24 (ADR 0171): the reports inbox. A report names a target and the tasks
+ * Version 24 (ADR 0173): the reports inbox. A report names a target and the tasks
  * that show it, who reported, and, once it is investigated, the task that does so
  * and the verdict. Idempotent, like the first migration.
  */

@@ -70,9 +70,9 @@ describe("the evals agents", () => {
   });
 });
 
-// ADR 0171: every agent but the judge lists the shared skill and tells itself to
+// ADR 0173: every agent but the judge lists the shared skill and tells itself to
 // call report_behaviour in its finish step; the judge never reports.
-describe("the reporting skill (ADR 0171)", () => {
+describe("the reporting skill (ADR 0173)", () => {
   const SKILL = "shared:reporting-behaviour";
   const names = (list: unknown) =>
     (list as { name: string }[]).map((x) => x.name);

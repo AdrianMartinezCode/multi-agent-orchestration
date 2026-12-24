@@ -1,4 +1,4 @@
-// The reports inbox: one service behind every trigger (ADR 0171, E7 piece 1).
+// The reports inbox: one service behind every trigger (ADR 0173, E7 piece 1).
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
 import { EVALS_MIGRATION_V24 } from "../../../src/features/evals/adapters/migration.ts";

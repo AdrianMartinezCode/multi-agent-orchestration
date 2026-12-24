@@ -1,4 +1,4 @@
-// A dry run of the eval-investigate workflow (ADR 0171, E7 piece 7): the repo's
+// A dry run of the eval-investigate workflow (ADR 0173, E7 piece 7): the repo's
 // real definitions and rules, a temp database and agents on scripted models, so
 // nothing is spent. A builder files a bug report, the server starts the
 // investigation, and the eval-lead reads the report and a trace and closes it as

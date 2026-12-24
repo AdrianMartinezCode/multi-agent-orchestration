@@ -202,7 +202,7 @@ export type ReportVerdict = (typeof REPORT_VERDICTS)[number];
 export const REPORT_SEVERITIES = ["low", "medium", "high"] as const;
 export type ReportSeverity = (typeof REPORT_SEVERITIES)[number];
 
-/** Something someone saw go wrong in an agent or team (`eval_reports`, ADR 0171). */
+/** Something someone saw go wrong in an agent or team (`eval_reports`, ADR 0173). */
 export type ReportRecord = {
   /** `rp_...` */
   id: string;

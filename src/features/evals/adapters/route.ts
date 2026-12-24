@@ -102,7 +102,7 @@ export function evalsRoutes(app: Hono, deps: TaskServiceDeps): void {
     return view ? c.json(view) : c.json({ error: "no such run" }, 404);
   });
 
-  // The reports inbox (ADR 0171): read from the store, newest first.
+  // The reports inbox (ADR 0173): read from the store, newest first.
   app.get("/api/evals/reports", (c) => {
     const target = c.req.query("target");
     const status = c.req.query("status");

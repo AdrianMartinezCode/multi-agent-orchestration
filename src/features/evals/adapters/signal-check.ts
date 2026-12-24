@@ -1,4 +1,4 @@
-// The daily signal check (ADR 0171, E7 §8): once per UTC day it reads the
+// The daily signal check (ADR 0173, E7 §8): once per UTC day it reads the
 // scorecards, the last week's tasks and the latest regression runs, and opens
 // a `system` report for each signal app/signals.ts finds that was not reported
 // in the last 7 days. The same openReport as every other trigger decides what

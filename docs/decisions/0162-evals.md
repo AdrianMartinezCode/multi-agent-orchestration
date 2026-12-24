@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-19
 
-Amended by [0171](0171-evals-reports-and-investigations.md): reports from a person, an outside session, an agent and a daily check start a short `eval-investigate` task, besides the weekly review (§6).
+Amended by [0173](0173-evals-reports-and-investigations.md): reports from a person, an outside session, an agent and a daily check start a short `eval-investigate` task, besides the weekly review (§6).
 
 ## Context
 

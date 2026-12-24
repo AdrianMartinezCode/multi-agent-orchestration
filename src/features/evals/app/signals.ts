@@ -1,4 +1,4 @@
-// The daily signal check's finding part (ADR 0171, E7 §8): what in the numbers
+// The daily signal check's finding part (ADR 0173, E7 §8): what in the numbers
 // the evals feature already keeps looks wrong enough to open a report. Pure: the
 // adapter reads the scorecards, the recent facts and the latest runs and acts on
 // what this returns. The statistics are the scorecard's own (Wilson from
@@ -20,7 +20,7 @@ export const MIN_POOLED_N = 10;
 export const BAD_RATINGS = 2;
 /** Timeouts on one task that make a signal (one stall is enough). */
 export const TIMEOUTS = 2;
-/** Investigations the check may start in one UTC day (ADR 0171 §8). */
+/** Investigations the check may start in one UTC day (ADR 0173 §8). */
 export const INVESTIGATIONS_PER_DAY = 3;
 /** A report from the same signal key inside this long is not made again. */
 export const SIGNAL_WINDOW_MS = WEEK_MS;

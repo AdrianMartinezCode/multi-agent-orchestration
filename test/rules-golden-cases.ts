@@ -506,7 +506,10 @@ const BASE: Case[] = [
   [
     "Skill its own, qualified",
     (a) =>
-      tool("Skill", { skill: `${a.id}:${sortedNames(a.skills)[0] ?? "none"}` }),
+      // A shared skill is qualified as `shared:<name>`, never by the agent's id.
+      tool("Skill", {
+        skill: `${a.id}:${sortedNames(a.skills?.filter((s) => !s.name.startsWith("shared:")))[0] ?? "none"}`,
+      }),
   ],
   ["Skill another's", () => tool("Skill", { skill: "code-review" })],
 

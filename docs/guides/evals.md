@@ -8,7 +8,7 @@ An eval says how well an agent or a team does its work. The project has five par
 - **Labels and calibration**, your verdicts on judged tasks, which say how far each judge can be trusted.
 - **The evals team**, which reads all of the above each week, turns failures into cases and brings you one batch of proposals (see [Evals team](#evals-team)).
 
-Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md), [ADR 0168](../decisions/0168-evals-first-review-fixes.md) and [ADR 0171](../decisions/0171-evals-reports-and-investigations.md); research: [docs/research/evals](../research/evals/README.md).
+Design: [ADR 0162](../decisions/0162-evals.md), amended by [ADR 0163](../decisions/0163-evals-policy-and-run-access.md), [ADR 0168](../decisions/0168-evals-first-review-fixes.md) and [ADR 0173](../decisions/0173-evals-reports-and-investigations.md); research: [docs/research/evals](../research/evals/README.md).
 
 ## Targets
 
@@ -242,7 +242,7 @@ pnpm cli evals self [--since <ISO or Nd>] [--json]
 
 <a id="reports"></a>
 
-A report says that something looked wrong in an agent or a team, so the evals team looks at it without waiting for the weekly review ([ADR 0171](../decisions/0171-evals-reports-and-investigations.md)). Every report is a row of `eval_reports`: the target (an agent id or `team:<id>`), the tasks that show it, a kind, what happened, what was expected, who reported it and a status.
+A report says that something looked wrong in an agent or a team, so the evals team looks at it without waiting for the weekly review ([ADR 0173](../decisions/0173-evals-reports-and-investigations.md)). Every report is a row of `eval_reports`: the target (an agent id or `team:<id>`), the tasks that show it, a kind, what happened, what was expected, who reported it and a status.
 
 **Kinds.** `bug`, `bad-decision`, `suspicious`, `regression`, `other`.
 

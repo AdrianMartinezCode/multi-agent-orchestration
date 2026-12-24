@@ -49,7 +49,7 @@ CREATE TABLE feedback_v24 (
 `;
 
 /**
- * Version 25 (ADR 0171): an agent may rate a subtask, so the source CHECK also
+ * Version 25 (ADR 0173): an agent may rate a subtask, so the source CHECK also
  * allows `agent`. SQLite cannot change a CHECK, so the table is rebuilt with its
  * rows and indexes. Idempotent: a table that already allows `agent` is kept.
  */

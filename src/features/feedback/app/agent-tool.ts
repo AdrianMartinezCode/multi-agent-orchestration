@@ -1,4 +1,4 @@
-// give_feedback for agents (ADR 0171 §7, deferred in ADR 0126): an agent rates
+// give_feedback for agents (ADR 0173 §7, deferred in ADR 0126): an agent rates
 // a finished subtask it asked for. The rating is stored as source agent, status
 // noted, and never triaged. Gated as `rate_task(TaskId)`.
 

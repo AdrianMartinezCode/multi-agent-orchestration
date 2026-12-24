@@ -255,7 +255,7 @@ function self(ctx: Ctx, args: string[]): number {
   return 0;
 }
 
-/** `evals report`: opens a report as the human (ADR 0171); the same service as every other trigger. */
+/** `evals report`: opens a report as the human (ADR 0173); the same service as every other trigger. */
 async function report(
   ctx: Ctx,
   args: string[],

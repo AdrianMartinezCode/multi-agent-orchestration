@@ -1593,7 +1593,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("conclude_run/1"),
   },
   {
-    name: "a builder reports behaviour (ADR 0171)",
+    name: "a builder reports behaviour (ADR 0173)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "report_behaviour",
       target: "builder",
@@ -1601,7 +1601,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("report_behaviour/1"),
   },
   {
-    name: "an agent with judges_evals may not report behaviour (ADR 0171)",
+    name: "an agent with judges_evals may not report behaviour (ADR 0173)",
     input: evalsCall("judge", judge(), {
       kind: "report_behaviour",
       target: "builder",
@@ -1609,7 +1609,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("report_behaviour/1"),
   },
   {
-    name: "an eval run may not report behaviour: trials never report (ADR 0171)",
+    name: "an eval run may not report behaviour: trials never report (ADR 0173)",
     input: evalsCall("evals:e_1", evalsAgent("evals:e_1", null), {
       kind: "report_behaviour",
       target: "builder",
@@ -1617,7 +1617,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("report_behaviour/1"),
   },
   {
-    name: "a lead lists reports, which is an eval read (ADR 0171)",
+    name: "a lead lists reports, which is an eval read (ADR 0173)",
     input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
       kind: "eval_read",
       op: "reports",
@@ -1625,7 +1625,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("eval_read/1"),
   },
   {
-    name: "a lead closes a report (ADR 0171)",
+    name: "a lead closes a report (ADR 0173)",
     input: evalsCall("eval-lead", evalsAgent("eval-lead", "lead"), {
       kind: "close_report",
       reportId: "rp_1",
@@ -1633,7 +1633,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: allow("close_report/1"),
   },
   {
-    name: "a designer may not close a report (ADR 0171)",
+    name: "a designer may not close a report (ADR 0173)",
     input: evalsCall("eval-designer", evalsAgent("eval-designer", "designer"), {
       kind: "close_report",
       reportId: "rp_1",
@@ -1641,7 +1641,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
     expected: deny("close_report/1"),
   },
   {
-    name: "an agent without runs_evals may not close a report (ADR 0171)",
+    name: "an agent without runs_evals may not close a report (ADR 0173)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "close_report",
       reportId: "rp_1",
@@ -1726,7 +1726,7 @@ const EVAL_TEAM_CASES: GateCase[] = [
 ];
 const FEEDBACK_CASES: GateCase[] = [
   {
-    name: "a builder rates a subtask with give_feedback (ADR 0171)",
+    name: "a builder rates a subtask with give_feedback (ADR 0173)",
     input: evalsCall("builder", evalsAgent("builder", null), {
       kind: "rate_task",
       taskId: "t_c",
@@ -1734,7 +1734,7 @@ const FEEDBACK_CASES: GateCase[] = [
     expected: allow("rate_task/1"),
   },
   {
-    name: "an agent with judges_evals may not rate a task (ADR 0171)",
+    name: "an agent with judges_evals may not rate a task (ADR 0173)",
     input: evalsCall("judge", judge(), {
       kind: "rate_task",
       taskId: "t_c",

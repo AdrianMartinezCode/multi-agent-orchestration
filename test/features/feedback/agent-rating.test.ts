@@ -1,4 +1,4 @@
-// An agent rates a finished subtask with give_feedback (ADR 0171 §7, deferred
+// An agent rates a finished subtask with give_feedback (ADR 0173 §7, deferred
 // in ADR 0126). A builder on a scripted model calls it through the real gate
 // and chain over a temp database; the rating is stored as source agent, status
 // noted, and never starts a triage task. Migration v24 lets the table hold it.
