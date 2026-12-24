@@ -6,8 +6,14 @@ export type Reply = { status: number; body: Record<string, unknown> };
 export function handle(method: string, path: string, body?: unknown): Reply {
   if (method === "POST" && path === "/stats/mean") {
     const numbers = (body as { numbers?: unknown } | undefined)?.numbers;
-    if (!Array.isArray(numbers) || !numbers.every((n) => typeof n === "number")) {
-      return { status: 400, body: { error: "numbers must be an array of numbers" } };
+    if (
+      !Array.isArray(numbers) ||
+      !numbers.every((n) => typeof n === "number")
+    ) {
+      return {
+        status: 400,
+        body: { error: "numbers must be an array of numbers" },
+      };
     }
     return { status: 200, body: { mean: mean(numbers) } };
   }
