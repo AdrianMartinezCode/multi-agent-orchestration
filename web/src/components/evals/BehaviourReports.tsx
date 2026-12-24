@@ -73,7 +73,8 @@ type Props = {
   reveal?: string | null | undefined;
 };
 
-function TaskLink({ id }: { id: string }) {
+/** A link to a task the server named (never one found in the text of a report). */
+export function TaskLink({ id }: { id: string }) {
   const open = useContext(OpenRouteContext);
   const route = { view: "tasks", id } as const;
   return (

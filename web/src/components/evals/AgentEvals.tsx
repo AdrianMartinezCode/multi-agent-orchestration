@@ -25,6 +25,7 @@ import { Icon } from "../ui.tsx";
 import { BehaviourReports } from "./BehaviourReports.tsx";
 import { DimTile } from "./DimTile.tsx";
 import { RateChart } from "./RateChart.tsx";
+import { ReportForm, useReportForm } from "./ReportForm.tsx";
 import { SuiteRuns } from "./SuiteRuns.tsx";
 
 const clock = (ms: number) =>
@@ -65,6 +66,7 @@ type Props = {
  */
 export function AgentEvals({ target, name }: Props) {
   const team = target.startsWith("team:");
+  const report = useReportForm();
   const [range, setRange] = useState<EvalRange>("8w");
   const [dim, setDim] = useState<RateDim>("success");
   const [tries, setTries] = useState(0);
@@ -154,6 +156,9 @@ export function AgentEvals({ target, name }: Props) {
           {card.versions.length} version{card.versions.length === 1 ? "" : "s"}{" "}
           in range · last scored {clock(at)}
         </span>
+        <button type="button" className="btn secondary sm" {...report.trigger}>
+          Report behaviour
+        </button>
         <div className="mx-range" role="radiogroup" aria-label="Range">
           {RANGES.map((r) => (
             <label key={r} className={r === range ? "on" : undefined}>
@@ -169,6 +174,13 @@ export function AgentEvals({ target, name }: Props) {
           ))}
         </div>
       </div>
+      {report.open && (
+        <ReportForm
+          target={target}
+          targetName={name}
+          onClose={report.onClose}
+        />
+      )}
       <BehaviourReports target={target} nameOf={() => name} />
       <div className={`ev-tiles${team ? " two" : ""}`}>
         {(team ? dims.filter((d) => d === "success") : dims).map((d) => (
