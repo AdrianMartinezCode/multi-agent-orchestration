@@ -102,8 +102,6 @@ const details: Details = {
       trigger: "Run the tests",
       output: "All **green**.",
       at: "2026-12-01T10:00:00.000Z",
-      // The page reads steps from the per-turn route, never from here.
-      steps: [],
       stepCount: 3,
       audit: [],
     },

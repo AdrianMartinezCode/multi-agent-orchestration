@@ -126,7 +126,7 @@ export class SqliteStore implements Store {
   }
 
   activity(agent: AgentId, turnLimit?: number): AgentActivity {
-    return agentActivity(this.db, this.steps, agent, turnLimit);
+    return agentActivity(this.db, agent, turnLimit);
   }
 
   turnSteps(agent: AgentId, messageId: string): TurnStep[] | undefined {

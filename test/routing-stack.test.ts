@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type FakeOpenAI, startFakeOpenAI } from "../scripts/fake-openai.ts";
 import type { AgentDetails } from "../src/adapters/http/agent-route.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import type { TurnStep } from "../src/core/domain/steps.ts";
 import { type Stack, startStack } from "../src/main/stack.ts";
 import type { TurnOutcome } from "../src/ports/runner.ts";
 import { RULES_DIR } from "./prolog.ts";
@@ -95,6 +96,12 @@ const get = async <T>(path: string): Promise<T> => {
   return (await res.json()) as T;
 };
 
+/** The steps of the agent's `index`th latest turn, from the per-turn route. */
+const stepsOf = async (agent: string, index = 0): Promise<TurnStep[]> => {
+  const turn = (await get<AgentDetails>(`/api/agents/${agent}`)).turns[index];
+  return get<TurnStep[]>(`/api/agents/${agent}/turns/${turn?.messageId}/steps`);
+};
+
 const tell = (to: string, body: string) =>
   store.enqueue({
     thread: `t-${to}`,
@@ -116,7 +123,7 @@ describe("routing through the stack", () => {
     expect(turn?.metrics?.model).toBe("backup");
     // 120 input and 12 output tokens at $1 / $2 per million.
     expect(turn?.metrics?.costUsd).toBeCloseTo(0.000144, 9);
-    const step = turn?.steps.find((s) => s.kind === "model_call");
+    const step = (await stepsOf("chainy")).find((s) => s.kind === "model_call");
     expect(step).toMatchObject({
       model: "backup",
       attempts: [
@@ -150,8 +157,7 @@ describe("routing through the stack", () => {
     tell("inline", "two");
     await stack.dispatcher.runUntilIdle();
     expect(fake.calls["primary-429"]).toBe(1);
-    const step = (await get<AgentDetails>("/api/agents/inline")).turns[0]
-      ?.steps[0];
+    const step = (await stepsOf("inline"))[0];
     expect(step).toMatchObject({
       attempts: [
         { model: "primary", outcome: "skipped", reason: "cooling" },
@@ -169,7 +175,9 @@ describe("routing through the stack", () => {
       "Answer from backup: write a haiku",
       "Answer from coder: there is a bug in the parser",
     ]);
-    const routes = turns.map((t) => t.steps.find((s) => s.kind === "route"));
+    const routes = (
+      await Promise.all(turns.map((_, i) => stepsOf("routy", i)))
+    ).map((steps) => steps.find((s) => s.kind === "route"));
     expect(routes).toEqual(
       expect.arrayContaining([
         { kind: "route", router: "by-task", rule: "code", target: "coder" },

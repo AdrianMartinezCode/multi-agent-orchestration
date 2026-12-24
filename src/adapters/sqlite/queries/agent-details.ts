@@ -26,7 +26,6 @@ export function turnSteps(
 
 export function agentActivity(
   db: Database.Database,
-  steps: StepStore,
   agent: AgentId,
   turnLimit = 20,
 ): AgentActivity {
@@ -85,7 +84,6 @@ export function agentActivity(
     trigger: r.body,
     output: r.output_text,
     at: r.created_at,
-    steps: steps.forMessage(r.message_id),
     stepCount: (countSteps.get(r.message_id) as { n: number }).n,
     audit: (auditFor.all(r.message_id) as AuditRow[]).map(toAuditEntry),
     ...(r.metrics_json && {

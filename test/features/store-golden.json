@@ -272,20 +272,6 @@
             "trigger": "Facts:\n- limit per account and per IP\n- 5 failures in 15 minutes, then a growing delay",
             "output": "Spec sent.",
             "at": "<time>",
-            "steps": [
-              {
-                "kind": "tool_call",
-                "name": "send_message",
-                "args": {
-                  "to": "lead",
-                  "body": "## Spec: login rate limit\n\n**Goal**: after 5 failed logins in 15 minutes for an account or an IP, `POST /login` answers 429 with `Retry-After`.\n\n**Tests**\n- given 5 failures, when a 6th login comes, then 429\n- given a success, then the account's counter resets\n\n> Per account and per IP, delay before lockout."
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "can_message/2"
-                }
-              }
-            ],
             "stepCount": 1,
             "audit": [
               {
@@ -320,7 +306,6 @@
             "trigger": "Write a spec for rate limiting `POST /login`. Facts will follow from researcher.",
             "output": "Waiting for facts before writing the spec.",
             "at": "<time>",
-            "steps": [],
             "stepCount": 0,
             "audit": [],
             "metrics": {
@@ -478,30 +463,6 @@
             "trigger": "Now push it to a new branch.",
             "output": "Committed on `fix/greet-typo`. The push needs your approval; I'll push once it's approved.",
             "at": "<time>",
-            "steps": [
-              {
-                "kind": "tool_call",
-                "name": "Bash",
-                "args": {
-                  "command": "git switch -c fix/greet-typo && git commit -am 'Fix greeting typo'"
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "bash_allowed/2"
-                }
-              },
-              {
-                "kind": "tool_call",
-                "name": "Bash",
-                "args": {
-                  "command": "git push -u origin fix/greet-typo"
-                },
-                "decision": {
-                  "decision": "ask",
-                  "rule": "tainted_thread/1"
-                }
-              }
-            ],
             "stepCount": 2,
             "audit": [
               {
@@ -545,52 +506,6 @@
             "trigger": "Fix the typo in `greet.js` and run the tests.",
             "output": "Fixed `Helo` → `Hello` in greet.js. Tests pass (3/3).",
             "at": "<time>",
-            "steps": [
-              {
-                "kind": "model_call",
-                "round": 1,
-                "text": "Reading greet.js.",
-                "calls": ["Read"]
-              },
-              {
-                "kind": "tool_call",
-                "name": "Read",
-                "args": {
-                  "file_path": "greet.js"
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "read_only_tool/1"
-                }
-              },
-              {
-                "kind": "tool_call",
-                "name": "Edit",
-                "args": {
-                  "file_path": "greet.js"
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "edit_in_workspace/2"
-                }
-              },
-              {
-                "kind": "tool_call",
-                "name": "Bash",
-                "args": {
-                  "command": "pnpm test"
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "bash_allowed/2"
-                }
-              },
-              {
-                "kind": "model_call",
-                "round": 2,
-                "text": "Done."
-              }
-            ],
             "stepCount": 5,
             "audit": [
               {
@@ -717,7 +632,6 @@
             "trigger": "Add a team filter to the task list.",
             "output": "On it: architect specs a `team` filter on `GET /api/tasks` and the Tasks view, then builder implements it.",
             "at": "<time>",
-            "steps": [],
             "stepCount": 0,
             "audit": [],
             "metrics": {
@@ -740,7 +654,6 @@
             "trigger": "## Spec: login rate limit\n\n**Goal**: after 5 failed logins in 15 minutes for an account or an IP, `POST /login` answers 429 with `Retry-After`.\n\n**Tests**\n- given 5 failures, when a 6th login comes, then 429\n- given a success, then the account's counter resets\n\n> Per account and per IP, delay before lockout.",
             "output": "Here is the spec.",
             "at": "<time>",
-            "steps": [],
             "stepCount": 0,
             "audit": [
               {
@@ -775,20 +688,6 @@
             "trigger": "1. Limit failed logins **per account**, not only per IP, so a botnet cannot spread attempts.\n2. A common default is **5 failures in 15 minutes**, then a growing delay rather than a hard lockout.",
             "output": "Forwarded the facts to architect.",
             "at": "<time>",
-            "steps": [
-              {
-                "kind": "tool_call",
-                "name": "send_message",
-                "args": {
-                  "to": "architect",
-                  "body": "Facts:\n- limit per account and per IP\n- 5 failures in 15 minutes, then a growing delay"
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "can_message/2"
-                }
-              }
-            ],
             "stepCount": 1,
             "audit": [
               {
@@ -823,32 +722,6 @@
             "trigger": "Plan **rate limiting** for the login endpoint. Ask research for the usual limits, then have architect write the spec.",
             "output": "I'll split this: researcher checks the usual limits, architect writes the spec once they're in.",
             "at": "<time>",
-            "steps": [
-              {
-                "kind": "tool_call",
-                "name": "send_message",
-                "args": {
-                  "to": "researcher",
-                  "body": "Find the usual limits for failed logins (per account, per IP) and how they reset. Cite sources."
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "can_message/2"
-                }
-              },
-              {
-                "kind": "tool_call",
-                "name": "send_message",
-                "args": {
-                  "to": "architect",
-                  "body": "Write a spec for rate limiting `POST /login`. Facts will follow from researcher."
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "can_message/2"
-                }
-              }
-            ],
             "stepCount": 2,
             "audit": [
               {
@@ -1009,65 +882,6 @@
             "trigger": "Find the usual limits for failed logins (per account, per IP) and how they reset. Cite sources.",
             "output": "Two facts found.",
             "at": "<time>",
-            "steps": [
-              {
-                "kind": "model_call",
-                "round": 1,
-                "text": "I'll ask a research-worker subagent to check the guidance.",
-                "calls": ["Agent"]
-              },
-              {
-                "kind": "tool_call",
-                "id": "toolu_sub1",
-                "name": "Agent",
-                "args": {
-                  "subagent_type": "research-worker",
-                  "description": "Find login rate limit guidance",
-                  "prompt": "Find primary guidance on limiting failed logins."
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "subagent_allowed/1"
-                },
-                "result": "OWASP: limit failed attempts per account, not only per IP; lock out or slow down after a few failures."
-              },
-              {
-                "kind": "model_call",
-                "round": 1,
-                "parent": "toolu_sub1",
-                "text": "Searching for the OWASP authentication cheat sheet.",
-                "calls": ["WebSearch"]
-              },
-              {
-                "kind": "tool_call",
-                "parent": "toolu_sub1",
-                "name": "WebSearch",
-                "args": {
-                  "query": "OWASP authentication cheat sheet failed login"
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "web_allowed/1"
-                }
-              },
-              {
-                "kind": "model_call",
-                "round": 2,
-                "text": "Sending both facts to lead."
-              },
-              {
-                "kind": "tool_call",
-                "name": "send_message",
-                "args": {
-                  "to": "lead",
-                  "body": "1. Limit failed logins **per account**, not only per IP, so a botnet cannot spread attempts.\n2. A common default is **5 failures in 15 minutes**, then a growing delay rather than a hard lockout."
-                },
-                "decision": {
-                  "decision": "allow",
-                  "rule": "can_message/2"
-                }
-              }
-            ],
             "stepCount": 6,
             "audit": [
               {

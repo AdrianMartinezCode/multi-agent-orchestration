@@ -20,7 +20,6 @@ export type TurnDetail = {
   trigger: string;
   output: string;
   at: string;
-  steps: TurnStep[];
   /** How many steps the turn stored; the page loads them on demand. */
   stepCount: number;
   audit: AuditEntry[];

@@ -206,15 +206,12 @@ describe("GET /api/agents/:id", () => {
       from: "human",
       trigger: "write a haiku",
       output: "Done.",
-      steps: [
-        { kind: "model_call", round: 1, calls: ["send_message"] },
-        { kind: "tool_call", name: "send_message", decision: ALLOW_SEND },
-        { kind: "model_call", round: 2, text: "Done." },
-      ],
+      stepCount: 3,
       audit: [
         expect.objectContaining({ action: "send_message", decision: "allow" }),
       ],
     });
+    expect(body.turns[0]).not.toHaveProperty("steps");
   });
 
   it("is 404 for an unknown agent", async () => {
