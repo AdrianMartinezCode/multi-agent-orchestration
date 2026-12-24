@@ -125,6 +125,12 @@ SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
           AND f.source <> 'reaction'
         ORDER BY (f.given_by = u.requested_by) DESC, f.updated_at DESC, f.rowid DESC
         LIMIT 1) AS rating,
+       (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
+          AND f.source = 'reaction'
+          AND NOT EXISTS (SELECT 1 FROM feedback e WHERE e.task_id = u.id
+                          AND e.source <> 'reaction')
+        ORDER BY f.updated_at DESC, f.rowid DESC
+        LIMIT 1) AS auto_rating,
        c.state AS check_state, c.result AS check_result,
        ck.check_id IS NOT NULL AND c.id IS NOT NULL AS checked,
        ${OVER_MEMBERS(
@@ -162,6 +168,7 @@ type Row = {
   updated_at: string;
   cost_usd: number;
   rating: FactRating | null;
+  auto_rating: FactRating | null;
   check_state: string | null;
   check_result: string | null;
   checked: number;
@@ -472,6 +479,7 @@ export class SqliteEvals implements EvalsStore {
       updatedAt: r.updated_at,
       costUsd: r.cost_usd,
       rating: r.rating,
+      autoRating: r.auto_rating,
       check:
         r.checked === 1 && r.check_state !== null
           ? { state: r.check_state, result: r.check_result }

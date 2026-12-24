@@ -26,6 +26,7 @@ function fact(o: Partial<ScorecardFact> = {}): ScorecardFact {
     updatedAt: new Date(Date.parse(createdAt) + 60_000).toISOString(),
     costUsd: 0,
     rating: null,
+    autoRating: null,
     check: null,
     denials: 0,
     timeouts: 0,
