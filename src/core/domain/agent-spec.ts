@@ -2,7 +2,7 @@ import type { AgentId, TeamId, TeamRole } from "./message.ts";
 import type { ToolSpec } from "./tool.ts";
 
 /** The family a runner kind belongs to (ADR 0020, 0081); a gate fact. */
-export type Route = "provider" | "claude-code" | "code";
+export type Route = "provider" | "claude-code" | "antigravity" | "code";
 
 /** One capability an agent uses, with its parsed options (ADR 0100). */
 export type CapabilityUse = { name: string; options: unknown };
@@ -128,7 +128,12 @@ export type WorkflowDef = {
 };
 
 /** The runner kind that runs an agent's turns (ADR 0081). */
-export type RunnerName = "native" | "claude-cli" | "claude-sdk" | "code";
+export type RunnerName =
+  | "native"
+  | "claude-cli"
+  | "claude-sdk"
+  | "antigravity-cli"
+  | "code";
 
 /** Static: one turn at a time. Instantiated: one per thread, threads in parallel (ADR 0049). */
 export type AgentKind = "static" | "instantiated";

@@ -1,6 +1,6 @@
 // CLI entry point: `pnpm cli <command>`. See src/main/cli-main.ts for commands and options.
 import { existsSync } from "node:fs";
-import { stopAllProcesses } from "../adapters/claude/process.ts";
+import { stopAllProcesses } from "../adapters/headless/process.ts";
 import { main } from "./cli-main.ts";
 import { wireFeatures } from "./features.ts";
 

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Put first on PATH for every test (test/setup-no-agy.ts), so none can reach a
+# real, signed-in agy.
+echo "test stub: the real agy must never run in a test" >&2
+exit 97

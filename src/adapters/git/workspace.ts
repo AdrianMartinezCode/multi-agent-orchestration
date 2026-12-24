@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { worksInFolder } from "../../core/domain/agent-config/runners.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 
@@ -41,14 +42,14 @@ export function taskWorkspace(
   requested: string | undefined,
 ): { workspace?: string } | { error: string } {
   if (requested === undefined) {
-    if (target.route === "claude-code" && !target.workspace) {
+    if (worksInFolder(target.route) && !target.workspace) {
       return {
         error: `agent '${target.id}' has no default workspace; name one of its workspaces`,
       };
     }
     return {};
   }
-  if (target.route !== "claude-code") {
+  if (!worksInFolder(target.route)) {
     return { error: `agent '${target.id}' does not work in a folder` };
   }
   const path = projectPath(root, requested);

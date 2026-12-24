@@ -24,6 +24,7 @@ import type { Gate } from "../../ports/gate.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
+import { turnWorkdir } from "../headless/workdir.ts";
 import { decideToolUse } from "../http/gate-route.ts";
 import {
   claudeDeny,
@@ -35,7 +36,6 @@ import { type ClaudeStore, DEFAULT_TIMEOUT_MS } from "./runner.ts";
 import { claudeSkillPlugins } from "./skill-plugins.ts";
 import { parseMessage, REFUSED } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
-import { turnWorkdir } from "./workdir.ts";
 
 export type QueryFn = typeof query;
 

@@ -171,7 +171,7 @@ describe("Agent", () => {
       "a Claude field on a native agent",
       "---\nmodel: x\nbash: [ls]\n---\n",
       "bash",
-      /"bash" is read by runner claude-cli, claude-sdk, not native/,
+      /"bash" is read by runner claude-cli, claude-sdk, antigravity-cli, not native/,
     ],
     [
       "a native field on a Claude agent",

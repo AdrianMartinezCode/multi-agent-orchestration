@@ -14,17 +14,17 @@ import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
 import type { MessageQueue } from "../../ports/store/queue.ts";
 import type { SessionRepo } from "../../ports/store/session.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
+import { type ProcessExit, runProcess } from "../headless/process.ts";
+import { sampleProcess } from "../headless/sample.ts";
+import { turnWorkdir } from "../headless/workdir.ts";
 import {
   claudeArgs,
   claudeEnv,
   claudePrompt,
   claudeSystemPrompt,
 } from "./args.ts";
-import { type ProcessExit, runProcess } from "./process.ts";
-import { sampleProcess } from "./sample.ts";
 import { parseLine, REFUSED } from "./stream.ts";
 import { type ClaudeResult, TurnStream } from "./turn-stream.ts";
-import { turnWorkdir } from "./workdir.ts";
 
 export const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
 

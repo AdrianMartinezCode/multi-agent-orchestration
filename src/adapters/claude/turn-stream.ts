@@ -8,8 +8,8 @@ import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { SessionRepo, SessionTotals } from "../../ports/store/session.ts";
 import type { Repositories } from "../../ports/store/store.ts";
+import { throttle } from "../headless/throttle.ts";
 import { type ClaudeEvent, REFUSED } from "./stream.ts";
-import { throttle } from "./throttle.ts";
 
 export type ClaudeResult = Extract<ClaudeEvent, { kind: "result" }>;
 

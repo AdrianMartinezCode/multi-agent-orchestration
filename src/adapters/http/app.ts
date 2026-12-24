@@ -40,6 +40,7 @@ import { EventBus } from "../memory/event-bus.ts";
 import type { GateExplainer } from "../swipl/gate-explain.ts";
 import type { Reaches } from "../swipl/reach.ts";
 import { agentRoutes } from "./agent-route.ts";
+import { antigravityGateHook } from "./antigravity-gate-route.ts";
 import { bearer, localAccess } from "./auth.ts";
 import { dbRoutes } from "./db-route.ts";
 import { externalRoutes } from "./external-route.ts";
@@ -122,6 +123,7 @@ export type AppDeps = {
  */
 const TURN_PATHS = [
   "/gate",
+  "/gate/antigravity",
   "/mcp",
   "/mcp/external",
   "/external/stream",
@@ -392,10 +394,24 @@ export function createApp(deps: AppDeps): Hono {
   app.post("/gate", (c) =>
     gateHook(c, { store, gate, actionKey: deps.actionKey, turns, events }),
   );
+  app.post("/gate/antigravity", (c) =>
+    antigravityGateHook(c, {
+      store,
+      gate,
+      actionKey: deps.actionKey,
+      turns,
+      events,
+    }),
+  );
 
   app.all("/mcp", async (c) => {
     const turn = turns.get(bearer(c));
     if (!turn) return c.json({ error: "missing or bad turn token" }, 401);
+    // agy opens an event stream with GET. Ours is stateless and closes it, and
+    // agy then drops the server after a few retries; 405 says there is none.
+    if (c.req.method === "GET" && turn.agent.load().route === "antigravity") {
+      return c.body(null, 405, { Allow: "POST" });
+    }
     return handleAgentbus(c.req.raw, turn, {
       store,
       gate,
