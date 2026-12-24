@@ -7,6 +7,7 @@ import {
   type EvalRange,
   type EvalScorecard,
   efficiencyChange,
+  humanChecked,
   MIN_DEV_LABELS,
   profileProblem,
   RANGE_LABEL,
@@ -228,7 +229,7 @@ export function AgentEvals({ target, name }: Props) {
                 weekly={card.weeks.flatMap((w) =>
                   w.judged?.[d] ? [w.judged[d]] : [],
                 )}
-                {...(!j.calibrated && {
+                {...(!humanChecked(j) && {
                   uncalibrated: {
                     labels: devLabels(calibration, j.rubric),
                     needed: MIN_DEV_LABELS,

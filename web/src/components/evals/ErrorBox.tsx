@@ -4,14 +4,17 @@ import { Icon } from "../ui.tsx";
 export function ErrorBox({
   error,
   onRetry,
+  what = "evals",
 }: {
   error: string;
   onRetry: () => void;
+  /** What did not load. */
+  what?: string;
 }) {
   return (
     <div className="mx-error" role="alert">
       <Icon.Alert size={16} aria-hidden="true" />
-      <p>{`Couldn't load evals: ${error}.`}</p>
+      <p>{`Couldn't load ${what}: ${error}.`}</p>
       <button type="button" className="btn secondary" onClick={onRetry}>
         Try again
       </button>

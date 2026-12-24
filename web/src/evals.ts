@@ -14,6 +14,11 @@ import type {
 export type {
   EvalCalibrationRow,
   EvalGradeView,
+  EvalLabelEvidence,
+  EvalLabellingItem,
+  EvalLabellingSettings,
+  EvalLabellingState,
+  EvalLabellingView,
   EvalLabelQueueItem,
   EvalRun,
   EvalRunsView,
@@ -280,6 +285,15 @@ export const shortSha = (sha: string | null) => (sha ? sha.slice(0, 7) : "—");
 export const isJudgeGrader = (grader: string) => grader.startsWith("judge:");
 
 /**
+ * Calibrated against labels the human had a part in. A judge calibrated on an
+ * agent's labels alone is never shown as checked.
+ */
+export const humanChecked = (j: {
+  calibrated?: boolean | undefined;
+  calibratedBy?: string | null | undefined;
+}) => j.calibrated === true && j.calibratedBy !== "agent";
+
+/**
  * A grade's verdict as the page writes it. A judge that is not calibrated
  * (ADR 0162 §5) is prefixed `~`: it is an estimate, not a measurement.
  */
@@ -287,8 +301,9 @@ export function gradeWord(g: {
   verdict: string;
   grader: string;
   calibrated?: boolean | undefined;
+  calibratedBy?: string | undefined;
 }): string {
-  return `${isJudgeGrader(g.grader) && g.calibrated !== true ? "~" : ""}${g.verdict}`;
+  return `${isJudgeGrader(g.grader) && !humanChecked(g) ? "~" : ""}${g.verdict}`;
 }
 
 export type CaseChange = {
@@ -474,14 +489,13 @@ export function calibrationText(r: EvalCalibrationRow): {
   text: string;
 } {
   if (r.calibrated) {
-    // A bare "calibrated" means the human's labels alone.
-    const flag =
-      r.basis === "human"
-        ? "calibrated"
-        : `calibrated (agent ${r.agentLabels}, human ${r.humanLabels})`;
+    const rates = `TPR ${two(r.tpr)} · TNR ${two(r.tnr)}`;
     return {
       calibrated: true,
-      text: `${flag} · TPR ${two(r.tpr)} · TNR ${two(r.tnr)} · κ ${two(r.kappa)} · n ${r.n}`,
+      text:
+        r.basis === "agent"
+          ? `calibrated on agent labels · ${rates} · n ${r.n}`
+          : `calibrated · ${rates} · κ ${two(r.kappa)} · n ${r.n}`,
     };
   }
   if (r.n < MIN_DEV_LABELS) {
@@ -496,6 +510,15 @@ export function calibrationText(r: EvalCalibrationRow): {
   };
 }
 
+/** Whose labels a calibration rests on: `31 labels by you · 6 by eval-labeller`. */
+export function provenanceText(r: EvalCalibrationRow): string {
+  if (r.basis === "human") return `${r.humanLabels} labels by you`;
+  const agent = `${r.agentLabels} by eval-labeller`;
+  return r.basis === "agent"
+    ? `0 by you · ${agent}`
+    : `${r.humanLabels} labels by you · ${agent}`;
+}
+
 /** Whether the judge that gave a verdict (rubric version and model) is calibrated. */
 export const judgeCalibrated = (
   rows: EvalCalibrationRow[],
@@ -508,7 +531,7 @@ export const judgeCalibrated = (
       r.rubric === rubric &&
       r.rubricSha === sha &&
       r.judgeModel === model &&
-      r.calibrated,
+      humanChecked({ calibrated: r.calibrated, calibratedBy: r.basis }),
   );
 
 /** The dev labels a rubric has, by its best-labelled judge. */

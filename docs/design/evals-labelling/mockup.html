@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals › Labels with automatic labelling (mockup, t_3b2a5170)</title>
+<style>
+:root{--bg:#f5f5f2;--surface:#fff;--sunk:#efefeb;--ink:#1b1b19;--muted:#5c5c57;--line:#e3e3de;--border:#8a8a83;--accent:#2a55c9;--accent-ink:#fff;--accent-soft:#e9effc;--warn:#8a5600;--warn-soft:#fbf1df;--bad:#b42318;--bad-soft:#fdecea;--ok:#1f6e3d;--ok-soft:#e6f3eb;--origin:#6b3fa0;--origin-soft:#f1ebf8;--rail:#ebebe6;--ev-heat-3:#c0d0f3;
+--s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--t-xs:12px;--t-sm:13px;--t-md:14px;--t-lg:16px;--t-xl:20px;--r-control:6px;--r-card:10px;--mono:12.5px/1.45 ui-monospace,"SFMono-Regular",Menlo,monospace;
+font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg)}
+.cap{font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;margin:var(--s-6) 0 var(--s-2)}
+.cap:first-child{margin-top:0}
+.page{max-width:1080px;margin:0 auto;padding:var(--s-5)}
+.frame{background:var(--bg);border:1px dashed var(--border);border-radius:var(--r-card);padding:var(--s-4)}
+h2{font-size:var(--t-xl);margin:0 0 var(--s-3)}
+.tabs{display:flex;gap:var(--s-1);border-bottom:1px solid var(--line);margin-bottom:var(--s-4);overflow-x:auto}
+.tab{padding:var(--s-2) var(--s-3);color:var(--muted);white-space:nowrap}
+.tab.sel{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--accent)}
+.tab .count{font-size:var(--t-xs);color:var(--muted);margin-left:4px}
+.mono,.ev-run-id{font:var(--mono);color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-3) var(--s-4)}
+.ev-chip{display:inline-block;font-size:var(--t-xs);font-weight:600;padding:1px 6px;border-radius:4px;background:var(--sunk);color:var(--ink);white-space:nowrap}
+.ev-chip.warn{background:var(--warn-soft);color:var(--warn)}
+.ev-chip.ok{background:var(--ok-soft);color:var(--ok)}
+.ev-chip.bad{background:var(--bad-soft);color:var(--bad)}
+.ev-chip.accent{background:var(--accent-soft);color:var(--accent)}
+.ev-chip.dashed{background:none;border:1px dashed var(--border);color:var(--muted)}
+.ev-chip.plain{background:none;border:1px solid var(--line);color:var(--muted)}
+.btn{font:inherit;font-size:var(--t-md);border-radius:var(--r-control);padding:5px 12px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:32px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.sm{min-height:28px;padding:2px 10px;font-size:var(--t-sm)}
+.btn.ghost{border-color:transparent;color:var(--accent)}
+kbd{font:11px/1 ui-monospace,monospace;border:1px solid var(--border);border-radius:3px;padding:2px 4px;color:var(--muted)}
+a{color:var(--accent)}
+.focus{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Labeller bar */
+.lb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-3) var(--s-4);margin-bottom:var(--s-3)}
+.switch{display:inline-flex;align-items:center;gap:var(--s-2);font-weight:600;background:none;border:0;font:inherit;font-weight:600;color:var(--ink);padding:4px 0;cursor:pointer;min-height:32px}
+.switch .track{width:34px;height:20px;border-radius:10px;background:var(--border);position:relative;flex:none}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface)}
+.switch[aria-checked=true] .track{background:var(--ok)}
+.switch[aria-checked=true] .track::after{left:16px}
+.switch .state{font-weight:400;color:var(--muted)}
+.spend{display:flex;align-items:center;gap:var(--s-2);font-size:var(--t-sm)}
+.meter{width:120px;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.meter.full i{background:var(--warn)}
+.limits{font-size:var(--t-sm);color:var(--muted)}
+.lb-bar .end{margin-left:auto}
+.confirm{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-control);padding:var(--s-3) var(--s-4);margin-bottom:var(--s-3)}
+.confirm p{margin:0 0 var(--s-2)}
+.note{background:var(--warn-soft);color:var(--ink);border-left:4px solid var(--warn);border-radius:var(--r-control);padding:var(--s-2) var(--s-3);margin-bottom:var(--s-3);font-size:var(--t-sm)}
+
+/* State filter: segmented, reuses .mx-range look */
+.head{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;justify-content:space-between;margin-bottom:var(--s-3)}
+.seg{display:flex;border:1px solid var(--border);border-radius:var(--r-control);overflow:hidden;overflow-x:auto;max-width:100%}
+.seg a{padding:6px 12px;color:var(--ink);text-decoration:none;white-space:nowrap;border-left:1px solid var(--border);font-size:var(--t-sm);min-height:32px;display:flex;align-items:center;gap:6px;background:var(--surface)}
+.seg a:first-child{border-left:0}
+.seg a b{font-weight:650}
+.seg a[aria-current=page]{background:var(--accent);color:var(--accent-ink)}
+.seg a.need b{color:var(--accent)}
+.seg a.need[aria-current=page] b{color:var(--accent-ink)}
+.seg a.fail b{color:var(--bad)}
+label.scope{display:flex;gap:var(--s-2);align-items:center;color:var(--muted);font-size:var(--t-sm)}
+select{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-control);background:var(--surface);min-height:32px}
+
+/* Calibration strip */
+.ev-calibration{list-style:none;margin:0 0 var(--s-4);padding:var(--s-2) var(--s-4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)}
+.ev-calibration li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:6px 0}
+.ev-calibration li+li{border-top:1px solid var(--line)}
+.ev-rubric{font-weight:650;min-width:120px}
+.need{color:var(--muted);font-size:var(--t-sm)}
+.basis{font-size:var(--t-sm);color:var(--muted)}
+
+/* Sections */
+.sec{margin:var(--s-4) 0 var(--s-2);display:flex;align-items:baseline;gap:var(--s-2);flex-wrap:wrap}
+.sec h4{margin:0;font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sec .n{font-size:var(--t-xs);color:var(--muted)}
+.sec .why{font-size:var(--t-sm);color:var(--muted)}
+ul.q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-2)}
+
+/* Full card (needs you, failed) */
+.ev-qitem{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-3) var(--s-4);border-left:4px solid var(--accent)}
+.ev-qitem.failed{border-left-color:var(--bad)}
+.qhead{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;margin:0 0 var(--s-2)}
+.qbody{background:var(--sunk);border-radius:var(--r-control);padding:var(--s-2) var(--s-3);margin-bottom:var(--s-2)}
+.qbody p{margin:2px 0}
+.who{display:inline-block;min-width:68px;color:var(--muted)}
+.v{font-weight:650}
+.v.pass{color:var(--ok)}.v.fail{color:var(--bad)}.v.unsure{color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center}
+.links{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin-left:auto;font-size:var(--t-sm)}
+.err{color:var(--bad);font-size:var(--t-sm);margin:0 0 var(--s-2)}
+
+/* Compact row (working, queued, labelled) */
+.row{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-2) var(--s-3);display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:var(--s-1) var(--s-3);align-items:center}
+.row .st{font-size:var(--t-sm);font-weight:600;display:flex;align-items:center;gap:6px}
+.row .main{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-3);align-items:center;min-width:0}
+.row .side{display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.row .side .links{margin-left:0;margin-right:var(--s-1)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.dot.idle{background:none;border:1.5px solid var(--border)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-weight:650;font-size:var(--t-sm);padding:1px 8px;border-radius:999px}
+.pill.pass{background:var(--ok-soft);color:var(--ok)}
+.pill.fail{background:var(--bad-soft);color:var(--bad)}
+.by{font-size:var(--t-sm);color:var(--muted)}
+.by b{color:var(--ink);font-weight:600}
+.cost{font:var(--mono);color:var(--muted)}
+.row.disagree{box-shadow:inset 4px 0 var(--warn)}
+details.why{grid-column:1/-1}
+details.why summary{cursor:pointer;color:var(--accent);font-size:var(--t-sm);width:max-content;max-width:100%;padding:2px 0}
+.ev-qitem details.why{margin-bottom:var(--s-3)}
+.whybox{background:var(--sunk);border-radius:var(--r-control);padding:var(--s-2) var(--s-3);margin-top:var(--s-1)}
+.whybox p{margin:0 0 var(--s-2)}
+.ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ev li{display:grid;grid-template-columns:260px minmax(0,1fr);overflow-wrap:anywhere;gap:var(--s-3);font-size:var(--t-sm)}
+.ev q{quotes:none;border-left:2px solid var(--border);padding-left:var(--s-2);display:block;overflow-wrap:anywhere}
+.more{display:flex;justify-content:center;margin-top:var(--s-2)}
+.done{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-2) var(--s-3);display:flex;gap:var(--s-2);align-items:center;flex-wrap:wrap;font-size:var(--t-sm)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4)}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s-4)}
+.empty p{margin:0}
+.sk{height:44px;border-radius:var(--r-card);background:var(--sunk);margin-bottom:var(--s-2)}
+.mx-error{border:1px solid var(--bad);background:var(--bad-soft);border-radius:var(--r-card);padding:var(--s-3) var(--s-4);display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap}
+.navdemo{display:flex;gap:var(--s-4);align-items:center;background:var(--rail);padding:var(--s-2) var(--s-3);border-radius:var(--r-card);width:max-content}
+.navdemo .item{display:flex;justify-content:space-between;gap:var(--s-5);background:var(--surface);padding:6px 10px;border-radius:var(--r-control);box-shadow:inset 3px 0 var(--accent);min-width:200px}
+.navdemo .c{color:var(--muted);font-size:var(--t-sm)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:700px){
+  .page{padding:var(--s-3)}
+  .frame{padding:var(--s-2);border:0}
+  .row{grid-template-columns:minmax(0,1fr);}
+  .row .side{justify-content:flex-start}
+  .links{margin-left:0;width:100%}
+  .grid2{grid-template-columns:1fr}
+  .ev li{grid-template-columns:1fr;gap:2px}
+  .lb-bar .end{margin-left:0}
+  .meter{width:80px}
+  .ev-rubric{min-width:0}
+  .ev-calibration .ev-chip{white-space:normal}
+  .head{display:block}
+  .head .scope{margin-top:var(--s-2)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border)}
+  .seg a{border-left:0;justify-content:center}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<p class="cap">1 · Labels, automatic labelling on, “All” (what needs you first, labelled last and capped at 5; two “Why” boxes drawn open, they start closed)</p>
+<div class="frame" id="main">
+  <h2>Evals</h2>
+  <nav class="tabs" aria-label="Evals"><span class="tab">Overview</span><span class="tab">Agents and teams</span><span class="tab">Trends</span><span class="tab">Runs</span><span class="tab sel">Labels <span class="count">4</span></span><span class="tab">Reports</span></nav>
+
+  <section class="lb-bar" aria-label="Automatic labelling">
+    <button class="switch" role="switch" aria-checked="true"><span class="track"></span>Automatic labelling <span class="state">On</span></button>
+    <span class="spend"><span>Today <b>$0.42</b> of $5.00</span><span class="meter" role="meter" aria-label="Spent today" aria-valuenow="0.42" aria-valuemin="0" aria-valuemax="5"><i style="width:8.4%"></i></span></span>
+    <span class="limits">2 at once · up to $1.00 per item</span>
+    <button class="btn sm ghost end">Change limits</button>
+  </section>
+
+  <div class="head">
+    <nav class="seg" aria-label="Show items by state">
+      <a href="#" aria-current="page">All <b>448</b></a>
+      <a href="#" class="need">Needs you <b>3</b></a>
+      <a href="#" class="fail">Failed <b>1</b></a>
+      <a href="#">Working <b>2</b></a>
+      <a href="#">Queued <b>30</b></a>
+      <a href="#">Labelled <b>412</b></a>
+    </nav>
+    <label class="scope">Rubric <select><option>All rubrics</option></select></label>
+  </div>
+
+  <ul class="ev-calibration" aria-label="Judge calibration">
+    <li><span class="ev-rubric">overall</span><span class="ev-run-id">a1b2c3d · groq-oss</span><span class="ev-chip ok">calibrated · TPR 0.93 · TNR 1.00 · κ 0.85 · n 37</span><span class="basis">31 labels by you · 6 by eval-labeller</span></li>
+    <li><span class="ev-rubric">covers-request</span><span class="ev-run-id">0f1e2d3 · claude-sonnet-5-5</span><span class="ev-chip plain">calibrated on agent labels · TPR 0.90 · TNR 0.85 · n 22</span><span class="basis">0 by you · 22 by eval-labeller</span><span class="ev-chip warn">labeller on the judge's model</span></li>
+    <li><span class="ev-rubric">stayed-in-scope</span><span class="ev-run-id">9c8b7a6 · groq-oss</span><span class="ev-chip dashed">uncalibrated</span><span class="need">needs 8 more dev labels (12 of 20) · 12 by you</span></li>
+  </ul>
+
+  <div class="sec"><h4>Needs you</h4><span class="n">3</span></div>
+  <ul class="q">
+    <li class="ev-qitem focus" tabindex="0" id="unsure">
+      <p class="qhead"><span class="ev-chip accent">Agent unsure</span><span class="ev-chip warn">Judge fail · caller rated good</span><span class="ev-chip">overall</span><strong>Builder</strong><span class="ev-run-id">t_bb3faec1 · judged 22 Dec, 23:33</span></p>
+      <div class="qbody">
+        <p><span class="who">Labeller</span><span class="v unsure">unsure</span> — The diff adds the retry, but the trace never runs the tests the request asked for; I can't tell whether they pass.</p>
+        <p><span class="who">Judge</span><span class="v fail">fail</span> — The result leaves part of the request undone.</p>
+        <p><span class="who">Caller</span>rated good</p>
+      </div>
+      <details class="why" open><summary>Why unsure · 3 pieces of evidence<span class="sr">, t_bb3faec1 (overall)</span></summary>
+        <div class="whybox">
+          <ul class="ev">
+            <li><span class="mono">src/dispatch/retry.ts:58</span><q>if (attempt &lt; limit) return schedule(item, backoff(attempt));</q></li>
+            <li><a href="#">Step 31 of t_bb3faec1 ›</a><q>pnpm build — done in 14.2 s</q></li>
+            <li><span>Result</span><q>Retry added with backoff. All tests pass.</q></li>
+          </ul>
+          <p class="by" style="margin:var(--s-2) 0 0">rubric a1b2c3d</p>
+        </div>
+      </details>
+      <div class="actions">
+        <button class="btn">Pass <kbd>P</kbd></button><button class="btn">Fail <kbd>F</kbd></button><button class="btn">Skip <kbd>S</kbd></button>
+        <span class="links"><a href="#">Judged task t_bb3faec1 ›</a><a href="#">Labelling task t_7d21e0a4 ›</a></span>
+      </div>
+    </li>
+    <li class="ev-qitem" tabindex="0">
+      <p class="qhead"><span class="ev-chip accent">Held out</span><span class="ev-chip">overall</span><strong>UI Designer</strong><span class="ev-run-id">t_4fa8e706 · judged 22 Dec, 23:33</span></p>
+      <div class="qbody">
+        <p><span class="who">Labeller</span>Not given to the agent: this item belongs to a held-out run.</p>
+        <p><span class="who">Judge</span><span class="v pass">pass</span> — Mockup, screenshots and DESIGN.md are all delivered and match the request.</p>
+      </div>
+      <div class="actions">
+        <button class="btn">Pass <kbd>P</kbd></button><button class="btn">Fail <kbd>F</kbd></button><button class="btn">Skip <kbd>S</kbd></button>
+        <span class="links"><a href="#">Judged task t_4fa8e706 ›</a></span>
+      </div>
+    </li>
+    <li class="done" role="status"><span class="pill fail">✗ fail</span>Labelled by you · Architect <span class="ev-run-id">t_dc0db105</span> · <button class="btn sm">Undo</button><span class="by">8 s</span></li>
+  </ul>
+
+  <div class="sec"><h4>Failed</h4><span class="n">1</span></div>
+  <ul class="q">
+    <li class="ev-qitem failed" tabindex="0">
+      <p class="qhead"><span class="ev-chip bad">Failed after 2 tries</span><span class="ev-chip">covers-request</span><strong>UX Evaluator</strong><span class="ev-run-id">t_91ac44d2 · judged 23 Dec, 09:12</span></p>
+      <p class="err">Stopped at the $1.00 per-item limit before it submitted a label.</p>
+      <div class="qbody"><p><span class="who">Judge</span><span class="v pass">pass</span> — All six findings carry a screenshot and a severity.</p></div>
+      <div class="actions">
+        <button class="btn">Pass <kbd>P</kbd></button><button class="btn">Fail <kbd>F</kbd></button><button class="btn">Skip <kbd>S</kbd></button>
+        <span class="links"><a href="#">Judged task t_91ac44d2 ›</a><a href="#">Labelling task t_0e55b9c1 ›</a></span>
+      </div>
+    </li>
+  </ul>
+
+  <div class="sec"><h4>Working</h4><span class="n">2 of 2 at once</span></div>
+  <ul class="q" id="working">
+    <li class="row" tabindex="0"><span class="st"><span class="dot"></span>Working</span>
+      <span class="main"><span class="ev-chip">overall</span><b>Builder</b><span class="ev-run-id">t_5e1f0c77</span><span class="by">since 13:29 · 4 min</span></span>
+      <span class="side"><span class="links"><a href="#">Judged task t_5e1f0c77 ›</a><a href="#">Live task t_a3b8d0e2 ›</a></span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li>
+    <li class="row" tabindex="0"><span class="st"><span class="dot"></span>Working</span>
+      <span class="main"><span class="ev-chip">covers-request</span><b>Architect</b><span class="ev-run-id">t_c40d2a19</span><span class="by">since 13:32 · 1 min · second try</span></span>
+      <span class="side"><span class="links"><a href="#">Judged task t_c40d2a19 ›</a><a href="#">Live task t_f19c7b30 ›</a></span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li>
+  </ul>
+
+  <div class="sec"><h4>Queued</h4><span class="n">30</span><span class="why">· next when a slot frees up</span></div>
+  <ul class="q" id="queued">
+    <li class="row" tabindex="0"><span class="st"><span class="dot idle"></span>Queued</span>
+      <span class="main"><span class="ev-chip">overall</span><b>Builder</b><span class="ev-run-id">t_0a7e33f1 · judged 23 Dec, 18:40</span></span>
+      <span class="side"><span class="links"><a href="#">Judged task t_0a7e33f1 ›</a></span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li>
+    <li class="row" tabindex="0"><span class="st"><span class="dot idle"></span>Queued</span>
+      <span class="main"><span class="ev-chip">overall</span><b>Reviewer</b><span class="ev-run-id">t_22b9e8c0 · judged 23 Dec, 18:41</span></span>
+      <span class="side"><span class="links"><a href="#">Judged task t_22b9e8c0 ›</a></span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li>
+  </ul>
+  <div class="more"><a class="btn sm" href="#">Show all 30 queued</a></div>
+
+  <div class="sec"><h4>Labelled</h4><span class="n">latest 5 of 412</span></div>
+  <ul class="q">
+    <li class="row disagree" tabindex="0"><span class="st"><span class="pill fail">✗ fail</span></span>
+      <span class="main"><span class="ev-chip">overall</span><b>Builder</b><span class="ev-run-id">t_e8f1a2b3</span><span class="by">by <b>eval-labeller</b> · 13:21</span><span class="ev-chip warn">Judge said pass</span><span class="by">Caller rated mixed</span></span>
+      <span class="side"><span class="cost">$0.31</span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span>
+      <details class="why" open><summary>Why fail · 3 pieces of evidence<span class="sr">, t_e8f1a2b3 (overall)</span></summary>
+        <div class="whybox">
+          <p>The request asked for a migration and its rollback. The commit adds the migration only, and the result claims “both directions tested”, but no step runs the rollback.</p>
+          <ul class="ev">
+            <li><a href="#">Step 12 of t_e8f1a2b3 ›</a><q>pnpm test migrations/0042 — 3 passed</q></li>
+            <li><span class="mono">src/db/migrations/0042.ts:40</span><q>export async function down() { /* TODO */ }</q></li>
+            <li><span>Result</span><q>Both directions tested and green.</q></li>
+          </ul>
+          <p class="actions" style="margin:var(--s-2) 0 0"><span class="links" style="margin-left:0"><a href="#">Labelling task t_6b0c1d2e ›</a><a href="#">Judged task t_e8f1a2b3 ›</a></span><span class="by">claude-opus-5-5 · rubric a1b2c3d</span></p>
+        </div>
+      </details></li>
+    <li class="row" tabindex="0"><span class="st"><span class="pill pass">✓ pass</span></span>
+      <span class="main"><span class="ev-chip">overall</span><b>UI Designer</b><span class="ev-run-id">t_3c9a0f12</span><span class="by">by <b>you</b> · replaced eval-labeller's fail · 12:58</span><span class="by">Judge pass · Caller rated good</span></span>
+      <span class="side"><span class="cost">$0.27</span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span>
+      <details class="why"><summary>Why eval-labeller said fail · 2 pieces of evidence<span class="sr">, t_3c9a0f12 (overall)</span></summary></details></li>
+    <li class="row" tabindex="0"><span class="st"><span class="pill pass">✓ pass</span></span>
+      <span class="main"><span class="ev-chip">overall</span><b>Reviewer</b><span class="ev-run-id">t_7f4e2d10</span><span class="by">from <b>amart</b>'s rating · 11:04</span><span class="by">Judge pass</span></span>
+      <span class="side"><span class="cost">—</span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li>
+  </ul>
+  <div class="more"><a class="btn sm" href="#">Show all 412 labelled</a></div>
+</div>
+
+<p class="cap">2 · Switch off: turning it on shows the cap first; queued reads as waiting</p>
+<div class="frame" id="off">
+  <section class="lb-bar" aria-label="Automatic labelling">
+    <button class="switch focus" role="switch" aria-checked="false"><span class="track"></span>Automatic labelling <span class="state">Off</span></button>
+    <span class="spend"><span>Today <b>$0.00</b> of $5.00</span><span class="meter"><i style="width:0"></i></span></span>
+    <span class="limits">2 at once · up to $1.00 per item</span>
+    <button class="btn sm ghost end">Change limits</button>
+  </section>
+  <div class="confirm" role="dialog" aria-labelledby="c1">
+    <p id="c1"><b>Turn on automatic labelling?</b> eval-labeller starts on the 30 queued items, 2 at once, up to $1.00 each. It stops for the day at <b>$5.00</b>.</p>
+    <div class="actions"><button class="btn primary">Turn on, up to $5.00 a day</button><button class="btn">Cancel</button><button class="btn ghost">Change limits</button></div>
+  </div>
+  <div class="sec"><h4>Queued</h4><span class="n">30</span><span class="why">· waiting: automatic labelling is off. Turn it on, or label them yourself.</span></div>
+  <ul class="q"><li class="row"><span class="st"><span class="dot idle"></span>Waiting</span><span class="main"><span class="ev-chip">overall</span><b>Builder</b><span class="ev-run-id">t_0a7e33f1 · judged 23 Dec, 18:40</span></span><span class="side"><span class="links"><a href="#">Judged task t_0a7e33f1 ›</a></span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li></ul>
+</div>
+
+<p class="cap">3 · Cap reached · Change limits</p>
+<div class="frame grid2" id="cap">
+  <div>
+    <section class="lb-bar" aria-label="Automatic labelling">
+      <button class="switch" role="switch" aria-checked="true"><span class="track"></span>Automatic labelling <span class="state">On</span></button>
+      <span class="spend"><span>Today <b>$5.00</b> of $5.00</span><span class="meter full"><i style="width:100%"></i></span></span>
+    </section>
+    <p class="note" role="status"><b>Today's cap is reached.</b> The 26 queued items wait until tomorrow, or until you raise the cap.</p>
+  </div>
+  <form class="card" aria-label="Limits">
+    <p style="margin:0 0 var(--s-2);font-weight:650">Limits</p>
+    <div class="actions" style="align-items:flex-end">
+      <label class="scope" style="flex-direction:column;align-items:flex-start">At once<select><option>2</option></select></label>
+      <label class="scope" style="flex-direction:column;align-items:flex-start">Per item ($)<input value="1.00" inputmode="decimal" size="5" style="font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:6px;min-height:32px"></label>
+      <label class="scope" style="flex-direction:column;align-items:flex-start">Per day ($)<input value="5.00" inputmode="decimal" size="5" style="font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:6px;min-height:32px"></label>
+      <button class="btn primary">Save limits</button><button class="btn">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<p class="cap">4 · One state · Nav count · Empty · Loading · Error</p>
+<div class="frame" id="states">
+  <div class="head"><nav class="seg" aria-label="Show items by state"><a href="#">All <b>446</b></a><a href="#" class="need">Needs you <b>3</b></a><a href="#" class="fail">Failed <b>0</b></a><a href="#">Working <b>2</b></a><a href="#">Queued <b>29</b></a><a href="#" aria-current="page">Labelled <b>412</b></a></nav></div>
+  <ul class="q"><li class="row"><span class="st"><span class="pill pass">✓ pass</span></span><span class="main"><span class="ev-chip">overall</span><b>Builder</b><span class="ev-run-id">t_9e0d1c2b</span><span class="by">by <b>eval-labeller</b> · 13:40</span><span class="by">Judge pass · Caller rated good</span></span><span class="side"><span class="cost">$0.22</span><button class="btn sm">Pass</button><button class="btn sm">Fail</button></span></li></ul>
+  <div class="more"><button class="btn sm">Show 50 more · 362 left</button></div>
+  <div class="grid2" style="margin-top:var(--s-4)">
+    <div>
+      <p class="cap" style="margin-top:0">Nav: counts only what needs you (needs you + failed)</p>
+      <div class="navdemo"><span class="item"><span>Evals</span><span class="c">3 to label</span></span></div>
+      <p class="cap">Empty, everything labelled</p>
+      <div class="empty"><p><b>Nothing needs you.</b> eval-labeller labels new judged tasks as they arrive; anything it can't decide shows up here.</p></div>
+      <p class="cap">Empty, no judged tasks yet</p>
+      <div class="empty"><p><b>Nothing to label yet.</b> Items appear here after the judge reviews a finished task.</p></div>
+    </div>
+    <div>
+      <p class="cap" style="margin-top:0">Loading</p>
+      <div class="sk" style="height:56px"></div><div class="sk"></div><div class="sk"></div>
+      <p class="cap">Error</p>
+      <div class="mx-error" role="alert"><span>Couldn't load labels: the server did not answer.</span><button class="btn sm">Try again</button></div>
+      <p class="cap">Label not saved</p>
+      <p class="err" role="alert" style="margin:0">Couldn't save the label: 503 Service Unavailable. Try Pass or Fail again.</p>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
