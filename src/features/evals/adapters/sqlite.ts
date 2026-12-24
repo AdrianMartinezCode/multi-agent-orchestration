@@ -6,6 +6,7 @@
 import type Database from "better-sqlite3";
 import { SqliteGateQueries } from "../../../adapters/sqlite/gate-queries.ts";
 import { splitOf, type TrajectoryStep } from "../domain/judge.ts";
+import { stepArgs } from "../domain/step-args.ts";
 import type {
   EvalsStore,
   FactRating,
@@ -744,12 +745,15 @@ export class SqliteEvals implements EvalsStore {
       thread,
       limit: TRAJECTORY_LIMIT,
     });
+    const argsJson = this.db
+      .prepare("SELECT args_json FROM audit WHERE seq = ?")
+      .pluck();
     return rows
       .filter((r) => r.kind !== "turn")
       .reverse()
       .map((r) => ({
         tool: r.kind,
-        args: r.term ?? "",
+        args: stepArgs(argsJson.get(r.id) as string, r.term),
         decision: r.decision,
         rule: r.rule,
       }));
