@@ -111,14 +111,21 @@ export function LabelRow(p: ItemProps & { waiting: boolean }) {
             </p>
             {label && (
               <p className="ev-lrow-judge">
-                <span>
-                  Judge {p.uncalibrated ? "~" : ""}
-                  {judge?.verdict}
-                  {item.feedback && ` · Caller rated ${item.feedback}`}
-                </span>
-                {differs && (
-                  <span className="ev-chip warn">
-                    Judge said {judge.verdict}
+                {differs ? (
+                  <>
+                    <span className="ev-chip warn">
+                      Judge said {p.uncalibrated ? "~" : ""}
+                      {judge.verdict}
+                    </span>
+                    {item.feedback && (
+                      <span>Caller rated {item.feedback}</span>
+                    )}
+                  </>
+                ) : (
+                  <span>
+                    Judge {p.uncalibrated ? "~" : ""}
+                    {judge?.verdict}
+                    {item.feedback && ` · Caller rated ${item.feedback}`}
                   </span>
                 )}
               </p>

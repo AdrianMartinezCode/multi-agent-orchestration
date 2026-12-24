@@ -507,6 +507,7 @@ describe("cards and rows", () => {
     expect(text(agent)).toContain("✗ fail");
     expect(text(agent)).toContain("$0.12");
     expect(within(agent).getByText("Judge said pass")).toBeTruthy();
+    expect(text(agent)).not.toContain("Judge pass");
     const me = await entry(container, "t_me");
     expect(text(me)).toContain(
       "by you · replaced eval-labeller's fail · 12:58",
