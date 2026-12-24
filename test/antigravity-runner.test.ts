@@ -114,8 +114,7 @@ function setup(
   const dispatcher = new Dispatcher({
     clock: systemClock,
     store,
-    agents: (id) =>
-      loadAgents(join(root, "agents")).find((a) => a.id === id),
+    agents: (id) => loadAgents(join(root, "agents")).find((a) => a.id === id),
     runners: { "antigravity-cli": runner },
     gate: prolog(join(root, "agents")).gate,
     events: bus,
@@ -175,10 +174,7 @@ const ls = { tool: "run_command", args: { CommandLine: "ls" } };
 const push = { tool: "run_command", args: { CommandLine: "git push" } };
 
 /** The turn failed for good: no retry, held sends dropped, nothing committed. */
-function expectStopped(
-  outcomes: TurnOutcome[],
-  msg: { id: string },
-): void {
+function expectStopped(outcomes: TurnOutcome[], msg: { id: string }): void {
   expect(outcomes[0]?.status).toBe("failed");
   expect(store.get(msg.id)?.status).toBe("failed");
   expect(starts()).toHaveLength(1);
@@ -263,7 +259,7 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(files["mcp_config.json"]?.mode).toBe(0o600);
     expect(files["mcp_config.json"]?.text).toContain(token);
     expect(files["hooks.json"]?.text).not.toContain(token);
-    expect((start?.argv as string[]).join(" ")).not.toContain(token);
+    expect(String(start?.argv)).not.toContain(token);
     expect(existsSync(runDir())).toBe(false);
   });
 
@@ -275,9 +271,7 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(outcomes[0]?.error).toContain("something broke");
     expect(store.get(msg.id)?.status).toBe("queued");
     const [start] = starts();
-    expect((start?.argv as string[]).join(" ")).not.toContain(
-      String(start?.token),
-    );
+    expect(String(start?.argv)).not.toContain(String(start?.token));
     expect(existsSync(runDir())).toBe(false);
   });
 

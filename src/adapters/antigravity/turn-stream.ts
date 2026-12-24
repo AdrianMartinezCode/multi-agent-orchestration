@@ -72,10 +72,14 @@ export class AgyTurnStream {
     this.stop = stop;
     if (event.kind === "init") {
       this.sawInit = true;
-      this.deps.store.saveSession(this.turn.agent.id, this.turn.message.thread, {
-        id: event.conversationId,
-        promptHash: this.opts.promptHash,
-      });
+      this.deps.store.saveSession(
+        this.turn.agent.id,
+        this.turn.message.thread,
+        {
+          id: event.conversationId,
+          promptHash: this.opts.promptHash,
+        },
+      );
       if (this.opts.model) this.tracker.served(this.opts.model);
     } else if (event.kind === "text") {
       this.text(event.text, event.stepIndex);
