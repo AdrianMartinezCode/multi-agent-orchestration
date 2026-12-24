@@ -125,9 +125,7 @@ export function LabelRow(p: ItemProps & { waiting: boolean }) {
                       Judge said {p.uncalibrated ? "~" : ""}
                       {judge.verdict}
                     </span>
-                    {item.feedback && (
-                      <span>Caller rated {item.feedback}</span>
-                    )}
+                    {item.feedback && <span>Caller rated {item.feedback}</span>}
                   </>
                 ) : (
                   <span>
