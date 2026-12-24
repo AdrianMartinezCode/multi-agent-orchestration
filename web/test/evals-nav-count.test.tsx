@@ -173,6 +173,22 @@ describe("the nav's evals count", () => {
     expect(navCount()).toBe("3 to label");
   });
 
+  it("shows the server's count again after a skip and leaving the queue", async () => {
+    const posted = serve();
+    render(<App />);
+    await screen.findByText("3 to label · 0 disagree");
+    await waitFor(() => expect(navCount()).toBe("3 to label"));
+    const first = document.querySelector("[data-key]") as HTMLElement;
+    fireEvent.click(within(first).getByRole("button", { name: /^Skip/ }));
+    // The skip is only local: the queue and the nav drop, nothing is sent.
+    expect(screen.getByText("2 to label · 0 disagree")).toBeTruthy();
+    expect(navCount()).toBe("2 to label");
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    fireEvent.click(within(nav).getByRole("link", { name: "Tasks" }));
+    await waitFor(() => expect(navCount()).toBe("3 to label"));
+    expect(posted).toEqual([]);
+  });
+
   it("is fetched again when a label is sent", async () => {
     const posted = serve();
     render(<App />);

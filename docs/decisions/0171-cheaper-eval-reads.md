@@ -60,5 +60,5 @@ The label queue was cheap (3 to 4 ms), so the count endpoint saves a request bod
 
 - The facts SQL still runs on the event loop for the HTTP route (about 1 s warm on the copy), and the agent tool (`eval_read` scorecard) and the CLI stay sync and still run git inline.
 - The index is built at the first start after the upgrade (1.35 s on the 2 GB copy); later starts take 16 ms.
-- With more than 500 waiting items the open label queue (which asks for `limit=500`) reports 500 to the nav until the next count fetch; the count endpoint itself has no limit.
+- With more than 500 waiting items the open label queue (which asks for `limit=500`) reports 500 to the nav until the queue is left, when the nav shows the fetched count again; the count endpoint itself has no limit.
 - The profile numbers are from one copy of one database on a noisy machine (`loadavg` 4 to 15 on 6 CPUs); read them as a range, not a figure.
