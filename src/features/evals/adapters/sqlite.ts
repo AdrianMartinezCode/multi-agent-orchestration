@@ -20,6 +20,7 @@ import type {
   ProposalOutcome,
   ProposalRecord,
   ProposalStatus,
+  RealJudgeRow,
   ReportClose,
   ReportKind,
   ReportRecord,
@@ -636,6 +637,16 @@ export class SqliteEvals implements EvalsStore {
       result: r.result,
       rated: r.rated === 1,
     }));
+  }
+
+  realJudgeRows(): RealJudgeRow[] {
+    return this.db
+      .prepare(
+        `SELECT task_id AS taskId, dimension, grader, verdict FROM eval_results
+         WHERE run_id IS NULL AND grader LIKE 'judge:%'
+         ORDER BY created_at, rowid`,
+      )
+      .all() as RealJudgeRow[];
   }
 
   sampledGrades(scope: ScorecardScope, since?: string): SampledGrade[] {
