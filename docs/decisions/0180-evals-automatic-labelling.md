@@ -45,6 +45,7 @@ A Claude agent's agentbus call is judged at the hook under its MCP name (`mcp__a
 - Every edit of a rubric labels its items again, at a model cost. Items with a human label are left alone.
 - Rows judged in suite runs are labelled too.
 - The decided setup is Sonnet with full evidence (the whole trace and the repository); the numbers are in the [labeller benchmark](../research/evals/labeller-benchmark.md). A labeller and a judge on one model share blind spots.
+- The labeller keeps no memory, as the judge does: it is offered no memory tool and sees no notes, because notes would change its verdicts over time.
 - The human's word wins in calibration: a `human` label, then the user's rating (`overall` only), then an agent's label at the same rubric version. A rated item is still labelled by the agent and shows that label, but calibration pairs the rating.
 - The human's label queue and its count still list items that have only an agent label.
 - **History-read gap.** `git log -p`, a `git show` that prints a diff without safe paths, `git show <rev>:<hidden file>` and a whole-tree `git grep` are blocked. Commit messages stay readable, as does hidden content that was copied or moved to a path that is not hidden, and `--stat` output shows the names of hidden files.
