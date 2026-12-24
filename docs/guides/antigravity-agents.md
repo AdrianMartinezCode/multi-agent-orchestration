@@ -6,7 +6,7 @@ On 2026-12-24, with `agy` 1.6.4, five turns passed through this runner on the re
 
 ## Requirements
 
-- `agy` installed, on the PATH and signed in. The agents run on your own account; the server never reads its credentials.
+- `agy` installed, on the PATH and signed in. The agents run on your own account and share its quota with your own use of `agy`; the server never reads its credentials. Google may use what you send to improve its products unless you turn that off in your `agy` settings.
 - A git repo to work in.
 - No global `~/.gemini/config/hooks.json`, and no `.agents/hooks.json`, `.agents/plugins/` or `.agents/mcp_config.json` in the repo. The turn refuses to start and names the file.
 - A global `~/.gemini/GEMINI.md`, if you have one, **is loaded into these agents**.
@@ -18,7 +18,7 @@ On 2026-12-24, with `agy` 1.6.4, five turns passed through this runner on the re
 ```markdown
 ---
 runner: antigravity-cli
-model: gemini-4-hydrogen-low   # one model slug; `agy models` lists them
+model: gemini-4-hydrogen   # one agy model; `agy models` lists them with their effort
 workspace: .
 kind: instantiated
 description: Makes small code changes and reports what it ran. Use for a single, clear edit.
@@ -35,7 +35,7 @@ You make one small change, run the tests and report the result.
 | `model` | Required: one model, no chain. |
 | `workspace`, `workspaces` | One is required, as for [Claude Code agents](claude-code-agents.md#worktrees). |
 | `bash`, `web` | As for Claude Code agents. |
-| `effort` | `low`, `medium`, `high`, `xhigh` or `max`. |
+| `effort` | `low`, `medium`, `high`, `xhigh` or `max`. `agy models` lists each model with its effort as a suffix: write `gemini-4-hydrogen` with `effort: medium`, or `gemini-4-hydrogen-medium` with no `effort:`. A suffix and a different `effort:` fail the turn. |
 | `max_budget_usd`, `subagents`, `skills`, `capabilities`, `fallback_model`, `tags` | Load errors, as is effort `none`. |
 
 ## How a turn works
@@ -53,7 +53,7 @@ On the page the agent's card has an `antigravity` badge, and `pnpm cli models` l
 Besides what it denies any agent:
 
 - `agy` tools and arguments the server does not know, its own `send_message`, browser, knowledge, scheduling and subagent tools, and every MCP server but `bus_turn`.
-- Reading, editing or naming `.env*`, `.gemini/` or `.agents/`; commands with unquoted `{`, `$'` or `$"`.
+- Reading, editing or naming `.env*`, `.gemini/` or `.agents/`; commands with an unquoted `{`, `$'` or `$"`, or with a variable (`$HOME`) outside single quotes.
 - Searches rooted outside the worktree, and paths that go through a symlink.
 
 For **every** agent, a path or command word containing `agentbus-agy-` is denied: that names the run folder, which holds the turn token.
