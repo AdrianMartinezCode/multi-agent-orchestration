@@ -1,8 +1,9 @@
 import type { Approval } from "./approval.ts";
+import type { StepDecision } from "./gate.ts";
 import type { TurnMetrics } from "./metrics.ts";
 import type { Question } from "./question.ts";
 import type { TurnStatus } from "./turn.ts";
-import type { AgentId, Envelope, GateResult, ToolCall } from "./types.ts";
+import type { AgentId, Envelope, ToolCall } from "./types.ts";
 
 /**
  * What the loop is doing right now. Not stored: the store keeps the durable record
@@ -29,7 +30,7 @@ export type LiveEventBody =
       call: ToolCall;
       result: string;
       /** Absent for malformed calls, which never reach the gate. */
-      decision?: GateResult;
+      decision?: StepDecision;
       /** Set for a subagent's tool call (ADR 0048). */
       parent?: string;
     }

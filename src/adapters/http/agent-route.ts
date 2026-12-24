@@ -111,4 +111,14 @@ export function agentRoutes(app: Hono, deps: Deps): void {
     };
     return c.json(details);
   });
+
+  /** `GET /api/agents/:id/turns/:messageId/steps`: the steps of one of the agent's turns. */
+  app.get("/api/agents/:id/turns/:messageId/steps", (c) => {
+    const steps = deps.store.turnSteps(
+      c.req.param("id"),
+      c.req.param("messageId"),
+    );
+    if (!steps) return c.json({ error: "no such turn of this agent" }, 404);
+    return c.json(steps);
+  });
 }

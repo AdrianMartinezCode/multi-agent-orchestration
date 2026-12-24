@@ -1,4 +1,5 @@
-import type { Attempt, GateResult } from "./types.ts";
+import type { StepDecision } from "./gate.ts";
+import type { Attempt } from "./types.ts";
 
 /**
  * One step of a turn, stored with it (ADR 0045): a model reply, or a tool call
@@ -39,5 +40,6 @@ export type TurnStep =
       args: Record<string, unknown>;
       /** What the agent got back. A Claude tool's own output is not seen, only the gate's answer. */
       result?: string;
-      decision?: GateResult;
+      /** The answer and the rule only; the proof trace lives in the audit (ADR 0153). */
+      decision?: StepDecision;
     };

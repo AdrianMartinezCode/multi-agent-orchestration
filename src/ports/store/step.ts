@@ -6,4 +6,9 @@ export interface StepStore {
   save(messageId: string, steps: TurnStep[]): void;
   /** The steps of the turn that delivered `messageId`, in order. */
   forMessage(messageId: string): TurnStep[];
+  /**
+   * Only the steps the subagent queries read, in order: subagent tool calls
+   * and steps with a `parent`. For the graph and subagents routes.
+   */
+  subagentSteps(messageId: string): TurnStep[];
 }
