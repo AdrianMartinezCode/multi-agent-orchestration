@@ -1,6 +1,6 @@
 # Automatic labelling of judged items
 
-Status: L1-L2 built, off. Extends [ADR 0162](../../decisions/0162-evals.md) §5 (judges, labels, calibration); decided in [ADR 0180](../../decisions/0180-evals-automatic-labelling.md).
+Status: done, switched on 2026-12-24 (PRs #242, #245 and #246). Extends [ADR 0162](../../decisions/0162-evals.md) §5 (judges, labels, calibration); decided in [ADR 0180](../../decisions/0180-evals-automatic-labelling.md).
 
 ## Why
 
