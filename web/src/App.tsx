@@ -21,6 +21,7 @@ import { ThreadList } from "./components/ThreadList.tsx";
 import { ThreadsView } from "./components/ThreadsView.tsx";
 import type { Shown } from "./components/ui.tsx";
 import { WorkflowsView } from "./components/WorkflowsView.tsx";
+import { unseenVerdicts, useSeen } from "./evalsSeen.ts";
 import { OpenRouteContext } from "./hooks/openRoute.ts";
 import { useActions } from "./hooks/useActions.ts";
 import { RefreshContext, useFetched } from "./hooks/useFetched.ts";
@@ -133,7 +134,15 @@ export function App() {
   );
   const listedPlugins =
     state.plugins.status === "ready" ? state.plugins.plugins : NO_PLUGINS;
-  const waiting = needsYou(state).count;
+  // Verdicts on the human's own reports wait for them too (ADR 0173): the server
+  // has no notice, so a closed report they filed counts until they open it.
+  const filed = useFetched(
+    () => api.evalReports(),
+    `eval-reports:${refresh}:${route.view}`,
+  );
+  const seen = useSeen();
+  const verdicts = unseenVerdicts(filed.data?.reports ?? [], seen);
+  const waiting = needsYou(state).count + verdicts.length;
   const details = route.view === "agents" ? route.id : null;
   const team =
     route.view === "teams" && route.id !== null
@@ -328,6 +337,14 @@ export function App() {
                 onClose={closeNeeds}
                 onThread={select}
                 onTask={(id) => navigate({ view: "tasks", id })}
+                verdicts={verdicts}
+                onReport={(id) =>
+                  navigate({
+                    view: "evals",
+                    id: "reports",
+                    query: { report: id },
+                  })
+                }
               />
             )}
             {team && (

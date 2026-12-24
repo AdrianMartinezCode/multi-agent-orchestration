@@ -350,6 +350,7 @@ export class ClaudeSdkRunner implements AgentRunner {
           },
           this.deps.events,
         );
+        stream.saveTotals();
         return { status: "done", output: result.text };
       }
       const error = failure(stopped, thrown, result);

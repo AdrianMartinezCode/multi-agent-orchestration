@@ -1,19 +1,33 @@
 import { useState } from "react";
 import { type EvalFindings, newestFirst, stamp } from "../../evals.ts";
 import { Markdown } from "../Markdown.tsx";
+import { BehaviourReports } from "./BehaviourReports.tsx";
 import { Proposals } from "./Proposals.tsx";
 
-/** `/evals/reports`: weekly reviews and auditor reports, newest first, then the proposals. */
-export function ReportsList({ findings }: { findings: EvalFindings }) {
+/**
+ * `/evals/reports`: behaviour reports first, then the weekly reviews and auditor
+ * reports (newest first), then the proposals.
+ */
+export function ReportsList({
+  findings,
+  nameOf,
+  reveal,
+}: {
+  findings: EvalFindings;
+  nameOf: (target: string) => string;
+  /** A behaviour report to open and scroll to. */
+  reveal?: string | undefined;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const reports = newestFirst(findings.reports);
   return (
     <div className="ev-reports-view">
-      <section className="ev-card" aria-label="Reports">
-        <h3>Reports</h3>
+      <BehaviourReports nameOf={nameOf} reveal={reveal} />
+      <section className="ev-card" aria-label="Reviews and audits">
+        <h3>Reviews and audits</h3>
         {reports.length === 0 ? (
           <p className="ev-empty">
-            <strong>No reports yet.</strong> Weekly reviews and auditor reports
+            <strong>No reviews yet.</strong> Weekly reviews and auditor reports
             show up here.
           </p>
         ) : (

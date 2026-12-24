@@ -75,4 +75,24 @@ describe("the evals demo seed", () => {
     ).toBe(15);
     db.close();
   });
+
+  it("holds an open, an investigating and a closed report, one closed report of the human and one with markup", () => {
+    dir = mkdtempSync(join(tmpdir(), "seed-evals-"));
+    const path = join(dir, "agents.db");
+    const store = new SqliteStore(path);
+    seedEvals(store, path);
+    const reports = store.evals.reports({ limit: 50 });
+    const statuses = new Set(reports.map((r) => r.status));
+    expect([...statuses].sort()).toEqual(["closed", "investigating", "open"]);
+    expect(
+      reports.some((r) => r.status === "closed" && r.reporter === "human"),
+    ).toBe(true);
+    expect(
+      reports.some((r) => r.status === "closed" && r.reporter !== "human"),
+    ).toBe(true);
+    expect(reports.some((r) => r.what.includes("<b>x</b> and **x**"))).toBe(
+      true,
+    );
+    store.close();
+  });
 });
