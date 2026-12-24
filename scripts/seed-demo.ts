@@ -16,6 +16,7 @@ import type { AgentId, Envelope } from "../src/core/domain/types.ts";
 import { wireFeatures } from "../src/main/features.ts";
 import { seedEvals } from "./seed-evals.ts";
 import { seedGate } from "./seed-gate.ts";
+import { seedLabelling } from "./seed-labelling.ts";
 import { demoMemoryRoot, seedMemory } from "./seed-memory.ts";
 import { seedPlans } from "./seed-plans.ts";
 import { seedPlugins } from "./seed-plugins.ts";
@@ -408,6 +409,8 @@ turn(
 seedTasks(store);
 // 5a. Evals: six weeks of scored tasks, small and empty samples, two suite runs (docs/design/evals).
 seedEvals(store, path);
+// 5a2. Automatic labelling: an item in every state (docs/design/evals-labelling).
+seedLabelling(store);
 // 5b. Plugins: the sandbox's registry and a task for a plugin's agent (ADR 0154).
 seedPlugins(store, path);
 // 6. Verification-loop runs of verify-change (ADR 0119).

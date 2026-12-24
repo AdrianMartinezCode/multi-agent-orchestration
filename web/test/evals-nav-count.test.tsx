@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The nav's "N to label" comes from the light count endpoint (ADR 0171): fetched
-// when the page loads and after each label, not when the view changes; the App
-// never fetches the queue itself, only the open queue view does.
+// The nav's "N to label" is the items that need the human or failed, from
+// GET /api/evals/labelling: fetched when the page loads and after each label,
+// not when the view changes.
 import {
   act,
   cleanup,
@@ -12,8 +12,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LabellingItem } from "../../src/features/evals/domain/labelling.ts";
 import { App } from "../src/App.tsx";
-import type { EvalLabelQueueItem } from "../src/evals.ts";
 
 class FakeSource {
   onopen: (() => void) | null = null;
@@ -23,47 +23,90 @@ class FakeSource {
   close() {}
 }
 
-const item = (taskId: string): EvalLabelQueueItem => ({
+const item = (
+  taskId: string,
+  state: LabellingItem["state"] = "needs_human",
+): LabellingItem => ({
   taskId,
   agent: "builder",
   rubric: "overall",
   rubricSha: "abcdef1234567890",
-  judgeModel: "groq-oss",
-  verdict: "pass",
-  reason: "It did what was asked.",
+  state,
+  reason: state === "needs_human" ? "unsure" : null,
+  labelTaskId: null,
+  attempts: 0,
+  startedAt: null,
+  label: null,
+  agentVerdict: null,
+  rationale: null,
+  evidence: [],
+  costUsd: null,
+  error: null,
+  judges: [],
   feedback: null,
-  disagrees: false,
-  at: "2026-12-18T10:00:00.000Z",
+  judgedAt: "2026-12-18T10:00:00.000Z",
 });
 
-/** Calls the fake server got for the count and for the queue, since the test began. */
-const calls = { count: 0, queue: 0 };
+/** Reads of the labelling view, and of the endpoints it replaced. */
+const calls = { view: 0, old: 0 };
 
-/** A server whose queue shrinks when a label is posted. */
+/** A server where a posted label takes its item off what needs the human. */
 function serve() {
-  const queue = [item("t_1"), item("t_2"), item("t_3")];
+  const items = [
+    item("t_1"),
+    item("t_2"),
+    item("t_3", "failed"),
+    item("t_4", "queued"),
+  ];
   const posted: string[] = [];
   vi.stubGlobal(
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = String(input).split("?")[0] as string;
+      const url = new URL(String(input), "http://localhost");
+      const path = url.pathname;
       const json = (data: unknown, status = 200) =>
         new Response(JSON.stringify(data), { status });
-      if (path === "/api/evals/labels/count") {
-        calls.count++;
-        return json({ total: queue.length });
+      if (path === "/api/evals/labelling") {
+        calls.view++;
+        const counts = {
+          queued: 0,
+          working: 0,
+          labelled: 0,
+          needs_human: 0,
+          failed: 0,
+        };
+        for (const i of items) counts[i.state]++;
+        const state = url.searchParams.get("state");
+        const offset = Number(url.searchParams.get("offset") || 0);
+        const limit = Number(url.searchParams.get("limit") || 50);
+        return json({
+          settings: { enabled: true, maxRunning: 2, dailyUsd: 5, taskUsd: 1 },
+          today: { spentUsd: 0, capUsd: 5 },
+          counts,
+          items: items
+            .filter((i) => !state || i.state === state)
+            .slice(offset, offset + limit),
+        });
       }
-      if (path === "/api/evals/labels/queue") {
-        calls.queue++;
-        return json([...queue]);
+      if (
+        path === "/api/evals/labels/count" ||
+        path === "/api/evals/labels/queue"
+      ) {
+        calls.old++;
+        return json({ error: "gone" }, 404);
       }
       if (path === "/api/evals/labels") {
         const id = JSON.parse(String(init?.body)).task_id as string;
         posted.push(id);
-        queue.splice(
-          queue.findIndex((q) => q.taskId === id),
-          1,
-        );
+        const found = items.find((i) => i.taskId === id) as LabellingItem;
+        found.state = "labelled";
+        found.label = {
+          verdict: "fail",
+          by: "human",
+          at: found.judgedAt,
+          rubricSha: null,
+          model: null,
+        };
         return json({ split: "dev" });
       }
       if (path === "/api/evals/calibration") return json([]);
@@ -87,8 +130,8 @@ function serve() {
 }
 
 beforeEach(() => {
-  calls.count = 0;
-  calls.queue = 0;
+  calls.view = 0;
+  calls.old = 0;
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
@@ -100,6 +143,10 @@ beforeEach(() => {
   }));
   window.history.replaceState(null, "", "/evals/labels");
 });
+(await import("@testing-library/react")).configure({
+  getElementError: (m) => new Error(m ?? ""),
+});
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -111,8 +158,11 @@ const navCount = () => {
   return el?.textContent?.trim() ?? null;
 };
 
+const loaded = () =>
+  waitFor(() => expect(document.querySelector("[data-key]")).toBeTruthy());
+
 const labelFirst = async () => {
-  await screen.findByText("3 to label · 0 disagree");
+  await loaded();
   await waitFor(() => expect(navCount()).toBe("3 to label"));
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const first = document.querySelector("[data-key]") as HTMLElement;
@@ -124,7 +174,6 @@ describe("the nav's evals count", () => {
     const posted = serve();
     render(<App />);
     await labelFirst();
-    expect(screen.getByText("2 to label · 0 disagree")).toBeTruthy();
     expect(navCount()).toBe("2 to label");
     await act(async () => {
       vi.advanceTimersByTime(10_000);
@@ -154,35 +203,33 @@ describe("the nav's evals count", () => {
     await waitFor(() => expect(navCount()).toBe("2 to label"));
   });
 
-  it("is not fetched again while the views change, and the App never reads the queue", async () => {
+  it("is not fetched again while the views change, and the old endpoints are not read", async () => {
     serve();
     window.history.replaceState(null, "", "/tasks");
     render(<App />);
     await waitFor(() => expect(navCount()).toBe("3 to label"));
     // The page's first load bumps the refresh signal once, which fetches it again.
     await new Promise((r) => setTimeout(r, 100));
-    const loaded = calls.count;
-    expect(loaded).toBeGreaterThan(0);
+    const before = calls.view;
+    expect(before).toBeGreaterThan(0);
     const nav = screen.getByRole("navigation", { name: "Sections" });
     for (const name of [/^Evals/, /^Tasks/, /^Agents/]) {
       fireEvent.click(within(nav).getByRole("link", { name }));
       await new Promise((r) => setTimeout(r, 20));
     }
-    expect(calls.count).toBe(loaded);
-    expect(calls.queue).toBe(0);
+    expect(calls.view).toBe(before);
+    expect(calls.old).toBe(0);
     expect(navCount()).toBe("3 to label");
   });
 
-  it("shows the server's count again after a skip and leaving the queue", async () => {
+  it("shows the server's count again after a skip and leaving the page", async () => {
     const posted = serve();
     render(<App />);
-    await screen.findByText("3 to label · 0 disagree");
+    await loaded();
     await waitFor(() => expect(navCount()).toBe("3 to label"));
     const first = document.querySelector("[data-key]") as HTMLElement;
+    // The skip is only local: nothing is sent.
     fireEvent.click(within(first).getByRole("button", { name: /^Skip/ }));
-    // The skip is only local: the queue and the nav drop, nothing is sent.
-    expect(screen.getByText("2 to label · 0 disagree")).toBeTruthy();
-    expect(navCount()).toBe("2 to label");
     const nav = screen.getByRole("navigation", { name: "Sections" });
     fireEvent.click(within(nav).getByRole("link", { name: "Tasks" }));
     await waitFor(() => expect(navCount()).toBe("3 to label"));
@@ -193,16 +240,18 @@ describe("the nav's evals count", () => {
     const posted = serve();
     render(<App />);
     await labelFirst();
-    const before = calls.count;
+    const before = calls.view;
     await act(async () => {
       vi.advanceTimersByTime(10_000);
     });
     vi.useRealTimers();
     await waitFor(() => expect(posted).toEqual(["t_1"]));
-    await waitFor(() => expect(calls.count).toBe(before + 1));
+    await waitFor(() => expect(calls.view).toBeGreaterThan(before));
+    await new Promise((r) => setTimeout(r, 100));
+    const after = calls.view;
     const nav = screen.getByRole("navigation", { name: "Sections" });
     fireEvent.click(within(nav).getByRole("link", { name: "Tasks" }));
     await waitFor(() => expect(navCount()).toBe("2 to label"));
-    expect(calls.count).toBe(before + 1);
+    expect(calls.view).toBe(after);
   });
 });

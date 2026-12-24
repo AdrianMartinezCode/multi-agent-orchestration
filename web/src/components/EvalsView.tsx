@@ -56,6 +56,8 @@ type Props = {
   /** Each agent's name, by id. */
   names: Record<string, string>;
   onRoute: (r: Route) => void;
+  /** The items that need the human, on the Labels sub-tab as in the nav. */
+  toLabel?: number | undefined;
   /** The label queue's count of items still to label, for the nav. */
   onWaiting?: (n: number) => void;
   /** A label reached the server: the nav's count is read again. */
@@ -70,6 +72,7 @@ export function EvalsView({
   teams,
   names,
   onRoute,
+  toLabel,
   onWaiting,
   onSent,
 }: Props) {
@@ -266,6 +269,7 @@ export function EvalsView({
         tabs={SUBS.map(([id, label]) => ({
           id,
           label,
+          ...(id === "labels" && toLabel && { count: toLabel }),
           ...(id === "reports" &&
             fresh > 0 && {
               alert: {

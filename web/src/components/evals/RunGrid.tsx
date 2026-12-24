@@ -3,6 +3,7 @@ import {
   caseChangeText,
   type EvalRunView,
   gradeWord,
+  humanChecked,
   isJudgeGrader,
   type PairedChange,
   TRIAL_WORD,
@@ -112,7 +113,7 @@ export function RunGrid({ view, change, beforeId, onOpen }: Props) {
                     <li
                       key={`${g.dim}-${g.grader}`}
                       className={`ev-grade${
-                        isJudgeGrader(g.grader) && g.calibrated !== true
+                        isJudgeGrader(g.grader) && !humanChecked(g)
                           ? " uncalibrated"
                           : ""
                       }`}

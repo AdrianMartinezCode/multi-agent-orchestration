@@ -159,7 +159,10 @@ export function App() {
   const [labelsSent, setLabelsSent] = useState(0);
   const [labelsLive, setLabelsLive] = useState<number | null>(null);
   const toLabel = useFetched(
-    api.evalLabelCount,
+    () =>
+      api
+        .evalLabelling({ limit: 1 })
+        .then((v) => v.counts.needs_human + v.counts.failed),
     `eval-labels-count:${refresh}:${labelsSent}`,
   );
   const onQueue = route.view === "evals" && route.id === "labels";
@@ -174,7 +177,7 @@ export function App() {
     ...(memory.data && { memoryNotes: noteCount(memory.data) }),
     ...(labelsLive !== null
       ? { toLabel: labelsLive }
-      : toLabel.data && { toLabel: toLabel.data.total }),
+      : toLabel.data !== null && { toLabel: toLabel.data }),
     ...(state.loaded && { gateAsks: state.approvals.length }),
     ...(state.plugins.status === "ready" && {
       plugins: pluginCounts(state.plugins.plugins),
@@ -285,6 +288,7 @@ export function App() {
                     state.agents.map((a) => [a.id, a.name ?? a.id]),
                   )}
                   onRoute={navigate}
+                  toLabel={counts.toLabel}
                   onWaiting={setLabelsLive}
                   onSent={() => setLabelsSent((n) => n + 1)}
                 />

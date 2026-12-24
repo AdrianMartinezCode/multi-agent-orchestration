@@ -111,6 +111,12 @@ function countText(id: View, c: Counts): string | null {
   return null;
 }
 
+/** The link's name; Evals says its count there, where "Evals" alone hides it. */
+function linkName(id: View, label: string, c: Counts): string {
+  if (id !== "evals" || !c.toLabel) return label;
+  return `${label}, ${c.toLabel} ${c.toLabel === 1 ? "item" : "items"} to label`;
+}
+
 /**
  * The sections (links, ADR 0112), what needs the human and the connection
  * (ADR 0060). 200 px wide; below 1100 px CSS folds it to 56 px of icons, so
@@ -139,14 +145,17 @@ export function Nav({
           const Glyph = ICONS[s.id];
           const count = countText(s.id, counts);
           const countId = `nav-count-${s.id}`;
+          const name = linkName(s.id, s.label, counts);
           return (
             <li key={s.id}>
               <a
                 href={formatRoute({ view: s.id, id: null })}
                 className={`nav-link${view === s.id ? " selected" : ""}`}
                 aria-current={view === s.id ? "page" : undefined}
-                aria-label={s.label}
-                aria-describedby={count ? countId : undefined}
+                aria-label={name}
+                aria-describedby={
+                  count && name === s.label ? countId : undefined
+                }
                 title={s.label}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
