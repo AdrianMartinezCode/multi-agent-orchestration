@@ -8,6 +8,7 @@ import {
   prunable,
   removeInstance,
 } from "../src/adapters/claude/instances.ts";
+import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { commitTurn } from "../src/core/app/commit.ts";
@@ -342,7 +343,7 @@ describe("the worktree of a task that timed out twice is kept", () => {
   const instance = (id: string) => {
     const found = listInstances({
       store: h.store,
-      agentsDir: join(h.root, "agents"),
+      definitions: fsDefinitions(join(h.root, "agents")),
       worktreesDir: join(h.root, "data", "worktrees"),
     }).find((i) => i.thread === `task:${id}`);
     if (!found) throw new Error(`no instance for ${id}`);

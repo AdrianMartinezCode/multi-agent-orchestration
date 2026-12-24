@@ -208,7 +208,11 @@ describe("where the task's turn runs", () => {
     );
 
     // Cleanup looks at the task's repo.
-    const instances = listInstances({ store, agentsDir, worktreesDir });
+    const instances = listInstances({
+      store,
+      definitions: fsDefinitions(agentsDir),
+      worktreesDir,
+    });
     expect(instances).toMatchObject([
       { thread: task.thread, workspace: repo, ahead: 0, dirty: false },
     ]);

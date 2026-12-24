@@ -192,7 +192,7 @@ export function worktrees(
 ): void {
   const list = listInstances({
     store: ctx.store,
-    agentsDir: ctx.agentsDir,
+    definitions: ctx.definitions,
     worktreesDir: opts.worktreesDir ?? defaultWorktreesDir(ctx.agentsDir),
   });
   if (list.length === 0) {

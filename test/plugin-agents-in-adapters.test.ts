@@ -2,6 +2,7 @@
 // core `agents/` folder alone (ADR 0154): the metrics rows, an agent's details,
 // the worktree instances and the CLI's `send`. Plugin agents are
 // `<plugin>.<name>`; the fixture is `test/fixtures/plugins/audio`.
+import { execFileSync } from "node:child_process";
 import {
   cpSync,
   mkdirSync,
@@ -13,12 +14,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
+import { listInstances, prunable } from "../src/adapters/claude/instances.ts";
+import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { createApp } from "../src/adapters/http/app.ts";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { systemIds } from "../src/adapters/system/ids.ts";
 import type { PluginRoot } from "../src/core/domain/plugin-root.ts";
 import type { MetricsResult } from "../src/ports/store/metrics.ts";
 import { systemClock } from "./clock.ts";
+import { gitRepo } from "./git.ts";
 import { prolog } from "./prolog.ts";
 
 const FIXTURE = join(
@@ -44,10 +48,17 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-/** A copy of the audio plugin as `<root>/audio-repo/.agentbus`, and its root. */
-function audioRepo(): { repo: string; plugin: PluginRoot } {
+/**
+ * A copy of the audio plugin as `<root>/audio-repo/.agentbus`, and its root;
+ * `git` makes the repo a git repo with one commit, to make worktrees from.
+ */
+function audioRepo(opts: { git?: boolean } = {}): {
+  repo: string;
+  plugin: PluginRoot;
+} {
   const repo = join(root, "audio-repo");
-  mkdirSync(repo, { recursive: true });
+  if (opts.git) gitRepo(repo);
+  else mkdirSync(repo, { recursive: true });
   cpSync(FIXTURE, join(repo, ".agentbus"), { recursive: true });
   return {
     repo,
@@ -155,5 +166,71 @@ describe("GET /api/agents/:id workflows", () => {
     );
     expect(details.definition.error).toBeDefined();
     expect(details.workflows).toEqual(["audio.change"]);
+  });
+});
+
+describe("listInstances of a plugin agent's worktrees", () => {
+  const worktreesDir = () => join(root, "data", "worktrees");
+  const instances = (plugin: PluginRoot) => {
+    const agentsDir = coreAgents();
+    return listInstances({
+      store,
+      definitions: fsDefinitions(agentsDir, [plugin]),
+      worktreesDir: worktreesDir(),
+    });
+  };
+
+  it("resolves the workspace, so a clean idle worktree is prunable", () => {
+    const { repo, plugin } = audioRepo({ git: true });
+    ensureWorktree("audio.mixer", repo, worktreesDir(), "idle");
+    const [found, ...more] = instances(plugin);
+    expect(more).toEqual([]);
+    expect(found).toMatchObject({
+      agent: "audio.mixer",
+      workspace: repo,
+      ahead: 0,
+      dirty: false,
+    });
+    expect(found && prunable(found)).toBe(true);
+  });
+
+  it("still keeps one with uncommitted changes, pending work or commits ahead", () => {
+    const { repo, plugin } = audioRepo({ git: true });
+    for (const t of ["dirty", "busy", "ahead"]) {
+      ensureWorktree("audio.mixer", repo, worktreesDir(), t);
+    }
+    writeFileSync(join(worktreesDir(), "audio.mixer@dirty", "x.txt"), "x\n");
+    store.enqueue({
+      thread: "busy",
+      from: "human",
+      to: "audio.mixer",
+      kind: "tell",
+      body: "q",
+      hops: 0,
+    });
+    const ahead = join(worktreesDir(), "audio.mixer@ahead");
+    writeFileSync(join(ahead, "b.txt"), "work\n");
+    execFileSync("git", ["add", "."], { cwd: ahead });
+    execFileSync(
+      "git",
+      ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "work"],
+      { cwd: ahead },
+    );
+    const by = Object.fromEntries(
+      instances(plugin).map((i) => [i.thread, prunable(i)]),
+    );
+    expect(by).toEqual({ dirty: false, busy: false, ahead: false });
+  });
+
+  it("gives workspace null, never pruned, to an agent whose definition does not load", () => {
+    const { repo, plugin } = audioRepo({ git: true });
+    writeFileSync(
+      join(repo, ".agentbus", "agents", "reviewer", "agent.md"),
+      "---\nrunner: nonsense\n---\nBroken.\n",
+    );
+    ensureWorktree("audio.reviewer", repo, worktreesDir(), "idle");
+    const [found] = instances(plugin);
+    expect(found).toMatchObject({ agent: "audio.reviewer", workspace: null });
+    expect(found && prunable(found)).toBe(false);
   });
 });
