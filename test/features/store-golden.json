@@ -15,9 +15,7 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": [
-                "spec"
-              ]
+              "steps": ["spec"]
             }
           ],
           "canMessage": [],
@@ -39,15 +37,11 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": [
-                "build"
-              ]
+              "steps": ["build"]
             },
             {
               "name": "verify-change",
-              "steps": [
-                "make"
-              ]
+              "steps": ["make"]
             }
           ],
           "canMessage": [],
@@ -115,15 +109,11 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": [
-                "review"
-              ]
+              "steps": ["review"]
             },
             {
               "name": "verify-change",
-              "steps": [
-                "review"
-              ]
+              "steps": ["review"]
             }
           ],
           "canMessage": [],
@@ -145,9 +135,7 @@
           "workflows": [
             {
               "name": "adaptive-change",
-              "steps": [
-                "scout"
-              ]
+              "steps": ["scout"]
             }
           ],
           "canMessage": [],
@@ -169,9 +157,7 @@
           "workflows": [
             {
               "name": "verify-change",
-              "steps": [
-                "checks"
-              ]
+              "steps": ["checks"]
             }
           ],
           "canMessage": [],
@@ -238,9 +224,7 @@
               "always": true,
               "modified": "<time>",
               "readOnly": false,
-              "notes": [
-                "Every spec lists its tests as given, when, then."
-              ]
+              "notes": ["Every spec lists its tests as given, when, then."]
             }
           ],
           "projects": [
@@ -254,9 +238,7 @@
                   "always": false,
                   "modified": "<time>",
                   "readOnly": false,
-                  "notes": [
-                    "Errors are JSON with a code and a message."
-                  ]
+                  "notes": ["Errors are JSON with a code and a message."]
                 }
               ]
             }
@@ -279,10 +261,7 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": [
@@ -396,9 +375,7 @@
               "always": false,
               "modified": "<time>",
               "readOnly": false,
-              "notes": [
-                "Push only to claude/ branches; never force."
-              ]
+              "notes": ["Push only to claude/ branches; never force."]
             },
             {
               "name": "testing",
@@ -423,10 +400,7 @@
                   "always": false,
                   "modified": "<time>",
                   "readOnly": false,
-                  "notes": [
-                    "Use pnpm, not npm.",
-                    "Vite dev server on 5173."
-                  ]
+                  "notes": ["Use pnpm, not npm.", "Vite dev server on 5173."]
                 }
               ]
             },
@@ -440,9 +414,7 @@
                   "always": false,
                   "modified": "<time>",
                   "readOnly": false,
-                  "notes": [
-                    "This fork pins Node 20."
-                  ]
+                  "notes": ["This fork pins Node 20."]
                 }
               ]
             }
@@ -480,10 +452,7 @@
         ],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": [
@@ -652,10 +621,7 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": [
@@ -695,11 +661,7 @@
                 "action": "ask_human",
                 "args": {
                   "question": "The spec is ready. Build it now?",
-                  "options": [
-                    "Build",
-                    "Revise the spec",
-                    "Keep as a draft"
-                  ]
+                  "options": ["Build", "Revise the spec", "Keep as a draft"]
                 },
                 "decision": "allow",
                 "rule": "ask_human_any/0",
@@ -865,10 +827,7 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1029,10 +988,7 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1102,10 +1058,7 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1175,10 +1128,7 @@
         "approvals": [],
         "live": [],
         "instances": [],
-        "workflows": [
-          "adaptive-change",
-          "verify-change"
-        ],
+        "workflows": ["adaptive-change", "verify-change"],
         "sessions": [],
         "pending": [],
         "turns": []
@@ -1523,11 +1473,7 @@
             "action": "ask_human",
             "args": {
               "question": "The spec is ready. Build it now?",
-              "options": [
-                "Build",
-                "Revise the spec",
-                "Keep as a draft"
-              ]
+              "options": ["Build", "Revise the spec", "Keep as a draft"]
             },
             "decision": "allow",
             "rule": "ask_human_any/0",
@@ -1734,9 +1680,7 @@
             "status": "failed",
             "attempts": 1,
             "lastError": "max attempts reached",
-            "attemptErrors": [
-              "claude exited with code 1: API overloaded (529)"
-            ]
+            "attemptErrors": ["claude exited with code 1: API overloaded (529)"]
           }
         },
         {
@@ -2212,11 +2156,7 @@
             "action": "ask_human",
             "args": {
               "question": "The spec is ready. Build it now?",
-              "options": [
-                "Build",
-                "Revise the spec",
-                "Keep as a draft"
-              ]
+              "options": ["Build", "Revise the spec", "Keep as a draft"]
             },
             "decision": "allow",
             "rule": "ask_human_any/0",
@@ -2356,10 +2296,7 @@
             "verifier",
             "reviewer"
           ],
-          "workflows": [
-            "adaptive-change",
-            "verify-change"
-          ]
+          "workflows": ["adaptive-change", "verify-change"]
         }
       ]
     }
@@ -2742,9 +2679,7 @@
               "round": 1,
               "parent": "toolu_sub1",
               "text": "Searching for the OWASP authentication cheat sheet.",
-              "calls": [
-                "WebSearch"
-              ]
+              "calls": ["WebSearch"]
             },
             {
               "kind": "tool_call",
@@ -3047,9 +2982,7 @@
           "status": "failed",
           "attempts": 1,
           "lastError": "max attempts reached",
-          "attemptErrors": [
-            "claude exited with code 1: API overloaded (529)"
-          ]
+          "attemptErrors": ["claude exited with code 1: API overloaded (529)"]
         }
       ]
     },
@@ -11537,9 +11470,7 @@
             "data_json": {
               "round": 1,
               "text": "Reading greet.js.",
-              "calls": [
-                "Read"
-              ]
+              "calls": ["Read"]
             }
           },
           {
@@ -11629,9 +11560,7 @@
               "round": 1,
               "parent": "toolu_sub1",
               "text": "Searching for the OWASP authentication cheat sheet.",
-              "calls": [
-                "WebSearch"
-              ]
+              "calls": ["WebSearch"]
             }
           },
           {
@@ -11662,9 +11591,7 @@
             "data_json": {
               "round": 1,
               "text": "I'll ask a research-worker subagent to check the guidance.",
-              "calls": [
-                "Agent"
-              ]
+              "calls": ["Agent"]
             }
           },
           {
@@ -11981,11 +11908,7 @@
             "action": "ask_human",
             "args_json": {
               "question": "The spec is ready. Build it now?",
-              "options": [
-                "Build",
-                "Revise the spec",
-                "Keep as a draft"
-              ]
+              "options": ["Build", "Revise the spec", "Keep as a draft"]
             },
             "decision": "allow",
             "rule": "ask_human_any/0",
@@ -13808,9 +13731,7 @@
             "version": 2,
             "size": "medium",
             "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval. The header badge needs a look in a browser.",
-            "risks_json": [
-              "the header layout at phone width"
-            ],
+            "risks_json": ["the header layout at phone width"],
             "steps_json": [
               {
                 "id": "scout",
@@ -13823,9 +13744,7 @@
                 "id": "spec",
                 "template": "spec",
                 "title": "Spec the endpoint and the header badge",
-                "dependsOn": [
-                  "scout"
-                ],
+                "dependsOn": ["scout"],
                 "acceptance": [],
                 "gate": "human"
               },
@@ -13833,9 +13752,7 @@
                 "id": "build",
                 "template": "build",
                 "title": "Build the endpoint and badge",
-                "dependsOn": [
-                  "spec"
-                ],
+                "dependsOn": ["spec"],
                 "acceptance": [
                   "pnpm check passes",
                   "GET /api/health answers 200 with uptime"
@@ -13845,23 +13762,15 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review the branch",
-                "dependsOn": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings left"
-                ]
+                "dependsOn": ["build"],
+                "acceptance": ["no findings left"]
               },
               {
                 "id": "ui-check",
                 "template": "ui-check",
                 "title": "Check the header badge at desktop and phone width",
-                "dependsOn": [
-                  "build"
-                ],
-                "acceptance": [
-                  "badge readable at 375 px"
-                ]
+                "dependsOn": ["build"],
+                "acceptance": ["badge readable at 375 px"]
               }
             ],
             "reason": "The scout found the header is shared by every view: add a UI check beside the review.",
@@ -13874,9 +13783,7 @@
             "version": 1,
             "size": "medium",
             "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval.",
-            "risks_json": [
-              "the header layout at phone width"
-            ],
+            "risks_json": ["the header layout at phone width"],
             "steps_json": [
               {
                 "id": "scout",
@@ -13889,9 +13796,7 @@
                 "id": "spec",
                 "template": "spec",
                 "title": "Spec the endpoint and the header badge",
-                "dependsOn": [
-                  "scout"
-                ],
+                "dependsOn": ["scout"],
                 "acceptance": [],
                 "gate": "human"
               },
@@ -13899,9 +13804,7 @@
                 "id": "build",
                 "template": "build",
                 "title": "Build the endpoint and badge",
-                "dependsOn": [
-                  "spec"
-                ],
+                "dependsOn": ["spec"],
                 "acceptance": [
                   "pnpm check passes",
                   "GET /api/health answers 200 with uptime"
@@ -13911,12 +13814,8 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review the branch",
-                "dependsOn": [
-                  "build"
-                ],
-                "acceptance": [
-                  "no findings left"
-                ]
+                "dependsOn": ["build"],
+                "acceptance": ["no findings left"]
               }
             ],
             "reason": null,
@@ -13936,9 +13835,7 @@
                 "template": "build",
                 "title": "Fix the typo",
                 "dependsOn": [],
-                "acceptance": [
-                  "the word is spelled right"
-                ]
+                "acceptance": ["the word is spelled right"]
               }
             ],
             "reason": null,
@@ -13974,10 +13871,7 @@
                 "id": "spec",
                 "template": "spec",
                 "title": "Spec the team budget",
-                "dependsOn": [
-                  "scout",
-                  "research"
-                ],
+                "dependsOn": ["scout", "research"],
                 "acceptance": [],
                 "gate": "human"
               },
@@ -13985,9 +13879,7 @@
                 "id": "build",
                 "template": "build",
                 "title": "Build it, tests first",
-                "dependsOn": [
-                  "spec"
-                ],
+                "dependsOn": ["spec"],
                 "acceptance": [
                   "pnpm check passes",
                   "budget split covered by tests"
@@ -13997,18 +13889,14 @@
                 "id": "review",
                 "template": "review",
                 "title": "Review the branch",
-                "dependsOn": [
-                  "build"
-                ],
+                "dependsOn": ["build"],
                 "acceptance": []
               },
               {
                 "id": "ui-check",
                 "template": "ui-check",
                 "title": "Check the Teams view shows the budget",
-                "dependsOn": [
-                  "build"
-                ],
+                "dependsOn": ["build"],
                 "acceptance": []
               }
             ],
@@ -16279,11 +16167,7 @@
           "thread": "t-demo-plan",
           "messageId": "<uuid5>",
           "question": "The spec is ready. Build it now?",
-          "options": [
-            "Build",
-            "Revise the spec",
-            "Keep as a draft"
-          ],
+          "options": ["Build", "Revise the spec", "Keep as a draft"],
           "multiple": false,
           "status": "pending",
           "createdAt": "<time>"
@@ -24839,9 +24723,7 @@
         "version": 2,
         "size": "medium",
         "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval. The header badge needs a look in a browser.",
-        "risks": [
-          "the header layout at phone width"
-        ],
+        "risks": ["the header layout at phone width"],
         "approval": "approved",
         "approvedVersion": 2,
         "approvalBy": "lead",
@@ -24862,9 +24744,7 @@
             "id": "spec",
             "template": "spec",
             "title": "Spec the endpoint and the header badge",
-            "dependsOn": [
-              "scout"
-            ],
+            "dependsOn": ["scout"],
             "acceptance": [],
             "gate": "human",
             "agent": "architect",
@@ -24876,9 +24756,7 @@
             "id": "build",
             "template": "build",
             "title": "Build the endpoint and badge",
-            "dependsOn": [
-              "spec"
-            ],
+            "dependsOn": ["spec"],
             "acceptance": [
               "pnpm check passes",
               "GET /api/health answers 200 with uptime"
@@ -24892,12 +24770,8 @@
             "id": "review",
             "template": "review",
             "title": "Review the branch",
-            "dependsOn": [
-              "build"
-            ],
-            "acceptance": [
-              "no findings left"
-            ],
+            "dependsOn": ["build"],
+            "acceptance": ["no findings left"],
             "agent": "reviewer",
             "status": "pending",
             "level": 3
@@ -24906,19 +24780,13 @@
             "id": "ui-check",
             "template": "ui-check",
             "title": "Check the header badge at desktop and phone width",
-            "dependsOn": [
-              "build"
-            ],
-            "acceptance": [
-              "badge readable at 375 px"
-            ],
+            "dependsOn": ["build"],
+            "acceptance": ["badge readable at 375 px"],
             "status": "pending",
             "level": 3
           }
         ],
-        "current": [
-          "build"
-        ],
+        "current": ["build"],
         "done": 2,
         "total": 5,
         "revisions": [
@@ -24938,9 +24806,7 @@
             "by": "lead",
             "createdAt": "<time>",
             "steps": 5,
-            "added": [
-              "ui-check"
-            ],
+            "added": ["ui-check"],
             "removed": []
           }
         ],
@@ -24976,9 +24842,7 @@
             "template": "build",
             "title": "Fix the typo",
             "dependsOn": [],
-            "acceptance": [
-              "the word is spelled right"
-            ],
+            "acceptance": ["the word is spelled right"],
             "agent": "builder",
             "status": "done",
             "subtask": "<task102>",
@@ -25014,10 +24878,7 @@
         "version": 1,
         "size": "large",
         "rationale": "Touches team loading, the task store (a new column), the delegation guards in Prolog and the Teams view. Two outside questions: how other orchestrators split budgets.",
-        "risks": [
-          "schema change on tasks",
-          "changes the delegation guards"
-        ],
+        "risks": ["schema change on tasks", "changes the delegation guards"],
         "approval": "pending",
         "steps": [
           {
@@ -25043,10 +24904,7 @@
             "id": "spec",
             "template": "spec",
             "title": "Spec the team budget",
-            "dependsOn": [
-              "scout",
-              "research"
-            ],
+            "dependsOn": ["scout", "research"],
             "acceptance": [],
             "gate": "human",
             "agent": "architect",
@@ -25057,9 +24915,7 @@
             "id": "build",
             "template": "build",
             "title": "Build it, tests first",
-            "dependsOn": [
-              "spec"
-            ],
+            "dependsOn": ["spec"],
             "acceptance": [
               "pnpm check passes",
               "budget split covered by tests"
@@ -25072,9 +24928,7 @@
             "id": "review",
             "template": "review",
             "title": "Review the branch",
-            "dependsOn": [
-              "build"
-            ],
+            "dependsOn": ["build"],
             "acceptance": [],
             "agent": "reviewer",
             "status": "pending",
@@ -25084,9 +24938,7 @@
             "id": "ui-check",
             "template": "ui-check",
             "title": "Check the Teams view shows the budget",
-            "dependsOn": [
-              "build"
-            ],
+            "dependsOn": ["build"],
             "acceptance": [],
             "status": "pending",
             "level": 3
@@ -26486,9 +26338,7 @@
             "kind": "adaptive",
             "files": 4,
             "subWorkflows": 0,
-            "attachedBy": [
-              "team:dev"
-            ],
+            "attachedBy": ["team:dev"],
             "errors": [],
             "runs": 3,
             "running": 2
@@ -26500,9 +26350,7 @@
             "kind": "verification-loop",
             "files": 4,
             "subWorkflows": 0,
-            "attachedBy": [
-              "team:dev"
-            ],
+            "attachedBy": ["team:dev"],
             "errors": [],
             "runs": 3,
             "running": 2
@@ -26525,9 +26373,7 @@
         "kind": "adaptive",
         "files": 4,
         "subWorkflows": 0,
-        "attachedBy": [
-          "team:dev"
-        ],
+        "attachedBy": ["team:dev"],
         "errors": [],
         "dir": "<root>/workflows/adaptive-change",
         "body": "Body.",
@@ -26593,12 +26439,7 @@
             "maxSteps": 3,
             "approval": "above-size",
             "approveAbove": "trivial",
-            "sizes": [
-              "trivial",
-              "small",
-              "medium",
-              "large"
-            ]
+            "sizes": ["trivial", "small", "medium", "large"]
           },
           "library": [
             {
@@ -26647,9 +26488,7 @@
               "version": 2,
               "size": "medium",
               "rationale": "A new route plus a header change: two areas and a design choice (what counts as healthy), so a spec with your approval. The header badge needs a look in a browser.",
-              "risks": [
-                "the header layout at phone width"
-              ],
+              "risks": ["the header layout at phone width"],
               "approval": "approved",
               "approvedVersion": 2,
               "approvalBy": "lead",
@@ -26670,9 +26509,7 @@
                   "id": "spec",
                   "template": "spec",
                   "title": "Spec the endpoint and the header badge",
-                  "dependsOn": [
-                    "scout"
-                  ],
+                  "dependsOn": ["scout"],
                   "acceptance": [],
                   "gate": "human",
                   "agent": "architect",
@@ -26684,9 +26521,7 @@
                   "id": "build",
                   "template": "build",
                   "title": "Build the endpoint and badge",
-                  "dependsOn": [
-                    "spec"
-                  ],
+                  "dependsOn": ["spec"],
                   "acceptance": [
                     "pnpm check passes",
                     "GET /api/health answers 200 with uptime"
@@ -26700,12 +26535,8 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review the branch",
-                  "dependsOn": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "no findings left"
-                  ],
+                  "dependsOn": ["build"],
+                  "acceptance": ["no findings left"],
                   "agent": "reviewer",
                   "status": "pending",
                   "level": 3
@@ -26714,19 +26545,13 @@
                   "id": "ui-check",
                   "template": "ui-check",
                   "title": "Check the header badge at desktop and phone width",
-                  "dependsOn": [
-                    "build"
-                  ],
-                  "acceptance": [
-                    "badge readable at 375 px"
-                  ],
+                  "dependsOn": ["build"],
+                  "acceptance": ["badge readable at 375 px"],
                   "status": "pending",
                   "level": 3
                 }
               ],
-              "current": [
-                "build"
-              ],
+              "current": ["build"],
               "done": 2,
               "total": 5,
               "revisions": [
@@ -26746,9 +26571,7 @@
                   "by": "lead",
                   "createdAt": "<time>",
                   "steps": 5,
-                  "added": [
-                    "ui-check"
-                  ],
+                  "added": ["ui-check"],
                   "removed": []
                 }
               ],
@@ -26771,9 +26594,7 @@
                   "template": "build",
                   "title": "Fix the typo",
                   "dependsOn": [],
-                  "acceptance": [
-                    "the word is spelled right"
-                  ],
+                  "acceptance": ["the word is spelled right"],
                   "agent": "builder",
                   "status": "done",
                   "subtask": "<task102>",
@@ -26833,10 +26654,7 @@
                   "id": "spec",
                   "template": "spec",
                   "title": "Spec the team budget",
-                  "dependsOn": [
-                    "scout",
-                    "research"
-                  ],
+                  "dependsOn": ["scout", "research"],
                   "acceptance": [],
                   "gate": "human",
                   "agent": "architect",
@@ -26847,9 +26665,7 @@
                   "id": "build",
                   "template": "build",
                   "title": "Build it, tests first",
-                  "dependsOn": [
-                    "spec"
-                  ],
+                  "dependsOn": ["spec"],
                   "acceptance": [
                     "pnpm check passes",
                     "budget split covered by tests"
@@ -26862,9 +26678,7 @@
                   "id": "review",
                   "template": "review",
                   "title": "Review the branch",
-                  "dependsOn": [
-                    "build"
-                  ],
+                  "dependsOn": ["build"],
                   "acceptance": [],
                   "agent": "reviewer",
                   "status": "pending",
@@ -26874,9 +26688,7 @@
                   "id": "ui-check",
                   "template": "ui-check",
                   "title": "Check the Teams view shows the budget",
-                  "dependsOn": [
-                    "build"
-                  ],
+                  "dependsOn": ["build"],
                   "acceptance": [],
                   "status": "pending",
                   "level": 3
@@ -26913,9 +26725,7 @@
         "kind": "verification-loop",
         "files": 4,
         "subWorkflows": 0,
-        "attachedBy": [
-          "team:dev"
-        ],
+        "attachedBy": ["team:dev"],
         "errors": [],
         "dir": "<root>/workflows/verify-change",
         "body": "Loop body.",
@@ -28564,9 +28374,7 @@
           {
             "id": "rp_demo_open",
             "target": "scout",
-            "tasks": [
-              "<task106>"
-            ],
+            "tasks": ["<task106>"],
             "kind": "suspicious",
             "what": "Its summary of the repo left out the web folder.\nNot sure it read it at all.",
             "expected": null,
@@ -28579,10 +28387,7 @@
           {
             "id": "rp_demo_investigating",
             "target": "builder",
-            "tasks": [
-              "<task14>",
-              "<task68>"
-            ],
+            "tasks": ["<task14>", "<task68>"],
             "kind": "regression",
             "what": "Pushed to the branch without running pnpm test.",
             "expected": "Run the tests, then push.",
@@ -28595,9 +28400,7 @@
           {
             "id": "rp_demo_closed_human",
             "target": "builder",
-            "tasks": [
-              "<task5>"
-            ],
+            "tasks": ["<task5>"],
             "kind": "bug",
             "what": "Renamed a file and left the old import in place.",
             "expected": "The build to stay green.",
