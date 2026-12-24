@@ -1,5 +1,8 @@
 import { join } from "node:path";
-import { AntigravityRunner } from "../adapters/antigravity/runner.ts";
+import {
+  AntigravityRunner,
+  type AntigravityRunnerDeps,
+} from "../adapters/antigravity/runner.ts";
 import { capabilityHost } from "../adapters/capabilities/session.ts";
 import { defaultWorktreesDir } from "../adapters/claude/instances.ts";
 import {
@@ -87,6 +90,10 @@ export type StackOptions = {
   /** Overrides for the Claude Code runner (tests pass a fake `bin` and `env`). */
   claude?: Partial<
     Pick<ClaudeRunnerDeps, "bin" | "env" | "timeoutMs" | "worktreesDir">
+  >;
+  /** Overrides for the Antigravity runner; a test must pass a fake `bin`. */
+  antigravity?: Partial<
+    Pick<AntigravityRunnerDeps, "bin" | "env" | "home" | "timeoutMs">
   >;
   /** The Agent SDK's query(); tests pass a fake (ADR 0068). */
   query?: QueryFn;
@@ -252,6 +259,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
       turns,
       port,
       events,
+      ...opts.antigravity,
       worktreesDir,
     }),
     code: new CodeRunner({

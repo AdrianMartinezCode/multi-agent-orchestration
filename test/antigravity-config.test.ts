@@ -153,7 +153,7 @@ describe("runner: antigravity-cli", () => {
     expect(agent?.load().workspace).toBe(repo);
   });
 
-  it("fails a turn as not ready, without a retry, until its runner exists", async () => {
+  it("runs a turn through the antigravity runner of the stack", async () => {
     gitRepo(join(root, "data", "sandbox"));
     writeAgent(`${AGY}workspace: data/sandbox\ncan_message: []`);
     const store = new SqliteStore(join(root, "data", "agents.db"));
@@ -167,6 +167,11 @@ describe("runner: antigravity-cli", () => {
         port: 0,
         models: () => new FakeModel([]),
         onTurn: (o) => outcomes.push(o),
+        // Never the real agy, nor the human's settings.
+        antigravity: {
+          bin: join(import.meta.dirname, "fixtures", "fake-agy.mjs"),
+          home: join(root, "home"),
+        },
       });
       const trigger = store.enqueue({
         thread: "t1",
@@ -179,12 +184,9 @@ describe("runner: antigravity-cli", () => {
       await stack.dispatcher.runUntilIdle();
 
       expect(outcomes).toEqual([
-        expect.objectContaining({
-          status: "failed",
-          error: expect.stringContaining("not ready"),
-        }),
+        expect.objectContaining({ status: "done" }),
       ]);
-      expect(store.get(trigger.id)?.status).toBe("failed");
+      expect(store.get(trigger.id)?.status).toBe("done");
     } finally {
       await stack?.close();
       store.close();
