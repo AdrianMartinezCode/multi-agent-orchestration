@@ -18,10 +18,18 @@ function GivenBy({ item }: { item: ItemProps["item"] }) {
   if (!label) return null;
   const at = shortTime(label.at);
   if (label.by.startsWith("feedback:")) {
+    const rater = label.by.slice("feedback:".length);
     return (
       <span>
-        from <strong>{label.by.slice("feedback:".length)}</strong>'s rating ·{" "}
-        {at}
+        from{" "}
+        {rater === "human" ? (
+          "your"
+        ) : (
+          <>
+            <strong>{rater}</strong>'s
+          </>
+        )}{" "}
+        rating · {at}
       </span>
     );
   }

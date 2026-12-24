@@ -521,6 +521,13 @@ describe("cards and rows", () => {
     expect(text(rated)).not.toContain("Judge said");
   });
 
+  it("calls the owner's own rating theirs", async () => {
+    serve([labelled("t_own", "feedback:human", "pass")]);
+    const { container } = open();
+    const row = await entry(container, "t_own");
+    expect(text(row)).toContain("from your rating · 13:21");
+  });
+
   it("links the judged task of every labelled row outside Why", async () => {
     serve([
       labelled("t_agent", "eval-labeller", "fail", {
