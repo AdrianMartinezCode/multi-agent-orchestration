@@ -1,6 +1,6 @@
 # Automatic labelling of judged items
 
-Status: planned, not built. Extends [ADR 0162](../../decisions/0162-evals.md) §5 (judges, labels, calibration).
+Status: L1-L2 built, off. Extends [ADR 0162](../../decisions/0162-evals.md) §5 (judges, labels, calibration); decided in [ADR 0180](../../decisions/0180-evals-automatic-labelling.md).
 
 ## Why
 
@@ -52,6 +52,8 @@ L3 needs L2. L4 can start once L1 fixes the API.
 | B | Sonnet | full trace and repository | rubric only |
 | C | Opus | full trace and repository | rubric only |
 | D | best of B and C | full trace and repository | checklist from the rubric, evidence quoted per point, then an attempt to refute the verdict |
+
+**How it runs.** There is no `--target` flag and no shared `evals/cases/` folder. L3 adds one copy of the agent per configuration, each with its own cases in `agents/<copy>/evals/`, and runs `evals run <copy> --trials <k>`. A case's input is `Label item <task_id>:<rubric>.`, its check is `result_matches` on the last `Verdict:` line, and a trial writes no label.
 
 **Measures**: TPR and TNR against the reference, agreement between repeated trials of one item, share of `unsure`, cost and time per label.
 

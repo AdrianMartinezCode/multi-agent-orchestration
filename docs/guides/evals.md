@@ -153,7 +153,7 @@ Judge rows of real tasks show on the scorecard as one tile per judge dimension o
 
 ## Labels and the queue
 
-A label is your verdict, `pass` or `fail`, on one task and one rubric. It is what a judge is measured against.
+A label is a verdict, `pass` or `fail`, on one task and one rubric: yours, or the one `eval-labeller` gave ([Automatic labelling](#automatic-labelling)). It is what a judge is measured against.
 
 ```bash
 pnpm cli evals label <task_id> <rubric> pass|fail
@@ -181,6 +181,60 @@ curl -H "Authorization: Bearer <token>" "http://127.0.0.1:7777/api/evals/calibra
 ```
 
 One row per rubric version and judge model: `n` (the dev tasks where the judge said pass or fail and a label exists), `TPR` (of the tasks labelled pass, how many the judge passed), `TNR` (of those labelled fail, how many it failed), `kappa` (agreement beyond chance) and `calibrated`. A judge is **calibrated** when `n` is at least 20 and both TPR and TNR are at least 0.8. Otherwise the row says why (`n < 20`, or no labelled failures so TNR is unknown). The numbers are not hidden when it is uncalibrated: the flag travels with every judge tile and judge dimension, so a reader sees a judge's verdict and how far to trust it.
+
+Each row also says where its labels came from: `humanLabels` (yours and a caller's rating), `agentLabels`, `basis` (`human`, `mixed`, `agent`, or null when `n` is 0) and `agentModels`. Scorecard and run JSON carry `calibratedBy`, and the CLI names the agent's share. An agent label counts only for the rubric version it was made against. A calibration that rests on agent labels does not mean you checked it.
+
+## Automatic labelling
+
+`eval-labeller` can label the judged items for you ([ADR 0180](../decisions/0180-evals-automatic-labelling.md)). It is **off by default**. Each item gets its own task: the agent reads the evidence, never the judge's verdict or the rating, and submits `pass`, `fail` or `unsure`. `unsure` stores no label. Your label always wins over its label. Items of held-out runs are left to you, and they still are in the [label queue](#labels-and-the-queue), as are items that have only an agent label.
+
+### Turn it on and off
+
+```bash
+pnpm cli evals labelling on [--max-running 2] [--daily-usd 5] [--task-usd 1]
+pnpm cli evals labelling off
+pnpm cli evals labelling [--state needs_human] [--json]
+pnpm cli evals labelling run <task_id>:<rubric> [--trial] [--agent <id>]
+```
+
+`serve` must be running on the database: it looks for work when it starts and every 5 minutes, so `on` takes effect at the next round. `off` stops new items; a task already running ends, and a task that ended without an answer is still retried once.
+
+`run` labels one item now, whatever the switch and the daily cap say, and prints the task id. It refuses an item that you labelled, a held-out one, and one in state `working`. With `--trial` it makes only the task: nothing is recorded and it is not counted against the cap.
+
+### States
+
+| State | Meaning |
+| --- | --- |
+| `queued` | Waits for the dispatcher, the oldest first. Also while the switch is off. |
+| `working` | A labelling task runs. |
+| `labelled` | You, or the agent at the rubric's current version, labelled it. |
+| `needs_human` | The agent answered `unsure`, or the item is held out (`reason`). |
+| `failed` | Both attempts ended without an answer, or the rubric has no file. |
+
+Editing a rubric queues its items again, except those you labelled.
+
+### Settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | false | The switch. |
+| `maxRunning` | 2 | Labelling tasks at once. |
+| `dailyUsd` | 5 | Cap per UTC day. A running task counts at its full budget. |
+| `taskUsd` | 1 | Budget of one task, never above the agent's `max_budget_usd`. |
+
+### API
+
+```bash
+curl -H "Authorization: Bearer <token>" "http://127.0.0.1:7777/api/evals/labelling?state=needs_human&limit=50&offset=0"
+curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"enabled":true,"dailyUsd":3}' http://127.0.0.1:7777/api/evals/labelling/settings
+```
+
+- `GET /api/evals/labelling?state=&rubric=&limit=&offset=` answers `{ settings, today: { spentUsd, capUsd }, counts, items }`. `limit` is 50 by default and at most 200. The counts cover the rubric asked for, in every state. `spentUsd` is the cost of today's labelling tasks so far.
+- Each item has its state and reason, the labelling task, the attempts, the label and who wrote it, the agent's verdict, rationale and evidence, the cost, the judges' verdicts and the rating. Items that need you and failed ones come first.
+- `PUT /api/evals/labelling/settings` takes any of the four settings and answers all of them. A bad value answers 400 with `field`.
+
+Two limits: the CLI list shows at most 200 items and has no offset (use the API to read further), and the settings `PUT` ignores keys it does not know, so a misspelt setting changes nothing and raises no error.
 
 ## Held-out cases
 

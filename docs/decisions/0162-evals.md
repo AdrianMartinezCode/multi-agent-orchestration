@@ -110,6 +110,8 @@ What a passing answer contains.
 
 ### 5. Judges and calibration
 
+**Amended by [0180](0180-evals-automatic-labelling.md).** A label is the human's, a caller's feedback or `eval-labeller`'s. Among written labels the human's wins, else the latest. An agent's label records its rubric version and pairs only with it. Calibration counts human and agent labels and gives their basis; a calibration that rests on agent labels is never shown as checked by the human. The routes and CLI of §6 gain the labelling ones, and in Consequences "the human's labels" reads as these labels.
+
 - **A rubric** (`evals/rubrics/<name>.md`) is one binary criterion. It holds a definition of pass and fail, what does not count as a failure, one to three examples, and the output contract `{"reasoning": …, "verdict": "pass|fail|unknown"}` with the reasoning first.
 - **A rubric's version** is its file's git blob sha.
 - **The judge is the agent `eval-judge`,** a native agent on a non-Anthropic model chain from `config/models.json`, so the judge is a different family from the Claude agents it grades. It falls back to a Claude model when no provider is set. A judge's input is packed by a tool: the task input, the result, and a trimmed trajectory (tool calls and gate decisions).
@@ -192,7 +194,7 @@ A plugin's own profiles and rubrics (`<plugin>.<name>`) are deferred.
 
 - Every agent and team has a scorecard from day one at no model cost. Suites and judges cost money only when run, under a budget per run (default $5) and per case.
 - A measured weakness becomes a case, a proposal, a change through the normal dev flow, and a re-run that says whether it helped, with one human approval per review.
-- Judge scores are shown as truth only after calibration against the human's labels. Until then they are marked.
+- Judge scores are shown as truth only after calibration against labels: the human's, a caller's feedback or `eval-labeller`'s ([0180](0180-evals-automatic-labelling.md)). Until then they are marked, and a calibration on agent labels says so.
 - Small n is honest: intervals and n are always shown, and a version comparison is paired.
 - New: one feature module, five tables, four agents, one team, one workflow, about seven profiles and a few rubrics. No change to the core loop, the runners or the existing tables.
 - Watch: judge drift when a model chain changes (calibration is per rubric version and per judge model; a model change marks the rubric uncalibrated again), the designer overfitting cases to proposals (held-out cases), eval tasks polluting scorecards (excluded by `eval_results.task_id`), and the cost of suites.
