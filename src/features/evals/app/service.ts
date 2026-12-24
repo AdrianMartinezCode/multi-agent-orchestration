@@ -4,7 +4,11 @@
 import type { RunRecord, RunView } from "../domain/run-view.ts";
 import { runView } from "../domain/run-view.ts";
 import type { EvalsStore } from "../ports/store.ts";
-import { calibrationLookup, calibrationRows } from "./labels.ts";
+import {
+  calibrationBasisLookup,
+  calibrationLookup,
+  calibrationRows,
+} from "./labels.ts";
 import {
   type RunnerDeps,
   type RunReport,
@@ -18,6 +22,8 @@ export type EvalsServiceDeps = Omit<RunnerDeps, "store"> & {
     Pick<EvalsStore, "getRun" | "listRuns" | "results" | "sampleTasks">;
   /** The eval profile of an agent, for the weekly sample; none judges nothing. */
   profile?: SampleDeps["profile"];
+  /** Which agents label judged items; the weekly sample leaves their tasks out. */
+  labeller?: SampleDeps["labeller"];
   /** Judge tasks the weekly sample runs at once (ADR 0168 §7); one by default. */
   parallel?: number;
 };
@@ -68,18 +74,21 @@ export function runsReader(
       const run = store.getRun(id);
       if (!run) return null;
       // Judge grades carry whether their judge is calibrated; a store that cannot say flags them all.
-      const calibrated =
+      const rows =
         labels && judgedItems
-          ? calibrationLookup(
-              calibrationRows({
-                store: {
-                  labels: labels.bind(store),
-                  judgedItems: judgedItems.bind(store),
-                },
-              }),
-            )
-          : undefined;
-      return runView(run, store.results(id), calibrated);
+          ? calibrationRows({
+              store: {
+                labels: labels.bind(store),
+                judgedItems: judgedItems.bind(store),
+              },
+            })
+          : [];
+      return runView(
+        run,
+        store.results(id),
+        calibrationLookup(rows),
+        calibrationBasisLookup(rows),
+      );
     },
     listRuns: (target) => store.listRuns(target),
   };
@@ -101,6 +110,7 @@ export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
           clock: deps.clock,
           ids: deps.ids,
           profile: deps.profile ?? (() => null),
+          ...(deps.labeller && { labeller: deps.labeller }),
           ...(deps.parallel !== undefined && { parallel: deps.parallel }),
         },
         opts,

@@ -139,6 +139,53 @@ CREATE INDEX IF NOT EXISTS eval_reports_target ON eval_reports (target, created_
 };
 
 /**
+ * Version 27 (L2, automatic labelling): the rubric version and model an agent
+ * label was made with, one job row per labelling attempt, and the single settings
+ * row (off by default). Idempotent, like the others.
+ */
+export const EVALS_MIGRATION_V27: Migration = {
+  version: 27,
+  up: (db) => {
+    const have = db.pragma("table_info(eval_labels)") as { name: string }[];
+    for (const column of ["rubric_sha", "model"]) {
+      if (!have.some((c) => c.name === column)) {
+        db.exec(`ALTER TABLE eval_labels ADD COLUMN ${column} TEXT`);
+      }
+    }
+    db.exec(`
+CREATE TABLE IF NOT EXISTS eval_label_jobs (
+  id            TEXT PRIMARY KEY,
+  task_id       TEXT NOT NULL,
+  rubric        TEXT NOT NULL,
+  rubric_sha    TEXT NOT NULL,
+  attempt       INTEGER NOT NULL,
+  label_task_id TEXT NOT NULL UNIQUE,
+  state         TEXT NOT NULL CHECK (state IN
+                  ('working', 'labelled', 'unsure', 'failed', 'retried')),
+  verdict       TEXT CHECK (verdict IS NULL OR verdict IN ('pass', 'fail', 'unsure')),
+  rationale     TEXT,
+  evidence      TEXT,
+  error         TEXT,
+  model         TEXT,
+  created_at    TEXT NOT NULL,
+  ended_at      TEXT,
+  UNIQUE (task_id, rubric, rubric_sha, attempt)
+);
+CREATE INDEX IF NOT EXISTS eval_label_jobs_state ON eval_label_jobs (state, created_at);
+
+CREATE TABLE IF NOT EXISTS eval_labelling (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  enabled     INTEGER NOT NULL DEFAULT 0,
+  max_running INTEGER NOT NULL DEFAULT 2,
+  daily_usd   REAL NOT NULL DEFAULT 5,
+  task_usd    REAL NOT NULL DEFAULT 1
+);
+INSERT OR IGNORE INTO eval_labelling (id) VALUES (1);
+`);
+  },
+};
+
+/**
  * Version 21 (E3, ADR 0162 §5): what the judge cache is keyed on
  * (`judge_model`, `result_hash`) and what tells a run a dead process left
  * `running` (`pid`, `host`). Each column is added only when it is missing.

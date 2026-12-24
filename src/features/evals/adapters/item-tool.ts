@@ -5,7 +5,8 @@
 import type { ChainContext } from "../../../core/app/chain/types.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { judgesEvals } from "../app/field.ts";
-import { buildItem, type ItemSource } from "../app/item.ts";
+import { buildItem, type ItemSource, isLabeller } from "../app/item.ts";
+import type { TraceSource } from "../app/trace.ts";
 import { trimItem } from "../domain/judge.ts";
 import { loadRubrics } from "./rubrics.ts";
 
@@ -14,15 +15,15 @@ const asItem = (a: FeatureAction) => a as unknown as GetEvalItem;
 
 /** The parts of an item from the store and `<definitions>/evals/rubrics`. */
 const sourceOf = (ctx: ChainContext): ItemSource =>
-  itemSource(ctx.approvals.store, ctx.definitions.root.definitionsDir);
+  itemSource(ctx.approvals.store, ctx.definitions);
 
-/** An item's parts from a store and the rubric files under `definitionsDir`. */
+/** An item's parts from a store, the rubric files and the agents of `definitions`. */
 export function itemSource(
   store: Pick<ChainContext["approvals"]["store"], "tasks" | "evals">,
-  definitionsDir: string,
+  definitions: Pick<ChainContext["definitions"], "root" | "spec">,
 ): ItemSource {
   const { tasks, evals } = store;
-  const rubrics = loadRubrics(definitionsDir).rubrics;
+  const rubrics = loadRubrics(definitions.root.definitionsDir).rubrics;
   return {
     task: (id) => tasks.get(id),
     trajectory: (thread) => evals.trajectory(thread),
@@ -30,6 +31,24 @@ export function itemSource(
       const r = rubrics.get(name);
       return r ? { name: r.name, sha: r.sha, text: r.text } : null;
     },
+    labeller: (agent) => isLabeller(agent, definitions.spec(agent)),
+  };
+}
+
+/** What the trace reader (app/trace.ts) reads of tasks, steps and runs. */
+export const traceSource = (ctx: ChainContext): TraceSource =>
+  traceSourceOf(ctx.approvals.store);
+
+/** The same, from a store. */
+export function traceSourceOf(
+  store: Pick<ChainContext["approvals"]["store"], "tasks" | "evals">,
+): TraceSource {
+  const { tasks, evals } = store;
+  return {
+    task: (id) => tasks.get(id) ?? null,
+    chain: (id) => tasks.chain(id),
+    trajectory: (thread) => evals.trajectory(thread),
+    suiteOf: (runId) => evals.getRun(runId)?.suite ?? null,
   };
 }
 

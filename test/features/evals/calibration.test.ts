@@ -20,6 +20,7 @@ function pairs(
     taskId: `t_${judge}_${label}_${start + i}`,
     judge,
     label,
+    by: "human",
   }));
 }
 

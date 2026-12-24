@@ -133,7 +133,7 @@ export function scorecardsView(
   const since = query.since ?? null;
   const byName = new Map(profiles.map((p) => [p.name, p]));
   // Calibration does not depend on the target: read it once, not per target.
-  const calibrated = calibrationOf(store);
+  const calibration = calibrationOf(store);
   const scorecards: Scorecard[] = [];
   for (const t of wanted) {
     const profile = byName.get(t.profile);
@@ -142,7 +142,7 @@ export function scorecardsView(
       scorecardFor(store, t.target, profile, {
         ...(since && { since }),
         versions: versions.commits(t.dir, since ?? undefined),
-        calibrated,
+        ...calibration,
       }),
     );
   }

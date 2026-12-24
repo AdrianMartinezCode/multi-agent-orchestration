@@ -17,6 +17,13 @@ feature_rule(evals, Agent, eval_check(_, Cmd), D, 'eval_check/2') :- !,
 feature_rule(evals, Agent, get_eval_item(_), D, 'get_eval_item/1') :- !,
     ( judges_evals(Agent) -> D = allow ; D = deny ).
 
+% The labeller (L2): only an agent with labels_evals reads an item blind and
+% answers it.
+feature_rule(evals, Agent, get_label_item(_), D, 'get_label_item/1') :- !,
+    ( labels_evals(Agent) -> D = allow ; D = deny ).
+feature_rule(evals, Agent, submit_label(_), D, 'submit_label/1') :- !,
+    ( labels_evals(Agent) -> D = allow ; D = deny ).
+
 % The evals team (ADR 0162 §6): the gate decides by the agent's runs_evals role.
 % Findings are the designer's and the lead's; every role reads; only the lead
 % starts and concludes runs; eval_read(task) is get_task_trace, a task of any

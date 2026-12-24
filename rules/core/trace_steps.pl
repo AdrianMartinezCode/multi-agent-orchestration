@@ -91,6 +91,8 @@ va(amend_memory(T, S, Op, J)) :-
     va_atom(T), va_scope(S), memberchk(Op, [remember, forget]), va_atom(J).
 va(eval_check(T, C)) :- va_atom(T), va_atom(C).
 va(get_eval_item(I)) :- va_atom(I).
+va(get_label_item(T)) :- va_atom(T).
+va(submit_label(V)) :- va_atom(V).
 va(record_finding(T)) :- va_atom(T).
 va(eval_read(Op)) :-
     memberchk(Op, [findings, scorecard, runs, run, task, sample, queue, reports, calibration, self]).

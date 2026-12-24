@@ -38,6 +38,8 @@ export type FeatureTool = {
   inputSchema: Record<string, unknown>;
   /** Whether this agent sees the tool; all agents when unset. */
   offered?: (spec: AgentSpec) => boolean;
+  /** Reads or writes memory notes: never offered to a memoryless agent. */
+  memory?: true;
   toAction: (call: ToolCall) => { action: FeatureAction } | { error: string };
   /** The action as the Prolog list `actionTerm` gives the rules. */
   term: (action: FeatureAction, input: GateInput) => PlValue[];
@@ -134,6 +136,13 @@ export type Feature = {
    * native turn offers the model nothing, so it can only answer in text.
    */
   toolless?: (spec: AgentSpec) => boolean;
+  /**
+   * Agents this feature says keep no memory: they get no `memory` tool and no
+   * memory section, and keep their other tools and context.
+   */
+  memoryless?: (spec: AgentSpec) => boolean;
+  /** Its `context` is the memory section, which a memoryless agent does not get. */
+  memorySection?: true;
   interceptors?: Interceptor<BaseContext>[];
   frontmatter?: FieldSpec[];
   /** Keys `team.md` accepts besides the core ones; values go in `Team.fields` by `specKey`. */

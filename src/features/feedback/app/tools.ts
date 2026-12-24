@@ -146,6 +146,7 @@ export const FEEDBACK_TOOLS: FeatureTool[] = FEEDBACK_TOOL_SPECS.map((t) => ({
   description: t.description,
   inputSchema: t.parameters as Record<string, unknown>,
   offered: handlesFeedback,
+  ...(t.name === "amend_memory" && { memory: true as const }),
   toAction(call) {
     const made = toFeedbackAction(call.name, call.args);
     return "error" in made ? made : { action: asFeature(made.action) };

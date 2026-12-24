@@ -7,9 +7,12 @@ import {
   registeredRoots,
   registryFileFor,
 } from "../../plugins/adapters/wiring.ts";
+import { labellingView, MAX_LABELLING_LIMIT } from "../app/labelling.ts";
 import { calibrationRows, LabelError, recordLabel } from "../app/labels.ts";
 import {
   calibrationLines,
+  labellingLines,
+  labellingSettingsLine,
   reportListLines,
   runLines,
   runListLines,
@@ -21,8 +24,15 @@ import type { RunSuite } from "../app/runner.ts";
 import { readSelfMeasures } from "../app/self-measures.ts";
 import { type EvalsService, MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
+import {
+  isAmountUsd,
+  isLabellingState,
+  isRunningLimit,
+  LABELLING_STATES,
+} from "../domain/labelling.ts";
 import type { ReportStatus } from "../ports/store.ts";
 import { labelDeps } from "./label-deps.ts";
+import { labelItem, labellingDepsFor } from "./labelling.ts";
 import { reportDepsFor } from "./reports.ts";
 import { scorecardsInput } from "./scorecards.ts";
 import { evalsService, loadAllCases } from "./service.ts";
@@ -57,7 +67,7 @@ function numberFlag(
   return n;
 }
 
-/** `pnpm cli evals scorecard | run | runs | show` (ADR 0162 §2, §6). */
+/** `pnpm cli evals scorecard | run | runs | show | labelling` (ADR 0162 §2, §6). */
 export const EVALS_CLI: CliCommand = {
   name: "evals",
   usage:
@@ -73,7 +83,10 @@ export const EVALS_CLI: CliCommand = {
     "  evals self [--since <ISO or Nd>] [--json]  how the evals team does: proposals confirmed, judge agreement, findings made cases, spend per week\n" +
     "  evals report <target> --kind <k> [--task <id>]... [--expected <text>] <what>  report something that looked wrong (kind: bug, bad-decision, suspicious, regression, other);\n" +
     "      a bug, bad-decision or regression (or a second report on the target in a week) starts an investigation, about $3 (needs `serve` on this database)\n" +
-    "  evals reports [--target <t>] [--status open|investigating|closed] [--json]  the reports, newest first, with verdicts",
+    "  evals reports [--target <t>] [--status open|investigating|closed] [--json]  the reports, newest first, with verdicts\n" +
+    "  evals labelling [--state <s>] [--json]  judged items and their automatic labelling: queued, working, labelled, needs_human or failed\n" +
+    "  evals labelling on|off [--max-running <n>] [--daily-usd <x>] [--task-usd <y>]  the labelling switch and its limits\n" +
+    "  evals labelling run <task_id>:<rubric> [--trial] [--agent <id>]  label one item now and print the task id (needs `serve` on this database); --trial records nothing",
   async run(ctx, rest) {
     const [sub, ...args] = rest;
     switch (sub) {
@@ -97,9 +110,11 @@ export const EVALS_CLI: CliCommand = {
         return report(ctx, args, await ctx.taskDeps());
       case "reports":
         return reports(ctx, args);
+      case "labelling":
+        return labelling(ctx, args);
       default:
         throw new UsageError(
-          "evals needs: scorecard | run | runs | show | label | calibration | judge | self | report | reports",
+          "evals needs: scorecard | run | runs | show | label | calibration | judge | self | report | reports | labelling",
         );
     }
   },
@@ -252,6 +267,80 @@ function self(ctx: Ctx, args: string[]): number {
     return 0;
   }
   for (const line of selfMeasuresLines(measures)) ctx.out(line);
+  return 0;
+}
+
+/** `evals labelling`: the view, the switch, or one item labelled now (L2). */
+async function labelling(ctx: Ctx, args: string[]): Promise<number> {
+  const [verb, ...rest] = args;
+  if (verb === undefined) return labellingList(ctx);
+  if (verb === "run") return labellingRun(ctx, rest);
+  if ((verb !== "on" && verb !== "off") || rest.length > 0) {
+    throw new UsageError("evals labelling takes on, off or run");
+  }
+  const maxRunning = numberFlag(
+    ctx.flags,
+    "max-running",
+    isRunningLimit,
+    "a whole number above 0",
+  );
+  const [dailyUsd, taskUsd] = ["daily-usd", "task-usd"].map((name) =>
+    numberFlag(ctx.flags, name, isAmountUsd, "a number of USD above 0"),
+  );
+  const settings = ctx.store.evals.setLabellingSettings({
+    enabled: verb === "on",
+    ...(maxRunning !== undefined && { maxRunning }),
+    ...(dailyUsd !== undefined && { dailyUsd }),
+    ...(taskUsd !== undefined && { taskUsd }),
+  });
+  ctx.out(
+    ctx.json
+      ? JSON.stringify(settings, null, 2)
+      : labellingSettingsLine(settings),
+  );
+  return 0;
+}
+
+async function labellingList(ctx: Ctx): Promise<number> {
+  const state = one(ctx.flags, "state");
+  if (state !== undefined && !isLabellingState(state)) {
+    throw new UsageError(
+      `--state must be one of ${LABELLING_STATES.join(", ")}, got '${state}'`,
+    );
+  }
+  const view = labellingView(labellingDepsFor(await ctx.taskDeps()), {
+    ...(state !== undefined && { state }),
+    limit: MAX_LABELLING_LIMIT,
+  });
+  if (ctx.json) {
+    ctx.out(JSON.stringify(view, null, 2));
+    return 0;
+  }
+  for (const line of labellingLines(view)) ctx.out(line);
+  const total = state
+    ? view.counts[state]
+    : Object.values(view.counts).reduce((a, b) => a + b, 0);
+  if (total > view.items.length) {
+    ctx.out(`${total - view.items.length} more not shown`);
+  }
+  return 0;
+}
+
+async function labellingRun(ctx: Ctx, args: string[]): Promise<number> {
+  const [ref, ...extra] = args;
+  if (!ref || extra.length > 0) {
+    throw new UsageError("evals labelling run needs <task_id>:<rubric>");
+  }
+  const agent = one(ctx.flags, "agent");
+  const made = labelItem(await ctx.taskDeps(), ref, {
+    trial: ctx.flags.trial === true,
+    ...(agent !== undefined && { agent }),
+  });
+  if ("error" in made) {
+    ctx.err(made.error);
+    return 1;
+  }
+  ctx.out(ctx.json ? JSON.stringify(made, null, 2) : made.taskId);
   return 0;
 }
 

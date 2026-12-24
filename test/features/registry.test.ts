@@ -97,6 +97,8 @@ describe("registry", () => {
       "run_eval",
       "cancel_eval_run",
       "report_behaviour",
+      "get_label_item",
+      "submit_label",
     ]);
     expect(registry.interceptors).toEqual([]);
   });
