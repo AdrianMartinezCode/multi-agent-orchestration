@@ -17,8 +17,8 @@ import type { Caller, Task } from "../../../ports/store/task.ts";
 import {
   CATEGORIES,
   FEEDBACK_STATUSES,
+  GIVEN_SOURCES,
   RATINGS,
-  SOURCES,
 } from "../domain/values.ts";
 import type {
   Feedback,
@@ -119,8 +119,8 @@ export async function giveFeedback(
     throw bad(`'rating' must be one of ${RATINGS.join(", ")}`);
   }
   const source = (req.source ?? "user") as FeedbackSource;
-  if (!SOURCES.includes(source)) {
-    throw bad(`'source' must be one of ${SOURCES.join(", ")}`);
+  if (!GIVEN_SOURCES.includes(source)) {
+    throw bad(`'source' must be one of ${GIVEN_SOURCES.join(", ")}`);
   }
   const comment = text(req.comment, "comment");
   const expected = text(req.expected, "expected");

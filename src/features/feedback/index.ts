@@ -1,7 +1,10 @@
 // Feedback on task results (ADR 0126) as a feature module (ADR 0128).
 import { defineFeature } from "../adapter-types.ts";
 import { FEEDBACK_CLI } from "./adapters/cli.ts";
-import { FEEDBACK_MIGRATION } from "./adapters/migration.ts";
+import {
+  FEEDBACK_MIGRATION,
+  FEEDBACK_MIGRATION_V26,
+} from "./adapters/migration.ts";
 import { feedbackRoutes } from "./adapters/route.ts";
 import { SqliteFeedback } from "./adapters/sqlite.ts";
 import { FEEDBACK_EXTERNAL } from "./app/external.ts";
@@ -14,7 +17,7 @@ export const feedback = defineFeature({
   frontmatter: [HANDLES_FEEDBACK],
   facts: feedbackFacts,
   factNames: ["handles_feedback"],
-  migrations: [FEEDBACK_MIGRATION],
+  migrations: [FEEDBACK_MIGRATION, FEEDBACK_MIGRATION_V26],
   stores: (db) => ({ feedback: new SqliteFeedback(db) }),
   routes: feedbackRoutes,
   cli: [FEEDBACK_CLI],

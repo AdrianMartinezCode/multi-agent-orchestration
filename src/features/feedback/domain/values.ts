@@ -4,8 +4,12 @@ import { allOf } from "../../../core/domain/all-of.ts";
 
 export type Rating = "good" | "mixed" | "bad";
 
-/** Who judged: the person using the client, or the client's own model. */
-export type FeedbackSource = "user" | "model";
+/**
+ * Who judged: the person using the client, the client's own model, an agent
+ * that rated a subtask it asked for (ADR 0169), or a reading of the human's
+ * reaction made by the server (ADR 0172). Outside callers give user or model.
+ */
+export type FeedbackSource = "user" | "model" | "agent" | "reaction";
 
 /** Fixed labels, so feedback can be counted and grouped, not only read. */
 export type FeedbackCategory =
@@ -38,7 +42,15 @@ export type Resolution = "applied" | "handed-off" | "dismissed";
 
 export const RATINGS = allOf<Rating>()(["good", "mixed", "bad"]);
 
-export const SOURCES = allOf<FeedbackSource>()(["user", "model"]);
+export const SOURCES = allOf<FeedbackSource>()([
+  "user",
+  "model",
+  "agent",
+  "reaction",
+]);
+
+/** What an outside caller or the human may pass as the source. */
+export const GIVEN_SOURCES: FeedbackSource[] = ["user", "model"];
 
 export const CATEGORIES = allOf<FeedbackCategory>()([
   "wrong",
