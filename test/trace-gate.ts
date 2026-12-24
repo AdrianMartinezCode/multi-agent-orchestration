@@ -2,7 +2,7 @@
 // parsed trace of one of its decisions, for the gate trace tests.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadSpecs } from "../src/adapters/definitions/agents.ts";
+import { specLoader } from "../src/adapters/definitions/spec-cache.ts";
 import {
   createPrologGate,
   type TraceMode,
@@ -33,7 +33,8 @@ export function tracedGate(
   );
   const gate = createPrologGate({
     rules,
-    agents: () => loadSpecs(agentsDir),
+    // As the production gate: read again only after a file changes (ADR 0176).
+    agents: specLoader(agentsDir, []),
     ...(opts.granted && { granted: opts.granted }),
     traceMode: () => opts.mode ?? "all",
     ...(opts.cap !== undefined && { traceNodeCap: opts.cap }),
