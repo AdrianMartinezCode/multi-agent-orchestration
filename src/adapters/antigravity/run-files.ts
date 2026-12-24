@@ -1,21 +1,25 @@
-// The two files that point agy at our gate and our agentbus, in a folder of
-// their own that `--add-dir` loads; nothing goes in the worktree
+// The two files that point agy at our gate and our agentbus, in a private temp
+// folder of their own that `--add-dir` loads; nothing goes in the worktree
 // (docs/plan/antigravity-cli/spec.md, "Config files").
 import { createHash } from "node:crypto";
 import {
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HOOK_SCRIPT = fileURLToPath(new URL("./gate-hook.mjs", import.meta.url));
 /** agy's limit on the hook; the script's own deadline is 20 s. */
 const HOOK_TIMEOUT_SECONDS = 30;
+/** The gate denies every agent a path with this in it (rules/features/tools.pl). */
+const PREFIX = "agentbus-agy-";
 /** The folder agy reads in an added directory, and what we put in it. */
 const CONFIG = ".agents";
 const HOOKS = "hooks.json";
@@ -29,10 +33,6 @@ export type RunFiles = {
   /** Of the files as written. */
   hash: string;
 };
-
-/** `<dataDir>/antigravity/<worktree name>`, absolute. */
-export const runFilesDir = (dataDir: string, workdir: string): string =>
-  resolve(dataDir, "antigravity", basename(workdir));
 
 const quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
 
@@ -101,31 +101,34 @@ export function removeRunFiles(dir: string): void {
 }
 
 /**
- * Replaces `dir` with fresh run files for one turn, readable by the owner
- * only. The token is in `mcp_config.json` alone: the hook reads it from
+ * Writes fresh run files for one turn into a new temp folder, readable by the
+ * owner only. The token is in `mcp_config.json` alone: the hook reads it from
  * AGENT_TURN_TOKEN, so it is on no command line.
  */
 export function writeRunFiles({
-  dir,
   port,
   token,
 }: {
-  dir: string;
   port: number;
   token: string;
 }): RunFiles {
-  removeRunFiles(dir);
-  const config = join(dir, CONFIG);
-  mkdirSync(config, { recursive: true, mode: 0o700 });
-  const write = (name: string, value: object) =>
-    writeFileSync(join(config, name), `${JSON.stringify(value, null, 2)}\n`, {
-      mode: 0o600,
-      flag: "wx",
-    });
-  const command = hookCommand(port);
-  write(HOOKS, hooksJson(command));
-  write(MCP, mcpJson(port, token));
-  const hash = hashRunFiles(dir);
-  if (hash === null) throw new Error(`cannot write the run files in ${dir}`);
-  return { dir, command, hash };
+  const dir = mkdtempSync(join(tmpdir(), PREFIX));
+  try {
+    const config = join(dir, CONFIG);
+    mkdirSync(config, { mode: 0o700 });
+    const write = (name: string, value: object) =>
+      writeFileSync(join(config, name), `${JSON.stringify(value, null, 2)}\n`, {
+        mode: 0o600,
+        flag: "wx",
+      });
+    const command = hookCommand(port);
+    write(HOOKS, hooksJson(command));
+    write(MCP, mcpJson(port, token));
+    const hash = hashRunFiles(dir);
+    if (hash === null) throw new Error(`cannot write the run files in ${dir}`);
+    return { dir, command, hash };
+  } catch (err) {
+    removeRunFiles(dir);
+    throw err;
+  }
 }

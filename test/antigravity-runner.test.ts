@@ -2,7 +2,9 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -41,6 +43,9 @@ let bus: EventBus;
 let server: { close: () => Promise<void> };
 let port: number;
 let recordFile: string;
+/** The runner's temp folder, outside `root`, which stands for the data folder. */
+let tmp: string;
+let oldTmpdir: string | undefined;
 
 const writeCoder = (prompt = "Prompt.", frontmatter = "") =>
   writeFileSync(
@@ -78,9 +83,15 @@ beforeEach(async () => {
   });
   server = await listenLocal(app, port);
   recordFile = join(root, "record.jsonl");
+  tmp = realpathSync(mkdtempSync(join(tmpdir(), "antigravity-runner-tmp-")));
+  oldTmpdir = process.env.TMPDIR;
+  process.env.TMPDIR = tmp;
 });
 
 afterEach(async () => {
+  if (oldTmpdir === undefined) delete process.env.TMPDIR;
+  else process.env.TMPDIR = oldTmpdir;
+  rmSync(tmp, { recursive: true, force: true });
   await server.close();
   store.close();
   rmSync(root, { recursive: true, force: true });
@@ -168,7 +179,22 @@ const sent = () =>
 
 const committed = () => store.log().filter((r) => r.type === "turn");
 
-const runDir = () => join(root, "antigravity", "coder");
+/** The first spawn's `--add-dir`. */
+const runDir = (): string => {
+  const argv = starts()[0]?.argv as string[];
+  return String(argv[argv.indexOf("--add-dir") + 1]);
+};
+
+/** The run folders left in the temp folder. */
+const runDirs = () =>
+  readdirSync(tmp).filter((name) => name.startsWith("agentbus-agy-"));
+
+/** The files of the data folder with `text` in them, but the fake's record. */
+const filesWith = (text: string): string[] =>
+  readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => join(e.parentPath, e.name))
+    .filter((p) => p !== recordFile && readFileSync(p).includes(text));
 
 const send = {
   mcp: { tool: "send_message", args: { to: "planner", body: "fixed" } },
@@ -206,7 +232,9 @@ describe("AntigravityRunner with a fake agy", () => {
     const [start] = starts();
     expect(start?.cwd).toBe(join(root, "worktrees", "coder"));
     const argv = start?.argv as string[];
-    expect(argv[argv.indexOf("--add-dir") + 1]).toBe(runDir());
+    expect(argv[argv.indexOf("--add-dir") + 1]).toContain(
+      join(tmp, "agentbus-agy-"),
+    );
     expect(argv[argv.indexOf("--model") + 1]).toBe("gemini-3-pro");
     expect(argv).not.toContain("--conversation");
     expect(String(start?.stdin).indexOf("\n")).toBe(
@@ -452,6 +480,34 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(existsSync(runDir())).toBe(false);
   });
 
+  // The sleep holds agy running while the data folder is searched.
+  const held = [send, { sleep: 1000 }];
+
+  it.each([
+    ["success", "done", { steps: held }],
+    ["a failure", "released", { steps: held, result: "error" }],
+    ["a violation", "failed", { steps: [...held, { ...read, hook: false }] }],
+  ])(
+    "keeps the token out of the data folder, and removes the run folder after %s",
+    async (_, status, script) => {
+      const { dispatcher, outcomes } = setup(script);
+      task();
+      const run = dispatcher.runOnce();
+      while (!records().some((r) => r.mcp === "send_message")) {
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      const found = filesWith(String(starts()[0]?.token));
+      const during = runDirs();
+      expect(outcomes).toEqual([]);
+      await run;
+      expect(outcomes[0]?.status).toBe(status);
+      expect(found).toEqual([]);
+      expect(during).toHaveLength(1);
+      expect(runDir()).toBe(join(tmp, String(during[0])));
+      expect(existsSync(runDir())).toBe(false);
+    },
+  );
+
   it("removes the run files after a failed run", async () => {
     const { dispatcher, outcomes } = setup({ result: "error" });
     const msg = task();
@@ -530,7 +586,7 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(outcomes[0]?.status).toBe("released");
     expect(store.get(msg.id)?.status).toBe("queued");
     expect(starts()).toEqual([]);
-    expect(existsSync(runDir())).toBe(false);
+    expect(runDirs()).toEqual([]);
     expect(turns.size).toBe(0);
   });
 
@@ -560,7 +616,7 @@ describe("AntigravityRunner with a fake agy", () => {
     expect(starts()).toHaveLength(1);
   });
 
-  it.each([
+  it.each<[string, Script[], Script?]>([
     ["a tool step with no decision", [send, { ...read, hook: false }]],
     [
       "a tool step for another path than the hook allowed",

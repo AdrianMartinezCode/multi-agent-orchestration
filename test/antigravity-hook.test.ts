@@ -3,7 +3,6 @@
 // and prints one verdict, "auto_approve" only when the server said so.
 import { spawn } from "node:child_process";
 import {
-  chmodSync,
   cpSync,
   lstatSync,
   mkdirSync,
@@ -23,7 +22,7 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -35,8 +34,7 @@ const STDIN = '{"toolCall":{"name":"run_command","args":{}},  "cwd":"/w é"}\n';
 
 type RunFiles = { dir: string; command: string; hash: string };
 type Module = {
-  runFilesDir(dataDir: string, workdir: string): string;
-  writeRunFiles(o: { dir: string; port: number; token: string }): RunFiles;
+  writeRunFiles(o: { port: number; token: string }): RunFiles;
   hashRunFiles(dir: string): string | null;
   runFilesUnchanged(files: RunFiles): boolean;
   removeRunFiles(dir: string): void;
@@ -47,14 +45,23 @@ const load = async (): Promise<Module> => {
 };
 
 let root: string;
+/** The temp folder of each test, so run folders never touch the real one. */
+let tmp: string;
+let oldTmpdir: string | undefined;
 let servers: Server[];
 
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), "antigravity-hook-test-")));
+  tmp = join(root, "tmp");
+  mkdirSync(tmp);
+  oldTmpdir = process.env.TMPDIR;
+  process.env.TMPDIR = tmp;
   servers = [];
 });
 
 afterEach(() => {
+  if (oldTmpdir === undefined) delete process.env.TMPDIR;
+  else process.env.TMPDIR = oldTmpdir;
   for (const server of servers) {
     server.closeAllConnections();
     server.close();
@@ -275,11 +282,12 @@ describe("gate-hook.mjs", () => {
 const PORT = 7777;
 const write = async () => {
   const files = await load();
-  const dir = join(root, "data", "antigravity", "w1");
+  const written = files.writeRunFiles({ port: PORT, token: TOKEN });
+  const { dir } = written;
   return {
     ...files,
     dir,
-    written: files.writeRunFiles({ dir, port: PORT, token: TOKEN }),
+    written,
     hooks: join(dir, ".agents", "hooks.json"),
     mcp: join(dir, ".agents", "mcp_config.json"),
   };
@@ -287,18 +295,10 @@ const write = async () => {
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 
 describe("run files", () => {
-  it("names a run's folder after the worktree, under the data folder", async () => {
-    const { runFilesDir } = await load();
-    expect(runFilesDir("/d", "/trees/w1")).toBe("/d/antigravity/w1");
-    expect(runFilesDir("data", "/trees/w1")).toBe(
-      resolve("data", "antigravity", "w1"),
-    );
-  });
-
   it("returns the folder, the hook's command and the files' hash", async () => {
     const { written, dir, hashRunFiles } = await write();
     expect(written).toEqual({
-      dir,
+      dir: expect.any(String),
       command: expect.stringContaining("gate-hook.mjs"),
       hash: expect.stringMatching(/./),
     });
@@ -350,29 +350,23 @@ describe("run files", () => {
     expect(readFileSync(hooks, "utf8")).not.toContain(TOKEN);
   });
 
-  it("replaces an old folder, without writing through its links", async () => {
-    const { writeRunFiles } = await load();
-    const dir = join(root, "w1");
-    const target = join(root, "target");
-    mkdirSync(join(dir, ".agents"), { recursive: true });
-    writeFileSync(target, "keep");
-    writeFileSync(join(dir, "stale"), "");
-    writeFileSync(join(dir, ".agents", "stale"), "");
-    symlinkSync(target, join(dir, ".agents", "hooks.json"));
-    writeFileSync(join(dir, ".agents", "mcp_config.json"), "{}");
-    chmodSync(join(dir, ".agents", "mcp_config.json"), 0o644);
-    writeRunFiles({ dir, port: PORT, token: TOKEN });
-    expect(readFileSync(target, "utf8")).toBe("keep");
-    expect(readdirSync(dir)).toEqual([".agents"]);
-    expect(readdirSync(join(dir, ".agents")).sort()).toEqual([
-      "hooks.json",
-      "mcp_config.json",
-    ]);
-    for (const name of ["hooks.json", "mcp_config.json"]) {
-      const stat = lstatSync(join(dir, ".agents", name));
-      expect(stat.isFile()).toBe(true);
-      expect(stat.mode & 0o777).toBe(0o600);
+  it("makes a private agentbus-agy- folder in the temp folder", async () => {
+    const { dir } = await write();
+    expect(dirname(dir)).toBe(tmp);
+    expect(basename(dir)).toMatch(/^agentbus-agy-./);
+    for (const path of [dir, join(dir, ".agents")]) {
+      const stat = lstatSync(path);
+      expect(stat.isDirectory()).toBe(true);
+      expect(stat.mode & 0o777).toBe(0o700);
     }
+  });
+
+  it("each call makes a new folder", async () => {
+    const first = await write();
+    const second = await write();
+    expect(second.dir).not.toBe(first.dir);
+    expect(first.hashRunFiles(first.dir)).toBe(first.written.hash);
+    expect(second.hashRunFiles(second.dir)).toBe(second.written.hash);
   });
 
   it("reports untouched files as unchanged", async () => {
@@ -425,8 +419,7 @@ describe("run files", () => {
 describe("the hook's command", () => {
   const commandFor = async (port: number) => {
     const { writeRunFiles } = await load();
-    const dir = join(root, "w1");
-    return writeRunFiles({ dir, port, token: TOKEN }).command;
+    return writeRunFiles({ port, token: TOKEN }).command;
   };
 
   it("asks the server on its port and passes the allow", async () => {

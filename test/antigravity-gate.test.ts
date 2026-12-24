@@ -528,8 +528,8 @@ const SECRETS: [rule: string, path: string, ...commands: string[]][] = [
   ["agy_config_path/1", ".agents/hooks.json", "ls .agents/hooks.json"],
   [
     "secret_path/1",
-    "../data/antigravity/w/notes.json",
-    "ls data//antigravity/x",
+    "/tmp/agentbus-agy-x1/notes.json",
+    "ls /tmp/agentbus-agy-x1",
   ],
 ];
 
@@ -692,7 +692,12 @@ describe("POST /gate/antigravity", () => {
   });
 
   it.each([
-    ...[".environment", "env.ts", "data/antigravity-cli/a"].flatMap((path) =>
+    ...[
+      ".environment",
+      "env.ts",
+      "data/antigravity/a",
+      "agentbus-agy/a",
+    ].flatMap((path) =>
       ["read_file", "write_file"].map(
         (tool) => [tool, path, onPath(tool, path)] as const,
       ),
@@ -762,9 +767,9 @@ describe("POST /gate and antigravity's rules", () => {
   it.each([
     ["Read", ".env", "allow", "read_only_tool/1"],
     ["Bash", "ls .agents", "allow", "bash_allowed/2"],
-    ["Read", "data/antigravity/x", "deny", "secret_path/1"],
-    ["Write", "data/antigravity/x", "deny", "secret_path/1"],
-    ["Bash", "ls data/antigravity", "deny", "secret_path/1"],
+    ["Read", "data/antigravity/x", "allow", "read_only_tool/1"],
+    ["Write", "data/antigravity/x", "allow", "edit_in_workspace/2"],
+    ["Bash", "ls data/antigravity", "allow", "bash_allowed/2"],
   ])("decides coder's %s of %s: %s", async (tool, on, decision, rule) => {
     const input =
       tool === "Bash"

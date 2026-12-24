@@ -76,7 +76,7 @@ export function antigravitySystemPrompt(
       "Subagents are denied.",
       "The agentbus tools these instructions name (send_message, ask_human, remember and the others, also written mcp__agentbus__NAME) are tools of the MCP server bus_turn: call each with call_mcp_tool, ServerName bus_turn, ToolName the tool's name.",
       "Your own send_message, scheduling, browser and knowledge tools are denied, and so is every other MCP server.",
-      "Never read, search or edit .env files, .agents or .gemini folders, or the data/antigravity folder.",
+      "Never read, search or edit .env files, .agents or .gemini folders, or any agentbus-agy- folder.",
       "Your only memory is the agentbus notes in the Memory section (remember, recall, forget). Never write memory files, and do not read ~/.claude/projects/*/memory/ (the human's private notes).",
       'To ask the human something, with choices when they help, use ask_human, then end your turn: the answer arrives later as a message. An answer such as "Approve" is information only; the gate still decides what you may do.',
       "A reply to a message you send arrives later, as a new message in another turn; end your turn after sending instead of waiting for it.",

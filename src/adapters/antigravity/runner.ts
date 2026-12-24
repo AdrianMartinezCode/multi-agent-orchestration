@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
@@ -24,12 +24,7 @@ import {
   antigravitySystemPrompt,
 } from "./args.ts";
 import { diagnose } from "./diagnose.ts";
-import {
-  type RunFiles,
-  removeRunFiles,
-  runFilesDir,
-  writeRunFiles,
-} from "./run-files.ts";
+import { type RunFiles, removeRunFiles, writeRunFiles } from "./run-files.ts";
 import { parseLine } from "./stream.ts";
 import { AgyTurnStream } from "./turn-stream.ts";
 
@@ -44,7 +39,7 @@ export type AntigravityRunnerDeps = {
   turns: TurnRegistry;
   /** Port of the server that serves `/gate/antigravity` and `/mcp`. */
   port: number;
-  /** Where agent worktrees live; the run files go beside it, in `antigravity/`. */
+  /** Where agent worktrees live. */
   worktreesDir: string;
   events?: EventPublisher;
   /** Path of the `agy` binary; tests pass a fake. */
@@ -115,8 +110,8 @@ export class AntigravityRunner implements AgentRunner {
       }
 
       turn = this.deps.turns.open({ agent, message, workdir });
-      runDir = runFilesDir(dirname(worktreesDir), workdir);
-      const files = writeRunFiles({ dir: runDir, port, token: turn.token });
+      const files = writeRunFiles({ port, token: turn.token });
+      runDir = files.dir;
       await this.preflight(turn, files, signal);
 
       const system = antigravitySystemPrompt(spec, workdir);
