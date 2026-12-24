@@ -7,6 +7,7 @@ import type { Ids } from "../../../ports/ids.ts";
 import { resultHash } from "../domain/judge.ts";
 import type { Profile } from "../domain/profile.ts";
 import type { EvalsStore } from "../ports/store.ts";
+import { isLabeller } from "./item.ts";
 import {
   JUDGE_BUDGET_USD,
   JUDGE_TARGET,
@@ -36,6 +37,8 @@ export type SampleTask = {
   /** The `rubrics:` of the agent's eval profile. */
   profileRubrics: string[];
   requestedBy?: string;
+  /** The task's agent labels judged items, so it is never judged. */
+  labeller?: boolean;
 };
 
 /** The task and rubric pairs to judge. Rated tasks all, unrated ones up to `perTarget` per target and week. */
@@ -48,6 +51,7 @@ export function pickSample(
     (t) =>
       t.createdAt >= opts.since &&
       t.agent !== JUDGE_TARGET &&
+      !t.labeller &&
       !(t.requestedBy ?? "").startsWith("evals:"),
   );
   const picked = eligible.filter((t) => t.rated);
@@ -79,6 +83,8 @@ export type SampleDeps = JudgeDeps & {
   ids: Pick<Ids, "shortId">;
   /** The eval profile of an agent; null when it has none. */
   profile: (agent: string) => Profile | null;
+  /** Whether the agent is a labeller (`isLabeller`); by its id alone without it. */
+  labeller?: (agent: string) => boolean;
   /** Judge tasks running at once; one by default (ADR 0168 §7). */
   parallel?: number;
 };
@@ -121,6 +127,7 @@ export async function judgeSample(
       rated: c.rated,
       requestedBy: c.requestedBy,
       profileRubrics: profileOf(c.agent)?.rubrics ?? [],
+      labeller: deps.labeller?.(c.agent) ?? isLabeller(c.agent, null),
     })),
     { since },
   );

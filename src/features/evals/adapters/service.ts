@@ -8,7 +8,7 @@ import { defaultWorktreesDir } from "../../../adapters/claude/instances.ts";
 import type { TaskServiceDeps } from "../../../core/app/task-service.ts";
 import type { Definitions } from "../../../ports/definitions.ts";
 import { profileOf } from "../app/field.ts";
-import { buildItem } from "../app/item.ts";
+import { buildItem, isLabeller } from "../app/item.ts";
 import { JUDGE_TARGET } from "../app/judge.ts";
 import { createEvalsService, type EvalsService } from "../app/service.ts";
 import type { Profile } from "../domain/profile.ts";
@@ -94,6 +94,7 @@ export function evalsService(deps: TaskServiceDeps): EvalsService {
     casesAt: casesAtOf(definitionsDir),
     judge: evalJudge(definitions, deps.store),
     profile: profileLookup(definitions),
+    labeller: (agent) => isLabeller(agent, definitions.spec(agent)),
     parallel: judgeParallel(deps),
   });
 }

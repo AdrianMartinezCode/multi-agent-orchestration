@@ -79,6 +79,17 @@ describe("pickSample", () => {
     ]);
   });
 
+  it("leaves out tasks of a labeller, rated ones too", () => {
+    const tasks = [
+      task("l_1", { rated: true, labeller: true } as Partial<SampleTask>),
+      task("l_2", { labeller: true } as Partial<SampleTask>),
+      task("ok"),
+    ];
+    expect(pickSample(tasks, { since: SINCE }).map((p) => p.taskId)).toEqual([
+      "ok",
+    ]);
+  });
+
   it("leaves out tasks created before since", () => {
     const tasks = [task("old", { createdAt: "2026-12-01T00:00:00.000Z" })];
     expect(pickSample(tasks, { since: SINCE })).toEqual([]);
@@ -232,6 +243,27 @@ describe("judgeSample", () => {
     const { deps } = setup([cand("a"), cand("b", { agent: "other" })]);
     const out = await judgeSample(deps, { target: "writer", since: SINCE });
     expect(out.judged).toBe(2);
+  });
+
+  it("never judges a task of eval-labeller, though it has a profile", async () => {
+    const { deps, results } = setup([
+      cand("l", { agent: "eval-labeller", rated: true }),
+      cand("a"),
+    ]);
+    deps.profile = () => profile();
+    await judgeSample(deps, { since: SINCE });
+    expect([...new Set(results.map((r) => r.taskId))]).toEqual(["a"]);
+  });
+
+  it("never judges a task of an agent that `labeller` names", async () => {
+    const { deps, results } = setup([
+      cand("l", { agent: "other-labeller", rated: true }),
+      cand("a"),
+    ]);
+    deps.profile = () => profile();
+    const labeller = (agent: string) => agent === "other-labeller";
+    await judgeSample({ ...deps, labeller } as typeof deps, { since: SINCE });
+    expect([...new Set(results.map((r) => r.taskId))]).toEqual(["a"]);
   });
 
   // ADR 0168 §7: judge tasks run up to `parallel` at once.

@@ -1,0 +1,171 @@
+// The real gate over the real eval-labeller: it reads the repo of its turn and
+// its label item, submits a label, and nothing else.
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { loadSpecs } from "../../../src/adapters/definitions/agents.ts";
+import type { AgentSpec } from "../../../src/core/domain/types.ts";
+import type { GateInput } from "../../../src/ports/gate.ts";
+import { prolog } from "../../prolog.ts";
+
+const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const specs = loadSpecs(agentsDir);
+const spec = (): AgentSpec => {
+  const s = specs.find((x) => x.id === "eval-labeller");
+  if (!s) throw new Error("no agent eval-labeller");
+  return s;
+};
+const { gate } = prolog(agentsDir);
+
+const REPO = "/tmp/x/repo";
+const OWN = "/srv/app/data/worktrees/w";
+
+const decide = async (action: unknown, workdir = REPO) =>
+  (
+    await gate({
+      agent: "eval-labeller",
+      spec: spec(),
+      action: action as GateInput["action"],
+      workdir,
+      thread: { id: "task:t_1", hops: 0, turns: 0 },
+    })
+  ).decision;
+
+const tool = (name: string, input: Record<string, unknown> = {}) => ({
+  kind: "tool",
+  tool: name,
+  input,
+});
+const read = (path: string) => tool("Read", { file_path: path });
+const grep = (input: Record<string, unknown>) =>
+  tool("Grep", { pattern: "foo", ...input });
+const bash = (command: string) => tool("Bash", { command });
+
+describe("what eval-labeller may do", () => {
+  it.each([
+    ["get_label_item", { kind: "get_label_item" }],
+    ["submit_label", { kind: "submit_label", verdict: "pass" }],
+    ["the turn", { kind: "turn" }],
+    ["update_task", { kind: "update_task", state: "completed" }],
+    ["ToolSearch", tool("ToolSearch", { query: "label" })],
+  ])("allows %s", async (_name, action) => {
+    expect(await decide(action)).toBe("allow");
+  });
+
+  it.each([
+    ["Read src/a.ts", read(`${REPO}/src/a.ts`)],
+    ["Read an agent definition", read(`${REPO}/agents/builder/agent.md`)],
+    ["Read feature source", read(`${REPO}/src/features/evals/index.ts`)],
+    ["Grep path=src", grep({ path: "src" })],
+    ["Grep path=src glob=*.ts", grep({ path: "src", glob: "*.ts" })],
+    ["Glob src/**/*.ts", tool("Glob", { pattern: "src/**/*.ts" })],
+  ])("allows %s", async (_name, action) => {
+    expect(await decide(action)).toBe("allow");
+  });
+
+  it.each([
+    "git log --oneline -n 20",
+    "git log --stat main..HEAD",
+    "git show --stat abc123",
+    "git show abc123 -- src/a.ts",
+    "git show abc123:src/a.ts",
+    "git grep -n foo -- src",
+    "git grep -n -e foo HEAD -- src test",
+  ])("allows `%s`", async (command) => {
+    expect(await decide(bash(command))).toBe("allow");
+  });
+
+  it.each([
+    ["Read src/a.ts", read(`${OWN}/src/a.ts`)],
+    ["Read an agent definition", read(`${OWN}/agents/builder/agent.md`)],
+    ["Grep path=src", grep({ path: "src" })],
+    ["Glob src/**/*.ts", tool("Glob", { pattern: "src/**/*.ts" })],
+  ])("allows %s in its own checkout under data/", async (_name, action) => {
+    expect(await decide(action, OWN)).toBe("allow");
+  });
+});
+
+describe("what eval-labeller may not do", () => {
+  it.each([
+    ["send", { kind: "send_message", to: "lead", body: "hi" }],
+    ["remember", { kind: "remember", scope: "role", topic: "t", note: "n" }],
+    ["recall", { kind: "recall", query: "t" }],
+    ["forget", { kind: "forget", scope: "role", topic: "t" }],
+    [
+      "ask_human",
+      { kind: "ask_human", question: "Ok?", options: [], multiple: false },
+    ],
+    ["create_task", { kind: "create_task", agent: "scout", input: "look" }],
+    ["report_behaviour", { kind: "report_behaviour", summary: "s" }],
+    ["list_label_queue", { kind: "list_label_queue" }],
+    ["get_calibration", { kind: "get_calibration" }],
+    ["get_eval_run", { kind: "get_eval_run", run: "e_1" }],
+    ["get_eval_item", { kind: "get_eval_item", item: "t_1:overall" }],
+    ["Edit", tool("Edit", { file_path: `${REPO}/src/a.ts` })],
+    ["Write", tool("Write", { file_path: `${REPO}/src/a.ts` })],
+    ["WebFetch", tool("WebFetch", { url: "https://example.com" })],
+    ["Skill", tool("Skill", { skill: "x" })],
+    ["Agent", tool("Agent", { subagent_type: "general-purpose" })],
+  ])("denies %s", async (_name, action) => {
+    expect(await decide(action)).toBe("deny");
+  });
+
+  it.each([
+    `${REPO}/data/agents.db`,
+    `${REPO}/copy.db`,
+    `${REPO}/data/worktrees/o/x.ts`,
+    `${REPO}/evals-holdout/x`,
+    `${REPO}/docs/research/evals/r.md`,
+    `${REPO}/agents/builder/evals/c.yaml`,
+    `${REPO}/teams/dev/evals/c.yaml`,
+    `${REPO}/plugins/p/agents/a/evals/c.yaml`,
+    join(homedir(), ".claude", "x.json"),
+    "/other/repo/data/x",
+    "/etc/passwd",
+  ])("denies Read of %s", async (path) => {
+    expect(await decide(read(path))).toBe("deny");
+  });
+
+  it("denies Read of data/agents.db in its own checkout under data/", async () => {
+    expect(await decide(read(`${OWN}/data/agents.db`), OWN)).toBe("deny");
+  });
+
+  it.each([
+    ["Grep with no path", grep({})],
+    ["Grep path=agents", grep({ path: "agents" })],
+    ["Grep path=docs", grep({ path: "docs" })],
+    ["Grep glob=*.md", grep({ glob: "*.md" })],
+    ["Grep glob=!x", grep({ glob: "!x" })],
+    ["Grep glob=report.md", grep({ glob: "report.md" })],
+    ["Grep glob=agents/**", grep({ glob: "agents/**" })],
+    ["Grep path=docs glob=*.md", grep({ path: "docs", glob: "*.md" })],
+    ["Glob **/*", tool("Glob", { pattern: "**/*" })],
+  ])("denies %s", async (_name, action) => {
+    expect(await decide(action)).toBe("deny");
+  });
+
+  it.each([
+    "git log -p",
+    "git log --patch",
+    "git log --output=f",
+    "git show abc123",
+    "git show HEAD:docs/research/evals/r.md",
+    "git show HEAD:agents/builder/evals/c.yaml",
+    "git show abc123 -- docs",
+    "git show abc123 -- .",
+    "git show abc123 -- ':(top)docs'",
+    "git show --stat -p abc123",
+    "git show :/fix",
+    "git show {-p,HEAD}",
+    "git grep foo",
+    "git grep foo -- .",
+    "git grep foo -- agents",
+    "git grep -Ovim foo -- src",
+    "git grep --no-index foo -- src",
+    "git status",
+    "ls",
+    "git log --oneline; cat data/agents.db",
+  ])("denies `%s`", async (command) => {
+    expect(await decide(bash(command))).toBe("deny");
+  });
+});

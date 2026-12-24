@@ -143,6 +143,15 @@ const managesTasks: Field = {
   },
 };
 
+const worktree: Field = {
+  key: "worktree",
+  read(value, config, fail) {
+    if (value === null) return;
+    if (typeof value !== "boolean") return fail("must be true or false");
+    config.worktree = value;
+  },
+};
+
 const FIELD_PROBLEMS: Record<FieldSpec["type"], string> = {
   boolean: "must be true or false",
   string: "must be a non-empty string",
@@ -210,6 +219,7 @@ export const commonFields = (features: FieldSpec[]): readonly Field[] => [
   maxBudgetUsd,
   maxConcurrentTasks,
   managesTasks,
+  worktree,
   ...features.map(featureField),
   workflows,
 ];

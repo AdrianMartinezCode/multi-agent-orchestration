@@ -22,6 +22,8 @@ export type EvalsServiceDeps = Omit<RunnerDeps, "store"> & {
     Pick<EvalsStore, "getRun" | "listRuns" | "results" | "sampleTasks">;
   /** The eval profile of an agent, for the weekly sample; none judges nothing. */
   profile?: SampleDeps["profile"];
+  /** Which agents label judged items; the weekly sample leaves their tasks out. */
+  labeller?: SampleDeps["labeller"];
   /** Judge tasks the weekly sample runs at once (ADR 0168 §7); one by default. */
   parallel?: number;
 };
@@ -108,6 +110,7 @@ export function createEvalsService(deps: EvalsServiceDeps): EvalsService {
           clock: deps.clock,
           ids: deps.ids,
           profile: deps.profile ?? (() => null),
+          ...(deps.labeller && { labeller: deps.labeller }),
           ...(deps.parallel !== undefined && { parallel: deps.parallel }),
         },
         opts,

@@ -24,6 +24,8 @@ export type AgentConfig = {
   web: boolean;
   /** May read and cancel any task (ADR 0090). */
   managesTasks: boolean;
+  /** Unset means a worktree as usual. */
+  worktree?: boolean;
   /** Values of the frontmatter keys features add, by key (ADR 0128); unset until one does. */
   fields?: Record<string, unknown>;
   subagents: boolean;
