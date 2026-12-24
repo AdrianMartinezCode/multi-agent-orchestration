@@ -112,12 +112,7 @@ export class AgyTurnStream {
     this.checkFiles();
     let step = this.latest.get(stepIndex);
     // Anything but a further line of an open step counts as one more call.
-    if (
-      !step ||
-      step.state !== "ACTIVE" ||
-      step.tool !== tool ||
-      step.key !== key
-    ) {
+    if (step?.state !== "ACTIVE" || step.tool !== tool || step.key !== key) {
       step = { tool, key, state };
       this.steps.push(step);
       this.latest.set(stepIndex, step);
