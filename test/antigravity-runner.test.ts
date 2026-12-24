@@ -1,0 +1,491 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AntigravityRunner } from "../src/adapters/antigravity/runner.ts";
+import { loadAgents } from "../src/adapters/definitions/agents.ts";
+import { createApp } from "../src/adapters/http/app.ts";
+import { freePort, listenLocal } from "../src/adapters/http/start.ts";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
+import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
+import { systemIds } from "../src/adapters/system/ids.ts";
+import {
+  CANCELLED,
+  CancelRegistry,
+  cancelThread,
+} from "../src/core/app/cancel.ts";
+import { Dispatcher } from "../src/core/app/dispatcher.ts";
+import { TurnRegistry } from "../src/core/app/turns.ts";
+import type { TurnOutcome } from "../src/ports/runner.ts";
+import { systemClock } from "./clock.ts";
+import { gitRepo } from "./git.ts";
+import { prolog } from "./prolog.ts";
+
+const FAKE = join(import.meta.dirname, "fixtures", "fake-agy.mjs");
+
+let root: string;
+let home: string;
+let store: SqliteStore;
+let turns: TurnRegistry;
+let bus: EventBus;
+let server: { close: () => Promise<void> };
+let port: number;
+let recordFile: string;
+
+const writeCoder = (prompt = "Prompt.") =>
+  writeFileSync(
+    join(root, "agents", "coder", "agent.md"),
+    `---\nrunner: antigravity-cli\nmodel: gemini-3-pro\nworkspace: repo\ncan_message: [planner]\nbash: [ls]\n---\n${prompt}\n`,
+  );
+
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), "antigravity-runner-test-"));
+  home = join(root, "home");
+  mkdirSync(home);
+  gitRepo(join(root, "repo"));
+  const agents = join(root, "agents");
+  mkdirSync(join(agents, "coder"), { recursive: true });
+  mkdirSync(join(agents, "planner"), { recursive: true });
+  writeCoder();
+  writeFileSync(
+    join(agents, "planner", "agent.md"),
+    "---\nmodel: default\ncan_message: [coder]\n---\nPrompt.\n",
+  );
+  store = new SqliteStore(join(root, "agents.db"));
+  turns = new TurnRegistry(systemIds);
+  bus = new EventBus();
+  port = await freePort();
+  const app = createApp({
+    ids: systemIds,
+    clock: systemClock,
+    store,
+    agentsDir: agents,
+    token: "page",
+    port,
+    events: bus,
+    turns,
+    ...prolog(agents),
+  });
+  server = await listenLocal(app, port);
+  recordFile = join(root, "record.jsonl");
+});
+
+afterEach(async () => {
+  await server.close();
+  store.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+type Script = Record<string, unknown>;
+
+/** A dispatcher whose antigravity-cli runner spawns the fake CLI with `script`. */
+function setup(
+  script: Script = {},
+  opts: {
+    timeoutMs?: number;
+    toolWaitMs?: number;
+    port?: number;
+    cancels?: CancelRegistry;
+  } = {},
+) {
+  const runner = new AntigravityRunner({
+    store,
+    turns,
+    port: opts.port ?? port,
+    worktreesDir: join(root, "worktrees"),
+    events: bus,
+    bin: FAKE,
+    home,
+    ...(opts.timeoutMs !== undefined && { timeoutMs: opts.timeoutMs }),
+    ...(opts.toolWaitMs !== undefined && { toolWaitMs: opts.toolWaitMs }),
+    env: {
+      ...process.env,
+      FAKE_AGY: JSON.stringify({ record: recordFile, ...script }),
+    },
+  });
+  const outcomes: TurnOutcome[] = [];
+  const dispatcher = new Dispatcher({
+    clock: systemClock,
+    store,
+    agents: (id) =>
+      loadAgents(join(root, "agents")).find((a) => a.id === id),
+    runners: { "antigravity-cli": runner },
+    gate: prolog(join(root, "agents")).gate,
+    events: bus,
+    onTurn: (o) => outcomes.push(o),
+    ...(opts.cancels && { cancels: opts.cancels }),
+  });
+  return { dispatcher, outcomes };
+}
+
+const task = (body = "fix it", thread = "t1") =>
+  store.enqueue({
+    thread,
+    from: "planner",
+    to: "coder",
+    kind: "tell",
+    body,
+    hops: 1,
+  });
+
+// Only lines that already end with a newline are complete.
+const records = (): Record<string, unknown>[] => {
+  if (!existsSync(recordFile)) return [];
+  const text = readFileSync(recordFile, "utf8");
+  return text
+    .slice(0, text.lastIndexOf("\n") + 1)
+    .split("\n")
+    .filter((l) => l !== "")
+    .map((l) => JSON.parse(l));
+};
+
+/** One entry per spawn of the fake. */
+const starts = () => records().filter((r) => r.argv);
+
+const content = (start: Record<string, unknown> | undefined): string =>
+  JSON.parse(String(start?.stdin)).message.content;
+
+const sent = () =>
+  store
+    .log()
+    .flatMap((r) =>
+      r.type === "message" &&
+      r.message.from === "coder" &&
+      r.message.to === "planner"
+        ? [r.message]
+        : [],
+    );
+
+const committed = () => store.log().filter((r) => r.type === "turn");
+
+const runDir = () => join(root, "antigravity", "coder");
+
+const send = {
+  mcp: { tool: "send_message", args: { to: "planner", body: "fixed" } },
+};
+const read = { tool: "read_file", args: { Path: "a.txt" } };
+const ls = { tool: "run_command", args: { CommandLine: "ls" } };
+const push = { tool: "run_command", args: { CommandLine: "git push" } };
+
+/** The turn failed for good: no retry, held sends dropped, nothing committed. */
+function expectStopped(
+  outcomes: TurnOutcome[],
+  msg: { id: string },
+): void {
+  expect(outcomes[0]?.status).toBe("failed");
+  expect(store.get(msg.id)?.status).toBe("failed");
+  expect(starts()).toHaveLength(1);
+  expect(sent()).toEqual([]);
+  expect(committed()).toEqual([]);
+  expect(turns.size).toBe(0);
+  expect(existsSync(runDir())).toBe(false);
+}
+
+describe("AntigravityRunner with a fake agy", () => {
+  it("runs in the worktree, commits a send, and stores steps and tokens without a cost", async () => {
+    const { dispatcher, outcomes } = setup({
+      steps: [read, ls, push, send],
+      response: "All done.",
+    });
+    const msg = task();
+    await dispatcher.runOnce();
+
+    expect(outcomes[0]).toMatchObject({ status: "done" });
+    expect(store.get(msg.id)?.status).toBe("done");
+    expect(sent()).toMatchObject([
+      { body: "fixed", thread: "t1", hops: 2, cause: msg.id },
+    ]);
+
+    const [start] = starts();
+    expect(start?.cwd).toBe(join(root, "worktrees", "coder"));
+    const argv = start?.argv as string[];
+    expect(argv[argv.indexOf("--add-dir") + 1]).toBe(runDir());
+    expect(argv[argv.indexOf("--model") + 1]).toBe("gemini-3-pro");
+    expect(argv).not.toContain("--conversation");
+    expect(String(start?.stdin).indexOf("\n")).toBe(
+      String(start?.stdin).length - 1,
+    );
+    expect(content(start)).toContain("Prompt.");
+    expect(content(start).endsWith("[from planner] fix it")).toBe(true);
+
+    expect(
+      records()
+        .filter((r) => r.hook === "run_command")
+        .map((r) => (r.reply as { decision: string }).decision),
+    ).toEqual(["auto_approve", "deny"]);
+    expect(store.steps.forMessage(msg.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "tool_call", name: "Read" }),
+        expect.objectContaining({ kind: "tool_call", name: "send_message" }),
+      ]),
+    );
+    expect(committed()).toMatchObject([
+      { turn: { agent: "coder", outputText: "All done." } },
+    ]);
+    const metrics = store.activity("coder").turns[0]?.metrics;
+    expect(metrics).toMatchObject({
+      inputTokens: 100,
+      cachedTokens: 40,
+      outputTokens: 20,
+    });
+    expect(metrics).not.toHaveProperty("costUsd");
+    expect(turns.size).toBe(0);
+  });
+
+  it("lets an allowed tool step pass, also when the hook answers after the ACTIVE step", async () => {
+    const { dispatcher, outcomes } = setup(
+      { steps: [read, read, { ...ls, late: 150 }] },
+      { toolWaitMs: 5000 },
+    );
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]).toMatchObject({ status: "done" });
+  });
+
+  it("keeps the run files private, then removes them, with the token on no command line", async () => {
+    const { dispatcher } = setup();
+    task();
+    await dispatcher.runOnce();
+    const [start] = starts();
+    const token = String(start?.token);
+    expect(token).not.toBe("");
+    const files = start?.files as Record<
+      string,
+      { text: string; mode: number }
+    >;
+    expect(files["mcp_config.json"]?.mode).toBe(0o600);
+    expect(files["mcp_config.json"]?.text).toContain(token);
+    expect(files["hooks.json"]?.text).not.toContain(token);
+    expect((start?.argv as string[]).join(" ")).not.toContain(token);
+    expect(existsSync(runDir())).toBe(false);
+  });
+
+  it("removes the run files after a failed run", async () => {
+    const { dispatcher, outcomes } = setup({ result: "error" });
+    const msg = task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(outcomes[0]?.error).toContain("something broke");
+    expect(store.get(msg.id)?.status).toBe("queued");
+    const [start] = starts();
+    expect((start?.argv as string[]).join(" ")).not.toContain(
+      String(start?.token),
+    );
+    expect(existsSync(runDir())).toBe(false);
+  });
+
+  it.each([
+    ["a non-zero exit after success", { exitCode: 2 }],
+    ["no result at all", { result: "none" }],
+  ])("does not commit on %s", async (_, script) => {
+    const { dispatcher, outcomes } = setup({ steps: [send], ...script });
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(sent()).toEqual([]);
+    expect(committed()).toEqual([]);
+  });
+
+  it("passes --conversation on the next message and does not resend the instructions", async () => {
+    const { dispatcher } = setup();
+    task("first");
+    await dispatcher.runOnce();
+    const session = store.getSession("coder", "t1");
+    expect(session).toMatchObject({
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      promptHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    task("second");
+    await dispatcher.runOnce();
+    const [, second] = starts();
+    const argv = second?.argv as string[];
+    expect(argv[argv.indexOf("--conversation") + 1]).toBe(session?.id);
+    expect(content(second)).toBe("[from planner] second");
+  });
+
+  it("sends a changed agent prompt again, once", async () => {
+    const { dispatcher } = setup();
+    task("first");
+    await dispatcher.runOnce();
+    writeCoder("New prompt.");
+    task("second");
+    await dispatcher.runOnce();
+    task("third");
+    await dispatcher.runOnce();
+    const [, second, third] = starts();
+    expect(content(second)).toContain("New prompt.");
+    expect(content(second).endsWith("[from planner] second")).toBe(true);
+    expect(content(third)).toBe("[from planner] third");
+  });
+
+  it("clears the session when a resumed run fails before init", async () => {
+    store.saveSession("coder", "t1", { id: "gone", promptHash: null });
+    const { dispatcher, outcomes } = setup({
+      init: false,
+      result: "none",
+      exitCode: 1,
+    });
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(starts()[0]?.argv).toContain("gone");
+    expect(store.getSession("coder", "t1")).toBeNull();
+  });
+
+  it("never spawns agy when the preflight fails, and retries as usual", async () => {
+    // Nothing listens there: the hook denies, but the server records nothing.
+    const { dispatcher, outcomes } = setup({}, { port: await freePort() });
+    const msg = task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]?.status).toBe("released");
+    expect(store.get(msg.id)?.status).toBe("queued");
+    expect(starts()).toEqual([]);
+    expect(existsSync(runDir())).toBe(false);
+    expect(turns.size).toBe(0);
+  });
+
+  it.each([
+    ["worktree", ".agents/hooks.json"],
+    ["worktree", ".agents/plugins"],
+    ["worktree", ".agents/mcp_config.json"],
+    ["home", ".gemini/config/hooks.json"],
+  ])("refuses to start when the %s has %s", async (where, file) => {
+    // A first turn makes the worktree.
+    const { dispatcher, outcomes } = setup();
+    task("first");
+    await dispatcher.runOnce();
+    const base = where === "home" ? home : join(root, "worktrees", "coder");
+    const path = join(base, file);
+    if (file.endsWith(".json")) {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, "{}\n");
+    } else {
+      mkdirSync(path, { recursive: true });
+    }
+    const msg = task("second");
+    await dispatcher.runOnce();
+    expect(outcomes[1]?.status).toBe("failed");
+    expect(outcomes[1]?.error).toContain(file);
+    expect(store.get(msg.id)?.status).toBe("failed");
+    expect(starts()).toHaveLength(1);
+  });
+
+  it.each([
+    ["a tool step with no decision", [send, { ...read, hook: false }]],
+    [
+      "a tool step for another path than the hook allowed",
+      [send, { ...read, parameters: { Path: "b.txt" } }],
+    ],
+    [
+      "more tool steps than allow decisions",
+      [send, read, { ...read, hook: false }],
+    ],
+    ["a denied call that ran anyway", [send, { ...push, anyway: true }]],
+    [
+      "a hook that is never called",
+      [
+        { ...send, hook: false },
+        { ...ls, hook: false },
+      ],
+    ],
+    [
+      "an MCP step without ServerName and ToolName",
+      [send, { ...send, parameters: {} }],
+    ],
+    ["a malformed line", [send, { raw: "Error: boom" }]],
+    ["changed hooks.json", [send, { tamper: "hooks.json" }, read]],
+    ["changed mcp_config.json", [send, { tamper: "mcp_config.json" }, read]],
+  ])("stops the turn for good on %s", async (_, steps) => {
+    const { dispatcher, outcomes } = setup({ steps });
+    const msg = task();
+    await dispatcher.runOnce();
+    expectStopped(outcomes, msg);
+  });
+
+  it("stops after toolWaitMs when an ACTIVE step gets no decision", async () => {
+    const { dispatcher, outcomes } = setup(
+      {
+        steps: [
+          send,
+          { ...ls, hook: false, states: ["ACTIVE"] },
+          { sleep: 8000 },
+        ],
+      },
+      { toolWaitMs: 200 },
+    );
+    const msg = task();
+    const started = Date.now();
+    await dispatcher.runOnce();
+    expect(Date.now() - started).toBeLessThan(6000);
+    expectStopped(outcomes, msg);
+  }, 15_000);
+
+  it.each([
+    ["no send", [{ stderr: "tool refused: no permission" }]],
+    ["a held send", [send, { stderr: "tool refused: no permission" }]],
+  ])(
+    "fails a SUCCESS with an empty response and %s, showing stderr",
+    async (_, steps) => {
+      const { dispatcher, outcomes } = setup({ steps, response: "" });
+      task();
+      await dispatcher.runOnce();
+      expect(outcomes[0]?.status).not.toBe("done");
+      expect(outcomes[0]?.error).toContain("tool refused: no permission");
+      expect(sent()).toEqual([]);
+      expect(committed()).toEqual([]);
+    },
+  );
+
+  it("commits an empty response when the turn holds a send and stderr is empty", async () => {
+    const { dispatcher, outcomes } = setup({ steps: [send], response: "" });
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]).toMatchObject({ status: "done" });
+    expect(sent()).toMatchObject([{ body: "fixed" }]);
+  });
+
+  it("kills a run that takes too long and flags it as timed out", async () => {
+    const { dispatcher, outcomes } = setup(
+      { steps: [{ sleep: 8000 }] },
+      { timeoutMs: 500 },
+    );
+    task();
+    await dispatcher.runOnce();
+    expect(outcomes[0]).toMatchObject({
+      status: "released",
+      error: "timed out after 1s",
+      timedOut: true,
+    });
+    expect(existsSync(runDir())).toBe(false);
+  });
+
+  it("stops a running turn when the human cancels its thread; its send never commits", async () => {
+    const cancels = new CancelRegistry(systemClock);
+    const { dispatcher, outcomes } = setup(
+      { steps: [send, { sleep: 8000 }] },
+      { cancels },
+    );
+    const msg = task();
+    const run = dispatcher.runOnce();
+    while (!records().some((r) => r.mcp === "send_message")) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    cancelThread({ store, cancels }, "t1");
+    await run;
+    expect(outcomes[0]).toMatchObject({
+      status: "cancelled",
+      error: CANCELLED,
+    });
+    expect(store.get(msg.id)).toMatchObject({ status: "failed" });
+    expect(sent()).toEqual([]);
+    expect(turns.size).toBe(0);
+    expect(existsSync(runDir())).toBe(false);
+  });
+});
