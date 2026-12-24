@@ -410,6 +410,7 @@ export function parse(argv: string[]) {
       worktrees: { type: "string" },
       memory: { type: "string" },
       since: { type: "string" },
+      stale: { type: "boolean", default: false },
       suite: { type: "string" },
       trials: { type: "string" },
       budget: { type: "string" },

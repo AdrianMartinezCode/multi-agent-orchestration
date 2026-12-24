@@ -222,6 +222,49 @@ describe("the weekly sample: sampleTasks and sampledGrades", () => {
         .map((g) => [g.taskId, g.dimension, g.verdict, g.judgeModel]),
     ).toEqual([["b1", "overall", "pass", "groq-oss"]]);
   });
+
+  it("lists the judge rows of real tasks, oldest first, without run or code grader rows", () => {
+    // Inserted out of time order; z and a share a time, so insertion decides.
+    realRow("er_late", "b1", "judge:overall@bbb", "fail", 9);
+    realRow("er_z", "b1", "judge:overall@aaa", "unknown", 5);
+    realRow("er_a", "b2", "judge:sources@aaa", "pass", 5);
+    realRow("er_code", "b1", "code:state", "pass", 6);
+    store.addResult({
+      id: "er_run",
+      runId: "e_1",
+      caseId: "c",
+      trial: 0,
+      taskId: "b3",
+      dimension: "overall",
+      verdict: "pass",
+      value: null,
+      grader: "judge:overall@aaa",
+      reason: "",
+      createdAt: at(7),
+      judgeModel: "groq-oss",
+      resultHash: null,
+    });
+    expect(store.realJudgeRows()).toEqual([
+      {
+        taskId: "b1",
+        dimension: "overall",
+        grader: "judge:overall@aaa",
+        verdict: "unknown",
+      },
+      {
+        taskId: "b2",
+        dimension: "overall",
+        grader: "judge:sources@aaa",
+        verdict: "pass",
+      },
+      {
+        taskId: "b1",
+        dimension: "overall",
+        grader: "judge:overall@bbb",
+        verdict: "fail",
+      },
+    ]);
+  });
 });
 
 describe("scorecardFacts: policy", () => {

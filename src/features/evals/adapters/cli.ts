@@ -79,7 +79,7 @@ export const EVALS_CLI: CliCommand = {
     "  evals show <run_id> [--json]          one run: cases by trials, verdicts, reasons, pass@1, pass^k, policy and denials\n" +
     "  evals label <task_id> <rubric> pass|fail   your label of a judged task; prints its split (train, dev or test)\n" +
     "  evals calibration [--rubric <r>] [--json]  each judge against the labels: n, TPR, TNR, kappa and the calibrated flag\n" +
-    "  evals judge [--target <t>] [--since <YYYY-MM-DD>]  judge the week's sample of real tasks (rated ones, up to 5 per target); costs money, capped at $1 a call\n" +
+    "  evals judge [--target <t>] [--since <YYYY-MM-DD> | --stale]  judge the week's sample of real tasks (rated ones, up to 5 per target), then those whose rubric changed since (--stale: only these); costs money, capped at $1 a call\n" +
     "  evals self [--since <ISO or Nd>] [--json]  how the evals team does: proposals confirmed, judge agreement, findings made cases, spend per week\n" +
     "  evals report <target> --kind <k> [--task <id>]... [--expected <text>] <what>  report something that looked wrong (kind: bug, bad-decision, suspicious, regression, other);\n" +
     "      a bug, bad-decision or regression (or a second report on the target in a week) starts an investigation, about $3 (needs `serve` on this database)\n" +
@@ -429,10 +429,14 @@ export async function judgeCommand(
 ): Promise<number> {
   if (args.length > 0) {
     throw new UsageError(
-      "evals judge takes no arguments, only --target --since",
+      "evals judge takes no arguments, only --target --since --stale",
     );
   }
   const target = one(ctx.flags, "target");
+  const stale = ctx.flags.stale === true;
+  if (stale && ctx.flags.since !== undefined) {
+    throw new UsageError("--stale has no period, so it does not take --since");
+  }
   let since: string | null = null;
   try {
     since = parseSince(one(ctx.flags, "since"), Date.now());
@@ -443,6 +447,7 @@ export async function judgeCommand(
   const report = await service.judgeSample({
     ...(target !== undefined && { target }),
     ...(since !== null && { since }),
+    ...(stale && { stale }),
   });
   if ("error" in report) {
     ctx.err(report.error);
@@ -450,6 +455,11 @@ export async function judgeCommand(
   }
   if (ctx.json) {
     ctx.out(JSON.stringify(report, null, 2));
+    return 0;
+  }
+  // The first pick is always judged, so nothing judged under the cap is no pick.
+  if (stale && report.judged === 0 && !report.capped) {
+    ctx.out("nothing is stale");
     return 0;
   }
   ctx.out(

@@ -138,8 +138,10 @@ Two things are judged:
 - **A weekly sample of real tasks.** Every rated task of the period, and up to 5 unrated completed tasks per target per ISO week (picked by the hash of the task id, so the pick is stable), are judged on the rubrics of their agent's profile. Tasks of eval runs and of `eval-judge` are never sampled.
 
 ```bash
-pnpm cli evals judge [--target <t>] [--since <YYYY-MM-DD>]
+pnpm cli evals judge [--target <t>] [--since <YYYY-MM-DD> | --stale]
 ```
+
+**Stale pairs** ([ADR 0183](../decisions/0183-evals-judge-stale.md)). Editing a rubric makes a new version, and a verdict of an earlier version cannot be compared with a label of the new one. A task and rubric pair is stale when a real task was judged on that rubric and has no verdict at its current version, or the newest one there is `unknown`. `--stale` judges those pairs and no others; it has no period, so it does not take `--since`, and it says `nothing is stale` when there is none. A call without `--since` (also `judge_sample` without `since`) judges the stale pairs too, after the week's sample and under the same cap. With `--since`, only that period's sample is judged. A pair never judged before is not added, and the rubric is the one named by the stored grader, so the row keeps its dimension. A rubric with no file any more, a task that is gone and the tasks the sample leaves out are skipped.
 
 `judge` prints how many were judged, cached and unknown, and what they cost. It spends money, so it stops at a **total of $1 per call** and says it stopped early; each judge task has its own budget of $0.05. It needs `pnpm cli serve` running on the same database.
 

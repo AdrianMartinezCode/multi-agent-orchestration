@@ -161,6 +161,15 @@ function setup(candidates: SampleCandidate[], costUsd = 0.01) {
             c.createdAt >= since &&
             (target === undefined || c.agent === target),
         ),
+      realJudgeRows: () =>
+        results
+          .filter((r) => r.runId === null && r.grader.startsWith("judge:"))
+          .map(({ taskId, dimension, grader, verdict }) => ({
+            taskId,
+            dimension,
+            grader,
+            verdict,
+          })),
     },
     tasks: {
       create: async (req) => {
@@ -365,5 +374,252 @@ describe("judgeSample", () => {
     expect(out.capped).toBe(true);
     expect(out.judged).toBeLessThan(10);
     expect(out.costUsd).toBeGreaterThanOrEqual(1);
+  });
+
+  // Stale pairs: judged before, but not at the rubric's current version (sha1).
+  describe("stale pairs", () => {
+    /** A task from before the period, so only `stale` can pick it. */
+    const old = (id: string, o: Partial<SampleCandidate> = {}) =>
+      cand(id, { createdAt: "2026-11-02T10:00:00.000Z", ...o });
+
+    /** A judge row of a real task, as an earlier sample wrote it. */
+    const row = (
+      taskId: string,
+      rubricAt = "overall@sha0",
+      o: Partial<ResultRecord> = {},
+    ): ResultRecord => ({
+      id: `er_old_${taskId}_${rubricAt}`,
+      runId: null,
+      caseId: "real",
+      trial: 0,
+      taskId,
+      dimension: "overall",
+      verdict: "pass",
+      value: null,
+      grader: `judge:${rubricAt}`,
+      reason: "",
+      createdAt: "2026-11-03T10:00:00.000Z",
+      judgeModel: "groq-oss",
+      resultHash: null,
+      ...o,
+    });
+
+    /** `setup` with rows already there; `added` gives what the call wrote. */
+    function seeded(
+      candidates: SampleCandidate[],
+      rows: ResultRecord[],
+      costUsd?: number,
+    ) {
+      const s = setup(candidates, costUsd);
+      s.results.push(...rows);
+      const added = () =>
+        s.results.slice(rows.length).map((r) => [r.taskId, r.grader]);
+      return { ...s, added };
+    }
+
+    it("judges a pair whose rows are all of an older rubric version", async () => {
+      const { deps, results, created } = seeded([old("a")], [row("a")]);
+      const out = await judgeSample(deps, { stale: true });
+      expect(out).toEqual({
+        judged: 1,
+        cached: 0,
+        unknown: 0,
+        costUsd: 0.01,
+        capped: false,
+      });
+      expect(results).toHaveLength(2);
+      expect(results[1]).toMatchObject({
+        runId: null,
+        caseId: "real",
+        trial: 0,
+        taskId: "a",
+        dimension: "overall",
+        grader: "judge:overall@sha1",
+        verdict: "pass",
+      });
+      expect(created.map((c) => c.requestedBy)).toEqual(["evals:judge"]);
+    });
+
+    it("takes the rubric from the grader and keeps the newest row's dimension, without a profile", async () => {
+      const { deps, results, added } = seeded(
+        [old("a", { agent: "scout" })],
+        [
+          row("a", "sourced-claims@sha00", { dimension: "citations" }),
+          row("a", "sourced-claims@sha0", { dimension: "sources" }),
+        ],
+      );
+      const out = await judgeSample(deps, { stale: true });
+      expect(out.judged).toBe(1);
+      expect(added()).toEqual([["a", "judge:sourced-claims@sha1"]]);
+      expect(results.at(-1)?.dimension).toBe("sources");
+    });
+
+    it("never adds a pair that was not judged before", async () => {
+      const { deps, added } = seeded(
+        [old("a"), old("never"), cand("fresh")],
+        [row("a", "covers-request@sha0", { dimension: "covers" })],
+      );
+      await judgeSample(deps, { stale: true });
+      expect(added()).toEqual([["a", "judge:covers-request@sha1"]]);
+    });
+
+    it("leaves a pair whose newest row at the current version is pass or fail", async () => {
+      const { deps, added } = seeded(
+        [old("passed"), old("failed"), old("retried"), old("a")],
+        [
+          row("passed"),
+          row("passed", "overall@sha1"),
+          row("failed"),
+          row("failed", "overall@sha1", { verdict: "fail" }),
+          row("retried", "overall@sha1", { verdict: "unknown" }),
+          row("retried", "overall@sha1"),
+          row("a"),
+        ],
+      );
+      await judgeSample(deps, { stale: true });
+      expect(added()).toEqual([["a", "judge:overall@sha1"]]);
+    });
+
+    it("picks again a pair whose newest row at the current version is unknown", async () => {
+      const { deps, added } = seeded(
+        [old("a"), old("b")],
+        [
+          row("a"),
+          row("a", "overall@sha1", { verdict: "unknown" }),
+          row("b", "overall@sha1"),
+          row("b", "overall@sha1", { verdict: "unknown" }),
+        ],
+      );
+      await judgeSample(deps, { stale: true });
+      expect(added().sort()).toEqual([
+        ["a", "judge:overall@sha1"],
+        ["b", "judge:overall@sha1"],
+      ]);
+    });
+
+    it("skips a rubric that has no file", async () => {
+      const { deps, added } = seeded(
+        [old("a")],
+        [row("a", "removed@sha0", { dimension: "removed" }), row("a")],
+      );
+      deps.judge.rubric = (name) => (name === "removed" ? null : rubric(name));
+      const out = await judgeSample(deps, { stale: true });
+      expect(out).toMatchObject({ judged: 1, unknown: 0 });
+      expect(added()).toEqual([["a", "judge:overall@sha1"]]);
+    });
+
+    it("skips a task that is gone", async () => {
+      const { deps, added } = seeded([old("a")], [row("gone"), row("a")]);
+      await judgeSample(deps, { stale: true });
+      expect(added()).toEqual([["a", "judge:overall@sha1"]]);
+    });
+
+    it.each([
+      ["a task of eval-judge", { agent: "eval-judge" }],
+      ["a task of eval-labeller", { agent: "eval-labeller" }],
+      ["a task of an agent that `labeller` names", { agent: "other-labeller" }],
+      ["a task an eval run requested", { requestedBy: "evals:e_1" }],
+    ])("skips %s", async (_, o) => {
+      const { deps, added } = seeded(
+        [old("x", o), old("a")],
+        [row("x"), row("a")],
+      );
+      // As `isLabeller`, the dependency names eval-labeller too.
+      deps.labeller = (agent) => agent.endsWith("-labeller");
+      await judgeSample(deps, { stale: true });
+      expect(added()).toEqual([["a", "judge:overall@sha1"]]);
+    });
+
+    it("limits the stale pairs to one target", async () => {
+      const { deps, added } = seeded(
+        [old("a"), old("b", { agent: "other" })],
+        [row("a"), row("b")],
+      );
+      await judgeSample(deps, { stale: true, target: "writer" });
+      expect(added()).toEqual([["a", "judge:overall@sha1"]]);
+    });
+
+    it("stops the stale pairs at the cap of one dollar and says so", async () => {
+      const ids = Array.from({ length: 5 }, (_, i) => `t${i}`);
+      const { deps } = seeded(
+        ids.map((id) => old(id)),
+        ids.map((id) => row(id)),
+        0.4,
+      );
+      const out = await judgeSample(deps, { stale: true });
+      expect(out).toMatchObject({ judged: 3, capped: true });
+      expect(out.costUsd).toBeCloseTo(1.2);
+    });
+
+    it("judges stale pairs up to `parallel` at once", async () => {
+      const g = gated();
+      const ids = Array.from({ length: 4 }, (_, i) => `t${i}`);
+      const { deps } = seeded(
+        ids.map((id) => old(id)),
+        ids.map((id) => row(id)),
+      );
+      deps.tasks.waitFinal = g.waitFinal;
+      const run = judgeSample({ ...deps, parallel: 3 }, { stale: true });
+      await g.drain();
+      expect(await run).toMatchObject({ judged: 4 });
+      expect(g.peak()).toBe(3);
+    });
+
+    it("makes no judge task and reports zeros when nothing is stale", async () => {
+      const { deps, created } = seeded([cand("a")], [row("a", "overall@sha1")]);
+      const out = await judgeSample(deps, { stale: true });
+      expect(out).toEqual({
+        judged: 0,
+        cached: 0,
+        unknown: 0,
+        costUsd: 0,
+        capped: false,
+      });
+      expect(created).toEqual([]);
+    });
+
+    it("a default call judges the period's picks first, then the stale pairs", async () => {
+      const { deps, added } = seeded([old("a"), cand("new")], [row("a")]);
+      const out = await judgeSample(deps);
+      expect(out.judged).toBe(3);
+      expect(added()).toEqual([
+        ["new", "judge:covers-request@sha1"],
+        ["new", "judge:overall@sha1"],
+        ["a", "judge:overall@sha1"],
+      ]);
+    });
+
+    it("a default call judges once a pair that is both picked and stale", async () => {
+      const { deps, added } = seeded(
+        [old("a"), cand("both")],
+        [row("both"), row("a")],
+      );
+      const out = await judgeSample(deps);
+      expect(out.judged).toBe(3);
+      expect(added()).toEqual([
+        ["both", "judge:covers-request@sha1"],
+        ["both", "judge:overall@sha1"],
+        ["a", "judge:overall@sha1"],
+      ]);
+    });
+
+    it("a default call keeps one cap of a dollar over picks and stale pairs", async () => {
+      const { deps, added } = seeded(
+        [old("a"), old("b"), cand("new")],
+        [row("a"), row("b")],
+        0.4,
+      );
+      const out = await judgeSample(deps);
+      expect(out).toMatchObject({ judged: 3, capped: true });
+      expect(added().map(([taskId]) => taskId)).toEqual(["new", "new", "a"]);
+    });
+
+    it("judges stale pairs only in a call without since", async () => {
+      const { deps, added } = seeded([old("a"), cand("new")], [row("a")]);
+      await judgeSample(deps, { since: SINCE });
+      expect(added().map(([taskId]) => taskId)).toEqual(["new", "new"]);
+      await judgeSample(deps);
+      expect(added().map(([taskId]) => taskId)).toContain("a");
+    });
   });
 });

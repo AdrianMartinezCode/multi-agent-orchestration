@@ -1,8 +1,13 @@
-// `pnpm cli evals judge [--target] [--since]` (E3 spec piece 5), through its
-// command function with a fake service: the CLI itself is not run.
+// `pnpm cli evals judge [--target] [--since | --stale]` (E3 spec piece 5),
+// through its command function with a fake service; one test runs the CLI.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { UsageError } from "../../../src/adapters/cli/commands.ts";
+import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
 import { judgeCommand } from "../../../src/features/evals/adapters/cli.ts";
+import { main } from "../../../src/main/cli-main.ts";
 
 function run(
   args: string[],
@@ -69,5 +74,72 @@ describe("evals judge", () => {
     const r = run([], {}, { error: "no judge is configured" });
     expect(await r.done).toBe(1);
     expect(r.err).toEqual(["no judge is configured"]);
+  });
+
+  it("passes --stale to the service, with --target when given", async () => {
+    const all = run([], { stale: true });
+    expect(await all.done).toBe(0);
+    expect(all.calls).toEqual([{ stale: true }]);
+    const one = run([], { stale: true, target: "scout" });
+    expect(await one.done).toBe(0);
+    expect(one.calls).toEqual([{ target: "scout", stale: true }]);
+  });
+
+  it("refuses --stale with --since", async () => {
+    const r = run([], { stale: true, since: "2026-12-01" });
+    await expect(r.done).rejects.toBeInstanceOf(UsageError);
+    expect(r.calls).toEqual([]);
+  });
+
+  it("says nothing is stale when a --stale call had nothing to judge", async () => {
+    const none = {
+      judged: 0,
+      cached: 0,
+      unknown: 0,
+      costUsd: 0,
+      capped: false,
+    };
+    const r = run([], { stale: true }, none);
+    expect(await r.done).toBe(0);
+    expect(r.out.join("\n")).toContain("nothing is stale");
+    for (const other of [
+      run([], {}, none),
+      run([], { stale: true }, { ...none, capped: true }),
+      run([], { stale: true }, { ...none, judged: 2 }),
+    ]) {
+      await other.done;
+      expect(other.out.join("\n")).not.toContain("nothing is stale");
+    }
+  });
+});
+
+describe("pnpm cli evals judge --stale", () => {
+  it("is accepted on an empty database, says nothing is stale and creates no task", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "evals-judge-"));
+    try {
+      const path = join(dir, "agents.db");
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main(
+        [
+          "evals",
+          "judge",
+          "--stale",
+          "--db",
+          path,
+          "--agents",
+          resolve("agents"),
+        ],
+        { out: (l) => out.push(l), err: (l) => err.push(l) },
+      );
+      expect({ code, err }).toEqual({ code: 0, err: [] });
+      expect(out.join("\n")).toContain("nothing is stale");
+      const db = openDatabase(path);
+      const tasks = db.prepare("SELECT COUNT(*) AS n FROM tasks").get();
+      db.close();
+      expect(tasks).toEqual({ n: 0 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

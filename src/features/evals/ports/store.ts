@@ -85,6 +85,12 @@ export type ResultRecord = {
   resultHash: string | null;
 };
 
+/** A judge row of a real task (a row of no run), for the stale sample (ADR 0183). */
+export type RealJudgeRow = Pick<
+  ResultRecord,
+  "taskId" | "dimension" | "grader" | "verdict"
+>;
+
 /** A label as written (`eval_labels`): one per task, rubric and labeller. */
 export type LabelRecord = {
   id: string;
@@ -347,6 +353,8 @@ export interface EvalsStore {
    * `target` is an agent id or `team:<id>`.
    */
   sampleTasks(since: string, target?: string): SampleCandidate[];
+  /** Every judge row of a real task, oldest first. */
+  realJudgeRows(): RealJudgeRow[];
   /**
    * The latest judge row of each real task, dimension, rubric version and model
    * (rows of no run), for the tasks of `scope` created at or after `since`.
