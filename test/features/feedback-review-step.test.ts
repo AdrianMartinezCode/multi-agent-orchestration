@@ -598,4 +598,52 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(pending()).toEqual([]);
     expect(notes("other")).toEqual([tagged(fb)]);
   });
+
+  it.each([
+    ["a msg tag", "Always X. <!-- msg:a -->"],
+    [
+      "stacked msg tags and trailing spaces",
+      "Always X. <!-- msg:a --> <!-- msg:b -->   ",
+    ],
+  ])(
+    "asks the human, not the rated agent, about a rejected note proposed again with %s",
+    async (_, again) => {
+      answers = ["unsure"];
+      const { triage, note } = await setup();
+      await propose(triage, note({ note: "Always X." }));
+      const first = pending()[0]?.id as string;
+      decideApproval({ store: h.store }, first, false);
+      await propose(triage, note({ note: again }));
+      expect(calls).toHaveLength(1);
+      expect(pending()).toMatchObject([{ args: { note: "Always X." } }]);
+      expect(pending()[0]?.id).not.toBe(first);
+      expect(notes()).toEqual([]);
+    },
+  );
+
+  it("strips every msg tag from a note before it is reviewed, recorded and written", async () => {
+    const { fb, triage, note } = await setup();
+    await propose(
+      triage,
+      note({ note: "Always X. <!-- msg:a --> <!-- msg:b -->  " }),
+    );
+    expect(notes()).toEqual([tagged(fb, "Always X.")]);
+    expect(actions(fb)).toContainEqual(
+      expect.objectContaining({ kind: "review", note: "Always X." }),
+    );
+  });
+
+  it("refuses, asking no one, a note that is only msg tags", async () => {
+    const { fb, triage, note } = await setup();
+    const out = await propose(
+      triage,
+      note({ note: "<!-- msg:a --> <!-- msg:b -->" }),
+    );
+    expect(out).toMatch(/^error:/);
+    expect(calls).toEqual([]);
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(actions(fb)).toEqual([]);
+    expect(notes()).toEqual([]);
+  });
+
 });
