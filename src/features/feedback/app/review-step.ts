@@ -13,7 +13,12 @@ import { siblingSpec } from "../../../core/app/task-guards.ts";
 import { isFinal } from "../../../core/domain/task.ts";
 import type { AgentSpec } from "../../../core/domain/types.ts";
 import type { GateInput } from "../../../ports/gate.ts";
-import { listTopics, noteText } from "../../memory/app/files.ts";
+import {
+  listTopics,
+  matchingNotes,
+  noteText,
+  type Topic,
+} from "../../memory/app/files.ts";
 import { memoryDir, scopeDir } from "../../memory/app/names.ts";
 import { projectOf } from "../../memory/app/scope.ts";
 import type { Feedback, FeedbackAction as Recorded } from "../ports/store.ts";
@@ -129,9 +134,20 @@ async function review(
     return refuse(state, next, text);
   }
 
+  const topic = topicOf(ctx, spec, feedback, action);
+  let text = action.note;
+  if (action.op === "forget") {
+    // A forget may quote a fragment: the reviewer sees the note it removes.
+    const hits = topic ? matchingNotes(topic, action.note) : [];
+    const [hit] = hits;
+    // Not one note, nothing to show: the human decides.
+    if (hits.length !== 1 || hit === undefined) return next();
+    text = noteText(hit);
+  }
+
   underReview.add(feedback.id);
   const answer = await reviewer
-    .review(reviewInput(ctx, spec, feedback, action))
+    .review(reviewInput(ctx, feedback, spec, { ...action, note: text }, topic))
     .finally(() => underReview.delete(feedback.id));
   const { verdict, reason, costUsd } = answer;
 
@@ -197,22 +213,33 @@ async function review(
   await next();
 }
 
-/** What the rated agent sees: the note, the feedback, the task and its notes. */
-function reviewInput(
+/** The rated agent's topic the note is for, in the rated task's project. */
+function topicOf(
   ctx: ChainContext,
   spec: AgentSpec,
   feedback: Feedback,
   action: AmendMemory,
-): NoteReviewInput {
+): Topic | undefined {
   const { store } = ctx.approvals;
-  const rated = store.tasks.get(feedback.taskId);
-  const thread = rated?.thread ?? `task:${feedback.taskId}`;
+  const thread =
+    store.tasks.get(feedback.taskId)?.thread ?? `task:${feedback.taskId}`;
   const dir = scopeDir(
     memoryDir(ctx.agent.memoryRoot, feedback.agent),
     projectOf(store, spec, thread),
     action.scope,
   );
-  const topic = listTopics(dir).find((t) => t.name === action.topic);
+  return listTopics(dir).find((t) => t.name === action.topic);
+}
+
+/** What the rated agent sees: the note, the feedback, the task and its notes. */
+function reviewInput(
+  ctx: ChainContext,
+  feedback: Feedback,
+  spec: AgentSpec,
+  action: AmendMemory,
+  topic: Topic | undefined,
+): NoteReviewInput {
+  const rated = ctx.approvals.store.tasks.get(feedback.taskId);
   const { rating, categories, comment, expected, givenBy, source } = feedback;
   return {
     systemPrompt: spec.systemPrompt,

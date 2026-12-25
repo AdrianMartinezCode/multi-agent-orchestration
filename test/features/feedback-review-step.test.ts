@@ -310,6 +310,38 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(pending()).toEqual([]);
   });
 
+  it("shows the reviewer the whole note a forget fragment matches, and removes only that one", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    const last = "Name the reader first.";
+    for (const n of [NOTE, full, last])
+      await propose(triage, note({ note: n }));
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    expect(calls[3]?.note.text).toBe(full);
+    expect(notes()).toEqual([tagged(fb), tagged(fb, last)]);
+  });
+
+  it.each([
+    ["no note", "footnotes"],
+    ["two notes", "every intro"],
+  ])(
+    "asks the human without a review about a forget that matches %s",
+    async (_, fragment) => {
+      const { fb, triage, note } = await setup();
+      const other = "Keep every intro under five lines.";
+      const first = "Start every intro with the reader.";
+      await propose(triage, note({ note: first }));
+      await propose(triage, note({ note: other }));
+      await propose(triage, note({ op: "forget", note: fragment }));
+      expect(calls).toHaveLength(2);
+      expect(actions(fb)).not.toContainEqual(
+        expect.objectContaining({ kind: "review", op: "forget" }),
+      );
+      expect(pending()).toHaveLength(1);
+      expect(notes()).toEqual([tagged(fb, first), tagged(fb, other)]);
+    },
+  );
+
   it("reviews a project-scope note", async () => {
     const repo = join(h.root, "repo");
     gitRepo(repo);
