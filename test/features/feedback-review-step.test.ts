@@ -81,9 +81,10 @@ async function call(
   return res.isError ? body : (JSON.parse(body) as Record<string, unknown>);
 }
 
-/** A finished writer task with bad feedback, triaged by curator. */
-async function setup(curator: FakeScript = []) {
-  const { runner } = h.setup({ writer: [[text("The draft.")]], curator });
+/** A finished writer task with bad feedback, triaged by curator; `count` of them. */
+async function setup(curator: FakeScript = [], count = 1) {
+  const writer = Array.from({ length: count }, () => [text("The draft.")]);
+  const { runner } = h.setup({ writer, curator });
   patch("writer", "accepts_tasks_from: [external:term]");
   patch(
     "curator",
@@ -109,18 +110,27 @@ async function setup(curator: FakeScript = []) {
   );
   const client = new Client({ name: "test", version: "0" });
   await client.connect(transport);
-  const created = (await call(client, "create_task", {
-    agent: "writer",
-    input: "Draft the intro.",
-  })) as { task_id: string };
-  await runner.runOnce();
-  const given = (await call(client, "give_feedback", {
-    task_id: created.task_id,
-    rating: "bad",
-    comment: "No summary.",
-  })) as { feedback: { id: string }; triage_task: { task_id: string } };
-  const fb = given.feedback.id;
-  const triage = given.triage_task.task_id;
+  const tasks: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const created = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft the intro.",
+    })) as { task_id: string };
+    tasks.push(created.task_id);
+  }
+  // Every writer turn runs before a feedback queues a triage turn behind it.
+  for (const _ of tasks) await runner.runOnce();
+  const rated: { task: string; fb: string; triage: string }[] = [];
+  for (const task of tasks) {
+    const given = (await call(client, "give_feedback", {
+      task_id: task,
+      rating: "bad",
+      comment: "No summary.",
+    })) as { feedback: { id: string }; triage_task: { task_id: string } };
+    const { feedback, triage_task } = given;
+    rated.push({ task, fb: feedback.id, triage: triage_task.task_id });
+  }
+  const { fb, triage } = rated[0] as (typeof rated)[number];
   const note = (over: Record<string, unknown> = {}) => ({
     feedback_id: fb,
     op: "remember",
@@ -130,7 +140,7 @@ async function setup(curator: FakeScript = []) {
     description: "How drafts are written",
     ...over,
   });
-  return { runner, client, fb, triage, note };
+  return { runner, client, fb, triage, note, rated };
 }
 
 /** One tool call of the triage turn, on the real chain, with nothing committed. */
@@ -705,5 +715,58 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(calls).toHaveLength(4);
     expect(pending()).toHaveLength(2);
     expect(notes()).toEqual([tagged(fb, full), tagged(fb)]);
+  });
+
+  it("reviews a forget of the same note in another topic while one forget waits", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    await propose(triage, note({ topic: "other", note: full }));
+    answers = ["unsure", "unsure"];
+    const forget = { op: "forget", note: "five lines" };
+    await propose(triage, note(forget));
+    const out = await propose(triage, note({ ...forget, topic: "other" }));
+    expect(out).not.toContain("already waits");
+    expect(calls).toHaveLength(4);
+    expect(pending().map((a) => a.args.topic)).toEqual(["drafts", "other"]);
+    expect(notes()).toEqual([tagged(fb, full)]);
+    expect(notes("other")).toEqual([tagged(fb, full)]);
+  });
+
+  it("reviews a forget of the same note in another project while one forget waits", async () => {
+    const { rated, note } = await setup([], 2);
+    const [a, b] = rated as [(typeof rated)[number], (typeof rated)[number]];
+    // Each rated task worked in its own repo, so each has its own project notes.
+    const db = new Database(h.dbPath);
+    const move = db.prepare("UPDATE tasks SET workspace = ? WHERE id = ?");
+    move.run(gitRepo(join(h.root, "app-a")), a.task);
+    move.run(gitRepo(join(h.root, "app-b")), b.task);
+    db.close();
+    const inProject = (name: string) => {
+      const mem = join(h.root, "data", "memory", "writer", "projects");
+      return readTopic(join(mem, name), "drafts")?.notes ?? [];
+    };
+    const full = "Keep intros under five lines.";
+    const inB = (over: Record<string, unknown>) =>
+      note({ feedback_id: b.fb, scope: "project", ...over });
+    await propose(a.triage, note({ scope: "project", note: full }));
+    await propose(b.triage, inB({ note: full }));
+    expect(inProject("app-a")).toEqual([tagged(a.fb, full)]);
+    expect(inProject("app-b")).toEqual([tagged(b.fb, full)]);
+    answers = ["unsure", "unsure"];
+    await propose(
+      a.triage,
+      note({ scope: "project", op: "forget", note: "five lines" }),
+    );
+    // Another fragment, so the two calls do not share an action key.
+    const out = await propose(
+      b.triage,
+      inB({ op: "forget", note: "under five lines" }),
+    );
+    expect(out).not.toContain("already waits");
+    expect(calls).toHaveLength(4);
+    expect(pending().map((p) => p.args.feedbackId)).toEqual([a.fb, b.fb]);
+    expect(inProject("app-a")).toEqual([tagged(a.fb, full)]);
+    expect(inProject("app-b")).toEqual([tagged(b.fb, full)]);
   });
 });
