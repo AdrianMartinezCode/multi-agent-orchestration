@@ -32,6 +32,8 @@ let h: Harness;
 let app: Hono;
 let token: string;
 let calls: NoteReviewInput[];
+/** The audit rows of the calls made through `propose`. */
+let audited: Parameters<ActContext["audit"]>[0][];
 /** What the fake reviewer answers, one per call. */
 let answers: (NoteReview["verdict"] | (() => Promise<NoteReview["verdict"]>))[];
 
@@ -52,6 +54,7 @@ const fake = {
 beforeEach(() => {
   h = new Harness();
   calls = [];
+  audited = [];
   answers = [];
   setNoteReviewer(fake);
 });
@@ -164,7 +167,9 @@ function propose(
     clock: systemClock,
     thread: { id: thread, hops: 0, turns: 0 },
     approvals: { store: h.store, actionKey: hostPorts.actionKey },
-    audit: () => {},
+    audit: (entry) => {
+      audited.push(entry);
+    },
     outgoing: [],
     questions: [],
     taskOps: [],
@@ -235,6 +240,65 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(notes()).toEqual([tagged(fb), tagged(fb, other)]);
     expect(await propose(triage, note())).toContain("already saved");
     expect(calls).toHaveLength(2);
+  });
+
+  it("gives the reviewer the note, the feedback, the rated task and the topic's notes", async () => {
+    const { fb, triage, note } = await setup();
+    await propose(triage, note());
+    const other = "Keep intros under five lines.";
+    await propose(triage, note({ note: other }));
+    const feedback = h.store.feedback.get(fb);
+    expect(calls[1]).toEqual({
+      systemPrompt: "You are writer.",
+      note: {
+        op: "remember",
+        scope: "role",
+        topic: "drafts",
+        text: other,
+        description: "How drafts are written",
+      },
+      feedback: {
+        rating: "bad",
+        categories: feedback?.categories,
+        comment: "No summary.",
+        givenBy: feedback?.givenBy,
+        source: feedback?.source,
+      },
+      task: {
+        state: "completed",
+        input: "Draft the intro.",
+        result: "The draft.",
+      },
+      memory: NOTE,
+    });
+  });
+
+  it("audits a reject as one deny and says how many tries are left", async () => {
+    answers = ["reject"];
+    const { triage, note } = await setup();
+    expect(await propose(triage, note())).toContain("(tries left: 2)");
+    expect(audited).toMatchObject([
+      { decision: "deny", rule: "amend_memory/4" },
+    ]);
+  });
+
+  it("adds the review's cost to the triage task's parent too", async () => {
+    const { triage, note } = await setup();
+    const parent = h.store.tasks.create({
+      agent: "curator",
+      requestedBy: "human",
+      input: "Parent.",
+    }).id;
+    const db = new Database(h.dbPath);
+    db.prepare("UPDATE tasks SET parent_task_id = ? WHERE id = ?").run(
+      parent,
+      triage,
+    );
+    db.close();
+    const before = h.store.tasks.get(triage)?.costUsd ?? 0;
+    await propose(triage, note());
+    expect(h.store.tasks.get(triage)?.costUsd).toBeCloseTo(before + 0.02);
+    expect(h.store.tasks.get(parent)?.costUsd).toBeCloseTo(0.02);
   });
 
   it("reviews a forget like a remember", async () => {
