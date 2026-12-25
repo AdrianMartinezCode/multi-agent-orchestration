@@ -26,7 +26,7 @@ An agent accepts tasks only from the callers in its `accepts_tasks_from:` (`"*"`
 
 ## Giving feedback
 
-When a task ends, `give_feedback(task_id, rating, …)` says how its result went; `list_feedback` shows what was done about it. The `feedback` agent triages anything but a plain good rating in a task you follow, and may propose a memory note (the human approves it) or a change to the system. See [Feedback](feedback.md).
+When a task ends, `give_feedback(task_id, rating, …)` says how its result went; `list_feedback` shows what was done about it. The `feedback` agent triages anything but a plain good rating in a task you follow, and may propose a memory note (the rated agent reviews it, and you decide when it is unsure) or a change to the system. See [Feedback](feedback.md).
 
 `list_memory` and `read_memory` show any agent's memory notes; `edit_memory` and `delete_memory` propose a change to one note, which does nothing until the human confirms it on the Memory page or with `pnpm cli memory confirm <id>`. See [Memory](memory.md#changes-from-outside-sessions).
 
@@ -86,7 +86,7 @@ In the desktop app a Code-tab session's agentbus calls can be served by the Wind
 
 ## Letting an outside session decide approvals
 
-By default only you approve actions. You can let a caller do it for its own tasks ([ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)):
+By default only you approve actions, except that a memory note proposed from feedback is reviewed first by the rated agent ([Feedback](feedback.md#who-approves-a-note)). You can let a caller do it for its own tasks ([ADR 0093](../decisions/0093-outside-approvals-and-cancel-dismissal.md)):
 
 ```bash
 pnpm cli external grant term     # or: pnpm cli external add term --can-approve
