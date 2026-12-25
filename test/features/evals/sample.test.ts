@@ -334,17 +334,23 @@ describe("judgeSample", () => {
   });
 
   it("keeps the cap of five dollars when judges run in parallel", async () => {
-    // Each judge spends its whole budget of $0.20.
     const { deps, created } = setup(
       Array.from({ length: 30 }, (_, i) => cand(`t${i}`, { rated: true })),
-      0.2,
     );
+    // Each judge spends the whole budget it was given, $0.35 at most.
+    deps.tasks.waitFinal = async (id) => ({
+      state: "completed",
+      costUsd: created[Number(id.slice(2))]?.budgetUsd ?? 0,
+      result: JSON.stringify({ reasoning: "ok", verdict: "pass" }),
+    });
     const out = await judgeSample({ ...deps, parallel: 4 }, { since: SINCE });
     expect(out.capped).toBe(true);
     expect(out.costUsd).toBeGreaterThanOrEqual(5 - 1e-9);
     expect(out.costUsd).toBeLessThanOrEqual(SAMPLE_CAP_USD + 1e-9);
-    // No more judge tasks were started than the cap can pay for.
-    expect(created.length).toBeLessThanOrEqual(25);
+    // No more was granted to judge tasks than the cap can pay for. Their count
+    // may pass 15, since one started near the cap gets less than $0.35.
+    const granted = created.reduce((sum, c) => sum + (c.budgetUsd ?? 0), 0);
+    expect(granted).toBeLessThanOrEqual(SAMPLE_CAP_USD + 1e-9);
     expect(out.judged).toBe(created.length);
   });
 
@@ -511,6 +517,54 @@ describe("judgeSample", () => {
       });
     });
 
+    it("counts the budget of failed judge tasks that record no cost towards the cap", async () => {
+      const { deps, created } = limitSetup(30);
+      deps.tasks.waitFinal = async () => ({
+        state: "failed",
+        costUsd: 0,
+        result: null,
+      });
+      const out = await judgeSample(deps, { since: SINCE });
+      expect(out).toMatchObject({
+        judged: 15,
+        created: 15,
+        unknown: 15,
+        capped: true,
+        limited: false,
+      });
+      expect(out.costUsd).toBeCloseTo(SAMPLE_CAP_USD);
+      // The last one gets only what was left of the cap.
+      expect(created.at(-1)?.budgetUsd).toBeCloseTo(0.1);
+    });
+
+    it("reports for a judge task that did not complete the larger of its cost and its budget", async () => {
+      const { deps } = limitSetup(1);
+      const failedAt = async (costUsd: number) => {
+        const g = await judgeItem(
+          {
+            ...deps,
+            tasks: {
+              ...deps.tasks,
+              waitFinal: async () => ({
+                state: "failed",
+                costUsd,
+                result: null,
+              }),
+            },
+          },
+          {
+            taskId: "t0",
+            result: "result of t0",
+            rubric: "overall",
+            dim: "overall",
+            requestedBy: "evals:judge",
+          },
+        );
+        return g.costUsd;
+      };
+      expect([await failedAt(0), await failedAt(0.5)]).toEqual([0.35, 0.5]);
+    });
+
     it("does not count a refused create", async () => {
       const { deps } = limitSetup(4);
       const create = deps.tasks.create;
@@ -586,7 +640,7 @@ describe("judgeSample", () => {
       );
       expect([failed, refused]).toMatchObject([
         { created: true },
-        { created: false },
+        { created: false, costUsd: 0 },
       ]);
     });
   });

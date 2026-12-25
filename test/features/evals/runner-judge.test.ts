@@ -247,7 +247,7 @@ describe("the judge grader", () => {
     expect(t.created.some((c) => c.target === JUDGE_TARGET)).toBe(false);
   });
 
-  it("given the judge task is created, then it is capped at 0.20 USD and requested by evals:<run>", async () => {
+  it("given the judge task is created, then it is capped at 0.35 USD and requested by evals:<run>", async () => {
     const t = setup({ answers: () => pass() });
     const report = await t.run();
     const call = t.created.find((c) => c.target === JUDGE_TARGET);
@@ -258,7 +258,7 @@ describe("the judge grader", () => {
       requestedBy: `evals:${report.runId}`,
     });
     expect(call?.workspace).toBeUndefined();
-    expect(JUDGE_BUDGET_USD).toBe(0.2);
+    expect(JUDGE_BUDGET_USD).toBe(0.35);
   });
 
   it("given the judge task is created, then its input holds the item as JSON, so the judge needs no tool", async () => {

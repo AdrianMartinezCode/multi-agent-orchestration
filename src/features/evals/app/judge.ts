@@ -11,7 +11,7 @@ import type { EvalsStore } from "../ports/store.ts";
 
 /** The agent that judges, and the most one judge call may spend. */
 export const JUDGE_TARGET = "eval-judge";
-export const JUDGE_BUDGET_USD = 0.2;
+export const JUDGE_BUDGET_USD = 0.35;
 /** How long a judge task may run before the runner cancels it. */
 export const DEFAULT_JUDGE_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -111,6 +111,9 @@ export async function judgeItem(
   if (snap.state !== "completed") {
     return {
       ...costed,
+      // A run that ends on its budget or an error records no cost, so it is
+      // charged its whole budget: the caps must not be passed unseen.
+      costUsd: Math.max(snap.costUsd, budgetUsd),
       verdict: "unknown",
       reason: `judge task ${made.id} ${snap.state}`,
     };
