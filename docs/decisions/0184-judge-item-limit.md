@@ -16,7 +16,8 @@ cost never reaches it. A rubric edit can also make many items stale at once
   and from `judge_sample`. `evals judge --max-items <n>` sets another limit.
 - Cached verdicts do not count, since they make no task. A judge task that was
   made counts however it ends.
-- The $1 cap stays. The call stops at whichever it reaches first.
+- The $1 cap stays here, and [ADR 0185](0185-eval-judge-on-sonnet.md) raises
+  it to $5. The call stops at whichever it reaches first.
 - When the limit leaves items unjudged, `evals judge` prints that it stopped
   early. `judge_sample` returns before the judging ends, so its description
   states the limit and tells the caller to wait before calling again.

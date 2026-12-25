@@ -227,7 +227,7 @@ describe("the browser capability", () => {
     ]);
   });
 
-  it("gives a toolless agent a plain prompt, no built-in tools and no MCP servers, and an ordinary one the preset and agentbus (ADR 0176)", () => {
+  it("gives a toolless agent a plain prompt, no built-in tools and no MCP servers, and an ordinary one the preset and agentbus (ADR 0185)", () => {
     const base = {
       system: "S",
       session: null,
