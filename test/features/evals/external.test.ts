@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
 import type { TaskServiceDeps } from "../../../src/core/app/task-service.ts";
 import { evalsExternal } from "../../../src/features/evals/adapters/mcp.ts";
+import { SAMPLE_MAX_ITEMS } from "../../../src/features/evals/app/sample.ts";
 import type { EvalsService } from "../../../src/features/evals/app/service.ts";
 import type { RunRecord } from "../../../src/features/evals/domain/run-view.ts";
 import { registry } from "../../../src/features/registry.ts";
@@ -202,6 +203,12 @@ describe("judge_sample", () => {
     await expect(
       call("external:boss", "judge_sample", { since: "last week" }),
     ).rejects.toThrow(/since/);
+  });
+
+  it("says how many judge tasks one call makes, and to wait before calling again", () => {
+    expect(tool("judge_sample").description).toContain(
+      `at most ${SAMPLE_MAX_ITEMS} new judge tasks a call. For the rest, call again once this call's verdicts have landed: a call made while one is still judging judges the same items twice.`,
+    );
   });
 });
 
