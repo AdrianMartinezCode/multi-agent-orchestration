@@ -5,6 +5,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { workspaceOf } from "../../core/app/task-workspace.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
+import { isToolless } from "../../features/context.ts";
 import type { Repositories } from "../../ports/store/store.ts";
 import { ensureWorktree, git } from "../git/worktree.ts";
 
@@ -35,6 +36,7 @@ function isRepo(path: string): boolean {
  * always gets a worktree per thread; otherwise only instantiated agents do.
  * An agent with `worktree: false` gets none: it runs in the repo itself, or in
  * an empty one when it has no repo, so a missing repo does not fail its task.
+ * A toolless agent has nothing to do in a repo: it always runs in the empty one.
  */
 export function turnWorkdir(
   store: Pick<Repositories, "tasks">,
@@ -42,6 +44,7 @@ export function turnWorkdir(
   thread: string,
   worktreesDir: string,
 ): string {
+  if (isToolless(spec)) return noRepoDir(worktreesDir);
   const ws = workspaceOf(store, spec, thread);
   if (spec.worktree === false) {
     return ws && isRepo(ws.repo) ? ws.repo : noRepoDir(worktreesDir);
