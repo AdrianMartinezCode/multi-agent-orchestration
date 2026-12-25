@@ -41,6 +41,8 @@ export type JudgeRequest = {
 export type JudgeGrade = Grade & {
   cached: boolean;
   costUsd: number;
+  /** A judge task was made for this grade, however it ended. */
+  created: boolean;
   /** The keys of the cache, null when no judge answered or could be asked. */
   judgeModel: string | null;
   resultHash: string | null;
@@ -52,7 +54,7 @@ export async function judgeItem(
 ): Promise<JudgeGrade> {
   const { judge } = deps;
   const rubric = judge.rubric(req.rubric);
-  const base = { dim: req.dim, cached: false, costUsd: 0 };
+  const base = { dim: req.dim, cached: false, costUsd: 0, created: false };
   if (!rubric) {
     return {
       ...base,
@@ -105,7 +107,7 @@ export async function judgeItem(
     deps.judgeTimeoutMs ?? DEFAULT_JUDGE_TIMEOUT_MS,
   );
   if (!FINAL.includes(snap.state)) await deps.tasks.cancel(made.id);
-  const costed = { ...keys, costUsd: snap.costUsd };
+  const costed = { ...keys, created: true, costUsd: snap.costUsd };
   if (snap.state !== "completed") {
     return {
       ...costed,

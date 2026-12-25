@@ -2,7 +2,7 @@
 // judging. Every rated task is judged, and each target gets up to five unrated
 // ones per ISO week, picked by the hash of the task id so the pick is stable.
 // Stale pairs (judged, but not at the rubric's version of today) are judged
-// again (ADR 0183). The judge's cost is capped per call.
+// again (ADR 0183). A call's judge cost and new judge tasks are capped.
 import type { Clock } from "../../../ports/clock.ts";
 import type { Ids } from "../../../ports/ids.ts";
 import { judgeGraderParts, resultHash } from "../domain/judge.ts";
@@ -25,6 +25,11 @@ import { weekOf } from "./scorecard.ts";
 export const PER_TARGET = 5;
 /** What one sampling call may spend on judges, in total. */
 export const SAMPLE_CAP_USD = 1;
+/**
+ * How many judge tasks one sampling call may make, unless it says otherwise. A
+ * judge on a subscription costs $0, so the dollar cap alone never stops it.
+ */
+export const SAMPLE_MAX_ITEMS = 40;
 /** The requester judge tasks of the sampler carry. */
 export const SAMPLE_REQUESTER = "evals:judge";
 
@@ -111,6 +116,10 @@ export type SampleReport = {
   costUsd: number;
   /** The cap was reached before every picked item was judged. */
   capped: boolean;
+  /** New judge tasks made. */
+  created: number;
+  /** The item limit stopped the call with picks left. */
+  limited: boolean;
 };
 
 /** One task to judge by one rubric, written under one dimension. */
@@ -193,11 +202,13 @@ function stalePicks(deps: SampleDeps, target?: string): ItemPick[] {
 /**
  * Judges the picks, up to `parallel` at a time, and writes each grade as a row
  * of no run (`case_id` "real"). Stops when the judges have spent the cap,
- * counting what the ones still running may spend.
+ * counting what the ones still running may spend, or when `maxItems` judge
+ * tasks were made, counting the running ones as made.
  */
 async function judgePicks(
   deps: SampleDeps,
   picks: ItemPick[],
+  maxItems: number,
 ): Promise<SampleReport> {
   const report: SampleReport = {
     judged: 0,
@@ -205,6 +216,8 @@ async function judgePicks(
     unknown: 0,
     costUsd: 0,
     capped: false,
+    created: 0,
+    limited: false,
   };
   // Up to `parallel` judge tasks run at once. Each one in flight may still
   // spend its whole budget, so a new one starts only while what is spent plus
@@ -218,6 +231,9 @@ async function judgePicks(
     for (const w of waiting.splice(0)) w();
   };
   const reserved = () => report.costUsd + inflight * JUDGE_BUDGET_USD;
+  const spentOut = () => reserved() >= SAMPLE_CAP_USD - CAP_EPSILON;
+  // A running item may yet turn out to need no task (cached, refused).
+  const full = () => report.created + inflight >= maxItems;
 
   const judgeOne = async ({ task, rubric, dim }: ItemPick) => {
     const g = await judgeItem(deps, {
@@ -246,14 +262,16 @@ async function judgePicks(
     report.judged++;
     report.costUsd += g.costUsd;
     if (g.cached) report.cached++;
+    if (g.created) report.created++;
     if (g.verdict === "unknown") report.unknown++;
   };
 
   const worker = async () => {
     while (!stopped && next < picks.length) {
-      if (reserved() >= SAMPLE_CAP_USD - CAP_EPSILON) {
+      if (spentOut() || full()) {
         if (inflight === 0) {
-          report.capped = true;
+          if (spentOut()) report.capped = true;
+          else report.limited = true;
           stopped = true;
           wake();
           return;
@@ -278,11 +296,16 @@ async function judgePicks(
 /**
  * Judges real tasks. `stale` judges the stale pairs alone, `since` the sample
  * of that period alone; with neither, the last week's sample and then the stale
- * pairs, under one cap.
+ * pairs, under one cap. It makes at most `maxItems` judge tasks.
  */
 export async function judgeSample(
   deps: SampleDeps,
-  opts: { target?: string; since?: string; stale?: boolean } = {},
+  opts: {
+    target?: string;
+    since?: string;
+    stale?: boolean;
+    maxItems?: number;
+  } = {},
 ): Promise<SampleReport> {
   const since =
     opts.since ?? new Date(deps.clock.now() - 7 * DAY_MS).toISOString();
@@ -291,8 +314,9 @@ export async function judgeSample(
     opts.stale || opts.since === undefined ? stalePicks(deps, opts.target) : [];
   const key = (p: ItemPick) => `${p.task.id}\0${p.rubric}`;
   const picked = new Set(period.map(key));
-  return judgePicks(deps, [
-    ...period,
-    ...stale.filter((p) => !picked.has(key(p))),
-  ]);
+  return judgePicks(
+    deps,
+    [...period, ...stale.filter((p) => !picked.has(key(p)))],
+    opts.maxItems ?? SAMPLE_MAX_ITEMS,
+  );
 }

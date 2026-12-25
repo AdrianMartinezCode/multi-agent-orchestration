@@ -58,12 +58,14 @@ export type EvalsService = {
   /**
    * Judges the week's sample of real tasks (rated ones and up to 5 per target),
    * then the stale pairs; `since` (an ISO time) judges that period alone, and
-   * `stale` the stale pairs alone.
+   * `stale` the stale pairs alone. One call makes at most `maxItems` judge
+   * tasks (`SAMPLE_MAX_ITEMS` without it).
    */
   judgeSample(opts: {
     target?: string;
     since?: string;
     stale?: boolean;
+    maxItems?: number;
   }): Promise<SampleReport | { error: string }>;
 };
 

@@ -56,7 +56,15 @@ const fake: EvalsService = {
   listRuns: (target) => (target === "other" ? [] : [RUN]),
   async judgeSample(opts) {
     sampled.push(opts);
-    return { judged: 0, cached: 0, unknown: 0, costUsd: 0, capped: false };
+    return {
+      judged: 0,
+      cached: 0,
+      unknown: 0,
+      costUsd: 0,
+      capped: false,
+      created: 0,
+      limited: false,
+    };
   },
 };
 
