@@ -477,6 +477,7 @@ async function gradeJudge(
       reason: "no judge configured",
       cached: false,
       costUsd: 0,
+      created: false,
       judgeModel: null,
       resultHash: null,
     };

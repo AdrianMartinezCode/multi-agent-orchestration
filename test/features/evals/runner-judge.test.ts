@@ -11,10 +11,7 @@ import {
   startRun,
 } from "../../../src/features/evals/app/runner.ts";
 import type { EvalCase } from "../../../src/features/evals/domain/case.ts";
-import {
-  MAX_ITEM_CHARS,
-  resultHash,
-} from "../../../src/features/evals/domain/judge.ts";
+import { resultHash } from "../../../src/features/evals/domain/judge.ts";
 import type { Rubric } from "../../../src/features/evals/domain/rubric.ts";
 import type { ResultRecord } from "../../../src/features/evals/ports/store.ts";
 
@@ -250,7 +247,7 @@ describe("the judge grader", () => {
     expect(t.created.some((c) => c.target === JUDGE_TARGET)).toBe(false);
   });
 
-  it("given the judge task is created, then it is capped at 0.05 USD and requested by evals:<run>", async () => {
+  it("given the judge task is created, then it is capped at 0.35 USD and requested by evals:<run>", async () => {
     const t = setup({ answers: () => pass() });
     const report = await t.run();
     const call = t.created.find((c) => c.target === JUDGE_TARGET);
@@ -261,7 +258,7 @@ describe("the judge grader", () => {
       requestedBy: `evals:${report.runId}`,
     });
     expect(call?.workspace).toBeUndefined();
-    expect(JUDGE_BUDGET_USD).toBe(0.05);
+    expect(JUDGE_BUDGET_USD).toBe(0.35);
   });
 
   it("given the judge task is created, then its input holds the item as JSON, so the judge needs no tool", async () => {
@@ -280,11 +277,15 @@ describe("the judge grader", () => {
   it("given a huge result, then the item in the input is cut to the size cap", async () => {
     const t = setup({
       answers: () => pass(),
-      trialResult: () => "x".repeat(50_000),
+      trialResult: () => "x".repeat(100_000),
     });
     await t.run();
     const input = t.created.find((c) => c.target === JUDGE_TARGET)?.input ?? "";
-    expect(input.length).toBeLessThan(MAX_ITEM_CHARS + 200);
+    expect(input).toContain("chars cut");
+    const item = JSON.parse(input.slice(input.indexOf("{")));
+    expect(item.result.length).toBeLessThanOrEqual(40_000);
+    expect(item.result.length).toBeGreaterThan(39_900);
+    expect(input.length).toBeLessThan(41_000);
   });
 
   it("given a judge answering with prose around the JSON verdict, then the verdict is read from it", async () => {

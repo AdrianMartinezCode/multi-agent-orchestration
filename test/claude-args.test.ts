@@ -9,6 +9,7 @@ import {
   claudeSystemPrompt,
   TOKEN_ENV,
 } from "../src/adapters/claude/args.ts";
+import { promptFileSections } from "../src/core/domain/prompt-files.ts";
 import type { AgentSpec, Envelope } from "../src/core/domain/types.ts";
 
 const spec: AgentSpec = {
@@ -224,6 +225,52 @@ describe("prompts", () => {
     expect(claudeSystemPrompt(spec, "/wt")).toContain(
       "Your only memory is the agentbus notes in the Memory section (mcp__agentbus__remember, recall, forget). Never write memory files, and do not read ~/.claude/projects/*/memory/ (the human's private notes).",
     );
+  });
+
+  it("gives a toolless agent its prompt, soul and id, and no user file, tools, workspace, team or memory", () => {
+    // `judgesEvals` is a feature field, so it is not on the core AgentSpec.
+    const judge: AgentSpec & { judgesEvals: boolean } = {
+      ...spec,
+      id: "eval-judge",
+      name: "Verdict Giver",
+      kind: "instantiated",
+      judgesEvals: true,
+      systemPrompt: "You judge the answer.",
+      soul: "Be strict and terse.",
+      user: "Prefers short verdicts.",
+      teamContext: "## Team\nYou are in the zebra squad.",
+    };
+    const text = claudeSystemPrompt(judge, "/work/tree");
+    const own = [
+      judge.systemPrompt,
+      ...promptFileSections(judge.soul),
+      "## Runtime\n",
+    ].join("\n\n");
+
+    for (const unsaid of [
+      "## Workspace",
+      "/work/tree",
+      "Bash",
+      "pnpm test",
+      "agentbus",
+      "mcp__",
+      "send_message",
+      "ask_human",
+      "`planner`",
+      "zebra squad",
+      "## Memory",
+      "uses pnpm",
+      // The USER.md section tells the agent to use ask_human.
+      "Prefers short verdicts.",
+    ]) {
+      expect(text).not.toContain(unsaid);
+    }
+    expect(text.startsWith(own)).toBe(true);
+    const runtime = text.slice(own.length);
+    expect(runtime).toContain("`eval-judge`");
+    expect(runtime).toContain("no tools");
+    expect(runtime).toMatch(/plain text reply[^.\n]*result of the task/);
+    expect(runtime).not.toContain("## ");
   });
 
   it("renders the incoming message like a native turn", () => {

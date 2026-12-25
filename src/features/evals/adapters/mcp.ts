@@ -15,6 +15,7 @@ import type { Caller } from "../../../ports/store/task.ts";
 import { mayApprove } from "../../approvals/adapters/mcp.ts";
 import type { ExternalPart, ExternalTool } from "../../types.ts";
 import { openReport, parseReport, reportView } from "../app/reports.ts";
+import { SAMPLE_CAP_USD, SAMPLE_MAX_ITEMS } from "../app/sample.ts";
 import type { EvalsService } from "../app/service.ts";
 import { holdoutTotals } from "../domain/run-view.ts";
 import { REPORT_KINDS, type ReportStatus } from "../ports/store.ts";
@@ -137,8 +138,7 @@ export function evalsExternal(
 
   const JUDGE_SAMPLE: ExternalTool = {
     name: "judge_sample",
-    description:
-      "Judges the week's sample of real tasks (every rated task and up to 5 unrated ones per agent, by each rubric of the agent's eval profile) and returns at once; the judging goes on in the background and costs money (at most $1 a call). The verdicts land beside the labels: read them with the label queue and the calibration. Works only if the human granted this to you (pnpm cli external grant <name>).",
+    description: `Judges the week's sample of real tasks (every rated task and up to 5 unrated ones per agent, by each rubric of the agent's eval profile) and returns at once; the judging goes on in the background and costs money (at most $${SAMPLE_CAP_USD} a call). It makes at most ${SAMPLE_MAX_ITEMS} new judge tasks a call. For the rest, call again once this call's verdicts have landed: a call made while one is still judging judges the same items twice. The verdicts land beside the labels: read them with the label queue and the calibration. Works only if the human granted this to you (pnpm cli external grant <name>).`,
     inputSchema: {
       type: "object",
       properties: {

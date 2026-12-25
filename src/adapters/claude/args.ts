@@ -1,7 +1,8 @@
 import { incoming, systemMessage } from "../../core/app/context.ts";
+import { promptFileSections } from "../../core/domain/prompt-files.ts";
 import { qualifiedSkill } from "../../core/domain/skills.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
-import { isMemoryless } from "../../features/context.ts";
+import { isMemoryless, isToolless } from "../../features/context.ts";
 import {
   capabilityPrompt,
   claudeCapabilityServers,
@@ -83,8 +84,24 @@ export function mcpConfig(
   };
 }
 
-/** The agent's prompt and memory (as native agents get them), plus the workspace rules. */
+/**
+ * The agent's prompt and memory (as native agents get them), plus the workspace
+ * rules. A toolless agent gets its own prompt, SOUL.md and a short runtime
+ * section instead: no tool, workspace, team or memory text (ADR 0185).
+ */
 export function claudeSystemPrompt(spec: AgentSpec, workdir: string): string {
+  if (isToolless(spec)) {
+    return [
+      spec.systemPrompt,
+      // Not USER.md: its section tells the agent to use ask_human.
+      ...promptFileSections(spec.soul),
+      [
+        "## Runtime",
+        `You are agent \`${spec.id}\` (${spec.name}). You have no tools: every tool call is denied.`,
+        "Your plain text reply ends your turn and is the result of the task.",
+      ].join("\n"),
+    ].join("\n\n");
+  }
   const bash = spec.bash.length
     ? spec.bash.map((b) => `\`${b}\``).join(", ")
     : "none";

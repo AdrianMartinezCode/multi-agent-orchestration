@@ -21,6 +21,7 @@ import {
 } from "../app/render.ts";
 import { openReport, parseReport, reportView } from "../app/reports.ts";
 import type { RunSuite } from "../app/runner.ts";
+import { SAMPLE_CAP_USD, SAMPLE_MAX_ITEMS } from "../app/sample.ts";
 import { readSelfMeasures } from "../app/self-measures.ts";
 import { type EvalsService, MAX_TRIALS, runsReader } from "../app/service.ts";
 import { parseSince, ScorecardsError, scorecardsView } from "../app/view.ts";
@@ -79,7 +80,7 @@ export const EVALS_CLI: CliCommand = {
     "  evals show <run_id> [--json]          one run: cases by trials, verdicts, reasons, pass@1, pass^k, policy and denials\n" +
     "  evals label <task_id> <rubric> pass|fail   your label of a judged task; prints its split (train, dev or test)\n" +
     "  evals calibration [--rubric <r>] [--json]  each judge against the labels: n, TPR, TNR, kappa and the calibrated flag\n" +
-    "  evals judge [--target <t>] [--since <YYYY-MM-DD> | --stale]  judge the week's sample of real tasks (rated ones, up to 5 per target), then those whose rubric changed since (--stale: only these); costs money, capped at $1 a call\n" +
+    `  evals judge [--target <t>] [--since <YYYY-MM-DD> | --stale] [--max-items <n>]  judge the week's sample of real tasks (rated ones, up to 5 per target), then those whose rubric changed since (--stale: only these); costs money, capped at $${SAMPLE_CAP_USD} and ${SAMPLE_MAX_ITEMS} new items (or --max-items) a call\n` +
     "  evals self [--since <ISO or Nd>] [--json]  how the evals team does: proposals confirmed, judge agreement, findings made cases, spend per week\n" +
     "  evals report <target> --kind <k> [--task <id>]... [--expected <text>] <what>  report something that looked wrong (kind: bug, bad-decision, suspicious, regression, other);\n" +
     "      a bug, bad-decision or regression (or a second report on the target in a week) starts an investigation, about $3 (needs `serve` on this database)\n" +
@@ -429,10 +430,16 @@ export async function judgeCommand(
 ): Promise<number> {
   if (args.length > 0) {
     throw new UsageError(
-      "evals judge takes no arguments, only --target --since --stale",
+      "evals judge takes no arguments, only --target --since --stale --max-items",
     );
   }
   const target = one(ctx.flags, "target");
+  const maxItems = numberFlag(
+    ctx.flags,
+    "max-items",
+    (n) => Number.isInteger(n) && n >= 1,
+    "a whole number of 1 or more",
+  );
   const stale = ctx.flags.stale === true;
   if (stale && ctx.flags.since !== undefined) {
     throw new UsageError("--stale has no period, so it does not take --since");
@@ -448,6 +455,7 @@ export async function judgeCommand(
     ...(target !== undefined && { target }),
     ...(since !== null && { since }),
     ...(stale && { stale }),
+    ...(maxItems !== undefined && { maxItems }),
   });
   if ("error" in report) {
     ctx.err(report.error);
@@ -467,7 +475,11 @@ export async function judgeCommand(
   );
   if (report.capped)
     ctx.out(
-      "capped: the $1 cap of one call was reached; run it again for the rest",
+      `capped: the $${SAMPLE_CAP_USD} cap of one call was reached; run it again for the rest`,
+    );
+  if (report.limited)
+    ctx.out(
+      `stopped early: ${report.created} new items judged, the limit of one call (--max-items); run it again for the rest`,
     );
   return 0;
 }

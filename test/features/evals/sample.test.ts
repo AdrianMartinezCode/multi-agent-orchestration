@@ -1,14 +1,19 @@
 // The weekly sampler (ADR 0162 §5, E3 spec piece 5): which real tasks are
 // judged, and the judging itself over a fake task service.
 import { describe, expect, it } from "vitest";
-import { JUDGE_TARGET } from "../../../src/features/evals/app/judge.ts";
+import {
+  JUDGE_TARGET,
+  judgeItem,
+} from "../../../src/features/evals/app/judge.ts";
 import {
   judgeSample,
   pickSample,
   SAMPLE_CAP_USD,
+  SAMPLE_MAX_ITEMS,
   type SampleTask,
 } from "../../../src/features/evals/app/sample.ts";
 import { createEvalsService } from "../../../src/features/evals/app/service.ts";
+import { resultHash } from "../../../src/features/evals/domain/judge.ts";
 import type { Profile } from "../../../src/features/evals/domain/profile.ts";
 import type { Rubric } from "../../../src/features/evals/domain/rubric.ts";
 import type {
@@ -328,16 +333,24 @@ describe("judgeSample", () => {
     expect(new Set(results.map((r) => `${r.taskId}:${r.grader}`)).size).toBe(8);
   });
 
-  it("keeps the cap of one dollar when judges run in parallel", async () => {
+  it("keeps the cap of five dollars when judges run in parallel", async () => {
     const { deps, created } = setup(
       Array.from({ length: 30 }, (_, i) => cand(`t${i}`, { rated: true })),
-      0.05,
     );
+    // Each judge spends the whole budget it was given, $0.35 at most.
+    deps.tasks.waitFinal = async (id) => ({
+      state: "completed",
+      costUsd: created[Number(id.slice(2))]?.budgetUsd ?? 0,
+      result: JSON.stringify({ reasoning: "ok", verdict: "pass" }),
+    });
     const out = await judgeSample({ ...deps, parallel: 4 }, { since: SINCE });
     expect(out.capped).toBe(true);
+    expect(out.costUsd).toBeGreaterThanOrEqual(5 - 1e-9);
     expect(out.costUsd).toBeLessThanOrEqual(SAMPLE_CAP_USD + 1e-9);
-    // No more judge tasks were started than the cap can pay for.
-    expect(created.length).toBeLessThanOrEqual(20);
+    // No more was granted to judge tasks than the cap can pay for. Their count
+    // may pass 15, since one started near the cap gets less than $0.35.
+    const granted = created.reduce((sum, c) => sum + (c.budgetUsd ?? 0), 0);
+    expect(granted).toBeLessThanOrEqual(SAMPLE_CAP_USD + 1e-9);
     expect(out.judged).toBe(created.length);
   });
 
@@ -364,16 +377,272 @@ describe("judgeSample", () => {
     expect(out).toMatchObject({ judged: 6, unknown: 1 });
   });
 
-  it("stops at the cap of one dollar and says so", async () => {
+  it("stops at the cap of five dollars and says so", async () => {
     const { deps } = setup(
       Array.from({ length: 5 }, (_, i) => cand(`t${i}`)),
-      0.4,
+      2,
     );
     const out = await judgeSample(deps, { since: SINCE });
-    expect(SAMPLE_CAP_USD).toBe(1);
+    expect(SAMPLE_CAP_USD).toBe(5);
     expect(out.capped).toBe(true);
     expect(out.judged).toBeLessThan(10);
-    expect(out.costUsd).toBeGreaterThanOrEqual(1);
+    expect(out.costUsd).toBeGreaterThanOrEqual(5);
+  });
+
+  describe("the item limit", () => {
+    /** `n` rated tasks under a profile of one rubric, so picks are tasks. */
+    function limitSetup(n: number, costUsd = 0.01) {
+      const tasks = Array.from({ length: n }, (_, i) =>
+        cand(`t${i}`, {
+          rated: true,
+          createdAt: `2026-12-15T10:${String(i).padStart(2, "0")}:00.000Z`,
+        }),
+      );
+      const s = setup(tasks, costUsd);
+      s.deps.profile = () => profile({ rubrics: ["overall"], dimensions: [] });
+      return s;
+    }
+
+    /** An earlier pass of the same rubric version, model and result. */
+    const cachedRow = (taskId: string): ResultRecord => ({
+      id: `er_old_${taskId}`,
+      runId: null,
+      caseId: "real",
+      trial: 0,
+      taskId,
+      dimension: "overall",
+      verdict: "pass",
+      value: null,
+      grader: "judge:overall@sha1",
+      reason: "",
+      createdAt: "2026-12-16T10:00:00.000Z",
+      judgeModel: "groq-oss",
+      resultHash: resultHash(`result of ${taskId}`),
+    });
+
+    it("makes no more judge tasks than maxItems and says it was limited", async () => {
+      const { deps, created } = limitSetup(5);
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(created).toHaveLength(3);
+      expect(out).toMatchObject({
+        judged: 3,
+        created: 3,
+        limited: true,
+        capped: false,
+      });
+    });
+
+    it("does not count cached items towards the limit", async () => {
+      const { deps, results, created } = limitSetup(5);
+      results.push(cachedRow("t0"), cachedRow("t1"));
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(created).toHaveLength(3);
+      expect(out).toMatchObject({
+        judged: 5,
+        cached: 2,
+        created: 3,
+        limited: false,
+      });
+    });
+
+    it("stops at the limit even when the later picks are cached", async () => {
+      const { deps, results } = limitSetup(5);
+      results.push(cachedRow("t3"), cachedRow("t4"));
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(out).toMatchObject({
+        judged: 3,
+        cached: 0,
+        created: 3,
+        limited: true,
+      });
+    });
+
+    it("is not limited when the picks are exactly maxItems", async () => {
+      const { deps } = limitSetup(3);
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(out).toMatchObject({ judged: 3, created: 3, limited: false });
+    });
+
+    it("keeps the limit when judges run in parallel", async () => {
+      const { deps, created } = limitSetup(10, 0);
+      const out = await judgeSample(
+        { ...deps, parallel: 4 },
+        { since: SINCE, maxItems: 3 },
+      );
+      expect(created).toHaveLength(3);
+      expect(out).toMatchObject({ created: 3, limited: true, capped: false });
+    });
+
+    it("limits a call to 40 items when no maxItems is given", async () => {
+      const { deps, created } = limitSetup(41, 0);
+      const out = await judgeSample(deps, { since: SINCE });
+      expect(SAMPLE_MAX_ITEMS).toBe(40);
+      expect(created).toHaveLength(40);
+      expect(out).toMatchObject({ created: 40, limited: true });
+    });
+
+    it("counts a judge task that failed as created", async () => {
+      const { deps, created } = limitSetup(5);
+      const waitFinal = deps.tasks.waitFinal;
+      let n = 0;
+      deps.tasks.waitFinal = async (id, ms) =>
+        n++ === 0
+          ? { state: "failed", costUsd: 0.01, result: null }
+          : waitFinal(id, ms);
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(created).toHaveLength(3);
+      expect(out).toMatchObject({ unknown: 1, created: 3, limited: true });
+    });
+
+    it("judges 40 items of $0.085 each in one call without being capped", async () => {
+      const { deps, created } = limitSetup(40, 0.085);
+      const out = await judgeSample(deps, { since: SINCE });
+      expect(created).toHaveLength(40);
+      expect(out).toMatchObject({
+        judged: 40,
+        created: 40,
+        capped: false,
+        limited: false,
+      });
+    });
+
+    it("says capped, not limited, when the cap of five dollars is reached first", async () => {
+      const { deps } = limitSetup(5, 2);
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 4 });
+      expect(out).toMatchObject({
+        judged: 3,
+        created: 3,
+        capped: true,
+        limited: false,
+      });
+    });
+
+    it("counts the budget of failed judge tasks that record no cost towards the cap", async () => {
+      const { deps, created } = limitSetup(30);
+      deps.tasks.waitFinal = async () => ({
+        state: "failed",
+        costUsd: 0,
+        result: null,
+      });
+      const out = await judgeSample(deps, { since: SINCE });
+      expect(out).toMatchObject({
+        judged: 15,
+        created: 15,
+        unknown: 15,
+        capped: true,
+        limited: false,
+      });
+      expect(out.costUsd).toBeCloseTo(SAMPLE_CAP_USD);
+      // The last one gets only what was left of the cap.
+      expect(created.at(-1)?.budgetUsd).toBeCloseTo(0.1);
+    });
+
+    it("reports for a judge task that did not complete the larger of its cost and its budget", async () => {
+      const { deps } = limitSetup(1);
+      const failedAt = async (costUsd: number) => {
+        const g = await judgeItem(
+          {
+            ...deps,
+            tasks: {
+              ...deps.tasks,
+              waitFinal: async () => ({
+                state: "failed",
+                costUsd,
+                result: null,
+              }),
+            },
+          },
+          {
+            taskId: "t0",
+            result: "result of t0",
+            rubric: "overall",
+            dim: "overall",
+            requestedBy: "evals:judge",
+          },
+        );
+        return g.costUsd;
+      };
+      expect([await failedAt(0), await failedAt(0.5)]).toEqual([0.35, 0.5]);
+    });
+
+    it("does not count a refused create", async () => {
+      const { deps } = limitSetup(4);
+      const create = deps.tasks.create;
+      let n = 0;
+      deps.tasks.create = async (req) =>
+        n++ === 0 ? { error: "no" } : create(req);
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(out).toMatchObject({
+        judged: 4,
+        unknown: 1,
+        created: 3,
+        limited: false,
+      });
+    });
+
+    it("does not count an item of a missing rubric", async () => {
+      const { deps } = limitSetup(2);
+      deps.profile = () =>
+        profile({ rubrics: ["gone", "overall"], dimensions: [] });
+      deps.judge.rubric = (name) => (name === "gone" ? null : rubric(name));
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 2 });
+      expect(out).toMatchObject({
+        judged: 4,
+        unknown: 2,
+        created: 2,
+        limited: false,
+      });
+    });
+
+    it("does not count an item that cannot be built", async () => {
+      const { deps } = limitSetup(4);
+      const item = deps.judge.item;
+      deps.judge.item = (taskId, name) =>
+        taskId === "t0" ? { error: "no task t0" } : item(taskId, name);
+      const out = await judgeSample(deps, { since: SINCE, maxItems: 3 });
+      expect(out).toMatchObject({
+        judged: 4,
+        unknown: 1,
+        created: 3,
+        limited: false,
+      });
+    });
+
+    it("marks a grade as created only once its judge task was made", async () => {
+      const { deps } = limitSetup(1);
+      const req = {
+        taskId: "t0",
+        result: "result of t0",
+        rubric: "overall",
+        dim: "overall",
+        requestedBy: "evals:judge",
+      };
+      const failed = await judgeItem(
+        {
+          ...deps,
+          tasks: {
+            ...deps.tasks,
+            waitFinal: async () => ({
+              state: "failed",
+              costUsd: 0,
+              result: null,
+            }),
+          },
+        },
+        req,
+      );
+      const refused = await judgeItem(
+        {
+          ...deps,
+          tasks: { ...deps.tasks, create: async () => ({ error: "no" }) },
+        },
+        req,
+      );
+      expect([failed, refused]).toMatchObject([
+        { created: true },
+        { created: false, costUsd: 0 },
+      ]);
+    });
   });
 
   // Stale pairs: judged before, but not at the rubric's current version (sha1).
@@ -426,6 +695,8 @@ describe("judgeSample", () => {
         unknown: 0,
         costUsd: 0.01,
         capped: false,
+        created: 1,
+        limited: false,
       });
       expect(results).toHaveLength(2);
       expect(results[1]).toMatchObject({
@@ -539,16 +810,16 @@ describe("judgeSample", () => {
       expect(added()).toEqual([["a", "judge:overall@sha1"]]);
     });
 
-    it("stops the stale pairs at the cap of one dollar and says so", async () => {
+    it("stops the stale pairs at the cap of five dollars and says so", async () => {
       const ids = Array.from({ length: 5 }, (_, i) => `t${i}`);
       const { deps } = seeded(
         ids.map((id) => old(id)),
         ids.map((id) => row(id)),
-        0.4,
+        2,
       );
       const out = await judgeSample(deps, { stale: true });
       expect(out).toMatchObject({ judged: 3, capped: true });
-      expect(out.costUsd).toBeCloseTo(1.2);
+      expect(out.costUsd).toBeCloseTo(6);
     });
 
     it("judges stale pairs up to `parallel` at once", async () => {
@@ -574,6 +845,8 @@ describe("judgeSample", () => {
         unknown: 0,
         costUsd: 0,
         capped: false,
+        created: 0,
+        limited: false,
       });
       expect(created).toEqual([]);
     });
@@ -603,11 +876,11 @@ describe("judgeSample", () => {
       ]);
     });
 
-    it("a default call keeps one cap of a dollar over picks and stale pairs", async () => {
+    it("a default call keeps one cap of five dollars over picks and stale pairs", async () => {
       const { deps, added } = seeded(
         [old("a"), old("b"), cand("new")],
         [row("a"), row("b")],
-        0.4,
+        2,
       );
       const out = await judgeSample(deps);
       expect(out).toMatchObject({ judged: 3, capped: true });

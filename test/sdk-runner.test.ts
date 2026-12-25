@@ -196,6 +196,29 @@ describe("Agent SDK runner (ADR 0068)", () => {
     });
   });
 
+  it("commits a toolless agent's turn, which has no agentbus server", async () => {
+    mkdirSync(join(agentsDir, "judge"), { recursive: true });
+    writeFileSync(
+      join(agentsDir, "judge", "agent.md"),
+      "---\nrunner: claude-sdk\nworkspace: repo\nmodel: sonnet\njudges_evals: true\n---\nJudge.\n",
+    );
+    const { dispatcher, calls } = setup(async function* () {
+      yield { ...init(), mcp_servers: [] } as unknown as SDKMessage;
+      yield result('{"verdict":"pass"}');
+    });
+    const sent = store.enqueue({
+      thread: "t1",
+      from: "human",
+      to: "judge",
+      kind: "tell",
+      body: "Judge item t_1:overall.",
+      hops: 0,
+    });
+    await dispatcher.runUntilIdle();
+    expect(calls[0]?.options).toMatchObject({ tools: [], mcpServers: {} });
+    expect(store.get(sent.id)?.status).toBe("done");
+  });
+
   it("stores each turn's own share of a resumed session's running totals", async () => {
     // A resumed session's result carries the totals its transcript saved
     // (sdk.d.ts, total_cost_usd and modelUsage); a new session starts again.
