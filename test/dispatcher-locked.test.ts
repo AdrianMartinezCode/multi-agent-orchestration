@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SqliteStore } from "../src/adapters/sqlite/sqlite-store.ts";
 import { cancelThread } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
+import { isBusy } from "../src/core/app/when-free.ts";
 import type { Agent } from "../src/core/domain/agent.ts";
 import type { Envelope } from "../src/core/domain/types.ts";
 import type { Gate } from "../src/ports/gate.ts";
@@ -247,6 +248,41 @@ describe("dispatcher with a locked database", () => {
     expect(outcomes.map((o) => o.status)).toEqual(["cancelled"]);
     expect(store.get(message.id)?.status).toBe("failed");
   });
+
+  it.each([
+    ["release", { brokenAgent: true }, "idle"],
+    ["unclaim", { rule: "rules_error/0" }, "paused"],
+  ])(
+    "lets no other process cancel between the check and the %s",
+    async (_write, opts, stopped) => {
+      const message = enqueue("a", "one");
+      const other = new SqliteStore(join(root, "agents.db"));
+      const get = store.get.bind(store);
+      let tried = false;
+      vi.spyOn(store, "get").mockImplementation((id) => {
+        const found = get(id);
+        if (!tried) {
+          tried = true;
+          // A CLI cancel right after the read: it must wait for our lock.
+          try {
+            cancelThread({ store: other }, message.thread);
+          } catch (err) {
+            if (!isBusy(err)) throw err;
+          }
+        }
+        return found;
+      });
+
+      try {
+        await expect(start(opts)).resolves.toMatchObject({ stopped });
+        expect(tried).toBe(true);
+      } finally {
+        other.close();
+      }
+    },
+    // The other connection waits its whole busy timeout.
+    20_000,
+  );
 
   it("pauses when a message is cancelled while its unclaim on a rules error waits", async () => {
     const message = enqueue("a", "one");

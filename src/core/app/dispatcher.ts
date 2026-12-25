@@ -191,8 +191,9 @@ export class Dispatcher {
       events?.emit({ type: "turn_started", agent: agent.id, message });
       const error = errorMessage(err);
       // Cancelled, not released, when the human cancelled it during the wait.
+      // In one transaction: a CLI cancel cannot come between the check and it.
       const result = await this.write("release message", () =>
-        releaseOrCancelled(store, message, error),
+        store.transaction(() => releaseOrCancelled(store, message, error)),
       );
       return this.finished(message, result);
     }
@@ -210,12 +211,14 @@ export class Dispatcher {
     });
     if (check.rule === RULES_ERROR) {
       // Not the message's fault: keep it queued, attempts unchanged.
-      await this.write("unclaim message", () => {
-        // A message cancelled meanwhile stays as the cancel left it.
-        if (store.get(message.id)?.status === "claimed") {
-          store.unclaim(message.id);
-        }
-      });
+      await this.write("unclaim message", () =>
+        store.transaction(() => {
+          // A message cancelled meanwhile stays as the cancel left it.
+          if (store.get(message.id)?.status === "claimed") {
+            store.unclaim(message.id);
+          }
+        }),
+      );
       return "paused";
     }
     // As "start run" found it: the human may cancel it while that write waits.
