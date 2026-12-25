@@ -13,7 +13,7 @@ import type { Agent, LoadedAgent } from "../domain/agent.ts";
 import { turnInfo } from "../domain/agent-code.ts";
 import { auditDetail, describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
-import type { CancelRegistry } from "./cancel.ts";
+import { CANCELLED, type CancelRegistry } from "./cancel.ts";
 import { overBudget } from "./task-guards.ts";
 import {
   settleAfterFailure,
@@ -25,7 +25,7 @@ import { isBusy, logBusy, whenFree } from "./when-free.ts";
 
 export type DispatcherDeps = {
   store: TaskOpsStore &
-    Pick<MessageQueue, "claimNext" | "release" | "unclaim"> &
+    Pick<MessageQueue, "claimNext" | "get" | "release" | "unclaim"> &
     AuditLog &
     Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   /** Looked up on every claim, so an agent folder added while running is found. */
@@ -63,10 +63,10 @@ export class Dispatcher {
   constructor(private readonly deps: DispatcherDeps) {}
 
   /** A write about a claimed message: it must happen, or the claim stays (ADR 0187). */
-  private async write(what: string, fn: () => void): Promise<void> {
+  private async write<T>(what: string, fn: () => T): Promise<T> {
     this.waiting++;
     try {
-      await whenFree(this.deps.clock, what, fn);
+      return await whenFree(this.deps.clock, what, fn);
     } finally {
       this.waiting--;
     }
@@ -211,11 +211,17 @@ export class Dispatcher {
       await this.write("unclaim message", () => store.unclaim(message.id));
       return "paused";
     }
-    if (check.decision === "allow") {
-      await this.write("start run", () =>
-        store.transaction(() => taskRunStarted(store, message)),
-      );
-    }
+    // As "start run" found it: the human may cancel it while that write waits.
+    const current =
+      check.decision === "allow"
+        ? await this.write("start run", () =>
+            store.transaction(() => {
+              const stored = store.get(message.id);
+              if (stored?.status === "claimed") taskRunStarted(store, message);
+              return stored;
+            }),
+          )
+        : null;
     events?.emit({ type: "turn_started", agent: agent.id, message });
     if (check.decision !== "allow") {
       const error = describeDecision(check);
@@ -234,6 +240,10 @@ export class Dispatcher {
         }),
       );
       return this.finished(message, { status: "failed", error });
+    }
+    if (current && current.status !== "claimed") {
+      const error = current.lastError ?? CANCELLED;
+      return this.finished(message, { status: "cancelled", error });
     }
 
     const runner = runners[spec.runner];
