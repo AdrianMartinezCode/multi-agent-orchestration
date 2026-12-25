@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { CommandContext } from "../adapters/cli/commands.ts";
 import { formatOutcome } from "../adapters/cli/format.ts";
+import { stopAllProcesses } from "../adapters/headless/process.ts";
 import { systemClock } from "../adapters/system/clock.ts";
 import { systemIds } from "../adapters/system/ids.ts";
 import {
@@ -232,5 +233,34 @@ export async function serve(
   ctx.out(
     `open that URL in a browser; up to ${parallel} turn(s) at once; Ctrl-C to stop`,
   );
-  await pollForever(stack, parallel, restartWhenAsked(ctx, stack, release));
+  try {
+    await pollForever(stack, parallel, restartWhenAsked(ctx, stack, release));
+  } catch (err) {
+    await endFailed(ctx, stack, release, err);
+  }
+}
+
+/**
+ * Ends the process after the loop failed for good (ADR 0187). Returning is not
+ * enough: the HTTP server and its streams keep the process alive, answering
+ * without a database, and systemd restarts only one that exits.
+ */
+async function endFailed(
+  ctx: CommandContext,
+  stack: Stack,
+  release: () => void,
+  err: unknown,
+): Promise<never> {
+  const why = err instanceof Error ? (err.stack ?? err.message) : String(err);
+  ctx.out(`serve failed, exiting: ${why}`);
+  const problem = await closeWithin(stack.close);
+  if (problem) ctx.out(`serve: the server ${problem}; exiting anyway`);
+  stopAllProcesses();
+  try {
+    ctx.store.close();
+  } catch (e) {
+    ctx.out(`serve: closing the database failed: ${String(e)}`);
+  }
+  release();
+  process.exit(1);
 }
