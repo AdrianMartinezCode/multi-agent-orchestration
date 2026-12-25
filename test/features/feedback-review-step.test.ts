@@ -12,6 +12,7 @@ import { createApp } from "../../src/adapters/http/app.ts";
 import { systemIds } from "../../src/adapters/system/ids.ts";
 import { type ActContext, runTool } from "../../src/core/app/act.ts";
 import { decideApproval } from "../../src/core/app/approvals.ts";
+import type { PluginRoot } from "../../src/core/domain/plugin-root.ts";
 import type {
   NoteReview,
   NoteReviewInput,
@@ -134,10 +135,11 @@ function propose(
   triage: string,
   args: Record<string, unknown>,
   agent = "curator",
+  plugins: PluginRoot[] = [],
 ) {
   const agentsDir = join(h.root, "agents");
   const thread = h.store.tasks.get(triage)?.thread as string;
-  const definitions = fsDefinitions(agentsDir);
+  const definitions = fsDefinitions(agentsDir, plugins);
   const ctx: ActContext = {
     trigger: h.store.enqueue({
       thread,
@@ -153,6 +155,7 @@ function propose(
       memoryRoot: join(h.root, "data", "memory"),
     }),
     gate: prolog(agentsDir, {
+      plugins,
       granted: (a, key) => h.store.approvals.grantFor(a, key) !== null,
     }).gate,
     workspace: hostPorts.workspace,
@@ -392,6 +395,32 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     rate(fb, "writer");
     await propose(triage, note()); // control
     expect(calls).toHaveLength(1);
+  });
+
+  it("reviews a plugin's agent as it does a native one", async () => {
+    const repoDir = join(
+      import.meta.dirname,
+      "..",
+      "fixtures",
+      "plugins",
+      "audio",
+    );
+    const audio: PluginRoot = {
+      definitionsDir: join(repoDir, ".agentbus"),
+      repoDir,
+      serverRoot: h.root,
+    };
+    const { fb, triage, note } = await setup();
+    rate(fb, "audio.mixer");
+    await propose(triage, note(), "curator", [audio]);
+    rate(fb, "writer");
+    await propose(triage, note({ note: "Another." }));
+    expect(calls.map((c) => c.systemPrompt)).toEqual([
+      fsDefinitions(join(h.root, "agents"), [audio]).spec("audio.mixer")
+        ?.systemPrompt,
+      "You are writer.",
+    ]);
+    expect(pending()).toEqual([]);
   });
 
   it("creates no task, message or turn for a review", async () => {
