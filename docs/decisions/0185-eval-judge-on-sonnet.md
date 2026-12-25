@@ -19,7 +19,23 @@ To be accurate enough to go live, and with the human's word that the cost of jud
 - A judge task is capped at $0.35 (measured: $0.04 typical, $0.085 at most), which leaves room for an item near the 160,000 character limit; a judge task over budget gives no verdict. One sampling call is capped at $5, up from the $1 of ADR 0184, so 40 items fit in it at the measured cost.
 - A judge task that was made and did not complete is charged its whole budget, or its recorded cost if that is larger: the SDK runner records no cost for a run that ends on its budget or an error, and the caps must count it.
 
-Benchmark: to be added
+### Benchmark (2026-12-25)
+
+Two sets. **Planted**: 39 items made from finished tasks, 21 with a defect put in on purpose and 18 clean, so the truth is known; 22 were used while the prompt was changed and 17 were kept for one last check. **Real**: 36 judged items against the labels of `eval-labeller` (14 fail, 22 pass), itself a Sonnet agent, though one that reads the whole trace and the repo.
+
+| Judge | Planted, tuning (11 bad, 11 clean) | Planted, unused (10 bad, 7 clean) | Real (14 bad, 22 good) |
+|---|---|---|---|
+| Sonnet, this prompt, whole items | 10 caught, 11 cleared (same in 3 runs) | 9 caught, 7 cleared | 6 caught, 22 cleared (same in 2 runs) |
+| Sonnet, the old prompt, whole items | 9 caught, 11 cleared | 9 caught, 7 cleared | 5 caught, 22 cleared |
+| `groq-oss`, old prompt, cut items | not run | not run | 12 caught, 17 cleared |
+| Best Gemini run on all 36 (`gemini-4-hydrogen-medium`, old prompt, whole items) | not run | not run | 6 caught, 22 cleared; 6 caught, 19 cleared in its other run |
+
+- The new prompt's gain is small: one more item in each of two sets, none on the unused one.
+- Sonnet cleared every good item but is lenient on the real ones: most of what it missed are gaps the agent stated openly. `groq-oss` agreed with more of the fail labels and failed more good work. It also gave no verdict in 21 of 63 judge tasks on 2026-12-24, from Groq's limit of 8,000 tokens a minute.
+- Sonnet with Gemini as a second judge caught 8 of 14 at best, with the old prompt. It was not tried with this one: the human chose Sonnet alone, since all Gemini models share the 5-hour and weekly limits of the human's own `agy`, and about 270 calls used up a 5-hour limit.
+- A real run through the server on a throwaway database gave 4 right verdicts of 4, at about $0.016 each for very short items.
+
+### A small turn
 
 Because a judge task reads no files and calls nothing, a toolless agent (`isToolless`) runs small:
 
