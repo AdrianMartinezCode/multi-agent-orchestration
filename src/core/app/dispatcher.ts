@@ -14,6 +14,7 @@ import { turnInfo } from "../domain/agent-code.ts";
 import { auditDetail, describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
 import { CANCELLED, type CancelRegistry } from "./cancel.ts";
+import { releaseOrCancelled } from "./runners/release.ts";
 import { overBudget } from "./task-guards.ts";
 import {
   settleAfterFailure,
@@ -189,10 +190,11 @@ export class Dispatcher {
       // A broken agent.md may be fixed before the next attempt.
       events?.emit({ type: "turn_started", agent: agent.id, message });
       const error = errorMessage(err);
-      await this.write("release message", () =>
-        store.release(message.id, error),
+      // Cancelled, not released, when the human cancelled it during the wait.
+      const result = await this.write("release message", () =>
+        releaseOrCancelled(store, message, error),
       );
-      return this.finished(message, { status: "released", error });
+      return this.finished(message, result);
     }
 
     const check = await gate({
@@ -208,7 +210,12 @@ export class Dispatcher {
     });
     if (check.rule === RULES_ERROR) {
       // Not the message's fault: keep it queued, attempts unchanged.
-      await this.write("unclaim message", () => store.unclaim(message.id));
+      await this.write("unclaim message", () => {
+        // A message cancelled meanwhile stays as the cancel left it.
+        if (store.get(message.id)?.status === "claimed") {
+          store.unclaim(message.id);
+        }
+      });
       return "paused";
     }
     // As "start run" found it: the human may cancel it while that write waits.
