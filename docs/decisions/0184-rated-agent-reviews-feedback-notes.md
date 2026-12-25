@@ -47,9 +47,10 @@ or repeats them.
   a `forget`, the text of the matched note, whichever fragment is quoted). A
   rejected one gets the same reason back; a saved one gets "already saved" (a
   `forget` already done matches no note, and gets that refusal);
-  after any other verdict, a failed one too, the human is asked. So the rated
-  agent can never accept a note the human rejected. "Already saved" and the
-  refusals are audited as `deny amend_memory/4`.
+  after any other verdict, a failed one too, the human is asked (while a
+  `forget` of a note waits, another fragment of that note is refused instead).
+  So the rated agent can never accept a note the human rejected. "Already saved"
+  and the refusals are audited as `deny amend_memory/4`.
 - One review runs at a time for each feedback. A triage task that ended during
   the review gets no grant and no write.
 - Each review is an action on the feedback (verdict, reason, model, cost), and

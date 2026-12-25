@@ -646,4 +646,64 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(notes()).toEqual([]);
   });
 
+  it("opens no second card for a forget of a note whose forget already waits", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    answers = ["unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    const out = await propose(
+      triage,
+      note({ op: "forget", note: "under five lines" }),
+    );
+    expect(out).toMatch(/^error:.*already waits/);
+    expect(pending().map((a) => a.id)).toEqual([first]);
+    expect(calls).toHaveLength(2);
+    expect(notes()).toEqual([tagged(fb, full)]);
+  });
+
+  it("removes the note once the waiting forget is approved, leaving no other card", async () => {
+    const { triage, note } = await setup();
+    await propose(triage, note({ note: "Keep intros under five lines." }));
+    answers = ["unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    await propose(triage, note({ op: "forget", note: "under five lines" }));
+    decideApproval({ store: h.store }, first, true);
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    expect(notes()).toEqual([]);
+    expect(pending()).toEqual([]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("opens no second card for a waiting forget that has no review", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    setNoteReviewer(null);
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    const out = await propose(
+      triage,
+      note({ op: "forget", note: "under five lines" }),
+    );
+    expect(out).toMatch(/^error:.*already waits/);
+    expect(pending().map((a) => a.id)).toEqual([first]);
+    expect(calls).toHaveLength(1);
+    expect(notes()).toEqual([tagged(fb, full)]);
+  });
+
+  it("reviews a forget of another note in the topic while one forget waits", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    await propose(triage, note());
+    answers = ["unsure", "unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    await propose(triage, note({ op: "forget", note: "one-line summary" }));
+    expect(calls).toHaveLength(4);
+    expect(pending()).toHaveLength(2);
+    expect(notes()).toEqual([tagged(fb, full), tagged(fb)]);
+  });
 });
