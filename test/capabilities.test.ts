@@ -227,6 +227,41 @@ describe("the browser capability", () => {
     ]);
   });
 
+  it("gives a toolless agent a plain prompt, no built-in tools and no MCP servers, and an ordinary one the preset and agentbus (ADR 0176)", () => {
+    const base = {
+      system: "S",
+      session: null,
+      port: 1,
+      turn: { workdir: "/wt", token: "t" } as OpenTurn,
+      hook: async () => ({}),
+      abortController: new AbortController(),
+      env: {},
+    };
+    const judge = sdkOptions({
+      ...base,
+      spec: {
+        ...claudeSpec,
+        id: "eval-judge",
+        judgesEvals: true,
+        runner: "claude-sdk",
+      } as AgentSpec,
+    });
+    expect(judge.systemPrompt).toBe("S");
+    expect(judge.tools).toEqual([]);
+    expect(judge.mcpServers).toEqual({});
+    const ordinary = sdkOptions({
+      ...base,
+      spec: { ...claudeSpec, runner: "claude-sdk" },
+    });
+    expect(ordinary.systemPrompt).toEqual({
+      type: "preset",
+      preset: "claude_code",
+      append: "S",
+    });
+    expect(ordinary.tools).toBeUndefined();
+    expect(Object.keys(ordinary.mcpServers ?? {})).toContain("agentbus");
+  });
+
   it("turns Claude Code's auto memory off for a Claude SDK agent and loads no settings files (ADR 0149)", () => {
     const options = sdkOptions({
       spec: { ...claudeSpec, runner: "claude-sdk" },

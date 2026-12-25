@@ -1,8 +1,10 @@
 ---
 name: eval-judge
 description: Grades one item (a finished task, its steps and result) against one rubric and returns a verdict JSON object. Use to judge an eval run's trial or a sampled real task, through a task that names the item.
-runner: native
-model: groq-oss
+runner: claude-sdk
+model: sonnet
+# A Claude runner requires a workspace; the judge reads no files in it.
+workspace: .
 kind: instantiated
 judges_evals: true
 eval_profile: checker

@@ -182,6 +182,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0182](0182-tighter-rubric-wording.md) | Tighter wording for four eval rubrics: disclosed unfinished work still fails `overall` unless something outside the agent's control stopped that part or it is minor; `covers-request` asks only whether a part is there; asides need no source; a required step is one asked for at a stage the work reached; each edited rubric is a new version to calibrate again |
 | [0183](0183-evals-judge-stale.md) | `evals judge --stale` judges again the real items that have no verdict at their rubric's current version, and a sample call without `since` does so after its own picks under the same $1 cap; a pair never judged is not added; amends 0162 §5 |
 | [0184](0184-judge-item-limit.md) | One judge sample call makes at most 40 new judge tasks (`--max-items`), since a judge that reports no cost never reaches the $1 cap and a rubric edit can make many items stale at once; cached verdicts do not count; the $1 cap stays; overlapping calls can still judge an item twice; amends 0162 §5 |
+| [0185](0185-eval-judge-on-sonnet.md) | The eval judge is a `claude-sdk` agent on Sonnet by the human's decision, with its own prompt and SOUL.md as a plain system prompt, no built-in tools, no MCP servers and no worktree; the risk is a judge of the same family as the agents it grades, checked by calibration against human labels; amends 0162 §5 |
 
 ## Template
 

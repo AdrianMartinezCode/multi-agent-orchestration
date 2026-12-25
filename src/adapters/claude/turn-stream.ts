@@ -53,6 +53,8 @@ export class TurnStream {
       events?: EventPublisher;
     },
     private readonly promptHash: string,
+    /** False for a run given no MCP servers (a toolless agent, ADR 0185). */
+    private readonly needsAgentbus = true,
   ) {
     const { message } = turn;
     this.taskId = taskIdOf(message.thread);
@@ -86,7 +88,7 @@ export class TurnStream {
         id: event.sessionId,
         promptHash: this.promptHash,
       });
-      if (event.agentbus !== "connected") {
+      if (this.needsAgentbus && event.agentbus !== "connected") {
         stop(`agentbus MCP server is ${event.agentbus ?? "missing"}`);
       }
     } else if (event.kind === "task_started") {

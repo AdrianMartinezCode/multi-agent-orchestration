@@ -18,7 +18,7 @@ import { contextText } from "../../core/domain/agent-code.ts";
 import { qualifiedSkill } from "../../core/domain/skills.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { AgentSpec, Envelope } from "../../core/domain/types.ts";
-import { withTurnContext } from "../../features/context.ts";
+import { isToolless, withTurnContext } from "../../features/context.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { AgentRunner, TurnResult } from "../../ports/runner.ts";
@@ -108,6 +108,9 @@ export function sdkOptions(opts: {
   maxBudgetUsd?: number;
 }): Options {
   const { spec, turn } = opts;
+  // A toolless agent (the eval judge, ADR 0185) gets a plain system prompt, no
+  // built-in tools and no MCP servers, so each turn stays small.
+  const toolless = isToolless(spec);
   return {
     cwd: turn.workdir,
     abortController: opts.abortController,
@@ -115,12 +118,15 @@ export function sdkOptions(opts: {
     ...(opts.session
       ? { resume: opts.session }
       : {
-          systemPrompt: {
-            type: "preset",
-            preset: "claude_code",
-            append: opts.system,
-          },
+          systemPrompt: toolless
+            ? opts.system
+            : {
+                type: "preset",
+                preset: "claude_code",
+                append: opts.system,
+              },
         }),
+    ...(toolless && { tools: [] }),
     ...(spec.model && { model: spec.model }),
     ...(spec.effort && { effort: spec.effort }),
     ...(spec.fallbackModels && {
@@ -169,15 +175,17 @@ export function sdkOptions(opts: {
     // Off the command line, and confirmed before the first prompt is sent. A
     // custom binary may be older than 2.1.327 or a stand-in (ADR 0178).
     settingsDelivery: opts.bin ? "argv" : "initialize",
-    mcpServers: {
-      // The agent's capabilities, one stdio server each (ADR 0100).
-      ...claudeCapabilityServers(spec),
-      agentbus: {
-        type: "http",
-        url: `http://127.0.0.1:${opts.port}/mcp`,
-        headers: { Authorization: `Bearer ${turn.token}` },
-      },
-    },
+    mcpServers: toolless
+      ? {}
+      : {
+          // The agent's capabilities, one stdio server each (ADR 0100).
+          ...claudeCapabilityServers(spec),
+          agentbus: {
+            type: "http",
+            url: `http://127.0.0.1:${opts.port}/mcp`,
+            headers: { Authorization: `Bearer ${turn.token}` },
+          },
+        },
     strictMcpConfig: true,
     permissionMode: "dontAsk",
     // Fail closed: a hook that throws blocks the tool call (ADR 0021).
@@ -264,7 +272,12 @@ export class ClaudeSdkRunner implements AgentRunner {
       const promptHash = sha256(system);
       const session = this.deps.store.getSession(spec.id, message.thread);
       const changed = session !== null && session.promptHash !== promptHash;
-      const stream = new TurnStream(open, this.deps, promptHash);
+      const stream = new TurnStream(
+        open,
+        this.deps,
+        promptHash,
+        !isToolless(spec),
+      );
       const hook: HookCallback = async (input) => {
         if (input.hook_event_name !== "PreToolUse") return {};
         return (await decideToolUse(
