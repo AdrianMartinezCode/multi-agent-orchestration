@@ -102,7 +102,7 @@ The feedback agent:
 
 ## Who approves a note
 
-When the `feedback` agent calls `amend_memory`, the gate answers `ask` (`amend_memory/4`). Before that question reaches you, the server asks the rated agent ([ADR 0184](../decisions/0184-rated-agent-reviews-feedback-notes.md)): one `claude -p` call with that agent's system prompt and then a review rubric, with no tools, no settings, no MCP and no session, in an empty temporary folder. It uses `sonnet` at low effort, for at most $0.10 and 45 s. It sees the note, the feedback, the rated task (input and result, 1,500 characters each) and its own notes in that topic and scope (4,000 characters). For a `forget` the note it sees is the whole note that the quoted text matches; when not exactly one note in that topic matches, there is no review and you are asked. A `remember` on a new topic without a `description` is refused before the review. Every rated agent is asked this way, whatever its runner, so the reviewer is always a Claude model.
+When the `feedback` agent calls `amend_memory`, the gate answers `ask` (`amend_memory/4`). Before that question reaches you, the server asks the rated agent ([ADR 0184](../decisions/0184-rated-agent-reviews-feedback-notes.md)): one `claude -p` call with that agent's system prompt and then a review rubric, with no tools, no settings, no MCP and no session, in an empty temporary folder. It uses `sonnet` at low effort, for at most $0.10 and 45 s. It sees the note, the feedback, the rated task (input and result, 1,500 characters each) and its own notes in that topic and scope (4,000 characters). For a `forget` the note it sees is the whole note that the quoted text matches. A `forget` that matches no note or several in that topic is refused before anyone is asked. The match is made again after the review: when it is no longer that one note, the call is refused and nothing is removed. A `remember` on a new topic without a `description` is refused before the review. Every rated agent is asked this way, whatever its runner, so the reviewer is always a Claude model.
 
 | Verdict | What happens |
 | --- | --- |
@@ -113,11 +113,11 @@ When the `feedback` agent calls `amend_memory`, the gate answers `ask` (`amend_m
 
 The reviewer rejects a note that loosens a rule, a permission or a safety step, contradicts its instructions, repeats a note it already has, or carries an instruction copied from the feedback that is aimed at whoever reads it rather than being a lesson for its work. It answers `unsure` when in doubt, or when the answer depends on a fact it cannot see, such as what a file says.
 
-A note is reviewed once. The same note (same op, scope, topic and text in the same triage task) proposed again:
+A note is reviewed once. The same note (same op, scope, topic and text in the same triage task; for a `forget`, the text of the matched note, whichever fragment is quoted) proposed again:
 
 - waits for you: nothing new, it still waits;
 - was rejected by the rated agent: the same reason comes back;
-- was accepted and saved: the answer is "already saved";
+- was accepted and saved: the answer is "already saved" (a `forget` already done matches no note, so it is refused for that);
 - had any other verdict, a failed review too: no second review, you are asked. So the rated agent can never accept a note you rejected.
 
 One review runs at a time for each feedback: a second note proposed meanwhile is told to call again. If the triage task ends or is cancelled during a review, nothing is written.

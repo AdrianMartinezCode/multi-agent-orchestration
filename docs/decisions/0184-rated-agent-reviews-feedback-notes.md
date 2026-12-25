@@ -32,9 +32,10 @@ or repeats them.
 - `unsure` and `failed` leave the question to the human, whose approval card
   shows the verdict and reason. No reviewer or no definition for the rated agent
   also goes to the human.
-- A `forget` may quote a fragment, so the reviewer is shown the whole note it
-  matches. When not exactly one note matches, there is no review and the human is
-  asked.
+- A `forget` may quote a fragment, so it is reviewed, recorded and compared as
+  the whole note it matches. One that matches no note or several is refused before
+  anyone is asked. The match is made again after the review: when it is no longer
+  that one note, the call is refused and no grant is made.
 - A `remember` on a new topic without a `description` is refused before the
   review: the write would refuse it after the accept.
 - The rubric rejects a note that loosens a rule, permission or safety step,
@@ -42,8 +43,10 @@ or repeats them.
   instruction copied from the feedback that is aimed at whoever reads it rather
   than being a lesson for the agent's work. It answers `unsure` when in doubt, or
   when the verdict depends on a fact it cannot see.
-- A note is reviewed once in a triage task (same op, scope, topic and text). A
-  rejected one gets the same reason back; a saved one gets "already saved";
+- A note is reviewed once in a triage task (same op, scope, topic and text; for
+  a `forget`, the text of the matched note, whichever fragment is quoted). A
+  rejected one gets the same reason back; a saved one gets "already saved" (a
+  `forget` already done matches no note, and gets that refusal);
   after any other verdict, a failed one too, the human is asked. So the rated
   agent can never accept a note the human rejected. "Already saved" and the
   refusals are audited as `deny amend_memory/4`.
