@@ -157,7 +157,8 @@ export class Dispatcher {
               : "max_turns";
         return { turns, stopped };
       }
-      const poll = locked || (!paused && room());
+      // A waiting write holds `room()` shut: poll, so free slots fill after it.
+      const poll = locked || (!paused && (this.waiting > 0 || room()));
       await Promise.race(
         poll ? [...running, this.deps.clock.sleep(pollMs)] : running,
       );
