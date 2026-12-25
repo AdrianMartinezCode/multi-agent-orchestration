@@ -13,7 +13,7 @@ Most agent frameworks hide the loop. This project writes its own, so every part 
 - **Agents are files.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt) and a `SOUL.md` for its voice. It can also bring skills, knowledge, subagents, Prolog rules and its own tools (`agent.ts`). Edit a file and the change applies on the agent's next turn. What an agent learns goes to its notes in `data/memory/<agent>/`, by role and by project, git-ignored.
 - **Agents never call each other.** They send messages and tasks through a queue that survives crashes, so every exchange is stored, replayable and visible.
 - **One gate decides.** Who may message whom, which commands and edits an agent may run, how deep delegation may go and how much it may spend: all of it is Prolog in `rules/`, reloaded on save, layered core, then team, then agent. Frontmatter becomes Prolog facts, so a new agent needs no Prolog. If the rules break, the gate fails closed, and any decision can be traced back to the clauses that made it.
-- **You stay in the loop.** Risky actions ask for approval, agents can ask you questions with options, your feedback on a result becomes a memory note you approve, and a web page shows every thread, task, tool call, note, gate decision and cost as it happens.
+- **You stay in the loop.** Risky actions ask for approval, agents can ask you questions with options, your feedback on a result becomes a memory note the rated agent reviews, and a web page shows every thread, task, tool call, note, gate decision and cost as it happens.
 
 ## How it works
 
@@ -42,7 +42,7 @@ Nineteen agents, all Claude-backed, grouped in teams. Each has skills adapted fr
 | `dev` | `lead` | `scout`, `architect`, `builder`, `reviewer`, `debugger`, `planner`, `verifier` | Takes a code change from request to a reviewed branch. Three workflows: `dev-change` (spec, your approval, tests-first build, validated review, one fix round), `verify-change` (a verification loop: build, then fresh-context checks until they pass, at most 3 rounds) and `adaptive-change` (the `planner` sizes the change and builds a plan to fit it, from one step to many). |
 | `ml` | `ml-planner` | `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator` | Trains a model toward a stated goal, one change per experiment, with your approval at three gates. The held-out test set is read once, by the evaluator. |
 | `ui` | `ui-lead` | `ux-evaluator`, `ui-designer` | Audits and redesigns a web page from real screenshots (headless browser, local dev server), then hands the design to `builder` and checks the branch. |
-| none | | `researcher`, `ops`, `feedback` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. `feedback` triages feedback on task results into memory notes or system changes, each approved by the human. |
+| none | | `researcher`, `ops`, `feedback` | `researcher` writes cited reports with its own subagents. `ops` answers questions about this system, finds stuck tasks, and ships reviewed changes to it. `feedback` triages feedback on task results into memory notes, reviewed by the rated agent, or system changes, approved by the human. |
 
 ![The Agents tab: agents grouped by team, with the workflow steps each one does, its model, who it takes tasks from and who it hands tasks to](docs/images/agents.png)
 
@@ -55,7 +55,7 @@ Nineteen agents, all Claude-backed, grouped in teams. Each has skills adapted fr
 - **Capabilities** an agent declares in its frontmatter: a headless browser, or a dev server started in its worktree ([guide](docs/guides/capabilities.md)).
 - **Prolog gate** with message permissions, hop and turn limits, delegation guards, approvals, rules per feature, team and agent with strengths (`default`, `firm`, `invariant`), and recorded proof trees that explain each decision ([guide](docs/guides/rules-and-approvals.md)).
 - **Scoped memory**: each agent's notes by role and by project, loaded selectively and read with `recall`; your own Claude Code notes shown beside them, read-only ([guide](docs/guides/memory.md)).
-- **Feedback** on finished tasks: a rating and a comment that the `feedback` agent turns into a memory note or a system change, each approved by you ([guide](docs/guides/feedback.md)).
+- **Feedback** on finished tasks: a rating and a comment that the `feedback` agent turns into a memory note, which the rated agent reviews (you decide when it is unsure), or a system change you approve ([guide](docs/guides/feedback.md)).
 - **Project plugins**: another repo carries its own agents, teams and workflows in `.agentbus/`, and this server loads it without a restart, added from the CLI or from your Claude session ([guide](docs/guides/plugins.md)).
 - **Webhooks and schedules** that wake agents, their content treated as untrusted ([guide](docs/guides/outside-events.md)).
 - **Web page** (React) with threads, tasks, workflows, agents, memory, gate decisions, metrics and a read-only database view, all live over SSE ([guide](docs/guides/web-page.md)).

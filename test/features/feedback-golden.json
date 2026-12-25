@@ -32,7 +32,7 @@
   "external.feedbackTools": [
     {
       "name": "give_feedback",
-      "description": "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the human approves each note) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
+      "description": "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the rated agent reviews each note; the human decides when it is unsure) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -304,7 +304,7 @@
       "updatedAt": "<time>",
       "triageState": "submitted"
     },
-    "next": "Agent curator triages it in task <task1>: it may propose a memory note for writer (the human approves each) or hand a change to the system on, and records the outcome here.",
+    "next": "Agent curator triages it in task <task1>: it may propose a memory note for writer (the rated agent reviews each note; the human decides when it is unsure) or hand a change to the system on, and records the outcome here.",
     "triage_task": {
       "task_id": "<task1>",
       "agent": "curator",
@@ -486,7 +486,7 @@
         "updatedAt": "<time>",
         "triageState": "submitted"
       },
-      "next": "Agent curator triages it in task <task1>: it may propose a memory note for writer (the human approves each) or hand a change to the system on, and records the outcome here.",
+      "next": "Agent curator triages it in task <task1>: it may propose a memory note for writer (the rated agent reviews each note; the human decides when it is unsure) or hand a change to the system on, and records the outcome here.",
       "triageTask": {
         "id": "<task1>",
         "agent": "curator",
@@ -722,7 +722,7 @@
     },
     {
       "name": "amend_memory",
-      "description": "Propose one note for the memory of the agent the feedback rated: remember a short lesson, or forget a wrong note. Always waits for the human's approval of this exact note; then call it again. Only for the feedback your task triages.",
+      "description": "Propose one note for the memory of the agent the feedback rated: remember a short lesson, or forget a wrong note. The rated agent reviews each note; the human decides when it is unsure, and then you call it again once approved. Only for the feedback your task triages.",
       "parameters": {
         "type": "object",
         "properties": {

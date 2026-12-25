@@ -24,7 +24,7 @@ export const FEEDBACK_EXTERNAL: ExternalPart = {
     {
       name: "give_feedback",
       description:
-        "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the human approves each note) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
+        "Say how the result of a finished task went (yours or one below it). A plain good rating is only recorded. Anything else is triaged by the server's feedback agent in a task you follow: it may propose a lesson for the rated agent's memory (the rated agent reviews each note; the human decides when it is unsure) or hand a change to the system on (built, reviewed and shipped only with approval). Sending it again for the same task replaces your earlier feedback.",
       inputSchema: {
         type: "object",
         properties: {

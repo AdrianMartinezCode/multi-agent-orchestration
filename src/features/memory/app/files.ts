@@ -61,9 +61,13 @@ export function addNote(topic: Topic, note: string, tag?: string): boolean {
   return true;
 }
 
+/** The notes whose text contains `part`, as they are stored. */
+export const matchingNotes = (topic: Topic, part: string) =>
+  topic.notes.filter((n) => noteText(n).includes(part));
+
 /** The notes whose text contains `part`; removes the one when only one does. */
 export function removeNote(topic: Topic, part: string): string[] {
-  const hits = topic.notes.filter((n) => noteText(n).includes(part));
+  const hits = matchingNotes(topic, part);
   if (hits.length === 1) topic.notes = topic.notes.filter((n) => n !== hits[0]);
   return hits.map(noteText);
 }

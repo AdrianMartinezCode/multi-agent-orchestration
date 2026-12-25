@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
 import { decideApproval } from "../../src/core/app/approvals.ts";
 import type { GateResult } from "../../src/core/domain/types.ts";
+import { setNoteReviewer } from "../../src/features/feedback/app/review-step.ts";
 import { ALLOW, ASK, DENY, GRANTED, T, World } from "./world.ts";
 
 type Case = [
@@ -19,6 +20,8 @@ type Case = [
   before?: () => void,
 ];
 
+// The recorded calls have no note review, and never the real `claude` (ADR 0184).
+setNoteReviewer(null);
 const world = new World();
 afterAll(() => world.cleanup());
 const file = join(import.meta.dirname, "golden.json");

@@ -188,7 +188,7 @@ export async function giveFeedback(
     const f = store.feedback.setTriage(fb.id, triage.id, "triaging");
     return {
       feedback: feedbackView(store, f),
-      next: `Agent ${curator} triages it in task ${triage.id}: it may propose a memory note for ${task.agent} (the human approves each) or hand a change to the system on, and records the outcome here.`,
+      next: `Agent ${curator} triages it in task ${triage.id}: it may propose a memory note for ${task.agent} (the rated agent reviews each note; the human decides when it is unsure) or hand a change to the system on, and records the outcome here.`,
       triageTask: triage,
     };
   } catch (e) {

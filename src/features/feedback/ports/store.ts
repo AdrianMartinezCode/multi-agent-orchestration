@@ -25,6 +25,9 @@ export type {
   Resolution,
 };
 
+/** What the rated agent said of a proposed note; `failed` is no usable answer (ADR 0184). */
+export type ReviewVerdict = "accept" | "reject" | "unsure" | "failed";
+
 /** Something done about a feedback, kept as its provenance. */
 export type FeedbackAction =
   | {
@@ -37,7 +40,23 @@ export type FeedbackAction =
       by: AgentId;
       at: string;
     }
-  | { kind: "task"; taskId: string; agent: AgentId; by: AgentId; at: string };
+  | { kind: "task"; taskId: string; agent: AgentId; by: AgentId; at: string }
+  | {
+      /** The rated agent's review of a note proposed for it (ADR 0184). */
+      kind: "review";
+      op: "remember" | "forget";
+      scope: "role" | "project";
+      topic: string;
+      note: string;
+      agent: AgentId;
+      verdict: ReviewVerdict;
+      reason: string;
+      model: string;
+      costUsd: number | null;
+      /** The triage task the note was proposed in. */
+      task: string;
+      at: string;
+    };
 
 export type Feedback = {
   /** `fb_` + 8 hex. */

@@ -4,7 +4,7 @@ description: How to write one memory note from a confirmed lesson (one lesson, t
 ---
 # Writing memory notes
 
-A note is read by another agent at the start of a turn, with no knowledge of the task that taught it. It must make sense alone. The human approves each note: a good one is quick to approve.
+A note is read by another agent at the start of a turn, with no knowledge of the task that taught it. It must make sense alone. The rated agent reviews each note, and the human decides when it is unsure or its review fails: a good one is quick to accept.
 
 ## 1. One lesson per note
 
@@ -34,6 +34,6 @@ Read the topic's notes in `get_feedback` before writing. If an existing note say
 
 ## 5. Before you call
 
-Is it one lesson? Specific trigger? Action and why? Under 300 characters? Right scope? Not already there? Then call `amend_memory`; when it says it waits for approval, end your turn, and call it again with the same arguments when the approval arrives.
+Is it one lesson? Specific trigger? Action and why? Under 300 characters? Right scope? Not already there? Then call `amend_memory`, one note at a time. If the note is rejected, read the reason, then propose a better note or resolve the feedback. End your turn only when the call says it waits for approval, and call it again with the same arguments when the approval arrives.
 
 Adapted from github/awesome-copilot skills/remember (MIT).
