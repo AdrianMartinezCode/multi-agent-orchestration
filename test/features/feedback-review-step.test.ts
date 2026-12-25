@@ -538,4 +538,17 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(count()).toEqual(during);
     db.close();
   });
+
+  it("asks for a description before reviewing a note on a new topic", async () => {
+    const { fb, triage, note } = await setup();
+    const bare = note({ topic: "other", description: undefined });
+    expect(await propose(triage, bare)).toContain("give it a description");
+    expect(calls).toEqual([]);
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(actions(fb)).toEqual([]);
+    await propose(triage, note({ topic: "other" }));
+    expect(calls).toHaveLength(1);
+    expect(pending()).toEqual([]);
+    expect(notes("other")).toEqual([tagged(fb)]);
+  });
 });

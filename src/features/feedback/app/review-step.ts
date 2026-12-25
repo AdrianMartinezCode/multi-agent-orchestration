@@ -135,6 +135,11 @@ async function review(
   }
 
   const topic = topicOf(ctx, spec, feedback, action);
+  // The write would refuse this too, but only after an accept was used up.
+  if (action.op === "remember" && !topic && !action.description) {
+    const text = `error: topic '${action.topic}' is new; give it a description`;
+    return refuse(state, next, text);
+  }
   let text = action.note;
   if (action.op === "forget") {
     // A forget may quote a fragment: the reviewer sees the note it removes.

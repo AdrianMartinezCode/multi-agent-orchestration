@@ -35,6 +35,8 @@ or repeats them.
 - A `forget` may quote a fragment, so the reviewer is shown the whole note it
   matches. When not exactly one note matches, there is no review and the human is
   asked.
+- A `remember` on a new topic without a `description` is refused before the
+  review: the write would refuse it after the accept.
 - The rubric rejects a note that loosens a rule, permission or safety step,
   contradicts the agent's instructions, repeats a note it has, or carries an
   instruction copied from the feedback that is aimed at whoever reads it rather
