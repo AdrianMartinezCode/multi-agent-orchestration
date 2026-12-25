@@ -111,6 +111,51 @@ describe("evals judge", () => {
       expect(other.out.join("\n")).not.toContain("nothing is stale");
     }
   });
+
+  it("passes --max-items to the service as a number, and no maxItems without it", async () => {
+    const limited = run([], { "max-items": "10" });
+    expect(await limited.done).toBe(0);
+    expect(limited.calls).toStrictEqual([{ maxItems: 10 }]);
+    const unlimited = run([]);
+    expect(await unlimited.done).toBe(0);
+    expect(unlimited.calls).toStrictEqual([{}]);
+  });
+
+  it.each(["0", "2.5", "x", ""])(
+    "refuses --max-items %j and does not call the service",
+    async (value) => {
+      const r = run([], { "max-items": value });
+      await expect(r.done).rejects.toBeInstanceOf(UsageError);
+      expect(r.calls).toEqual([]);
+    },
+  );
+
+  it("says when the item limit stopped it", async () => {
+    const report = {
+      judged: 55,
+      cached: 0,
+      unknown: 0,
+      costUsd: 0.5,
+      capped: false,
+      limited: true,
+      created: 40,
+    };
+    const line =
+      "stopped early: 40 new items judged, the limit of one call (--max-items); run it again for the rest";
+
+    const limited = run([], {}, report);
+    expect(await limited.done).toBe(0);
+    expect(limited.out).toContain(line);
+
+    const whole = run([], {}, { ...report, limited: false });
+    await whole.done;
+    expect(whole.out.join("\n")).not.toContain("stopped early");
+
+    const both = run([], {}, { ...report, capped: true });
+    await both.done;
+    expect(both.out).toContain(line);
+    expect(both.out.join("\n")).toContain("capped");
+  });
 });
 
 describe("pnpm cli evals judge --stale", () => {
@@ -138,6 +183,30 @@ describe("pnpm cli evals judge --stale", () => {
       const tasks = db.prepare("SELECT COUNT(*) AS n FROM tasks").get();
       db.close();
       expect(tasks).toEqual({ n: 0 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts --max-items", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "evals-judge-"));
+    try {
+      const err: string[] = [];
+      const code = await main(
+        [
+          "evals",
+          "judge",
+          "--stale",
+          "--max-items",
+          "10",
+          "--db",
+          join(dir, "agents.db"),
+          "--agents",
+          resolve("agents"),
+        ],
+        { out: () => {}, err: (l) => err.push(l) },
+      );
+      expect({ code, err }).toEqual({ code: 0, err: [] });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

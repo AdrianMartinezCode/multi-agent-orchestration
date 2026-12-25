@@ -424,6 +424,7 @@ export function parse(argv: string[]) {
       state: { type: "string" },
       trial: { type: "boolean", default: false },
       "max-running": { type: "string" },
+      "max-items": { type: "string" },
       "daily-usd": { type: "string" },
       "task-usd": { type: "string" },
       "dry-run": { type: "boolean", default: false },
