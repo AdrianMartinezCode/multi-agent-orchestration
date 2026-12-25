@@ -79,43 +79,45 @@ export class SqlitePlans implements PlanStore {
     rev: NewRevision,
     approval: ApprovalChange,
   ): StoredPlan {
-    return this.db.transaction(() => {
-      const at = now();
-      const known = this.get(taskId);
-      const version = (known?.version ?? 0) + 1;
-      if (known) {
-        this.db
-          .prepare(
-            "UPDATE plans SET version = ?, updated_at = ? WHERE task_id = ?",
-          )
-          .run(version, at, taskId);
-      } else {
-        this.db
-          .prepare(
-            `INSERT INTO plans (task_id, workflow, version, approval, created_at, updated_at)
+    return this.db
+      .transaction(() => {
+        const at = now();
+        const known = this.get(taskId);
+        const version = (known?.version ?? 0) + 1;
+        if (known) {
+          this.db
+            .prepare(
+              "UPDATE plans SET version = ?, updated_at = ? WHERE task_id = ?",
+            )
+            .run(version, at, taskId);
+        } else {
+          this.db
+            .prepare(
+              `INSERT INTO plans (task_id, workflow, version, approval, created_at, updated_at)
              VALUES (?, ?, 1, 'pending', ?, ?)`,
-          )
-          .run(taskId, workflow, at, at);
-      }
-      this.db
-        .prepare(
-          `INSERT INTO plan_revisions (task_id, version, size, rationale, risks_json,
+            )
+            .run(taskId, workflow, at, at);
+        }
+        this.db
+          .prepare(
+            `INSERT INTO plan_revisions (task_id, version, size, rationale, risks_json,
                                        steps_json, reason, by_agent, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          taskId,
-          version,
-          rev.size,
-          rev.rationale,
-          JSON.stringify(rev.risks),
-          JSON.stringify(rev.steps),
-          rev.reason ?? null,
-          rev.by,
-          at,
-        );
-      return this.setApproval(taskId, approval);
-    })();
+          )
+          .run(
+            taskId,
+            version,
+            rev.size,
+            rev.rationale,
+            JSON.stringify(rev.risks),
+            JSON.stringify(rev.steps),
+            rev.reason ?? null,
+            rev.by,
+            at,
+          );
+        return this.setApproval(taskId, approval);
+      })
+      .immediate();
   }
 
   setApproval(taskId: string, change: ApprovalChange): StoredPlan {

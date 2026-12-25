@@ -81,32 +81,34 @@ export class SqliteTasks implements TaskStore {
   create(t: NewTask): Task {
     const id = t.id ?? newTaskId();
     const at = now();
-    return this.db.transaction(() => {
-      this.db
-        .prepare(
-          `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, reply_thread,
+    return this.db
+      .transaction(() => {
+        this.db
+          .prepare(
+            `INSERT INTO tasks (id, agent, requested_by, parent_task_id, thread, reply_thread,
                               cause, input, state, budget_usd, workspace, team, cost_usd,
                               created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, ?, 0, ?, ?)`,
-        )
-        .run(
-          id,
-          t.agent,
-          t.requestedBy,
-          t.parentTaskId ?? null,
-          taskThread(id),
-          t.replyThread ?? null,
-          t.cause ?? null,
-          t.input,
-          t.budgetUsd ?? null,
-          t.workspace ?? null,
-          t.team ?? null,
-          at,
-          at,
-        );
-      this.append(id, "task.state", { state: "submitted" });
-      return this.get(id) as Task;
-    })();
+          )
+          .run(
+            id,
+            t.agent,
+            t.requestedBy,
+            t.parentTaskId ?? null,
+            taskThread(id),
+            t.replyThread ?? null,
+            t.cause ?? null,
+            t.input,
+            t.budgetUsd ?? null,
+            t.workspace ?? null,
+            t.team ?? null,
+            at,
+            at,
+          );
+        this.append(id, "task.state", { state: "submitted" });
+        return this.get(id) as Task;
+      })
+      .immediate();
   }
 
   get(id: string): Task | null {
@@ -140,28 +142,32 @@ export class SqliteTasks implements TaskStore {
     state: TaskState,
     opts: { result?: string; error?: string; question?: string } = {},
   ): Task {
-    return this.db.transaction(() => {
-      const task = this.get(id);
-      if (!task) throw new Error(`no task ${id}`);
-      if (!canMove(task.state, state)) {
-        throw new Error(`task ${id} is ${task.state}, cannot become ${state}`);
-      }
-      this.db
-        .prepare(
-          `UPDATE tasks SET state = ?, result = coalesce(?, result),
+    return this.db
+      .transaction(() => {
+        const task = this.get(id);
+        if (!task) throw new Error(`no task ${id}`);
+        if (!canMove(task.state, state)) {
+          throw new Error(
+            `task ${id} is ${task.state}, cannot become ${state}`,
+          );
+        }
+        this.db
+          .prepare(
+            `UPDATE tasks SET state = ?, result = coalesce(?, result),
                             error = coalesce(?, error), updated_at = ?
            WHERE id = ?`,
-        )
-        .run(state, opts.result ?? null, opts.error ?? null, now(), id);
-      this.append(id, "task.state", {
-        state,
-        from: task.state,
-        ...(opts.result !== undefined && { result: opts.result }),
-        ...(opts.error !== undefined && { error: opts.error }),
-        ...(opts.question !== undefined && { question: opts.question }),
-      });
-      return this.get(id) as Task;
-    })();
+          )
+          .run(state, opts.result ?? null, opts.error ?? null, now(), id);
+        this.append(id, "task.state", {
+          state,
+          from: task.state,
+          ...(opts.result !== undefined && { result: opts.result }),
+          ...(opts.error !== undefined && { error: opts.error }),
+          ...(opts.question !== undefined && { question: opts.question }),
+        });
+        return this.get(id) as Task;
+      })
+      .immediate();
   }
 
   addCost(id: string, usd: number): void {
@@ -177,21 +183,23 @@ export class SqliteTasks implements TaskStore {
     type: TaskEventType,
     data: Record<string, unknown> = {},
   ): TaskEvent {
-    return this.db.transaction(() => {
-      const { next } = this.db
-        .prepare(
-          "SELECT coalesce(max(seq), 0) + 1 AS next FROM task_events WHERE task_id = ?",
-        )
-        .get(taskId) as { next: number };
-      const at = now();
-      this.db
-        .prepare(
-          `INSERT INTO task_events (task_id, seq, type, data_json, created_at)
+    return this.db
+      .transaction(() => {
+        const { next } = this.db
+          .prepare(
+            "SELECT coalesce(max(seq), 0) + 1 AS next FROM task_events WHERE task_id = ?",
+          )
+          .get(taskId) as { next: number };
+        const at = now();
+        this.db
+          .prepare(
+            `INSERT INTO task_events (task_id, seq, type, data_json, created_at)
            VALUES (?, ?, ?, ?, ?)`,
-        )
-        .run(taskId, next, type, JSON.stringify(data), at);
-      return { taskId, seq: next, type, data, at };
-    })();
+          )
+          .run(taskId, next, type, JSON.stringify(data), at);
+        return { taskId, seq: next, type, data, at };
+      })
+      .immediate();
   }
 
   events(taskId: string, afterSeq = 0, limit = 200): TaskEvent[] {

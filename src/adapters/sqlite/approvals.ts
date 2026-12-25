@@ -49,33 +49,35 @@ export class SqliteApprovals implements ApprovalStore {
   constructor(private readonly db: Database.Database) {}
 
   request(req: ApprovalRequest): { approval: Approval; created: boolean } {
-    return this.db.transaction(() => {
-      const existing = this.one(
-        "SELECT * FROM approvals WHERE agent = ? AND key = ? AND status = 'pending'",
-        req.agent,
-        req.key,
-      );
-      if (existing) return { approval: existing, created: false };
-      const id = randomBytes(4).toString("hex");
-      this.db
-        .prepare(
-          `INSERT INTO approvals (id, agent, thread, message_id, action, args_json, key, rule,
+    return this.db
+      .transaction(() => {
+        const existing = this.one(
+          "SELECT * FROM approvals WHERE agent = ? AND key = ? AND status = 'pending'",
+          req.agent,
+          req.key,
+        );
+        if (existing) return { approval: existing, created: false };
+        const id = randomBytes(4).toString("hex");
+        this.db
+          .prepare(
+            `INSERT INTO approvals (id, agent, thread, message_id, action, args_json, key, rule,
                                   status, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
-        )
-        .run(
-          id,
-          req.agent,
-          req.thread,
-          req.messageId,
-          req.action,
-          JSON.stringify(req.args),
-          req.key,
-          req.rule,
-          now(),
-        );
-      return { approval: this.get(id) as Approval, created: true };
-    })();
+          )
+          .run(
+            id,
+            req.agent,
+            req.thread,
+            req.messageId,
+            req.action,
+            JSON.stringify(req.args),
+            req.key,
+            req.rule,
+            now(),
+          );
+        return { approval: this.get(id) as Approval, created: true };
+      })
+      .immediate();
   }
 
   decide(

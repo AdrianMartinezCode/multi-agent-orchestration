@@ -350,32 +350,34 @@ export class SqliteStore implements Store {
 
   /** The row and its trace commit together (ADR 0153); a trace that fails to store is logged, the row stays. */
   audit(entry: AuditEntry): void {
-    this.db.transaction(() => {
-      const { lastInsertRowid } = this.db
-        .prepare(
-          `INSERT INTO audit (agent, action, args_json, decision, rule, message_id, created_at,
+    this.db
+      .transaction(() => {
+        const { lastInsertRowid } = this.db
+          .prepare(
+            `INSERT INTO audit (agent, action, args_json, decision, rule, message_id, created_at,
                               facts_json, base_decision, base_rule, layer, rules_version, action_term)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          entry.agent,
-          entry.action,
-          JSON.stringify(entry.args),
-          entry.decision,
-          entry.rule,
-          entry.messageId ?? null,
-          now(),
-          entry.facts ? JSON.stringify(entry.facts) : null,
-          entry.base?.decision ?? null,
-          entry.base?.rule ?? null,
-          entry.layer ?? null,
-          entry.rulesVersion ?? null,
-          entry.term ?? null,
-        );
-      if (entry.trace)
-        this.gateTraces.insert(Number(lastInsertRowid), entry.trace);
-      this.keepVersion(entry);
-    })();
+          )
+          .run(
+            entry.agent,
+            entry.action,
+            JSON.stringify(entry.args),
+            entry.decision,
+            entry.rule,
+            entry.messageId ?? null,
+            now(),
+            entry.facts ? JSON.stringify(entry.facts) : null,
+            entry.base?.decision ?? null,
+            entry.base?.rule ?? null,
+            entry.layer ?? null,
+            entry.rulesVersion ?? null,
+            entry.term ?? null,
+          );
+        if (entry.trace)
+          this.gateTraces.insert(Number(lastInsertRowid), entry.trace);
+        this.keepVersion(entry);
+      })
+      .immediate();
   }
 
   /** The files of an audited rules version, once per version. */
@@ -447,8 +449,13 @@ export class SqliteStore implements Store {
     return readLog(this.db, opts);
   }
 
+  /**
+   * Takes the write lock at the start (ADR 0187). A plain BEGIN takes it at the
+   * first write, and after a read SQLite then fails at once when another process
+   * is writing: `busy_timeout` does not apply. Nested ones are savepoints.
+   */
   transaction<T>(fn: () => T): T {
-    return this.db.transaction(fn)();
+    return this.db.transaction(fn).immediate();
   }
 
   close(): void {
