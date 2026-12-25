@@ -115,7 +115,7 @@ The reviewer rejects a note that loosens a rule, a permission or a safety step, 
 
 A note is reviewed once. The same note (same op, scope, topic and text in the same triage task; for a `forget`, the text of the matched note, whichever fragment is quoted) proposed again:
 
-- waits for you: nothing new, it still waits;
+- waits for you: nothing new, it still waits. A `forget` quoting another fragment of that note, from this triage task or another, is told it already waits and opens no second approval. Your approval is for the fragment on the card;
 - was rejected by the rated agent: the same reason comes back;
 - was accepted and saved: the answer is "already saved" (a `forget` already done matches no note, so it is refused for that);
 - had any other verdict, a failed review too: no second review, you are asked. So the rated agent can never accept a note you rejected.

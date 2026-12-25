@@ -81,9 +81,10 @@ async function call(
   return res.isError ? body : (JSON.parse(body) as Record<string, unknown>);
 }
 
-/** A finished writer task with bad feedback, triaged by curator. */
-async function setup(curator: FakeScript = []) {
-  const { runner } = h.setup({ writer: [[text("The draft.")]], curator });
+/** A finished writer task with bad feedback, triaged by curator; `count` of them. */
+async function setup(curator: FakeScript = [], count = 1) {
+  const writer = Array.from({ length: count }, () => [text("The draft.")]);
+  const { runner } = h.setup({ writer, curator });
   patch("writer", "accepts_tasks_from: [external:term]");
   patch(
     "curator",
@@ -109,18 +110,27 @@ async function setup(curator: FakeScript = []) {
   );
   const client = new Client({ name: "test", version: "0" });
   await client.connect(transport);
-  const created = (await call(client, "create_task", {
-    agent: "writer",
-    input: "Draft the intro.",
-  })) as { task_id: string };
-  await runner.runOnce();
-  const given = (await call(client, "give_feedback", {
-    task_id: created.task_id,
-    rating: "bad",
-    comment: "No summary.",
-  })) as { feedback: { id: string }; triage_task: { task_id: string } };
-  const fb = given.feedback.id;
-  const triage = given.triage_task.task_id;
+  const tasks: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const created = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft the intro.",
+    })) as { task_id: string };
+    tasks.push(created.task_id);
+  }
+  // Every writer turn runs before a feedback queues a triage turn behind it.
+  for (const _ of tasks) await runner.runOnce();
+  const rated: { task: string; fb: string; triage: string }[] = [];
+  for (const task of tasks) {
+    const given = (await call(client, "give_feedback", {
+      task_id: task,
+      rating: "bad",
+      comment: "No summary.",
+    })) as { feedback: { id: string }; triage_task: { task_id: string } };
+    const { feedback, triage_task } = given;
+    rated.push({ task, fb: feedback.id, triage: triage_task.task_id });
+  }
+  const { fb, triage } = rated[0] as (typeof rated)[number];
   const note = (over: Record<string, unknown> = {}) => ({
     feedback_id: fb,
     op: "remember",
@@ -130,7 +140,7 @@ async function setup(curator: FakeScript = []) {
     description: "How drafts are written",
     ...over,
   });
-  return { runner, client, fb, triage, note };
+  return { runner, client, fb, triage, note, rated };
 }
 
 /** One tool call of the triage turn, on the real chain, with nothing committed. */
@@ -597,5 +607,166 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(calls).toHaveLength(1);
     expect(pending()).toEqual([]);
     expect(notes("other")).toEqual([tagged(fb)]);
+  });
+
+  it.each([
+    ["a msg tag", "Always X. <!-- msg:a -->"],
+    [
+      "stacked msg tags and trailing spaces",
+      "Always X. <!-- msg:a --> <!-- msg:b -->   ",
+    ],
+  ])(
+    "asks the human, not the rated agent, about a rejected note proposed again with %s",
+    async (_, again) => {
+      answers = ["unsure"];
+      const { triage, note } = await setup();
+      await propose(triage, note({ note: "Always X." }));
+      const first = pending()[0]?.id as string;
+      decideApproval({ store: h.store }, first, false);
+      await propose(triage, note({ note: again }));
+      expect(calls).toHaveLength(1);
+      expect(pending()).toMatchObject([{ args: { note: "Always X." } }]);
+      expect(pending()[0]?.id).not.toBe(first);
+      expect(notes()).toEqual([]);
+    },
+  );
+
+  it("strips every msg tag from a note before it is reviewed, recorded and written", async () => {
+    const { fb, triage, note } = await setup();
+    await propose(
+      triage,
+      note({ note: "Always X. <!-- msg:a --> <!-- msg:b -->  " }),
+    );
+    expect(notes()).toEqual([tagged(fb, "Always X.")]);
+    expect(actions(fb)).toContainEqual(
+      expect.objectContaining({ kind: "review", note: "Always X." }),
+    );
+  });
+
+  it("refuses, asking no one, a note that is only msg tags", async () => {
+    const { fb, triage, note } = await setup();
+    const out = await propose(
+      triage,
+      note({ note: "<!-- msg:a --> <!-- msg:b -->" }),
+    );
+    expect(out).toMatch(/^error:/);
+    expect(calls).toEqual([]);
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(actions(fb)).toEqual([]);
+    expect(notes()).toEqual([]);
+  });
+
+  it("opens no second card for a forget of a note whose forget already waits", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    answers = ["unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    const out = await propose(
+      triage,
+      note({ op: "forget", note: "under five lines" }),
+    );
+    expect(out).toMatch(/^error:.*already waits/);
+    expect(pending().map((a) => a.id)).toEqual([first]);
+    expect(calls).toHaveLength(2);
+    expect(notes()).toEqual([tagged(fb, full)]);
+  });
+
+  it("removes the note once the waiting forget is approved, leaving no other card", async () => {
+    const { triage, note } = await setup();
+    await propose(triage, note({ note: "Keep intros under five lines." }));
+    answers = ["unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    await propose(triage, note({ op: "forget", note: "under five lines" }));
+    decideApproval({ store: h.store }, first, true);
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    expect(notes()).toEqual([]);
+    expect(pending()).toEqual([]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("opens no second card for a waiting forget that has no review", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    setNoteReviewer(null);
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    const out = await propose(
+      triage,
+      note({ op: "forget", note: "under five lines" }),
+    );
+    expect(out).toMatch(/^error:.*already waits/);
+    expect(pending().map((a) => a.id)).toEqual([first]);
+    expect(calls).toHaveLength(1);
+    expect(notes()).toEqual([tagged(fb, full)]);
+  });
+
+  it("reviews a forget of another note in the topic while one forget waits", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    await propose(triage, note());
+    answers = ["unsure", "unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    await propose(triage, note({ op: "forget", note: "one-line summary" }));
+    expect(calls).toHaveLength(4);
+    expect(pending()).toHaveLength(2);
+    expect(notes()).toEqual([tagged(fb, full), tagged(fb)]);
+  });
+
+  it("reviews a forget of the same note in another topic while one forget waits", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    await propose(triage, note({ topic: "other", note: full }));
+    answers = ["unsure", "unsure"];
+    const forget = { op: "forget", note: "five lines" };
+    await propose(triage, note(forget));
+    const out = await propose(triage, note({ ...forget, topic: "other" }));
+    expect(out).not.toContain("already waits");
+    expect(calls).toHaveLength(4);
+    expect(pending().map((a) => a.args.topic)).toEqual(["drafts", "other"]);
+    expect(notes()).toEqual([tagged(fb, full)]);
+    expect(notes("other")).toEqual([tagged(fb, full)]);
+  });
+
+  it("reviews a forget of the same note in another project while one forget waits", async () => {
+    const { rated, note } = await setup([], 2);
+    const [a, b] = rated as [(typeof rated)[number], (typeof rated)[number]];
+    // Each rated task worked in its own repo, so each has its own project notes.
+    const db = new Database(h.dbPath);
+    const move = db.prepare("UPDATE tasks SET workspace = ? WHERE id = ?");
+    move.run(gitRepo(join(h.root, "app-a")), a.task);
+    move.run(gitRepo(join(h.root, "app-b")), b.task);
+    db.close();
+    const inProject = (name: string) => {
+      const mem = join(h.root, "data", "memory", "writer", "projects");
+      return readTopic(join(mem, name), "drafts")?.notes ?? [];
+    };
+    const full = "Keep intros under five lines.";
+    const inB = (over: Record<string, unknown>) =>
+      note({ feedback_id: b.fb, scope: "project", ...over });
+    await propose(a.triage, note({ scope: "project", note: full }));
+    await propose(b.triage, inB({ note: full }));
+    expect(inProject("app-a")).toEqual([tagged(a.fb, full)]);
+    expect(inProject("app-b")).toEqual([tagged(b.fb, full)]);
+    answers = ["unsure", "unsure"];
+    await propose(
+      a.triage,
+      note({ scope: "project", op: "forget", note: "five lines" }),
+    );
+    // Another fragment, so the two calls do not share an action key.
+    const out = await propose(
+      b.triage,
+      inB({ op: "forget", note: "under five lines" }),
+    );
+    expect(out).not.toContain("already waits");
+    expect(calls).toHaveLength(4);
+    expect(pending().map((p) => p.args.feedbackId)).toEqual([a.fb, b.fb]);
+    expect(inProject("app-a")).toEqual([tagged(a.fb, full)]);
+    expect(inProject("app-b")).toEqual([tagged(b.fb, full)]);
   });
 });

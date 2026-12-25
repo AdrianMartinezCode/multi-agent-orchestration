@@ -13,7 +13,8 @@ import type { Agent, LoadedAgent } from "../domain/agent.ts";
 import { turnInfo } from "../domain/agent-code.ts";
 import { auditDetail, describeDecision } from "../domain/gate.ts";
 import type { AgentId, Envelope, RunnerName } from "../domain/types.ts";
-import type { CancelRegistry } from "./cancel.ts";
+import { CANCELLED, type CancelRegistry } from "./cancel.ts";
+import { releaseOrCancelled } from "./runners/release.ts";
 import { overBudget } from "./task-guards.ts";
 import {
   settleAfterFailure,
@@ -25,7 +26,7 @@ import { isBusy, logBusy, whenFree } from "./when-free.ts";
 
 export type DispatcherDeps = {
   store: TaskOpsStore &
-    Pick<MessageQueue, "claimNext" | "release" | "unclaim"> &
+    Pick<MessageQueue, "claimNext" | "get" | "release" | "unclaim"> &
     AuditLog &
     Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   /** Looked up on every claim, so an agent folder added while running is found. */
@@ -63,10 +64,10 @@ export class Dispatcher {
   constructor(private readonly deps: DispatcherDeps) {}
 
   /** A write about a claimed message: it must happen, or the claim stays (ADR 0187). */
-  private async write(what: string, fn: () => void): Promise<void> {
+  private async write<T>(what: string, fn: () => T): Promise<T> {
     this.waiting++;
     try {
-      await whenFree(this.deps.clock, what, fn);
+      return await whenFree(this.deps.clock, what, fn);
     } finally {
       this.waiting--;
     }
@@ -157,7 +158,8 @@ export class Dispatcher {
               : "max_turns";
         return { turns, stopped };
       }
-      const poll = locked || (!paused && room());
+      // A waiting write holds `room()` shut: poll, so free slots fill after it.
+      const poll = locked || (!paused && (this.waiting > 0 || room()));
       await Promise.race(
         poll ? [...running, this.deps.clock.sleep(pollMs)] : running,
       );
@@ -188,10 +190,12 @@ export class Dispatcher {
       // A broken agent.md may be fixed before the next attempt.
       events?.emit({ type: "turn_started", agent: agent.id, message });
       const error = errorMessage(err);
-      await this.write("release message", () =>
-        store.release(message.id, error),
+      // Cancelled, not released, when the human cancelled it during the wait.
+      // In one transaction: a CLI cancel cannot come between the check and it.
+      const result = await this.write("release message", () =>
+        store.transaction(() => releaseOrCancelled(store, message, error)),
       );
-      return this.finished(message, { status: "released", error });
+      return this.finished(message, result);
     }
 
     const check = await gate({
@@ -207,14 +211,27 @@ export class Dispatcher {
     });
     if (check.rule === RULES_ERROR) {
       // Not the message's fault: keep it queued, attempts unchanged.
-      await this.write("unclaim message", () => store.unclaim(message.id));
+      await this.write("unclaim message", () =>
+        store.transaction(() => {
+          // A message cancelled meanwhile stays as the cancel left it.
+          if (store.get(message.id)?.status === "claimed") {
+            store.unclaim(message.id);
+          }
+        }),
+      );
       return "paused";
     }
-    if (check.decision === "allow") {
-      await this.write("start run", () =>
-        store.transaction(() => taskRunStarted(store, message)),
-      );
-    }
+    // As "start run" found it: the human may cancel it while that write waits.
+    const current =
+      check.decision === "allow"
+        ? await this.write("start run", () =>
+            store.transaction(() => {
+              const stored = store.get(message.id);
+              if (stored?.status === "claimed") taskRunStarted(store, message);
+              return stored;
+            }),
+          )
+        : null;
     events?.emit({ type: "turn_started", agent: agent.id, message });
     if (check.decision !== "allow") {
       const error = describeDecision(check);
@@ -233,6 +250,10 @@ export class Dispatcher {
         }),
       );
       return this.finished(message, { status: "failed", error });
+    }
+    if (current && current.status !== "claimed") {
+      const error = current.lastError ?? CANCELLED;
+      return this.finished(message, { status: "cancelled", error });
     }
 
     const runner = runners[spec.runner];

@@ -98,10 +98,10 @@ async function review(
   if (!feedback || !task) return next();
 
   const key = actionKey(input);
-  const waiting = store.approvals
+  const cards = store.approvals
     .pending()
-    .some((a) => a.agent === input.agent && a.key === key);
-  if (waiting) return next();
+    .filter((a) => a.agent === input.agent);
+  if (cards.some((a) => a.key === key)) return next();
 
   const reviews = feedback.actions.filter(
     (a): a is Extract<Recorded, { kind: "review" }> =>
@@ -121,6 +121,29 @@ async function review(
       return refuse(state, next, error);
     }
     text = hit;
+    // Another fragment of the same note has another key: one card is enough.
+    const dir = dirOf(ctx, spec, feedback, action.scope);
+    const card = cards.find((a) => {
+      if (a.action !== "amend_memory") return false;
+      const asked = a.args as Omit<AmendMemory, "kind">;
+      const other = store.feedback.get(asked.feedbackId);
+      const theirs = matchedTexts(topic, asked.note);
+      return (
+        asked.op === "forget" &&
+        asked.agent === action.agent &&
+        asked.scope === action.scope &&
+        asked.topic === action.topic &&
+        // Project notes are per project: the same text elsewhere is another note.
+        other !== null &&
+        dirOf(ctx, spec, other, asked.scope) === dir &&
+        theirs.length === 1 &&
+        theirs[0] === hit
+      );
+    });
+    if (card) {
+      const error = `error: a forget of this note already waits for the human (request ${card.id}, quoting '${card.args.note}'); nothing new was asked`;
+      return refuse(state, next, error);
+    }
   }
   const proposed = { ...action, note: text };
   const earlier = reviews.filter((r) => sameNote(r, proposed));
@@ -238,23 +261,33 @@ async function review(
 const matchedTexts = (topic: Topic | undefined, part: string) =>
   topic ? matchingNotes(topic, part).map(noteText) : [];
 
-/** The rated agent's topic the note is for, in the rated task's project. */
-function topicOf(
+/** The rated agent's folder for the scope, in the rated task's project. */
+function dirOf(
+  ctx: ChainContext,
+  spec: AgentSpec,
+  feedback: Feedback,
+  scope: AmendMemory["scope"],
+) {
+  const { store } = ctx.approvals;
+  const thread =
+    store.tasks.get(feedback.taskId)?.thread ?? `task:${feedback.taskId}`;
+  return scopeDir(
+    memoryDir(ctx.agent.memoryRoot, feedback.agent),
+    projectOf(store, spec, thread),
+    scope,
+  );
+}
+
+/** The rated agent's topic the note is for. */
+const topicOf = (
   ctx: ChainContext,
   spec: AgentSpec,
   feedback: Feedback,
   action: AmendMemory,
-): Topic | undefined {
-  const { store } = ctx.approvals;
-  const thread =
-    store.tasks.get(feedback.taskId)?.thread ?? `task:${feedback.taskId}`;
-  const dir = scopeDir(
-    memoryDir(ctx.agent.memoryRoot, feedback.agent),
-    projectOf(store, spec, thread),
-    action.scope,
+): Topic | undefined =>
+  listTopics(dirOf(ctx, spec, feedback, action.scope)).find(
+    (t) => t.name === action.topic,
   );
-  return listTopics(dir).find((t) => t.name === action.topic);
-}
 
 /** What the rated agent sees: the note, the feedback, the task and its notes. */
 function reviewInput(

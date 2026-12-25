@@ -4,6 +4,7 @@
 
 import type { AgentId, ToolSpec } from "../../../core/domain/types.ts";
 import type { MemoryScope } from "../../memory/app/act.ts";
+import { noteText } from "../../memory/app/files.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { FEEDBACK_STATUSES, RESOLUTIONS } from "../domain/values.ts";
 import { prepareFeedbackAction, runFeedbackTool } from "./curate.ts";
@@ -175,6 +176,17 @@ export const FEEDBACK_TOOLS: FeatureTool[] = FEEDBACK_TOOL_SPECS.map((t) => ({
 const nonEmpty = (v: unknown): v is string =>
   typeof v === "string" && v.trim() !== "";
 
+/**
+ * A note as memory will hold it: one line, without the msg tags the write
+ * strips. So the approval, the review and the write see the same text.
+ */
+function storedText(note: string): string {
+  let text = note.replace(/\s+/g, " ").trim();
+  // noteText drops the last tag only, and tags can be stacked.
+  while (noteText(text) !== text) text = noteText(text);
+  return text;
+}
+
 /** Parses a feedback tool call into its action. */
 export function toFeedbackAction(
   name: string,
@@ -200,7 +212,8 @@ export function toFeedbackAction(
   if (s !== "role" && s !== "project") {
     return { error: "amend_memory needs 'scope': role or project" };
   }
-  if (!nonEmpty(topic) || !nonEmpty(note)) {
+  const text = typeof note === "string" ? storedText(note) : "";
+  if (!nonEmpty(topic) || text === "") {
     return { error: "amend_memory needs a non-empty 'topic' and 'note'" };
   }
   if (description !== undefined && !nonEmpty(description)) {
@@ -213,7 +226,7 @@ export function toFeedbackAction(
       op,
       scope: s,
       topic: topic.trim(),
-      note: note.replace(/\s+/g, " ").trim(),
+      note: text,
       ...(description !== undefined && { description: description.trim() }),
     },
   };
