@@ -12,6 +12,7 @@ import { decideApproval } from "../src/core/app/approvals.ts";
 import type { TaskServiceDeps } from "../src/core/app/task-service.ts";
 import { FEEDBACK_CLI } from "../src/features/feedback/adapters/cli.ts";
 import { recordReaction } from "../src/features/feedback/app/reaction-rating.ts";
+import { setNoteReviewer } from "../src/features/feedback/app/review-step.ts";
 import { giveFeedback } from "../src/features/feedback/app/service.ts";
 import { readTopic } from "../src/features/memory/app/files.ts";
 import { systemClock } from "./clock.ts";
@@ -27,6 +28,8 @@ let token: string;
 
 beforeEach(() => {
   h = new Harness();
+  // No note review here, and never the real `claude` (ADR 0184).
+  setNoteReviewer(null);
 });
 afterEach(() => h.cleanup());
 

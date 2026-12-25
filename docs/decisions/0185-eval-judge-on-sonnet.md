@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-25
-- Amends: [0162](0162-evals.md) §5, [0184](0184-judge-item-limit.md)
+- Amends: [0162](0162-evals.md) §5, [0186](0186-judge-item-limit.md)
 
 ## Context
 
@@ -16,7 +16,7 @@ To be accurate enough to go live, and with the human's word that the cost of jud
 
 - Its prompt has it check an item part by part before it forms an opinion (the parts the input asks for, the gaps the result admits, claims against steps, each specific fact) and settle each gap by two questions, whether the input or rubric covers it and whether the agent could have done it, not by its size.
 - It reads whole items: `judgeInput` trims with its own limits, 40,000 characters each for input and result, 1,000 for a step's arguments and 160,000 in all. `get_eval_item`, the trace digest and the labeller's tools keep their smaller limits.
-- A judge task is capped at $0.35 (measured: $0.04 typical, $0.085 at most), which leaves room for an item near the 160,000 character limit; a judge task over budget gives no verdict. One sampling call is capped at $5, up from the $1 of ADR 0184, so 40 items fit in it at the measured cost.
+- A judge task is capped at $0.35 (measured: $0.04 typical, $0.085 at most), which leaves room for an item near the 160,000 character limit; a judge task over budget gives no verdict. One sampling call is capped at $5, up from the $1 of ADR 0186, so 40 items fit in it at the measured cost.
 - A judge task that was made and did not complete is charged its whole budget, or its recorded cost if that is larger: the SDK runner records no cost for a run that ends on its budget or an error, and the caps must count it.
 
 ### Benchmark (2026-12-25)

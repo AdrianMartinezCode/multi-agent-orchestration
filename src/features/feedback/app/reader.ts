@@ -33,7 +33,7 @@ const trim = (s: string) =>
   s.length > SUMMARY_MAX ? `${s.slice(0, SUMMARY_MAX)}...` : s;
 
 /** Text with the closing form of `tag` made harmless, so it cannot end the tag early. */
-const closeSafe = (s: string, tag: string) =>
+export const closeSafe = (s: string, tag: string) =>
   s.replace(new RegExp(`</${tag}`, "gi"), `&lt;/${tag}`);
 
 /** The prompt for one message and its candidate tasks. */
@@ -60,7 +60,7 @@ const stringOrNull = (v: unknown): string | null | undefined =>
   v === null ? null : typeof v === "string" ? v : undefined;
 
 /** The JSON object in the model's text, which may sit in a code fence. */
-function jsonOf(raw: string): unknown {
+export function jsonOf(raw: string): unknown {
   const t = raw.trim();
   const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(t);
   try {

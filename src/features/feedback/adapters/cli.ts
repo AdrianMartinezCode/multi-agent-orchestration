@@ -71,6 +71,13 @@ export function feedback(
   for (const f of list) {
     ctx.out(feedbackLine(f));
     if (f.comment) ctx.out(`    comment: ${f.comment.replace(/\s+/g, " ")}`);
+    // The rated agent's reviews of proposed notes (ADR 0184).
+    for (const a of f.actions) {
+      if (a.kind !== "review") continue;
+      ctx.out(
+        `    review: ${a.agent} ${a.verdict} ${a.op} ${a.scope}/${a.topic}: ${a.reason.replace(/\s+/g, " ")}`,
+      );
+    }
     if (f.resolution)
       ctx.out(`    outcome: ${f.resolution.replace(/\s+/g, " ")}`);
   }

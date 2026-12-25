@@ -86,7 +86,7 @@ export const FEEDBACK_TOOL_SPECS: ToolSpec[] = [
   {
     name: "amend_memory",
     description:
-      "Propose one note for the memory of the agent the feedback rated: remember a short lesson, or forget a wrong note. Always waits for the human's approval of this exact note; then call it again. Only for the feedback your task triages.",
+      "Propose one note for the memory of the agent the feedback rated: remember a short lesson, or forget a wrong note. The rated agent reviews each note; the human decides when it is unsure, and then you call it again once approved. Only for the feedback your task triages.",
     parameters: {
       type: "object",
       properties: {

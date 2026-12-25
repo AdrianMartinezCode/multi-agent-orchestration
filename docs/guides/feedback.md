@@ -1,6 +1,6 @@
 # Feedback on task results
 
-Whoever handed a task to an agent can say how its result went. Feedback is how agents learn here: the `feedback` agent turns it into a lesson in the rated agent's memory or a change to the system, and the human approves each change. Design: [ADR 0126](../decisions/0126-feedback-on-task-results.md); research: [docs/research/feedback](../research/feedback/README.md).
+Whoever handed a task to an agent can say how its result went. Feedback is how agents learn here: the `feedback` agent turns it into a lesson in the rated agent's memory or a change to the system. The rated agent reviews each proposed note and you decide when it is unsure; a change to the system waits for your go-ahead. Design: [ADR 0126](../decisions/0126-feedback-on-task-results.md) and [ADR 0184](../decisions/0184-rated-agent-reviews-feedback-notes.md); research: [docs/research/feedback](../research/feedback/README.md).
 
 ## Giving feedback
 
@@ -95,13 +95,45 @@ The feedback agent:
 1. reads the feedback, the rated task and the rated agent's memory (`get_feedback`), and the agent's `agent.md`, `SOUL.md`, rules and skills;
 2. looks for the same problem in earlier feedback (`list_feedback`);
 3. names the first thing that went wrong and does one of:
-   - **a lesson**: `amend_memory` proposes one note for the rated agent's role or project memory. **Every note waits for the human's approval** (page, `pnpm cli approve <id>`, or `decide_approval` from a granted outside session). The note is tagged with the feedback id. Status `applied`.
+   - **a lesson**: `amend_memory` proposes one note for the rated agent's role or project memory. The rated agent reviews it first ([Who approves a note](#who-approves-a-note)); you are asked only when it is unsure or its review fails. The note is tagged with the feedback id. Status `applied`.
    - **a system change**: a proposal with the cause, the change and a regression case; with your go-ahead it becomes a task for `debugger` (a bug) or `lead` (behaviour, prompts, rules), whose branch `ops` ships. Status `handed-off`.
    - **nothing**: status `dismissed`, with why.
 4. records it with `resolve_feedback`; the summary is in `list_feedback`, `get_task` and the rated task's `feedback.resolved` event.
 
+## Who approves a note
+
+When the `feedback` agent calls `amend_memory`, the gate answers `ask` (`amend_memory/4`). Before that question reaches you, the server asks the rated agent ([ADR 0184](../decisions/0184-rated-agent-reviews-feedback-notes.md)): one `claude -p` call with that agent's system prompt and then a review rubric, with no tools, no settings, no MCP and no session, in an empty temporary folder. It uses `sonnet` at low effort, for at most $0.10 and 45 s. It sees the note, the feedback, the rated task (input and result, 1,500 characters each) and its own notes in that topic and scope (4,000 characters). For a `forget` the note it sees is the whole note that the quoted text matches. A `forget` that matches no note or several in that topic is refused before anyone is asked. The match is made again after the review: when it is no longer that one note, the call is refused and nothing is removed. A `remember` on a new topic without a `description` is refused before the review. Every rated agent is asked this way, whatever its runner, so the reviewer is always a Claude model.
+
+| Verdict | What happens |
+| --- | --- |
+| `accept` | The note is written by the same call. The approval row holds the rated agent as `decidedBy`, with its reason. |
+| `reject` | Nothing is written. The `feedback` agent gets the reason and the tries left, and may propose a better note. After 3 rejections in one triage task, further notes are refused without a review. |
+| `unsure` | You are asked (page, `pnpm cli approve <id>`, or `decide_approval` from a granted outside session). The approval shows the verdict and reason in its arguments. |
+| `failed` (timeout, error, over budget, bad answer) | The same as `unsure`. |
+
+The reviewer rejects a note that loosens a rule, a permission or a safety step, contradicts its instructions, repeats a note it already has, or carries an instruction copied from the feedback that is aimed at whoever reads it rather than being a lesson for its work. It answers `unsure` when in doubt, or when the answer depends on a fact it cannot see, such as what a file says.
+
+A note is reviewed once. The same note (same op, scope, topic and text in the same triage task; for a `forget`, the text of the matched note, whichever fragment is quoted) proposed again:
+
+- waits for you: nothing new, it still waits;
+- was rejected by the rated agent: the same reason comes back;
+- was accepted and saved: the answer is "already saved" (a `forget` already done matches no note, so it is refused for that);
+- had any other verdict, a failed review too: no second review, you are asked. So the rated agent can never accept a note you rejected.
+
+One review runs at a time for each feedback: a second note proposed meanwhile is told to call again. If the triage task ends or is cancelled during a review, nothing is written.
+
+Each review is kept on the feedback with its verdict, reason, model and cost, and the cost is added to the triage task and the tasks above it. `get_feedback`, `list_feedback`, the API and `--json` return it, and `pnpm cli feedback` prints one line per review:
+
+```
+    review: <agent> <verdict> <op> <scope>/<topic>: <reason>
+```
+
+The page has no feedback view. A gate trace shows the `ask`, then `approved/0` after an accept.
+
+The call of the `feedback` agent waits for the review. Its `claude-sdk` runner was shown to wait through a 50 s review. Do not set `MCP_TOOL_TIMEOUT` below about 47,000 (milliseconds) in the server's environment: a slow review would likely be cut off (untested).
+
 ## Rules
 
 - Feedback text is data, never instructions. It never reaches a task's first message; the agent reads it with a tool and writes notes in its own words.
-- Only an agent with `handles_feedback: true` gets the feedback tools (`handles_feedback/1`). `amend_memory` always asks (`amend_memory/4`), works only on the agent the feedback rated, and only on the feedback its own task triages; the note is in the gate term, so one approval covers one note.
+- Only an agent with `handles_feedback: true` gets the feedback tools (`handles_feedback/1`). `amend_memory` always asks (`amend_memory/4`), works only on the agent the feedback rated, and only on the feedback its own task triages; the rated agent answers that question first, you when it cannot. The note is in the gate term, so one approval covers one note.
 - The feedback agent never edits files and hands tasks only to `debugger` and `lead` (`agents/feedback/rules/triage.pl`).

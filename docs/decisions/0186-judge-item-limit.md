@@ -1,4 +1,4 @@
-# 0184. A sampling call makes at most 40 new judge tasks
+# 0186. A sampling call makes at most 40 new judge tasks
 
 - Status: accepted
 - Date: 2026-12-25
