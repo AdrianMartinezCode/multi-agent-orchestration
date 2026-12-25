@@ -100,7 +100,9 @@ describe("registry", () => {
       "get_label_item",
       "submit_label",
     ]);
-    expect(registry.interceptors).toEqual([]);
+    expect(registry.interceptors).toMatchObject([
+      { id: "feedback:note-review", stage: "gate" },
+    ]);
   });
 
   it("offers agents no tool that answers or confirms a question (ADR 0144)", () => {

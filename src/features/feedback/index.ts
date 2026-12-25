@@ -16,6 +16,7 @@ import {
 import { GIVE_FEEDBACK } from "./app/agent-tool.ts";
 import { FEEDBACK_EXTERNAL } from "./app/external.ts";
 import { feedbackFacts, HANDLES_FEEDBACK } from "./app/field.ts";
+import { noteReviewStep } from "./app/review-step.ts";
 import { FEEDBACK_TOOLS } from "./app/tools.ts";
 
 export const feedback = defineFeature({
@@ -35,6 +36,8 @@ export const feedback = defineFeature({
     reactionReads: new SqliteReactionReads(db),
   }),
   routes: feedbackRoutes,
+  // The rated agent reviews a proposed note before the human is asked (ADR 0184).
+  interceptors: [noteReviewStep],
   onStart() {
     // The reaction reader calls the `claude` CLI; tests set a fake (ADR 0172).
     setReactionReader(createClaudeReader());

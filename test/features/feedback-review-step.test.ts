@@ -1,0 +1,416 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import Database from "better-sqlite3";
+import type { Hono } from "hono";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FsAgent } from "../../src/adapters/definitions/agents.ts";
+import { fsDefinitions } from "../../src/adapters/definitions/definitions.ts";
+import type { FakeScript } from "../../src/adapters/fake/fake-model.ts";
+import { createApp } from "../../src/adapters/http/app.ts";
+import { systemIds } from "../../src/adapters/system/ids.ts";
+import { type ActContext, runTool } from "../../src/core/app/act.ts";
+import { decideApproval } from "../../src/core/app/approvals.ts";
+import type {
+  NoteReview,
+  NoteReviewInput,
+} from "../../src/features/feedback/app/note-review.ts";
+import { setNoteReviewer } from "../../src/features/feedback/app/review-step.ts";
+import { readTopic } from "../../src/features/memory/app/files.ts";
+import { systemClock } from "../clock.ts";
+import { gitRepo } from "../git.ts";
+import { Harness, text, toolCall } from "../harness.ts";
+import { hostPorts } from "../ports.ts";
+import { prolog } from "../prolog.ts";
+
+const BASE = "http://127.0.0.1:7777";
+const NOTE = "End every intro with a one-line summary.";
+
+let h: Harness;
+let app: Hono;
+let token: string;
+let calls: NoteReviewInput[];
+/** What the fake reviewer answers, one per call. */
+let answers: (NoteReview["verdict"] | (() => Promise<NoteReview["verdict"]>))[];
+
+const fake = {
+  async review(input: NoteReviewInput): Promise<NoteReview> {
+    calls.push(input);
+    const next = answers.shift() ?? "accept";
+    const verdict = typeof next === "function" ? await next() : next;
+    return {
+      verdict,
+      reason: `because ${verdict}`,
+      model: "sonnet",
+      costUsd: 0.02,
+    };
+  },
+};
+
+beforeEach(() => {
+  h = new Harness();
+  calls = [];
+  answers = [];
+  setNoteReviewer(fake);
+});
+afterEach(() => {
+  setNoteReviewer(null);
+  h.cleanup();
+});
+
+function patch(id: string, front: string) {
+  const file = join(h.root, "agents", id, "agent.md");
+  writeFileSync(
+    file,
+    readFileSync(file, "utf8").replace("---\n", `---\n${front}\n`),
+  );
+}
+
+async function call(
+  client: Client,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<Record<string, unknown> | string> {
+  const res = await client.callTool({ name, arguments: args });
+  const body = (res.content as { text: string }[])[0]?.text ?? "";
+  return res.isError ? body : (JSON.parse(body) as Record<string, unknown>);
+}
+
+/** A finished writer task with bad feedback, triaged by curator. */
+async function setup(curator: FakeScript = []) {
+  const { runner } = h.setup({ writer: [[text("The draft.")]], curator });
+  patch("writer", "accepts_tasks_from: [external:term]");
+  patch(
+    "curator",
+    'handles_feedback: true\naccepts_tasks_from: ["human", "external:*"]',
+  );
+  const agentsDir = join(h.root, "agents");
+  app = createApp({
+    ids: systemIds,
+    clock: systemClock,
+    store: h.store,
+    agentsDir,
+    token: "page-token",
+    port: 7777,
+    ...prolog(agentsDir),
+  });
+  token = h.store.externals.add("term").token;
+  const transport = new StreamableHTTPClientTransport(
+    new URL(`${BASE}/mcp/external`),
+    {
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+      fetch: async (url, init) => app.request(String(url), init),
+    },
+  );
+  const client = new Client({ name: "test", version: "0" });
+  await client.connect(transport);
+  const created = (await call(client, "create_task", {
+    agent: "writer",
+    input: "Draft the intro.",
+  })) as { task_id: string };
+  await runner.runOnce();
+  const given = (await call(client, "give_feedback", {
+    task_id: created.task_id,
+    rating: "bad",
+    comment: "No summary.",
+  })) as { feedback: { id: string }; triage_task: { task_id: string } };
+  const fb = given.feedback.id;
+  const triage = given.triage_task.task_id;
+  const note = (over: Record<string, unknown> = {}) => ({
+    feedback_id: fb,
+    op: "remember",
+    scope: "role",
+    topic: "drafts",
+    note: NOTE,
+    description: "How drafts are written",
+    ...over,
+  });
+  return { runner, client, fb, triage, note };
+}
+
+/** One tool call of the triage turn, on the real chain, with nothing committed. */
+function propose(
+  triage: string,
+  args: Record<string, unknown>,
+  agent = "curator",
+) {
+  const agentsDir = join(h.root, "agents");
+  const thread = h.store.tasks.get(triage)?.thread as string;
+  const definitions = fsDefinitions(agentsDir);
+  const ctx: ActContext = {
+    trigger: h.store.enqueue({
+      thread,
+      from: "human",
+      to: agent,
+      kind: "tell",
+      body: "triage",
+      hops: 0,
+    }),
+    spec: definitions.spec(agent) as ActContext["spec"],
+    agent: new FsAgent({
+      dir: join(agentsDir, agent),
+      memoryRoot: join(h.root, "data", "memory"),
+    }),
+    gate: prolog(agentsDir, {
+      granted: (a, key) => h.store.approvals.grantFor(a, key) !== null,
+    }).gate,
+    workspace: hostPorts.workspace,
+    definitions,
+    ids: systemIds,
+    clock: systemClock,
+    thread: { id: thread, hops: 0, turns: 0 },
+    approvals: { store: h.store, actionKey: hostPorts.actionKey },
+    audit: () => {},
+    outgoing: [],
+    questions: [],
+    taskOps: [],
+  };
+  return runTool(
+    { id: `c_${Math.random()}`, name: "amend_memory", args },
+    ctx,
+  ).then((o) => o.content);
+}
+
+const notes = (topic = "drafts") =>
+  readTopic(join(h.root, "data", "memory", "writer", "role"), topic)?.notes ??
+  [];
+const actions = (fb: string) => h.store.feedback.get(fb)?.actions ?? [];
+const pending = () => h.store.approvals.pending();
+const tagged = (fb: string, note = NOTE) => `${note} <!-- msg:${fb} -->`;
+/** The store never changes a feedback's agent, so the test writes it directly. */
+function rate(fb: string, agent: string) {
+  const db = new Database(h.dbPath);
+  db.prepare("UPDATE feedback SET agent = ? WHERE id = ?").run(agent, fb);
+  db.close();
+  expect(h.store.feedback.get(fb)?.agent).toBe(agent);
+}
+
+describe("the rated agent's review of a proposed note (ADR 0184)", () => {
+  it("writes an accepted note in the same turn, with the grant used as the rated agent's and the review and cost recorded", async () => {
+    const curator: FakeScript = [];
+    const { runner, fb, triage, note } = await setup(curator);
+    curator.push([toolCall("amend_memory", note())], [text("Done.")]);
+    const decide = vi.spyOn(h.store.approvals, "decide");
+    const before = h.store.tasks.get(triage)?.costUsd ?? 0;
+    await runner.runOnce();
+
+    expect(notes()).toEqual([tagged(fb)]);
+    expect(pending()).toEqual([]);
+    expect(calls).toHaveLength(1);
+    const id = decide.mock.calls[0]?.[0] as string;
+    expect(h.store.approvals.get(id)).toMatchObject({
+      status: "used",
+      decidedBy: "writer",
+    });
+    expect(actions(fb)).toMatchObject([
+      {
+        kind: "review",
+        op: "remember",
+        scope: "role",
+        topic: "drafts",
+        note: NOTE,
+        agent: "writer",
+        verdict: "accept",
+        reason: "because accept",
+        model: "sonnet",
+        costUsd: 0.02,
+        task: triage,
+        at: expect.any(String),
+      },
+      { kind: "memory", agent: "writer", by: "curator" },
+    ]);
+    expect(h.store.tasks.get(triage)?.costUsd).toBeCloseTo(before + 0.02);
+  });
+
+  it("reviews a different note anew, and says an accepted and written note is already saved", async () => {
+    const { fb, triage, note } = await setup();
+    await propose(triage, note());
+    const other = "Keep intros under five lines.";
+    await propose(triage, note({ note: other }));
+    expect(calls.map((c) => c.note.text)).toEqual([NOTE, other]);
+    expect(notes()).toEqual([tagged(fb), tagged(fb, other)]);
+    expect(await propose(triage, note())).toContain("already saved");
+    expect(calls).toHaveLength(2);
+  });
+
+  it("reviews a forget like a remember", async () => {
+    const { triage, note } = await setup();
+    await propose(triage, note());
+    await propose(triage, note({ op: "forget" }));
+    expect(calls.map((c) => c.note.op)).toEqual(["remember", "forget"]);
+    expect(notes()).toEqual([]);
+    expect(pending()).toEqual([]);
+  });
+
+  it("reviews a project-scope note", async () => {
+    const repo = join(h.root, "repo");
+    gitRepo(repo);
+    const { fb, triage, note } = await setup();
+    // Only an agent on the claude-code route may name a workspace.
+    patch("writer", `route: claude-code\nworkspace: ${repo}`);
+    const out = await propose(triage, note({ scope: "project" }));
+    expect(calls).toMatchObject([{ note: { scope: "project" } }]);
+    expect(out).toContain(fb);
+    expect(actions(fb)).toMatchObject([
+      { kind: "review", scope: "project", verdict: "accept" },
+      { kind: "memory", scope: "project" },
+    ]);
+    expect(pending()).toEqual([]);
+  });
+
+  it("tells the caller why a note was rejected, writes nothing, and keeps the answer for the same note", async () => {
+    answers = ["reject"];
+    const { fb, triage, note } = await setup();
+    expect(await propose(triage, note())).toContain("because reject");
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(notes()).toEqual([]);
+    expect(actions(fb)).toMatchObject([{ kind: "review", verdict: "reject" }]);
+    expect(await propose(triage, note())).toContain("because reject");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("refuses a fourth note after 3 rejections without a call", async () => {
+    answers = ["reject", "reject", "reject"];
+    const { triage, note } = await setup();
+    for (const n of ["One.", "Two.", "Three."])
+      await propose(triage, note({ note: n }));
+    expect(await propose(triage, note({ note: "Four." }))).toContain(
+      "rejected",
+    );
+    expect(calls).toHaveLength(3);
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(notes()).toEqual([]);
+  });
+
+  it.each(["unsure", "failed"] as const)(
+    "asks the human on %s, shows the review, and writes on the retry without a second call",
+    async (verdict) => {
+      answers = [verdict];
+      const { fb, triage, note } = await setup();
+      await propose(triage, note());
+      expect(pending()).toMatchObject([
+        {
+          args: {
+            review: { by: "writer", verdict, reason: `because ${verdict}` },
+          },
+        },
+      ]);
+      expect(notes()).toEqual([]);
+      decideApproval({ store: h.store }, pending()[0]?.id as string, true);
+      await propose(triage, note());
+      expect(notes()).toEqual([tagged(fb)]);
+      expect(calls).toHaveLength(1);
+    },
+  );
+
+  it("asks the human without a review when there is no reviewer", async () => {
+    setNoteReviewer(null);
+    const { fb, triage, note } = await setup();
+    await propose(triage, note());
+    expect(pending()).toHaveLength(1);
+    expect(actions(fb)).toEqual([]);
+    expect(notes()).toEqual([]);
+    // Control: with a reviewer again, another note is reviewed.
+    setNoteReviewer(fake);
+    await propose(triage, note({ note: "Another." }));
+    expect(calls).toHaveLength(1);
+  });
+
+  it("asks the human, not the rated agent, about a note the human rejected", async () => {
+    answers = ["unsure"];
+    const { triage, note } = await setup();
+    await propose(triage, note());
+    const first = pending()[0]?.id as string;
+    decideApproval({ store: h.store }, first, false);
+    await propose(triage, note());
+    expect(calls).toHaveLength(1);
+    expect(pending()).toHaveLength(1);
+    expect(pending()[0]?.id).not.toBe(first);
+    expect(notes()).toEqual([]);
+  });
+
+  it("reviews one of two parallel proposals and tells the other to call again", async () => {
+    const { triage, note } = await setup();
+    let release = () => {};
+    const held = new Promise<void>((r) => {
+      release = r;
+    });
+    answers = [() => held.then(() => "accept" as const)];
+    const first = propose(triage, note());
+    const second = propose(triage, note({ note: "Another." }));
+    expect(await second).toContain(
+      "a note is under review; call again after it",
+    );
+    release();
+    await first;
+    expect(calls).toHaveLength(1);
+  });
+
+  it("grants and writes nothing when the triage task is cancelled during the review", async () => {
+    const { client, fb, triage, note } = await setup();
+    answers = [
+      async () => {
+        await call(client, "cancel_task", { task_id: triage });
+        expect(h.store.tasks.get(triage)?.state).toBe("canceled");
+        return "accept";
+      },
+    ];
+    await propose(triage, note());
+    expect(calls).toHaveLength(1);
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(notes()).toEqual([]);
+    expect(actions(fb).filter((a) => a.kind === "memory")).toEqual([]);
+  });
+
+  it("makes no call for a caller without handles_feedback", async () => {
+    const { triage, note } = await setup();
+    await propose(triage, note(), "planner");
+    expect(calls).toEqual([]);
+    expect(notes()).toEqual([]);
+    await propose(triage, note()); // control: the feedback agent's call is reviewed
+    expect(calls).toHaveLength(1);
+  });
+
+  it("makes no call when the rated agent is the feedback agent", async () => {
+    const { fb, triage, note } = await setup();
+    rate(fb, "curator");
+    await propose(triage, note());
+    expect(calls).toEqual([]);
+    expect(h.store.approvals.open()).toEqual([]);
+    rate(fb, "writer");
+    await propose(triage, note()); // control
+    expect(calls).toHaveLength(1);
+  });
+
+  it("makes no call when the rated agent is missing", async () => {
+    const { fb, triage, note } = await setup();
+    rate(fb, "nobody");
+    await propose(triage, note());
+    expect(calls).toEqual([]);
+    expect(h.store.approvals.open()).toEqual([]);
+    rate(fb, "writer");
+    await propose(triage, note()); // control
+    expect(calls).toHaveLength(1);
+  });
+
+  it("creates no task, message or turn for a review", async () => {
+    const { triage, note } = await setup();
+    const db = new Database(h.dbPath, { readonly: true });
+    const count = () =>
+      ["tasks", "messages", "turns"].map((t) =>
+        db.prepare(`SELECT COUNT(*) FROM ${t}`).pluck().get(),
+      );
+    let during: unknown[] = [];
+    answers = [
+      async () => {
+        during = count();
+        return "accept";
+      },
+    ];
+    await propose(triage, note());
+    expect(calls).toHaveLength(1);
+    expect(count()).toEqual(during);
+    db.close();
+  });
+});
