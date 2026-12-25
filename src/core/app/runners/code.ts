@@ -21,6 +21,7 @@ import type { CancelRegistry } from "../cancel.ts";
 import { type CommitStore, commitTurn } from "../commit.ts";
 import { HISTORY_LIMIT } from "../context.ts";
 import { threadContext } from "../thread-context.ts";
+import { whenFree } from "../when-free.ts";
 import { callTool, newEffects } from "./native.ts";
 import { releaseOrCancelled } from "./release.ts";
 
@@ -49,7 +50,7 @@ export class CodeRunner implements AgentRunner {
     agent: Agent,
     signal?: AbortSignal,
   ): Promise<TurnResult> {
-    const { store, events } = this.deps;
+    const { store, events, clock } = this.deps;
     try {
       const { spec, tools, code } = await agent.loadWithCode();
       if (!code.run) {
@@ -85,25 +86,26 @@ export class CodeRunner implements AgentRunner {
         throw new Error(`agents/${spec.id}/agent.ts: run must return text`);
       }
       signal?.throwIfAborted();
-      commitTurn(
-        store,
-        {
-          trigger: message,
-          agent: spec.id,
-          output,
-          toolCalls: fx.toolCalls,
-          outgoing: fx.outgoing,
-          audit: fx.audit,
-          steps: fx.steps,
-          questions: fx.questions,
-          taskOps: fx.taskOps,
-        },
-        events,
+      const commit = {
+        trigger: message,
+        agent: spec.id,
+        output,
+        toolCalls: fx.toolCalls,
+        outgoing: fx.outgoing,
+        audit: fx.audit,
+        steps: fx.steps,
+        questions: fx.questions,
+        taskOps: fx.taskOps,
+      };
+      await whenFree(clock, "commit turn", () =>
+        commitTurn(store, commit, events),
       );
       return { status: "done", output };
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
-      return releaseOrCancelled(store, message, error);
+      return whenFree(clock, "release turn", () =>
+        releaseOrCancelled(store, message, error),
+      );
     }
   }
 }

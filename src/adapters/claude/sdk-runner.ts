@@ -13,6 +13,7 @@ import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
+import { whenFree } from "../../core/app/when-free.ts";
 import type { Agent } from "../../core/domain/agent.ts";
 import { contextText } from "../../core/domain/agent-code.ts";
 import { qualifiedSkill } from "../../core/domain/skills.ts";
@@ -26,6 +27,7 @@ import type { Repositories } from "../../ports/store/store.ts";
 import { claudeCapabilityServers } from "../capabilities/registry.ts";
 import { turnWorkdir } from "../headless/workdir.ts";
 import { decideToolUse } from "../http/gate-route.ts";
+import { systemClock } from "../system/clock.ts";
 import {
   claudeDeny,
   claudeEnv,
@@ -354,38 +356,45 @@ export class ClaudeSdkRunner implements AgentRunner {
       const metrics = stream.finish();
       const { result } = stream;
       if (!stopped && thrown === undefined && result?.success) {
-        commitTurn(
-          this.deps.store,
-          {
-            trigger: message,
-            agent: spec.id,
-            output: result.text,
-            toolCalls: open.toolCalls,
-            outgoing: open.outgoing,
-            questions: open.questions,
-            taskOps: open.taskOps,
-            steps: open.steps,
-            metrics,
-          },
-          this.deps.events,
+        const commit = {
+          trigger: message,
+          agent: spec.id,
+          output: result.text,
+          toolCalls: open.toolCalls,
+          outgoing: open.outgoing,
+          questions: open.questions,
+          taskOps: open.taskOps,
+          steps: open.steps,
+          metrics,
+        };
+        await whenFree(systemClock, "commit turn", () =>
+          commitTurn(this.deps.store, commit, this.deps.events),
         );
-        stream.saveTotals();
+        await whenFree(systemClock, "save session", () => stream.saveTotals());
         return { status: "done", output: result.text };
       }
       const error = failure(stopped, thrown, result);
       if (result?.reason === BUDGET_SPENT || result?.reason === REFUSED) {
         // Retrying would spend more of a budget that is gone, or be refused again.
-        this.deps.store.fail(message.id, error);
+        await whenFree(systemClock, "fail turn", () =>
+          this.deps.store.fail(message.id, error),
+        );
         return { status: "failed", error };
       }
       if (session && error.includes(MISSING_SESSION)) {
-        this.deps.store.clearSession(spec.id, message.thread);
+        await whenFree(systemClock, "clear session", () =>
+          this.deps.store.clearSession(spec.id, message.thread),
+        );
       }
-      return releaseOrCancelled(this.deps.store, message, error, { timedOut });
+      return await whenFree(systemClock, "release turn", () =>
+        releaseOrCancelled(this.deps.store, message, error, { timedOut }),
+      );
     } catch (err) {
-      return releaseOrCancelled(this.deps.store, message, errorMessage(err), {
-        timedOut,
-      });
+      return await whenFree(systemClock, "release turn", () =>
+        releaseOrCancelled(this.deps.store, message, errorMessage(err), {
+          timedOut,
+        }),
+      );
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);

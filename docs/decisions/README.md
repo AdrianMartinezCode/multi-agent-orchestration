@@ -184,6 +184,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0184](0184-rated-agent-reviews-feedback-notes.md) | The rated agent reviews each note `feedback` proposes for it in one tool-less `sonnet` call; accept is a one-shot grant for that exact note, reject goes back with the reason (3 per triage task), unsure or failed asks the human; `amend_memory/4` still asks, what changes is who may answer; amends 0126 and 0148 |
 | [0185](0185-eval-judge-on-sonnet.md) | The eval judge is a `claude-sdk` agent on Sonnet by the human's decision, with its own prompt and SOUL.md as a plain system prompt, no built-in tools, no MCP servers and no worktree; the risk is a judge of the same family as the agents it grades, checked by calibration against human labels; amends 0162 §5 and 0186 |
 | [0186](0186-judge-item-limit.md) | One judge sample call makes at most 40 new judge tasks (`--max-items`), since a judge that reports no cost never reaches the $1 cap and a rubric edit can make many items stale at once; cached verdicts do not count; the $1 cap stays here and ADR 0185 raises it to $5; overlapping calls can still judge an item twice; amends 0162 §5 |
+| [0187](0187-locked-database-does-not-end-the-server.md) | Store transactions take the write lock at the start, so they wait for another process instead of failing at once; a longer lock is logged and tried again, and a finished turn keeps trying its commit; any other loop error closes the server and exits with code 1, so systemd restarts it; extends 0018 and 0109 |
 
 ## Template
 

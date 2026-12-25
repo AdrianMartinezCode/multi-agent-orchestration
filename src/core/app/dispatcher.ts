@@ -21,6 +21,7 @@ import {
   taskRunStarted,
 } from "./tasks.ts";
 import { threadContext } from "./thread-context.ts";
+import { isBusy, logBusy, whenFree } from "./when-free.ts";
 
 export type DispatcherDeps = {
   store: TaskOpsStore &
@@ -56,7 +57,20 @@ const errorMessage = (e: unknown) =>
  * agent's runner kind (ADR 0020, 0081).
  */
 export class Dispatcher {
+  /** Writes about claimed messages that wait for the database to be free. */
+  private waiting = 0;
+
   constructor(private readonly deps: DispatcherDeps) {}
+
+  /** A write about a claimed message: it must happen, or the claim stays (ADR 0187). */
+  private async write(what: string, fn: () => void): Promise<void> {
+    this.waiting++;
+    try {
+      await whenFree(this.deps.clock, what, fn);
+    } finally {
+      this.waiting--;
+    }
+  }
 
   /**
    * Claims the next queued message and runs its turn. "idle" when nothing is
@@ -102,28 +116,38 @@ export class Dispatcher {
     let paused = false;
     const room = () =>
       !opts.hold?.() &&
+      // A turn whose end is not written yet: its message may look claimable.
+      this.waiting === 0 &&
       running.size < parallel &&
       (opts.maxTurns === undefined || started < opts.maxTurns);
 
     for (;;) {
-      opts.onTick?.();
-      while (!paused && room()) {
-        const message = this.claim();
-        if (!message) break;
-        started++;
-        const run: Promise<void> = this.dispatch(message)
-          .then((outcome) => {
-            if (outcome === "paused") {
-              paused = true;
-              return;
-            }
-            turns++;
-            this.deps.onTurn?.(outcome);
-          })
-          .finally(() => running.delete(run));
-        running.add(run);
+      let locked = false;
+      try {
+        opts.onTick?.();
+        while (!paused && room()) {
+          const message = this.claim();
+          if (!message) break;
+          started++;
+          const run: Promise<void> = this.dispatch(message)
+            .then((outcome) => {
+              if (outcome === "paused") {
+                paused = true;
+                return;
+              }
+              turns++;
+              this.deps.onTurn?.(outcome);
+            })
+            .finally(() => running.delete(run));
+          running.add(run);
+        }
+      } catch (err) {
+        // Nothing was claimed or fired: the next poll tries again (ADR 0187).
+        if (!isBusy(err)) throw err;
+        logBusy("queue poll", err);
+        locked = true;
       }
-      if (running.size === 0) {
+      if (running.size === 0 && (!locked || paused || opts.hold?.())) {
         const stopped = paused
           ? "paused"
           : opts.hold?.()
@@ -133,7 +157,7 @@ export class Dispatcher {
               : "max_turns";
         return { turns, stopped };
       }
-      const poll = !paused && room();
+      const poll = locked || (!paused && room());
       await Promise.race(
         poll ? [...running, this.deps.clock.sleep(pollMs)] : running,
       );
@@ -153,7 +177,7 @@ export class Dispatcher {
     const agent = agents(message.to);
     if (!agent) {
       const error = `unknown agent '${message.to}'`;
-      store.fail(message.id, error);
+      await this.write("fail message", () => store.fail(message.id, error));
       return this.finished(message, { status: "failed", error });
     }
 
@@ -164,7 +188,9 @@ export class Dispatcher {
       // A broken agent.md may be fixed before the next attempt.
       events?.emit({ type: "turn_started", agent: agent.id, message });
       const error = errorMessage(err);
-      store.release(message.id, error);
+      await this.write("release message", () =>
+        store.release(message.id, error),
+      );
       return this.finished(message, { status: "released", error });
     }
 
@@ -181,56 +207,67 @@ export class Dispatcher {
     });
     if (check.rule === RULES_ERROR) {
       // Not the message's fault: keep it queued, attempts unchanged.
-      store.unclaim(message.id);
+      await this.write("unclaim message", () => store.unclaim(message.id));
       return "paused";
     }
-    if (check.decision === "allow") taskRunStarted(store, message);
+    if (check.decision === "allow") {
+      await this.write("start run", () =>
+        store.transaction(() => taskRunStarted(store, message)),
+      );
+    }
     events?.emit({ type: "turn_started", agent: agent.id, message });
     if (check.decision !== "allow") {
       const error = describeDecision(check);
-      store.transaction(() => {
-        store.audit({
-          agent: spec.id,
-          action: "turn",
-          args: {},
-          decision: check.decision,
-          rule: check.rule,
-          messageId: message.id,
-          ...auditDetail(check),
-        });
-        store.fail(message.id, error);
-      });
+      await this.write("deny turn", () =>
+        store.transaction(() => {
+          store.audit({
+            agent: spec.id,
+            action: "turn",
+            args: {},
+            decision: check.decision,
+            rule: check.rule,
+            messageId: message.id,
+            ...auditDetail(check),
+          });
+          store.fail(message.id, error);
+        }),
+      );
       return this.finished(message, { status: "failed", error });
     }
 
     const runner = runners[spec.runner];
     if (!runner) {
       const error = `no runner '${spec.runner}'`;
-      store.fail(message.id, error);
+      await this.write("fail message", () => store.fail(message.id, error));
       return this.finished(message, { status: "failed", error });
     }
     const signal = this.deps.cancels?.start(message.id);
     try {
       const result = await runner.deliver(message, agent, signal);
       await afterTurn(agent, message, result);
-      return this.finished(message, result);
+      return await this.finished(message, result);
     } finally {
       this.deps.cancels?.done(message.id, signal);
     }
   }
 
-  private finished(message: Envelope, result: TurnResult): TurnOutcome {
+  private async finished(
+    message: Envelope,
+    result: TurnResult,
+  ): Promise<TurnOutcome> {
     const { status, output, error } = result;
     // Only a released turn can have timed out (ADR 0116).
     const timedOut = status === "released" && result.timedOut === true;
     if (status !== "done") {
-      settleAfterFailure(
-        this.deps.store,
-        message,
-        status,
-        error ?? status,
-        this.deps.events,
-        timedOut,
+      await this.write("settle task", () =>
+        settleAfterFailure(
+          this.deps.store,
+          message,
+          status,
+          error ?? status,
+          this.deps.events,
+          timedOut,
+        ),
       );
     }
     this.deps.events?.emit({

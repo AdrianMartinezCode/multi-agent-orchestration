@@ -4,6 +4,7 @@ import { type CommitStore, commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
+import { whenFree } from "../../core/app/when-free.ts";
 import type { Agent } from "../../core/domain/agent.ts";
 import { contextText } from "../../core/domain/agent-code.ts";
 import type { TurnMetrics } from "../../core/domain/metrics.ts";
@@ -17,6 +18,7 @@ import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { type ProcessExit, runProcess } from "../headless/process.ts";
 import { sampleProcess } from "../headless/sample.ts";
 import { turnWorkdir } from "../headless/workdir.ts";
+import { systemClock } from "../system/clock.ts";
 import {
   claudeArgs,
   claudeEnv,
@@ -115,37 +117,40 @@ export class ClaudeCodeRunner implements AgentRunner {
       });
 
       if (exit.code === 0 && !exit.stopped && !exit.error && result?.success) {
-        commitTurn(
-          this.deps.store,
-          {
-            trigger: message,
-            agent: spec.id,
-            output: result.text,
-            toolCalls: turn.toolCalls,
-            outgoing: turn.outgoing,
-            questions: turn.questions,
-            taskOps: turn.taskOps,
-            steps: turn.steps,
-            metrics,
-          },
-          this.deps.events,
+        const commit = {
+          trigger: message,
+          agent: spec.id,
+          output: result.text,
+          toolCalls: turn.toolCalls,
+          outgoing: turn.outgoing,
+          questions: turn.questions,
+          taskOps: turn.taskOps,
+          steps: turn.steps,
+          metrics,
+        };
+        await whenFree(systemClock, "commit turn", () =>
+          commitTurn(this.deps.store, commit, this.deps.events),
         );
-        stream.saveTotals();
+        await whenFree(systemClock, "save session", () => stream.saveTotals());
         return { status: "done", output: result.text };
       }
       const error = failure(exit, result);
       if (!exit.stopped && result?.reason === REFUSED) {
         // Retrying would only be refused again (ADR 0178).
-        this.deps.store.fail(message.id, error);
+        await whenFree(systemClock, "fail turn", () =>
+          this.deps.store.fail(message.id, error),
+        );
         return { status: "failed", error };
       }
       if (session && error.includes(MISSING_SESSION)) {
         // The transcript is gone; the retry starts a new session.
-        this.deps.store.clearSession(spec.id, message.thread);
+        await whenFree(systemClock, "clear session", () =>
+          this.deps.store.clearSession(spec.id, message.thread),
+        );
       }
-      return this.release(message, error, exit.timedOut);
+      return await this.release(message, error, exit.timedOut);
     } catch (err) {
-      return this.release(message, errorMessage(err));
+      return await this.release(message, errorMessage(err));
     } finally {
       // Drops held sends of a turn that did not commit; the token stops working.
       if (turn) this.deps.turns.close(turn.token);
@@ -194,11 +199,13 @@ export class ClaudeCodeRunner implements AgentRunner {
     message: Envelope,
     error: string,
     timedOut?: boolean,
-  ): TurnResult {
+  ): Promise<TurnResult> {
     // Cancelled while running (ADR 0058), or back to the queue.
-    return releaseOrCancelled(this.deps.store, message, error, {
-      ...(timedOut && { timedOut }),
-    });
+    return whenFree(systemClock, "release turn", () =>
+      releaseOrCancelled(this.deps.store, message, error, {
+        ...(timedOut && { timedOut }),
+      }),
+    );
   }
 }
 

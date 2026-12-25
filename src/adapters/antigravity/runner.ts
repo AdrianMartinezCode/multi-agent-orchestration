@@ -6,6 +6,7 @@ import { commitTurn } from "../../core/app/commit.ts";
 import { releaseOrCancelled } from "../../core/app/runners/release.ts";
 import { resumeNote, withNote } from "../../core/app/task-timeout.ts";
 import type { OpenTurn, TurnRegistry } from "../../core/app/turns.ts";
+import { whenFree } from "../../core/app/when-free.ts";
 import type { Agent } from "../../core/domain/agent.ts";
 import { contextText } from "../../core/domain/agent-code.ts";
 import type { Envelope } from "../../core/domain/types.ts";
@@ -16,6 +17,7 @@ import { type ClaudeStore, DEFAULT_TIMEOUT_MS } from "../claude/runner.ts";
 import { type ProcessExit, runProcess } from "../headless/process.ts";
 import { sampleProcess } from "../headless/sample.ts";
 import { turnWorkdir } from "../headless/workdir.ts";
+import { systemClock } from "../system/clock.ts";
 import {
   antigravityArgs,
   antigravityEnv,
@@ -106,7 +108,10 @@ export class AntigravityRunner implements AgentRunner {
         this.deps.home ?? env.HOME ?? homedir(),
       );
       if (foreign) {
-        return this.fail(message, `refusing to start agy: ${foreign} exists`);
+        return await this.fail(
+          message,
+          `refusing to start agy: ${foreign} exists`,
+        );
       }
 
       turn = this.deps.turns.open({ agent, message, workdir });
@@ -160,7 +165,7 @@ export class AntigravityRunner implements AgentRunner {
       stopSampling();
       const metrics = stream.finish();
 
-      if (stream.violation) return this.fail(message, stream.violation);
+      if (stream.violation) return await this.fail(message, stream.violation);
       const { result } = stream;
       let error = failure(exit, result);
       if (error === undefined && result) {
@@ -168,20 +173,19 @@ export class AntigravityRunner implements AgentRunner {
           turn.outgoing.length + turn.questions.length + turn.taskOps.length;
         // agy reports a refused tool turn as an empty success.
         if (result.response.trim() || (held && !exit.stderr)) {
-          commitTurn(
-            store,
-            {
-              trigger: message,
-              agent: spec.id,
-              output: result.response,
-              toolCalls: turn.toolCalls,
-              outgoing: turn.outgoing,
-              questions: turn.questions,
-              taskOps: turn.taskOps,
-              steps: turn.steps,
-              metrics,
-            },
-            this.deps.events,
+          const commit = {
+            trigger: message,
+            agent: spec.id,
+            output: result.response,
+            toolCalls: turn.toolCalls,
+            outgoing: turn.outgoing,
+            questions: turn.questions,
+            taskOps: turn.taskOps,
+            steps: turn.steps,
+            metrics,
+          };
+          await whenFree(systemClock, "commit turn", () =>
+            commitTurn(store, commit, this.deps.events),
           );
           return { status: "done", output: result.response };
         }
@@ -198,14 +202,16 @@ export class AntigravityRunner implements AgentRunner {
         error,
         ...(signal && { signal }),
       });
-      if (permanent) return this.fail(message, permanent);
+      if (permanent) return await this.fail(message, permanent);
       if (session && !stream.sawInit && !signal?.aborted) {
         // The conversation may be gone; the retry starts a new one.
-        store.clearSession(spec.id, message.thread);
+        await whenFree(systemClock, "clear session", () =>
+          store.clearSession(spec.id, message.thread),
+        );
       }
-      return this.release(message, error, exit.timedOut);
+      return await this.release(message, error, exit.timedOut);
     } catch (err) {
-      return this.release(message, errorMessage(err));
+      return await this.release(message, errorMessage(err));
     } finally {
       // Drops held sends of a turn that did not commit; the token stops working.
       if (turn) this.deps.turns.close(turn.token);
@@ -258,12 +264,14 @@ export class AntigravityRunner implements AgentRunner {
   }
 
   /** For good: a retry would meet the same, or repeat what was not allowed. */
-  private fail(message: Envelope, error: string): TurnResult {
+  private async fail(message: Envelope, error: string): Promise<TurnResult> {
     // Cancelled while running (ADR 0058) stays cancelled.
     if (this.deps.store.get(message.id)?.status !== "claimed") {
       return this.release(message, error);
     }
-    this.deps.store.fail(message.id, error);
+    await whenFree(systemClock, "fail turn", () =>
+      this.deps.store.fail(message.id, error),
+    );
     return { status: "failed", error };
   }
 
@@ -271,10 +279,12 @@ export class AntigravityRunner implements AgentRunner {
     message: Envelope,
     error: string,
     timedOut?: boolean,
-  ): TurnResult {
-    return releaseOrCancelled(this.deps.store, message, error, {
-      ...(timedOut && { timedOut }),
-    });
+  ): Promise<TurnResult> {
+    return whenFree(systemClock, "release turn", () =>
+      releaseOrCancelled(this.deps.store, message, error, {
+        ...(timedOut && { timedOut }),
+      }),
+    );
   }
 }
 
