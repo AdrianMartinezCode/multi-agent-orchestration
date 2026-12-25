@@ -18,7 +18,7 @@ import type {
   NoteReviewInput,
 } from "../../src/features/feedback/app/note-review.ts";
 import { setNoteReviewer } from "../../src/features/feedback/app/review-step.ts";
-import { readTopic } from "../../src/features/memory/app/files.ts";
+import { readTopic, writeTopic } from "../../src/features/memory/app/files.ts";
 import { systemClock } from "../clock.ts";
 import { gitRepo } from "../git.ts";
 import { Harness, text, toolCall } from "../harness.ts";
@@ -325,20 +325,25 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     ["no note", "footnotes"],
     ["two notes", "every intro"],
   ])(
-    "asks the human without a review about a forget that matches %s",
+    "refuses, asking no one, a forget that matches %s",
     async (_, fragment) => {
       const { fb, triage, note } = await setup();
       const other = "Keep every intro under five lines.";
       const first = "Start every intro with the reader.";
       await propose(triage, note({ note: first }));
       await propose(triage, note({ note: other }));
-      await propose(triage, note({ op: "forget", note: fragment }));
+      const out = await propose(triage, note({ op: "forget", note: fragment }));
+      expect(out).toMatch(/^error: .*one note/);
       expect(calls).toHaveLength(2);
       expect(actions(fb)).not.toContainEqual(
         expect.objectContaining({ kind: "review", op: "forget" }),
       );
-      expect(pending()).toHaveLength(1);
+      expect(pending()).toEqual([]);
       expect(notes()).toEqual([tagged(fb, first), tagged(fb, other)]);
+      expect(audited.at(-1)).toMatchObject({
+        decision: "deny",
+        rule: "amend_memory/4",
+      });
     },
   );
 
@@ -429,6 +434,24 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(notes()).toEqual([]);
   });
 
+  it("asks the human, not the rated agent, about a rejected forget quoted with another fragment", async () => {
+    const { fb, triage, note } = await setup();
+    const full = "Keep intros under five lines.";
+    await propose(triage, note({ note: full }));
+    answers = ["unsure"];
+    await propose(triage, note({ op: "forget", note: "five lines" }));
+    const first = pending()[0]?.id as string;
+    decideApproval({ store: h.store }, first, false);
+    await propose(triage, note({ op: "forget", note: "under five lines" }));
+    expect(calls).toHaveLength(2);
+    expect(notes()).toEqual([tagged(fb, full)]);
+    expect(pending()).toHaveLength(1);
+    expect(pending()[0]?.id).not.toBe(first);
+    expect(actions(fb)).toContainEqual(
+      expect.objectContaining({ kind: "review", op: "forget", note: full }),
+    );
+  });
+
   it("reviews one of two parallel proposals and tells the other to call again", async () => {
     const { triage, note } = await setup();
     let release = () => {};
@@ -460,6 +483,30 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(h.store.approvals.open()).toEqual([]);
     expect(notes()).toEqual([]);
     expect(actions(fb).filter((a) => a.kind === "memory")).toEqual([]);
+  });
+
+  it("removes nothing when the note a forget matches changes during the review", async () => {
+    const { fb, triage, note } = await setup();
+    await propose(triage, note({ note: "Keep intros under five lines." }));
+    const changed = tagged(fb, "Keep titles under five lines.");
+    answers = [
+      async () => {
+        const dir = join(h.root, "data", "memory", "writer", "role");
+        const topic = readTopic(dir, "drafts");
+        if (topic) writeTopic(dir, { ...topic, notes: [changed] });
+        return "accept";
+      },
+    ];
+    const out = await propose(
+      triage,
+      note({ op: "forget", note: "five lines" }),
+    );
+    expect(out).toMatch(/^error: .*changed/);
+    expect(notes()).toEqual([changed]);
+    expect(h.store.approvals.open()).toEqual([]);
+    expect(actions(fb)).not.toContainEqual(
+      expect.objectContaining({ kind: "memory", op: "forget" }),
+    );
   });
 
   it("makes no call for a caller without handles_feedback", async () => {

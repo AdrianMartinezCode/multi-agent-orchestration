@@ -108,7 +108,22 @@ async function review(
       a.kind === "review" && a.task === task,
   );
   const rejected = reviews.filter((r) => r.verdict === "reject").length;
-  const earlier = reviews.filter((r) => sameNote(r, action));
+  const spec = siblingSpec(ctx.definitions, feedback.agent);
+  const topic = spec ? topicOf(ctx, spec, feedback, action) : undefined;
+  // A forget may quote any fragment, so it is compared, reviewed and recorded
+  // as the whole note it matches.
+  let text = action.note;
+  if (action.op === "forget" && spec) {
+    const hits = matchedTexts(topic, action.note);
+    const [hit] = hits;
+    if (hits.length !== 1 || hit === undefined) {
+      const error = `error: a forget must match one note; '${action.note}' matches ${hits.length} in topic '${action.topic}'`;
+      return refuse(state, next, error);
+    }
+    text = hit;
+  }
+  const proposed = { ...action, note: text };
+  const earlier = reviews.filter((r) => sameNote(r, proposed));
   const refused = earlier.find((r) => r.verdict === "reject");
   if (refused) {
     const text = rejection(feedback.agent, refused.reason, rejected);
@@ -127,32 +142,21 @@ async function review(
     const text = `error: ${rejected} notes were already rejected in this task; resolve the feedback instead`;
     return refuse(state, next, text);
   }
-  const spec = siblingSpec(ctx.definitions, feedback.agent);
   if (!reviewer || !spec) return next();
   if (underReview.has(feedback.id)) {
     const text = "error: a note is under review; call again after it";
     return refuse(state, next, text);
   }
 
-  const topic = topicOf(ctx, spec, feedback, action);
   // The write would refuse this too, but only after an accept was used up.
   if (action.op === "remember" && !topic && !action.description) {
     const text = `error: topic '${action.topic}' is new; give it a description`;
     return refuse(state, next, text);
   }
-  let text = action.note;
-  if (action.op === "forget") {
-    // A forget may quote a fragment: the reviewer sees the note it removes.
-    const hits = topic ? matchingNotes(topic, action.note) : [];
-    const [hit] = hits;
-    // Not one note, nothing to show: the human decides.
-    if (hits.length !== 1 || hit === undefined) return next();
-    text = noteText(hit);
-  }
 
   underReview.add(feedback.id);
   const answer = await reviewer
-    .review(reviewInput(ctx, feedback, spec, { ...action, note: text }, topic))
+    .review(reviewInput(ctx, feedback, spec, proposed, topic))
     .finally(() => underReview.delete(feedback.id));
   const { verdict, reason, costUsd } = answer;
 
@@ -162,7 +166,7 @@ async function review(
       op: action.op,
       scope: action.scope,
       topic: action.topic,
-      note: action.note,
+      note: proposed.note,
       agent: feedback.agent,
       verdict,
       reason,
@@ -187,6 +191,18 @@ async function review(
     store.transaction(record);
     const text = rejection(feedback.agent, reason, rejected + 1);
     return refuse(state, next, text);
+  }
+  // The review takes a while: the fragment must still match the note it saw.
+  if (action.op === "forget") {
+    const hits = matchedTexts(
+      topicOf(ctx, spec, feedback, action),
+      action.note,
+    );
+    if (hits.length !== 1 || hits[0] !== proposed.note) {
+      store.transaction(record);
+      const text = `error: the note '${action.note}' matches changed during the review; nothing was removed`;
+      return refuse(state, next, text);
+    }
   }
 
   const { kind, ...args } = action;
@@ -217,6 +233,10 @@ async function review(
   };
   await next();
 }
+
+/** The text of each note of the topic that a forget's `part` matches. */
+const matchedTexts = (topic: Topic | undefined, part: string) =>
+  topic ? matchingNotes(topic, part).map(noteText) : [];
 
 /** The rated agent's topic the note is for, in the rated task's project. */
 function topicOf(
