@@ -38,6 +38,7 @@ import { pluginsEnv, taskOfThread } from "../plugins-env.ts";
 import type { TaskOp } from "../tasks.ts";
 import { threadContext } from "../thread-context.ts";
 import { agentToolSpecs } from "../tools.ts";
+import { whenFree } from "../when-free.ts";
 
 /** Model rounds per turn before the loop stops calling tools. */
 export const MAX_TOOL_ROUNDS = 5;
@@ -326,21 +327,20 @@ export async function runTurn(
 
   const output = fx.texts.join("\n");
   signal?.throwIfAborted();
-  commitTurn(
-    deps.store,
-    {
-      trigger,
-      agent: spec.id,
-      output,
-      toolCalls: fx.toolCalls,
-      outgoing: fx.outgoing,
-      audit: fx.audit,
-      steps: fx.steps,
-      metrics: tracker.snapshot(),
-      questions: fx.questions,
-      taskOps: fx.taskOps,
-    },
-    deps.events,
+  const commit = {
+    trigger,
+    agent: spec.id,
+    output,
+    toolCalls: fx.toolCalls,
+    outgoing: fx.outgoing,
+    audit: fx.audit,
+    steps: fx.steps,
+    metrics: tracker.snapshot(),
+    questions: fx.questions,
+    taskOps: fx.taskOps,
+  };
+  await whenFree(deps.clock, "commit turn", () =>
+    commitTurn(deps.store, commit, deps.events),
   );
   return { output };
 }
