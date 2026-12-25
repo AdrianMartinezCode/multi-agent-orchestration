@@ -24,7 +24,7 @@ import { weekOf } from "./scorecard.ts";
 /** Unrated tasks judged per target and ISO week. */
 export const PER_TARGET = 5;
 /** What one sampling call may spend on judges, in total. */
-export const SAMPLE_CAP_USD = 1;
+export const SAMPLE_CAP_USD = 5;
 /**
  * How many judge tasks one sampling call may make, unless it says otherwise. A
  * judge on a subscription costs $0, so the dollar cap alone never stops it.

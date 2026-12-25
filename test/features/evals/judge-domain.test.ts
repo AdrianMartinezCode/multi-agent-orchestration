@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   blobSha,
   type EvalItem,
+  judgeInput,
   parseVerdict,
   resultHash,
   splitOf,
@@ -290,5 +291,118 @@ describe("trimItem", () => {
     };
     const trimmed = trimItem(item({ trajectory: [step] }));
     expect(trimmed.trajectory).toEqual([step]);
+  });
+
+  it("keeps 6000 chars of input and result and 200 of args whole by default, and cuts one more", () => {
+    const step = (n: number): TrajectoryStep => ({
+      tool: "Bash",
+      args: "z".repeat(n),
+      decision: "allow",
+    });
+    const whole = item({
+      input: "i".repeat(6000),
+      result: "r".repeat(6000),
+      trajectory: [step(200)],
+    });
+    expect(trimItem(whole)).toEqual(whole);
+    const over = trimItem(
+      item({
+        input: "i".repeat(6001),
+        result: "r".repeat(6001),
+        trajectory: [step(201)],
+      }),
+    );
+    expect(over.input).toContain("chars cut");
+    expect(over.result).toContain("chars cut");
+    expect(over.trajectory[0]?.args).toContain("chars cut");
+  });
+});
+
+describe("judgeInput", () => {
+  const item = (over: Partial<EvalItem> = {}): EvalItem => ({
+    taskId: "t_1",
+    agent: "writer",
+    input: "ask",
+    result: "answer",
+    trajectory: [],
+    rubric: { name: "overall", sha: "abc123", text: "the rubric text" },
+    ...over,
+  });
+
+  /** The serialised item of a judge task's input, and the item read back. */
+  const json = (of: EvalItem): string => {
+    const input = judgeInput(of);
+    return input.slice(input.indexOf("{"));
+  };
+  const read = (of: EvalItem): EvalItem => JSON.parse(json(of));
+
+  const steps = (n: number, argsLength: number): TrajectoryStep[] =>
+    Array.from({ length: n }, (_, i) => ({
+      tool: `tool${i}`,
+      args: `${i}:`.padEnd(argsLength, "a"),
+      decision: "allow",
+    }));
+
+  it("keeps an input and a result of 40000 chars whole", () => {
+    const whole = item({
+      input: "i".repeat(40_000),
+      result: "r".repeat(40_000),
+    });
+    expect(read(whole)).toEqual(whole);
+  });
+
+  it("cuts an input and a result over 40000 chars to 40000, with the cut mark in the middle", () => {
+    // 40001 chars each: a head of "a", a tail of "z".
+    const long = `${"a".repeat(20_001)}${"z".repeat(20_000)}`;
+    const got = read(item({ input: long, result: long }));
+    for (const text of [got.input, got.result]) {
+      expect(text.length).toBeLessThanOrEqual(40_000);
+      expect(text.length).toBeGreaterThan(39_900);
+      const at = text.indexOf("chars cut");
+      expect(at).toBeGreaterThan(19_900);
+      expect(at).toBeLessThan(20_100);
+      expect(text.startsWith("aaa")).toBe(true);
+      expect(text.endsWith("zzz")).toBe(true);
+    }
+  });
+
+  it("keeps a step's args of 1000 chars whole and cuts longer ones to 1000", () => {
+    const got = read(
+      item({ trajectory: [...steps(1, 1000), ...steps(1, 1001)] }),
+    );
+    expect(got.trajectory[0]).toEqual(steps(1, 1000)[0]);
+    const cut = got.trajectory[1]?.args ?? "";
+    expect(cut.length).toBeLessThanOrEqual(1000);
+    expect(cut.length).toBeGreaterThan(900);
+    expect(cut).toContain("chars cut");
+  });
+
+  it("keeps every step of a long item under 160000 serialised chars", () => {
+    // About 105000 chars serialised.
+    const long = item({ trajectory: steps(100, 1000) });
+    expect(read(long)).toEqual(long);
+  });
+
+  it("drops the steps of an item beyond 160000 serialised chars behind a [cut] step", () => {
+    const long = item({ trajectory: steps(400, 1000) });
+    const text = json(long);
+    expect(text.length).toBeLessThanOrEqual(160_000);
+    // Full up to one step of the cap.
+    expect(text.length).toBeGreaterThan(158_000);
+    const got = read(long);
+    expect(got.trajectory.slice(0, 5)).toEqual(long.trajectory.slice(0, 5));
+    expect(got.trajectory.at(-1)).toEqual(long.trajectory.at(-1));
+    const marks = got.trajectory.filter((s) => s.tool === "[cut]");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]?.args).toBe(
+      `[…${400 - (got.trajectory.length - 1)} steps cut…]`,
+    );
+  });
+
+  it("keeps the middle of a spec of 30000 chars", () => {
+    const spec = `${"a".repeat(15_000)}THE MIDDLE OF THE SPEC${"z".repeat(15_000)}`;
+    expect(judgeInput(item({ input: spec }))).toContain(
+      "THE MIDDLE OF THE SPEC",
+    );
   });
 });

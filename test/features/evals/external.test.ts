@@ -205,6 +205,10 @@ describe("judge_sample", () => {
     ).rejects.toThrow(/since/);
   });
 
+  it("says what one call costs at most", () => {
+    expect(tool("judge_sample").description).toContain("(at most $5 a call)");
+  });
+
   it("says how many judge tasks one call makes, and to wait before calling again", () => {
     expect(tool("judge_sample").description).toContain(
       `at most ${SAMPLE_MAX_ITEMS} new judge tasks a call. For the rest, call again once this call's verdicts have landed: a call made while one is still judging judges the same items twice.`,

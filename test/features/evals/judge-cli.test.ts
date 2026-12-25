@@ -6,7 +6,10 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { UsageError } from "../../../src/adapters/cli/commands.ts";
 import { openDatabase } from "../../../src/adapters/sqlite/schema.ts";
-import { judgeCommand } from "../../../src/features/evals/adapters/cli.ts";
+import {
+  EVALS_CLI,
+  judgeCommand,
+} from "../../../src/features/evals/adapters/cli.ts";
 import { main } from "../../../src/main/cli-main.ts";
 
 function run(
@@ -60,7 +63,11 @@ describe("evals judge", () => {
       { judged: 9, cached: 0, unknown: 0, costUsd: 1.1, capped: true },
     );
     await r.done;
-    expect(r.out.join("\n")).toContain("capped");
+    expect(r.out.join("\n")).toContain("capped: the $5 cap of one call");
+  });
+
+  it("names the $5 cap of one call in the usage line", () => {
+    expect(EVALS_CLI.usage).toContain("capped at $5 and 40 new items");
   });
 
   it("refuses a bad --since and extra arguments", async () => {

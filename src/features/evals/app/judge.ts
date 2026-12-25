@@ -11,7 +11,7 @@ import type { EvalsStore } from "../ports/store.ts";
 
 /** The agent that judges, and the most one judge call may spend. */
 export const JUDGE_TARGET = "eval-judge";
-export const JUDGE_BUDGET_USD = 0.05;
+export const JUDGE_BUDGET_USD = 0.2;
 /** How long a judge task may run before the runner cancels it. */
 export const DEFAULT_JUDGE_TIMEOUT_MS = 5 * 60 * 1000;
 

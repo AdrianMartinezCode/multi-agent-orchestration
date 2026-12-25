@@ -333,16 +333,18 @@ describe("judgeSample", () => {
     expect(new Set(results.map((r) => `${r.taskId}:${r.grader}`)).size).toBe(8);
   });
 
-  it("keeps the cap of one dollar when judges run in parallel", async () => {
+  it("keeps the cap of five dollars when judges run in parallel", async () => {
+    // Each judge spends its whole budget of $0.20.
     const { deps, created } = setup(
       Array.from({ length: 30 }, (_, i) => cand(`t${i}`, { rated: true })),
-      0.05,
+      0.2,
     );
     const out = await judgeSample({ ...deps, parallel: 4 }, { since: SINCE });
     expect(out.capped).toBe(true);
+    expect(out.costUsd).toBeGreaterThanOrEqual(5 - 1e-9);
     expect(out.costUsd).toBeLessThanOrEqual(SAMPLE_CAP_USD + 1e-9);
     // No more judge tasks were started than the cap can pay for.
-    expect(created.length).toBeLessThanOrEqual(20);
+    expect(created.length).toBeLessThanOrEqual(25);
     expect(out.judged).toBe(created.length);
   });
 
@@ -369,16 +371,16 @@ describe("judgeSample", () => {
     expect(out).toMatchObject({ judged: 6, unknown: 1 });
   });
 
-  it("stops at the cap of one dollar and says so", async () => {
+  it("stops at the cap of five dollars and says so", async () => {
     const { deps } = setup(
       Array.from({ length: 5 }, (_, i) => cand(`t${i}`)),
-      0.4,
+      2,
     );
     const out = await judgeSample(deps, { since: SINCE });
-    expect(SAMPLE_CAP_USD).toBe(1);
+    expect(SAMPLE_CAP_USD).toBe(5);
     expect(out.capped).toBe(true);
     expect(out.judged).toBeLessThan(10);
-    expect(out.costUsd).toBeGreaterThanOrEqual(1);
+    expect(out.costUsd).toBeGreaterThanOrEqual(5);
   });
 
   describe("the item limit", () => {
@@ -486,8 +488,20 @@ describe("judgeSample", () => {
       expect(out).toMatchObject({ unknown: 1, created: 3, limited: true });
     });
 
-    it("says capped, not limited, when the cap of a dollar is reached first", async () => {
-      const { deps } = limitSetup(5, 0.4);
+    it("judges 40 items of $0.085 each in one call without being capped", async () => {
+      const { deps, created } = limitSetup(40, 0.085);
+      const out = await judgeSample(deps, { since: SINCE });
+      expect(created).toHaveLength(40);
+      expect(out).toMatchObject({
+        judged: 40,
+        created: 40,
+        capped: false,
+        limited: false,
+      });
+    });
+
+    it("says capped, not limited, when the cap of five dollars is reached first", async () => {
+      const { deps } = limitSetup(5, 2);
       const out = await judgeSample(deps, { since: SINCE, maxItems: 4 });
       expect(out).toMatchObject({
         judged: 3,
@@ -742,16 +756,16 @@ describe("judgeSample", () => {
       expect(added()).toEqual([["a", "judge:overall@sha1"]]);
     });
 
-    it("stops the stale pairs at the cap of one dollar and says so", async () => {
+    it("stops the stale pairs at the cap of five dollars and says so", async () => {
       const ids = Array.from({ length: 5 }, (_, i) => `t${i}`);
       const { deps } = seeded(
         ids.map((id) => old(id)),
         ids.map((id) => row(id)),
-        0.4,
+        2,
       );
       const out = await judgeSample(deps, { stale: true });
       expect(out).toMatchObject({ judged: 3, capped: true });
-      expect(out.costUsd).toBeCloseTo(1.2);
+      expect(out.costUsd).toBeCloseTo(6);
     });
 
     it("judges stale pairs up to `parallel` at once", async () => {
@@ -808,11 +822,11 @@ describe("judgeSample", () => {
       ]);
     });
 
-    it("a default call keeps one cap of a dollar over picks and stale pairs", async () => {
+    it("a default call keeps one cap of five dollars over picks and stale pairs", async () => {
       const { deps, added } = seeded(
         [old("a"), old("b"), cand("new")],
         [row("a"), row("b")],
-        0.4,
+        2,
       );
       const out = await judgeSample(deps);
       expect(out).toMatchObject({ judged: 3, capped: true });
