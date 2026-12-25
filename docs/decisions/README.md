@@ -181,6 +181,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0181](0181-antigravity-cli-runner.md) | `runner: antigravity-cli` runs Google's `agy` behind the same gate and fails closed (hook preflight, a ledger of allowed calls); run files in a private temp folder that every agent is denied by name; token counts summed from the steps; no cost; five turns run on the real `agy`; accepts one possible write if the hook dies; amends 0081 |
 | [0182](0182-tighter-rubric-wording.md) | Tighter wording for four eval rubrics: disclosed unfinished work still fails `overall` unless something outside the agent's control stopped that part or it is minor; `covers-request` asks only whether a part is there; asides need no source; a required step is one asked for at a stage the work reached; each edited rubric is a new version to calibrate again |
 | [0183](0183-evals-judge-stale.md) | `evals judge --stale` judges again the real items that have no verdict at their rubric's current version, and a sample call without `since` does so after its own picks under the same $1 cap; a pair never judged is not added; amends 0162 §5 |
+| [0184](0184-rated-agent-reviews-feedback-notes.md) | The rated agent reviews each note `feedback` proposes for it in one tool-less `sonnet` call; accept is a one-shot grant for that exact note, reject goes back with the reason (3 per triage task), unsure or failed asks the human; `amend_memory/4` still asks, what changes is who may answer; amends 0126 and 0148 |
 
 ## Template
 
