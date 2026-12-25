@@ -22,7 +22,7 @@ export type Runner = (
   opts: { cwd: string; env: NodeJS.ProcessEnv; timeout: number },
 ) => Promise<{ stdout: string }>;
 
-const execRunner: Runner = (file, args, opts) =>
+export const execRunner: Runner = (file, args, opts) =>
   new Promise((resolve, reject) => {
     const child = execFile(
       file,
