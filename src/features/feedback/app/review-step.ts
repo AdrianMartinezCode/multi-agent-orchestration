@@ -25,13 +25,19 @@ export const REJECTIONS_MAX = 3;
 
 const ASK_RULE = "amend_memory/4";
 
-let reviewer: NoteReviewer | null = null;
+/** Unset until the server or a test chooses; a chosen null is kept. */
+let reviewer: NoteReviewer | null | undefined;
 /** The feedback with a review running: one at a time for each. */
 const underReview = new Set<string>();
 
 /** The reviewer the step calls; null sends every note to the human. */
 export function setNoteReviewer(next: NoteReviewer | null): void {
   reviewer = next;
+}
+
+/** The server's reviewer, unless one was already chosen (a test's). */
+export function defaultNoteReviewer(next: NoteReviewer): void {
+  if (reviewer === undefined) reviewer = next;
 }
 
 export const noteReviewStep: Interceptor<BaseContext> = {
