@@ -525,7 +525,7 @@
     "bash curl --output=out.txt https://example.com": "allow bash_allowed/2",
     "bash curl --d x https://example.com": "deny builder:curl_download_only",
     "bash curl gopher://localhost:70/x": "deny builder:curl_download_only",
-    "bash curl HTTPS://example.com": "allow bash_allowed/2",
+    "bash curl HTTPS://example.com": "deny builder:curl_download_only",
     "bash curl /etc/hosts": "deny builder:curl_download_only",
     "bash gh pr view 1": "deny bash_allowed/2",
     "bash gh pr list": "deny bash_allowed/2",
