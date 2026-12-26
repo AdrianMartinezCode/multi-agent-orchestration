@@ -102,6 +102,29 @@ describe("live events", () => {
     });
   });
 
+  it("reports a tool call with the action and args of its audit row", async () => {
+    const { runner } = h.setup(
+      {
+        planner: [
+          [toolCall("ask_human", { question: "which?" })],
+          [text("asked")],
+        ],
+      },
+      { events: bus },
+    );
+    h.fromHuman("planner", "go");
+    await runner.runOnce();
+
+    const [row] = h.store
+      .log()
+      .flatMap((r) => (r.type === "audit" ? [r.entry] : []));
+    expect(row?.action).toBe("ask_human");
+    expect(events.find((e) => e.type === "tool_result")).toHaveProperty(
+      "audit",
+      { action: row?.action, args: row?.args },
+    );
+  });
+
   it("reports a malformed tool call without a gate decision", async () => {
     const { runner } = h.setup(
       {

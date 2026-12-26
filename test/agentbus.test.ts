@@ -157,6 +157,22 @@ describe("agentbus MCP endpoint", () => {
     }
   });
 
+  it("reports a tool call with the action and args of its audit row", async () => {
+    const client = await connect();
+    await client.callTool({
+      name: "ask_human",
+      arguments: { question: "which?" },
+    });
+    const [row] = store
+      .log()
+      .flatMap((r) => (r.type === "audit" ? [r.entry] : []));
+    expect(row?.action).toBe("ask_human");
+    expect(events.find((e) => e.type === "tool_result")).toHaveProperty(
+      "audit",
+      { action: row?.action, args: row?.args },
+    );
+  });
+
   it("holds an allowed send until the turn commits", async () => {
     const client = await connect();
     const result = await client.callTool({

@@ -22,13 +22,17 @@ function missing(rows: Row[], others: Row[]): Row[] {
     const key = identity(row);
     if (key !== undefined) held.set(key, (held.get(key) ?? 0) + 1);
   }
-  return others.filter((row) => {
-    const key = identity(row);
-    const left = key === undefined ? 0 : (held.get(key) ?? 0);
-    if (key === undefined || left === 0) return true;
-    held.set(key, left - 1);
-    return false;
-  });
+  // Paired from the newest end: a cut log holds only the newest of equal calls.
+  return others
+    .toReversed()
+    .filter((row) => {
+      const key = identity(row);
+      const left = key === undefined ? 0 : (held.get(key) ?? 0);
+      if (key === undefined || left === 0) return true;
+      held.set(key, left - 1);
+      return false;
+    })
+    .reverse();
 }
 
 /** `rows` and what `others` adds to them, oldest first. */

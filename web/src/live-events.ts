@@ -115,8 +115,11 @@ export function onEvent(state: UiState, e: LiveEvent): UiState {
           at: e.at,
           entry: {
             agent: e.agent,
-            action: native ? name : `tool:${name}`,
-            args: e.call.args,
+            // As the store will have it, so a thread read pairs the two.
+            ...(e.audit ?? {
+              action: native ? name : `tool:${name}`,
+              args: e.call.args,
+            }),
             decision: d.decision,
             rule: d.rule,
             messageId: trigger.id,

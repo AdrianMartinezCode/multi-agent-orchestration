@@ -129,6 +129,7 @@ export async function callTool(
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
   const plugins = pluginsEnv(deps);
   const task = taskOfThread(deps.store, trigger.thread);
+  let audited: AuditEntry | undefined;
   const run = () =>
     runTool(call, {
       trigger,
@@ -145,7 +146,10 @@ export async function callTool(
         actionKey: deps.actionKey,
         ...(deps.events && { events: deps.events }),
       },
-      audit: (entry) => fx.audit.push(entry),
+      audit: (entry) => {
+        audited = entry;
+        fx.audit.push(entry);
+      },
       outgoing: fx.outgoing,
       questions: fx.questions,
       taskOps: fx.taskOps,
@@ -174,6 +178,9 @@ export async function callTool(
     call,
     result: content,
     ...(decision && { decision: stepDecision(decision) }),
+    ...(audited && {
+      audit: { action: audited.action, args: audited.args },
+    }),
   });
   return content;
 }
