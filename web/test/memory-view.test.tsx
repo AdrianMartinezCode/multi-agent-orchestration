@@ -10,8 +10,15 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryView } from "../src/components/MemoryView.tsx";
 import type { MemoryOverview } from "../src/memory-types.ts";
-import type { MemoryAddress } from "../src/memory-view.ts";
-import { agents, day, full, overview, short } from "./memory-fixtures.ts";
+import { type MemoryAddress, readAddress } from "../src/memory-view.ts";
+import {
+  agents,
+  day,
+  full,
+  overview,
+  short,
+  topic,
+} from "./memory-fixtures.ts";
 
 afterEach(cleanup);
 
@@ -62,18 +69,19 @@ describe("MemoryView repo list", () => {
   it("shows each repo as a link with title, path, date and the meta line", () => {
     const { list } = show();
     const a = repoLink(list, "my-app");
-    expect(a.querySelector("[title]")?.textContent).toBe("my-app");
+    // A fork has the same folder name, so the parent folder is shown too.
+    expect(a.querySelector("[title]")?.textContent).toBe("work/my-app");
     expect(a.textContent).toContain("/home/me/work/my-app");
     expect(a.textContent).toContain(short(day(14)));
     expect(a.textContent).toContain("2 agents · 15 notes · Claude Code 4");
     expect(a.querySelector(".chip")).toBeNull();
   });
 
-  it("marks a fork: same title, a fork chip, its path, the key only in title and href", () => {
+  it("marks a fork: its own title, a fork chip, its path, the key only in title and href", () => {
     const { list } = show();
     const a = repoLink(list, "my-app-3a2623");
     const title = a.querySelector('[title="my-app-3a2623"]');
-    expect(title?.textContent).toBe("my-app");
+    expect(title?.textContent).toBe("forks/my-app");
     expect(a.querySelector(".chip")?.textContent).toBe("fork");
     expect(a.textContent).toContain("/home/me/forks/my-app");
     expect(a.textContent).not.toContain("my-app-3a2623");
@@ -387,5 +395,94 @@ describe("MemoryView layout", () => {
     const { onRoute } = show({ address: addr("my-app") });
     fireEvent.click(screen.getByRole("link", { name: "‹ Repos" }));
     expect(onRoute.mock.calls[0]?.[0]).toEqual({ view: "memory", id: null });
+  });
+});
+
+describe("MemoryView repos that share a key", () => {
+  const forkPath = "/home/demo/forks/my-app";
+  const workPath = "/home/demo/work/my-app";
+  const repo = (path: string, description: string, modified: string) => ({
+    key: "my-app",
+    path,
+    agents: [
+      {
+        agent: "builder",
+        key: "my-app",
+        topics: [
+          topic({ name: "t", description, modified, notes: ["a note"] }),
+        ],
+      },
+    ],
+    claude: null,
+  });
+  const twins: MemoryOverview = {
+    roles: [],
+    projects: [
+      repo(forkPath, "Notes of the fork", day(12)),
+      repo(workPath, "Notes of the work copy", day(11)),
+      {
+        key: "docs-site",
+        path: "/home/demo/work/docs-site",
+        agents: [],
+        claude: null,
+      },
+    ],
+  };
+  const rowOf = (list: HTMLElement, path: string) =>
+    [...list.querySelectorAll<HTMLElement>("a.mem-item")].find((a) =>
+      a.textContent?.includes(path),
+    ) as HTMLElement;
+  const selectedRows = (list: HTMLElement) => [
+    ...list.querySelectorAll("a.mem-item.selected"),
+  ];
+  const projectOf = (a: Element) =>
+    new URL(a.getAttribute("href") ?? "", "http://x").searchParams.get(
+      "project",
+    );
+
+  it("titles them by parent folder and leaves other repos as they are", () => {
+    const { list } = show({}, twins);
+    const titles = [...list.querySelectorAll(".mi-title")].map(
+      (t) => t.textContent,
+    );
+    expect(titles.sort()).toEqual(["docs-site", "forks/my-app", "work/my-app"]);
+  });
+
+  it("goes to the picked repo's path, shows its notes and selects one row", () => {
+    const { list, onRoute, rerender, detail } = show({}, twins);
+    fireEvent.click(rowOf(list, workPath));
+    const query = onRoute.mock.calls[0]?.[0].query;
+    expect(query).toEqual({ project: workPath });
+    rerender(
+      <MemoryView
+        data={twins}
+        error=""
+        onRetry={() => {}}
+        agents={agents}
+        address={readAddress(query)}
+        onRoute={onRoute}
+      />,
+    );
+    expect(detail.textContent).toContain("Notes of the work copy");
+    expect(detail.textContent).not.toContain("Notes of the fork");
+    expect(selectedRows(list)).toEqual([rowOf(list, workPath)]);
+  });
+
+  it("opens the first of them for an old address by key, with one row selected", () => {
+    const { list, detail } = show({ address: addr("my-app") }, twins);
+    expect(detail.textContent).toContain("Notes of the fork");
+    expect(selectedRows(list)).toEqual([rowOf(list, forkPath)]);
+  });
+
+  it("links each of them by path in the By agent view", () => {
+    const address: MemoryAddress = {
+      mode: "agent",
+      project: null,
+      agent: "builder",
+      q: "",
+    };
+    const { detail } = show({ address }, twins);
+    const links = within(detail).getAllByRole("link", { name: "Open repo ›" });
+    expect(links.map(projectOf).sort()).toEqual([forkPath, workPath]);
   });
 });

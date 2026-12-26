@@ -56,10 +56,45 @@ export function claudePath(dir: string): string {
     : `~/.claude/projects/${dir}/memory`;
 }
 
-/** The path's last folder; the key is for the address only. */
-export function projectTitle(p: { key: string; path: string | null }): string {
-  const last = p.path?.split("/").filter(Boolean).pop();
-  return last ?? p.key.replace(/-[0-9a-f]{6,}$/, "");
+type Named = { key: string; path: string | null };
+
+const parts = (p: Named) => p.path?.split("/").filter(Boolean) ?? [];
+const folder = (p: Named) =>
+  parts(p).pop() ?? p.key.replace(/-[0-9a-f]{6,}$/, "");
+
+/**
+ * The path's last folder, with as many parent folders as tell it apart from
+ * the other repos in `among` that share that name.
+ */
+export function projectTitle(p: Named, among: Named[] = []): string {
+  const name = folder(p);
+  const others = among.filter((o) => o.path !== p.path && folder(o) === name);
+  const own = parts(p);
+  if (others.length === 0 || own.length === 0) return name;
+  const tail = (o: Named, n: number) => parts(o).slice(-n).join("/");
+  let n = 2;
+  while (n < own.length && others.some((o) => tail(o, n) === tail(p, n))) n++;
+  return tail(p, n);
+}
+
+/**
+ * What the address calls a repo: its key, or its path when another repo has
+ * the same key (two folders of one name).
+ */
+export function projectId(p: Named, among: Named[]): string {
+  const shared = among.some((o) => o.key === p.key && o.path !== p.path);
+  return shared ? (p.path ?? p.key) : p.key;
+}
+
+/** The repo an address names; an old address by a shared key opens the first. */
+export function findProject<T extends Named>(
+  projects: T[],
+  picked: string | null,
+): T | undefined {
+  return (
+    projects.find((p) => projectId(p, projects) === picked) ??
+    projects.find((p) => p.key === picked)
+  );
 }
 
 export type ClaudeRow = {

@@ -6,10 +6,12 @@ import {
   addressRoute,
   agentIds,
   agentMatches,
+  findProject,
   type MemoryAddress,
   type MemorySort,
   needle,
   projectMatches,
+  projectTitle,
 } from "../memory-view.ts";
 import type { Route } from "../route.ts";
 import type { AgentCard } from "../wire.ts";
@@ -91,13 +93,18 @@ export function MemoryView({
       </div>
     );
   } else if (data !== null && !(filtering && !anyMatch)) {
-    const project = data.projects.find((p) => p.key === picked);
+    const project = findProject(data.projects, picked);
     detail =
       picked === null ? (
         message(NONE[mode])
       ) : mode === "project" ? (
         project ? (
-          <ProjectDetail key={picked} project={project} {...common} />
+          <ProjectDetail
+            key={picked}
+            project={project}
+            title={projectTitle(project, data.projects)}
+            {...common}
+          />
         ) : (
           message(`No memory for "${picked}". It may have been removed.`)
         )

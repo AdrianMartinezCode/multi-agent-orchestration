@@ -10,7 +10,6 @@ import {
   needle,
   plural,
   projectStats,
-  projectTitle,
   topicsNotes,
 } from "../memory-view.ts";
 import type { Route } from "../route.ts";
@@ -182,8 +181,9 @@ function ClaudeCard({ project, q }: { project: MemoryProject; q: string }) {
 /** One repo: what each agent noted, then what the human's Claude Code did. */
 export function ProjectDetail({
   project,
+  title,
   ...rest
-}: { project: MemoryProject } & DetailProps) {
+}: { project: MemoryProject; title: string } & DetailProps) {
   const s = projectStats(project);
   const shown =
     project.agents.reduce(
@@ -193,8 +193,7 @@ export function ProjectDetail({
   return (
     <article className="mem-detail">
       <h2>
-        <span translate="no">{projectTitle(project)}</span>{" "}
-        <ForkChip k={project.key} />
+        <span translate="no">{title}</span> <ForkChip k={project.key} />
         {project.path && <span className="mono mem-path"> {project.path}</span>}
       </h2>
       <p className="mem-sum">
