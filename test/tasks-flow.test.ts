@@ -66,7 +66,11 @@ describe("task cost", () => {
         if (call > 0) throw new Error("model down");
         return [
           toolCall("update_task", { state: "working", message: "on it" }),
-          { type: "done", served: { name: "m" }, costUsd: 0.5 },
+          {
+            type: "done",
+            served: { name: "m", provider: "p", model: "m" },
+            costUsd: 0.5,
+          },
         ];
       },
     });

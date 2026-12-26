@@ -447,8 +447,7 @@ export function chargeTask(
   const id = taskIdOf(thread);
   if (!id || !costUsd) return;
   store.transaction(() => {
-    for (const t of store.tasks.chain(id))
-      store.tasks.addCost(t.id, costUsd);
+    for (const t of store.tasks.chain(id)) store.tasks.addCost(t.id, costUsd);
   });
 }
 
