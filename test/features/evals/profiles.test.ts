@@ -315,6 +315,7 @@ describe("the profiles of this repo", () => {
     const { teams, errors: teamErrors } = loadTeams(AGENTS);
     expect(teamErrors).toEqual([]);
     expect(teams.map((t) => t.id).sort()).toEqual([
+      "bughunt",
       "dev",
       "evals",
       "ml",
