@@ -825,7 +825,8 @@
               {
                 "op": "cancel",
                 "taskId": "<task2>",
-                "by": "boss"
+                "by": "boss",
+                "thread": "t1"
               }
             ]
           }
@@ -2760,7 +2761,7 @@
                 "depth": 1,
                 "chainAgents": ["boss", "human"],
                 "openTasks": 2,
-                "budgetLeft": 6.5
+                "budgetLeft": 4.5
               },
               "decision": "allow",
               "rule": "accepts_tasks/2"
@@ -2787,7 +2788,7 @@
               "input": "Mid work",
               "requestedBy": "boss",
               "parentTaskId": "t_parent01",
-              "budgetUsd": 5,
+              "budgetUsd": 4.5,
               "replyThread": "task:t_parent01",
               "cause": "<uuid0>"
             }
@@ -2801,10 +2802,10 @@
               "input": "Leaf work"
             }
           },
-          "content": "created task <task2> for leaf; end your turn, the result arrives as a message",
+          "content": "denied by task_budget",
           "decision": {
-            "decision": "allow",
-            "rule": "accepts_tasks/2"
+            "decision": "deny",
+            "rule": "task_budget/1"
           },
           "gate": [
             {
@@ -2813,10 +2814,10 @@
                 "depth": 1,
                 "chainAgents": ["boss", "human"],
                 "openTasks": 3,
-                "budgetLeft": 6.5
+                "budgetLeft": 0
               },
-              "decision": "allow",
-              "rule": "accepts_tasks/2"
+              "decision": "deny",
+              "rule": "task_budget/1"
             }
           ],
           "audit": [
@@ -2827,24 +2828,12 @@
                 "agent": "leaf",
                 "input": "Leaf work"
               },
-              "decision": "allow",
-              "rule": "accepts_tasks/2",
+              "decision": "deny",
+              "rule": "task_budget/1",
               "messageId": "<uuid0>"
             }
           ],
-          "taskOps": [
-            {
-              "op": "create",
-              "id": "<task2>",
-              "agent": "leaf",
-              "input": "Leaf work",
-              "requestedBy": "boss",
-              "parentTaskId": "t_parent01",
-              "budgetUsd": 6.5,
-              "replyThread": "task:t_parent01",
-              "cause": "<uuid0>"
-            }
-          ]
+          "taskOps": []
         }
       ],
       "committed": [
@@ -2924,7 +2913,7 @@
             "cause": "<uuid0>",
             "input": "Mid work",
             "state": "submitted",
-            "budgetUsd": 5,
+            "budgetUsd": 4.5,
             "costUsd": 0,
             "createdAt": "<time>",
             "updatedAt": "<time>"
@@ -2932,34 +2921,6 @@
           "events": [
             {
               "taskId": "<task1>",
-              "seq": 1,
-              "type": "task.state",
-              "data": {
-                "state": "submitted"
-              },
-              "at": "<time>"
-            }
-          ]
-        },
-        {
-          "task": {
-            "id": "<task2>",
-            "agent": "leaf",
-            "requestedBy": "boss",
-            "parentTaskId": "t_parent01",
-            "thread": "task:<task2>",
-            "replyThread": "task:t_parent01",
-            "cause": "<uuid0>",
-            "input": "Leaf work",
-            "state": "submitted",
-            "budgetUsd": 6.5,
-            "costUsd": 0,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          },
-          "events": [
-            {
-              "taskId": "<task2>",
               "seq": 1,
               "type": "task.state",
               "data": {
@@ -2984,10 +2945,10 @@
               "input": "More"
             }
           },
-          "content": "denied by open_tasks",
+          "content": "denied by task_budget",
           "decision": {
             "decision": "deny",
-            "rule": "open_tasks/1"
+            "rule": "task_budget/1"
           },
           "gate": [
             {
@@ -2995,11 +2956,11 @@
               "task": {
                 "depth": 1,
                 "chainAgents": ["boss", "human"],
-                "openTasks": 4,
-                "budgetLeft": -7
+                "openTasks": 3,
+                "budgetLeft": 0
               },
               "decision": "deny",
-              "rule": "open_tasks/1"
+              "rule": "task_budget/1"
             }
           ],
           "audit": [
@@ -3011,7 +2972,7 @@
                 "input": "More"
               },
               "decision": "deny",
-              "rule": "open_tasks/1",
+              "rule": "task_budget/1",
               "messageId": "<uuid1>"
             }
           ],
@@ -3733,7 +3694,8 @@
             {
               "op": "cancel",
               "taskId": "<task1>",
-              "by": "boss"
+              "by": "boss",
+              "thread": "task:t_root0001"
             }
           ]
         }
@@ -4485,7 +4447,8 @@
               {
                 "op": "cancel",
                 "taskId": "<task2>",
-                "by": "boss"
+                "by": "boss",
+                "thread": "t1"
               }
             ]
           }
@@ -6604,7 +6567,7 @@
                 "depth": 1,
                 "chainAgents": ["boss", "human"],
                 "openTasks": 2,
-                "budgetLeft": 6.5
+                "budgetLeft": 4.5
               },
               "decision": "allow",
               "rule": "accepts_tasks/2"
@@ -6631,7 +6594,7 @@
               "input": "Mid work",
               "requestedBy": "boss",
               "parentTaskId": "t_parent01",
-              "budgetUsd": 5,
+              "budgetUsd": 4.5,
               "replyThread": "task:t_parent01",
               "cause": "<uuid0>"
             }
@@ -6648,7 +6611,7 @@
           "content": [
             {
               "type": "text",
-              "text": "created task <task2> for leaf; end your turn, the result arrives as a message"
+              "text": "denied by task_budget"
             }
           ],
           "isError": false,
@@ -6659,10 +6622,10 @@
                 "depth": 1,
                 "chainAgents": ["boss", "human"],
                 "openTasks": 3,
-                "budgetLeft": 6.5
+                "budgetLeft": 0
               },
-              "decision": "allow",
-              "rule": "accepts_tasks/2"
+              "decision": "deny",
+              "rule": "task_budget/1"
             }
           ],
           "audit": [
@@ -6673,24 +6636,12 @@
                 "agent": "leaf",
                 "input": "Leaf work"
               },
-              "decision": "allow",
-              "rule": "accepts_tasks/2",
+              "decision": "deny",
+              "rule": "task_budget/1",
               "messageId": "<uuid0>"
             }
           ],
-          "taskOps": [
-            {
-              "op": "create",
-              "id": "<task2>",
-              "agent": "leaf",
-              "input": "Leaf work",
-              "requestedBy": "boss",
-              "parentTaskId": "t_parent01",
-              "budgetUsd": 6.5,
-              "replyThread": "task:t_parent01",
-              "cause": "<uuid0>"
-            }
-          ]
+          "taskOps": []
         }
       ],
       "committed": [
@@ -6770,7 +6721,7 @@
             "cause": "<uuid0>",
             "input": "Mid work",
             "state": "submitted",
-            "budgetUsd": 5,
+            "budgetUsd": 4.5,
             "costUsd": 0,
             "createdAt": "<time>",
             "updatedAt": "<time>"
@@ -6778,34 +6729,6 @@
           "events": [
             {
               "taskId": "<task1>",
-              "seq": 1,
-              "type": "task.state",
-              "data": {
-                "state": "submitted"
-              },
-              "at": "<time>"
-            }
-          ]
-        },
-        {
-          "task": {
-            "id": "<task2>",
-            "agent": "leaf",
-            "requestedBy": "boss",
-            "parentTaskId": "t_parent01",
-            "thread": "task:<task2>",
-            "replyThread": "task:t_parent01",
-            "cause": "<uuid0>",
-            "input": "Leaf work",
-            "state": "submitted",
-            "budgetUsd": 6.5,
-            "costUsd": 0,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          },
-          "events": [
-            {
-              "taskId": "<task2>",
               "seq": 1,
               "type": "task.state",
               "data": {
@@ -6833,7 +6756,7 @@
           "content": [
             {
               "type": "text",
-              "text": "denied by open_tasks"
+              "text": "denied by task_budget"
             }
           ],
           "isError": false,
@@ -6843,11 +6766,11 @@
               "task": {
                 "depth": 1,
                 "chainAgents": ["boss", "human"],
-                "openTasks": 4,
-                "budgetLeft": -7
+                "openTasks": 3,
+                "budgetLeft": 0
               },
               "decision": "deny",
-              "rule": "open_tasks/1"
+              "rule": "task_budget/1"
             }
           ],
           "audit": [
@@ -6859,7 +6782,7 @@
                 "input": "More"
               },
               "decision": "deny",
-              "rule": "open_tasks/1",
+              "rule": "task_budget/1",
               "messageId": "<uuid1>"
             }
           ],
@@ -7599,7 +7522,8 @@
             {
               "op": "cancel",
               "taskId": "<task1>",
-              "by": "boss"
+              "by": "boss",
+              "thread": "task:t_root0001"
             }
           ]
         }
@@ -8074,11 +7998,64 @@
             "call": {
               "name": "create_task",
               "args": {
+                "agent": "capped",
+                "input": "Child two"
+              }
+            },
+            "content": "created task <task1> for capped; end your turn, the result arrives as a message",
+            "decision": {
+              "decision": "allow",
+              "rule": "accepts_tasks/2"
+            },
+            "gate": [
+              {
+                "term": ["create_task", "capped", "none"],
+                "task": {
+                  "depth": 1,
+                  "chainAgents": ["mid", "boss"],
+                  "openTasks": 0,
+                  "budgetLeft": 5
+                },
+                "decision": "allow",
+                "rule": "accepts_tasks/2"
+              }
+            ],
+            "audit": [
+              {
+                "agent": "mid",
+                "action": "create_task",
+                "args": {
+                  "agent": "capped",
+                  "input": "Child two"
+                },
+                "decision": "allow",
+                "rule": "accepts_tasks/2",
+                "messageId": "<uuid1>"
+              }
+            ],
+            "taskOps": [
+              {
+                "op": "create",
+                "id": "<task1>",
+                "agent": "capped",
+                "input": "Child two",
+                "requestedBy": "mid",
+                "parentTaskId": "<task0>",
+                "budgetUsd": 2,
+                "replyThread": "task:<task0>",
+                "cause": "<uuid1>"
+              }
+            ]
+          },
+          {
+            "call": {
+              "name": "create_task",
+              "args": {
                 "agent": "leaf",
                 "input": "Child one"
               }
             },
-            "content": "created task <task1> for leaf; end your turn, the result arrives as a message",
+            "content": "created task <task2> for leaf; end your turn, the result arrives as a message",
             "decision": {
               "decision": "allow",
               "rule": "team_routes/2"
@@ -8089,8 +8066,8 @@
                 "task": {
                   "depth": 1,
                   "chainAgents": ["mid", "boss"],
-                  "openTasks": 0,
-                  "budgetLeft": 5
+                  "openTasks": 1,
+                  "budgetLeft": 3
                 },
                 "decision": "allow",
                 "rule": "team_routes/2"
@@ -8112,65 +8089,12 @@
             "taskOps": [
               {
                 "op": "create",
-                "id": "<task1>",
+                "id": "<task2>",
                 "agent": "leaf",
                 "input": "Child one",
                 "requestedBy": "mid",
                 "parentTaskId": "<task0>",
-                "budgetUsd": 5,
-                "replyThread": "task:<task0>",
-                "cause": "<uuid1>"
-              }
-            ]
-          },
-          {
-            "call": {
-              "name": "create_task",
-              "args": {
-                "agent": "leaf",
-                "input": "Child two"
-              }
-            },
-            "content": "created task <task2> for leaf; end your turn, the result arrives as a message",
-            "decision": {
-              "decision": "allow",
-              "rule": "team_routes/2"
-            },
-            "gate": [
-              {
-                "term": ["create_task", "leaf", "none"],
-                "task": {
-                  "depth": 1,
-                  "chainAgents": ["mid", "boss"],
-                  "openTasks": 1,
-                  "budgetLeft": 5
-                },
-                "decision": "allow",
-                "rule": "team_routes/2"
-              }
-            ],
-            "audit": [
-              {
-                "agent": "mid",
-                "action": "create_task",
-                "args": {
-                  "agent": "leaf",
-                  "input": "Child two"
-                },
-                "decision": "allow",
-                "rule": "team_routes/2",
-                "messageId": "<uuid1>"
-              }
-            ],
-            "taskOps": [
-              {
-                "op": "create",
-                "id": "<task2>",
-                "agent": "leaf",
-                "input": "Child two",
-                "requestedBy": "mid",
-                "parentTaskId": "<task0>",
-                "budgetUsd": 5,
+                "budgetUsd": 3,
                 "replyThread": "task:<task0>",
                 "cause": "<uuid1>"
               }
@@ -8230,15 +8154,15 @@
           {
             "task": {
               "id": "<task1>",
-              "agent": "leaf",
+              "agent": "capped",
               "requestedBy": "mid",
               "parentTaskId": "<task0>",
               "thread": "task:<task1>",
               "replyThread": "task:<task0>",
               "cause": "<uuid1>",
-              "input": "Child one",
+              "input": "Child two",
               "state": "submitted",
-              "budgetUsd": 5,
+              "budgetUsd": 2,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -8264,9 +8188,9 @@
               "thread": "task:<task2>",
               "replyThread": "task:<task0>",
               "cause": "<uuid1>",
-              "input": "Child two",
+              "input": "Child one",
               "state": "submitted",
-              "budgetUsd": 5,
+              "budgetUsd": 3,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -8288,7 +8212,7 @@
       {
         "path": "native",
         "agent": "leaf",
-        "thread": "task:<task1>",
+        "thread": "task:<task2>",
         "steps": [
           {
             "call": {
@@ -8310,7 +8234,7 @@
                   "depth": 2,
                   "chainAgents": ["leaf", "mid", "boss"],
                   "openTasks": 0,
-                  "budgetLeft": 5
+                  "budgetLeft": 3
                 },
                 "decision": "allow",
                 "rule": "accepts_tasks/2"
@@ -8336,9 +8260,9 @@
                 "agent": "stranger",
                 "input": "Grandchild",
                 "requestedBy": "leaf",
-                "parentTaskId": "<task1>",
-                "budgetUsd": 5,
-                "replyThread": "task:<task1>",
+                "parentTaskId": "<task2>",
+                "budgetUsd": 3,
+                "replyThread": "task:<task2>",
                 "cause": "<uuid2>"
               }
             ]
@@ -8347,23 +8271,23 @@
         "committed": [
           {
             "task": {
-              "id": "<task1>",
+              "id": "<task2>",
               "agent": "leaf",
               "requestedBy": "mid",
               "parentTaskId": "<task0>",
-              "thread": "task:<task1>",
+              "thread": "task:<task2>",
               "replyThread": "task:<task0>",
               "cause": "<uuid1>",
               "input": "Child one",
               "state": "working",
-              "budgetUsd": 5,
+              "budgetUsd": 3,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
             },
             "events": [
               {
-                "taskId": "<task1>",
+                "taskId": "<task2>",
                 "seq": 2,
                 "type": "task.state",
                 "data": {
@@ -8373,7 +8297,7 @@
                 "at": "<time>"
               },
               {
-                "taskId": "<task1>",
+                "taskId": "<task2>",
                 "seq": 3,
                 "type": "run.started",
                 "data": {
@@ -8383,7 +8307,7 @@
                 "at": "<time>"
               },
               {
-                "taskId": "<task1>",
+                "taskId": "<task2>",
                 "seq": 4,
                 "type": "run.done",
                 "data": {
@@ -8400,13 +8324,13 @@
               "id": "<task3>",
               "agent": "stranger",
               "requestedBy": "leaf",
-              "parentTaskId": "<task1>",
+              "parentTaskId": "<task2>",
               "thread": "task:<task3>",
-              "replyThread": "task:<task1>",
+              "replyThread": "task:<task2>",
               "cause": "<uuid2>",
               "input": "Grandchild",
               "state": "submitted",
-              "budgetUsd": 5,
+              "budgetUsd": 3,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -8427,8 +8351,8 @@
       },
       {
         "path": "native",
-        "agent": "leaf",
-        "thread": "task:<task2>",
+        "agent": "capped",
+        "thread": "task:<task1>",
         "steps": [
           {
             "call": {
@@ -8438,7 +8362,7 @@
                 "message": "Done early"
               }
             },
-            "content": "task <task2> becomes completed when your turn ends",
+            "content": "task <task1> becomes completed when your turn ends",
             "decision": {
               "decision": "allow",
               "rule": "own_task/0"
@@ -8452,7 +8376,7 @@
             ],
             "audit": [
               {
-                "agent": "leaf",
+                "agent": "capped",
                 "action": "update_task",
                 "args": {
                   "state": "completed",
@@ -8466,7 +8390,7 @@
             "taskOps": [
               {
                 "op": "update",
-                "taskId": "<task2>",
+                "taskId": "<task1>",
                 "state": "completed",
                 "message": "Done early"
               }
@@ -8476,24 +8400,24 @@
         "committed": [
           {
             "task": {
-              "id": "<task2>",
-              "agent": "leaf",
+              "id": "<task1>",
+              "agent": "capped",
               "requestedBy": "mid",
               "parentTaskId": "<task0>",
-              "thread": "task:<task2>",
+              "thread": "task:<task1>",
               "replyThread": "task:<task0>",
               "cause": "<uuid1>",
               "input": "Child two",
               "state": "completed",
               "result": "Done early",
-              "budgetUsd": 5,
+              "budgetUsd": 2,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
             },
             "events": [
               {
-                "taskId": "<task2>",
+                "taskId": "<task1>",
                 "seq": 2,
                 "type": "task.state",
                 "data": {
@@ -8503,17 +8427,17 @@
                 "at": "<time>"
               },
               {
-                "taskId": "<task2>",
+                "taskId": "<task1>",
                 "seq": 3,
                 "type": "run.started",
                 "data": {
                   "messageId": "<uuid3>",
-                  "agent": "leaf"
+                  "agent": "capped"
                 },
                 "at": "<time>"
               },
               {
-                "taskId": "<task2>",
+                "taskId": "<task1>",
                 "seq": 4,
                 "type": "task.state",
                 "data": {
@@ -8524,12 +8448,12 @@
                 "at": "<time>"
               },
               {
-                "taskId": "<task2>",
+                "taskId": "<task1>",
                 "seq": 5,
                 "type": "run.done",
                 "data": {
                   "messageId": "<uuid3>",
-                  "agent": "leaf",
+                  "agent": "capped",
                   "status": "done"
                 },
                 "at": "<time>"
@@ -8581,7 +8505,8 @@
               {
                 "op": "cancel",
                 "taskId": "<task0>",
-                "by": "boss"
+                "by": "boss",
+                "thread": "t1"
               }
             ]
           }
@@ -8619,24 +8544,24 @@
           },
           {
             "task": {
-              "id": "<task1>",
+              "id": "<task2>",
               "agent": "leaf",
               "requestedBy": "mid",
               "parentTaskId": "<task0>",
-              "thread": "task:<task1>",
+              "thread": "task:<task2>",
               "replyThread": "task:<task0>",
               "cause": "<uuid1>",
               "input": "Child one",
               "state": "canceled",
               "error": "canceled with task <task0>",
-              "budgetUsd": 5,
+              "budgetUsd": 3,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
             },
             "events": [
               {
-                "taskId": "<task1>",
+                "taskId": "<task2>",
                 "seq": 5,
                 "type": "task.state",
                 "data": {
@@ -8653,14 +8578,14 @@
               "id": "<task3>",
               "agent": "stranger",
               "requestedBy": "leaf",
-              "parentTaskId": "<task1>",
+              "parentTaskId": "<task2>",
               "thread": "task:<task3>",
-              "replyThread": "task:<task1>",
+              "replyThread": "task:<task2>",
               "cause": "<uuid2>",
               "input": "Grandchild",
               "state": "canceled",
               "error": "canceled with task <task0>",
-              "budgetUsd": 5,
+              "budgetUsd": 3,
               "costUsd": 0,
               "createdAt": "<time>",
               "updatedAt": "<time>"
@@ -8756,16 +8681,16 @@
       {
         "task": {
           "id": "<task1>",
-          "agent": "leaf",
+          "agent": "capped",
           "requestedBy": "mid",
           "parentTaskId": "<task0>",
           "thread": "task:<task1>",
           "replyThread": "task:<task0>",
           "cause": "<uuid1>",
-          "input": "Child one",
-          "state": "canceled",
-          "error": "canceled with task <task0>",
-          "budgetUsd": 5,
+          "input": "Child two",
+          "state": "completed",
+          "result": "Done early",
+          "budgetUsd": 2,
           "costUsd": 0,
           "createdAt": "<time>",
           "updatedAt": "<time>"
@@ -8795,30 +8720,30 @@
             "seq": 3,
             "type": "run.started",
             "data": {
-              "messageId": "<uuid2>",
-              "agent": "leaf"
+              "messageId": "<uuid3>",
+              "agent": "capped"
             },
             "at": "<time>"
           },
           {
             "taskId": "<task1>",
             "seq": 4,
-            "type": "run.done",
+            "type": "task.state",
             "data": {
-              "messageId": "<uuid2>",
-              "agent": "leaf",
-              "status": "done"
+              "state": "completed",
+              "from": "working",
+              "result": "Done early"
             },
             "at": "<time>"
           },
           {
             "taskId": "<task1>",
             "seq": 5,
-            "type": "task.state",
+            "type": "run.done",
             "data": {
-              "state": "canceled",
-              "from": "working",
-              "error": "canceled with task <task0>"
+              "messageId": "<uuid3>",
+              "agent": "capped",
+              "status": "done"
             },
             "at": "<time>"
           }
@@ -8833,10 +8758,10 @@
           "thread": "task:<task2>",
           "replyThread": "task:<task0>",
           "cause": "<uuid1>",
-          "input": "Child two",
-          "state": "completed",
-          "result": "Done early",
-          "budgetUsd": 5,
+          "input": "Child one",
+          "state": "canceled",
+          "error": "canceled with task <task0>",
+          "budgetUsd": 3,
           "costUsd": 0,
           "createdAt": "<time>",
           "updatedAt": "<time>"
@@ -8866,7 +8791,7 @@
             "seq": 3,
             "type": "run.started",
             "data": {
-              "messageId": "<uuid3>",
+              "messageId": "<uuid2>",
               "agent": "leaf"
             },
             "at": "<time>"
@@ -8874,22 +8799,22 @@
           {
             "taskId": "<task2>",
             "seq": 4,
-            "type": "task.state",
+            "type": "run.done",
             "data": {
-              "state": "completed",
-              "from": "working",
-              "result": "Done early"
+              "messageId": "<uuid2>",
+              "agent": "leaf",
+              "status": "done"
             },
             "at": "<time>"
           },
           {
             "taskId": "<task2>",
             "seq": 5,
-            "type": "run.done",
+            "type": "task.state",
             "data": {
-              "messageId": "<uuid3>",
-              "agent": "leaf",
-              "status": "done"
+              "state": "canceled",
+              "from": "working",
+              "error": "canceled with task <task0>"
             },
             "at": "<time>"
           }
@@ -8900,14 +8825,14 @@
           "id": "<task3>",
           "agent": "stranger",
           "requestedBy": "leaf",
-          "parentTaskId": "<task1>",
+          "parentTaskId": "<task2>",
           "thread": "task:<task3>",
-          "replyThread": "task:<task1>",
+          "replyThread": "task:<task2>",
           "cause": "<uuid2>",
           "input": "Grandchild",
           "state": "canceled",
           "error": "canceled with task <task0>",
-          "budgetUsd": 5,
+          "budgetUsd": 3,
           "costUsd": 0,
           "createdAt": "<time>",
           "updatedAt": "<time>"

@@ -149,11 +149,14 @@ describe("agy's run folders", () => {
     expect(audits("agy")).toEqual(decided("deny", "secret_path/1"));
   });
 
-  it.each(["ls {src,test}/{a,b}", "ls */*"])(
-    "leave coder's other globs allowed: %s",
-    async (command) => {
-      await coder("Bash", { command });
-      expect(audits("coder")).toEqual(decided("allow", "bash_allowed/2"));
-    },
-  );
+  it("leave coder's other globs allowed: ls */*", async () => {
+    await coder("Bash", { command: "ls */*" });
+    expect(audits("coder")).toEqual(decided("allow", "bash_allowed/2"));
+  });
+
+  // Braces are denied to every agent by a core rule (ADR 0190).
+  it("leave coder's braces to the core rule: ls {src,test}/{a,b}", async () => {
+    await coder("Bash", { command: "ls {src,test}/{a,b}" });
+    expect(audits("coder")).toEqual(decided("deny", "shell_expansion/1"));
+  });
 });

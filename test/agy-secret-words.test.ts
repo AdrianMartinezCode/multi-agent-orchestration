@@ -148,16 +148,17 @@ describe("agy's secret words", () => {
     expect(audits("agy")).toEqual(decided("allow", "bash_allowed/2"));
   });
 
-  it("leaves coder's braces alone: ls src/{a,b}", async () => {
+  // The core rule for every agent (ADR 0190), not agy's.
+  it("leaves coder's braces to shell_expansion: ls src/{a,b}", async () => {
     const res = await post(`${BASE}/gate`, open("coder").token, {
       tool_name: "Bash",
       tool_input: { command: "ls src/{a,b}" },
       tool_use_id: "t1",
     });
     expect(await res.json()).toMatchObject({
-      hookSpecificOutput: { permissionDecision: "allow" },
+      hookSpecificOutput: { permissionDecision: "deny" },
     });
-    expect(audits("coder")).toEqual(decided("allow", "bash_allowed/2"));
+    expect(audits("coder")).toEqual(decided("deny", "shell_expansion/1"));
   });
 
   it.each([
@@ -246,7 +247,7 @@ describe("agy's secret words", () => {
   });
 
   it.each(["ls $Z.env", 'ls "$HOME"'])(
-    "leaves coder's expansions alone: %s",
+    "leaves coder's expansions to shell_expansion: %s",
     async (line) => {
       const res = await post(`${BASE}/gate`, open("coder").token, {
         tool_name: "Bash",
@@ -254,9 +255,9 @@ describe("agy's secret words", () => {
         tool_use_id: "t1",
       });
       expect(await res.json()).toMatchObject({
-        hookSpecificOutput: { permissionDecision: "allow" },
+        hookSpecificOutput: { permissionDecision: "deny" },
       });
-      expect(audits("coder")).toEqual(decided("allow", "bash_allowed/2"));
+      expect(audits("coder")).toEqual(decided("deny", "shell_expansion/1"));
     },
   );
 });

@@ -127,6 +127,87 @@ describe("approvals in native turns", () => {
   });
 });
 
+describe("two tasks that ask for the same action (ADR 0191)", () => {
+  /** Two tasks of the planner, each held at its own send to the writer. */
+  async function twoAsks() {
+    const { runner } = h.setup(
+      {
+        planner: (req) =>
+          lastToolResult(req.messages)
+            ? [text("Waiting for approval.")]
+            : [
+                send(
+                  "writer",
+                  `from call ${h.store.approvals.pending().length}`,
+                ),
+              ],
+        writer: () => [text("got it")],
+      },
+      { rulesDir: RULES, events: bus },
+    );
+    for (const id of ["t_a", "t_b"]) {
+      const { thread } = h.store.tasks.create({
+        id,
+        agent: "planner",
+        requestedBy: "human",
+        input: "work",
+      });
+      h.store.enqueue({
+        thread,
+        from: "human",
+        to: "planner",
+        kind: "task",
+        body: "work",
+        hops: 0,
+      });
+      await runner.runOnce();
+    }
+    return h.store.approvals.pending();
+  }
+  const task = (id: string) => h.store.tasks.get(id);
+  const queuedIn = (id: string) =>
+    h.store
+      .threadMessages(`task:${id}`)
+      .filter((m) => m.to === "planner" && m.status === "queued")
+      .map((m) => m.body);
+
+  it("neither completes while it waits, and the human sees what each one asks", async () => {
+    const pending = await twoAsks();
+    for (const id of ["t_a", "t_b"]) {
+      expect(task(id)?.state).toBe("working");
+      expect(task(id)?.result).toBeUndefined();
+    }
+    expect(pending.map((a) => [a.thread, a.args.body])).toEqual([
+      ["task:t_a", "from call 0"],
+      ["task:t_b", "from call 1"],
+    ]);
+    expect(events.filter((e) => e.type === "approval_requested")).toHaveLength(
+      2,
+    );
+  });
+
+  it("each is woken by its own decision, approved or rejected", async () => {
+    const [a, b] = await twoAsks();
+    decideApproval({ store: h.store }, a?.id as string, true);
+    expect(queuedIn("t_a")).toEqual([
+      `Approved: send_message to writer (request ${a?.id}). Retry it now.`,
+    ]);
+    expect(queuedIn("t_b")).toEqual([]);
+    expect(h.store.approvals.pending().map((p) => p.id)).toEqual([b?.id]);
+
+    decideApproval({ store: h.store }, b?.id as string, false);
+    expect(queuedIn("t_b")).toEqual([
+      `Rejected: send_message to writer (request ${b?.id}). Do not retry it.`,
+    ]);
+  });
+
+  it("cancelling one leaves the other's request waiting", async () => {
+    const [, b] = await twoAsks();
+    h.store.approvals.dismissThread("task:t_a", "canceled");
+    expect(h.store.approvals.pending().map((p) => p.id)).toEqual([b?.id]);
+  });
+});
+
 describe("approvals through POST /gate", () => {
   let app: Hono;
   let token: string;

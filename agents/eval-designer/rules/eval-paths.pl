@@ -2,8 +2,10 @@
 % /agents/<id>/evals and /teams/<id>/evals of its workspace. edit_only takes
 % whole folders and no wildcard, so the two per-id folders are matched here
 % (ADR 0162 §6). It never reads a held-out case: eval_holdout/1 denies every
-% agent that (ADR 0167). It hands no task to anyone.
+% agent that (ADR 0167). It hands no task to anyone, and its commits run the
+% repo's hooks (ADR 0190).
 uses(no_delegation).
+uses(no_verify_skip).
 restrict(tool(_, edit(Path, Dir)), deny, eval_paths_only) :-
     \+ designer_may_edit(Dir, Path).
 

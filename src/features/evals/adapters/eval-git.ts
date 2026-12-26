@@ -60,14 +60,26 @@ export class GitEvalGit implements EvalGit {
   }
 
   async changedFiles(dir: string, baseSha: string): Promise<string[]> {
+    // With -z git ends each name with NUL and quotes none, such as non-ASCII ones.
     const git = async (...args: string[]) =>
       (await run("git", ["-C", dir, ...args], { encoding: "utf8" })).stdout
-        .split("\n")
+        .split("\0")
         .filter((l) => l !== "");
     // The tree against the base catches commits and edits; untracked files are apart.
     // --no-renames lists a moved file's old path too, so files_within sees both.
-    const tracked = await git("diff", "--name-only", "--no-renames", baseSha);
-    const untracked = await git("ls-files", "--others", "--exclude-standard");
+    const tracked = await git(
+      "diff",
+      "--name-only",
+      "-z",
+      "--no-renames",
+      baseSha,
+    );
+    const untracked = await git(
+      "ls-files",
+      "-z",
+      "--others",
+      "--exclude-standard",
+    );
     return [...new Set([...tracked, ...untracked])].sort();
   }
 }

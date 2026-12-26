@@ -39,6 +39,15 @@ feature_rule(tools, _, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
     ( inside(Dir, Path) -> D = allow ; D = deny ).
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'bash_simple/1') :-
     compound_shell(Raw), !.
+% The shell would rewrite a word ({a,b}, $VAR, $'x'), so the words the rules
+% read would not be the ones the program gets (ADR 0190).
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'shell_expansion/1') :-
+    shell_rewrite(Raw), !.
+% An allowed git command stays what its prefix says: no option that writes a
+% file or runs a program (ADR 0190, lib/git.pl).
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'git_writes_or_runs/1') :-
+    shell_words(Raw, Words),
+    git_writes_or_runs(Words), !.
 feature_rule(tools, Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
     ( bash_ok(Agent, Cmd) -> D = allow ; D = deny ).
 feature_rule(tools, Agent, tool(Name, _), D, 'web_allowed/1') :-

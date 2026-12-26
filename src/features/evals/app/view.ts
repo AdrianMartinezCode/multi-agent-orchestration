@@ -132,8 +132,10 @@ export function scorecardsView(
   const wanted = scorecardTargets(input, query);
   const since = query.since ?? null;
   const byName = new Map(profiles.map((p) => [p.name, p]));
-  // Calibration does not depend on the target: read it once, not per target.
+  // Calibration and the eval tasks do not depend on the target: read them once,
+  // not per target.
   const calibration = calibrationOf(store);
+  const evalTasks = store.evalTaskIds?.();
   const scorecards: Scorecard[] = [];
   for (const t of wanted) {
     const profile = byName.get(t.profile);
@@ -141,6 +143,7 @@ export function scorecardsView(
     scorecards.push(
       scorecardFor(store, t.target, profile, {
         ...(since && { since }),
+        ...(evalTasks && { evalTasks }),
         versions: versions.commits(t.dir, since ?? undefined),
         ...calibration,
       }),

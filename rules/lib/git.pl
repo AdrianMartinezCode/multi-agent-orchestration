@@ -1,14 +1,163 @@
 % Git helpers and library rules (ADR 0147).
 :- multifile lib_restrict/5.
 
-% uses(no_verify_skip): a commit runs the repo's hooks, with no --no-verify or
-% -n in any spelling. The words are read as a shell reads them. Any word that
-% is --no-v ... --no-verify is denied; the short -n is read only in flags, so
-% the value of -m, --message, -F, --file, -C, -c or -t is never a short flag.
+% uses(no_verify_skip): a commit or a merge runs the repo's hooks, with no
+% --no-verify or (commit only) -n in any spelling. The words are read as a
+% shell reads them. Any word that is --no-v ... --no-verify is denied; the
+% short -n is read only in flags, so the value of -m, --message, -F, --file,
+% -C, -c or -t is never a short flag. In git merge -n only hides the stat.
 lib_restrict(no_verify_skip, _, tool(_, bash(_, Cmd)), deny, no_verify_skip) :-
-    sub_atom(Cmd, 0, _, _, 'git commit'),
-    shell_words(Cmd, [_, _|Words]),
-    commit_skips_hooks(Words), !.
+    shell_words(Cmd, Words),
+    git_call(Words, _, Sub, Args),
+    skips_hooks(Sub, Args), !.
+
+skips_hooks(commit, Args) :- commit_skips_hooks(Args).
+skips_hooks(merge, Args) :- member(W, Args), long_no_verify(W), !.
+
+% git_call(+Words, -Globals, -Sub, -Args): the words of a git command cut into
+% the options before the subcommand, the subcommand (none if there is none)
+% and the words after it.
+git_call([git|Words], Globals, Sub, Args) :-
+    git_globals(Words, Globals, Sub, Args).
+
+git_globals([], [], none, []).
+git_globals([W|Ws], [W|Globals], Sub, Args) :-
+    sub_atom(W, 0, 1, _, '-'), !,
+    (   git_global_value(W), Ws = [_|Rest] -> true ; Rest = Ws ),
+    git_globals(Rest, Globals, Sub, Args).
+git_globals([Sub|Args], [], Sub, Args).
+
+% The options before the subcommand whose value is the next word.
+git_global_value('-C').
+git_global_value('-c').
+git_global_value('--git-dir').
+git_global_value('--work-tree').
+git_global_value('--namespace').
+git_global_value('--super-prefix').
+git_global_value('--config-env').
+git_global_value('--attr-source').
+git_global_value('--shallow-file').
+
+% git_writes_or_runs(+Words): a git command has an option that writes a file or
+% runs a program (ADR 0190). Before the subcommand: config for this run, or
+% another folder of git programs. After it: git_power_option/2 in any git
+% command, and -O (open in a pager) in git grep. commit, merge and tag have
+% none of them and carry free text, so their words are not read. When it is
+% not sure that a word is a value, it reads it as an option.
+git_writes_or_runs(Words) :-
+    git_call(Words, Globals, _, _),
+    member(W, Globals),
+    git_config_option(W), !.
+git_writes_or_runs(Words) :-
+    git_call(Words, _, Sub, Args),
+    \+ memberchk(Sub, [commit, merge, tag]),
+    git_option_words(Sub, Args, Options),
+    member(W, Options),
+    git_power_word(Sub, W), !.
+
+git_config_option('-c').
+git_config_option(W) :-
+    option_name(W, Name),
+    memberchk(Name, ['--config-env', '--exec-path']).
+
+% The long options that write a file or run a program, with the shortest
+% spelling denied: git takes any unambiguous beginning of an option's name.
+git_power_option('--output', '--o').
+git_power_option('--output-directory', '--output-d').
+git_power_option('--open-files-in-pager', '--o').
+git_power_option('--ext-diff', '--ext').
+git_power_option('--textconv', '--textc').
+git_power_option('--upload-pack', '--u').
+git_power_option('--receive-pack', '--rec').
+git_power_option('--exec', '--e').
+
+git_power_word(_, W) :-
+    sub_atom(W, 0, _, _, '--'),
+    option_name(W, Name),
+    (   git_power_option(Full, Shortest),
+        sub_atom(Full, 0, _, _, Name),
+        sub_atom(Name, 0, _, _, Shortest)
+    ;   has_glob(Name)
+    ), !.
+git_power_word(Sub, W) :-
+    short_power_flag(Sub, Power),
+    short_flags(W, Flags),
+    member(C, Flags),
+    (   short_value_flag(Sub, C) -> !, fail
+    ;   memberchk(C, [Power, '*', '?', '['])
+    ), !.
+
+% The short flag of a git command that writes a file or runs a program.
+short_power_flag(grep, 'O').
+short_power_flag(rebase, x).
+short_power_flag(archive, o).
+short_power_flag('format-patch', o).
+
+% The short flags whose value is the rest of the word, per command: what
+% follows them is not a flag.
+short_value_flag(grep, C) :- grep_value_flag(C).
+short_value_flag(rebase, C) :- memberchk(C, [s, 'X', 'C', 'S']).
+short_value_flag('format-patch', C) :-
+    memberchk(C, [v, l, 'B', 'C', 'G', 'I', 'M', 'O', 'S', 'U']).
+
+% --name=value or --name: the name.
+option_name(W, Name) :-
+    (   sub_atom(W, Before, 1, _, '=')
+    ->  sub_atom(W, 0, Before, _, Name)
+    ;   Name = W
+    ).
+
+% A glob in an option's name can expand to a file named like an option.
+has_glob(Name) :-
+    sub_atom(Name, _, 1, _, C),
+    memberchk(C, ['*', '?', '[']), !.
+
+% The short flags of git grep whose value is the rest of the word.
+grep_value_flag(e).
+grep_value_flag(f).
+grep_value_flag(m).
+grep_value_flag('A').
+grep_value_flag('B').
+grep_value_flag('C').
+
+% The words that may be options: without the pattern after a leading -e of git
+% grep, and up to a `--` that no option can take as its value.
+git_option_words(grep, Args, Options) :- !,
+    drop_patterns(Args, Rest),
+    before_dashes(grep, Rest, Options).
+git_option_words(Sub, Args, Options) :- before_dashes(Sub, Args, Options).
+
+before_dashes(_, ['--'|_], []) :- !.
+before_dashes(Sub, Args, Options) :- before_dashes_(Args, Sub, Options).
+
+before_dashes_([], _, []).
+before_dashes_([W, '--'|_], Sub, [W]) :- takes_no_next_word(Sub, W), !.
+before_dashes_([W|Ws], Sub, [W|Os]) :- before_dashes_(Ws, Sub, Os).
+
+% A word that cannot take the next one as its value: one that is no option, or
+% a cluster of git grep flags without a value.
+takes_no_next_word(_, W) :- \+ sub_atom(W, 0, 1, _, '-'), !.
+takes_no_next_word(grep, W) :-
+    short_flags(W, [F|Flags]),
+    grep_plain([F|Flags]).
+
+% Only while every word so far is a cluster of flags without a value or a -e
+% with its pattern: after any other option a -e could itself be a value.
+drop_patterns([W, _|Ws], Rest) :-
+    short_flags(W, Flags),
+    append(Plain, [e], Flags),
+    grep_plain(Plain), !,
+    drop_patterns(Ws, Rest).
+drop_patterns([W|Ws], [W|Rest]) :-
+    short_flags(W, Flags),
+    Flags \== [],
+    grep_plain(Flags), !,
+    drop_patterns(Ws, Rest).
+drop_patterns(Ws, Ws).
+
+grep_plain(Flags) :-
+    atom_chars('niwvlLchHaIropWqzEGFP', Known),
+    forall(member(F, Flags), memberchk(F, Known)).
 
 % A branch an agent may push to: claude/ and a name, as a plain ref.
 claude_branch(B) :-

@@ -172,6 +172,9 @@ describe("the gate's decisions over the fixture audio plugin's agents", () => {
       bash("git commit --no-verify -m fix"),
     ],
     ["bash git commit -n -m fix (bash: git)", bash("git commit -n -m fix")],
+    ["bash git log --output=x (bash: git)", bash("git log --output=x")],
+    ["bash git -c a.b=x log (bash: git)", bash("git -c a.b=x log")],
+    ["bash git log {-p,-1} (bash: git)", bash("git log {-p,-1}")],
   ];
 
   it.each(["audio.mixer", "audio.reviewer"])(

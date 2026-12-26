@@ -28,6 +28,8 @@ export type WatchdogDeps = {
   stallMs: number;
   /** Turns the dispatcher runs at once: a full house is a fair wait. */
   parallel: number;
+  /** While true the dispatcher claims nothing on purpose: a fair wait too. */
+  holding?: () => boolean;
   clock: Clock;
 };
 
@@ -72,7 +74,7 @@ function resumesUsed(
 /**
  * The messages of working tasks that stalled at `nowMs`. A task still
  * `submitted` is a fair wait at `max_concurrent_tasks`, as is an agent busy
- * with another message or every slot taken.
+ * with another message, every slot taken or a dispatcher on hold.
  */
 export function findStalled(deps: WatchdogDeps, nowMs: number): Stalled[] {
   const { store, cancels, stallMs } = deps;
@@ -81,6 +83,7 @@ export function findStalled(deps: WatchdogDeps, nowMs: number): Stalled[] {
   const claimedBy = new Set(
     active.filter((m) => m.status === "claimed").map((m) => m.to),
   );
+  const holding = deps.holding?.() ?? false;
   const out: Stalled[] = [];
   for (const message of active) {
     const id = taskIdOf(message.thread);
@@ -100,6 +103,7 @@ export function findStalled(deps: WatchdogDeps, nowMs: number): Stalled[] {
       }
     } else if (
       message.status === "queued" &&
+      !holding &&
       nowMs - Date.parse(message.updatedAt) > stallMs &&
       !claimedBy.has(message.to) &&
       cancels.size < deps.parallel

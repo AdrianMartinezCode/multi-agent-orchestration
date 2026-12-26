@@ -325,6 +325,7 @@ export async function startStack(opts: StackOptions): Promise<Stack> {
     events,
     stallMs: (opts.stallMinutes ?? STALL_MINUTES_DEFAULT) * 60_000,
     parallel: opts.parallel ?? Number.POSITIVE_INFINITY,
+    holding: () => dispatcher.holding,
   });
   return {
     dispatcher,

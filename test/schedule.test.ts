@@ -73,6 +73,27 @@ describe("nextDue", () => {
       at(4, 9),
     );
   });
+
+  it("fires at its local time again the day after the clocks change", () => {
+    const before = process.env.TZ;
+    process.env.TZ = "Europe/Madrid";
+    try {
+      const nightly = { ...daily, at: { hour: 2, minute: 30 } };
+      const due = (last: string, n = 1) =>
+        nextDue(
+          { ...nightly, every: { n, unit: "d" } },
+          new Date(last),
+        ).toISOString();
+      // 02:30 does not exist on 2027-03-28: it fires at 03:30 (01:30Z).
+      expect(due("2027-03-27T01:30:01Z")).toBe("2027-03-28T01:30:00.000Z");
+      expect(due("2027-03-28T01:30:01Z")).toBe("2027-03-29T00:30:00.000Z");
+      // Passing over the missing hour does not shift the day it lands on.
+      expect(due("2027-03-27T01:30:01Z", 2)).toBe("2027-03-29T00:30:00.000Z");
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  });
 });
 
 describe("fireDueSchedules", () => {

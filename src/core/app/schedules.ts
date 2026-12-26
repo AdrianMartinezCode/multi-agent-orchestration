@@ -21,9 +21,14 @@ export function nextDue(schedule: Schedule, last: Date): Date {
   const { every, at } = schedule;
   if (!at) return new Date(last.getTime() + every.n * UNIT_MS[every.unit]);
   const next = new Date(last);
-  next.setHours(at.hour, at.minute, 0, 0);
-  if (next <= last) next.setDate(next.getDate() + 1);
-  next.setDate(next.getDate() + every.n - 1);
+  // The hour is set again on each day: one the clock change skips moves it.
+  const addDays = (days: number) => {
+    next.setDate(next.getDate() + days);
+    next.setHours(at.hour, at.minute, 0, 0);
+  };
+  addDays(0);
+  if (next <= last) addDays(1);
+  addDays(every.n - 1);
   return next;
 }
 

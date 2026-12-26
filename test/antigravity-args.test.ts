@@ -110,6 +110,10 @@ describe("antigravitySystemPrompt", () => {
     ["the worktree", "/work/tree"],
     ["the first bash prefix", "`ls`"],
     ["the second bash prefix", "`git status`"],
+    [
+      "what else Bash denies",
+      "So are an unquoted { and a $ outside single quotes (write \\$ or use single quotes), and git options that write a file or run a program.",
+    ],
     ["the MCP server", "bus_turn"],
     ["the tool that reaches agentbus", "call_mcp_tool"],
   ])("contains %s", (_, text) => {
