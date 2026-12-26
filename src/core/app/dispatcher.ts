@@ -28,12 +28,7 @@ export type DispatcherDeps = {
   store: TaskOpsStore &
     Pick<
       MessageQueue,
-      | "activeBefore"
-      | "claimNext"
-      | "exhausted"
-      | "get"
-      | "release"
-      | "unclaim"
+      "activeBefore" | "claimNext" | "exhausted" | "get" | "release" | "unclaim"
     > &
     AuditLog &
     Pick<ThreadQueries, "threadTurns" | "threadTainted">;
@@ -92,7 +87,9 @@ export class Dispatcher {
 
   private heldForRules(): boolean {
     if (this.rulesBroken.size === 0) return false;
-    const waiting = new Set(this.deps.store.activeBefore(EVER).map((m) => m.to));
+    const waiting = new Set(
+      this.deps.store.activeBefore(EVER).map((m) => m.to),
+    );
     for (const id of this.rulesBroken) {
       if (!waiting.has(id) || !this.deps.agents(id)) {
         this.rulesBroken.delete(id);
