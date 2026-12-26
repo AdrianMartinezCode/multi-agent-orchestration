@@ -22,6 +22,7 @@ bash:
   - git show
   - git blame
   - git grep
+  - git ls-files
   - git add
   - git commit
   - git rev-parse
