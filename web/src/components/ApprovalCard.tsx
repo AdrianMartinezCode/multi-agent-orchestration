@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { shortPath } from "../format.ts";
+import { usePending } from "../hooks/usePending.ts";
 import { approvalWhat, toolSubject } from "../rows.ts";
 import { ruleWords } from "../rule-words.ts";
 import type { Approval } from "../wire.ts";
-import { Avatar } from "./ui.tsx";
+import { Avatar, ignoreDoubleClick } from "./ui.tsx";
 
 type Props = {
   approval: Approval;
-  onDecide: (id: string, approve: boolean, reason?: string) => void;
+  /** A returned promise keeps the buttons off until it settles. */
+  onDecide: (id: string, approve: boolean, reason?: string) => unknown;
   /** Omitted inside the chat, where the thread is the one shown. */
   onSelect?: (thread: string) => void;
 };
@@ -36,19 +38,23 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
   const push = pushOf(a);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
+  const [busy, run] = usePending();
+  const reject = () =>
+    run(() => onDecide(a.id, false, reason.trim() || undefined));
   return (
     <section
       id={`approval-${a.id}`}
       tabIndex={-1}
       className="card needs approval"
       aria-label={`approval for ${a.agent}`}
+      onClickCapture={ignoreDoubleClick}
     >
-      <div className="card-head">
+      <h4 className="card-head" tabIndex={-1}>
         <Avatar id={a.agent} />
         <span>
           <b>{a.agent}</b> wants to {approvalVerb(a)}
         </span>
-      </div>
+      </h4>
       <dl className="facts">
         {push?.repo && (
           <>
@@ -82,9 +88,12 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter")
-                onDecide(a.id, false, reason.trim() || undefined);
-              if (e.key === "Escape") setRejecting(false);
+              if (e.key === "Enter") reject();
+              if (e.key === "Escape") {
+                // Only the rejection is cancelled: a drawer must not close too.
+                e.stopPropagation();
+                setRejecting(false);
+              }
             }}
           />
         </label>
@@ -114,9 +123,8 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
               <button
                 type="button"
                 className="btn danger"
-                onClick={() =>
-                  onDecide(a.id, false, reason.trim() || undefined)
-                }
+                disabled={busy}
+                onClick={reject}
               >
                 Reject
               </button>
@@ -126,6 +134,7 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
               <button
                 type="button"
                 className="btn secondary"
+                disabled={busy}
                 onClick={() => setRejecting(true)}
               >
                 Reject…
@@ -133,7 +142,8 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
               <button
                 type="button"
                 className="btn ok"
-                onClick={() => onDecide(a.id, true)}
+                disabled={busy}
+                onClick={() => run(() => onDecide(a.id, true))}
               >
                 Approve
               </button>

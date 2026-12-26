@@ -6,7 +6,6 @@ import {
   matchWord,
   plural,
   projectStats,
-  projectTitle,
   shortDay,
 } from "../memory-view.ts";
 import { formatRoute, type Route } from "../route.ts";
@@ -72,13 +71,17 @@ export const ForkChip = ({ k }: { k: string }) =>
   isFork(k) ? <span className="chip fork">fork</span> : null;
 
 /** A repo: folder name (and fork chip), date, path, and what is known about it. */
-export function RepoItem({ p, ...rest }: { p: MemoryProject } & ItemProps) {
+export function RepoItem({
+  p,
+  title,
+  ...rest
+}: { p: MemoryProject; title: string } & ItemProps) {
   const s = projectStats(p);
   return (
     <Item {...rest}>
       <span className="mi-top">
         <span className="mi-title" title={p.key}>
-          {projectTitle(p)}
+          {title}
         </span>
         <ForkChip k={p.key} />
         <Date_ iso={s.latest} />

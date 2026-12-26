@@ -1,18 +1,31 @@
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
+import { useDraft } from "../hooks/useDraft.ts";
 
 type Props = {
-  /** Resolves when sent; the text is cleared then. A rejection keeps the text. */
-  onSend: (text: string) => Promise<void>;
+  /**
+   * Resolves when sent; the sent text is cleared then. A rejection keeps it. A
+   * key it resolves to takes what was typed meanwhile (a new thread's own).
+   */
+  onSend: (text: string) => Promise<unknown>;
   placeholder?: string;
   label?: string;
+  /** Keeps the unsent text under this name when the box goes away. */
+  draftKey?: string;
+  /** Nothing can be sent for now; typing stays. */
+  blocked?: boolean;
 };
 
 const MAX_HEIGHT_PX = 160;
 
 /** Enter sends, Shift+Enter adds a line; Enter while an IME is composing does nothing. */
-export function Composer({ onSend, placeholder, label = "message" }: Props) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+export function Composer({
+  onSend,
+  placeholder,
+  label = "message",
+  draftKey,
+  blocked = false,
+}: Props) {
+  const { key, text, setText, sending: busy, store } = useDraft(draftKey);
   const box = useRef<HTMLTextAreaElement>(null);
 
   // Grow with the text up to a few lines, then scroll.
@@ -24,15 +37,23 @@ export function Composer({ onSend, placeholder, label = "message" }: Props) {
   });
 
   const send = async () => {
-    if (!text.trim() || busy) return;
-    setBusy(true);
+    if (!text.trim() || busy || blocked) return;
+    store.setSending(key, true);
     try {
-      await onSend(text);
-      setText("");
+      const movedTo = await onSend(text);
+      // Only what was sent goes: what was typed meanwhile stays.
+      const now = store.text(key);
+      const rest = now.startsWith(text)
+        ? now.slice(text.length).trimStart()
+        : now;
+      if (typeof movedTo === "string" && rest) {
+        store.write(movedTo, rest);
+        store.write(key, "");
+      } else store.write(key, rest);
     } catch {
       // The caller shows the error; keep the text so it can be sent again.
     } finally {
-      setBusy(false);
+      store.setSending(key, false);
     }
   };
 
@@ -56,7 +77,7 @@ export function Composer({ onSend, placeholder, label = "message" }: Props) {
       <button
         type="button"
         className="btn primary send"
-        disabled={busy || !text.trim()}
+        disabled={busy || blocked || !text.trim()}
         onClick={send}
       >
         Send

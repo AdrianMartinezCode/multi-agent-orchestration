@@ -1,14 +1,17 @@
 import { useState } from "react";
+import { useDraft } from "../hooks/useDraft.ts";
+import { usePending } from "../hooks/usePending.ts";
 import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
-import { Avatar } from "./ui.tsx";
+import { Avatar, ignoreDoubleClick } from "./ui.tsx";
 
 /** `confirm` is the `at` of the relayed answer the human confirms (ADR 0144). */
 export type Answer = { choices?: string[]; text?: string; confirm?: string };
 
 type Props = {
   question: Question;
-  onAnswer: (id: string, answer: Answer) => void;
+  /** A returned promise keeps the buttons off until it settles. */
+  onAnswer: (id: string, answer: Answer) => unknown;
   /** Omitted inside the chat, where the thread is the one shown. */
   onSelect?: (thread: string) => void;
   /** In the chat: no card header, the row's head already names the agent. */
@@ -26,10 +29,13 @@ export function QuestionCard({
   inline = false,
 }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
-  const [other, setOther] = useState(q.options.length === 0);
-  const [text, setText] = useState("");
+  const { text, setText } = useDraft(`question:${q.id}`);
+  const [opened, setOpened] = useState(q.options.length === 0);
+  // Another card of this question may have typed it: what is sent is shown.
+  const other = opened || text !== "";
   const proposal = q.proposal;
-  const send = (a: Answer) => onAnswer(q.id, a);
+  const [busy, run] = usePending();
+  const send = (a: Answer) => run(() => onAnswer(q.id, a));
   const toggle = (o: string) =>
     setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
   const submit = () =>
@@ -45,14 +51,15 @@ export function QuestionCard({
       {...(inline && { id: `question-${q.id}`, tabIndex: -1 })}
       className={`card needs question${inline ? " inline" : ""}`}
       aria-label={`${inline ? "answer" : "question"} ${q.id} from ${q.agent}`}
+      onClickCapture={ignoreDoubleClick}
     >
-      <div className="card-head">
+      <h4 className="card-head" tabIndex={-1}>
         <Avatar id={q.agent} />
         <span>
           <b>{q.agent}</b> asks you
         </span>
         <span className="mono muted">{q.id}</span>
-      </div>
+      </h4>
       <Markdown text={q.question} />
       {proposal && (
         <div className="proposal">
@@ -63,6 +70,7 @@ export function QuestionCard({
           <button
             type="button"
             className="btn primary"
+            disabled={busy}
             onClick={() => send({ confirm: proposal.at })}
           >
             Confirm
@@ -85,6 +93,7 @@ export function QuestionCard({
               key={o}
               type="button"
               className="btn secondary option"
+              disabled={busy}
               onClick={() => send({ choices: [o] })}
             >
               {o}
@@ -95,7 +104,7 @@ export function QuestionCard({
           <button
             type="button"
             className="btn ghost"
-            onClick={() => setOther(true)}
+            onClick={() => setOpened(true)}
           >
             Other…
           </button>
@@ -106,7 +115,11 @@ export function QuestionCard({
           aria-label="your answer"
           rows={2}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            // Emptying the box must not take it away from under the cursor.
+            setOpened(true);
+            setText(e.target.value);
+          }}
         />
       )}
       <div className="card-foot">
@@ -125,7 +138,7 @@ export function QuestionCard({
           <button
             type="button"
             className="btn primary"
-            disabled={!ready}
+            disabled={!ready || busy}
             onClick={submit}
           >
             Send answer

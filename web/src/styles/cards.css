@@ -28,6 +28,11 @@
   align-items: center;
   gap: 8px;
 }
+/* A heading for focus and screen readers; it reads as the rest of the card. */
+h4.card-head {
+  font-size: inherit;
+  font-weight: inherit;
+}
 .card-head h3 {
   font-size: 15px;
 }

@@ -37,7 +37,7 @@ export function AgentMemory({
     ...memory.projects.flatMap((p) =>
       p.topics.map((topic) => ({
         topic,
-        scope: projectTitle(p),
+        scope: projectTitle(p, memory.projects),
         key: p.key,
         fork: isFork(p.key),
       })),

@@ -52,6 +52,16 @@ const show = (m: Memory = memory) =>
 
 afterEach(cleanup);
 
+describe("AgentMemory repo names", () => {
+  it("tells apart two repos with the same folder name", () => {
+    show();
+    const row = (name: string) =>
+      topicOf(name).querySelector("summary")?.textContent;
+    expect(row("build")).toContain("work/my-app");
+    expect(row("deploy")).toContain("other/my-app");
+  });
+});
+
 describe("AgentMemory forks", () => {
   it("shows the fork chip on the rows of a fork's project only", () => {
     show();
@@ -111,10 +121,10 @@ describe("AgentMemory", () => {
   it("names a project's scope by its folder, not by its hashed key", () => {
     show();
     expect(topicOf("build").querySelector(".mt-preview")?.textContent).toBe(
-      "my-app · tsc first",
+      "work/my-app · tsc first",
     );
     expect(topicOf("deploy").querySelector(".mt-preview")?.textContent).toBe(
-      "my-app · staging",
+      "other/my-app · staging",
     );
     expect(
       screen.getByRole("region", { name: "Memory" }).textContent,

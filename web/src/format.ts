@@ -70,6 +70,10 @@ export function lapse(ms: number): string {
 
 export const money = (usd: number) => `$${usd.toFixed(2)}`;
 
+/** The words of whatever was thrown. */
+export const errorText = (e: unknown): string =>
+  e instanceof Error ? e.message : String(e);
+
 /** `/home/me/dev/repo/ws` → `…/repo/ws`; short paths stay as they are. */
 export function shortPath(path: string): string {
   const parts = path.split("/").filter(Boolean);

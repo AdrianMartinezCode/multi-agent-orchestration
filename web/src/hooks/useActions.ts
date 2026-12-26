@@ -20,13 +20,16 @@ type Deps = {
 export function useActions(d: Deps) {
   const { state, dispatch, showError, setError } = d;
   // Run `fn`; on failure show the error and refetch (it may be settled elsewhere, e.g. the CLI).
+  // False says it failed, for a caller that would otherwise drop what was typed.
   const settle = async (fn: () => Promise<void>) => {
     setError("");
     try {
       await fn();
+      return true;
     } catch (e) {
       showError(e);
       d.reload().catch(showError);
+      return false;
     }
   };
 
@@ -47,11 +50,14 @@ export function useActions(d: Deps) {
     });
 
   /** Answers a task that waits for input; it leaves Needs you when the reply lands. */
-  const answerTask = (id: string, message: string) =>
-    settle(async () => {
-      await api.replyTask(id, message);
+  const answerTask = async (id: string, message: string, asked?: number) => {
+    const sent = await settle(async () => {
+      await api.replyTask(id, message, asked);
       await d.refreshTasks();
     });
+    // The box keeps its text only when this rejects.
+    if (!sent) throw new Error("the answer was not sent");
+  };
 
   // Work the Stop button would cancel: queued or running messages (ADR 0058).
   const busy =
@@ -78,6 +84,7 @@ export function useActions(d: Deps) {
       ...(at !== null && { thread: at }),
     });
     d.select(sent.thread);
+    return sent.thread;
   };
 
   /** No retry route exists: send the failed message again, in its thread (ADR 0113). */

@@ -1,4 +1,5 @@
 import type { ChainStep } from "../failure-chain.ts";
+import { usePending } from "../hooks/usePending.ts";
 
 type Props = {
   agent: string;
@@ -10,7 +11,7 @@ type Props = {
   /** The agent's `model:` (a model, chain or router), when known. */
   model?: string;
   /** Resends the message; absent when it cannot be resent. */
-  onRetry?: () => void;
+  onRetry?: () => unknown;
 };
 
 const LIMIT = "max attempts reached";
@@ -25,6 +26,7 @@ export function FailureCard({
   onRetry,
 }: Props) {
   const n = Math.max(attempts, chain.length, 1);
+  const [busy, run] = usePending();
   return (
     <section className="failure-card" role="status">
       <h3>
@@ -48,7 +50,12 @@ export function FailureCard({
         error !== LIMIT && <p className="attempt-error">Last error: {error}</p>
       )}
       {onRetry && (
-        <button type="button" className="btn secondary" onClick={onRetry}>
+        <button
+          type="button"
+          className="btn secondary"
+          disabled={busy}
+          onClick={() => run(onRetry)}
+        >
           Retry
         </button>
       )}

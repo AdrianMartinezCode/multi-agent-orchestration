@@ -17982,6 +17982,181 @@
           "costUsd": 0.4,
           "createdAt": "<time>",
           "updatedAt": "<time>"
+        },
+        {
+          "id": "<task19>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task19>",
+          "input": "Demo task 23 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.85,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task36>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task36>",
+          "input": "Demo task 30 for builder",
+          "state": "failed",
+          "error": "The checks failed.",
+          "budgetUsd": 2,
+          "costUsd": 0.7,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task71>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task71>",
+          "input": "Demo task 24 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task35>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task35>",
+          "input": "Demo task 25 for builder",
+          "state": "failed",
+          "error": "The checks failed.",
+          "budgetUsd": 2,
+          "costUsd": 0.7,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task87>",
+          "agent": "reviewer",
+          "requestedBy": "lead",
+          "parentTaskId": "<task26>",
+          "thread": "task:<task87>",
+          "input": "Demo task 83 for reviewer",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task86>",
+          "agent": "builder",
+          "requestedBy": "lead",
+          "parentTaskId": "<task26>",
+          "thread": "task:<task86>",
+          "input": "Demo task 82 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task85>",
+          "agent": "architect",
+          "requestedBy": "lead",
+          "parentTaskId": "<task26>",
+          "thread": "task:<task85>",
+          "input": "Demo task 81 for architect",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task26>",
+          "agent": "lead",
+          "requestedBy": "human",
+          "thread": "task:<task26>",
+          "input": "Demo task 80 for lead",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.8,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task110>",
+          "agent": "scout",
+          "requestedBy": "human",
+          "thread": "task:<task110>",
+          "input": "Demo task 51 for scout",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.3,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task8>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task8>",
+          "input": "Demo task 26 for builder",
+          "state": "canceled",
+          "budgetUsd": 2,
+          "costUsd": 1,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task49>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task49>",
+          "input": "Demo task 27 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.55,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task20>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task20>",
+          "input": "Demo task 28 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.85,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task57>",
+          "agent": "audio.mixer",
+          "requestedBy": "human",
+          "thread": "task:<task57>",
+          "input": "Demo task 65 for audio.mixer",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.5,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
         }
       ]
     },
@@ -18030,6 +18205,178 @@
           "createdAt": "<time>",
           "updatedAt": "<time>",
           "workflow": "adaptive-change"
+        },
+        {
+          "id": "<task0>",
+          "agent": "lead",
+          "requestedBy": "human",
+          "thread": "task:<task0>",
+          "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nAdd GET /api/health with uptime and queue depth, and show it in the page header.",
+          "state": "working",
+          "budgetUsd": 14,
+          "costUsd": 2.1,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "workflow": "adaptive-change",
+          "step": "build"
+        },
+        {
+          "id": "<task102>",
+          "agent": "builder",
+          "requestedBy": "lead",
+          "parentTaskId": "<task159>",
+          "thread": "task:<task102>",
+          "input": "Workflow: adaptive-change, step: build\n\nDo build.",
+          "state": "completed",
+          "result": "Done.",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "workflow": "adaptive-change"
+        },
+        {
+          "id": "<task158>",
+          "agent": "lead",
+          "requestedBy": "human",
+          "thread": "task:<task158>",
+          "input": "Workflow: adaptive-change\nWorkspace: ~/multi-agent-orquestration\n\nLet a team carry its own budget: team.md gets max_budget_usd and every task to the team draws from it.",
+          "state": "working",
+          "budgetUsd": 14,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "workflow": "adaptive-change"
+        },
+        {
+          "id": "<task41>",
+          "agent": "lead",
+          "requestedBy": "external:term",
+          "thread": "task:<task41>",
+          "input": "Workflow: verify-change\nWorkspace: /home/demo/app\n\nRetry a failed webhook delivery with backoff.",
+          "state": "input-required",
+          "budgetUsd": 8,
+          "team": "dev",
+          "costUsd": 0.6,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "workflow": "verify-change",
+          "step": "verify"
+        },
+        {
+          "id": "<task124>",
+          "agent": "reviewer",
+          "requestedBy": "lead",
+          "parentTaskId": "<task121>",
+          "thread": "task:<task124>",
+          "input": "Workflow: verify-change, file: review.md, iteration: 2/3\nWorkspace: /home/demo/app\n\nCheck branch claude/demo against the criteria.",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0.3,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "workflow": "verify-change"
+        },
+        {
+          "id": "<task121>",
+          "agent": "lead",
+          "requestedBy": "external:term",
+          "thread": "task:<task121>",
+          "input": "Workflow: verify-change\nWorkspace: /home/demo/app\n\nShow the cost of each subtask in the task tree.",
+          "state": "working",
+          "budgetUsd": 8,
+          "team": "dev",
+          "costUsd": 0.3,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "workflow": "verify-change",
+          "step": "verify"
+        },
+        {
+          "id": "<task157>",
+          "agent": "audio.reviewer",
+          "requestedBy": "audio.mixer",
+          "parentTaskId": "<task146>",
+          "thread": "task:<task157>",
+          "input": "Review the gain ramp for clicks at the clip edges.",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task146>",
+          "agent": "audio.mixer",
+          "requestedBy": "human",
+          "thread": "task:<task146>",
+          "input": "Ramp the master gain over 20 ms when a clip starts.",
+          "state": "working",
+          "budgetUsd": 2,
+          "costUsd": 0.12,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task154>",
+          "agent": "eval-labeller",
+          "requestedBy": "evals:label",
+          "thread": "task:<task154>",
+          "input": "Label overall of <task4>",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0.01,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task155>",
+          "agent": "architect",
+          "requestedBy": "lead",
+          "parentTaskId": "<task130>",
+          "thread": "task:<task155>",
+          "input": "Spec a `team` filter for the Tasks view.",
+          "state": "working",
+          "budgetUsd": 1,
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task130>",
+          "agent": "lead",
+          "requestedBy": "external:term",
+          "thread": "task:<task130>",
+          "input": "Add a team filter to the task list.",
+          "state": "working",
+          "budgetUsd": 3,
+          "team": "dev",
+          "costUsd": 0.18,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task151>",
+          "agent": "researcher",
+          "requestedBy": "human",
+          "thread": "task:<task151>",
+          "input": "Research model routers.",
+          "state": "input-required",
+          "budgetUsd": 3,
+          "costUsd": 0.05,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task66>",
+          "agent": "researcher",
+          "requestedBy": "human",
+          "thread": "task:<task66>",
+          "input": "What do A2A task states map to in our queue?",
+          "state": "working",
+          "budgetUsd": 3,
+          "costUsd": 0.42,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
         }
       ]
     },
@@ -24678,6 +25025,804 @@
       }
     },
     {
+      "url": "/api/tasks/<task19>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task19>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task19>",
+          "input": "Demo task 23 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.85,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task19>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task19>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task19>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task36>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task36>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task36>",
+          "input": "Demo task 30 for builder",
+          "state": "failed",
+          "error": "The checks failed.",
+          "budgetUsd": 2,
+          "costUsd": 0.7,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task36>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task36>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task36>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "failed",
+              "from": "working",
+              "error": "The checks failed."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task71>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task71>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task71>",
+          "input": "Demo task 24 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task71>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task71>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task71>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task35>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task35>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task35>",
+          "input": "Demo task 25 for builder",
+          "state": "failed",
+          "error": "The checks failed.",
+          "budgetUsd": 2,
+          "costUsd": 0.7,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task35>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task35>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task35>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "failed",
+              "from": "working",
+              "error": "The checks failed."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task87>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task87>",
+          "agent": "reviewer",
+          "requestedBy": "lead",
+          "parentTaskId": "<task26>",
+          "thread": "task:<task87>",
+          "input": "Demo task 83 for reviewer",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task87>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task87>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task87>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": [
+          {
+            "id": "<task26>",
+            "agent": "lead",
+            "requestedBy": "human",
+            "thread": "task:<task26>",
+            "input": "Demo task 80 for lead",
+            "state": "completed",
+            "result": "Done.",
+            "budgetUsd": 2,
+            "team": "dev",
+            "costUsd": 0.8,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        ]
+      }
+    },
+    {
+      "url": "/api/tasks/<task86>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task86>",
+          "agent": "builder",
+          "requestedBy": "lead",
+          "parentTaskId": "<task26>",
+          "thread": "task:<task86>",
+          "input": "Demo task 82 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task86>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task86>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task86>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": [
+          {
+            "id": "<task26>",
+            "agent": "lead",
+            "requestedBy": "human",
+            "thread": "task:<task26>",
+            "input": "Demo task 80 for lead",
+            "state": "completed",
+            "result": "Done.",
+            "budgetUsd": 2,
+            "team": "dev",
+            "costUsd": 0.8,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        ]
+      }
+    },
+    {
+      "url": "/api/tasks/<task85>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task85>",
+          "agent": "architect",
+          "requestedBy": "lead",
+          "parentTaskId": "<task26>",
+          "thread": "task:<task85>",
+          "input": "Demo task 81 for architect",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.4,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task85>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task85>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task85>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": [
+          {
+            "id": "<task26>",
+            "agent": "lead",
+            "requestedBy": "human",
+            "thread": "task:<task26>",
+            "input": "Demo task 80 for lead",
+            "state": "completed",
+            "result": "Done.",
+            "budgetUsd": 2,
+            "team": "dev",
+            "costUsd": 0.8,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        ]
+      }
+    },
+    {
+      "url": "/api/tasks/<task26>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task26>",
+          "agent": "lead",
+          "requestedBy": "human",
+          "thread": "task:<task26>",
+          "input": "Demo task 80 for lead",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "team": "dev",
+          "costUsd": 0.8,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task26>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task26>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task26>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [
+          {
+            "id": "<task85>",
+            "agent": "architect",
+            "requestedBy": "lead",
+            "parentTaskId": "<task26>",
+            "thread": "task:<task85>",
+            "input": "Demo task 81 for architect",
+            "state": "completed",
+            "result": "Done.",
+            "budgetUsd": 2,
+            "team": "dev",
+            "costUsd": 0.4,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          },
+          {
+            "id": "<task86>",
+            "agent": "builder",
+            "requestedBy": "lead",
+            "parentTaskId": "<task26>",
+            "thread": "task:<task86>",
+            "input": "Demo task 82 for builder",
+            "state": "completed",
+            "result": "Done.",
+            "budgetUsd": 2,
+            "team": "dev",
+            "costUsd": 0.4,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          },
+          {
+            "id": "<task87>",
+            "agent": "reviewer",
+            "requestedBy": "lead",
+            "parentTaskId": "<task26>",
+            "thread": "task:<task87>",
+            "input": "Demo task 83 for reviewer",
+            "state": "completed",
+            "result": "Done.",
+            "budgetUsd": 2,
+            "team": "dev",
+            "costUsd": 0.4,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        ],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task110>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task110>",
+          "agent": "scout",
+          "requestedBy": "human",
+          "thread": "task:<task110>",
+          "input": "Demo task 51 for scout",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.3,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task110>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task110>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task110>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task8>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task8>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task8>",
+          "input": "Demo task 26 for builder",
+          "state": "canceled",
+          "budgetUsd": 2,
+          "costUsd": 1,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task8>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task8>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task8>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "canceled",
+              "from": "working"
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task49>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task49>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task49>",
+          "input": "Demo task 27 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.55,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task49>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task49>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task49>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task20>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task20>",
+          "agent": "builder",
+          "requestedBy": "human",
+          "thread": "task:<task20>",
+          "input": "Demo task 28 for builder",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.85,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task20>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task20>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task20>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
+      "url": "/api/tasks/<task57>",
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "task": {
+          "id": "<task57>",
+          "agent": "audio.mixer",
+          "requestedBy": "human",
+          "thread": "task:<task57>",
+          "input": "Demo task 65 for audio.mixer",
+          "state": "completed",
+          "result": "Done.",
+          "budgetUsd": 2,
+          "costUsd": 0.5,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        "events": [
+          {
+            "taskId": "<task57>",
+            "seq": 1,
+            "type": "task.state",
+            "data": {
+              "state": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task57>",
+            "seq": 2,
+            "type": "task.state",
+            "data": {
+              "state": "working",
+              "from": "submitted"
+            },
+            "at": "<time>"
+          },
+          {
+            "taskId": "<task57>",
+            "seq": 3,
+            "type": "task.state",
+            "data": {
+              "state": "completed",
+              "from": "working",
+              "result": "Done."
+            },
+            "at": "<time>"
+          }
+        ],
+        "children": [],
+        "chain": []
+      }
+    },
+    {
       "url": "/api/tasks/<task160>",
       "status": 404,
       "type": "application/json",
@@ -25706,6 +26851,110 @@
       }
     },
     {
+      "url": "/api/tasks/<task19>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task36>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task71>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task35>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task87>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task86>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task85>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task26>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task110>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task8>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task49>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task20>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
+      "url": "/api/tasks/<task57>/plan",
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "error": "no plan for this task"
+      }
+    },
+    {
       "url": "/api/tasks/<task160>/plan",
       "status": 404,
       "type": "application/json",
@@ -26314,6 +27563,84 @@
       "status": 200,
       "type": "text/event-stream",
       "body": "event: task_event\ndata: {\"taskId\":\"<task72>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task72>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task72>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task19>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task19>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task19>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task19>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task36>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task36>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task36>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task36>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"failed\",\"from\":\"working\",\"error\":\"The checks failed.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task71>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task71>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task71>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task71>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task35>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task35>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"failed\",\"from\":\"working\",\"error\":\"The checks failed.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task87>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task87>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task87>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task87>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task86>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task86>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task86>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task86>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task85>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task85>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task85>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task85>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task26>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task26>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task26>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task26>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task110>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task110>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task110>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task110>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task8>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task8>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task8>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task8>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"canceled\",\"from\":\"working\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task49>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task49>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task49>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task49>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task20>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task20>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task20>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task20>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
+    },
+    {
+      "url": "/api/tasks/<task57>/stream",
+      "status": 200,
+      "type": "text/event-stream",
+      "body": "event: task_event\ndata: {\"taskId\":\"<task57>\",\"seq\":1,\"type\":\"task.state\",\"data\":{\"state\":\"submitted\"},\"at\":\"<time>\"}\nid: 1\n\nevent: task_event\ndata: {\"taskId\":\"<task57>\",\"seq\":2,\"type\":\"task.state\",\"data\":{\"state\":\"working\",\"from\":\"submitted\"},\"at\":\"<time>\"}\nid: 2\n\nevent: task_event\ndata: {\"taskId\":\"<task57>\",\"seq\":3,\"type\":\"task.state\",\"data\":{\"state\":\"completed\",\"from\":\"working\",\"result\":\"Done.\"},\"at\":\"<time>\"}\nid: 3\n\n"
     },
     {
       "url": "/api/tasks/<task160>/stream",

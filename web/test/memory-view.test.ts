@@ -5,6 +5,7 @@ import {
   addressRoute,
   claudePath,
   claudeRows,
+  findProject,
   isFork,
   latestDate,
   noteCount,
@@ -139,6 +140,14 @@ describe("projectTitle", () => {
   it("is the key without its hash suffix when the path is not known", () => {
     expect(projectTitle({ key: "my-app-3a2623", path: null })).toBe("my-app");
     expect(projectTitle({ key: "docs-site", path: null })).toBe("docs-site");
+  });
+});
+
+describe("findProject", () => {
+  it("finds a repo by a saved path link once its key is no longer shared", () => {
+    const docsRepo = { key: "docs-site", path: null };
+    const only = { key: "my-app", path: "/home/me/work/my-app" };
+    expect(findProject([docsRepo, only], "/home/me/work/my-app")).toBe(only);
   });
 });
 

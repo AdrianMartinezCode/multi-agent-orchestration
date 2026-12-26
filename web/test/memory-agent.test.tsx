@@ -205,8 +205,8 @@ describe("By agent detail", () => {
     const cards = [...detail.querySelectorAll(".card")];
     expect(cards.map((c) => c.querySelector("h4")?.textContent)).toEqual([
       "Role",
-      "my-app",
-      "my-app",
+      "work/my-app",
+      "forks/my-app",
     ]);
     expect(cards[1]?.textContent).toContain("/home/me/work/my-app");
     expect(

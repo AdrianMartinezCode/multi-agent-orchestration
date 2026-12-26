@@ -79,7 +79,9 @@ export type Action =
       questions: Question[];
     }
   // The pieces of "loaded", each applied when its own request returns.
-  | { type: "agents"; agents: AgentCard[] }
+  // `since` is `thinking` as a reload found it, to drop the turns that ended
+  // unseen.
+  | { type: "agents"; agents: AgentCard[]; since?: UiState["thinking"] }
   | { type: "teams"; teams: TeamView[] }
   | { type: "plugins"; plugins: PluginsLoad }
   | { type: "pending"; approvals: Approval[]; questions: Question[] }
@@ -106,8 +108,20 @@ export function reducer(state: UiState, action: Action): UiState {
       return parts.reduce(reducer, state);
     }
     case "log": {
+      // A turn whose end was missed (a closed stream) must not stay "thinking".
+      const ended = new Set(
+        action.rows.flatMap((r) =>
+          r.type === "message" &&
+          (r.message.status === "done" || r.message.status === "failed")
+            ? [r.message.id]
+            : [],
+        ),
+      );
+      const thinking = Object.fromEntries(
+        Object.entries(state.thinking).filter(([id]) => !ended.has(id)),
+      );
       const next = withRows(
-        { ...state, rows: [], threadOf: {}, loaded: true },
+        { ...state, rows: [], threadOf: {}, loaded: true, thinking },
         action.rows,
       );
       return next.selected === null
@@ -124,8 +138,18 @@ export function reducer(state: UiState, action: Action): UiState {
         approvals: action.approvals,
         questions: action.questions,
       };
-    case "agents":
-      return { ...state, agents: action.agents };
+    case "agents": {
+      const { agents, since } = action;
+      if (!since) return { ...state, agents };
+      // An entry newer than the reload may be newer than this answer: it stays.
+      const busy = new Set(agents.filter((a) => a.running).map((a) => a.id));
+      const thinking = Object.fromEntries(
+        Object.entries(state.thinking).filter(
+          ([id, m]) => since[id] !== m || busy.has(m.to),
+        ),
+      );
+      return { ...state, agents, thinking };
+    }
     case "tasks":
       return { ...state, tasks: action.tasks };
     case "event":

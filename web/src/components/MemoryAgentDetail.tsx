@@ -5,6 +5,7 @@ import {
   filterTopics,
   fullDay,
   plural,
+  projectId,
   projectTitle,
   roleTopics,
 } from "../memory-view.ts";
@@ -89,11 +90,11 @@ export function AgentDetail({
           <h3 className="section-label">Projects</h3>
           {projects.map(({ project, topics }) => (
             <Card
-              key={project.key}
+              key={projectId(project, data.projects)}
               head={
                 <>
                   <h4 translate="no" title={project.key}>
-                    {projectTitle(project)}
+                    {projectTitle(project, data.projects)}
                   </h4>
                   <ForkChip k={project.key} />
                   {project.path && (
@@ -102,7 +103,10 @@ export function AgentDetail({
                   <span className="mem-meta">{topicsMeta(topics)}</span>
                   <a
                     className="mem-link"
-                    {...pick(go, projectRoute(project.key))}
+                    {...pick(
+                      go,
+                      projectRoute(projectId(project, data.projects)),
+                    )}
                   >
                     Open repo ›
                   </a>

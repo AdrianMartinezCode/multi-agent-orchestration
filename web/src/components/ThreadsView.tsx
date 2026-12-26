@@ -30,7 +30,6 @@ type Props = {
   onFlow: (open: boolean) => void;
   chat: ChatItem[];
   actions: ReturnType<typeof useActions>;
-  error: string;
   onError: (e: unknown) => void;
   side: Side;
   onSide: (side: Side) => void;
@@ -123,7 +122,6 @@ export function ThreadsView(p: Props) {
         <PostForm
           key={`${state.selected ?? "new"}${side?.kind === "pair" ? `/${side.pair.a}/${side.pair.b}` : ""}`}
           state={state}
-          error={p.error}
           pair={side?.kind === "pair" ? side.pair : null}
           onPost={p.actions.post}
           onError={p.onError}

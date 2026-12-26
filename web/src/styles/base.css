@@ -41,6 +41,31 @@ button {
 .error {
   color: var(--bad);
 }
+/* A failed action, above whatever view is open. It has a row of its own
+   (shell.css), so however long it is it lies over no control. */
+.error-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+.error-notice > span {
+  min-width: 0;
+  max-height: 20vh;
+  overflow-y: auto;
+}
+.error-notice.inline {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border: 1px solid var(--bad);
+  border-radius: 8px;
+}
 .empty,
 .hint {
   color: var(--muted);
