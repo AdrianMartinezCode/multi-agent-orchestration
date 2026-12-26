@@ -331,6 +331,8 @@ export function applyTaskOps(
         const own = endThread(store, task.thread, why);
         if (changed(own)) cancelled.push(own);
         cancelled.push(...cancelSubtasks(store, task.id, op.reason));
+        // Its requester may wait on it (ADR 0090); one that cancels it knows.
+        if (op.by !== task.requestedBy) push(notifyCaller(store, task));
       }
     }
   }

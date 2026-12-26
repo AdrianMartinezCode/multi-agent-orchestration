@@ -109,6 +109,32 @@ describe("cancelling a task tree (ADR 0090)", () => {
     ).toBe(true);
   });
 
+  it("cancelling only a subtask tells the task above, which goes on", () => {
+    tree();
+    const [first] = queuedIn("t_root");
+    h.store.fail(first?.id as string, "its turn is over");
+    const { queued } = h.store.transaction(() =>
+      applyTaskOps(h.store, [
+        { op: "cancel", taskId: "t_a", by: "external:desk" },
+      ]),
+    );
+    expect([state("t_a"), state("t_aa")]).toEqual(["canceled", "canceled"]);
+    expect(state("t_root")).toBe("working");
+    expect(queuedIn("t_root").map((m) => [m.to, m.body])).toEqual([
+      ["planner", "Task t_a (evaluator) was canceled."],
+    ]);
+    expect(queued.map((m) => m.thread)).toEqual(["task:t_root"]);
+  });
+
+  it("does not tell a requester about its own cancel", () => {
+    tree();
+    const { queued } = h.store.transaction(() =>
+      applyTaskOps(h.store, [{ op: "cancel", taskId: "t_a", by: "planner" }]),
+    );
+    expect(state("t_a")).toBe("canceled");
+    expect(queued).toEqual([]);
+  });
+
   it("a task that fails stops the tasks below it", () => {
     tree();
     const [m] = h.store.threadMessages("task:t_a");
