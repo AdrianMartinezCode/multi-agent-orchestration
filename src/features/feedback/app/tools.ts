@@ -34,7 +34,7 @@ export type AmendMemory = {
 
 export type FeedbackAction = FeedbackRead | AmendMemory;
 
-/** The action as the Prolog list the rules match on; the note is in it, so a grant covers exactly this note. */
+/** The action as the Prolog list the rules match on; the note and feedback id are in it, so a grant covers exactly this note from this feedback. */
 export function feedbackTerm(action: FeedbackAction): string[] {
   if (action.kind === "feedback") return ["feedback", action.op];
   return [
@@ -42,7 +42,7 @@ export function feedbackTerm(action: FeedbackAction): string[] {
     action.agent ?? "none",
     action.scope,
     action.op,
-    JSON.stringify([action.topic, action.note]),
+    JSON.stringify([action.topic, action.note, action.feedbackId]),
   ];
 }
 
