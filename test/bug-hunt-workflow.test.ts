@@ -1,0 +1,115 @@
+// The bug-hunt workflow: a fixed sequence the bughunt lead follows, from the
+// scope the human accepts to the fixes merged on one branch.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
+import { splitFrontmatter } from "../src/adapters/definitions/frontmatter.ts";
+import { loadTeams } from "../src/adapters/definitions/teams.ts";
+import { loadWorkflow } from "../src/adapters/definitions/workflows.ts";
+import type { GateInput } from "../src/ports/gate.ts";
+import { prolog } from "./prolog.ts";
+
+const ROOT = join(import.meta.dirname, "..");
+const AGENTS = join(ROOT, "agents");
+const DIR = join(ROOT, "workflows", "bug-hunt");
+
+const STEPS = [
+  ["scope", "bughunt-lead"],
+  ["map", "scout"],
+  ["crawl", "bug-crawler"],
+  ["validate", "debugger"],
+  ["rank", "bughunt-lead"],
+  ["fix", "builder"],
+  ["review", "reviewer"],
+  ["finish", "bughunt-lead"],
+] as const;
+
+const { gate } = prolog(AGENTS);
+// Loaded inside each test, so a missing folder fails that test and not the file.
+const load = () => loadWorkflow(DIR, 1, AGENTS);
+/** Every .md file of the workflow, sub-folders included. */
+const markdown = () =>
+  readdirSync(DIR, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".md"))
+    .sort();
+const read = (f: string) => readFileSync(join(DIR, f), "utf8");
+const text = () => markdown().map(read).join("\n");
+
+describe("workflows/bug-hunt", () => {
+  it("loads as a sequence", () => {
+    const wf = load();
+    expect(wf.name).toBe("bug-hunt");
+    expect(wf.kind).toBe("sequence");
+  });
+
+  it("has one file per step, each with its agent resolved, in order", () => {
+    const files = load()
+      .files.filter((f) => f.group === "" && f.order !== undefined)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    expect(files.map((f) => [f.name, f.agent])).toEqual(STEPS);
+  });
+
+  it("chains each step to the next, and finish to none", () => {
+    const byName = new Map(load().files.map((f) => [f.name, f]));
+    STEPS.forEach(([name], i) => {
+      const next = STEPS[i + 1]?.[0];
+      expect(byName.get(name)?.next, name).toEqual(next ? [next] : []);
+    });
+  });
+
+  it("stops at the human at scope and rank, and nowhere else", () => {
+    const byName = new Map(load().files.map((f) => [f.name, f]));
+    for (const name of ["scope", "rank"]) {
+      expect(byName.get(name)?.gate, name).toBe("human");
+    }
+    const gated = markdown().filter(
+      (f) => "gate" in (splitFrontmatter(read(f), join(DIR, f)).data as object),
+    );
+    expect(gated).toEqual(["rank.md", "scope.md"]);
+  });
+
+  it("is attached to team:bughunt", () => {
+    const team = loadTeams(AGENTS).teams.find((t) => t.id === "bughunt");
+    expect(team?.workflowNames).toContain("bug-hunt");
+  });
+
+  it("can be read by the bughunt lead and its crawler", async () => {
+    for (const id of ["bughunt-lead", "bug-crawler"]) {
+      await expect(
+        gate({
+          agent: id,
+          action: { kind: "read_workflow", workflow: "bug-hunt" },
+          spec: new Agent({ dir: join(AGENTS, id) }).load(),
+        } as unknown as GateInput),
+        id,
+      ).resolves.toMatchObject({ decision: "allow" });
+    }
+  });
+
+  it("is named by the bughunt lead's prompt", () => {
+    const file = join(AGENTS, "bughunt-lead", "agent.md");
+    const { body } = splitFrontmatter(readFileSync(file, "utf8"), file);
+    expect(body).toContain("bug-hunt");
+  });
+
+  it("gives the four verdict words", () => {
+    const all = text();
+    for (const verdict of [
+      "confirmed",
+      "not reproduced",
+      "accepted by",
+      "duplicate of",
+    ]) {
+      expect(all).toContain(verdict);
+    }
+  });
+
+  it("caps a bughunt at 20 subtasks", () => {
+    expect(text()).toMatch(/\bsubtasks\b.*\b20\b|\b20\b.*\bsubtasks\b/i);
+  });
+
+  it("never runs a third crawl round", () => {
+    expect(text()).toMatch(/never a third|no third/i);
+  });
+});
