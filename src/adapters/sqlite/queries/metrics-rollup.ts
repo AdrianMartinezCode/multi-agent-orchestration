@@ -202,11 +202,10 @@ export function metricsTurns(
     : q.thread
       ? { kind: "thread", id: q.thread }
       : { kind: "all" };
-  const facts = readFacts(db, scope, q.since);
-  const both = q.agent && q.thread ? q.thread : undefined;
-  if (both !== undefined) {
-    facts.turns = facts.turns.filter((t) => t.thread === both);
-    facts.fails = facts.fails.filter((f) => f.thread === both);
-  }
-  return { rows: metricsTurnRows(facts, q.limit ?? 50) };
+  const limit = q.limit ?? 50;
+  const facts = readFacts(db, scope, q.since, {
+    limit,
+    ...(q.thread && { thread: q.thread }),
+  });
+  return { rows: metricsTurnRows(facts, limit) };
 }

@@ -213,6 +213,15 @@ export class SqliteStore implements Store {
     });
   }
 
+  exhausted(): StoredMessage[] {
+    const rows = this.db
+      .prepare(
+        "SELECT * FROM messages WHERE status = 'queued' AND attempts >= ? ORDER BY seq",
+      )
+      .all(this.maxAttempts) as MessageRow[];
+    return rows.map(toStored);
+  }
+
   complete(id: string): void {
     this.transition(id, "claimed", "done", null);
   }

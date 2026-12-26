@@ -13,7 +13,7 @@ import { FsAgent as Agent } from "../src/adapters/definitions/agents.ts";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
 import { ensureWorktree } from "../src/adapters/git/worktree.ts";
 import { EventBus } from "../src/adapters/memory/event-bus.ts";
-import { CancelRegistry } from "../src/core/app/cancel.ts";
+import { CancelRegistry, cancelThread } from "../src/core/app/cancel.ts";
 import { Dispatcher } from "../src/core/app/dispatcher.ts";
 import { releaseOrCancelled } from "../src/core/app/runners/release.ts";
 import { settleAfterFailure, taskBody } from "../src/core/app/tasks.ts";
@@ -22,7 +22,7 @@ import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
 import { systemClock, testClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
-import { Harness } from "./harness.ts";
+import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
 let h: Harness;
@@ -414,6 +414,117 @@ describe("work that is not stuck is left alone", () => {
 
     registry.done("some-other-turn");
     expect(checkStalled(busy, later(PAST))).toHaveLength(1);
+  });
+
+  it("messages the dispatcher leaves queued while the rules do not load", async () => {
+    let broken = true;
+    const { runner } = h.setup(
+      { writer: () => [text("done")] },
+      {
+        gate: (gate) => (input) =>
+          broken
+            ? Promise.resolve({ decision: "deny", rule: "rules_error/0" })
+            : gate(input),
+      },
+    );
+    const tasks = [startTask().task, startTask().task];
+    const watch = deps({ holding: () => runner.holding });
+    expect((await runner.runUntilIdle({ parallel: 4 })).stopped).toBe("paused");
+
+    expect(checkStalled(watch, later(PAST))).toEqual([]);
+    expect(tasks.map((t) => h.store.tasks.get(t.id)?.state)).toEqual([
+      "working",
+      "working",
+    ]);
+
+    broken = false;
+    await runner.runOnce();
+    expect(checkStalled(watch, later(PAST))).toHaveLength(1);
+  });
+
+  /** The gate answer when an agent's rules do not load. */
+  const rulesError = { decision: "deny", rule: "rules_error/0" } as const;
+
+  it("messages of an agent whose rules do not load, while another agent's do", async () => {
+    const { runner, outcomes } = h.setup(
+      { planner: [[text("done")]] },
+      {
+        gate: (gate) => (input) =>
+          input.agent === "writer" ? Promise.resolve(rulesError) : gate(input),
+      },
+    );
+    // Claimed in one pass: the writer's first, then the planner's.
+    const tasks = [startTask().task, startTask().task];
+    h.fromHuman("planner", "hello", "plain");
+    expect((await runner.runUntilIdle({ parallel: 4 })).stopped).toBe("paused");
+    expect(outcomes.map((o) => [o.message.to, o.status])).toEqual([
+      ["planner", "done"],
+    ]);
+
+    expect(runner.holding).toBe(true);
+    const watch = deps({ holding: () => runner.holding });
+    expect(checkStalled(watch, later(PAST))).toEqual([]);
+    expect(tasks.map((t) => h.store.tasks.get(t.id)?.state)).toEqual([
+      "working",
+      "working",
+    ]);
+  });
+
+  it("stops holding when the broken agent's queued messages are cancelled", async () => {
+    const { runner } = h.setup(
+      {},
+      { gate: () => () => Promise.resolve(rulesError) },
+    );
+    const { task, message } = startTask();
+    expect((await runner.runUntilIdle()).stopped).toBe("paused");
+    expect(runner.holding).toBe(true);
+
+    cancelThread(
+      {
+        store: h.store,
+        cancels: new CancelRegistry(systemClock),
+        events: new EventBus(),
+      },
+      task.thread,
+    );
+
+    expect(h.store.get(message.id)?.status).not.toBe("queued");
+    expect(runner.holding).toBe(false);
+  });
+
+  it("stops holding when the broken agent is removed", async () => {
+    const agents = new Map([
+      ["writer", new Agent({ dir: h.writeAgent("writer", []) })],
+    ]);
+    const runner = new Dispatcher({
+      clock: systemClock,
+      store: h.store,
+      agents: (id) => agents.get(id),
+      runners: {},
+      gate: () => Promise.resolve(rulesError),
+    });
+    startTask();
+    expect((await runner.runUntilIdle()).stopped).toBe("paused");
+    expect(runner.holding).toBe(true);
+
+    agents.delete("writer");
+
+    expect(runner.holding).toBe(false);
+  });
+
+  it("messages the dispatcher leaves queued while it waits for a restart", async () => {
+    const { runner } = h.setup({ writer: [[text("unused")]] });
+    const { task, message } = startTask();
+    let hold = true;
+    const watch = deps({ holding: () => runner.holding });
+    const held = await runner.runUntilIdle({ hold: () => hold });
+    expect(held).toEqual({ turns: 0, stopped: "held" });
+
+    expect(checkStalled(watch, later(PAST))).toEqual([]);
+    untouched(message.id, "queued", task.id);
+
+    hold = false;
+    expect(checkStalled(watch, later(PAST))).toHaveLength(1);
   });
 
   it("messages in a thread that is not a task", () => {

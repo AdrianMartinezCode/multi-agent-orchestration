@@ -172,7 +172,8 @@ describe("the form, after it is sent", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Send report" }));
     const status = await screen.findByRole("status");
-    expect(document.activeElement).toBe(status);
+    // The focus moves in an effect, which may run after the message shows.
+    await waitFor(() => expect(document.activeElement).toBe(status));
   });
 });
 

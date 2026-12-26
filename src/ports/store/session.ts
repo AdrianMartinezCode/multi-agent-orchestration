@@ -11,6 +11,11 @@ export type SessionTotals = {
   input: number;
   cached: number;
   output: number;
+  /**
+   * Cost beyond `costUsd` that failed runs already charged to the thread's task
+   * (ADR 0192).
+   */
+  chargedUsd?: number;
 };
 
 /** A Claude Code session and the hash of the system prompt it started with. */

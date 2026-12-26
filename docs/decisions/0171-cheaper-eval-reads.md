@@ -1,6 +1,6 @@
 # 0171. Cheaper eval reads
 
-- Status: accepted
+- Status: accepted; the rejection of "other indexes" is superseded by [0193](0193-indexes-for-the-slow-reads.md)
 - Date: 2026-12-21
 
 ## Context

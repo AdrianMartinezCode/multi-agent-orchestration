@@ -215,6 +215,9 @@ describe("prompts", () => {
     expect(text).toContain("- uses pnpm");
     expect(text).toContain("git worktree /wt/coder");
     expect(text).toContain("`ls`, `pnpm test`");
+    expect(text).toContain(
+      "So are an unquoted { and a $ outside single quotes (write \\$ or use single quotes), and git options that write a file or run a program.",
+    );
     expect(text).toContain("WebSearch and WebFetch are denied.");
     expect(claudeSystemPrompt({ ...spec, web: true }, "/wt")).toContain(
       "WebSearch and WebFetch are allowed.",

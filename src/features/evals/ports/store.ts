@@ -183,7 +183,10 @@ export type SampleCandidate = {
   rated: boolean;
 };
 
-/** One judge row on a real task (a row of no run), for the scorecard's judge tiles. */
+/**
+ * A real task's newest pass or fail judge row of one dimension (a row of no
+ * run), for the scorecard's judge tiles.
+ */
 export type SampledGrade = {
   taskId: string;
   /** When the task was created, which buckets it into a week. */
@@ -344,9 +347,15 @@ export interface EvalsStore {
   /**
    * The scored tasks of `scope`, oldest first, created at or after `since`
    * when given. A task in `eval_results` is left out, and a team's tree with
-   * it.
+   * it. `evalTasks` is `evalTaskIds()` when the caller has it already.
    */
-  scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[];
+  scorecardFacts(
+    scope: ScorecardScope,
+    since?: string,
+    evalTasks?: readonly string[],
+  ): ScorecardFact[];
+  /** Every task of an eval run, with all tasks below it: the ones no scorecard counts. */
+  evalTaskIds(): string[];
   /**
    * Completed tasks created at or after `since`, oldest first, that the weekly
    * sampler may judge: none requested by an eval run, none of `eval-judge`.
@@ -393,6 +402,10 @@ export interface EvalsStore {
   /** The job whose labelling task is `labelTaskId`, or null. */
   labelJobByTask(labelTaskId: string): LabelJob | null;
   /** What the tasks requested by `evals:label` cost, created at or after `sinceIso`. */
+  /**
+   * What the labelling tasks made since then count against the daily cap: their
+   * cost, and at least the budget of one that failed or was canceled.
+   */
   labellingSpend(sinceIso: string): number;
   /**
    * The latest judge row of each task, rubric, rubric version and model

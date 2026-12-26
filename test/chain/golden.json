@@ -1131,7 +1131,8 @@
       {
         "op": "cancel",
         "taskId": "t_open0001",
-        "by": "lead"
+        "by": "lead",
+        "thread": "task:t_lead0001"
       }
     ],
     "gateCalls": 1

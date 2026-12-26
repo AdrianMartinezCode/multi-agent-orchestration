@@ -278,7 +278,9 @@ export function buildScorecard(
 
 /** What `scorecardFor` reads: the facts, and for the judge tiles the sample and the calibration. */
 export type ScorecardReads = Pick<EvalsStore, "scorecardFacts"> &
-  Partial<Pick<EvalsStore, "sampledGrades" | "labels" | "judgedItems">>;
+  Partial<
+    Pick<EvalsStore, "evalTaskIds" | "sampledGrades" | "labels" | "judgedItems">
+  >;
 
 /**
  * Whether a judge is calibrated, from the store's labels and judged items. It
@@ -308,10 +310,12 @@ export function scorecardFor(
   opts: {
     since?: string;
     versions?: VersionMarker[];
+    /** `store.evalTaskIds()` when the caller has it already. */
+    evalTasks?: readonly string[];
   } & Partial<Calibrations> = {},
 ): Scorecard {
   const scope = scopeOf(target);
-  const facts = store.scorecardFacts(scope, opts.since);
+  const facts = store.scorecardFacts(scope, opts.since, opts.evalTasks);
   const { sampledGrades } = store;
   const { calibrated, basisOf } = opts;
   const calibration = calibrated

@@ -142,6 +142,21 @@ const CODE_CASES: GateCase[] = [
     expected: deny("bash_simple/1"),
   },
   {
+    name: "Bash with a word the shell would rewrite is denied",
+    input: tool("Bash", { command: "git status {--short,-b}" }),
+    expected: deny("shell_expansion/1"),
+  },
+  {
+    name: "Bash with braces and a dollar in single quotes is allowed",
+    input: tool("Bash", { command: "ls 'a{b,c}$d'" }),
+    expected: allow("bash_allowed/2"),
+  },
+  {
+    name: "Bash with a git option that writes a file is denied",
+    input: tool("Bash", { command: "git log --output=x" }),
+    expected: deny("git_writes_or_runs/1"),
+  },
+  {
     name: "Bash with no command is denied",
     input: tool("Bash", {}),
     expected: deny("bash_allowed/2"),
@@ -340,7 +355,11 @@ export const CASE_AGENTS: AgentSpec[] = [
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
   // The verifier's Bash list is what a case's `run:` command is checked against (ADR 0162).
-  spec("verifier", [], ["ls", "git diff", "pnpm test", "pnpm vitest"]),
+  spec(
+    "verifier",
+    [],
+    ["ls", "git diff", "git log", "pnpm test", "pnpm vitest"],
+  ),
   { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
   // Team dev (ADR 0096): devlead leads; coder, tester, linter and qa are members.
   { ...DEV_LEAD, acceptsTasksFrom: [] },
@@ -416,6 +435,21 @@ const EVAL_CASES: GateCase[] = [
   {
     name: "a chained command is denied though its first part is allowed",
     input: evalCheck("evals:e_1", "pnpm test && curl http://example.com"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a command with a $ outside single quotes is denied (ADR 0190)",
+    input: evalCheck("evals:e_1", "pnpm test $HOME"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a command with an unquoted { is denied (ADR 0190)",
+    input: evalCheck("evals:e_1", "pnpm test {a,b}"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a git option that writes a file is denied (ADR 0190)",
+    input: evalCheck("evals:e_1", "git log -1 --output=out.txt"),
     expected: deny("eval_check/2"),
   },
   {
