@@ -5,7 +5,7 @@ description: The brief to fill and paste for each kind of subtask, and the comma
 Copy one block, fill every `<...>`, drop a line that does not apply. The agent has not seen your conversation.
 
 ## Commands each agent can run
-Fill `<commands>` from the repo's commands in `map.md`, keeping only those in the agent's row. Nothing else runs.
+Fill `<commands>` from the repo's commands in `map.md`, keeping only those in the agent's row. Nothing else runs, so ask no agent for the output of another command.
 
 - **Tests** (for `verifier`, `bug-crawler`, `debugger`, `builder`, `reviewer`): `pnpm test`, `pnpm vitest`, `npm test`, `pytest`, `python -m pytest`, `uv run pytest`, `go test`, `cargo test`, `make test`.
 - **Install** (those five and `ux-evaluator`): `pnpm install --frozen-lockfile`, `npm ci`.
@@ -143,6 +143,17 @@ The severity is one of these three words:
 - Minor: the rest.
 ```
 
+## Rules of a fix
+Paste this for `<fix rules>` in the fix and repair briefs. It binds the approach you choose too.
+```
+A fix never refuses input that the standard or the project's own docs allow. If closing a trigger needs that, keep the behaviour, correct the text that promises too much, and offer the stricter behaviour in your result as the human's choice.
+Report a denied command as not run: never get its effect another way, such as through a temporary test file.
+```
+Paste this for `<refusal check>` in the review and repair check briefs.
+```
+Also answer: what valid use does this fix now refuse? Try it with input the fixed code did not make, from the standard, the docs or another implementation, and say what you did not run. A choice I made does not exempt a change from this. A valid use now refused is an Important finding and fails the check. A trigger left open to keep a valid use, with the text corrected, counts as covered.
+```
+
 ## fix (builder)
 ```
 Workflow: bug-hunt, file: fix.md
@@ -151,6 +162,7 @@ Fix these bugs, and only them:
 <each bug from bugs.md in full, with every trigger and its verdict line>
 Proof tests: read with `git show <proof branch>:<file>` and write the file yourself. Never merge a proof branch. A test that was not committed is on no branch: its text is under its bug above.
 For each bug: the failing test first, then the fix, then one commit. A bug you cannot reproduce is returned unfixed, with what you tried.
+<fix rules>
 Commands: <commands>. Decision-record number, if one is needed: <number or none>.
 Tests that already failed at the base commit: <list or none>. Leave them, unless a bug above is why they fail.
 Do not push. This repo is <public|private>. A commit message states the new rule, not the hole, and no security finding goes in a decision record or a note.
@@ -167,6 +179,7 @@ Target: <absolute repo path>. Branch: <package branch>. Base: <start commit or b
 This is a fix, not a feature. It must fix:
 <each original finding in full, quoted, with every trigger>
 Answer first: is every trigger covered (one line per bug), and does the fix break something new? Then your usual findings.
+<refusal check>
 Commands: <commands>. Tests that already failed at the base commit: <list or none>.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret. Security findings go in your result only, never in a note.
@@ -182,6 +195,7 @@ Repair only this:
 The original findings, with every trigger:
 <quoted>
 Failing test first, one commit per finding. If the same kind of hole keeps coming back, change the approach instead of adding one more case.
+<fix rules>
 Commands: <commands>. Do not push. This repo is <public|private>. A commit message states the new rule, not the hole.
 Tests that already failed at the base commit: <list or none>. They do not count against your repair.
 If a hook refuses a commit, never skip it. When your change is why it fails, fix that. When it fails only for those tests, leave your work uncommitted and end with your worktree's path (`git rev-parse --show-toplevel`), the files changed and the hook's output.
@@ -196,6 +210,7 @@ Workflow: bug-hunt, file: review.md
 Target: <absolute repo path>. Branch: <repair branch>. First `git checkout --detach <repair branch>`.
 Check: executable. Criteria: (1) each finding below is repaired, (2) each trigger of the original findings is covered, (3) the tests pass, apart from those that already failed at the base commit: <list or none>.
 <the review findings, then the original findings, in full>
+<refusal check>
 Commands: <commands>. A dependency step you cannot run does not fail the check when the tests still run.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
