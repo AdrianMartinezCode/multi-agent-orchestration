@@ -36,7 +36,22 @@ A schedule fires while `serve` or `run` is running. `every` is `15m`, `2h` or `1
 
 ## How events are treated
 
-- Each event starts a new thread from `source:<name>`.
+Each event starts a new thread. Bad entries are printed at start and skipped. Edit the file and restart to change them.
+
+### Webhooks
+
+An outsider writes a webhook's body.
+
+- The message comes from `source:<name>`.
 - Agents get the body marked as untrusted data, not instructions.
 - The thread is tainted: risky actions in it (a Claude agent's Bash or edit, a send to a Claude agent) ask for your approval even when the rules allow them. See [Rules, approvals and questions](rules-and-approvals.md).
-- Bad entries are printed at start and skipped. Edit the file and restart to change sources.
+
+### Schedules
+
+You write a schedule's body, in a file you control ([ADR 0189](../decisions/0189-schedules-do-not-taint.md)).
+
+- The message comes from `schedule:<name>`, as a `tell`.
+- Agents read the body as your instruction.
+- The thread is not tainted, so a scheduled run gets the same gate answers as one you start.
+
+A schedule's body is an instruction that runs unattended. Review changes to an `events.json` (yours, an agent's or a plugin's) like changes to an `agent.md`.

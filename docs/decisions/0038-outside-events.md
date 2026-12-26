@@ -1,6 +1,6 @@
 # 0038. Outside events: source messages, local webhooks with a per-source secret, simple schedules
 
-- Status: accepted
+- Status: accepted; amended by [0189](0189-schedules-do-not-taint.md): a schedule sends a `tell` from `schedule:<name>`
 - Date: 2026-12-01
 
 ## Context

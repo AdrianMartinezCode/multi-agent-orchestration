@@ -261,7 +261,7 @@ The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the othe
 
 **What the review does alone.** It needs no help from a session ([ADR 0168](../decisions/0168-evals-first-review-fixes.md)): the lead picks the tasks to read with `sample_tasks`, runs the designer's unmerged cases with `run_eval(…, ref)` on the designer's branch, ends its turn and reads each run when the end message arrives (and may `cancel_eval_run`), and reports what waits in the label queue. When the findings call for cases and no change to an agent, it makes a case-only `propose_change`.
 
-**Weekly.** `agents/eval-lead/events.json` has the schedule `weekly-review`, every 7 days at 06:00, with the body "Run the eval-review workflow for the past week." You can start a review yourself with a task to `team:evals`, for example `pnpm cli send team:evals "review the weakest agent"`.
+**Weekly.** `agents/eval-lead/events.json` has the schedule `weekly-review`, every 7 days at 06:00, with the body "Run the eval-review workflow for the past week." A scheduled thread is not tainted ([ADR 0189](../decisions/0189-schedules-do-not-taint.md)), so the review runs without approvals until it asks you with `propose_change`. You can start a review yourself with a task to `team:evals`, for example `pnpm cli send team:evals "review the weakest agent"`.
 
 **The tools** are feature tools, offered only to an agent with `runs_evals: lead | designer | auditor` in `agent.md` (core agents only, like `judges_evals`). The gate decides by role:
 
