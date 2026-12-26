@@ -21,6 +21,7 @@ Severity: critical|major|minor | Status: open|picked|fixed|parked|returned | Sec
 <the original finding in full, with every trigger>
 Merged ids: <ids or none>
 Verdict: <the verdict line>
+Proof: <command, or branch:file, or the whole text of a test that was not committed>
 Package: <branch or none>
 ```
 

@@ -214,3 +214,26 @@ describe("finding 3: finding ids come from a prefix in the brief", () => {
     expect(read("crawl.md")).toContain("`P1`");
   });
 });
+
+describe("finding 5: a proof test a hook refuses", () => {
+  const squash = (s: string) => s.replace(/\s+/g, " ");
+  const brief = (name: string) =>
+    squash(
+      read("templates/task-input.md")
+        .split(/^## /m)
+        .find((b) => b.startsWith(`${name} (`)) ?? "",
+    );
+
+  it("is left uncommitted, with its text in the prover's result", () => {
+    const prove = brief("prove");
+    expect(prove).toMatch(/hook (refuses|rejects|blocks|denies|fails)/i);
+    expect(prove).toMatch(/uncommitted|not committed/i);
+    expect(prove).toMatch(/test('s)? text|text of the test/i);
+    expect(squash(read("validate.md"))).toMatch(/\bhook\b/i);
+  });
+
+  it("tells the fix brief where the uncommitted test's text is", () => {
+    expect(brief("fix")).toMatch(/uncommitted|not committed/i);
+    expect(brief("fix")).toMatch(/\btext\b/i);
+  });
+});

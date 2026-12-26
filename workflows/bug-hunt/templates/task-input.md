@@ -97,7 +97,7 @@ Target: <absolute repo path>. Base commit: <sha>. If `git log --oneline <sha>..H
 Prove these findings. Do not fix them: change no code, only add tests.
 <per finding: id, place, trigger, what happens, what should happen>
 For each, look for a cheap deterministic check first (a command, query or dry run). Else write a failing test and see it fail for this reason. Then look for the wider class: other places or triggers with the same cause.
-Commands: <commands>. Commit the tests with `git add` and `git commit`. The test name and message state the expected rule, not a security hole; a security finding gets no commit, give its proof in your result.
+Commands: <commands>. Commit the tests with `git add` and `git commit`. The test name and message state the expected rule, not a security hole; a security finding gets no commit, give its proof in your result. If a hook refuses a commit, never skip it: leave the test uncommitted and give the test's text, with its file, in your result.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
 End with your branch (`git branch --show-current`) and exactly one line per finding:
@@ -137,7 +137,7 @@ Workflow: bug-hunt, file: fix.md
 Target: <absolute repo path>. Start: `git switch -c <package branch> <start commit or branch>`.
 Fix these bugs, and only them:
 <each bug from bugs.md in full, with every trigger and its verdict line>
-Proof tests: read with `git show <proof branch>:<file>` and write the file yourself. Never merge a proof branch.
+Proof tests: read with `git show <proof branch>:<file>` and write the file yourself. Never merge a proof branch. A test that was not committed is on no branch: its text is under its bug above.
 For each bug: the failing test first, then the fix, then one commit. A bug you cannot reproduce is returned unfixed, with what you tried.
 Commands: <commands>. Decision-record number, if one is needed: <number or none>.
 Tests that already failed at the base commit: <list or none>. Leave them, unless a bug above is why they fail.

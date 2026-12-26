@@ -20,6 +20,8 @@ Send each the claim and the trigger, never the crawler's reasoning, confidence o
 
 **Out:** one verdict line per finding. These lines count, not an overall pass or fail.
 
+A proof test is on the prover's branch, unless a hook of the repo refused the commit or the finding is a security one. Then its text is only in the prover's result: keep it, for `bugs.md`.
+
 **Limits:** tasks and findings per task, see the table.
 
 **Go on** when every finding has a verdict line, or is listed as "not validated".
