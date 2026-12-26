@@ -318,8 +318,9 @@ describe("tasks golden (before the task tools become a feature module)", () => {
       const parent = w.taskId("Parent");
       out.push(
         await w.turn("native", "mid", `task:${parent}`, [
+          // The capped child first: an uncapped one takes all that is left.
+          create("capped", "Child two"),
           create("leaf", "Child one"),
-          create("leaf", "Child two"),
         ]),
       );
       out.push(
@@ -328,7 +329,7 @@ describe("tasks golden (before the task tools become a feature module)", () => {
         ]),
       );
       out.push(
-        await w.turn("native", "leaf", `task:${w.taskId("Child two")}`, [
+        await w.turn("native", "capped", `task:${w.taskId("Child two")}`, [
           ["update_task", { state: "completed", message: "Done early" }],
         ]),
       );

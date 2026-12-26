@@ -67,7 +67,7 @@ const AGENTS: Record<string, string> = {
   mid: "accepts_tasks_from: [boss]\nmax_budget_usd: 5\n",
   leaf: "accepts_tasks_from: [mid, boss]\n",
   picky: "accepts_tasks_from: [mid]\n",
-  capped: "accepts_tasks_from: [boss]\nmax_budget_usd: 2\n",
+  capped: "accepts_tasks_from: [boss, mid]\nmax_budget_usd: 2\n",
   single:
     'kind: instantiated\nmax_concurrent_tasks: 1\naccepts_tasks_from: [boss, "external:*"]\n',
   coder:
