@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { useLiveEvents } from "../events.ts";
-import { initialState, reducer, refreshesAgents } from "../model.ts";
+import { errorText } from "../format.ts";
+import {
+  initialState,
+  reducer,
+  refreshesAgents,
+  type Whole,
+} from "../model.ts";
 import type { LiveEvent, Task, ThreadSummary } from "../wire.ts";
 
 /** Calls `fn` once, 150 ms after the last call. */
@@ -145,8 +151,34 @@ export function useWorld() {
     },
     [refreshAgentsSoon, refreshPluginsSoon, refreshThreadsSoon],
   );
+  // A cut log holds only part of an old thread: the open one is read by itself,
+  // again after a reconnect, which may have missed rows of it.
+  const [threadTries, setThreadTries] = useState(0);
+  const retryThread = useCallback(() => setThreadTries((n) => n + 1), []);
+  const open = state.cut ? state.selected : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: threadTries is a refetch trigger.
+  useEffect(() => {
+    if (open === null) return;
+    let alive = true;
+    const say = (whole: Whole) => alive && dispatch({ type: "whole", whole });
+    say({ thread: open, status: "loading" });
+    api.log(open).then(
+      (rows) => {
+        if (!alive) return;
+        dispatch({ type: "threadRows", thread: open, rows });
+        say({ thread: open, status: "ready" });
+      },
+      (e: unknown) =>
+        say({ thread: open, status: "failed", why: errorText(e) }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [open, threadTries]);
+
   const conn = useLiveEvents(onEvent, () => {
     reload().catch(showError);
+    retryThread();
   });
 
   useEffect(() => {
@@ -166,6 +198,7 @@ export function useWorld() {
     showError,
     reload,
     reloadPlugins: loadPlugins,
+    retryThread,
     refreshTasks,
     loadTasks: loadAndApplyTasks,
     tasks,

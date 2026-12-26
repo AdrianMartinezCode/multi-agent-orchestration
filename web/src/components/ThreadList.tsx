@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { elapsed, money } from "../format.ts";
-import type { UiState } from "../model.ts";
+import { LOG_LIMIT, type UiState } from "../model.ts";
 import { pluginOfAgent } from "../plugins.ts";
 import { statusOf } from "../status.ts";
 import { plainTitle, threadMarks } from "../thread.ts";
@@ -230,7 +230,16 @@ export function ThreadList({
         ) : shown.length === 0 ? (
           <div className="empty">
             {query.trim() !== "" ? (
-              <p>No threads match “{query.trim()}”.</p>
+              <>
+                <p>No threads match “{query.trim()}”.</p>
+                {state.cut && (
+                  <p>
+                    Agent names are searched only in the newest{" "}
+                    {LOG_LIMIT.toLocaleString("en-US")} log rows and in the open
+                    thread.
+                  </p>
+                )}
+              </>
             ) : (
               <>
                 <p>No {word} threads in the last 30 days.</p>

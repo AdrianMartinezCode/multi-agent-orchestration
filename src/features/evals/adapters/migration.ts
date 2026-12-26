@@ -186,6 +186,24 @@ INSERT OR IGNORE INTO eval_labelling (id) VALUES (1);
 };
 
 /**
+ * Version 28 (ADR 0198): the runs whose end is still to be told, and to whom. A
+ * row is removed in the transaction that queues the message.
+ */
+export const EVALS_MIGRATION_V28: Migration = {
+  version: 28,
+  up: (db) => {
+    db.exec(`
+CREATE TABLE IF NOT EXISTS eval_run_waits (
+  run_id TEXT PRIMARY KEY,
+  thread TEXT NOT NULL,
+  agent  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS eval_run_waits_thread ON eval_run_waits (thread);
+`);
+  },
+};
+
+/**
  * Version 21 (E3, ADR 0162 §5): what the judge cache is keyed on
  * (`judge_model`, `result_hash`) and what tells a run a dead process left
  * `running` (`pid`, `host`). Each column is added only when it is missing.

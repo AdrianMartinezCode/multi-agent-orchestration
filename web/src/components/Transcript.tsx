@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
-import { liveInThread, type Row, type UiState } from "../model.ts";
+import { liveInThread, partial, type Row, type UiState } from "../model.ts";
 import { groupHops, type HopItem, rowView } from "../rows.ts";
 import { targetName } from "../teams.ts";
 import { plainTitle } from "../thread.ts";
@@ -260,11 +260,11 @@ export function Transcript({
                   Pick one under Threads, or write below to start a new one.
                 </p>
               </>
-            ) : state.loaded ? (
+            ) : state.loaded && !partial(state) ? (
               <p>Nothing here yet.</p>
-            ) : (
+            ) : !state.loaded ? (
               <p>Loading…</p>
-            )}
+            ) : null}
           </div>
         )}
       </div>

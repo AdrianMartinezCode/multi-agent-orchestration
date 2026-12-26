@@ -103,6 +103,13 @@
           "decision": "allow",
           "rule": "accepts_tasks/2"
         },
+        "audit": {
+          "action": "create_task",
+          "args": {
+            "agent": "writer",
+            "input": "Draft the intro."
+          }
+        },
         "at": "<time>"
       },
       {
@@ -121,6 +128,13 @@
         "decision": {
           "decision": "allow",
           "rule": "can_message/2"
+        },
+        "audit": {
+          "action": "send_message",
+          "args": {
+            "to": "writer",
+            "body": "FYI: casual tone"
+          }
         },
         "at": "<time>"
       },

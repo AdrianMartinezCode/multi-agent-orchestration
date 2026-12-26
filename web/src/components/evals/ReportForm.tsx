@@ -6,8 +6,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { api } from "../../api.ts";
+import { api, Unreachable } from "../../api.ts";
 import { OpenRouteContext } from "../../hooks/openRoute.ts";
+import { useDraft } from "../../hooks/useDraft.ts";
 import { Icon } from "../ui.tsx";
 import { TaskLink } from "./BehaviourReports.tsx";
 
@@ -39,24 +40,39 @@ type Props = {
   onClose: () => void;
   /** Called once the report is stored, so a list of reports can fetch again. */
   onSent?: (() => void) | undefined;
+  /** False for a form that came back by itself: focus stays where it is. */
+  takeFocus?: boolean;
 };
+
+/** One draft per task, else per agent or team (ADR 0194). */
+const draftName = (target: string, taskId?: string) =>
+  taskId ? `task:${taskId}` : target;
 
 /**
  * The trigger, the open state and the focus of an inline report form: the
- * trigger gets `aria-expanded`, and closing the form puts focus back on it.
+ * trigger gets `aria-expanded`, and closing the form puts focus back on it. A
+ * form left open is open again when its host comes back, without taking focus.
  */
-export function useReportForm() {
+export function useReportForm(target: string, taskId?: string) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const name = draftName(target, taskId);
+  const left = useDraft(`report-open:${name}`);
+  const open = left.text !== "";
+  const clicked = useRef("");
   return {
     open,
+    takeFocus: clicked.current === name,
     trigger: {
       ref: trigger,
       "aria-expanded": open,
-      onClick: () => setOpen((o) => !o),
+      onClick: () => {
+        clicked.current = open ? "" : name;
+        left.setText(open ? "" : "open");
+      },
     },
     onClose: () => {
-      setOpen(false);
+      clicked.current = "";
+      left.setText("");
       trigger.current?.focus();
     },
   };
@@ -69,18 +85,41 @@ export function ReportForm({
   taskId,
   onClose,
   onSent,
+  takeFocus = true,
 }: Props) {
   const open = useContext(OpenRouteContext);
-  const [kind, setKind] = useState<Kind | null>(null);
-  const [what, setWhat] = useState("");
-  const [expected, setExpected] = useState("");
+  // What is typed lives in the page's draft store: a change of tab or view
+  // keeps it, and a send that went through drops it.
+  const name = draftName(target, taskId);
+  const kindDraft = useDraft(`report-kind:${name}`);
+  const whatDraft = useDraft(`report-what:${name}`);
+  const expectedDraft = useDraft(`report-expected:${name}`);
+  const openDraft = useDraft(`report-open:${name}`);
+  const kind = (kindDraft.text || null) as Kind | null;
+  const what = whatDraft.text;
+  const expected = expectedDraft.text;
+  const busy = whatDraft.sending;
   const [invalid, setInvalid] = useState({ kind: false, what: false });
   const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const first = useRef<HTMLInputElement>(null);
   const whatBox = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => first.current?.focus(), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on mount.
+  useEffect(() => {
+    if (takeFocus) first.current?.focus();
+  }, []);
+  // A sent report's result is not reopened; nor is a form that left mid-send.
+  const delivered = useRef(false);
+  const gone = useRef(false);
+  const forget = () => openDraft.store.write(openDraft.key, "");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on unmount.
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      if (delivered.current) forget();
+    };
+  }, []);
 
   if (sent) {
     return (
@@ -108,7 +147,7 @@ export function ReportForm({
       (missing.kind ? first : whatBox).current?.focus();
       return;
     }
-    setBusy(true);
+    whatDraft.store.setSending(whatDraft.key, true);
     setProblem("");
     api
       .evalReport({
@@ -120,12 +159,21 @@ export function ReportForm({
       })
       .then(
         (done) => {
+          delivered.current = true;
+          for (const d of [kindDraft, whatDraft, expectedDraft]) d.setText("");
+          if (gone.current) forget();
           setSent(done);
           onSent?.();
         },
-        (err) => setProblem(err instanceof Error ? err.message : String(err)),
+        // An unreachable server's message already says what was not sent.
+        (err) =>
+          setProblem(
+            err instanceof Unreachable
+              ? err.message
+              : `Couldn't send the report: ${err instanceof Error ? err.message : String(err)}.`,
+          ),
       )
-      .finally(() => setBusy(false));
+      .finally(() => whatDraft.store.setSending(whatDraft.key, false));
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape" && !busy) {
@@ -152,7 +200,7 @@ export function ReportForm({
               .join(" ") || undefined
           }
           onChange={() => {
-            setKind(k.kind);
+            kindDraft.setText(k.kind);
             setInvalid((v) => ({ ...v, kind: false }));
           }}
         />
@@ -208,7 +256,7 @@ export function ReportForm({
           aria-invalid={invalid.what ? "true" : undefined}
           aria-describedby={invalid.what ? "ev-form-what-error" : undefined}
           onChange={(e) => {
-            setWhat(e.target.value);
+            whatDraft.setText(e.target.value);
             if (e.target.value.trim() !== "")
               setInvalid((v) => ({ ...v, what: false }));
           }}
@@ -224,7 +272,7 @@ export function ReportForm({
         <textarea
           rows={2}
           value={expected}
-          onChange={(e) => setExpected(e.target.value)}
+          onChange={(e) => expectedDraft.setText(e.target.value)}
         />
       </label>
       <p className="ev-form-note">
@@ -233,7 +281,7 @@ export function ReportForm({
       {problem && (
         <div className="mx-error" role="alert">
           <Icon.Alert size={16} aria-hidden="true" />
-          <p>{`Couldn't send the report: ${problem}.`}</p>
+          <p>{problem}</p>
         </div>
       )}
       <div className="ev-form-actions">

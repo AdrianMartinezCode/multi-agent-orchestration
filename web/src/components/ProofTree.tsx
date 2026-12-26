@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useMemo,
   useRef,
@@ -186,6 +187,8 @@ export function ProofTree({
           up?.querySelector<HTMLElement>(":scope > [data-row]") ?? undefined,
         );
       }
+    } else if (e.key === "Enter" && (e.target as Element).closest("a")) {
+      // The focused clause link opens itself.
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       onSelect(id);
@@ -217,7 +220,10 @@ export function ProofTree({
       "data-row": true,
       "data-id": n.id,
       tabIndex: sel === n.id || (sel === null && n.id === root.id) ? 0 : -1,
-      onClick: () => onSelect(n.id),
+      // A clause link in the row goes to Rules; selecting would come back here.
+      onClick: (e: MouseEvent) => {
+        if (!(e.target as Element).closest("a")) onSelect(n.id);
+      },
     } as const;
     return (
       <li key={n.id} role="none">

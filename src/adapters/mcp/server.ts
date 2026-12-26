@@ -22,6 +22,7 @@ import type { Definitions } from "../../ports/definitions.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { Gate } from "../../ports/gate.ts";
 import type { Ids } from "../../ports/ids.ts";
+import type { AuditEntry } from "../../ports/store/audit.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import type { Workspace } from "../../ports/workspace.ts";
 
@@ -84,6 +85,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
     const { spec, tools } = await loaded(turn);
     const plugins = pluginsEnv(deps);
     const task = taskOfThread(deps.store, turn.message.thread);
+    let audited: AuditEntry | undefined;
     const { content, decision } = await runTool(call, {
       trigger: turn.message,
       spec,
@@ -96,7 +98,10 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       thread: threadContext(deps.store, turn.message),
       approvals: deps,
       // The call already happened; write its decision now, like the hook does.
-      audit: (entry) => deps.store.audit(entry),
+      audit: (entry) => {
+        audited = entry;
+        deps.store.audit(entry);
+      },
       // Held in the turn until the runner commits it (ADR 0014).
       outgoing: turn.outgoing,
       questions: turn.questions,
@@ -121,6 +126,9 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       call,
       result: content,
       ...(decision && { decision: stepDecision(decision) }),
+      ...(audited && {
+        audit: { action: audited.action, args: audited.args },
+      }),
     });
     return {
       content: [{ type: "text", text: content }],

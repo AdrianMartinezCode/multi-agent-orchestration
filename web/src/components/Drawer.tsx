@@ -48,6 +48,9 @@ export function Drawer({
     shown.current = scrollKey;
     el.scrollTop = scrolls.current.get(scrollKey ?? "") ?? 0;
   }, [scrollKey]);
+  // A caller may pass a new function on every render; that must not move focus.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     // Tab and Shift+Tab cycle inside the drawer: it is modal (ADR 0107).
     const keepFocusInside = (e: KeyboardEvent) => {
@@ -69,7 +72,7 @@ export function Drawer({
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
       if (e.key === "Tab") keepFocusInside(e);
     };
     window.addEventListener("keydown", onKey);
@@ -77,7 +80,7 @@ export function Drawer({
       window.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className={`overlay ${side}`}>
       <button

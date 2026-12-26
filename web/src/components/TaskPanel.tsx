@@ -40,7 +40,8 @@ export function TaskPanel({
   onError: (e: unknown) => void;
 }) {
   const [detail, setDetail] = useState<TaskDetail | null>(null);
-  const report = useReportForm();
+  // A task's report has its own draft, whoever it is about.
+  const report = useReportForm("", id);
   // A failed read is said in the panel, and the next good one takes it back.
   const [failed, setFailed] = useState<{ id: string; why: string }>();
   const refresh = useCallback(
@@ -166,6 +167,7 @@ export function TaskPanel({
           target={task.agent}
           targetName={task.agent}
           taskId={task.id}
+          takeFocus={report.takeFocus}
           onClose={report.onClose}
         />
       )}
@@ -204,6 +206,7 @@ export function TaskPanel({
               draftKey={`task:${task.id}`}
               label="answer"
               placeholder="Answer, then Enter"
+              question={askedOf(detail.events)}
               onSend={(text) => {
                 onStart?.();
                 const asked = askedOf(detail.events);

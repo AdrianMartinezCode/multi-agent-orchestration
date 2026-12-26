@@ -2,9 +2,14 @@
 // in its own thread `task:<id>`. This module moves tasks through their states
 // as turns start, commit and fail, and tells an agent caller what happened.
 
+import { registry } from "../../features/registry.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { MessageQueue } from "../../ports/store/queue.ts";
-import type { Repositories, Transactional } from "../../ports/store/store.ts";
+import type {
+  Repositories,
+  Store,
+  Transactional,
+} from "../../ports/store/store.ts";
 import type { Caller, Task, TaskState } from "../../ports/store/task.ts";
 import type { ThreadQueries } from "../../ports/store/thread.ts";
 import { canMove, isFinal, taskIdOf } from "../domain/task.ts";
@@ -442,6 +447,10 @@ function whyHumanOnly(
 const waitsOnSubtask = (store: TaskOpsStore, task: Task) =>
   store.tasks.children(task.id).some((c) => !isFinal(c.state));
 
+/** Whether a feature says the task waits on something of its own (ADR 0198). */
+const heldByFeature = (store: Store, task: Task) =>
+  registry.features.some((f) => f.holdsTask?.(store, task) ?? false);
+
 /**
  * Adds what a run cost to the thread's task and every task above it (ADR 0067),
  * also for a run that did not commit (ADR 0192). Nothing outside a task.
@@ -466,7 +475,7 @@ export function chargeTask(
  * and what the failure dismissed, to announce after the commit.
  */
 export function settleAfterCommit(
-  store: TaskOpsStore,
+  store: Store,
   trigger: Envelope,
   agent: AgentId,
   output: string,
@@ -487,7 +496,8 @@ export function settleAfterCommit(
   if (
     busy(store, task.thread) ||
     waitsOnHuman(store, task.thread) ||
-    waitsOnSubtask(store, current)
+    waitsOnSubtask(store, current) ||
+    heldByFeature(store, current)
   )
     return nothing;
   const quiet = `the thread went quiet after ${agent}'s turn, without an answer from ${task.agent}`;

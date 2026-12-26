@@ -97,14 +97,17 @@ export const wakeFile = (session: string) =>
 
 type SavedWake = { notices: string[]; offset: number };
 
+/** Replaces the saved wake with these notices; with none it is used up. */
 function saveWake(
   root: string,
   session: string,
   transcript: string | null,
   notices: string[],
 ): void {
-  if (!transcript || notices.length === 0) return;
+  if (!transcript) return;
   try {
+    rmSync(join(root, wakeFile(session)), { force: true });
+    if (notices.length === 0) return;
     const wake: SavedWake = { notices, offset: statSync(transcript).size };
     writeFileSync(join(root, wakeFile(session)), JSON.stringify(wake));
   } catch {
@@ -114,9 +117,11 @@ function saveWake(
 
 /**
  * The last wake's notices when the transcript does not show the session read
- * them (the woken turn never ran). The saved wake is used up either way, and
- * a replay saves only its new notices, so each is told again at most once
- * (ADR 0174).
+ * them (the woken turn never ran). Such a wake stays saved until `saveWake`
+ * replaces it once it is told, so a waiter that ends before that (the server is
+ * down, another waiter takes over) loses nothing; any other is used up here. A
+ * replay saves only its new notices, so each is told again at most once (ADR
+ * 0174).
  */
 function lostWake(
   root: string,
@@ -124,22 +129,18 @@ function lostWake(
   transcript: string | null,
 ): SavedWake | null {
   if (!transcript) return null;
-  const path = join(root, wakeFile(session));
-  let wake: SavedWake;
   try {
-    wake = JSON.parse(readFileSync(path, "utf8")) as SavedWake;
-    rmSync(path, { force: true });
+    const path = join(root, wakeFile(session));
+    const wake = JSON.parse(readFileSync(path, "utf8")) as SavedWake;
+    if (Array.isArray(wake.notices) && wake.notices.length > 0) {
+      const { lines } = linesSince(transcript, wake.offset);
+      if (!lines.some((l) => l.includes(WAKE_HEADER))) return wake;
+    }
   } catch {
-    return null;
+    // No saved wake, or one that cannot be read or checked.
   }
-  if (!Array.isArray(wake.notices) || wake.notices.length === 0) return null;
-  try {
-    const { lines } = linesSince(transcript, wake.offset);
-    if (lines.some((l) => l.includes(WAKE_HEADER))) return null;
-  } catch {
-    return null;
-  }
-  return wake;
+  saveWake(root, session, transcript, []);
+  return null;
 }
 
 /**
@@ -229,6 +230,9 @@ function eventFrom(stdin: string): string {
   }
 }
 
+/** Why a waiter ends when its session follows nothing any more. */
+const UNSUBSCRIBED = "unsubscribed";
+
 type Poll =
   | { kind: "wake"; notices: string[] }
   | { kind: "end"; reason: string }
@@ -259,7 +263,7 @@ async function pollNotices(
       subscribed?: boolean;
       notices?: string[];
     };
-    if (!body.subscribed) return { kind: "end", reason: "unsubscribed" };
+    if (!body.subscribed) return { kind: "end", reason: UNSUBSCRIBED };
     return body.notices && body.notices.length > 0
       ? { kind: "wake", notices: body.notices }
       : { kind: "again" };
@@ -337,16 +341,20 @@ export async function waitNoticesCommand(
     while (!stop.signal.aborted && Date.now() < until) {
       const url = `${base}${lost ? 0 : POLL_SECONDS}`;
       const got = await pollNotices(doFetch, url, token, stop.signal);
-      if (got.kind === "end") {
+      // Telling the end of the last followed task unfollowed the session, so
+      // its lost wake is told here or never.
+      const over = got.kind === "end" && got.reason === UNSUBSCRIBED;
+      if (got.kind === "end" && !(lost && over)) {
         log("end", got.reason);
         return 0;
       }
-      if (got.kind === "wake" || (lost && got.kind === "again")) {
+      if (got.kind === "wake" || (lost && (got.kind === "again" || over))) {
         const notices = [
           ...(lost?.notices ?? []),
           ...(got.kind === "wake" ? got.notices : []),
         ];
         log("wake", String(notices.length));
+        io.err(wakeText(notices));
         // Each notice is replayed at most once: only the new ones are kept.
         saveWake(
           root,
@@ -354,7 +362,6 @@ export async function waitNoticesCommand(
           transcript,
           got.kind === "wake" ? got.notices : [],
         );
-        io.err(wakeText(notices));
         return 2;
       }
       if (got.kind === "retry") {

@@ -72,6 +72,15 @@ main.thread {
 .needs-banner .btn {
   flex: none;
 }
+.answer-changed {
+  margin: 0 0 var(--s-2);
+  color: var(--warn);
+}
+.whole-note {
+  flex: none;
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+}
 .more-chip {
   flex: none;
   padding: 1px var(--s-2);

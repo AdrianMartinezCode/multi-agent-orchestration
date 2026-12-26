@@ -28,7 +28,8 @@ export function useActions(d: Deps) {
       return true;
     } catch (e) {
       showError(e);
-      d.reload().catch(showError);
+      // A reload that fails too must not replace what the action said.
+      d.reload().catch(() => {});
       return false;
     }
   };

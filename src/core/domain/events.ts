@@ -31,6 +31,12 @@ export type LiveEventBody =
       result: string;
       /** Absent for malformed calls, which never reach the gate. */
       decision?: StepDecision;
+      /**
+       * The action and args of the call's audit row, so a page can pair the live
+       * call with the stored one. Absent on the Claude hook path, whose row is
+       * `tool:<name>` with the call's args.
+       */
+      audit?: { action: string; args: Record<string, unknown> };
       /** Set for a subagent's tool call (ADR 0048). */
       parent?: string;
     }

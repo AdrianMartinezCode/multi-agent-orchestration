@@ -52,34 +52,68 @@ const decide = async (agent: string, command: string) => {
   return r.decision;
 };
 
+const builderDenied = [
+  "git diff /dev/null ../../external?/a.toke?",
+  "git diff docs ../..",
+  "git diff /etc/hostname /dev/null",
+  "git diff ~/a ~/b",
+  "git diff -- /dev/null /tmp/x",
+  "git diff /dev/null .?/.?/x",
+  "git commit -F /tmp/x",
+  "git commit --file=../x",
+  "git commit -aF/tmp/x",
+  "git add --pathspec-from-file=/tmp/x",
+  "git merge origin/main -F /tmp/x",
+  "git fetch ../other main",
+  "git fetch /tmp/other",
+  "git diff --src-prefix -S ../../external?/a.toke? README.md",
+  "git commit --allow-empty --trail -m -F ../../external?/a.toke?",
+  "git diff -S '/api/' main",
+  "git grep -f /tmp/x",
+  "git log -O /tmp/x",
+  "git show -O/tmp/x",
+  "git commit --templ /tmp/x",
+  "git commit -? /tmp/x",
+];
+
+const scoutDenied = [
+  "git blame --contents ../../ext*/a* README.md",
+  "git blame --contents=/tmp/x README.md",
+  "git blame --cont /tmp/x README.md",
+  "git blame --ignore-revs-file=/tmp/x README.md",
+  "git ls-files -o -X /tmp/x",
+  "git blame --src-prefix -L --contents ../../external?/a.toke? README.md",
+  "git blame -L '/^x/,+3' src/a.ts",
+];
+
+/** Each denied command with an option nobody knows after its subcommand. */
+const behindUnknown = (commands: string[]) =>
+  ["--made-up-option", "--made-up-option -m", "--made-up-option -S"].flatMap(
+    (extra) => commands.map((c) => c.replace(/^git \S+/, `$& ${extra}`)),
+  );
+
 describe("a git command that reads a file outside the repo", () => {
-  it.each([
-    "git diff /dev/null ../../external?/a.toke?",
-    "git diff docs ../..",
-    "git diff /etc/hostname /dev/null",
-    "git diff ~/a ~/b",
-    "git diff -- /dev/null /tmp/x",
-    "git diff /dev/null .?/.?/x",
-    "git commit -F /tmp/x",
-    "git commit --file=../x",
-    "git commit -aF/tmp/x",
-    "git add --pathspec-from-file=/tmp/x",
-    "git merge origin/main -F /tmp/x",
-    "git fetch ../other main",
-    "git fetch /tmp/other",
-  ])("is denied to builder: %s", async (command) => {
+  it.each(builderDenied)("is denied to builder: %s", async (command) => {
     expect(await decide("builder", command)).toBe("deny");
   });
 
-  it.each([
-    "git blame --contents ../../ext*/a* README.md",
-    "git blame --contents=/tmp/x README.md",
-    "git blame --cont /tmp/x README.md",
-    "git blame --ignore-revs-file=/tmp/x README.md",
-    "git ls-files -o -X /tmp/x",
-  ])("is denied to scout: %s", async (command) => {
+  it.each(scoutDenied)("is denied to scout: %s", async (command) => {
     expect(await decide("scout", command)).toBe("deny");
   });
+
+  it.each(behindUnknown(builderDenied))(
+    "is denied to builder behind an unknown option: %s",
+    async (command) => {
+      expect(await decide("builder", command)).toBe("deny");
+    },
+  );
+
+  it.each(behindUnknown(scoutDenied))(
+    "is denied to scout behind an unknown option: %s",
+    async (command) => {
+      expect(await decide("scout", command)).toBe("deny");
+    },
+  );
 });
 
 describe("a git command that stays in the repo", () => {
@@ -92,7 +126,6 @@ describe("a git command that stays in the repo", () => {
     "git diff ..HEAD",
     "git diff HEAD..",
     "git diff /dev/null src/a.ts",
-    "git diff -S '/api/' main",
     "git diff -- .github/*",
     "git log main..HEAD",
     "git log --grep=/api -S../x",
@@ -103,14 +136,26 @@ describe("a git command that stays in the repo", () => {
     "git commit -F msg.txt",
     "git fetch origin",
     "git merge origin/main --no-edit",
+    "git diff HEAD~2:src/a.ts HEAD:src/a.ts",
+    "git diff :/text",
+    "git diff -- . ':(exclude)src/a.ts'",
+    "git diff --relative HEAD",
+    'git commit -am "see ../x and /etc/hosts"',
+    'git commit -m "-F reads /etc/x"',
+    'git commit -m "Title" -m "- [x] see a/../b"',
+    'git commit -m "- ignore *.log" -m "/api is served"',
+    "git grep -F '/api/' -- src",
+    "git grep -nF '../x' src",
+    "git log -F --grep=/api",
+    "git merge origin/main -X theirs",
   ])("is not denied to builder: %s", async (command) => {
     expect(await decide("builder", command)).not.toBe("deny");
   });
 
-  it.each([
-    "git blame -L '/^x/,+3' src/a.ts",
-    "git blame --contents src/a.ts README.md",
-  ])("is not denied to scout: %s", async (command) => {
-    expect(await decide("scout", command)).not.toBe("deny");
-  });
+  it.each(["git blame --contents src/a.ts README.md"])(
+    "is not denied to scout: %s",
+    async (command) => {
+      expect(await decide("scout", command)).not.toBe("deny");
+    },
+  );
 });

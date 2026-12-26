@@ -90,6 +90,30 @@ describe("DatabaseTab", () => {
     expect(screen.queryByRole("textbox")).toBeNull(); // nothing to edit
   });
 
+  it("asks for the older page once when Older rows is double-clicked", async () => {
+    const answer = fetch;
+    let asked = 0;
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+      if (path.includes("before=")) {
+        asked++;
+        await held;
+      }
+      return answer(path, init);
+    });
+    render(<Routed />);
+    await screen.findByText("short");
+    const button = screen.getByText("Older rows");
+    await act(async () => fireEvent.click(button));
+    await act(async () => fireEvent.click(button));
+    await act(async () => release());
+    expect(await screen.findAllByText("first")).toHaveLength(1);
+    expect(asked).toBe(1);
+  });
+
   it("titles the detail with the table name as a level 2 heading", async () => {
     render(<Routed />);
     await screen.findByText("short");
