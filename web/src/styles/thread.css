@@ -72,6 +72,10 @@ main.thread {
 .needs-banner .btn {
   flex: none;
 }
+.answer-changed {
+  margin: 0 0 var(--s-2);
+  color: var(--warn);
+}
 .whole-note {
   flex: none;
   margin: 0;

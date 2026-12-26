@@ -206,6 +206,7 @@ export function TaskPanel({
               draftKey={`task:${task.id}`}
               label="answer"
               placeholder="Answer, then Enter"
+              question={askedOf(detail.events)}
               onSend={(text) => {
                 onStart?.();
                 const asked = askedOf(detail.events);

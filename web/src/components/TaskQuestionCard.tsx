@@ -77,6 +77,7 @@ export function TaskQuestionCard({
         label={`answer to ${task.agent}`}
         placeholder="Answer, then Enter"
         blocked={now?.asked === undefined}
+        question={now?.asked}
         onSend={(text) => onAnswer(task.id, text, now?.asked)}
       />
       <div className="card-foot">
