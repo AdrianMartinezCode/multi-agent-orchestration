@@ -16,7 +16,7 @@ type Props = {
   /** The subconversation in focus; null writes in the main thread. */
   pair: Pair | null;
   /** Resolves to the thread the message joined. */
-  onPost: (to: string, body: string) => Promise<string | undefined>;
+  onPost: (to: string, body: string) => Promise<unknown>;
   onError: (e: unknown) => void;
 };
 
@@ -52,7 +52,9 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
     try {
       const thread = await onPost(target, body);
       // The first message opens its thread: what was typed meanwhile goes along.
-      return state.selected === null && thread ? draft(thread) : undefined;
+      return state.selected === null && typeof thread === "string"
+        ? draft(thread)
+        : undefined;
     } catch (e) {
       onError(e);
       throw e;

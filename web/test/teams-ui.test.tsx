@@ -137,7 +137,6 @@ describe("PostForm with teams", () => {
     render(
       <PostForm
         state={withTeams}
-        error=""
         pair={null}
         onPost={onPost}
         onError={() => {}}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
+import { errorText } from "../format.ts";
 import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
 import type { TaskEvent, TeamView } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
@@ -30,16 +31,29 @@ export function TaskPanel({
 }) {
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   const report = useReportForm();
+  // A first load that failed is said in the panel; a later one keeps what is shown.
+  const [failed, setFailed] = useState<{ id: string; why: string }>();
+  const loadedId = useRef<string>(undefined);
   const refresh = useCallback(
     () =>
-      api.task(id).then((d) => {
-        setDetail(d);
-        onChanged();
-      }, onError),
+      api.task(id).then(
+        (d) => {
+          loadedId.current = id;
+          setFailed(undefined);
+          setDetail(d);
+          onChanged();
+        },
+        (e: unknown) => {
+          if (loadedId.current === id) onError(e);
+          else setFailed({ id, why: errorText(e) });
+        },
+      ),
     [id, onError, onChanged],
   );
 
   useEffect(() => {
+    loadedId.current = undefined;
+    setFailed(undefined);
     setDetail(null);
     void refresh();
   }, [refresh]);
@@ -77,7 +91,15 @@ export function TaskPanel({
     return () => source.close();
   }, [id, loaded, done]);
 
-  if (!detail) return <p className="muted">Loading…</p>;
+  if (!detail) {
+    return failed?.id === id ? (
+      <p className="run-error" role="alert">
+        This task could not be loaded: {failed.why}
+      </p>
+    ) : (
+      <p className="muted">Loading…</p>
+    );
+  }
   const { task } = detail;
   const question = questionOf(detail.events);
   const final = FINAL.has(task.state);
