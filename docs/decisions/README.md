@@ -187,6 +187,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0187](0187-locked-database-does-not-end-the-server.md) | Store transactions take the write lock at the start, so they wait for another process instead of failing at once; a longer lock is logged and tried again, and a finished turn keeps trying its commit; any other loop error closes the server and exits with code 1, so systemd restarts it; extends 0018 and 0109 |
 | [0189](0189-schedules-do-not-taint.md) | A schedule sends a `tell` from `schedule:<name>` instead of an `event` from `source:<name>`, so only webhooks taint a thread and a scheduled run gets the same gate answers as one the human started; the gate rules do not change; amends 0038 and 0039 |
 | [0191](0191-one-approval-request-per-thread.md) | A pending approval is reused only within its thread, so each waiting thread has its own request, is woken by its own decision and its task does not complete meanwhile; the grant's key does not change; amends 0037 and 0093 |
+| [0192](0192-failed-runs-charge-their-task.md) | A run that does not commit adds its known cost to its task and the tasks above; the Claude session row records what was charged so a retry is not charged twice; an unknown cost is not guessed; amends 0067 and 0175 |
 
 ## Template
 

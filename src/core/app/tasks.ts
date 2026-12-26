@@ -443,6 +443,22 @@ const waitsOnSubtask = (store: TaskOpsStore, task: Task) =>
   store.tasks.children(task.id).some((c) => !isFinal(c.state));
 
 /**
+ * Adds what a run cost to the thread's task and every task above it (ADR 0067),
+ * also for a run that did not commit (ADR 0192). Nothing outside a task.
+ */
+export function chargeTask(
+  store: Transactional & Pick<Repositories, "tasks">,
+  thread: string,
+  costUsd: number | undefined,
+): void {
+  const id = taskIdOf(thread);
+  if (!id || !costUsd) return;
+  store.transaction(() => {
+    for (const t of store.tasks.chain(id)) store.tasks.addCost(t.id, costUsd);
+  });
+}
+
+/**
  * After a turn in a task's thread committed (inside its transaction, after
  * `complete`): records `run.done`, and when the thread has nothing left to do,
  * completes the task with the output of its own agent's turn (or fails it if
@@ -460,10 +476,7 @@ export function settleAfterCommit(
   const nothing = { notice: null, ended: [] };
   const task = taskOf(store, trigger);
   if (!task) return nothing;
-  if (costUsd) {
-    for (const t of store.tasks.chain(task.id))
-      store.tasks.addCost(t.id, costUsd);
-  }
+  chargeTask(store, task.thread, costUsd);
   store.tasks.append(task.id, "run.done", {
     messageId: trigger.id,
     agent,

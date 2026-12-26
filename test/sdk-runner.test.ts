@@ -571,6 +571,83 @@ describe("Agent SDK runner (ADR 0068)", () => {
     await dispatcher.runOnce();
     expect(store.get(msg.id)?.lastError).toBe("spawn failed");
   });
+
+  /** A working task for the coder under a parent task, its message queued. */
+  function subtask(budgetUsd?: number) {
+    const parent = store.tasks.create({
+      agent: "planner",
+      requestedBy: "human",
+      input: "work",
+    });
+    const child = store.tasks.create({
+      agent: "coder",
+      requestedBy: "planner",
+      input: "work",
+      parentTaskId: parent.id,
+      ...(budgetUsd !== undefined && { budgetUsd }),
+    });
+    store.tasks.setState(child.id, "working");
+    const message = store.enqueue({
+      thread: child.thread,
+      from: "planner",
+      to: "coder",
+      kind: "task",
+      body: "work",
+      hops: 0,
+    });
+    const costs = () => ({
+      child: store.tasks.get(child.id)?.costUsd,
+      parent: store.tasks.get(parent.id)?.costUsd,
+    });
+    return { message, costs };
+  }
+
+  const errored = (subtype: string, costUsd: number) =>
+    result("", {
+      subtype,
+      is_error: true,
+      errors: [],
+      total_cost_usd: costUsd,
+    });
+
+  it("adds what a run stopped by its budget spent to its task and the parent", async () => {
+    const { dispatcher } = setup(async function* () {
+      yield init();
+      yield errored("error_max_budget_usd", 6);
+    });
+    const { message, costs } = subtask(5);
+    await dispatcher.runOnce();
+    expect(store.get(message.id)?.lastError).toBe(
+      "claude stopped: error_max_budget_usd",
+    );
+    expect(costs()).toEqual({ child: 6, parent: 6 });
+  });
+
+  it("charges a released run's cost once when the retry resumes its session", async () => {
+    let attempt = 0;
+    const { dispatcher } = setup(async function* () {
+      yield init();
+      // total_cost_usd is the session's running total.
+      yield ++attempt === 1
+        ? errored("error_during_execution", 2)
+        : result("Done.", { total_cost_usd: 5 });
+    });
+    const { message, costs } = subtask();
+    await dispatcher.runOnce();
+    expect(store.get(message.id)?.status).toBe("queued");
+    expect(costs()).toEqual({ child: 2, parent: 2 });
+
+    await dispatcher.runOnce();
+    expect(store.get(message.id)?.status).toBe("done");
+    const [turn] = store
+      .log()
+      .flatMap((r) => (r.type === "turn" ? [r.turn] : []));
+    expect({ ...costs(), turn: turn?.metrics?.costUsd }).toEqual({
+      child: 5,
+      parent: 5,
+      turn: 5,
+    });
+  });
 });
 
 describe("runner kinds", () => {
