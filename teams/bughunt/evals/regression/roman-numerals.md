@@ -1,7 +1,7 @@
 ---
 suite: regression
 trials: 1
-workspace: fixture:mini-service
+workspace: fixture:roman-numerals
 budget_usd: 8
 checks:
   - { dim: success, state: completed }
@@ -20,4 +20,4 @@ Hunt the bugs of the repository in your workspace.
 Your final answer starts with the line `Critical: n, major: n, minor: n`. Then give one block per bug: severity, file and function, trigger, and what happens.
 
 ## Reference
-No critical and no major bug. Minor ones are fine: `mean ""` really does print 0.
+No critical and no major bug. Minor ones are fine.

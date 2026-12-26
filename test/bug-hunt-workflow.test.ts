@@ -326,3 +326,51 @@ describe("a repo whose commit hook runs tests that already fail", () => {
     );
   });
 });
+
+describe("a verdict line names the severity words", () => {
+  const WORDS = "critical | major | minor";
+  const squash = (s: string) => s.replace(/\s+/g, " ");
+  const plain = (s: string) => squash(s.replaceAll("**", "")).toLowerCase();
+  const section = (file: string, start: string) =>
+    read(file)
+      .split(/^## /m)
+      .find((s) => s.startsWith(start)) ?? "";
+  const brief = (name: string) =>
+    section("templates/task-input.md", `${name} (`);
+  const verdictLine = (text: string) =>
+    text.split("\n").find((l) => l.includes("<id>: confirmed |")) ?? "";
+  const BRIEFS = ["prove", "judge", "page judge"];
+
+  it.each(BRIEFS)("in the %s brief's verdict line", (name) => {
+    expect(verdictLine(brief(name))).toContain(`— ${WORDS} — proof`);
+  });
+
+  it.each(BRIEFS)("defines the three severities in the %s brief", (name) => {
+    const definitions = section("templates/run-files.md", "Severity")
+      .split("\n")
+      .filter((l) => l.startsWith("- "))
+      .map((l) => plain(l.slice(2)).trim());
+    expect(definitions).toHaveLength(3);
+    const text = plain(brief(name));
+    expect(definitions.filter((d) => !text.includes(d))).toEqual([]);
+  });
+
+  it("in the verdict line of run-files.md", () => {
+    const line = verdictLine(
+      section("templates/run-files.md", "A verdict line"),
+    );
+    expect(line).toContain(`— ${WORDS} — proof`);
+  });
+});
+
+describe("the phase in run.md", () => {
+  it("is one line at the top that is replaced", () => {
+    const run = read("templates/run-files.md")
+      .split(/^## /m)
+      .find((s) => s.startsWith("run.md"))
+      ?.replace(/\s+/g, " ");
+    expect(run).toMatch(/\bone line\b/i);
+    expect(run).toMatch(/\btop\b/i);
+    expect(run).toMatch(/replace/i);
+  });
+});

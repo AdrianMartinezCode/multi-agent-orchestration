@@ -215,3 +215,11 @@ describe("what the bug crawler may do", () => {
     ).resolves.toMatchObject({ decision: "allow" });
   });
 });
+
+describe("what the debugger may do in a bughunt", () => {
+  it("lists tracked files with git ls-files, as the scout does", async () => {
+    await expect(
+      decide("debugger", bash("git ls-files")),
+    ).resolves.toMatchObject({ decision: "allow" });
+  });
+});

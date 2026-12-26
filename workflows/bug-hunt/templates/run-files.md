@@ -5,7 +5,7 @@ description: The formats of the run folder, a finding, a verdict line and the se
 Your files are in `bughunt/<task id>/` in your worktree. Give other agents absolute paths.
 
 ## run.md
-Phase, base commit, scope, size, budget and cost so far, public or private. Then one row per subtask:
+The phase is one line at the top, `Phase: <step>`: replace it when the step changes, and write the phase nowhere else in the file. Then base commit, scope, size, budget and cost so far, public or private. Then one row per subtask:
 
 `| step | task id | agent | state | path or branch |`
 
@@ -41,7 +41,7 @@ Cheapest proof: command, query or test
 A findings file ends with `## Not reached`: areas, paths and situations.
 
 ## A verdict line
-`<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — severity — proof (test and branch, or command) — wider class or none`
+`<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — critical | major | minor — proof (test and branch, or command) — wider class or none`
 
 ## Severity
 - **Critical:** in normal use, data lost or corrupted, a usable security hole, or a wrong action in the human's name.

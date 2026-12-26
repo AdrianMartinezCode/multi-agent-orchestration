@@ -101,7 +101,11 @@ Commands: <commands>. Commit the tests with `git add` and `git commit`. The test
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
 End with your branch (`git branch --show-current`) and exactly one line per finding:
-<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — severity — proof (test and branch, or command) — wider class or none
+<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — critical | major | minor — proof (test and branch, or command) — wider class or none
+The severity is one of these three words:
+- Critical: in normal use, data lost or corrupted, a usable security hole, or a wrong action in the human's name.
+- Major: a wrong result or a block, with a workaround or in a less common case.
+- Minor: the rest.
 ```
 
 ## judge (verifier)
@@ -115,7 +119,11 @@ Also name the wider class: other places or triggers with the same cause.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
 End with your verdict line, then exactly one line per finding. These lines count, not the overall verdict:
-<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — severity — proof (test and branch, or command) — wider class or none
+<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — critical | major | minor — proof (test and branch, or command) — wider class or none
+The severity is one of these three words:
+- Critical: in normal use, data lost or corrupted, a usable security hole, or a wrong action in the human's name.
+- Major: a wrong result or a block, with a workaround or in a less common case.
+- Minor: the rest.
 ```
 
 ## page judge (ux-evaluator)
@@ -128,7 +136,11 @@ Open: <URL, or the devserver command: `dev` or `start`>. Commands: <commands>.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret.
 End with exactly one line per finding:
-<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — severity — proof (screenshot or steps) — wider class or none
+<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — critical | major | minor — proof (screenshot or steps) — wider class or none
+The severity is one of these three words:
+- Critical: in normal use, data lost or corrupted, a usable security hole, or a wrong action in the human's name.
+- Major: a wrong result or a block, with a workaround or in a less common case.
+- Minor: the rest.
 ```
 
 ## fix (builder)
