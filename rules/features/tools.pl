@@ -109,7 +109,8 @@ search_reaches_tokens('Glob') :-
     memberchk(externals, Segments).
 
 % A glob that can match no saved token: its last part ends in text that no
-% *.token file ends in, or it starts in another folder.
+% *.token file ends in, or it starts in another folder than the way to them
+% ('' when that way is not told).
 misses_tokens(Glob, _) :-
     atomic_list_concat(Segments, '/', Glob),
     last(Segments, Last),
@@ -118,6 +119,7 @@ misses_tokens(Glob, _) :-
     \+ sub_atom('.token', _, _, 0, Tail),
     \+ sub_atom(Tail, _, _, 0, '.token').
 misses_tokens(Glob, First) :-
+    First \== '',
     atomic_list_concat([Head, _|_], '/', Glob),
     \+ memberchk(Head, ['', '.', '..', First]),
     literal_tail(Head, Head).
