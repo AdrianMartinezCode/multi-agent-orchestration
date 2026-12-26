@@ -48,12 +48,12 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
       className="card needs approval"
       aria-label={`approval for ${a.agent}`}
     >
-      <div className="card-head">
+      <h4 className="card-head" tabIndex={-1}>
         <Avatar id={a.agent} />
         <span>
           <b>{a.agent}</b> wants to {approvalVerb(a)}
         </span>
-      </div>
+      </h4>
       <dl className="facts">
         {push?.repo && (
           <>

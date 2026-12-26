@@ -32,13 +32,13 @@ export function TaskQuestionCard({
       className="card needs question"
       aria-label={`question from ${task.agent}'s task`}
     >
-      <div className="card-head">
+      <h4 className="card-head" tabIndex={-1}>
         <Avatar id={task.agent} />
         <span>
           <b>{task.agent}</b> asks
         </span>
         <span className="badge b-warn">task</span>
-      </div>
+      </h4>
       {question !== undefined && <Markdown text={question} />}
       <Composer
         draftKey={`task:${task.id}`}

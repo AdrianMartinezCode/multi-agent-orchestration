@@ -52,13 +52,13 @@ export function QuestionCard({
       className={`card needs question${inline ? " inline" : ""}`}
       aria-label={`${inline ? "answer" : "question"} ${q.id} from ${q.agent}`}
     >
-      <div className="card-head">
+      <h4 className="card-head" tabIndex={-1}>
         <Avatar id={q.agent} />
         <span>
           <b>{q.agent}</b> asks you
         </span>
         <span className="mono muted">{q.id}</span>
-      </div>
+      </h4>
       <Markdown text={q.question} />
       {proposal && (
         <div className="proposal">
