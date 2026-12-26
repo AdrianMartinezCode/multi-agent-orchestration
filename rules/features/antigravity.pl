@@ -26,7 +26,7 @@ feature_rule(antigravity, Agent, tool(_, Info), deny, 'agy_config_path/1') :-
 feature_rule(antigravity, Agent, tool(Name, read(Path, Dir)), deny, 'agy_search_root/1') :-
     route(Agent, antigravity),
     memberchk(Name, ['Grep', 'Glob', 'LS']),
-    \+ inside(Dir, Path), !.
+    \+ all_inside(Dir, Path), !.
 
 % One segment of a path the action reads or edits, or of one its command names.
 agy_segment(Info, Segment) :-
@@ -35,8 +35,8 @@ agy_segment(Info, Segment) :-
     atomic_list_concat(Segments, '/', Path),
     member(Segment, Segments).
 
-agy_path(read(Path, _), Path).
-agy_path(edit(Path, _), Path).
+agy_path(read(Path, _), Opened) :- opened_path(Path, Opened).
+agy_path(edit(Path, _), Opened) :- opened_path(Path, Opened).
 agy_path(bash(Raw, _), Path) :- command_path(Raw, Path).
 
 agy_secret(Segment) :- agy_secret_name(Segment).

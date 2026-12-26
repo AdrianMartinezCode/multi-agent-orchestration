@@ -37,11 +37,13 @@
 % task_registered(Plugin): this task registered the plugin (ADR 0161).
 :- dynamic task_landed/1, task_registered/1.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
-% read_real(Path): the file or folder a read tool really reads, its symlinks
-% resolved. tokens_below(First, ignored|open): the folder a Grep or Glob
-% searches holds the saved tokens, under First, and whether ripgrep's ignore
-% rules keep them out. search_glob(Pattern): a glob of that search (ADR 0195).
-:- dynamic read_real/1, tokens_below/2, search_glob/1.
+% real_path(Path) and real_dir(Dir): the file a tool reads or edits and its
+% working directory with their symlinks followed, when that differs.
+% path_unresolved: its path is not certain. tokens_below(First, ignored|open):
+% the folder a Grep or Glob searches holds the saved tokens, under First, and
+% whether ripgrep's ignore rules keep them out. search_glob(Pattern): a glob of
+% that search (ADR 0195).
+:- dynamic real_path/1, real_dir/1, path_unresolved/0, tokens_below/2, search_glob/1.
 % acting_workdir(Dir): the folder of an agent that calls its browser (ADR 0195).
 :- dynamic acting_workdir/1.
 
@@ -136,6 +138,7 @@ core_strength(R, D, S) :-
 
 rule_strength('human_any/0', allow, invariant).
 rule_strength('secret_path/1', deny, invariant).
+rule_strength('path_unresolved/1', deny, invariant).
 rule_strength('claude_memory_path/1', deny, invariant).
 rule_strength('agy_secret_path/1', deny, invariant).
 rule_strength('agy_config_path/1', deny, invariant).

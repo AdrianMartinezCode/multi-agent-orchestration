@@ -7,7 +7,8 @@
 uses(no_delegation).
 uses(no_verify_skip).
 restrict(tool(_, edit(Path, Dir)), deny, eval_paths_only) :-
-    \+ designer_may_edit(Dir, Path).
+    once(( opened_in(Path, Dir, P, D),
+           \+ designer_may_edit(D, P) )).
 
 designer_may_edit(Dir, Path) :-
     Dir \== none,

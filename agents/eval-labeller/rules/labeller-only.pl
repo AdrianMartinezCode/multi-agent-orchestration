@@ -6,7 +6,13 @@
 % files nor through git history. Paths are judged below that folder, so a
 % checkout that itself sits under a data/ folder stays readable.
 restrict(Action, deny, labeller_only) :-
-    \+ labeller_may(Action).
+    \+ ( labeller_may(Action), \+ leads_outside(Action) ).
+
+% A symlink is judged where it leads too.
+leads_outside(tool(Tool, read(_, Dir))) :-
+    real_path(Real),
+    ( real_dir(Under) -> true ; Under = Dir ),
+    \+ labeller_may(tool(Tool, read(Real, Under))).
 
 labeller_may(get_label_item(_)).
 labeller_may(submit_label(_)).

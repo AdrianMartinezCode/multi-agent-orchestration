@@ -7,7 +7,7 @@
 % that names them or lets git read past the repo (that clause is below the
 % other Bash denies, which keep their names).
 feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
-    ( Read = Path ; read_real(Read) ),
+    opened_path(Path, Read),
     token_path(Read), !.
 feature_rule(tools, _, tool(Tool, read(_, _)), deny, 'secret_path/1') :-
     search_reaches_tokens(Tool), !.
@@ -20,8 +20,8 @@ feature_rule(tools, _, tool(_, Info), deny, 'secret_path/1') :-
 % The human's own Claude Code notes (<config>/projects/*/memory/) are never
 % read by an agent; part 2 offers them read-only through a tool (ADR 0149).
 feature_rule(tools, _, tool(Tool, read(Path, _)), deny, 'claude_memory_path/1') :-
-    atom(Path), Path \== none,
-    claude_memory_read(Tool, Path), !.
+    opened_path(Path, Read), atom(Read), Read \== none,
+    claude_memory_read(Tool, Read), !.
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'claude_memory_path/1') :-
     shell_words(Raw, Words),
     member(Word, Words),
@@ -29,17 +29,24 @@ feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'claude_memory_path/1') :-
 % Held-out eval cases (a folder named evals-holdout) are read, searched or
 % named by no agent; only the eval runner reads them (ADR 0162, 0167, lib/eval_holdout.pl).
 feature_rule(tools, _, tool(_, read(Path, _)), deny, 'eval_holdout/1') :-
-    names_eval_holdout(Path), !.
+    opened_path(Path, Read),
+    names_eval_holdout(Read), !.
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'eval_holdout/1') :-
     names_eval_holdout(Raw), !.
 % They sit in <data>/evals-holdout/ (ADR 0167): a search of the data folder
 % names no evals-holdout and still reaches them.
 feature_rule(tools, _, tool(_, read(Path, Dir)), deny, 'eval_holdout/1') :-
-    searches_data_dir(Path, Dir), !.
+    opened_in(Path, Dir, Read, Under),
+    searches_data_dir(Read, Under), !.
+% A path the gate cannot tell for certain is neither read nor edited (ADR 0195).
+feature_rule(tools, _, tool(_, read(_, _)), deny, 'path_unresolved/1') :-
+    path_unresolved, !.
+feature_rule(tools, _, tool(_, edit(_, _)), deny, 'path_unresolved/1') :-
+    path_unresolved, !.
 feature_rule(tools, _, tool(Name, _), allow, 'read_only_tool/1') :-
     read_only_tool(Name), !.
 feature_rule(tools, _, tool(_, edit(Path, Dir)), D, 'edit_in_workspace/2') :- !,
-    ( inside(Dir, Path) -> D = allow ; D = deny ).
+    ( all_inside(Dir, Path) -> D = allow ; D = deny ).
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'bash_simple/1') :-
     compound_shell(Raw), !.
 % The shell would rewrite a word ({a,b}, $VAR, $'x'), so the words the rules

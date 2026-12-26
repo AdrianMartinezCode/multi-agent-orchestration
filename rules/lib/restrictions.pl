@@ -14,19 +14,21 @@
 % uses(edit_only(Name, Subs)): the agent edits only inside one of the Subs of
 % its workspace, such as ['/runs'].
 lib_restrict(edit_only(Name, Subs), _, tool(_, edit(Path, Dir)), deny, Name) :-
-    \+ ( Dir \== none,
-         member(Sub, Subs),
-         atom_concat(Dir, Sub, Area),
-         inside(Area, Path) ).
+    once(( opened_in(Path, Dir, P, D),
+           \+ ( D \== none,
+                member(Sub, Subs),
+                atom_concat(D, Sub, Area),
+                inside(Area, P) ) )).
 
 % uses(edit_except(Name, Subs)): the agent edits any file of its workspace
 % except under one of the Subs, such as ['/src/ui']. Same path handling as
 % edit_only; with no workspace there is no area to exclude.
 lib_restrict(edit_except(Name, Subs), _, tool(_, edit(Path, Dir)), deny, Name) :-
-    Dir \== none,
+    opened_in(Path, Dir, P, D),
+    D \== none,
     member(Sub, Subs),
-    atom_concat(Dir, Sub, Area),
-    inside(Area, Path), !.
+    atom_concat(D, Sub, Area),
+    inside(Area, P), !.
 
 % uses(no_edit(Name)): the agent edits no file.
 lib_restrict(no_edit(Name), _, tool(_, edit(_, _)), deny, Name).

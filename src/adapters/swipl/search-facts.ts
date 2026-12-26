@@ -2,20 +2,10 @@
 // (data/externals, ADR 0094, 0195): `tokens_below/2` when the folder it
 // searches holds them, with `search_glob/1` for each of its glob patterns.
 // The rules decide.
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type { Fact } from "./engine.ts";
-
-/** `path` with its symlinks resolved, as far as it exists. */
-export function realPrefix(path: string): string {
-  const tail: string[] = [];
-  let head = path;
-  while (!existsSync(head) && dirname(head) !== head) {
-    tail.unshift(basename(head));
-    head = dirname(head);
-  }
-  return existsSync(head) ? join(realpathSync(head), ...tail) : path;
-}
+import { onDisk, toolPath } from "./tool-path.ts";
 
 /** The token folder below `dir`: a project's, or the server's own. */
 function tokensBelow(dir: string): string | undefined {
@@ -24,7 +14,8 @@ function tokensBelow(dir: string): string | undefined {
   const data = join(dir, "externals");
   if (basename(dir) === "data" && existsSync(data)) return data;
   // The server saves them under its own folder (`bridge-command.ts`).
-  const own = realPrefix(resolve("data", "externals"));
+  const saved = resolve("data", "externals");
+  const own = onDisk(saved) ?? saved;
   const under = own.startsWith(dir.endsWith(sep) ? dir : `${dir}${sep}`);
   return under && existsSync(own) ? own : undefined;
 }
@@ -102,8 +93,13 @@ export function searchFacts(
   const text = tool === "Grep" ? args.glob : args.pattern;
   const glob = typeof text === "string" ? text : "";
   const [start, rest] = tool === "Glob" ? splitPattern(glob) : [".", ""];
-  const from = resolve(workdir ?? ".", path, start);
-  const dir = realPrefix(from);
+  const cwd = workdir ?? process.cwd();
+  // An absolute pattern starts its own search; a path that is not certain is
+  // denied by path_unresolved/0.
+  const base = /^\s*[/~]/.test(start) ? undefined : toolPath(path, cwd);
+  const from = base ? `${base.path}/${start}` : start;
+  const dir = toolPath(from, cwd)?.real;
+  if (dir === undefined) return [];
   const tokens = tokensBelow(dir);
   if (!tokens) return [];
   const globs = tool === "Grep" ? grepGlobs(glob) : [rest];
