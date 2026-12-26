@@ -142,3 +142,43 @@ describe("finding 1: a rig that cannot run tests or install", () => {
     },
   );
 });
+
+describe("finding 2: one form for the Continue task", () => {
+  const EXACT = "Continue <run folder> from <step>, budget $<n>[, fix: <ids>]";
+  const squash = (file: string) =>
+    readFileSync(join(ROOT, file), "utf8").replace(/\s+/g, " ");
+  const stated = [
+    "agents/bughunt-lead/agent.md",
+    "workflows/bug-hunt/scope.md",
+    "workflows/bug-hunt/protocols/trouble.md",
+    "docs/guides/teams.md",
+    "docs/decisions/0199-bug-hunt-team.md",
+  ];
+
+  it.each(stated)("is given in %s", (file) => {
+    expect(squash(file)).toContain(EXACT);
+  });
+
+  it("is the only form written anywhere", () => {
+    const files = new Set([
+      ...stated,
+      ...markdown().map((f) => `workflows/bug-hunt/${f}`),
+      "docs/guides/workflows.md",
+    ]);
+    const other = [...files].flatMap((file) => {
+      const s = squash(file);
+      return [...s.matchAll(/continue </gi)]
+        .filter((m) => !s.startsWith(EXACT, m.index))
+        .map((m) => `${file}: ${s.slice(m.index, m.index + 60)}`);
+    });
+    expect(other).toEqual([]);
+  });
+
+  it("keeps the old base commit for crawl, validate and rank", () => {
+    const scope = squash("workflows/bug-hunt/scope.md");
+    for (const step of ["`crawl`", "`validate`", "`rank`"]) {
+      expect(scope).toContain(step);
+    }
+    expect(scope).toMatch(/old (base )?(commit|one)/i);
+  });
+});

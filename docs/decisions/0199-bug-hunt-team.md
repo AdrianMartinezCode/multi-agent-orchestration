@@ -25,7 +25,7 @@ The devserver also refuses an `npm` command where the working directory has no `
 
 ## Consequences
 
-- A continued hunt copies the old run files, because its lead cannot write to the old folder.
+- A hunt is continued with `Continue <run folder> from <step>, budget $<n>[, fix: <ids>]`, where the step is `crawl`, `validate`, `rank` or `fix`. It copies the old run files, because its lead cannot write to the old folder, and counts cost from zero, keeping the earlier cost on its own line. Before `fix` it keeps the old base commit, since the findings are about it; at `fix` it takes the current one.
 - A budget below the ceiling is advisory: `create_task` has no budget field.
 - A hunt leaves worktrees and branches to prune.
 - A hunt runs the target's own install scripts and tests on this machine, so it is for trusted repos only.

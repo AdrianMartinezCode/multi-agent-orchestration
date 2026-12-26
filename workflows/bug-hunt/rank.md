@@ -14,7 +14,7 @@ order: 5
 
 **Ask** with `mcp__agentbus__ask_human` which bugs to fix, then end your turn. Offer critical and major, plus minors in the same files. Ask nothing when the task already says what to fix.
 
-**Limits:** count the subtasks and budget left. A package needs at least a fix and a review, and the final check one more. Fix what fits, leave the rest `open`, and end the report with the follow-up task.
+**Limits:** count the subtasks and budget left. A package needs at least a fix and a review, and the final check one more. Fix what fits, leave the rest `open`, and end the report with the follow-up task (`protocols/trouble.md`).
 
 **Out:** `bugs.md` with the picked bugs marked `picked`.
 
