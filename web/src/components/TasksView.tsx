@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { errorText } from "../format.ts";
+import { useDraft } from "../hooks/useDraft.ts";
 import { pickTarget, recipientOptions } from "../teams.ts";
 import type { AgentCard, Task, TeamView } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
@@ -40,8 +41,10 @@ export function TasksView({
   onStart,
   onError,
 }: Props) {
-  const [agent, setAgent] = useState("");
-  const [creating, setCreating] = useState(false);
+  // The unsent task and its recipient outlive the view, and the box opens again.
+  const draft = useDraft("new-task");
+  const { text: agent, setText: setAgent } = useDraft("to:new-task");
+  const [creating, setCreating] = useState(draft.text !== "");
 
   // A failed poll is said by the list, not by the page's notice: the next good
   // read takes it back.
@@ -75,6 +78,7 @@ export function TasksView({
             onChange={setAgent}
           />
           <Composer
+            draftKey={draft.key}
             label="task"
             placeholder="What should it do? Enter to send"
             onSend={async (text) => {
