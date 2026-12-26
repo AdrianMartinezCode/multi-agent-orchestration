@@ -117,6 +117,7 @@ export const MILESTONES: readonly TaskEventType[] = [
   "subagent.done",
   "run.done",
   "run.timeout",
+  "run.stalled",
 ];
 
 export { MAX_WAIT_SECONDS };
