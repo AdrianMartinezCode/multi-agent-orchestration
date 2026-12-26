@@ -193,6 +193,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0194](0194-page-drafts-and-one-error-notice.md) | The page keeps unsent text and its recipient per conversation, in memory only, and shows one error notice in a row of its own, cleared by navigation and by the next action; a failed background read is said next to what it feeds |
 | [0196](0196-hidden-pages-close-their-streams.md) | A hidden page closes its event streams and, when shown, reopens them and loads what was missed, so tabs do not use up the browser's six connections; the footer says "Live" only when every stream the page wants is open |
 | [0197](0197-a-task-reply-names-its-question.md) | A task reply over HTTP may name the question it answers by the seq of its state event; the server refuses one for an older question with 409, and the page's card reads the question again when the task changes and sends nothing until it has |
+| [0198](0198-a-feature-can-hold-a-task-open.md) | A feature can hold a task open (`holdsTask`) while something of its own is unfinished; evals does so until a run's end is told to the agent that started it, also after a restart and in a thread that is no task's |
 
 ## Template
 

@@ -15,6 +15,7 @@ import {
   EVALS_MIGRATION_V22,
   EVALS_MIGRATION_V24,
   EVALS_MIGRATION_V27,
+  EVALS_MIGRATION_V28,
 } from "./adapters/migration.ts";
 import { interruptDeadRuns } from "./adapters/recover.ts";
 import { REPORT_BEHAVIOUR, setReportDeps } from "./adapters/reports.ts";
@@ -24,6 +25,7 @@ import {
   RUN_EVAL,
   runStarterFor,
   setRunStarter,
+  tellLostRuns,
 } from "./adapters/run-tool.ts";
 import { setServerParallel } from "./adapters/service.ts";
 import { startSignalCheck } from "./adapters/signal-check.ts";
@@ -67,13 +69,18 @@ export const evals = defineFeature({
     EVALS_MIGRATION_V22,
     EVALS_MIGRATION_V24,
     EVALS_MIGRATION_V27,
+    EVALS_MIGRATION_V28,
   ],
   stores: (db) => ({ evals: new SqliteEvals(db) }),
   external: EVALS_EXTERNAL,
   routes: evalsRoutes,
   cli: [EVALS_CLI],
+  // A task whose run is still going waits for its end (ADR 0198).
+  holdsTask: (store, task) => store.evals.runWaits(task.thread).length > 0,
   onStart(deps) {
     interruptDeadRuns(deps);
+    // The agents that started a run the last server did not finish hear of it.
+    tellLostRuns(deps);
     // `run_eval` starts runs from a turn, which has no task service of its own.
     setRunStarter(runStarterFor(deps));
     // `report_behaviour` and `close_report` start investigations and tell reporters the same way.

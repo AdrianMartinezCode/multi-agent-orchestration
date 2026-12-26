@@ -30,6 +30,7 @@ import type {
   ResolvedLabel,
   ResultRecord,
   RunRecord,
+  RunWait,
   SampleCandidate,
   SampledGrade,
   ScorecardFact,
@@ -516,6 +517,33 @@ export class SqliteEvals implements EvalsStore {
       | RunRow
       | undefined;
     return r ? toRun(r) : null;
+  }
+
+  addRunWait(wait: RunWait): void {
+    this.db
+      .prepare(
+        "INSERT INTO eval_run_waits (run_id, thread, agent) VALUES (@runId, @thread, @agent)",
+      )
+      .run(wait);
+  }
+
+  takeRunWait(runId: string): RunWait | null {
+    return (
+      (this.db
+        .prepare(
+          "DELETE FROM eval_run_waits WHERE run_id = ? RETURNING run_id AS runId, thread, agent",
+        )
+        .get(runId) as RunWait | undefined) ?? null
+    );
+  }
+
+  runWaits(thread?: string): RunWait[] {
+    return this.db
+      .prepare(
+        `SELECT run_id AS runId, thread, agent FROM eval_run_waits
+         WHERE @thread IS NULL OR thread = @thread ORDER BY rowid`,
+      )
+      .all({ thread: thread ?? null }) as RunWait[];
   }
 
   listRuns(target?: string): RunRecord[] {

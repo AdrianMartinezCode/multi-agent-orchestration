@@ -66,6 +66,15 @@ export type ScorecardFact = {
 /** One suite run (`eval_runs`, ADR 0162 §6); the run view shows it as it is. */
 export type { RunRecord };
 
+/** Who is still to hear how a run ended (`eval_run_waits`, ADR 0198). */
+export type RunWait = {
+  runId: string;
+  /** The thread the run was started from: a task's or any other. */
+  thread: string;
+  /** The agent that started it. */
+  agent: string;
+};
+
 /** One grader's verdict on one dimension of one trial (`eval_results`). */
 export type ResultRecord = {
   id: string;
@@ -323,6 +332,12 @@ export interface EvalsStore {
   /** Marks a run `interrupted`: its process died before it finished. */
   interruptRun(id: string, endedAt: string): void;
   getRun(id: string): RunRecord | null;
+  /** Records that the run's end is to be told in a thread. */
+  addRunWait(wait: RunWait): void;
+  /** Removes and returns the run's wait; null when it was told already or never asked for. */
+  takeRunWait(runId: string): RunWait | null;
+  /** The waits not told yet, of one thread or of all. */
+  runWaits(thread?: string): RunWait[];
   /** Runs, newest first, of one target or of all. */
   listRuns(target?: string): RunRecord[];
   addResult(result: ResultRecord): void;

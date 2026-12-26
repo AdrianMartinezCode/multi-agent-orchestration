@@ -2,7 +2,7 @@ import type { EventPublisher } from "../../ports/events.ts";
 import type { AuditEntry, AuditLog } from "../../ports/store/audit.ts";
 import type { NewQuestion } from "../../ports/store/question.ts";
 import type { MessageQueue } from "../../ports/store/queue.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+import type { Store } from "../../ports/store/store.ts";
 import type { TurnRepo } from "../../ports/store/turn.ts";
 import type { TurnMetrics } from "../domain/metrics.ts";
 import type { TurnStep } from "../domain/steps.ts";
@@ -41,7 +41,7 @@ export type CommitStore = TaskOpsStore &
   Pick<MessageQueue, "complete"> &
   AuditLog &
   TurnRepo &
-  Pick<Repositories, "steps">;
+  Store;
 
 /**
  * Ends a turn in one transaction (ADR 0014): audit rows, outgoing messages, the

@@ -11,9 +11,9 @@ const columns = (
   (db.pragma(`table_info(${table})`) as { name: string }[]).map((c) => c.name);
 
 describe("evals schema", () => {
-  it("a fresh store has the five tables at user_version 27", () => {
+  it("a fresh store has the five tables at user_version 28", () => {
     const db = openDatabase(":memory:");
-    expect(db.pragma("user_version", { simple: true })).toBe(27);
+    expect(db.pragma("user_version", { simple: true })).toBe(28);
     expect(columns(db, "eval_runs")).toEqual([
       "id",
       "target",
