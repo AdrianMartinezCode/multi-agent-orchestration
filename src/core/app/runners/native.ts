@@ -129,30 +129,36 @@ export async function callTool(
   const { trigger, spec, agent, tools, thread, capabilities } = scope;
   const plugins = pluginsEnv(deps);
   const task = taskOfThread(deps.store, trigger.thread);
-  const { content, decision } = await runTool(call, {
-    trigger,
-    spec,
-    agent,
-    gate: deps.gate,
-    workspace: deps.workspace,
-    definitions: deps.definitions,
-    ids: deps.ids,
-    clock: deps.clock,
-    thread,
-    approvals: {
-      store: deps.store,
-      actionKey: deps.actionKey,
-      ...(deps.events && { events: deps.events }),
-    },
-    audit: (entry) => fx.audit.push(entry),
-    outgoing: fx.outgoing,
-    questions: fx.questions,
-    taskOps: fx.taskOps,
-    tools,
-    ...(capabilities && { capabilities }),
-    ...(plugins && { plugins }),
-    ...(task && { task }),
-  });
+  const run = () =>
+    runTool(call, {
+      trigger,
+      spec,
+      agent,
+      gate: deps.gate,
+      workspace: deps.workspace,
+      definitions: deps.definitions,
+      ids: deps.ids,
+      clock: deps.clock,
+      thread,
+      approvals: {
+        store: deps.store,
+        actionKey: deps.actionKey,
+        ...(deps.events && { events: deps.events }),
+      },
+      audit: (entry) => fx.audit.push(entry),
+      outgoing: fx.outgoing,
+      questions: fx.questions,
+      taskOps: fx.taskOps,
+      tools,
+      ...(capabilities && { capabilities }),
+      ...(plugins && { plugins }),
+      ...(task && { task }),
+    });
+  // A call whose arguments could not be read never reaches the gate.
+  const { content, decision } =
+    call.invalid === undefined
+      ? await run()
+      : { content: `error: ${call.invalid}`, decision: undefined };
   fx.toolCalls.push(call);
   fx.steps.push({
     kind: "tool_call",
@@ -312,6 +318,12 @@ export async function runTurn(
       });
       if (calls.length === 0) break;
       if (round > maxRounds) {
+        // Still no readable call: a failure, not an answer.
+        if (calls.every((c) => c.invalid !== undefined)) {
+          throw new Error(
+            `stopped after ${maxRounds} tool rounds: ${calls[0]?.invalid}`,
+          );
+        }
         fx.texts.push(`[stopped: more than ${maxRounds} tool rounds]`);
         break;
       }

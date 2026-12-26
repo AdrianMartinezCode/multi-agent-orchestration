@@ -194,6 +194,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0195](0195-broken-teams-saved-tokens-mockups-curl.md) | A broken `team.md` denies the agents it names that no loaded team has; path rules judge the path a tool opens; git commands read no file outside the repo; no read tool or search returns a saved caller token, and a plain search at the repo root stays allowed; a mockup page is one under the agent's own `runs/`; `curl` takes a short list of download flags; extends 0089, 0094, 0096, 0101 and 0147 |
 | [0196](0196-hidden-pages-close-their-streams.md) | A hidden page closes its event streams and, when shown, reopens them and loads what was missed, so tabs do not use up the browser's six connections; the footer says "Live" only when every stream the page wants is open |
 | [0197](0197-a-task-reply-names-its-question.md) | A task reply over HTTP may name the question it answers by the seq of its state event; the server refuses one for an older question with 409, and the page's card reads the question again when the task changes and sends nothing until it has |
+| [0198](0198-a-feature-can-hold-a-task-open.md) | A feature can hold a task open (`holdsTask`) while something of its own is unfinished; evals does so until a run's end is told to the agent that started it, also after a restart and in a thread that is no task's |
 
 ## Template
 

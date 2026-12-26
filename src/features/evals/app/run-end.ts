@@ -7,6 +7,19 @@ import type { RunReport, RunSuite } from "./runner.ts";
 const pct = (x: number | null) =>
   x === null ? "-" : `${Math.round(x * 100)}%`;
 
+/** What the starter of a run whose server stopped reads: no totals were made (ADR 0198). */
+export function lostRunMessage(
+  runId: string,
+  run: { target: string; suite: string; status: string } | null,
+): string {
+  if (!run) return `Eval run ${runId} is gone: it has no row any more.`;
+  const why =
+    run.status === "interrupted"
+      ? " The server stopped while it ran; the grades it already had are kept."
+      : "";
+  return `Eval run ${runId} of ${run.target} (${run.suite}) ${run.status}.${why} Read it with get_eval_run ${runId}.`;
+}
+
 /** What the starter reads: the run, how it ended and its totals. */
 export function runEndMessage(
   report: RunReport,

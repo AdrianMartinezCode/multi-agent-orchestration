@@ -17,8 +17,8 @@ import type {
   ToolCall,
 } from "../core/domain/types.ts";
 import type { GateInput } from "../ports/gate.ts";
-import type { Repositories } from "../ports/store/store.ts";
-import type { Caller } from "../ports/store/task.ts";
+import type { Repositories, Store } from "../ports/store/store.ts";
+import type { Caller, Task } from "../ports/store/task.ts";
 
 export type { FieldSpec };
 
@@ -152,6 +152,13 @@ export type Feature = {
   /** The predicate names `facts` may assert; unique across features. */
   factNames?: string[];
   external?: ExternalPart;
+  /**
+   * Whether the task still waits on something of this feature's, read when its
+   * thread goes quiet (ADR 0198). While true the task stays `working`, so the
+   * feature must send a message into the task's thread when the wait ends, also
+   * after a restart: nothing else moves the task on.
+   */
+  holdsTask?: (store: Store, task: Task) => boolean;
   /** What a workflow kind reads from the store, by kind name (ADR 0122). */
   workflowKinds?: Record<string, KindRuntime>;
   dependsOn?: string[];

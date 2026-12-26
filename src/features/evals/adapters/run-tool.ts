@@ -8,7 +8,7 @@ import { applyTaskOps } from "../../../core/app/tasks.ts";
 import { taskIdOf } from "../../../core/domain/task.ts";
 import type { FeatureAction, FeatureTool } from "../../types.ts";
 import { runsEvals } from "../app/field.ts";
-import { runEndMessage } from "../app/run-end.ts";
+import { lostRunMessage, runEndMessage } from "../app/run-end.ts";
 import type { RunSuite } from "../app/runner.ts";
 import { type EvalsService, MAX_TRIALS } from "../app/service.ts";
 import { evalsService } from "./service.ts";
@@ -37,8 +37,8 @@ export function setRunStarter(next: RunStarter | null): void {
 export const liveRuns = new Map<string, () => void>();
 
 /**
- * Tells the task of `thread` a message from `evals:<source>` (how a run ended,
- * a report's verdict), in its thread so that it wakes its agent. A thread that
+ * Tells the task of `thread` a message from `evals:<source>` (a report's
+ * verdict), in its thread so that it wakes its agent. A thread that
  * is not a task's, or a task already over, gets nothing.
  */
 export function tellThread(
@@ -58,6 +58,59 @@ export function tellThread(
     deps.events?.emit({ type: "message_queued", message: m });
 }
 
+/**
+ * Tells whoever started the run how it ended, once: the wait goes in the
+ * transaction that queues the message, so a task is held exactly until it has
+ * something to read (ADR 0198). A thread that is no task's, such as a
+ * schedule's, gets the message for the agent that started the run.
+ */
+export function tellStarter(
+  deps: Pick<TaskServiceDeps, "store" | "events">,
+  runId: string,
+  message: string,
+) {
+  const { store } = deps;
+  const queued = store.transaction(() => {
+    const wait = store.evals.takeRunWait(runId);
+    if (!wait) return [];
+    const from = `evals:${runId}`;
+    const taskId = taskIdOf(wait.thread);
+    if (taskId) {
+      return applyTaskOps(store, [{ op: "reply", taskId, from, message }])
+        .queued;
+    }
+    const { thread, agent: to } = wait;
+    return [
+      store.enqueue({
+        thread,
+        from,
+        to,
+        kind: "reply",
+        body: message,
+        hops: 0,
+      }),
+    ];
+  });
+  for (const m of queued)
+    deps.events?.emit({ type: "message_queued", message: m });
+}
+
+/**
+ * At server start: every wait is from a server that is gone, because this one
+ * has started no run yet and one process works a database (its claims are
+ * re-queued the same way). So its run is over, whatever its pid says now.
+ */
+export function tellLostRuns(
+  deps: Pick<TaskServiceDeps, "store" | "events" | "clock">,
+) {
+  const { evals } = deps.store;
+  for (const { runId } of evals.runWaits()) {
+    if (liveRuns.has(runId)) continue;
+    evals.interruptRun(runId, new Date(deps.clock.now()).toISOString());
+    tellStarter(deps, runId, lostRunMessage(runId, evals.getRun(runId)));
+  }
+}
+
 /** A starter over the real evals service of a server. */
 export function runStarterFor(
   deps: TaskServiceDeps,
@@ -68,21 +121,28 @@ export function runStarterFor(
     const started = service(deps).startRun(target, rest);
     if ("error" in started) return started;
     liveRuns.set(started.runId, started.cancel);
+    // Until its end is told, the starter's task stays open (ADR 0198).
+    if (replyThread !== undefined) {
+      deps.store.evals.addRunWait({
+        runId: started.runId,
+        thread: replyThread,
+        agent: opts.createdBy,
+      });
+    }
+    const suite = opts.suite ?? "regression";
     // The grades land in the store; the starter hears of the end as a message.
     started.done
-      .then((report) => {
+      .then(
+        (report) => runEndMessage(report, { target, suite }),
+        () =>
+          `Eval run ${started.runId} of ${target} (${suite}) error: its end could not be recorded. Read it with get_eval_run ${started.runId}.`,
+      )
+      .then((message) => {
         liveRuns.delete(started.runId);
-        if (replyThread === undefined) return;
-        tellThread(
-          deps,
-          replyThread,
-          started.runId,
-          runEndMessage(report, { target, suite: opts.suite ?? "regression" }),
-        );
+        tellStarter(deps, started.runId, message);
       })
-      .catch(() => {
-        liveRuns.delete(started.runId);
-      });
+      // The wait is kept, so the next start tells it.
+      .catch(() => {});
     return { runId: started.runId };
   };
 }
