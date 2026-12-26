@@ -4,14 +4,13 @@
 % Outside callers' saved tokens (data/externals/<name>.token) are never read
 % by an agent: with one it could act as that session (ADR 0094, 0195). Not by
 % their path or a symlink to it, a search that would reach them, or a command
-% that names them or lets git read past the repo.
+% that names them or lets git read past the repo (that clause is below the
+% other Bash denies, which keep their names).
 feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
     ( Read = Path ; read_real(Read) ),
     token_path(Read), !.
 feature_rule(tools, _, tool(Tool, read(_, _)), deny, 'secret_path/1') :-
     search_reaches_tokens(Tool), !.
-feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'secret_path/1') :-
-    reads_tokens(Raw), !.
 % agy's per-turn run folders (agentbus-agy-* in the temp folder, one file holds
 % the turn token) are read, edited or named by no agent.
 feature_rule(tools, _, tool(_, Info), deny, 'secret_path/1') :-
@@ -52,6 +51,8 @@ feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'shell_expansion/1') :-
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'git_writes_or_runs/1') :-
     shell_words(Raw, Words),
     git_writes_or_runs(Words), !.
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'secret_path/1') :-
+    reads_tokens(Raw), !.
 feature_rule(tools, Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
     ( bash_ok(Agent, Cmd) -> D = allow ; D = deny ).
 feature_rule(tools, Agent, tool(Name, _), D, 'web_allowed/1') :-
