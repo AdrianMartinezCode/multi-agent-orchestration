@@ -122,6 +122,21 @@ describe("git options that write a file or run a program", () => {
     expect(await answers("scout", list, ["git"])).toEqual(all(list, PASS));
   }, 60_000);
 
+  it("are not read after a -- that ends the options of git grep", async () => {
+    const list = ["git grep -n -- --output", "git grep -niw -- -Oless"];
+    expect(await answers("debugger", list)).toEqual(all(list, PASS));
+  });
+
+  it("are read after a -- that may be a value, and by git log", async () => {
+    const list = [
+      "git grep -f -- --output",
+      "git grep -A -- -Oless foo",
+      "git grep -ne -- -Oless",
+      "git log -n -- --output=out.txt",
+    ];
+    expect(await answers("debugger", list)).toEqual(all(list, GIT));
+  }, 60_000);
+
   it("leave normal git commands alone", async () => {
     const list = [
       "git log --oneline -5 --format=%h",

@@ -124,15 +124,22 @@ grep_value_flag('C').
 % grep, and up to a `--` that no option can take as its value.
 git_option_words(grep, Args, Options) :- !,
     drop_patterns(Args, Rest),
-    before_dashes(Rest, Options).
-git_option_words(_, Args, Options) :- before_dashes(Args, Options).
+    before_dashes(grep, Rest, Options).
+git_option_words(Sub, Args, Options) :- before_dashes(Sub, Args, Options).
 
-before_dashes(['--'|_], []) :- !.
-before_dashes(Args, Options) :- before_dashes_(Args, Options).
+before_dashes(_, ['--'|_], []) :- !.
+before_dashes(Sub, Args, Options) :- before_dashes_(Args, Sub, Options).
 
-before_dashes_([], []).
-before_dashes_([W, '--'|_], [W]) :- \+ sub_atom(W, 0, 1, _, '-'), !.
-before_dashes_([W|Ws], [W|Os]) :- before_dashes_(Ws, Os).
+before_dashes_([], _, []).
+before_dashes_([W, '--'|_], Sub, [W]) :- takes_no_next_word(Sub, W), !.
+before_dashes_([W|Ws], Sub, [W|Os]) :- before_dashes_(Ws, Sub, Os).
+
+% A word that cannot take the next one as its value: one that is no option, or
+% a cluster of git grep flags without a value.
+takes_no_next_word(_, W) :- \+ sub_atom(W, 0, 1, _, '-'), !.
+takes_no_next_word(grep, W) :-
+    short_flags(W, [F|Flags]),
+    grep_plain([F|Flags]).
 
 % Only while every word so far is a cluster of flags without a value or a -e
 % with its pattern: after any other option a -e could itself be a value.
