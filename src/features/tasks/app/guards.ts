@@ -59,9 +59,12 @@ export function taskGateFacts(
   const task = asTask(action);
   if (task.kind === "create_task") {
     const facts = taskFacts(store, spec.id, trigger.thread);
-    facts.openTasks =
-      (facts.openTasks ?? 0) +
-      ctx.taskOps.filter((o) => o.op === "create").length;
+    const pending = ctx.taskOps.filter((o) => o.op === "create");
+    facts.openTasks = (facts.openTasks ?? 0) + pending.length;
+    // What the turn's earlier creates hold is no longer there to hand out.
+    if (facts.budgetLeft !== undefined) {
+      facts.budgetLeft -= pending.reduce((n, o) => n + (o.budgetUsd ?? 0), 0);
+    }
     const own = taskIdOf(trigger.thread);
     const workspace = actingWorkspace(store, trigger.thread, spec);
     const withWorkspace = workspace ? { ...facts, workspace } : facts;
