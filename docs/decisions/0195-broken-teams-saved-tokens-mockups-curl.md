@@ -28,7 +28,7 @@ A team's rules tighten what its members may do, so they must hold while `team.md
 
 - One typo in a team file stops its members until it is fixed. A misspelled member name is not an agent's name, so it holds nobody; `pnpm cli teams` shows the file's error.
 - At a folder that holds the tokens, a `Grep` glob that ends in a wildcard and does not start in another named folder, such as `**/*` or `*.test.*`, is denied: search that folder by its path instead.
-- A program an agent may run (an interpreter, a recursive search from Bash) can still read the token files. Moving them outside the repo is the stronger fix ([0094](0094-claude-push-deny-and-token-reads.md)).
+- Moving the token files outside the repo is the stronger fix ([0094](0094-claude-push-deny-and-token-reads.md)).
 - A mockup cannot use `?` or `#` to show a state.
-- **Known limit on mockup pages:** the gate judges the URL that is opened, not what the page loads. A mockup can embed another local file (an `<iframe>`), and `browser_evaluate` carries no URL to judge. The real fix is to serve mockups over `http://localhost` and drop `file_urls` from the browser capability.
+- The mockup rule judges the URL that is opened. Serving mockups over `http://localhost` and dropping `file_urls` from the browser capability is the stronger fix, and is not built.
 - `curl` flags such as `-H`, `-A`, `-k`, `--compressed`, `--create-dirs` and `--max-time=30` are denied; a new one needs a line in `agents/builder/rules/files.pl`.
