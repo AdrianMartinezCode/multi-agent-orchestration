@@ -75,9 +75,7 @@ describe("TaskQuestionCard when the question changes", () => {
     expect(onAnswer).not.toHaveBeenCalled();
 
     await act(async () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Keep this answer" }),
-      ),
+      fireEvent.click(screen.getByRole("button", { name: "Keep this answer" })),
     );
     await enter();
     expect(onAnswer).toHaveBeenCalledWith("t_changed", "Developers", 7);

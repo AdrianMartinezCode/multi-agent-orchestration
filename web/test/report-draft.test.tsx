@@ -31,8 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const settle = () =>
-  act(() => new Promise<void>((r) => setTimeout(r, 20)));
+const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 20)));
 /** The agent drawer's Evals tab, over the page's one store of drafts. */
 const host = async (drafts: ReturnType<typeof draftStore>) => {
   const view = render(
@@ -43,8 +42,7 @@ const host = async (drafts: ReturnType<typeof draftStore>) => {
   await settle();
   return view;
 };
-const trigger = () =>
-  screen.getByRole("button", { name: "Report behaviour" });
+const trigger = () => screen.getByRole("button", { name: "Report behaviour" });
 const field = (label: string) =>
   screen.getByLabelText(label) as HTMLTextAreaElement;
 const fill = () => {

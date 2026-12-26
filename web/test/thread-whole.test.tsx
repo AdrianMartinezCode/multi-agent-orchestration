@@ -34,7 +34,8 @@ const cutLog = (answer: () => Response | Promise<Response>) => {
   world.log = [...filler(999), SHARED];
   world.answer = (path) => {
     const url = new URL(path, "http://page");
-    return url.pathname === "/api/log" && url.searchParams.get("thread") === "t1"
+    return url.pathname === "/api/log" &&
+      url.searchParams.get("thread") === "t1"
       ? answer()
       : undefined;
   };

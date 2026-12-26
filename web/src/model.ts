@@ -1,8 +1,7 @@
-import { rowThread } from "./selectors.ts";
-import { mergeThread, union } from "./thread-rows.ts";
-import { onEvent, withRows } from"./live-events.ts";
+import { onEvent, withRows } from "./live-events.ts";
 import type { PluginsLoad } from "./plugins.ts";
-import { threads } from "./selectors.ts";
+import { rowThread, threads } from "./selectors.ts";
+import { mergeThread, union } from "./thread-rows.ts";
 import type {
   AgentCard,
   Approval,

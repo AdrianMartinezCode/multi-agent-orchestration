@@ -2,7 +2,12 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { useLiveEvents } from "../events.ts";
 import { errorText } from "../format.ts";
-import { initialState, reducer, refreshesAgents, type Whole } from "../model.ts";
+import {
+  initialState,
+  reducer,
+  refreshesAgents,
+  type Whole,
+} from "../model.ts";
 import type { LiveEvent, Task, ThreadSummary } from "../wire.ts";
 
 /** Calls `fn` once, 150 ms after the last call. */
