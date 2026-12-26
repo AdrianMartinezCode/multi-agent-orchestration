@@ -4,7 +4,7 @@ import { askedOf, questionOf } from "../tasks.ts";
 import type { Task } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
 import { Markdown } from "./Markdown.tsx";
-import { Avatar } from "./ui.tsx";
+import { Avatar, ignoreDoubleClick } from "./ui.tsx";
 
 /** A task that waits for the human's answer, with a `task` chip and a link to it (ADR 0111). */
 export function TaskQuestionCard({
@@ -50,6 +50,7 @@ export function TaskQuestionCard({
     <section
       className="card needs question"
       aria-label={`question from ${task.agent}'s task`}
+      onClickCapture={ignoreDoubleClick}
     >
       <h4 className="card-head" tabIndex={-1}>
         <Avatar id={task.agent} />

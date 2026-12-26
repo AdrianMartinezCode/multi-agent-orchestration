@@ -4,7 +4,7 @@ import { usePending } from "../hooks/usePending.ts";
 import { approvalWhat, toolSubject } from "../rows.ts";
 import { ruleWords } from "../rule-words.ts";
 import type { Approval } from "../wire.ts";
-import { Avatar } from "./ui.tsx";
+import { Avatar, ignoreDoubleClick } from "./ui.tsx";
 
 type Props = {
   approval: Approval;
@@ -47,6 +47,7 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
       tabIndex={-1}
       className="card needs approval"
       aria-label={`approval for ${a.agent}`}
+      onClickCapture={ignoreDoubleClick}
     >
       <h4 className="card-head" tabIndex={-1}>
         <Avatar id={a.agent} />

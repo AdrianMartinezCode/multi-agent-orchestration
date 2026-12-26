@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Drawer } from "../src/components/Drawer.tsx";
 import { NeedsYou } from "../src/components/NeedsYou.tsx";
@@ -122,6 +122,26 @@ describe("NeedsYou focus", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { level: 2 }),
     );
+  });
+
+  // A double-click's second half lands on the card that slid into its place.
+  it("ignores the second click of a double-click on a card's button", () => {
+    const onDecide = vi.fn();
+    render(
+      <NeedsYou
+        state={{ ...initialState, approvals: [approval("x")] }}
+        onDecide={onDecide}
+        onAnswer={noop}
+        onAnswerTask={async () => {}}
+        onSelect={noop}
+        onOpenTask={noop}
+      />,
+    );
+    const approve = screen.getByRole("button", { name: "Approve" });
+    fireEvent.click(approve, { detail: 2 });
+    expect(onDecide).not.toHaveBeenCalled();
+    fireEvent.click(approve, { detail: 1 });
+    expect(onDecide).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to the list itself when nothing is left outside a dialog", () => {

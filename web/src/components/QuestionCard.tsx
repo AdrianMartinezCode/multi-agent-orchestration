@@ -3,7 +3,7 @@ import { useDraft } from "../hooks/useDraft.ts";
 import { usePending } from "../hooks/usePending.ts";
 import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
-import { Avatar } from "./ui.tsx";
+import { Avatar, ignoreDoubleClick } from "./ui.tsx";
 
 /** `confirm` is the `at` of the relayed answer the human confirms (ADR 0144). */
 export type Answer = { choices?: string[]; text?: string; confirm?: string };
@@ -51,6 +51,7 @@ export function QuestionCard({
       {...(inline && { id: `question-${q.id}`, tabIndex: -1 })}
       className={`card needs question${inline ? " inline" : ""}`}
       aria-label={`${inline ? "answer" : "question"} ${q.id} from ${q.agent}`}
+      onClickCapture={ignoreDoubleClick}
     >
       <h4 className="card-head" tabIndex={-1}>
         <Avatar id={q.agent} />
