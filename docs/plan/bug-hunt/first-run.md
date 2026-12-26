@@ -8,7 +8,7 @@ All on 2026-12-26. All but the last are find only.
 | Eval `mini-service` (the first control) | Failed: the team reported a real wrong result that the control was thought not to have | under 3 minutes | $0.95 |
 | Eval `roman-numerals` (the control that replaced it) | Passed: no bug reported | under 2 minutes | $0.65 |
 | A small Node repo of runnable examples, without tests (about 1,200 lines) | 26 bugs: 0 critical, 9 major, 17 minor. All nine major ones were checked by hand and hold | about 11 minutes | $6.95 of $15 |
-| The first fix run, on another repo | 6 of 6 picked bugs fixed, two packages in parallel, no repairs, the target's `main` untouched | about 10 minutes | $4.92 of $15 |
+| The first fix run, on the same repo as the hunt above | 6 of 6 picked bugs fixed, two packages in parallel, no repairs, the target's `main` untouched | about 10 minutes | $4.92 of $15 |
 
 **What held.** The hunted repo's checkout stayed as it was. The security findings were proved without committing their tests. No agent read the eval answers (417 recorded steps of the two eval runs were searched). The second crawl round found one more major bug.
 

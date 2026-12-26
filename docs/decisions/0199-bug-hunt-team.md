@@ -32,7 +32,7 @@ The devserver also refuses an `npm` command where the working directory has no `
 - A hunt runs the target's own install scripts and tests on this machine, so it is for trusted repos only.
 - Tests run for Node, Python, Go, Cargo and `make test`. In another language, or when the tests cannot run here, a finding is confirmed by reading and the hunt is find only. Tests that already fail at the base commit are passed to the fix, review and check briefs and do not count against a repair.
 - The page of another repo opens with `npm run dev`, `npm start` or a URL the task gives. Otherwise its UI is read as source and reported as not opened.
-- The eval cases and a real find-only hunt on a small repo came before the first real fix run, on another repo. What each showed, and what the fix run changed in the briefs, is in [first runs](../plan/bug-hunt/first-run.md).
+- The eval cases and a real find-only hunt on a small repo came before the first real fix run, on that same repo. What each showed, and what the fix run changed in the briefs, is in [first runs](../plan/bug-hunt/first-run.md).
 
 ## Alternatives considered
 
