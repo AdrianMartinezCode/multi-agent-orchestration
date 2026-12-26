@@ -143,6 +143,7 @@ Commands: <commands>. Decision-record number, if one is needed: <number or none>
 Tests that already failed at the base commit: <list or none>. Leave them, unless a bug above is why they fail.
 Do not push. This repo is <public|private>. A commit message states the new rule, not the hole, and no security finding goes in a decision record or a note.
 Limit: about <minutes> minutes. Commit each bug as it is done.
+If a hook refuses a commit, never skip it. When your change is why it fails, fix that. When it fails only for tests listed above, leave your work uncommitted and end with your worktree's path (`git rev-parse --show-toplevel`), the files changed and the hook's output.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret.
 End with the branch, the commits, each bug as fixed or returned, and each command you ran with its result.
 ```
@@ -171,6 +172,7 @@ The original findings, with every trigger:
 Failing test first, one commit per finding. If the same kind of hole keeps coming back, change the approach instead of adding one more case.
 Commands: <commands>. Do not push. This repo is <public|private>. A commit message states the new rule, not the hole.
 Tests that already failed at the base commit: <list or none>. They do not count against your repair.
+If a hook refuses a commit, never skip it. When your change is why it fails, fix that. When it fails only for those tests, leave your work uncommitted and end with your worktree's path (`git rev-parse --show-toplevel`), the files changed and the hook's output.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
 End with the branch, the commits and each command you ran with its result.

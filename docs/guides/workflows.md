@@ -113,6 +113,7 @@ Find plus fix in one task is at most $45: a medium hunt fixes what fits below th
 - Node dependencies install with `pnpm install --frozen-lockfile` or `npm ci`, so the repo needs the matching lockfile.
 - A Python repo works best with `uv` (`uv run pytest`). Without it only `builder` may install packages, so when its dependencies are not already on the machine the tests cannot run: findings are confirmed by reading the code and nothing is fixed.
 - Tests that already fail are listed to the agents that fix and check, and do not count against a fix.
+- A commit hook is never skipped. A hook that runs the tests refuses every fix while a test already fails, unless that test is one of the bugs picked: the fixes then stay uncommitted in the builder's worktree, and the report says where.
 - The page of another repo is opened with `npm run dev`, `npm start` or a URL the task gives. Otherwise its UI is read as source and reported as not opened. npm refuses a repo whose `package.json` requires another package manager in `devEngines`: give a URL.
 - The hunt covers the last commit, not uncommitted work.
 - It leaves worktrees and branches behind (`pnpm cli worktrees --prune`).

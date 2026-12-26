@@ -28,6 +28,7 @@ The devserver also refuses an `npm` command where the working directory has no `
 - A hunt is continued with `Continue <run folder> from <step>, budget $<n>[, fix: <ids>]`, where the step is `crawl`, `validate`, `rank` or `fix`. It copies the old run files, because its lead cannot write to the old folder, and counts cost from zero, keeping the earlier cost on its own line. Before `fix` it keeps the old base commit, since the findings are about it; at `fix` it takes the current one.
 - A budget below the ceiling is advisory: `create_task` has no budget field.
 - A hunt leaves worktrees and branches to prune.
+- No agent skips a commit hook. Where a hook refuses a commit, a proof test stays uncommitted and its text goes in the result; a fix that cannot be committed is returned, uncommitted in the builder's worktree.
 - A hunt runs the target's own install scripts and tests on this machine, so it is for trusted repos only.
 - Tests run for Node, Python, Go, Cargo and `make test`. In another language, or when the tests cannot run here, a finding is confirmed by reading and the hunt is find only. Tests that already fail at the base commit are passed to the fix, review and check briefs and do not count against a repair.
 - The page of another repo opens with `npm run dev`, `npm start` or a URL the task gives. Otherwise its UI is read as source and reported as not opened.

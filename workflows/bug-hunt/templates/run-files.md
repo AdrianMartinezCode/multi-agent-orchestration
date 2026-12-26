@@ -26,7 +26,7 @@ Package: <branch or none>
 ```
 
 ## report.md
-Counts by severity, the bugs fixed with their branch, those open, parked or returned, findings not reproduced or accepted by a decision, what was not covered or not run (the base commit, so uncommitted work is out), the cost, and the command to merge.
+Counts by severity, the bugs fixed with their branch, those open, parked or returned, findings not reproduced or accepted by a decision, the tests that already failed at the base commit, what was not covered or not run (the base commit, so uncommitted work is out), the cost, and the command to merge.
 
 ## A finding
 ```

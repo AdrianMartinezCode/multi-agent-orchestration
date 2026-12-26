@@ -293,3 +293,36 @@ describe("callers say find only or what to fix", () => {
     expect(paragraph).toMatch(/(hold\w*( up)?|block\w*|delay\w*) the next/i);
   });
 });
+
+describe("a repo whose commit hook runs tests that already fail", () => {
+  const squash = (file: string) => read(file).replace(/\s+/g, " ");
+  const brief = (name: string) =>
+    (
+      read("templates/task-input.md")
+        .split(/^## /m)
+        .find((b) => b.startsWith(`${name} (`)) ?? ""
+    ).replace(/\s+/g, " ");
+
+  it.each(["fix", "repair"])(
+    "tells the %s brief never to skip the hook and where the work is",
+    (name) => {
+      expect(brief(name)).toMatch(/hook refuses a commit, never skip it/i);
+      expect(brief(name)).toContain("git rev-parse --show-toplevel");
+    },
+  );
+
+  it("says what the lead does with a refused commit or merge", () => {
+    expect(squash("protocols/trouble.md")).toMatch(/hook refuses/i);
+    expect(squash("review.md")).toMatch(/hook refuses the merge/i);
+  });
+
+  it("goes straight to the report when nothing was merged", () => {
+    expect(squash("finish.md")).toMatch(/nothing (was )?merged/i);
+  });
+
+  it("reports the tests that already failed", () => {
+    expect(squash("templates/run-files.md")).toMatch(
+      /## report\.md [^#]*already failed/i,
+    );
+  });
+});

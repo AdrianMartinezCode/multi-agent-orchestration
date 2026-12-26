@@ -12,7 +12,7 @@ order: 7
 2. If a trigger is not covered or there is a Critical or Important finding: `builder` (brief: repair).
 3. Then `verifier` (brief: repair check).
 
-**Merge** a package that passed at once: `git merge --no-edit <branch>` (the repaired branch, if there was a repair). On a conflict run `git merge --abort` and send the package again (brief: fix) from your own branch.
+**Merge** a package that passed at once: `git merge --no-edit <branch>` (the repaired branch, if there was a repair). On a conflict run `git merge --abort` and send the package again (brief: fix) from your own branch. If a hook refuses the merge, run `git merge --abort`, leave the package unmerged and name its branch and the hook in the report.
 
 A repair that fails its check parks the package: it is not merged, its bugs stay open, and the report names the branch and a different approach. No third attempt.
 
