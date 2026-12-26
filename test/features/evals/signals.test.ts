@@ -8,6 +8,7 @@ import { fsDefinitions } from "../../../src/adapters/definitions/definitions.ts"
 import { SqliteStore } from "../../../src/adapters/sqlite/sqlite-store.ts";
 import type { TaskServiceDeps } from "../../../src/core/app/task-service.ts";
 import {
+  readSignalInput,
   reportSignals,
   startSignalCheck,
 } from "../../../src/features/evals/adapters/signal-check.ts";
@@ -394,6 +395,16 @@ describe("reportSignals: dedupe and the daily cap", () => {
     expected: "Nothing.",
   });
   const rows = () => store.evals.reports({});
+
+  it("gives every target's facts query the eval tasks, listed before the loop", () => {
+    const listed = vi.spyOn(store.evals, "evalTaskIds");
+    const facts = vi.spyOn(store.evals, "scorecardFacts");
+    const input = readSignalInput(deps(), now);
+    expect(input.recent.length).toBeGreaterThan(1);
+    // Once in the scorecards view, once for the loop over its targets.
+    expect(listed).toHaveBeenCalledTimes(2);
+    expect(facts.mock.calls.filter(([, , ids]) => !ids)).toEqual([]);
+  });
 
   it("opens a system report with the signal key, and a regression one starts an investigation", () => {
     const made = reportSignals(deps(), [flip("builder")], now);

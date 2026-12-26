@@ -90,7 +90,7 @@ describe("readLog", () => {
     "cuts each part before the merge and once after it, thread %s",
     (thread) => {
       const prepare = vi.spyOn(db, "prepare");
-      readLog(db, { thread, limit: 10 });
+      readLog(db, { ...(thread && { thread }), limit: 10 });
       const merged = prepare.mock.calls
         .map(([sql]) => sql)
         .filter((sql) => sql.includes("UNION ALL"));
