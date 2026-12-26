@@ -15,17 +15,10 @@ restrict(tool(_, bash(_, Cmd)), deny, cp_in_worktree) :-
     Words = [cp|Args],
     cp_dest(Args, Dest),
     outside(Dest), !.
+% curl takes only the flags listed below, so every other one is denied (ADR 0195).
 restrict(tool(_, bash(_, Cmd)), deny, curl_download_only) :-
-    atomic_list_concat(Words, ' ', Cmd),
-    Words = [curl|Args],
-    member(A, Args),
-    (   sends(A)
-    ;   output_outside(A)
-    ;   foreign_scheme(A)
-    ;   \+ sub_atom(A, 0, 1, _, '-'),
-        \+ url(A),
-        outside(A)
-    ), !.
+    shell_words(Cmd, [curl|Args]),
+    \+ curl_downloads(Args).
 
 % Where cp writes: the target directory when a flag names one, else the last
 % argument that is no flag (all arguments after -- are none).
@@ -84,33 +77,47 @@ outside(A) :- atomic_list_concat(Parts, '/', A), memberchk('.git', Parts).
 url(A) :- sub_atom(A, 0, _, _, 'https://').
 url(A) :- sub_atom(A, 0, _, _, 'http://').
 
-% The file curl writes, glued to its flag: -o<path> and --output=<path>.
-output_outside(A) :-
-    sub_atom(A, 0, _, _, '--output='),
-    sub_atom(A, 9, _, 0, Path),
-    outside(Path).
-output_outside(A) :-
-    sub_atom(A, 0, 2, _, '-o'),
-    sub_atom(A, 2, _, 0, Path),
-    outside(Path).
+% Every argument is a download flag with its value, or a URL.
+curl_downloads([]).
+curl_downloads([A|Args]) :- curl_word(A, Args, Rest), !, curl_downloads(Rest).
 
-% Any scheme but http and https (file://, ftp://, gopher://, in any case).
-foreign_scheme(A) :-
-    sub_atom(A, _, _, _, '://'),
+curl_word(A, Args, Args) :-
+    memberchk(A, ['--fail', '--silent', '--show-error', '--location',
+                  '--head', '--remote-name']), !.
+curl_word('--output', [File|Args], Args) :- !, curl_output(File).
+curl_word(A, Args, Args) :-
+    atom_concat('--output=', File, A), !, curl_output(File).
+curl_word(A, [N|Args], Args) :-
+    memberchk(A, ['--max-time', '--retry']), !, number_word(N).
+curl_word(A, Args, Rest) :-
+    atom_concat('-', Letters, A), Letters \== '', !,
+    atom_chars(Letters, Chars),
+    curl_cluster(Chars, Args, Rest).
+curl_word(A, Args, Args) :- curl_url(A).
+
+% Short flags glued together; -o and -m take the rest, or the next word.
+curl_cluster([], Args, Args).
+curl_cluster([C|Cs], Args, Rest) :-
+    memberchk(C, [f, s, 'S', 'L', 'I', 'O']), !,
+    curl_cluster(Cs, Args, Rest).
+curl_cluster([o], [File|Args], Args) :- !, curl_output(File).
+curl_cluster([o|Cs], Args, Args) :- !, atom_chars(File, Cs), curl_output(File).
+curl_cluster([m], [N|Args], Args) :- !, number_word(N).
+curl_cluster([m|Cs], Args, Args) :- atom_chars(N, Cs), number_word(N).
+
+number_word(N) :- number(N), !.
+number_word(N) :- atom_number(N, _).
+
+% Where curl writes: inside the worktree, and with no `#`, which curl fills
+% from the URL.
+curl_output(File) :-
+    \+ outside(File),
+    \+ sub_atom(File, _, _, _, '#').
+
+% An http(s) URL, or a host with no scheme that leaves no path outside.
+curl_url(A) :- url(A), !.
+curl_url(A) :-
+    \+ outside(A),
     downcase_atom(A, Lower),
-    \+ url(Lower).
-
-% Flags that send data or change the method. curl takes a long flag by any
-% unambiguous prefix, so --dat and --req count too.
-sends(A) :-
-    member(Long, ['--data', '--json', '--form', '--upload', '--request', '--config']),
-    (   sub_atom(A, 0, _, _, Long)
-    ;   atom_length(A, N), N > 2,
-        sub_atom(A, 0, 2, _, '--'),
-        sub_atom(Long, 0, _, _, A)
-    ), !.
-sends(A) :-
-    sub_atom(A, 0, 1, _, '-'),
-    \+ sub_atom(A, 0, 2, _, '--'),
-    member(C, [d, 'F', 'T', 'X', 'K']),
-    sub_atom(A, _, 1, _, C), !.
+    \+ sub_atom(Lower, 0, _, _, 'file:'),
+    (   sub_atom(Lower, _, _, _, '://') -> url(Lower) ; true ).
