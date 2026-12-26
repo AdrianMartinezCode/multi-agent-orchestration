@@ -46,7 +46,9 @@ export function taskRoutes(app: Hono, deps: TaskServiceDeps): void {
       return c.json({ error: "limit must be a positive integer" }, 400);
     }
     const runs = reader();
-    return c.json(store.tasks.list({ limit }).map((t) => runs.annotate(t)));
+    // An unfinished task may wait for the human: it is never cut off.
+    const tasks = store.tasks.list({ limit, allUnfinished: true });
+    return c.json(tasks.map((t) => runs.annotate(t)));
   });
 
   app.get("/api/tasks/:id", (c) => {

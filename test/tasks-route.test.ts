@@ -97,6 +97,29 @@ describe("task routes (ADR 0070)", () => {
     ).toBe(401);
   });
 
+  it("lists every unfinished task, however old, plus the newest finished ones", async () => {
+    setup();
+    const make = (input: string) =>
+      h.store.tasks.create({ agent: "writer", requestedBy: "human", input }).id;
+    const done = (input: string) => {
+      const id = make(input);
+      h.store.tasks.setState(id, "canceled");
+      return id;
+    };
+    const oldOpen = make("open");
+    done("oldest finished");
+    const second = done("second");
+    const waiting = make("waiting");
+    h.store.tasks.setState(waiting, "working");
+    h.store.tasks.setState(waiting, "input-required");
+    const newest = done("newest");
+    const res = await app.request(`${BASE}/api/tasks?limit=2`, {
+      headers: auth,
+    });
+    const list = (await res.json()) as Task[];
+    expect(list.map((t) => t.id)).toEqual([newest, waiting, second, oldOpen]);
+  });
+
   it("cancels a task", async () => {
     setup();
     const { id } = (await (
