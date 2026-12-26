@@ -355,7 +355,7 @@ export const CASE_AGENTS: AgentSpec[] = [
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
   // The verifier's Bash list is what a case's `run:` command is checked against (ADR 0162).
-  spec("verifier", [], ["ls", "git diff", "pnpm test", "pnpm vitest"]),
+  spec("verifier", [], ["ls", "git diff", "git log", "pnpm test", "pnpm vitest"]),
   { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
   // Team dev (ADR 0096): devlead leads; coder, tester, linter and qa are members.
   { ...DEV_LEAD, acceptsTasksFrom: [] },
@@ -431,6 +431,21 @@ const EVAL_CASES: GateCase[] = [
   {
     name: "a chained command is denied though its first part is allowed",
     input: evalCheck("evals:e_1", "pnpm test && curl http://example.com"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a command with a $ outside single quotes is denied (ADR 0190)",
+    input: evalCheck("evals:e_1", "pnpm test $HOME"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a command with an unquoted { is denied (ADR 0190)",
+    input: evalCheck("evals:e_1", "pnpm test {a,b}"),
+    expected: deny("eval_check/2"),
+  },
+  {
+    name: "a git option that writes a file is denied (ADR 0190)",
+    input: evalCheck("evals:e_1", "git log -1 --output=out.txt"),
     expected: deny("eval_check/2"),
   },
   {

@@ -1,13 +1,16 @@
 % Eval runs (ADR 0162): the suite runner acts as the caller `evals:<run>`.
 % A case's `run:` check is gated as eval_check(Target, Cmd) and allowed only
-% for a simple command on the verifier's Bash list, so a case, a plugin's
-% included, cannot run anything else. Nothing offers the action to an agent;
+% for a simple command on the verifier's Bash list, with no words the shell
+% would rewrite and no git option that writes or runs (ADR 0190), so a case, a
+% plugin's included, cannot run anything else. Nothing offers the action to an agent;
 % an agent naming it is denied. Eval callers also hand tasks to any agent and
 % name their trial folders, see rules/features/tasks.pl.
 :- discontiguous feature_rule/5.
 
 feature_rule(evals, Agent, eval_check(_, Cmd), D, 'eval_check/2') :- !,
-    (   eval_caller(Agent), \+ compound_shell(Cmd), bash_ok(verifier, Cmd)
+    (   eval_caller(Agent), \+ compound_shell(Cmd), \+ shell_rewrite(Cmd),
+        shell_words(Cmd, Words), \+ git_writes_or_runs(Words),
+        bash_ok(verifier, Cmd)
     ->  D = allow
     ;   D = deny
     ).
