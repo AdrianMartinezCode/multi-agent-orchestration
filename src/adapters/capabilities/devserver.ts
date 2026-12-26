@@ -279,6 +279,16 @@ export class Devservers {
   }
 
   private async spawn(name: string, command: DevCommand): Promise<Running> {
+    // With no package.json here, npm climbs to a parent folder's and runs
+    // that one's script: an agent's worktree may sit inside another project.
+    if (
+      command.run.split(/\s+/)[0] === "npm" &&
+      !existsSync(resolve(this.cwd, "package.json"))
+    ) {
+      throw new Error(
+        `'${name}' runs npm, and there is no package.json in ${this.cwd}`,
+      );
+    }
     const port = await this.pickPort();
     const urlFile = this.urlFile(command, port);
     // A file left from an earlier run must not pass for this one's URL.

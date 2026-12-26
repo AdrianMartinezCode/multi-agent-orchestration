@@ -59,7 +59,7 @@ End with the absolute path of findings.md, the counts by severity and what you d
 Workflow: bug-hunt, file: crawl.md
 Target: <absolute repo path>. Base commit: <sha>. First `git checkout --detach <sha>`.
 Kind: audit, hunting bugs, not design remarks.
-Pages and flows: <list>. Open: <URL, or the devserver command that starts the page>. Commands: <commands>.
+Pages and flows: <list>. Open: <URL, or the devserver command that starts the page: `dev` or `start`>. Commands: <commands>.
 Decision documents: <paths or none>.
 Situations: server down, refused or slow; large data; keyboard only; double click; reload; several tabs; restart in the middle; two users or runs at once. Say which you only simulated.
 Besides your report, write each bug as:
@@ -83,7 +83,7 @@ This is the second and last round. Look only at what was not reached:
 <the paths, pages and situations, from the "Not reached" lists>
 Already found, do not report again: <ids and one-line titles>.
 Decision documents: <paths or none>.
-Open: <for pages, URL or devserver command>. Commands: <commands>. Logs you may read: <paths or none>.
+Open: <for pages, URL or devserver command: `dev` or `start`>. Commands: <commands>. Logs you may read: <paths or none>.
 Limit: about <minutes> minutes. Write each finding as soon as you have it. Find, do not fix.
 <for ux-evaluator: the finding format of the page crawl brief>
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. A security finding goes in your file and result only, never in a commit or a note.
@@ -124,7 +124,7 @@ Workflow: bug-hunt, file: validate.md
 Target: <absolute repo path>. Base commit: <sha>. First `git checkout --detach <sha>`.
 Kind: feedback. Try to reproduce each claim, and the wider class around it.
 <per finding: id, place, trigger, what happens, what should happen>
-Open: <URL, or the devserver command>. Commands: <commands>.
+Open: <URL, or the devserver command: `dev` or `start`>. Commands: <commands>.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret.
 End with exactly one line per finding:
@@ -203,7 +203,7 @@ Workflow: bug-hunt, file: finish.md
 Target: <absolute repo path>. Branch: <your branch>. First `git checkout --detach <your branch>`.
 Kind: check. Each bug below should be gone, on every trigger:
 <each fixed UI bug in full>
-Open: <URL, or the devserver command>. Commands: <commands>. Say what you only simulated.
+Open: <URL, or the devserver command: `dev` or `start`>. Commands: <commands>. Say what you only simulated.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret.
 End with your report: each bug as gone or still there.
