@@ -100,6 +100,42 @@ it("answers both calls when a malformed one is beside a good one", async () => {
   expect(replies[1]?.content).not.toMatch(/JSON object/);
 });
 
+// Five rounds is the limit, so the sixth reply is past it.
+const five = (args: string) =>
+  [1, 2, 3, 4, 5].map((i) => ({
+    content: null,
+    tool_calls: [call(`c${i}`, args)],
+  }));
+const sent = expect.objectContaining({
+  from: "writer",
+  to: "planner",
+  body: "hi",
+});
+
+it("commits readable calls when a malformed one with text is past the round limit", async () => {
+  await run([
+    ...five(GOOD),
+    { content: "Partial.", tool_calls: [call("c6", BAD)] },
+  ]);
+  expect(h.store.threadMessages("task:t_1")).toContainEqual(sent);
+});
+
+it("commits readable calls when a malformed one without text is past the round limit", async () => {
+  await run([...five(GOOD), { content: null, tool_calls: [call("c6", BAD)] }]);
+  expect(h.store.threadMessages("task:t_1")).toContainEqual(sent);
+});
+
+it("keeps the last reply's text when no call was ever readable", async () => {
+  const { task } = await run([
+    ...five(BAD),
+    { content: "Gave up.", tool_calls: [call("c6", BAD)] },
+  ]);
+  expect(task).toMatchObject({
+    state: "completed",
+    result: expect.stringContaining("Gave up."),
+  });
+});
+
 it("fails the turn when the model never gets the call right", async () => {
   const { task } = await run([
     { content: null, tool_calls: [call("c1", BAD)] },

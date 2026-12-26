@@ -325,8 +325,10 @@ export async function runTurn(
       });
       if (calls.length === 0) break;
       if (round > maxRounds) {
-        // Still no readable call: a failure, not an answer.
-        if (calls.every((c) => c.invalid !== undefined)) {
+        // No readable call in the whole turn and nothing said: a failure,
+        // not an answer.
+        const unreadable = (c: ToolCall) => c.invalid !== undefined;
+        if (!text && [...fx.toolCalls, ...calls].every(unreadable)) {
           throw new Error(
             `stopped after ${maxRounds} tool rounds: ${calls[0]?.invalid}`,
           );
