@@ -51,6 +51,20 @@ describe("builder's curl", () => {
   });
 
   it.each([
+    "curl '{file}:/etc/hosts'",
+    "curl '[f-f]ile:/etc/hosts'",
+    "curl gopher:/127.0.0.1:70/_x",
+    "curl 'http://example.com/[1-3]'",
+    "curl 'https://example.com/{a,b}'",
+    "curl example.com/x",
+    "curl localhost:3000",
+  ])("takes only http and https URLs written out: %s", async (command) => {
+    expect(await decide(command)).toBe("deny");
+  });
+
+  it.each([
+    "curl http://example.com/f",
+    "curl http://localhost:3000",
     `curl -o tests/fixtures/a.pdf ${U}`,
     `curl -sSL -o a.pdf ${U}`,
     `curl -so a.pdf ${U}`,

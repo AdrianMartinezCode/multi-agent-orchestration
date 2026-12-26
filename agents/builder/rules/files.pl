@@ -93,7 +93,7 @@ curl_word(A, Args, Rest) :-
     atom_concat('-', Letters, A), Letters \== '', !,
     atom_chars(Letters, Chars),
     curl_cluster(Chars, Args, Rest).
-curl_word(A, Args, Args) :- curl_url(A).
+curl_word(A, Args, Args) :- url(A), \+ curl_pattern(A).
 
 % Short flags glued together; -o and -m take the rest, or the next word.
 curl_cluster([], Args, Args).
@@ -114,10 +114,8 @@ curl_output(File) :-
     \+ outside(File),
     \+ sub_atom(File, _, _, _, '#').
 
-% An http(s) URL, or a host with no scheme that leaves no path outside.
-curl_url(A) :- url(A), !.
-curl_url(A) :-
-    \+ outside(A),
-    downcase_atom(A, Lower),
-    \+ sub_atom(Lower, 0, _, _, 'file:'),
-    (   sub_atom(Lower, _, _, _, '://') -> url(Lower) ; true ).
+% curl fills {} and [] in a URL itself, so the URL it opens would not be the
+% one written.
+curl_pattern(A) :-
+    member(C, ['{', '}', '[', ']']),
+    sub_atom(A, _, _, _, C), !.
