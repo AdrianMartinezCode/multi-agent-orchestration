@@ -393,6 +393,10 @@ export interface EvalsStore {
   /** The job whose labelling task is `labelTaskId`, or null. */
   labelJobByTask(labelTaskId: string): LabelJob | null;
   /** What the tasks requested by `evals:label` cost, created at or after `sinceIso`. */
+  /**
+   * What the labelling tasks made since then count against the daily cap: their
+   * cost, and at least the budget of one that failed or was canceled.
+   */
   labellingSpend(sinceIso: string): number;
   /**
    * The latest judge row of each task, rubric, rubric version and model

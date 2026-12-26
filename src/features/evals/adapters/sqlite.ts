@@ -791,9 +791,13 @@ export class SqliteEvals implements EvalsStore {
   }
 
   labellingSpend(sinceIso: string): number {
+    // A task that failed or was canceled may have recorded no cost, so it
+    // counts its budget at least (ADR 0185).
     const row = this.db
       .prepare(
-        `SELECT coalesce(SUM(cost_usd), 0) AS spent FROM tasks
+        `SELECT coalesce(SUM(CASE WHEN state IN ('failed', 'canceled')
+                  THEN max(cost_usd, coalesce(budget_usd, 0))
+                  ELSE cost_usd END), 0) AS spent FROM tasks
          WHERE requested_by = 'evals:label' AND created_at >= ?`,
       )
       .get(sinceIso) as { spent: number };
