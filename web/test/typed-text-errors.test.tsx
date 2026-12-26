@@ -264,9 +264,20 @@ describe("a failed action says so", () => {
   });
 
   it("keeps the typed answer and alerts inside the Needs you drawer when a task reply fails (U1-1)", async () => {
-    tasks = [task({ state: "input-required" })];
-    answer = (path) =>
-      path === "/api/tasks/t_1/reply" ? fail("reply exploded") : undefined;
+    const waiting = task({ state: "input-required" });
+    tasks = [waiting];
+    // The card answers only a question it has read, from its state event.
+    const asked = {
+      seq: 1,
+      type: "task.state",
+      data: { state: "input-required", question: "Which one?" },
+    };
+    answer = (path) => {
+      if (path === "/api/tasks/t_1/reply") return fail("reply exploded");
+      return path === "/api/tasks/t_1"
+        ? json({ task: waiting, events: [asked], children: [], chain: [] })
+        : undefined;
+    };
     await ready();
     await click(screen.getByRole("button", { name: /^\d+ needs? you$/ }));
     const dialog = screen.getByRole("dialog", { name: "Needs you" });

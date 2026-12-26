@@ -104,7 +104,7 @@ export type TaskServiceDeps = {
 export class TaskError extends Error {
   constructor(
     message: string,
-    readonly code: "not_found" | "denied" | "bad_request",
+    readonly code: "not_found" | "denied" | "bad_request" | "conflict",
   ) {
     super(message);
   }
@@ -292,17 +292,35 @@ export async function createTask(
   return deps.store.tasks.get(id) as Task;
 }
 
+/** Refuses an answer to a question the task no longer asks. */
+function checkAsked(deps: TaskServiceDeps, taskId: string, asked?: number) {
+  if (asked === undefined || !deps.store.tasks.get(taskId)) return;
+  const last = deps.store.tasks
+    .events(taskId, 0, 100_000)
+    .findLast((e) => e.type === "task.state");
+  if (last?.seq !== asked || last.data.state !== "input-required") {
+    throw new TaskError(
+      `task ${taskId} no longer asks the question you answered`,
+      "conflict",
+    );
+  }
+}
+
+/** `asked` is the seq of the `task.state` event that put the question answered. */
 export async function replyTask(
   deps: TaskServiceDeps,
   caller: Caller,
   taskId: string,
   message: string,
+  asked?: number,
 ): Promise<Task> {
   const action: Action = { kind: "reply_task", taskId, message };
+  checkAsked(deps, taskId, asked);
   checkTask(deps, caller, action);
   // Its own task or one below it; the gate decides on another's (ADR 0114).
   const relation = taskRelation(deps.store, taskId, caller) ?? "other";
   await gated(deps, caller, action, { relation }, undefined, () => {
+    checkAsked(deps, taskId, asked);
     const via = replyVia(deps.store, taskId, caller);
     apply(deps, [
       { op: "reply", taskId, from: caller, message, ...(via && { via }) },

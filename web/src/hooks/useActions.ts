@@ -50,9 +50,9 @@ export function useActions(d: Deps) {
     });
 
   /** Answers a task that waits for input; it leaves Needs you when the reply lands. */
-  const answerTask = async (id: string, message: string) => {
+  const answerTask = async (id: string, message: string, asked?: number) => {
     const sent = await settle(async () => {
-      await api.replyTask(id, message);
+      await api.replyTask(id, message, asked);
       await d.refreshTasks();
     });
     // The box keeps its text only when this rejects.

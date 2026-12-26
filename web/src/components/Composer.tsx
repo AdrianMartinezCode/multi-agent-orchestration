@@ -11,6 +11,8 @@ type Props = {
   label?: string;
   /** Keeps the unsent text under this name when the box goes away. */
   draftKey?: string;
+  /** Nothing can be sent for now; typing stays. */
+  blocked?: boolean;
 };
 
 const MAX_HEIGHT_PX = 160;
@@ -21,6 +23,7 @@ export function Composer({
   placeholder,
   label = "message",
   draftKey,
+  blocked = false,
 }: Props) {
   const { key, text, setText, sending: busy, store } = useDraft(draftKey);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -34,7 +37,7 @@ export function Composer({
   });
 
   const send = async () => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || blocked) return;
     store.setSending(key, true);
     try {
       const movedTo = await onSend(text);
@@ -74,7 +77,7 @@ export function Composer({
       <button
         type="button"
         className="btn primary send"
-        disabled={busy || !text.trim()}
+        disabled={busy || blocked || !text.trim()}
         onClick={send}
       >
         Send

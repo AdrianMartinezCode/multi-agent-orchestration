@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { openStream } from "../events.ts";
 import { errorText } from "../format.ts";
-import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
+import {
+  askedOf,
+  money,
+  questionOf,
+  type TaskDetail,
+  withEvents,
+} from "../tasks.ts";
 import type { TaskEvent, TeamView } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
 import { Composer } from "./Composer.tsx";
@@ -200,7 +206,8 @@ export function TaskPanel({
               placeholder="Answer, then Enter"
               onSend={(text) => {
                 onStart?.();
-                return api.replyTask(task.id, text).then(refresh, (e) => {
+                const asked = askedOf(detail.events);
+                return api.replyTask(task.id, text, asked).then(refresh, (e) => {
                   onError(e);
                   throw e;
                 });

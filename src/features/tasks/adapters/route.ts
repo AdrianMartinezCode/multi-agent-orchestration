@@ -17,7 +17,12 @@ import {
 } from "../../../core/app/task-service.ts";
 import { isFinal } from "../../../core/domain/task.ts";
 
-const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
+const STATUS = {
+  not_found: 404,
+  denied: 403,
+  bad_request: 400,
+  conflict: 409,
+} as const;
 
 async function body(c: Context): Promise<Record<string, unknown>> {
   const b = await c.req.json().catch(() => null);
@@ -93,12 +98,21 @@ export function taskRoutes(app: Hono, deps: TaskServiceDeps): void {
   });
 
   app.post("/api/tasks/:id/reply", async (c) => {
-    const { message } = await body(c);
-    if (typeof message !== "string" || message.trim() === "") {
-      return c.json({ error: 'expected JSON { "message": string }' }, 400);
+    const { message, asked } = await body(c);
+    if (
+      typeof message !== "string" ||
+      message.trim() === "" ||
+      (asked !== undefined && !Number.isInteger(asked))
+    ) {
+      return c.json(
+        { error: 'expected JSON { "message": string, "asked"?: number }' },
+        400,
+      );
     }
     try {
-      const task = await replyTask(http, "human", c.req.param("id"), message);
+      const id = c.req.param("id");
+      const seq = asked as number | undefined;
+      const task = await replyTask(http, "human", id, message, seq);
       return c.json(reader().annotate(task));
     } catch (e) {
       return fail(c, e);

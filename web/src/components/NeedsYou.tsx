@@ -24,7 +24,7 @@ type Props = {
   state: UiState;
   onDecide: (id: string, approve: boolean, reason?: string) => void;
   onAnswer: (id: string, answer: Answer) => void;
-  onAnswerTask: (id: string, message: string) => Promise<void>;
+  onAnswerTask: (id: string, message: string, asked?: number) => Promise<void>;
   onSelect: (thread: string) => void;
   onOpenTask: (id: string) => void;
 };
