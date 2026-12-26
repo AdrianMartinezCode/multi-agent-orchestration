@@ -355,7 +355,11 @@ export const CASE_AGENTS: AgentSpec[] = [
   },
   { ...spec("scout", []), acceptsTasksFrom: ["planner"] },
   // The verifier's Bash list is what a case's `run:` command is checked against (ADR 0162).
-  spec("verifier", [], ["ls", "git diff", "git log", "pnpm test", "pnpm vitest"]),
+  spec(
+    "verifier",
+    [],
+    ["ls", "git diff", "git log", "pnpm test", "pnpm vitest"],
+  ),
   { ...spec("ops", []), acceptsTasksFrom: ["human", "external:*"] },
   // Team dev (ADR 0096): devlead leads; coder, tester, linter and qa are members.
   { ...DEV_LEAD, acceptsTasksFrom: [] },
