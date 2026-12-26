@@ -337,11 +337,12 @@ async function runTrial(
     return fail(`workspace: ${(err as Error).message}`);
   }
 
+  const asked = Math.min(c.budgetUsd ?? Number.POSITIVE_INFINITY, left);
   const made = await deps.tasks.create({
     target,
     input: c.input,
     workspace: ws.path,
-    budgetUsd: Math.min(c.budgetUsd ?? Number.POSITIVE_INFINITY, left),
+    budgetUsd: asked,
     requestedBy: `evals:${runId}`,
   });
   if ("error" in made) {
@@ -451,11 +452,18 @@ async function runTrial(
         ? null
         : `${notPassed.join(", ")} did not pass; workspace kept at ${ws.path}`,
   });
+  // A run that ends on its budget or an error may record no cost, so a trial
+  // that did not complete counts its budget at least, as a judge task (ADR 0185).
+  const costUsd =
+    judgeCost +
+    (snap.state === "completed"
+      ? snap.costUsd
+      : Math.max(snap.costUsd, made.budgetUsd ?? asked));
   if (verdict === "pass") {
     await deps.workspaces.cleanup(ws, workdir);
-    return { verdict, costUsd: snap.costUsd + judgeCost };
+    return { verdict, costUsd };
   }
-  return { verdict, costUsd: snap.costUsd + judgeCost, kept: ws.path };
+  return { verdict, costUsd, kept: ws.path };
 }
 
 /** A `judge:` rubric of a case: one judge call on the trial's task; unknown when no judge is configured. */

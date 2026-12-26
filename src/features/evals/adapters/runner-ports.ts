@@ -46,7 +46,10 @@ export function evalTasks(
           ...(req.workspace !== undefined && { workspace: req.workspace }),
           ...(req.budgetUsd !== undefined && { budgetUsd: req.budgetUsd }),
         });
-        return { id: task.id };
+        return {
+          id: task.id,
+          ...(task.budgetUsd !== undefined && { budgetUsd: task.budgetUsd }),
+        };
       } catch (err) {
         return { error: reason(err) };
       }
