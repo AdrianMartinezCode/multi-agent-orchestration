@@ -15,8 +15,7 @@ const DIGITS: [number, string][] = [
 ];
 
 /** The one canonical spelling of each number; also matches "". */
-const CANONICAL =
-  /^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+const CANONICAL = /^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
 
 /** The numeral for a whole number from 1 to 3999. */
 export function toRoman(n: number): string {
@@ -37,7 +36,9 @@ export function toRoman(n: number): string {
 /** The number a canonical upper-case numeral stands for. */
 export function fromRoman(s: string): number {
   if (s === "" || !CANONICAL.test(s)) {
-    throw new RangeError("expected an upper-case Roman numeral, I to MMMCMXCIX");
+    throw new RangeError(
+      "expected an upper-case Roman numeral, I to MMMCMXCIX",
+    );
   }
   let at = 0;
   let n = 0;
