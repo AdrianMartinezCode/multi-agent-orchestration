@@ -19,7 +19,7 @@ Only the hard ceiling on your own task is enforced. You keep the rest.
 | Subtasks open at once | 3 |
 | Subtasks in all, retries included | 20 subtasks |
 | Budget spent at which nothing new starts | 85% of the agreed budget |
-| Areas | at most 8, each about 15 minutes of reading |
+| Areas | at most 8, each about 10 minutes of reading |
 | Crawl rounds | 2, never a third |
 | Tasks in crawl round 2 | at most 3 |
 | Validate tasks | at most 5 |
@@ -29,6 +29,8 @@ Only the hard ceiling on your own task is enforced. You keep the rest.
 | Fix packages running at once | 2 |
 | Per package | 1 review, 1 repair, 1 repair check |
 | Final check | runs alone |
+
+A turn, yours too, is stopped at 15 minutes and resumed once, and the second time the task fails: write results down as you go.
 
 | Size | Areas | Find budget | Fix budget |
 |---|---|---|---|

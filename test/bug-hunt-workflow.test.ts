@@ -259,3 +259,22 @@ describe("finding 6: budgets stay under the lead's ceiling", () => {
     expect(sums.filter((sum) => sum > 45)).toEqual([]);
   });
 });
+
+describe("finding 7: smaller areas, and a turn stopped at 15 minutes", () => {
+  const lines = () =>
+    read("WORKFLOW.md")
+      .split("\n")
+      .map((l) => l.replace(/\s+/g, " "));
+
+  it("sizes an area at about 10 minutes", () => {
+    expect(lines().join("\n")).toMatch(/areas\b.*\babout 10 minutes/i);
+  });
+
+  it("says a stopped turn is resumed once, so results are written as you go", () => {
+    const line = lines().find((l) => /resumed once/i.test(l)) ?? "";
+    expect(line).toMatch(/resumed once/i);
+    expect(line).toMatch(/15 minutes/i);
+    expect(line).toMatch(/fails/i);
+    expect(line).toMatch(/as you go/i);
+  });
+});
