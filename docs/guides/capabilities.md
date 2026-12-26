@@ -68,6 +68,8 @@ capabilities:
 
 Tools (input `{ name }`): `devserver_start` starts it in the turn's working directory (the agent's worktree) on a port the OS picks (never 7777 or 7799) and waits until it answers HTTP, at most 45 s per call; while it is still starting the reply says so and the agent calls again. `devserver_stop` stops it, `devserver_logs` shows its last output. Every server stops when the turn ends. The command sees the worktree as it is, so install dependencies first and restart after switching branch.
 
+A command that runs `npm` is refused where the working directory has no `package.json`: npm would otherwise run the script of a parent folder's project. `ux-evaluator` has `dev` (`npm run dev -- --port {port}`) and `start` (`npm start`) for the page of another repo, beside `ui` for this one.
+
 ## How the gate decides
 
 A call to `mcp__<cap>__<tool>` is the action `tool(Name, capability(Cap, Tool, Target))`, where `Target` is what the call reaches (a URL for `browser_navigate` and `browser_tabs`, the command name for `devserver_*`) or `none`.
