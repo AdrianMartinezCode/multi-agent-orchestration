@@ -23,6 +23,7 @@ import type {
   TraceSettingsView,
 } from "../../src/contract/gate.ts";
 import type { MemoryChange, MemoryOverview } from "./memory-types.ts";
+import { LOG_LIMIT } from "./model.ts";
 import type { TaskDetail } from "./tasks.ts";
 import type {
   AgentCard,
@@ -187,7 +188,13 @@ export const api = {
         verdict: l.verdict,
       }),
     }),
-  log: (limit = 1000) => call<LogRow[]>(`/api/log?limit=${limit}`),
+  /** The newest rows of all threads; with a thread, every row of that one. */
+  log: (thread?: string) =>
+    call<LogRow[]>(
+      thread === undefined
+        ? `/api/log?limit=${LOG_LIMIT}`
+        : `/api/log?thread=${encodeURIComponent(thread)}&limit=${Number.MAX_SAFE_INTEGER}`,
+    ),
   approvals: () => call<Approval[]>("/api/approvals"),
   questions: () => call<Question[]>("/api/questions"),
   answer: (id: string, answer: { choices?: string[]; text?: string }) =>

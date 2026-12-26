@@ -343,6 +343,7 @@ export function App() {
                     chat={chat}
                     actions={actions}
                     onError={showError}
+                    onRetryThread={world.retryThread}
                     side={side}
                     onSide={openSide}
                     onOpenPair={(pair) => openSide({ kind: "pair", pair })}

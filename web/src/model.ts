@@ -1,4 +1,6 @@
-import { onEvent, withRows } from "./live-events.ts";
+import { rowThread } from "./selectors.ts";
+import { mergeThread, union } from "./thread-rows.ts";
+import { onEvent, withRows } from"./live-events.ts";
 import type { PluginsLoad } from "./plugins.ts";
 import { threads } from "./selectors.ts";
 import type {
@@ -52,7 +54,24 @@ export type UiState = {
   selected: string | null;
   /** The stored log has been read: before that, no rows is "loading", not "empty". */
   loaded: boolean;
+  /** The stored log hit its limit: older rows are missing until a thread is read. */
+  cut: boolean;
+  /** How far the open thread's own rows have been read, when the log is cut. */
+  whole: Whole | null;
 };
+
+export type Whole =
+  | { thread: string; status: "loading" | "ready" }
+  | { thread: string; status: "failed"; why: string };
+
+/** How many rows of all threads together the page loads. */
+export const LOG_LIMIT = 1000;
+
+/** The open thread may be showing only part of itself. */
+export const partial = (state: UiState) =>
+  state.cut &&
+  state.selected !== null &&
+  !(state.whole?.thread === state.selected && state.whole.status === "ready");
 
 export const initialState: UiState = {
   agents: [],
@@ -67,6 +86,8 @@ export const initialState: UiState = {
   tasks: [],
   selected: null,
   loaded: false,
+  cut: false,
+  whole: null,
 };
 
 export type Action =
@@ -86,6 +107,8 @@ export type Action =
   | { type: "plugins"; plugins: PluginsLoad }
   | { type: "pending"; approvals: Approval[]; questions: Question[] }
   | { type: "log"; rows: LogRow[] }
+  | { type: "threadRows"; thread: string; rows: LogRow[] }
+  | { type: "whole"; whole: Whole }
   | { type: "tasks"; tasks: Task[] }
   | { type: "event"; event: LiveEvent }
   | { type: "select"; thread: string | null }
@@ -120,14 +143,29 @@ export function reducer(state: UiState, action: Action): UiState {
       const thinking = Object.fromEntries(
         Object.entries(state.thinking).filter(([id]) => !ended.has(id)),
       );
-      const next = withRows(
-        { ...state, rows: [], threadOf: {}, loaded: true, thinking },
+      const cut = action.rows.length >= LOG_LIMIT;
+      const read = withRows(
+        { ...state, rows: [], threadOf: {}, loaded: true, cut, thinking },
         action.rows,
       );
-      return next.selected === null
-        ? { ...next, selected: threads(next)[0]?.id ?? null }
-        : next;
+      if (read.selected === null) {
+        return { ...read, selected: threads(read)[0]?.id ?? null };
+      }
+      // A cut log must not take back the open thread's older rows.
+      const open = state.rows.filter(
+        (r) => r.type !== "failure" && rowThread(state, r) === state.selected,
+      );
+      if (!cut || open.length === 0) return read;
+      return {
+        ...read,
+        rows: union(read.rows, open),
+        threadOf: { ...state.threadOf, ...read.threadOf },
+      };
     }
+    case "threadRows":
+      return mergeThread(state, action.thread, action.rows);
+    case "whole":
+      return { ...state, whole: action.whole };
     case "teams":
       return { ...state, teams: action.teams };
     case "plugins":

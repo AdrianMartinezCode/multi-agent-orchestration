@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ChatItem, Pair } from "../chat.ts";
 import type { useActions } from "../hooks/useActions.ts";
-import type { UiState } from "../model.ts";
+import { partial, type UiState } from "../model.ts";
 import type { LiveUse } from "../selectors.ts";
 import { entryState, listEntries } from "../thread-list.ts";
 import type { Timeline } from "../timeline.ts";
@@ -31,6 +31,8 @@ type Props = {
   chat: ChatItem[];
   actions: ReturnType<typeof useActions>;
   onError: (e: unknown) => void;
+  /** Reads the open thread again after that failed. */
+  onRetryThread: () => void;
   side: Side;
   onSide: (side: Side) => void;
   onOpenPair: (pair: Pair) => void;
@@ -50,7 +52,8 @@ function threadInfo(state: UiState, summary: ThreadSummary): ThreadInfo {
     costUsd: summary.costUsd,
     budgetUsd: summary.budgetUsd,
     messages: summary.messages,
-    startedAt: e?.startedAt,
+    // From part of a thread it would be the wrong time.
+    startedAt: partial(state) ? undefined : e?.startedAt,
     workflow: summary.workflow,
     step: summary.step,
     recipient: recipientOf(state, summary.id),
@@ -70,6 +73,34 @@ function recipientOf(state: UiState, thread: string): ThreadInfo["recipient"] {
   }
   const plugin = state.agents.find((a) => a.id === to)?.plugin;
   return { id: to, ...(plugin && { plugin }) };
+}
+
+/** Says that the open thread is not all here yet, or could not be read. */
+function WholeNotice({
+  state,
+  onRetry,
+}: {
+  state: UiState;
+  onRetry: () => void;
+}) {
+  if (!partial(state)) return null;
+  const { whole, selected } = state;
+  if (whole?.thread === selected && whole.status === "failed") {
+    return (
+      <p className="whole-note run-error" role="alert">
+        Could not load the whole thread: {whole.why} Older messages may be
+        missing.{" "}
+        <button type="button" className="linkish" onClick={onRetry}>
+          Try again
+        </button>
+      </p>
+    );
+  }
+  return (
+    <p className="whole-note muted" role="status">
+      Loading the whole thread…
+    </p>
+  );
 }
 
 /**
@@ -110,6 +141,7 @@ export function ThreadsView(p: Props) {
           {...(p.actions.busy && { onStop: p.actions.stop })}
         />
         <NeedsYouBanner questions={questions} approvals={approvals} />
+        <WholeNotice state={state} onRetry={p.onRetryThread} />
         <Transcript
           state={state}
           items={p.chat}

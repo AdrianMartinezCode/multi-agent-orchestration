@@ -71,13 +71,19 @@ const SHOWN_WHEN_ALLOWED = new Set(["remember", "ask_human"]);
 export function onEvent(state: UiState, e: LiveEvent): UiState {
   switch (e.type) {
     case "message_queued": {
-      const next = withRows(state, [
-        {
-          type: "message",
-          at: e.message.createdAt,
-          message: { ...e.message, status: "queued", attempts: 0 },
-        },
-      ]);
+      // A thread read may have brought the message before its event.
+      const read = state.rows.some(
+        (r) => r.type === "message" && r.message.id === e.message.id,
+      );
+      const next = read
+        ? state
+        : withRows(state, [
+            {
+              type: "message",
+              at: e.message.createdAt,
+              message: { ...e.message, status: "queued", attempts: 0 },
+            },
+          ]);
       const adopt = state.selected === null && e.message.from === "human";
       return adopt ? { ...next, selected: e.message.thread } : next;
     }
