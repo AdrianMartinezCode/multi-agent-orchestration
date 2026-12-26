@@ -19,6 +19,7 @@ export function TaskPanel({
   teams,
   onTask,
   onThread,
+  onStart,
   onError,
   onChanged,
 }: {
@@ -27,32 +28,28 @@ export function TaskPanel({
   onChanged: () => void;
   onTask: (id: string) => void;
   onThread: (thread: string) => void;
+  /** An action starts: what the last one said goes. */
+  onStart?: (() => void) | undefined;
   onError: (e: unknown) => void;
 }) {
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   const report = useReportForm();
-  // A first load that failed is said in the panel; a later one keeps what is shown.
+  // A failed read is said in the panel, and the next good one takes it back.
   const [failed, setFailed] = useState<{ id: string; why: string }>();
-  const loadedId = useRef<string>(undefined);
   const refresh = useCallback(
     () =>
       api.task(id).then(
         (d) => {
-          loadedId.current = id;
           setFailed(undefined);
           setDetail(d);
           onChanged();
         },
-        (e: unknown) => {
-          if (loadedId.current === id) onError(e);
-          else setFailed({ id, why: errorText(e) });
-        },
+        (e: unknown) => setFailed({ id, why: errorText(e) }),
       ),
-    [id, onError, onChanged],
+    [id, onChanged],
   );
 
   useEffect(() => {
-    loadedId.current = undefined;
     setFailed(undefined);
     setDetail(null);
     void refresh();
@@ -142,7 +139,10 @@ export function TaskPanel({
             <button
               type="button"
               className="btn secondary sm"
-              onClick={() => api.cancelTask(task.id).then(refresh, onError)}
+              onClick={() => {
+                onStart?.();
+                api.cancelTask(task.id).then(refresh, onError);
+              }}
             >
               Cancel task
             </button>
@@ -157,6 +157,11 @@ export function TaskPanel({
           taskId={task.id}
           onClose={report.onClose}
         />
+      )}
+      {failed?.id === id && (
+        <p className="run-error" role="status">
+          This task could not be refreshed: {failed.why}
+        </p>
       )}
       {detail.chain.length > 0 && (
         <p className="muted">
@@ -188,12 +193,13 @@ export function TaskPanel({
               draftKey={`task:${task.id}`}
               label="answer"
               placeholder="Answer, then Enter"
-              onSend={(text) =>
-                api.replyTask(task.id, text).then(refresh, (e) => {
+              onSend={(text) => {
+                onStart?.();
+                return api.replyTask(task.id, text).then(refresh, (e) => {
                   onError(e);
                   throw e;
-                })
-              }
+                });
+              }}
             />
           ) : (
             <p className="muted">{task.requestedBy} answers this.</p>

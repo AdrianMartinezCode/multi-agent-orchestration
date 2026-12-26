@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { errorText } from "../format.ts";
 import { pickTarget, recipientOptions } from "../teams.ts";
 import type { AgentCard, Task, TeamView } from "../wire.ts";
 import { Composer } from "./Composer.tsx";
@@ -22,6 +23,8 @@ type Props = {
   selected: string | null;
   onSelect: (id: string | null) => void;
   onThread: (thread: string) => void;
+  /** An action starts: what the last one said goes. */
+  onStart?: () => void;
   onError: (e: unknown) => void;
 };
 
@@ -34,14 +37,22 @@ export function TasksView({
   selected,
   onSelect: setSelected,
   onThread,
+  onStart,
   onError,
 }: Props) {
   const [agent, setAgent] = useState("");
   const [creating, setCreating] = useState(false);
 
+  // A failed poll is said by the list, not by the page's notice: the next good
+  // read takes it back.
+  const [stale, setStale] = useState("");
   const load = useCallback(
-    () => onReload().catch(onError),
-    [onReload, onError],
+    () =>
+      onReload().then(
+        () => setStale(""),
+        (e: unknown) => setStale(errorText(e)),
+      ),
+    [onReload],
   );
   // Messages and turns arrive on the shared stream and the page reloads the
   // list; opening the view and a slow timer cover task changes that send neither.
@@ -67,6 +78,7 @@ export function TasksView({
             label="task"
             placeholder="What should it do? Enter to send"
             onSend={async (text) => {
+              onStart?.();
               try {
                 const task = await api.createTask(target, text);
                 setCreating(false);
@@ -79,6 +91,11 @@ export function TasksView({
             }}
           />
         </form>
+      )}
+      {stale && (
+        <p className="run-error" role="status">
+          The task list could not be read: {stale}
+        </p>
       )}
       <TaskList
         tasks={tasks}
@@ -108,6 +125,7 @@ export function TasksView({
               onTask={setSelected}
               onChanged={load}
               onThread={onThread}
+              onStart={onStart}
               onError={onError}
             />
           ) : (

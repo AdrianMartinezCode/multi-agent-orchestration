@@ -259,6 +259,7 @@ export function App() {
                     selected={route.id}
                     onSelect={(id) => navigate({ view: "tasks", id })}
                     onThread={select}
+                    onStart={dismissError}
                     onError={showError}
                   />
                 ) : view === "workflows" ? (
