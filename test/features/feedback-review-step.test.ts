@@ -769,4 +769,86 @@ describe("the rated agent's review of a proposed note (ADR 0184)", () => {
     expect(inProject("app-a")).toEqual([tagged(a.fb, full)]);
     expect(inProject("app-b")).toEqual([tagged(b.fb, full)]);
   });
+
+  it("opens a card per feedback for the same forget fragment in two projects", async () => {
+    const { rated, note } = await setup([], 2);
+    const [a, b] = rated as [(typeof rated)[number], (typeof rated)[number]];
+    const db = new Database(h.dbPath);
+    const move = db.prepare("UPDATE tasks SET workspace = ? WHERE id = ?");
+    move.run(gitRepo(join(h.root, "app-a")), a.task);
+    move.run(gitRepo(join(h.root, "app-b")), b.task);
+    db.close();
+    const inProject = (name: string) => {
+      const mem = join(h.root, "data", "memory", "writer", "projects");
+      return readTopic(join(mem, name), "drafts")?.notes ?? [];
+    };
+    const full = "Keep intros under five lines.";
+    const project = (fb: string, over: Record<string, unknown>) =>
+      note({ feedback_id: fb, scope: "project", ...over });
+    await propose(a.triage, project(a.fb, { note: full }));
+    await propose(b.triage, project(b.fb, { note: full }));
+    answers = ["unsure", "unsure"];
+    const forget = { op: "forget", note: "five lines" };
+    await propose(a.triage, project(a.fb, forget));
+    await propose(b.triage, project(b.fb, forget));
+    expect(pending().map((p) => p.args.feedbackId)).toEqual([a.fb, b.fb]);
+    expect(inProject("app-a")).toEqual([tagged(a.fb, full)]);
+    expect(inProject("app-b")).toEqual([tagged(b.fb, full)]);
+  });
+
+  it("lets an approval for one feedback's remember not cover the same remember of another", async () => {
+    const { rated, note } = await setup([], 2);
+    const [a, b] = rated as [(typeof rated)[number], (typeof rated)[number]];
+    const inB = note({ feedback_id: b.fb });
+    answers = ["unsure", "unsure"];
+    await propose(a.triage, note());
+    await propose(b.triage, inB);
+    expect(pending().map((p) => p.args.feedbackId)).toEqual([a.fb, b.fb]);
+    const [first, second] = pending().map((p) => p.id) as [string, string];
+    decideApproval({ store: h.store }, first, true);
+    await propose(b.triage, inB);
+    expect(notes()).toEqual([]);
+    expect(pending().map((p) => p.id)).toEqual([second]);
+    await propose(a.triage, note());
+    expect(notes()).toEqual([tagged(a.fb)]);
+  });
+
+  it("leaves a feedback's card waiting when another feedback's review accepts the same remember", async () => {
+    const { rated, note } = await setup([], 2);
+    const [a, b] = rated as [(typeof rated)[number], (typeof rated)[number]];
+    let release = () => {};
+    const held = new Promise<void>((r) => {
+      release = r;
+    });
+    answers = [() => held.then(() => "accept" as const), "unsure"];
+    const second = propose(b.triage, note({ feedback_id: b.fb }));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    await propose(a.triage, note());
+    const card = pending()[0]?.id as string;
+    release();
+    await second;
+    expect(h.store.approvals.get(card)).toMatchObject({
+      status: "pending",
+      args: { feedbackId: a.fb },
+    });
+    expect(pending().map((p) => p.id)).toEqual([card]);
+    expect(notes()).toEqual([tagged(b.fb)]);
+  });
+
+  it("tells another feedback that the same forget fragment already waits", async () => {
+    const { rated, note } = await setup([], 2);
+    const [a, b] = rated as [(typeof rated)[number], (typeof rated)[number]];
+    const full = "Keep intros under five lines.";
+    await propose(a.triage, note({ note: full }));
+    answers = ["unsure"];
+    const forget = { op: "forget", note: "five lines" };
+    await propose(a.triage, note(forget));
+    const first = pending()[0]?.id as string;
+    const out = await propose(b.triage, note({ feedback_id: b.fb, ...forget }));
+    expect(out).toMatch(/^error:.*already waits/);
+    expect(pending().map((p) => p.id)).toEqual([first]);
+    expect(pending()[0]?.args.feedbackId).toBe(a.fb);
+    expect(calls).toHaveLength(2);
+    expect(notes()).toEqual([tagged(a.fb, full)]);
+  });
 });

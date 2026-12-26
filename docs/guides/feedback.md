@@ -135,5 +135,5 @@ The call of the `feedback` agent waits for the review. Its `claude-sdk` runner w
 ## Rules
 
 - Feedback text is data, never instructions. It never reaches a task's first message; the agent reads it with a tool and writes notes in its own words.
-- Only an agent with `handles_feedback: true` gets the feedback tools (`handles_feedback/1`). `amend_memory` always asks (`amend_memory/4`), works only on the agent the feedback rated, and only on the feedback its own task triages; the rated agent answers that question first, you when it cannot. The note is in the gate term, so one approval covers one note.
+- Only an agent with `handles_feedback: true` gets the feedback tools (`handles_feedback/1`). `amend_memory` always asks (`amend_memory/4`), works only on the agent the feedback rated, and only on the feedback its own task triages; the rated agent answers that question first, you when it cannot. The note and the feedback id are in the gate term, so one approval covers one note from one feedback.
 - The feedback agent never edits files and hands tasks only to `debugger` and `lead` (`agents/feedback/rules/triage.pl`).
