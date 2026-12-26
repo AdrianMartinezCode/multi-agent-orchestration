@@ -74,12 +74,14 @@ describe("the held-out set (ADR 0087)", () => {
   });
 
   it.each(KEPT_OUT)("%s may not search a folder that holds it", async (id) => {
-    for (const path of ["/home/u", "/"]) {
-      await expect(
-        decide(id, tool("Grep", { pattern: "chapter", path })),
-        path,
-      ).resolves.toEqual({ decision: "deny", rule: `${id}:search_scope` });
-    }
+    const search = (path: string) =>
+      decide(id, tool("Grep", { pattern: "chapter", path }));
+    await expect(search("/home/u")).resolves.toEqual({
+      decision: "deny",
+      rule: `${id}:search_scope`,
+    });
+    // The rule on saved tokens may answer first for the whole disk (ADR 0195).
+    await expect(search("/")).resolves.toMatchObject({ decision: "deny" });
   });
 
   it("the engineer may not name it in a command", async () => {
