@@ -196,7 +196,7 @@ export function contextFacts(input: GateInput): Fact[] {
  * (`search-facts.ts`, ADR 0195).
  */
 function readFacts({ action, workdir }: GateInput): Fact[] {
-  if (action.kind !== "tool" || !("tool" in action)) return [];
+  if (isFeatureAction(action) || action.kind !== "tool") return [];
   if (!READ_TOOLS.has(action.tool)) return [];
   const path = readPath(action.tool, action.input);
   const full = path && workdir ? resolve(workdir, path) : path;
@@ -209,7 +209,7 @@ function readFacts({ action, workdir }: GateInput): Fact[] {
 
 /** `acting_workdir/1` for a browser call: its own mockups are under it (ADR 0195). */
 function browserFacts({ action, workdir }: GateInput): Fact[] {
-  if (action.kind !== "tool" || !("tool" in action) || !workdir) return [];
+  if (isFeatureAction(action) || action.kind !== "tool" || !workdir) return [];
   if (capabilityTool(action.tool)?.capability.name !== "browser") return [];
   return [{ name: "acting_workdir", args: [resolve(workdir)] }];
 }

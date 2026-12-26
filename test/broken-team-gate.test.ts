@@ -33,10 +33,7 @@ describe("a core team.md that does not load", () => {
   it.each([
     ["an unknown member", teamMd("lead: lead\nmembers: [builder, ghost]")],
     ["a YAML typo", teamMd("lead: lead\nmembers: [builder")],
-    [
-      "frontmatter never closed",
-      teamMd("lead: lead\nmembers: [builder]", ""),
-    ],
+    ["frontmatter never closed", teamMd("lead: lead\nmembers: [builder]", "")],
     ["a mistyped key", teamMd("lead: lead\nmemebrs: [builder]")],
   ])(
     "with %s is rules_error for its lead and members until fixed",
