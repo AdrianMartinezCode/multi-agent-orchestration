@@ -39,8 +39,9 @@ export type FireDeps = {
 };
 
 /**
- * Fires every due schedule once, as a message from `source:<name>` in a new
- * thread. A schedule seen for the first time starts its clock now without
+ * Fires every due schedule once, as a `tell` from `schedule:<name>` in a new
+ * thread. Its body is the human's own text, so it does not taint the thread
+ * (ADR 0189). A schedule seen for the first time starts its clock now without
  * firing. One firing however many slots were missed: `last` becomes `now`.
  */
 export function fireDueSchedules(
@@ -68,9 +69,9 @@ export function fireDueSchedules(
       store.schedules.setFired(schedule.name, now.toISOString());
       return store.enqueue({
         thread: newThread(deps.ids),
-        from: `source:${schedule.name}`,
+        from: `schedule:${schedule.name}`,
         to: schedule.to,
-        kind: "event",
+        kind: "tell",
         body: schedule.body,
         hops: 0,
       });

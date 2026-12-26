@@ -209,6 +209,18 @@ describe("SqliteStore", () => {
     expect(store.threadTainted("t1")).toBe(false);
   });
 
+  it("a schedule's message does not taint a thread; a source's still does", () => {
+    const from = (thread: string, sender: string) =>
+      store.enqueue(tell("planner", "go", { thread, from: sender }));
+    from("t1", "schedule:ci");
+    expect(store.threadTainted("t1")).toBe(false);
+    from("t1", "source:ci");
+    expect(store.threadTainted("t1")).toBe(true);
+    from("t2", "source:ci");
+    from("t2", "schedule:ci");
+    expect(store.threadTainted("t2")).toBe(true);
+  });
+
   it("fails a message once it used every attempt", () => {
     store.close();
     store = new SqliteStore(path, { maxAttempts: 2 });

@@ -21,7 +21,7 @@ export type ThreadStats = {
 /** One thread in `GET /api/threads`. */
 export type ThreadSummary = {
   id: string;
-  /** Sender of the first message: `human` or `source:<name>`. */
+  /** Sender of the first message: `human`, `source:<name>` or `schedule:<name>`. */
   root: string;
   /** First line of the first message. */
   title: string;

@@ -265,6 +265,90 @@ describe("startStack (serve wiring)", () => {
     expect(audits).toEqual(["tainted_thread/1", "approved/0"]);
   });
 
+  it.each([
+    ["send_message", { to: "coder", body: "fix CI" }],
+    ["create_task", { agent: "coder", input: "fix CI" }],
+  ])("queues %s to Claude in a schedule thread", async (tool, args) => {
+    writeFileSync(
+      join(root, "agents", "coder", "agent.md"),
+      "---\nroute: claude-code\nworkspace: data/sandbox\ncan_message: [planner]\naccepts_tasks_from: [planner]\n---\nPrompt.\n",
+    );
+    mkdirSync(join(root, "config"));
+    writeFileSync(
+      join(root, "config", "events.json"),
+      JSON.stringify({
+        schedules: { tick: { to: "planner", every: "1m", body: "tick" } },
+      }),
+    );
+    const planner: FakeScript = (req) =>
+      lastToolResult(req.messages)
+        ? [FakeModel.text("done")]
+        : [FakeModel.toolCall(tool, args)];
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
+      port: 0,
+      models: () => new FakeModel(planner),
+    });
+    const now = new Date();
+    stack.fireSchedules(now);
+    expect(stack.fireSchedules(new Date(now.getTime() + 60_000))).toBe(1);
+    await stack.dispatcher.runOnce();
+
+    const pending = await fetch(
+      `http://127.0.0.1:${stack.port}/api/approvals`,
+      { headers: { authorization: `Bearer ${stack.token}` } },
+    );
+    expect(await pending.json()).toEqual([]);
+    const toCoder = store
+      .log()
+      .flatMap((r) =>
+        r.type === "message" && r.message.to === "coder" ? [r.message] : [],
+      );
+    expect(toCoder).toHaveLength(1);
+    expect(store.get(toCoder[0]?.id as string)?.status).toBe("queued");
+  });
+
+  it("taints a webhook's thread and not that of a schedule with its name", async () => {
+    mkdirSync(join(root, "config"));
+    writeFileSync(
+      join(root, "config", "events.json"),
+      JSON.stringify({
+        webhooks: { ci: { to: "planner", secretEnv: "S" } },
+        schedules: { ci: { to: "planner", every: "1m", body: "tick" } },
+      }),
+    );
+    stack = await startStack({
+      store,
+      agentsDir: join(root, "agents"),
+      rulesDir: RULES_DIR,
+      port: 0,
+      env: { S: "s3cret" },
+      models: () => new FakeModel([[FakeModel.text("seen")]]),
+    });
+    await fetch(`http://127.0.0.1:${stack.port}/hooks/ci`, {
+      method: "POST",
+      headers: { authorization: "Bearer s3cret" },
+      body: "CI failed",
+    });
+    const now = new Date();
+    stack.fireSchedules(now);
+    stack.fireSchedules(new Date(now.getTime() + 60_000));
+
+    const tainted = store
+      .log()
+      .flatMap((r) =>
+        r.type === "message"
+          ? [[r.message.from, store.threadTainted(r.message.thread)]]
+          : [],
+      );
+    expect(tainted).toEqual([
+      ["source:ci", true],
+      ["schedule:ci", false],
+    ]);
+  });
+
   it("finds an agent folder added while it runs", async () => {
     stack = await startStack({
       store,

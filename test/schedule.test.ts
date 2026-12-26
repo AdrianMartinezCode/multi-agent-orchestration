@@ -83,9 +83,9 @@ describe("fireDueSchedules", () => {
     expect(fire([daily], at(1, 9, 1))).toBe(0); // same slot
     expect(events()).toEqual([
       expect.objectContaining({
-        from: "source:standup",
+        from: "schedule:standup",
         to: "planner",
-        kind: "event",
+        kind: "tell",
         body: "Plan today's work.",
         hops: 0,
         thread: expect.stringMatching(/^t-/),

@@ -155,6 +155,7 @@ let questions: Question[];
 let extraLog: LogRow[];
 let active: number;
 let teamList: TeamView[];
+let extraThreads: Record<string, unknown>[];
 const question: Question = {
   id: "q1a2b3c4",
   agent: "planner",
@@ -176,6 +177,7 @@ beforeEach(() => {
   extraLog = [];
   active = 0;
   teamList = [];
+  extraThreads = [];
   vi.stubGlobal("EventSource", FakeSource);
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push({ path, ...(init && { init }) });
@@ -245,6 +247,7 @@ beforeEach(() => {
           needsYou: 0,
           failed: false,
         },
+        ...extraThreads,
       ]);
     }
     if (path === "/api/threads/t1/graph") return json(graph);
@@ -328,6 +331,24 @@ describe("App", () => {
   it("says who started a thread when it was not the human (R20)", async () => {
     await ready();
     expect(screen.getByText("from webhook")).toBeTruthy();
+  });
+
+  it("says which schedule started a thread, without the prefix", async () => {
+    extraThreads = [
+      {
+        id: "t8",
+        root: "schedule:eval-lead.weekly-review",
+        title: "Weekly review",
+        messages: 1,
+        lastAt: "2026-11-29T10:00:00.000Z",
+        active: 0,
+        activeAgents: [],
+        needsYou: 0,
+        failed: false,
+      },
+    ];
+    await ready();
+    expect(screen.getByText("from eval-lead.weekly-review")).toBeTruthy();
   });
 
   it("groups a turn's tool calls into one row; an ask keeps it open (ADR 0061)", async () => {

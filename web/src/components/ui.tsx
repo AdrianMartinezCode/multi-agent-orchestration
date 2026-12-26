@@ -59,7 +59,9 @@ export function Avatar({ id }: { id: string }) {
       className={`avatar ${human ? "you" : `h${hue(id)}`}`}
       aria-hidden="true"
     >
-      {human ? "Y" : (id.replace(/^source:/, "")[0] ?? "?").toUpperCase()}
+      {human
+        ? "Y"
+        : (id.replace(/^(source|schedule):/, "")[0] ?? "?").toUpperCase()}
     </span>
   );
 }

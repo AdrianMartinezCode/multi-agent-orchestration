@@ -18,8 +18,8 @@ export type Subconversation = {
   opener: string;
   /**
    * Where the opening message came from: the id of the subconversation that
-   * holds its cause, or the outside sender (`human`, `source:<name>`) whose
-   * message the opener was working on.
+   * holds its cause, or the outside sender (`human`, `source:<name>`,
+   * `schedule:<name>`) whose message the opener was working on.
    */
   parent: string;
   count: number;
@@ -47,10 +47,13 @@ export type ThreadGraph = {
   subagents: SubagentUse[];
 };
 
-const isOutside = (id: string) => id === "human" || id.startsWith("source:");
+const isSource = (id: string) =>
+  id.startsWith("source:") || id.startsWith("schedule:");
+
+const isOutside = (id: string) => id === "human" || isSource(id);
 
 const kindOf = (id: string): GraphNode["kind"] =>
-  id === "human" ? "human" : id.startsWith("source:") ? "source" : "agent";
+  id === "human" ? "human" : isSource(id) ? "source" : "agent";
 
 /** The id of the conversation a message belongs to: a pair key, or its outside sender. */
 const conversationOf = (m: Envelope) =>
