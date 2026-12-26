@@ -12,7 +12,7 @@ A bug hunt over a whole repo worked on 2026-12-26, but it was led by hand: one p
 - Existing agents do the rest: `scout` maps, `debugger` and `verifier` validate, `builder` fixes, `reviewer` reviews and `ux-evaluator` does all browser work.
 - A `bug-hunt` workflow of kind `sequence`: scope, map, crawl, validate, rank, fix, review, finish. A find-only hunt ends at rank. The human is asked at most twice, for the scope and budget and for which bugs to fix.
 - A hunt's files are in the writer's own worktree: `bughunt/<task id>/` for the lead and the crawler, `runs/<id>/UX-REPORT.md` for `ux-evaluator`. The target's checkout is not edited, and nothing is pushed or merged into its branches.
-- A hunt is kept in bounds by 20 subtasks, at most two crawl rounds and a budget by size. Of the hunt's budget only the $50 ceiling on the lead's task is enforced.
+- A hunt is kept in bounds by 20 subtasks, at most two crawl rounds and a budget by size. Find plus fix in one task is at most $45, so that the lead still has room to report. Of the hunt's budget only the $50 ceiling on the lead's task is enforced.
 - `ux-evaluator` gets two devserver commands for a repo that is not this one, `dev` (`npm run dev`) and `start` (`npm start`).
 
 Building it changed three things in the first design:

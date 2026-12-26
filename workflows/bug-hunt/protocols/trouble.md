@@ -17,5 +17,5 @@ description: What to do when a task fails, a finding or a repair does not hold, 
 
 - `<run folder>`: the absolute path of this run folder.
 - `<step>`: the first step not finished, `crawl`, `validate`, `rank` or `fix`. A hunt stopped in `review` or `finish` continues from `fix`, with the bugs not merged. With nothing crawled yet, say to send the hunt again instead.
-- `<n>`: what the table gives for what is left.
+- `<n>`: what the table gives for what is left, at most $45.
 - `fix: <ids>`: the bugs to fix, when they are picked. Leave it out otherwise.

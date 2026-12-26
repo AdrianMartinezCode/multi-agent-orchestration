@@ -33,7 +33,7 @@ Only the hard ceiling on your own task is enforced. You keep the rest.
 | Size | Areas | Find budget | Fix budget |
 |---|---|---|---|
 | Small | 1 to 3 | $15 | $15, 2 packages |
-| Medium | 4 to 6 | $30 | $24, 3 packages |
-| Large | 7 or 8 | $45 | $30, 4 packages |
+| Medium | 4 to 6 | $30 | $24, 3 packages; $15 of it in the same task |
+| Large | 7 or 8 | $45 | $30, 4 packages, in a second task |
 
-A large hunt leaves its fixes to a second task. A repo with more areas than the limit needs a second hunt: the report lists what was left out.
+Find plus fix in one task is at most $45, whatever the task asks for: the ceiling is $50, and a lead that reaches it ends with no report. A medium hunt fixes what fits below that and leaves the rest to a follow-up task. A large hunt leaves its fixes to a second task. A repo with more areas than the limit needs a second hunt: the report lists what was left out.

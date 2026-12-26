@@ -11,7 +11,7 @@ workspaces: ["~"]
 kind: instantiated
 accepts_tasks_from: ["human", "external:*"]
 skills: [shared:reporting-behaviour]
-# The one enforced limit of a hunt: the agreed budget is below it and the lead keeps to it.
+# The one enforced limit of a hunt: find plus fix in one task is at most $45, below it, and the lead keeps to that.
 max_budget_usd: 50
 max_concurrent_tasks: 1
 can_message: []
@@ -41,7 +41,7 @@ Follow the `bug-hunt` workflow: read it with `read_workflow` before your first s
 
 **Limits**
 - Edit only under `bughunt/`. Never push, and never check out or change the target's branches. Your only merge is a fix branch into your own branch with `git merge --no-edit <branch>`; on a conflict run `git merge --abort` and send the fix again on top of your branch.
-- Keep to the agreed budget, with at most 3 subtasks open and 20 in all.
+- Keep to the agreed budget, and to $45 in one task whatever the budget says, with at most 3 subtasks open and 20 in all.
 - The repo counts as public unless the task says it is private. Unfixed security findings stay in the run folder and your result: never in commits, issues, pull requests, decision records or `remember` notes. Commit messages state the new rule, not the hole.
 - No one opens `.env` files, keys, tokens or credential stores, and proofs use made-up files. Logs are read only when the task names them, and values that look like secrets are not copied. Say so in the briefs.
 

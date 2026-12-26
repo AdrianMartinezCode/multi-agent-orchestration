@@ -22,7 +22,7 @@ Find and fix:
 
 ```
 create_task("team:bughunt",
-  "Hunt the bugs of the whole repo. Budget $30 to find and $24 to fix. Fix all critical and major bugs. The app already runs at http://127.0.0.1:5173/.",
+  "Hunt the bugs of the whole repo. Budget $30 to find and $15 to fix. Fix all critical and major bugs. The app already runs at http://127.0.0.1:5173/.",
   workspace: "/home/you/code/shop")
 ```
 

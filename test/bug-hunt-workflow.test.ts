@@ -237,3 +237,25 @@ describe("finding 5: a proof test a hook refuses", () => {
     expect(brief("fix")).toMatch(/\btext\b/i);
   });
 });
+
+describe("finding 6: budgets stay under the lead's ceiling", () => {
+  const doc = (file: string) =>
+    readFileSync(join(ROOT, file), "utf8").replace(/\s+/g, " ");
+
+  it.each([
+    "workflows/bug-hunt/WORKFLOW.md",
+    "docs/guides/workflows.md",
+    "agents/bughunt-lead/agent.md",
+  ])("names the 45 dollar figure in %s", (file) => {
+    expect(doc(file)).toContain("$45");
+  });
+
+  it("asks for at most $45 in every find and fix example", () => {
+    const guide = doc("docs/guides/teams.md");
+    expect(guide).not.toMatch(/\$30 to find and \$24/i);
+    const sums = [
+      ...guide.matchAll(/\$(\d+) to find and \$(\d+) to fix/gi),
+    ].map((m) => Number(m[1]) + Number(m[2]));
+    expect(sums.filter((sum) => sum > 45)).toEqual([]);
+  });
+});

@@ -101,10 +101,10 @@ Read a file with read_workflow("server-health", "<path>").
 | Size | Areas | Find | Fix |
 |---|---|---|---|
 | Small | 1 to 3 | $15 | $15, at most 2 packages of fixes |
-| Medium | 4 to 6 | $30 | $24, at most 3 packages |
+| Medium | 4 to 6 | $30 | $24, at most 3 packages; $15 of it in the same task |
 | Large | 7 or 8 | $45 | $30, at most 4 packages, in a second task |
 
-The lead keeps to the budget on its own; the gate enforces only the $50 ceiling of its task. A hunt also stops at 20 subtasks, which a medium hunt at its maximums would pass: the lead fixes what fits and ends the report with the follow-up task. A repo with more than 8 areas needs a second hunt.
+Find plus fix in one task is at most $45: a medium hunt fixes what fits below that and leaves the rest to a follow-up task. The lead keeps to the budget on its own; the gate enforces only the $50 ceiling of its task. A hunt also stops at 20 subtasks, which a medium hunt at its maximums would pass: the lead fixes what fits and ends the report with the follow-up task. A repo with more than 8 areas needs a second hunt.
 
 **Limits.**
 
