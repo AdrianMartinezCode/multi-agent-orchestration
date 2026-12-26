@@ -21,6 +21,14 @@
     z-index: 5;
     box-shadow: var(--shadow);
   }
+  /* The flow drawer covers the notice's row: keep it in sight, at the foot. */
+  .app.view-threads.flow-open > .error-notice {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: min(380px, 100%);
+    z-index: 6;
+  }
 }
 /* Tablets: the nav folds to 56 px of icons (each link keeps its name in
    aria-label and title); the words of the pill and the connection stay for
@@ -118,7 +126,7 @@
    Back button in the header, which wraps its actions. */
 @media (max-width: 699px) {
   .app {
-    grid-template-rows: 48px minmax(0, 1fr);
+    grid-template-rows: 48px auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
   }
   .stage {

@@ -2,11 +2,19 @@
 .app {
   height: 100vh;
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  /* The first row is the error notice's: empty, it takes no height. */
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: 200px minmax(0, 1fr);
+}
+/* Counted from the end, so the same lines hold with a phone's top bar. */
+.app > .error-notice {
+  grid-column: -2 / -1;
+  grid-row: -3 / -2;
 }
 /* The views: the thread view is three columns, the others one. */
 .stage {
+  grid-column: -2 / -1;
+  grid-row: -2 / -1;
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -27,6 +35,8 @@
 
 /* Nav: sections, what needs you, the connection. */
 .nav {
+  /* Both of the shell's rows: the notice sits beside it, not above. */
+  grid-row: 1 / -1;
   min-height: 0;
   display: flex;
   flex-direction: column;
