@@ -86,7 +86,12 @@ export function App() {
     setDetailsHidden,
   } = useLayout();
 
-  const clearSide = useCallback(() => setSide(null), []);
+  const { setError } = world;
+  // Runs on a real change of thread, not on the one picked by itself on load.
+  const clearSide = useCallback(() => {
+    setSide(null);
+    setError("");
+  }, [setError]);
   const select = useSelection({
     state,
     dispatch,
@@ -99,7 +104,6 @@ export function App() {
   const actions = useActions({ ...world, select });
   // What failed belongs to where it failed: another view, thread or task drops
   // it. The thread picked by itself on load is not a move the human made.
-  const { setError } = world;
   const at = view === "threads" ? (route.id ?? state.selected) : route.id;
   const was = useRef({ view: route.view, at });
   useEffect(() => {
