@@ -12,6 +12,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Port } from "../../src/contract/gate.ts";
 import { GateView } from "../src/components/GateView.tsx";
+import { ProofTree } from "../src/components/ProofTree.tsx";
 import type { Route } from "../src/route.ts";
 import { decision, explanation, ref, trace } from "./gate-fixtures.ts";
 
@@ -58,6 +59,45 @@ const show = (route: Route) => {
   render(<GateView route={route} onRoute={onRoute} agents={AGENTS} />);
   return { onRoute };
 };
+
+describe("Proof tree clause link", () => {
+  const tree = () => {
+    const onSelect = vi.fn();
+    const onOpen = vi.fn();
+    render(
+      <ProofTree
+        root={trace.root}
+        selected={null}
+        onSelect={onSelect}
+        initialOpen={[1]}
+        step={null}
+        onStep={() => {}}
+        onOpen={onOpen}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /gate\.pl:57/ });
+    return { link, onSelect, onOpen };
+  };
+
+  it("opens the clause on click without selecting the row", () => {
+    const { link, onSelect, onOpen } = tree();
+    fireEvent.click(link);
+    expect(onOpen).toHaveBeenCalledWith({
+      view: "gate",
+      id: "rules",
+      sub: "core",
+    });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("leaves Enter on a focused clause link to the link", () => {
+    const { link, onSelect } = tree();
+    link.focus();
+    // false when the keydown was preventDefault'ed, which stops the link.
+    expect(fireEvent.keyDown(link, { key: "Enter" })).toBe(true);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
 
 describe("Gate decisions list", () => {
   it("asks for asks and denials by default and shows each as a word with a link", async () => {
