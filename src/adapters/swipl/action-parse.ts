@@ -24,6 +24,7 @@ export const DECISION_FACTS: ReadonlySet<string> = new Set([
   "task_registered/1",
   "acting_workspace/1",
   "read_real/1",
+  "acting_workdir/1",
   "tokens_below/2",
   "search_glob/1",
   "addressed_team/1",

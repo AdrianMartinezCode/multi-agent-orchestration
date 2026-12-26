@@ -42,6 +42,8 @@
 % searches holds the saved tokens, under First, and whether ripgrep's ignore
 % rules keep them out. search_glob(Pattern): a glob of that search (ADR 0195).
 :- dynamic read_real/1, tokens_below/2, search_glob/1.
+% acting_workdir(Dir): the folder of an agent that calls its browser (ADR 0195).
+:- dynamic acting_workdir/1.
 
 % feature_rule(Feature, Agent, Action, Decision, Rule): one rule of a feature,
 % each file in rules/features/ holding its own clauses (ADR 0147).

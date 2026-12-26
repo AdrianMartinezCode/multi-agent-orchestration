@@ -184,6 +184,7 @@ export function contextFacts(input: GateInput): Fact[] {
     ...threadFacts(input),
     ...taskFacts(input),
     ...readFacts(input),
+    ...browserFacts(input),
     ...(input.team ? [{ name: "addressed_team", args: [input.team] }] : []),
     ...capabilityFacts(),
   ];
@@ -204,6 +205,13 @@ function readFacts({ action, workdir }: GateInput): Fact[] {
     ...(real !== full && real ? [{ name: "read_real", args: [real] }] : []),
     ...searchFacts(action.tool, action.input, workdir),
   ];
+}
+
+/** `acting_workdir/1` for a browser call: its own mockups are under it (ADR 0195). */
+function browserFacts({ action, workdir }: GateInput): Fact[] {
+  if (action.kind !== "tool" || !("tool" in action) || !workdir) return [];
+  if (capabilityTool(action.tool)?.capability.name !== "browser") return [];
+  return [{ name: "acting_workdir", args: [resolve(workdir)] }];
 }
 
 /** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0164). */
