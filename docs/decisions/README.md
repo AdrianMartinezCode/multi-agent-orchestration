@@ -190,6 +190,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0191](0191-one-approval-request-per-thread.md) | A pending approval is reused only within its thread, so each waiting thread has its own request, is woken by its own decision and its task does not complete meanwhile; the grant's key does not change; amends 0037 and 0093 |
 | [0192](0192-failed-runs-charge-their-task.md) | A run that does not commit adds its known cost to its task and the tasks above; the Claude session row records what was charged so a retry is not charged twice; an unknown cost is not guessed; amends 0067 and 0175 |
 | [0193](0193-indexes-for-the-slow-reads.md) | Six indexes (on `created_at` of messages, audit and turns; `thread` of approvals and questions; `parent_task_id` of tasks), built in the core schema at first open, and the eval task list read once per request, because the live log, metrics and scorecards requests took 3 to 8 s; supersedes the "other indexes" line of 0171 |
+| [0195](0195-broken-teams-saved-tokens-mockups-curl.md) | A broken `team.md` denies the agents it names; no read tool or search returns a saved caller token, and a plain search at the repo root stays allowed; a mockup page is one under the agent's own `runs/`; `curl` takes a short list of download flags; extends 0089, 0094, 0096, 0101 and 0147 |
 
 ## Template
 
