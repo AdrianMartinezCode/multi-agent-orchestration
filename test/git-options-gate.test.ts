@@ -90,6 +90,11 @@ describe("git options that write a file or run a program", () => {
     expect(await answers("scout", fine, ["git"])).toEqual(all(fine, PASS));
   }, 60_000);
 
+  it("are read after --shallow-file and its value", async () => {
+    const list = ["git --shallow-file commit log --output=out.txt"];
+    expect(await answers("scout", list, ["git"])).toEqual(all(list, GIT));
+  });
+
   it("leave normal git commands alone", async () => {
     const list = [
       "git log --oneline -5 --format=%h",

@@ -36,6 +36,7 @@ git_global_value('--namespace').
 git_global_value('--super-prefix').
 git_global_value('--config-env').
 git_global_value('--attr-source').
+git_global_value('--shallow-file').
 
 % git_writes_or_runs(+Words): a git command has an option that writes a file or
 % runs a program (ADR 0190). Before the subcommand: config for this run, or
