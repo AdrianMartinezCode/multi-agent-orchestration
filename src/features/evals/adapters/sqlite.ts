@@ -130,9 +130,12 @@ const TOOL_CALLS = `coalesce(sum((SELECT count(*) FROM turn_steps st
                                    WHERE st.message_id = tu.message_id
                                      AND st.kind = 'tool_call')), 0)`;
 
-// Exported so a test can read its query plan.
-export const SCORECARD_FACTS_SQL = `
-WITH RECURSIVE ${EVAL_TASKS}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
+// The eval tasks a caller already listed with `evalTaskIds`, as a JSON array.
+const GIVEN_EVAL_TASKS = `
+  eval_tasks(id) AS (SELECT value FROM json_each(@evalTasks))`;
+
+const factsSql = (evalTasks: string) => `
+WITH RECURSIVE ${evalTasks}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
        (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
           AND f.source <> 'reaction'
@@ -172,6 +175,10 @@ JOIN shape s ON s.unit = u.id
 LEFT JOIN checks ck ON ck.task_id = u.id
 LEFT JOIN tasks c ON c.id = ck.check_id AND c.state IN ('completed', 'failed', 'canceled')
 ORDER BY u.created_at, u.rowid`;
+
+// Exported so a test can read its query plan.
+export const SCORECARD_FACTS_SQL = factsSql(EVAL_TASKS);
+const FACTS_GIVEN_EVAL_TASKS_SQL = factsSql(GIVEN_EVAL_TASKS);
 
 type Row = {
   id: string;
@@ -568,11 +575,24 @@ export class SqliteEvals implements EvalsStore {
       .get({ id: taskId, tree: tree ? 1 : 0 }) as TaskCounts;
   }
 
-  scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[] {
-    const rows = this.db.prepare(SCORECARD_FACTS_SQL).all({
+  evalTaskIds(): string[] {
+    return this.db
+      .prepare(`WITH RECURSIVE ${EVAL_TASKS} SELECT id FROM eval_tasks`)
+      .pluck()
+      .all() as string[];
+  }
+
+  scorecardFacts(
+    scope: ScorecardScope,
+    since?: string,
+    evalTasks?: readonly string[],
+  ): ScorecardFact[] {
+    const sql = evalTasks ? FACTS_GIVEN_EVAL_TASKS_SQL : SCORECARD_FACTS_SQL;
+    const rows = this.db.prepare(sql).all({
       id: scope.id,
       team: scope.kind === "team" ? 1 : 0,
       since: since ?? null,
+      ...(evalTasks && { evalTasks: JSON.stringify(evalTasks) }),
     }) as Row[];
     return rows.map((r) => ({
       id: r.id,

@@ -344,9 +344,15 @@ export interface EvalsStore {
   /**
    * The scored tasks of `scope`, oldest first, created at or after `since`
    * when given. A task in `eval_results` is left out, and a team's tree with
-   * it.
+   * it. `evalTasks` is `evalTaskIds()` when the caller has it already.
    */
-  scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[];
+  scorecardFacts(
+    scope: ScorecardScope,
+    since?: string,
+    evalTasks?: readonly string[],
+  ): ScorecardFact[];
+  /** Every task of an eval run, with all tasks below it: the ones no scorecard counts. */
+  evalTaskIds(): string[];
   /**
    * Completed tasks created at or after `since`, oldest first, that the weekly
    * sampler may judge: none requested by an eval run, none of `eval-judge`.

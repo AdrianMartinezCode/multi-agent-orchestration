@@ -139,6 +139,9 @@ CREATE TABLE IF NOT EXISTS approvals (
   decided_by TEXT
 );
 CREATE INDEX IF NOT EXISTS approvals_key ON approvals (agent, key, status);
+-- approvals_thread, questions_thread and tasks_parent: the scorecard counts
+-- them for every scored task and walks every task tree.
+CREATE INDEX IF NOT EXISTS approvals_thread ON approvals (thread);
 
 -- Questions agents ask the human (version 9, ADR 0055).
 CREATE TABLE IF NOT EXISTS questions (
@@ -156,6 +159,7 @@ CREATE TABLE IF NOT EXISTS questions (
   -- human, or cancel when dismissed (version 12, ADR 0093).
   answered_by  TEXT
 );
+CREATE INDEX IF NOT EXISTS questions_thread ON questions (thread);
 
 -- Model calls and tool calls of committed turns (version 7, ADR 0045).
 CREATE TABLE IF NOT EXISTS turn_steps (
@@ -192,6 +196,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 CREATE INDEX IF NOT EXISTS tasks_requested_by ON tasks (requested_by, state);
 CREATE INDEX IF NOT EXISTS tasks_agent ON tasks (agent, state);
+CREATE INDEX IF NOT EXISTS tasks_parent ON tasks (parent_task_id);
 
 -- Each task's events, resumable by seq (version 10, ADR 0064).
 CREATE TABLE IF NOT EXISTS task_events (
