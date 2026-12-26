@@ -1,5 +1,7 @@
 # Spec: a bug-hunt team and workflow for any repository
 
+This is the plan as designed. Building and reviewing it changed details, such as the `Continue` form, the budgets and the size of an area: `workflows/bug-hunt/` and [ADR 0199](../../decisions/0199-bug-hunt-team.md) hold what applies.
+
 ## Goal
 A task to `team:bughunt` with a repo path, a scope and a budget returns a validated, ranked bug list. If asked, it also returns a local branch with the picked bugs fixed, reviewed and checked. The target's checkout is never edited.
 
