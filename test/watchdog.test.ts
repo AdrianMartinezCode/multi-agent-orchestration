@@ -503,6 +503,41 @@ describe("work that is not stuck is left alone", () => {
     expect(h.store.get(message.id)?.status).toBe("done");
   });
 
+  it("a held agent is asked again after a turn ends, before another agent's backlog is empty", async () => {
+    let broken = true;
+    const { runner, outcomes } = h.setup(
+      {
+        writer: () => [text("done")],
+        planner: () => {
+          // Fixed in the middle of the pass.
+          broken = false;
+          return [text("done")];
+        },
+      },
+      {
+        gate: (gate) => (input) =>
+          broken && input.agent === "writer"
+            ? Promise.resolve(rulesError)
+            : gate(input),
+      },
+    );
+    // The broken agent's message is first in the queue.
+    startTask();
+    h.fromHuman("planner", "one", "a");
+    h.fromHuman("planner", "two", "b");
+    h.fromHuman("planner", "three", "c");
+
+    const pass = await runner.runUntilIdle({ parallel: 1, pollMs: 0 });
+
+    expect(outcomes.map((o) => [o.message.to, o.status])).toEqual([
+      ["planner", "done"],
+      ["writer", "done"],
+      ["planner", "done"],
+      ["planner", "done"],
+    ]);
+    expect(pass.stopped).toBe("idle");
+  });
+
   it("held messages filling the parallel slots do not starve another agent", async () => {
     let broken = true;
     const { runner, outcomes } = h.setup(

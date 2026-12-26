@@ -131,11 +131,13 @@ export class Dispatcher {
 
   /**
    * Runs turns until nothing is claimable and none is running. An agent whose
-   * rules do not load keeps its messages queued while the others run, and the
-   * pass then ends "paused". Up to `parallel` turns run at once (ADR 0050), never two of one
-   * instance (the claim skips busy ones, ADR 0049). A freed slot is refilled
-   * at once; while slots are free, the queue is polled every `pollMs` for
-   * messages that arrive during long turns, and `onTick` runs (schedules).
+   * rules do not load keeps its messages queued while the others run; it is
+   * asked again, at most once per `pollMs`, while a turn runs or after one
+   * ended, and a pass that still holds it ends "paused". Up to `parallel`
+   * turns run at once (ADR 0050), never two of one instance (the claim skips
+   * busy ones, ADR 0049). A freed slot is refilled at once; while slots are
+   * free, the queue is polled every `pollMs` for messages that arrive during
+   * long turns, and `onTick` runs (schedules).
    * With `parallel: 1` turns run one after another. The gate's turn limit ends loops;
    * `maxTurns` (turns started) is only a guard for tests.
    */
@@ -159,6 +161,7 @@ export class Dispatcher {
     let started = 0;
     let turns = 0;
     let retryAt = this.deps.clock.now() + pollMs;
+    let turnsAtRetry = 0;
     this.skipped.clear();
     const room = () =>
       !opts.hold?.() &&
@@ -171,9 +174,14 @@ export class Dispatcher {
       let locked = false;
       try {
         opts.onTick?.();
-        // Only beside a running turn: alone, a held agent would spin the pass.
-        if (this.delivering > 0 && this.deps.clock.now() >= retryAt) {
+        // Only beside a running turn, or after one ended (with `parallel: 1`
+        // none runs here): alone, a held agent would spin the pass.
+        if (
+          (this.delivering > 0 || turns > turnsAtRetry) &&
+          this.deps.clock.now() >= retryAt
+        ) {
           this.skipped.clear();
+          turnsAtRetry = turns;
           retryAt = this.deps.clock.now() + pollMs;
         }
         while (room()) {
