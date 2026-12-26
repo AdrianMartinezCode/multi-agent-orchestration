@@ -14,9 +14,10 @@ Two core rules in `rules/features/tools.pl`, for every agent, core and plugin, a
 
 - **`shell_expansion/1`** denies a command in which `shell_rewrite/1` finds an unquoted `{`, `$'` or `$"`, or a variable outside single quotes. The words the rules check are then the words the program gets. Text the shell leaves alone passes: `'HEAD@{1}'`, `'costs $5'`, `"\$5"`, `foo$`.
 - **`git_writes_or_runs/1`** denies git options that write files or run programs. It reads the words as a shell does (`shell_words/2`), in `rules/lib/git.pl`:
-  - After the subcommand: `--output`, `--output-directory`, `--open-files-in-pager`, `--ext-diff`, `--textconv`, `--upload-pack`, `--receive-pack` and `--exec`, with the shorter spellings git takes, and `-O` in a flag cluster of `git grep`. A glob in an option's name is denied too.
+  - After the subcommand: `--output`, `--output-directory`, `--open-files-in-pager`, `--ext-diff`, `--textconv`, `--upload-pack`, `--receive-pack` and `--exec`, with the shorter spellings git takes, and these short flags, alone or in a cluster: `-O` of `git grep`, `-x` of `git rebase`, and `-o` of `git archive` and `git format-patch`. A glob in an option's name is denied too.
   - Before the subcommand: `-c`, `--config-env` and `--exec-path`.
-  - Not read as options: the words of `commit`, `merge` and `tag` (they have none of these options and carry messages), the pattern after a leading `-e` of `git grep`, and words after a `--` that no option can take as its value. In doubt a word counts as an option.
+  - Not read as options: the words of `commit`, `merge` and `tag` (they have none of these options and carry messages), the pattern after a leading `-e` of `git grep`, and words after a `--` that no option can take as its value (it comes first, or follows a word that is no option, or in `git grep` a cluster of flags without a value). In doubt a word counts as an option.
+- **`eval_check/2`** ([0162](0162-evals.md)) applies the same two checks to a case's `run:` line.
 - **`no_verify_skip`** also covers `git merge --no-verify` (`-n` there only hides the stat), and `eval-designer` and `onboarding-lead` declare it.
 - A denial reaches the agent as `denied by <rule>`, so the names say what is wrong, and the Bash line of the agent's prompt says how to correct it.
 
