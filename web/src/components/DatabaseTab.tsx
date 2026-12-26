@@ -91,10 +91,19 @@ export function DatabaseTab({
       }),
     ),
   );
+  // The page being read, so a second click does not read it again.
+  const asked = useRef("");
   const older = () => {
-    if (next === null) return;
+    const page = `${table} ${next}`;
+    if (next === null || asked.current === page) return;
+    asked.current = page;
     setError("");
-    api.table(table, next).then((p) => setPages((ps) => [...ps, p]), fail);
+    api
+      .table(table, next)
+      .then((p) => setPages((ps) => [...ps, p]), fail)
+      .finally(() => {
+        asked.current = "";
+      });
   };
 
   return (
