@@ -182,3 +182,35 @@ describe("finding 2: one form for the Continue task", () => {
     expect(scope).toMatch(/old (base )?(commit|one)/i);
   });
 });
+
+describe("finding 3: finding ids come from a prefix in the brief", () => {
+  const fences = () =>
+    read("templates/task-input.md").match(/^```$[\s\S]*?^```$/gm) ?? [];
+  const brief = (name: string) =>
+    read("templates/task-input.md")
+      .split(/^## /m)
+      .find((b) => b.startsWith(`${name} (`)) ?? "";
+
+  it("asks no agent to know its own task id", () => {
+    expect(fences().length).toBeGreaterThan(0);
+    expect(fences().filter((f) => /<your task id>/i.test(f))).toEqual([]);
+  });
+
+  it.each(["crawl", "page crawl", "second crawl round"])(
+    "gives the %s brief a prefix",
+    (name) => {
+      expect(brief(name)).toContain("<prefix>");
+    },
+  );
+
+  it("heads a finding with the prefix", () => {
+    const skill = join(AGENTS, "bug-crawler/skills/crawl-method/SKILL.md");
+    expect(read("templates/run-files.md")).toContain("### <prefix>-<n>");
+    expect(readFileSync(skill, "utf8")).toContain("### <prefix>-<n>");
+  });
+
+  it("names the prefixes in the crawl step", () => {
+    expect(read("crawl.md")).toContain("`A1`");
+    expect(read("crawl.md")).toContain("`P1`");
+  });
+});

@@ -29,7 +29,7 @@ Counts by severity, the bugs fixed with their branch, those open, parked or retu
 
 ## A finding
 ```
-### <task id>-<n> <title>
+### <prefix>-<n> <title>
 Area: | Severity guess: critical|major|minor | Confidence: 0-100 | Security: yes|no
 Place: path:line
 Trigger: exact steps or input

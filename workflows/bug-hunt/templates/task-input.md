@@ -43,7 +43,7 @@ End with your verdict, then each command, its result and how long it took, and t
 ## crawl (bug-crawler)
 ```
 Workflow: bug-hunt, file: crawl.md
-Target: <absolute repo path>. Base commit: <sha>. Run folder name: <your task id>.
+Target: <absolute repo path>. Base commit: <sha>. Id prefix: <prefix>, so your findings are <prefix>-1, <prefix>-2 and so on.
 Area: <name>. Paths: <paths>.
 Decision documents: <paths or none>.
 Situations: server down, refused or slow; large data; keyboard only; double click; reload; several tabs; restart in the middle; two users or runs at once.
@@ -63,7 +63,7 @@ Pages and flows: <list>. Open: <URL, or the devserver command that starts the pa
 Decision documents: <paths or none>.
 Situations: server down, refused or slow; large data; keyboard only; double click; reload; several tabs; restart in the middle; two users or runs at once. Say which you only simulated.
 Besides your report, write each bug as:
-### <your task id>-<n> <title>
+### <prefix>-<n> <title>
 Area: | Severity guess: critical|major|minor | Confidence: 0-100 | Security: yes|no
 Place: path:line
 Trigger: exact steps or input
@@ -78,7 +78,7 @@ End with the absolute path of your report, the bugs and, under "## Not reached",
 ## second crawl round (bug-crawler, or ux-evaluator for pages)
 ```
 Workflow: bug-hunt, file: crawl.md
-Target: <absolute repo path>. Base commit: <sha>. Run folder name: <your task id>.
+Target: <absolute repo path>. Base commit: <sha>. Id prefix: <prefix>, so your findings are <prefix>-1, <prefix>-2 and so on.
 This is the second and last round. Look only at what was not reached:
 <the paths, pages and situations, from the "Not reached" lists>
 Already found, do not report again: <ids and one-line titles>.

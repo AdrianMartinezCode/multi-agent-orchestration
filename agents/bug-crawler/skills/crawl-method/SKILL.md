@@ -19,7 +19,7 @@ Name a situation, then follow the code that handles it. The failure paths hold t
 Add it to the file as soon as you have it, so a timeout loses nothing.
 
 ```
-### <task id>-<n> <title>
+### <prefix>-<n> <title>
 Area: | Severity guess: critical|major|minor | Confidence: 0-100 | Security: yes|no
 Place: path:line
 Trigger: exact steps or input
@@ -28,6 +28,7 @@ Should happen: and why (doc, decision, or plain sense)
 Cheapest proof: command, query or test
 ```
 
+- **Id:** `<prefix>` is the id prefix your task gives, such as `A1`; `<n>` counts from 1.
 - **Trigger:** every trigger you know, not only the first. A fix covers what the report says.
 - **Cheapest proof:** prefer a command, a query or a dry run to a new test.
 - **Confidence:** lower when "should happen" rests on plain sense alone.
