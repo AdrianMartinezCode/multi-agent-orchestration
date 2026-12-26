@@ -76,6 +76,21 @@ describe("readFacts", () => {
     expect(turns).toEqual(groupedTurns(db, c.scope, c.since));
   });
 
+  it("keeps only the newest turns and failures up to the limit", () => {
+    const all = readFacts(db, { kind: "all" }, undefined);
+    expect(all.fails.length).toBeGreaterThan(5);
+    // Newest first, equal times in stored order; then back to oldest first.
+    const newest = [...all.fails]
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, 5)
+      .sort((a, b) => a.at.localeCompare(b.at));
+
+    const cut = readFacts(db, { kind: "all" }, undefined, { limit: 5 });
+    expect(cut.turns.length).toBeLessThanOrEqual(5);
+    expect(cut.fails).toHaveLength(5);
+    expect(cut.fails).toEqual(newest);
+  });
+
   it("reads the steps by message, never all of them", () => {
     const plan = plansOf(db, () => readFacts(db, { kind: "all" }, MIDDLE));
     expect(plan.filter((d) => /^SCAN (s|turn_steps|t)$/.test(d))).toEqual([]);

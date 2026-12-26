@@ -1,7 +1,7 @@
 // The log reads the newest rows of each table by index and merges them. It must
 // return what sorting the whole history returned, in the same order.
 import type Database from "better-sqlite3";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readLog } from "../src/adapters/sqlite/queries/log.ts";
 import {
   type AuditRow,
@@ -85,6 +85,20 @@ describe("readLog", () => {
       plan.filter((d) => /^SCAN (messages|a|t|audit|turns)$/.test(d)),
     ).toEqual([]);
   });
+
+  it.each([undefined, "t1"])(
+    "cuts each part before the merge and once after it, thread %s",
+    (thread) => {
+      const prepare = vi.spyOn(db, "prepare");
+      readLog(db, { thread, limit: 10 });
+      const merged = prepare.mock.calls
+        .map(([sql]) => sql)
+        .filter((sql) => sql.includes("UNION ALL"));
+      expect(merged).toHaveLength(1);
+      // Three parts and the outer cut.
+      expect(merged[0]?.match(/LIMIT @limit/g)).toHaveLength(4);
+    },
+  );
 
   it("reads one thread through its messages", () => {
     const plan = plansOf(db, () => readLog(db, { thread: "t1" }));
