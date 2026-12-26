@@ -1,11 +1,58 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { goldenFiles } from "../scripts/golden-record.ts";
+import { loadSpecs } from "../src/adapters/definitions/agents.ts";
 import { golden } from "./features/golden.ts";
+import { prolog } from "./prolog.ts";
 
 afterEach(() => vi.unstubAllEnvs());
+
+const ROOT = join(import.meta.dirname, "..");
+const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
+
+describe("pnpm inventory:record", () => {
+  it("is a package.json script that runs scripts/inventory-record.ts", () => {
+    const { scripts } = JSON.parse(read("package.json"));
+    expect(scripts["inventory:record"]).toEqual(
+      expect.stringContaining("scripts/inventory-record.ts"),
+    );
+    expect(existsSync(join(ROOT, "scripts/inventory-record.ts"))).toBe(true);
+  });
+
+  it("is allowed to the builder by the gate", async () => {
+    const agentsDir = join(ROOT, "agents");
+    const spec = loadSpecs(agentsDir).find((s) => s.id === "builder");
+    if (!spec) throw new Error("no builder");
+    const command = "pnpm inventory:record";
+    const r = await prolog(agentsDir).gate({
+      agent: "builder",
+      spec,
+      action: { kind: "tool", tool: "Bash", input: { command } },
+      workdir: "/srv/app/data/worktrees/w",
+      thread: { id: "task:t_1", hops: 0, turns: 0 },
+    });
+    expect(r.decision).toBe("allow");
+  });
+
+  it("is named in the header of the inventory test", () => {
+    const header = read("test/rules-inventory.test.ts").split("\nimport ")[0];
+    expect(header).toContain("pnpm inventory:record");
+  });
+
+  it("is named in the rules and approvals guide", () => {
+    expect(read("docs/guides/rules-and-approvals.md")).toContain(
+      "pnpm inventory:record",
+    );
+  });
+});
 
 describe("goldenFiles", () => {
   it("throws the usage when no file is named", () => {

@@ -80,6 +80,7 @@ it("team:dev → lead → architect under team_routes/2, and the result comes ba
     agents: AgentView[];
   };
   expect(listed.teams.map((t) => t.id)).toEqual([
+    "bughunt",
     "dev",
     "evals",
     "ml",

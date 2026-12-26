@@ -470,6 +470,151 @@ describe("work that is not stuck is left alone", () => {
     ]);
   });
 
+  it("an agent whose rules do not load does not pause the queue for the others", async () => {
+    let broken = true;
+    const { runner, outcomes } = h.setup(
+      { writer: () => [text("done")], planner: [[text("done")]] },
+      {
+        gate: (gate) => (input) =>
+          broken && input.agent === "writer"
+            ? Promise.resolve(rulesError)
+            : gate(input),
+      },
+    );
+    // The broken agent's message is first in the queue.
+    const { task, message } = startTask();
+    h.fromHuman("planner", "hello", "plain");
+
+    expect((await runner.runUntilIdle({ parallel: 1 })).stopped).toBe("paused");
+    expect(outcomes.map((o) => [o.message.to, o.status])).toEqual([
+      ["planner", "done"],
+    ]);
+    expect(h.store.get(message.id)).toMatchObject({
+      status: "queued",
+      attempts: 0,
+    });
+    expect(runner.holding).toBe(true);
+    const watch = deps({ holding: () => runner.holding });
+    expect(checkStalled(watch, later(PAST))).toEqual([]);
+    expect(h.store.tasks.get(task.id)?.state).toBe("working");
+
+    broken = false;
+    await runner.runUntilIdle({ parallel: 1 });
+    expect(h.store.get(message.id)?.status).toBe("done");
+  });
+
+  it("a held agent is asked again after a turn ends, before another agent's backlog is empty", async () => {
+    let broken = true;
+    const { runner, outcomes } = h.setup(
+      {
+        writer: () => [text("done")],
+        planner: () => {
+          // Fixed in the middle of the pass.
+          broken = false;
+          return [text("done")];
+        },
+      },
+      {
+        gate: (gate) => (input) =>
+          broken && input.agent === "writer"
+            ? Promise.resolve(rulesError)
+            : gate(input),
+      },
+    );
+    // The broken agent's message is first in the queue.
+    startTask();
+    h.fromHuman("planner", "one", "a");
+    h.fromHuman("planner", "two", "b");
+    h.fromHuman("planner", "three", "c");
+
+    const pass = await runner.runUntilIdle({ parallel: 1, pollMs: 0 });
+
+    expect(outcomes.map((o) => [o.message.to, o.status])).toEqual([
+      ["planner", "done"],
+      ["writer", "done"],
+      ["planner", "done"],
+      ["planner", "done"],
+    ]);
+    expect(pass.stopped).toBe("idle");
+  });
+
+  it("held messages filling the parallel slots do not starve another agent", async () => {
+    let broken = true;
+    const { runner, outcomes } = h.setup(
+      {
+        writer: () => [text("done")],
+        editor: () => [text("done")],
+        planner: [[text("done")]],
+      },
+      {
+        gate: (gate) => (input) =>
+          broken && input.agent !== "planner"
+            ? Promise.resolve(rulesError)
+            : gate(input),
+      },
+    );
+    const held = [
+      h.fromHuman("writer", "one", "a"),
+      h.fromHuman("editor", "two", "b"),
+    ];
+    h.fromHuman("planner", "hello", "plain");
+
+    expect((await runner.runUntilIdle({ parallel: 2 })).stopped).toBe("paused");
+    expect(outcomes.map((o) => [o.message.to, o.status])).toEqual([
+      ["planner", "done"],
+    ]);
+    for (const m of held) {
+      expect(h.store.get(m.id)).toMatchObject({
+        status: "queued",
+        attempts: 0,
+      });
+    }
+
+    broken = false;
+    await runner.runUntilIdle({ parallel: 2 });
+    expect(held.map((m) => h.store.get(m.id)?.status)).toEqual([
+      "done",
+      "done",
+    ]);
+  });
+
+  it("a fixed agent runs while another agent's long turn still runs", async () => {
+    let broken = true;
+    let end = () => {};
+    const long = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    const { runner, outcomes } = h.setup(
+      {
+        writer: () => [text("done")],
+        planner: async () => {
+          await long;
+          return [text("done")];
+        },
+      },
+      {
+        gate: (gate) => (input) => {
+          if (!broken || input.agent !== "writer") return gate(input);
+          // Fixed right after this answer.
+          broken = false;
+          return Promise.resolve(rulesError);
+        },
+      },
+    );
+    startTask();
+    h.fromHuman("planner", "hello", "plain");
+
+    const pass = runner.runUntilIdle({ parallel: 2, pollMs: 10 });
+    try {
+      await vi.waitFor(() =>
+        expect(outcomes.map((o) => o.message.to)).toEqual(["writer"]),
+      );
+    } finally {
+      end();
+    }
+    expect((await pass).stopped).toBe("idle");
+  });
+
   it("stops holding when the broken agent's queued messages are cancelled", async () => {
     const { runner } = h.setup(
       {},

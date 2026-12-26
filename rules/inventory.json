@@ -495,6 +495,15 @@
     "adrs": ["0195"]
   },
   {
+    "name": "git_wildcard_option/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0195"]
+  },
+  {
     "name": "bash_allowed/2",
     "kind": "decide",
     "scope": "feature:tools",
@@ -732,6 +741,46 @@
     "file": "agents/architect/rules/spec-only.pl",
     "strength": "default",
     "adrs": ["0086"]
+  },
+  {
+    "name": "uses(edit_only(bughunt_only,['/bughunt']))",
+    "kind": "restrict",
+    "scope": "agent:bug-crawler",
+    "file": "agents/bug-crawler/rules/crawl-only.pl",
+    "strength": "default",
+    "adrs": []
+  },
+  {
+    "name": "uses(no_delegation)",
+    "kind": "restrict",
+    "scope": "agent:bug-crawler",
+    "file": "agents/bug-crawler/rules/crawl-only.pl",
+    "strength": "default",
+    "adrs": []
+  },
+  {
+    "name": "uses(edit_only(bughunt_only,['/bughunt']))",
+    "kind": "restrict",
+    "scope": "agent:bughunt-lead",
+    "file": "agents/bughunt-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": []
+  },
+  {
+    "name": "uses(delegate_team_or(bughunt_agents,[scout,verifier,debugger,builder,reviewer,'ux-evaluator']))",
+    "kind": "restrict",
+    "scope": "agent:bughunt-lead",
+    "file": "agents/bughunt-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": []
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:bughunt-lead",
+    "file": "agents/bughunt-lead/rules/lead.pl",
+    "strength": "default",
+    "adrs": []
   },
   {
     "name": "rm_in_worktree",

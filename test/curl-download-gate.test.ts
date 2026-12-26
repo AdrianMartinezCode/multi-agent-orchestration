@@ -10,17 +10,39 @@ const { gate } = prolog(agentsDir);
 
 const U = "https://example.com/f";
 
-const decide = async (command: string) => {
+const answer = async (command: string) => {
   if (!spec) throw new Error("no builder");
-  const r = await gate({
+  return gate({
     agent: "builder",
     spec,
     action: { kind: "tool", tool: "Bash", input: { command } },
     workdir: "/srv/app/data/worktrees/w",
     thread: { id: "task:t_1", hops: 0, turns: 0 },
   });
-  return r.decision;
 };
+const decide = async (command: string) => (await answer(command)).decision;
+
+describe("builder's curl writing a file named .git", () => {
+  it.each([
+    "curl -O https://example.com/.git",
+    "curl -sSLO https://example.com/a/.git",
+    "curl --remote-name https://example.com/.git/",
+    'curl -O "https://example.com/.git?x=1"',
+  ])("is denied: %s", async (command) => {
+    expect(await answer(command)).toMatchObject({
+      decision: "deny",
+      rule: "builder:curl_download_only",
+    });
+  });
+
+  it.each([
+    "curl -O https://github.com/o/repo.git",
+    "curl -O https://example.com/.gitignore",
+    "curl https://example.com/.git",
+  ])("is not denied: %s", async (command) => {
+    expect(await decide(command)).not.toBe("deny");
+  });
+});
 
 describe("builder's curl", () => {
   it.each([

@@ -45,7 +45,18 @@ export type BrokenTeam = {
   error: AgentConfigError;
   /** Empty when the file names none, so its members are unknown. */
   named: AgentId[];
+  /** The frontmatter is not closed, so the file may be cut off before a name. */
+  open: boolean;
 };
+
+/** The line that closes the frontmatter; -1 when it is not closed. */
+function frontmatterEnd(lines: string[]): number {
+  if (lines[0]?.trim() !== "---") return -1;
+  return lines.findIndex((l, i) => i > 0 && l.trim() === "---");
+}
+
+export const frontmatterOpen = (text: string): boolean =>
+  frontmatterEnd(text.split(/\r?\n/)) === -1;
 
 /** Keys of `team.md` whose values name no member. */
 const NO_MEMBERS = /^(name|description|workflows|rules)\s*:/;
@@ -61,11 +72,10 @@ export function namedInBrokenTeam(
   plugin?: string,
 ): AgentId[] {
   const lines = text.split(/\r?\n/);
-  const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
-  const closed = lines[0]?.trim() === "---" && end > 0;
+  const end = frontmatterEnd(lines);
   const found = new Set<AgentId>();
   let skip = false;
-  for (const line of closed ? lines.slice(1, end) : lines) {
+  for (const line of end > 0 ? lines.slice(1, end) : lines) {
     // An indented line or a list item goes on with the key above it.
     if (!/^[\s-]/.test(line)) skip = NO_MEMBERS.test(line);
     if (skip) continue;

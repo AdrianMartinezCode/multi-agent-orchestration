@@ -157,6 +157,7 @@ rule_strength('bash_simple/1', deny, firm).
 rule_strength('shell_expansion/1', deny, firm).
 rule_strength('git_writes_or_runs/1', deny, firm).
 rule_strength('git_reads_outside/1', deny, firm).
+rule_strength('git_wildcard_option/1', deny, firm).
 rule_strength('edit_in_workspace/2', deny, firm).
 rule_strength('workspace_allowed/2', deny, firm).
 rule_strength('accepts_tasks/2', deny, firm).

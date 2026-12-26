@@ -78,10 +78,11 @@ describe("plugins on the Agents tab", () => {
     await board.locator("#agents-plugin-audio").waitFor();
     const heads = await board.locator(".team-head h3").allTextContents();
     // The ends are fixed; a team added to the repo goes in between.
-    expect(heads[0]).toBe("Software development");
+    expect(heads[0]).toBe("Bug hunt");
     expect(heads.at(-1)).toBe("No team");
     expect(heads).toEqual(
       expect.arrayContaining([
+        "Software development",
         "Evals",
         "Machine learning",
         "Onboarding",

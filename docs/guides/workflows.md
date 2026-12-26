@@ -90,6 +90,34 @@ A run, as the Workflows view counts it, is a task whose input begins `Workflow: 
 Read a file with read_workflow("server-health", "<path>").
 ```
 
+## Bug hunt
+
+`bug-hunt` (`workflows/bug-hunt/`) is a sequence of eight steps run by `bughunt-lead` of team `bughunt`: scope, map, crawl, validate, rank, fix, review, finish. A find-only hunt ends at rank. [How to ask for one](teams.md#hunting-the-bugs-of-a-repo), with an example of each kind, is in the teams guide; why it is built this way is [ADR 0199](../decisions/0199-bug-hunt-team.md). Real runs are pending.
+
+**It asks** for the scope and budget in `scope` and for the bugs to fix in `rank`, each only when the task does not say. Say "find only" or what to fix: a hunt waiting at `rank` holds up the next one. **It returns** a ranked, validated bug list, and after fixes a local branch to merge.
+
+**What it costs.** These are estimates, to agree as the task's budget:
+
+| Size | Areas | Find | Fix |
+|---|---|---|---|
+| Small | 1 to 3 | $15 | $15, at most 2 packages of fixes |
+| Medium | 4 to 6 | $30 | $24, at most 3 packages; $15 of it in the same task |
+| Large | 7 or 8 | $45 | $30, at most 4 packages, in a second task |
+
+Find plus fix in one task is at most $45: a medium hunt fixes what fits below that and leaves the rest to a follow-up task. The lead keeps to the budget on its own; the gate enforces only the $50 ceiling of its task. A hunt also stops at 20 subtasks, which a medium hunt at its maximums would pass: the lead fixes what fits and ends the report with the follow-up task. A repo with more than 8 areas needs a second hunt.
+
+**Limits.**
+
+- **Hunt only repos you trust.** A hunt runs the repo's own install scripts and tests on this machine.
+- Tests run for Node (pnpm and npm), Python, Go, Cargo and `make test`. In another language findings are confirmed by reading the code, the report says so, and nothing is fixed.
+- Node dependencies install with `pnpm install --frozen-lockfile` or `npm ci`, so the repo needs the matching lockfile.
+- A Python repo works best with `uv` (`uv run pytest`). Without it only `builder` may install packages, so when its dependencies are not already on the machine the tests cannot run: findings are confirmed by reading the code and nothing is fixed.
+- Tests that already fail are listed to the agents that fix and check, and do not count against a fix.
+- A commit hook is never skipped. A hook that runs the tests refuses every fix while a test already fails, unless that test is one of the bugs picked: the fixes then stay uncommitted in the builder's worktree, and the report says where.
+- The page of another repo is opened with `npm run dev`, `npm start` or a URL the task gives. Otherwise its UI is read as source and reported as not opened. npm refuses a repo whose `package.json` requires another package manager in `devEngines`: give a URL.
+- The hunt covers the last commit, not uncommitted work.
+- It leaves worktrees and branches behind (`pnpm cli worktrees --prune`).
+
 ## See what is there
 
 `pnpm cli workflows [--json]` lists every workflow folder with its owner, file and sub-workflow counts, who attaches it, load errors, and `workflows:` names that resolve nowhere. The text output names a kind other than `sequence` after the workflow's name: `verify-change (verification loop)`, `adaptive-change (adaptive)`; `--json` carries `kind` on every row that loads.

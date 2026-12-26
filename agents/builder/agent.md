@@ -42,6 +42,7 @@ bash:
   - pnpm typecheck
   - pnpm vitest
   - pnpm golden:record
+  - pnpm inventory:record
   - pnpm move-files
   - pnpm exec tsc
   - npm ci

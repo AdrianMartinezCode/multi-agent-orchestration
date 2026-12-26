@@ -298,7 +298,7 @@ describe("the profiles of this repo", () => {
 
   it("sets eval_profile explicitly on every core agent and team", () => {
     const specs = loadSpecs(AGENTS);
-    expect(specs).toHaveLength(27);
+    expect(specs).toHaveLength(29);
     for (const s of specs) {
       expect((s as { evalProfile?: string }).evalProfile, s.id).toBeTypeOf(
         "string",
@@ -315,6 +315,7 @@ describe("the profiles of this repo", () => {
     const { teams, errors: teamErrors } = loadTeams(AGENTS);
     expect(teamErrors).toEqual([]);
     expect(teams.map((t) => t.id).sort()).toEqual([
+      "bughunt",
       "dev",
       "evals",
       "ml",

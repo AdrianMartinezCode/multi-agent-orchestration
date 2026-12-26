@@ -2,9 +2,37 @@
 
 A **team** groups agents under a lead. What is addressed to the team comes to its lead, and the lead hands each step to a member with `create_task` ([ADR 0096](../decisions/0096-teams.md)). A team is an address plus facts: there is no new runtime, queue or shared board. The queue, tasks and the gate work as they did.
 
-The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`), `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`), `ui` (lead `ui-lead`: `ux-evaluator`, `ui-designer`; it hands approved designs to `builder` across teams, [ADR 0101](../decisions/0101-ui-quality-team.md)) and `evals` (lead `eval-lead`: `eval-designer`, `eval-auditor`, `eval-judge`; it reviews how the other agents and teams are doing and asks the human once for a batch of proposals, [evals guide](evals.md#evals-team)). `ops`, `researcher` and `verifier` are in no team.
+The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`), `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`), `ui` (lead `ui-lead`: `ux-evaluator`, `ui-designer`; it hands approved designs to `builder` across teams, [ADR 0101](../decisions/0101-ui-quality-team.md)) and `evals` (lead `eval-lead`: `eval-designer`, `eval-auditor`, `eval-judge`; it reviews how the other agents and teams are doing and asks the human once for a batch of proposals, [evals guide](evals.md#evals-team)) and `bughunt` (lead `bughunt-lead`: `bug-crawler`; it [hunts the bugs of a repo](#hunting-the-bugs-of-a-repo)). `ops`, `researcher` and `verifier` are in no team.
 
-A team may name workflows with `workflows: [names]` in `team.md`: its lead lists them in its prompt and every member may read them ([guide](workflows.md)). Team `dev` runs `dev-change`; team `evals` runs `eval-review`.
+A team may name workflows with `workflows: [names]` in `team.md`: its lead lists them in its prompt and every member may read them ([guide](workflows.md)). Team `dev` runs `dev-change`; team `evals` runs `eval-review`; team `bughunt` runs `bug-hunt`.
+
+## Hunting the bugs of a repo
+
+Give `team:bughunt` a task with the repo as its workspace (a git repo with at least one commit, under `~`), and say the scope, the budget and whether to fix what is found ([ADR 0199](../decisions/0199-bug-hunt-team.md)). Real runs of this team are pending.
+
+Find only, from an outside session:
+
+```
+create_task("team:bughunt",
+  "Hunt the bugs of the import and export code. Budget $15. Find only, fix nothing. This repo is private.",
+  workspace: "/home/you/code/shop")
+```
+
+Find and fix:
+
+```
+create_task("team:bughunt",
+  "Hunt the bugs of the whole repo. Budget $30 to find and $15 to fix. Fix all critical and major bugs. The app already runs at http://127.0.0.1:5173/.",
+  workspace: "/home/you/code/shop")
+```
+
+Always say "find only" or what to fix. A task that says neither waits at `rank` for your answer, with no time limit, and holds up the next hunt, since the lead takes one task at a time.
+
+Say in the task what the lead cannot guess: that the repo is private (it counts as public otherwise, and a public repo's commits and records say nothing about an open security hole), the URL of a running page, and the log files it may read.
+
+**What comes back.** The final answer is the report: the bugs ranked as critical, major and minor, what was not covered or not run, and the cost. After fixes it also names a local branch and the command that merges it. Merging is yours: nothing is pushed, and your checkout is not edited. The full list, with each bug's place, trigger and proof, is `bughunt/<task id>/bugs.md` in the lead's worktree under `data/worktrees/`. To fix more later, or to go on after a hunt that stopped short, send a new task with the same workspace: `Continue <run folder> from <step>, budget $<n>[, fix: <ids>]`. The step is `crawl`, `validate`, `rank` or `fix`, the budget is a new one, and the run folder is the absolute path of the old `bughunt/<task id>/`, for example "Continue /path/to/bughunt/t_1a2b from fix, budget $15, fix: B-01, B-04". The report of a hunt that stopped short ends with this text filled in. Before `fix` the hunt keeps its old base commit, and at `fix` it takes the current one.
+
+**What it asks.** At most two questions: the scope and budget, when the task leaves one of them out, and which bugs to fix, when the task does not say. What a hunt costs and where it stops short is in the [workflows guide](workflows.md#bug-hunt).
 
 ## `teams/<id>/team.md`
 
@@ -34,7 +62,7 @@ The load rules:
 - The folder name is the team id: lowercase letters, digits, `-` or `_`.
 - An agent is in **one team at most**; `agent.md` has no team field. The lead counts as a member, listed once and first.
 - Ids are plain and must be folders in `agents/`. A listed agent twice, an unknown agent or an agent already in another team is an error for that team only. A broken team is left out, and the others still load.
-- **Every agent a broken `team.md` names is denied everything** (`rules_error/0`) until the file is fixed, so a member it names does not work without the team's rules ([ADR 0195](../decisions/0195-broken-teams-saved-tokens-mockups-curl.md)). An agent that a team that loads already has is never held: it keeps that team's rules. A misspelled member name is not an agent's, so it holds nobody. The names are the words in its frontmatter (the whole file when the block is not closed) that are agents, leaving out `name`, `description`, `workflows` and `rules`. A file that names none holds every agent of the same project (core, or that plugin) that is in no team that loads. Fix the file from `pnpm cli teams`, which shows the error; you are never denied.
+- **Every agent a broken `team.md` names is denied everything** (`rules_error/0`) until the file is fixed, so a member it names does not work without the team's rules ([ADR 0195](../decisions/0195-broken-teams-saved-tokens-mockups-curl.md)). An agent that a team that loads already has is never held: it keeps that team's rules. A misspelled member name is not an agent's, so it holds nobody. The names are the words in its frontmatter (the whole file when the block is not closed) that are agents, leaving out `name`, `description`, `workflows` and `rules`. A file that names none, or whose frontmatter is not closed, also holds every agent of the same project (core, or that plugin) that is in no team that loads. A held agent's messages stay queued, with no attempt used, while the other agents run. Fix the file from `pnpm cli teams`, which shows the error; you are never denied.
 
 ## Addressing a team
 

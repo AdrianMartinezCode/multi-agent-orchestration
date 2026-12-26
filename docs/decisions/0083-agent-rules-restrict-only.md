@@ -1,6 +1,6 @@
 # 0083. An agent's own rules, restrict-only
 
-- Status: accepted
+- Status: accepted; the queue pause is superseded by [0195](0195-broken-teams-saved-tokens-mockups-curl.md)
 - Date: 2026-12-08
 
 ## Context

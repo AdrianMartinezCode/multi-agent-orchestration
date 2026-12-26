@@ -1,6 +1,6 @@
 # 0035. Thread limits: thread facts, limits in rules/limits.pl, a gated turn check, rules_error pauses
 
-- Status: accepted
+- Status: accepted; the queue pause is superseded by [0195](0195-broken-teams-saved-tokens-mockups-curl.md)
 - Date: 2026-12-01
 - Supersedes: the `maxTurns` safety cap in [0014](0014-atomic-turn-commit.md)
 

@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadSpecs } from "../src/adapters/definitions/agents.ts";
+import { describeDecision } from "../src/core/domain/gate.ts";
+import type { FeatureAction } from "../src/core/domain/types.ts";
 import { prolog } from "./prolog.ts";
 
 const agentsDir = join(import.meta.dirname, "..", "agents");
@@ -39,18 +41,19 @@ afterAll(() => {
   rmSync(top, { recursive: true, force: true });
 });
 
-const decide = async (agent: string, command: string) => {
+const answer = async (agent: string, command: string) => {
   const spec = specs.find((s) => s.id === agent);
   if (!spec) throw new Error(`no agent ${agent}`);
-  const r = await gate({
+  return gate({
     agent,
     spec,
     action: { kind: "tool", tool: "Bash", input: { command } },
     workdir,
     thread: { id: "task:t_1", hops: 0, turns: 0 },
   });
-  return r.decision;
 };
+const decide = async (agent: string, command: string) =>
+  (await answer(agent, command)).decision;
 
 const builderDenied = [
   "git diff /dev/null ../../external?/a.toke?",
@@ -158,4 +161,62 @@ describe("a git command that stays in the repo", () => {
       expect(await decide("scout", command)).not.toBe("deny");
     },
   );
+});
+
+// A shell glob can expand to an option, or to a path outside the repo.
+const wildcardOptions = [
+  "git add *",
+  "git add *.ts",
+  "git commit --allow-empty ?F ../../external?/a.toke?",
+  "git commit --allow-empty -?\\ a/../../../external?/a.toke?",
+  "git log ??output=x",
+  "git commit ??no-verify -m x",
+  'git add "-"*',
+  "git add [ab].ts",
+];
+
+describe("a git word whose wildcard can become an option", () => {
+  it.each(wildcardOptions)("is denied by its rule: %s", async (command) => {
+    expect(await answer("builder", command)).toMatchObject({
+      decision: "deny",
+      rule: "git_wildcard_option/1",
+    });
+  });
+
+  it("is denied by its rule to scout too", async () => {
+    expect(await answer("scout", "git log ??output=x")).toMatchObject({
+      decision: "deny",
+      rule: "git_wildcard_option/1",
+    });
+  });
+
+  it("tells the agent to write ./* instead", async () => {
+    const result = await answer("builder", "git add *");
+    expect(describeDecision(result)).toContain("./*");
+  });
+
+  it("is denied in an eval case's command too", async () => {
+    const result = await gate({
+      agent: "evals:e_1",
+      action: {
+        kind: "eval_check",
+        target: "builder",
+        command: "git log ??output=x",
+      } as unknown as FeatureAction,
+    });
+    expect(result.decision).toBe("deny");
+  });
+
+  it.each([
+    "git add ./*.ts",
+    "git add ./*",
+    "git add src/*.ts",
+    'git commit -m "- ignore *.log"',
+    'git commit -m "*"',
+    "git log --grep='*x'",
+    "git add \\*",
+    "git grep -n '?' -- src",
+  ])("is not denied when it cannot: %s", async (command) => {
+    expect(await decide("builder", command)).not.toBe("deny");
+  });
 });

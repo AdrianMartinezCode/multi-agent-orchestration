@@ -33,7 +33,6 @@ describe("a core team.md that does not load", () => {
   it.each([
     ["an unknown member", teamMd("lead: lead\nmembers: [builder, ghost]")],
     ["a YAML typo", teamMd("lead: lead\nmembers: [builder")],
-    ["frontmatter never closed", teamMd("lead: lead\nmembers: [builder]", "")],
     ["a mistyped key", teamMd("lead: lead\nmemebrs: [builder]")],
   ])(
     "with %s is rules_error for its lead and members until fixed",
@@ -79,6 +78,23 @@ describe("a core team.md that does not load", () => {
     fx.teamFile("u", teamMd("lead: other\nmembers: []"));
     expect(await fx.decide("loner", edit)).toBe(ALLOW);
     fx.teamFile("t", "");
+    expect(await fx.decide("lead", edit)).toBe(BROKEN);
+    expect(await fx.decide("builder", edit)).toBe(BROKEN);
+    expect(await fx.decide("loner", edit)).toBe(BROKEN);
+    expect(await fx.decide("other", edit)).toBe(ALLOW);
+  });
+
+  it("with frontmatter never closed is rules_error for those it names and every agent in no loaded team", async () => {
+    fx.agentFile(
+      "loner",
+      "---\nrunner: claude-cli\nworkspace: repo\nbash: [git]\n---\nWork.\n",
+    );
+    fx.teamFile("u", teamMd("lead: other\nmembers: []"));
+    // Cut off after the lead: the members cannot be known.
+    fx.teamFile(
+      "t",
+      "---\nname: T\ndescription: A team. Use to test.\nlead: lead\n",
+    );
     expect(await fx.decide("lead", edit)).toBe(BROKEN);
     expect(await fx.decide("builder", edit)).toBe(BROKEN);
     expect(await fx.decide("loner", edit)).toBe(BROKEN);

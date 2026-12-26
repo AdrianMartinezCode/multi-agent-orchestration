@@ -38,7 +38,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0032](0032-prolog-facts.md) | TypeScript normalises the gate input into facts and an action list; Prolog decides; facts for every agent per decision |
 | [0033](0033-prolog-decide-clauses.md) | The gate as ordered `decide/4` clauses with cuts in `rules/gate.pl`, rule names unchanged; `reachable/2`; `createPrologGate` fails closed with `rules_error/0` |
 | [0034](0034-rules-folder-reload-one-gate.md) | Rules in `rules/*.pl`, reloaded on change, read-only to agents; one Prolog gate, TypeScript rule table deleted (supersedes part of 0012) |
-| [0035](0035-thread-limits-turn-check.md) | Hop and thread turn limits as Prolog rules over thread facts, limits in `rules/limits.pl`, the dispatcher gates each turn, `rules_error` pauses the queue (supersedes 0014's cap) |
+| [0035](0035-thread-limits-turn-check.md) | Hop and thread turn limits as Prolog rules over thread facts, limits in `rules/limits.pl`, the dispatcher gates each turn, `rules_error` pauses the queue (supersedes 0014's cap; the pause is superseded by 0195) |
 | [0036](0036-lease-renewal-deferred.md) | Lease renewal deferred until a second worker exists (supersedes part of 0002) |
 | [0037](0037-approvals-grants.md) | Approvals: an `ask` records a request and the turn ends; approving gives a one-shot grant (`approved/0`) and a wake-up message; the grant key is the action list (supersedes 0021's `ask` handling) |
 | [0038](0038-outside-events.md) | Outside events: `source:<name>` messages from `config/events.json`; local webhooks (`POST /hooks/:name`, per-source secret); simple schedules; bodies framed as untrusted data |
@@ -195,6 +195,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0196](0196-hidden-pages-close-their-streams.md) | A hidden page closes its event streams and, when shown, reopens them and loads what was missed, so tabs do not use up the browser's six connections; the footer says "Live" only when every stream the page wants is open |
 | [0197](0197-a-task-reply-names-its-question.md) | A task reply over HTTP may name the question it answers by the seq of its state event; the server refuses one for an older question with 409, and the page's card reads the question again when the task changes and sends nothing until it has |
 | [0198](0198-a-feature-can-hold-a-task-open.md) | A feature can hold a task open (`holdsTask`) while something of its own is unfinished; evals does so until a run's end is told to the agent that started it, also after a restart and in a thread that is no task's |
+| [0199](0199-bug-hunt-team.md) | A `bughunt` team (`bughunt-lead`, `bug-crawler`, existing agents for the rest) and a `bug-hunt` sequence workflow hunt the bugs of any repo, rank them and fix the picked ones on a local branch; run files stay in each writer's worktree; `ux-evaluator` gets `dev` and `start` devserver commands, and `npm` needs a `package.json` there |
 
 ## Template
 

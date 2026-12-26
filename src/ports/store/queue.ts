@@ -36,6 +36,8 @@ export interface MessageQueue {
       instantiated?: readonly AgentId[];
       /** Agent → max_concurrent_tasks; a task's first message waits at the limit (ADR 0067). */
       taskLimits?: Readonly<Record<AgentId, number>>;
+      /** Agents whose messages stay queued. */
+      except?: readonly AgentId[];
     },
   ): Envelope | null;
   /**
