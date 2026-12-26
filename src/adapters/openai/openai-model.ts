@@ -148,6 +148,9 @@ export function toOpenAITool(tool: ToolSpec): ChatCompletionTool {
   };
 }
 
+/** How much of a malformed call's arguments the model reads back. */
+const RAW_ARGS_SHOWN = 500;
+
 /** Maps one completion to our events: text, then tool calls, then done. */
 export function fromCompletion(
   completion: ChatCompletion,
@@ -168,9 +171,11 @@ export function fromCompletion(
     }
     if (typeof args !== "object" || args === null || Array.isArray(args)) {
       onWarning(`Model returned invalid arguments for ${name}: ${rawArgs}`);
+      // The loop answers the call with the reason, so the model can repeat it.
+      const invalid = `the arguments of ${name} are not a JSON object, call it again with one: ${rawArgs.slice(0, RAW_ARGS_SHOWN)}`;
       events.push({
-        type: "text",
-        text: `[invalid arguments for tool ${name}: ${rawArgs}]`,
+        type: "tool_call",
+        call: { id: call.id, name, args: {}, invalid },
       });
       continue;
     }
