@@ -57,7 +57,7 @@ Nineteen agents, all Claude-backed, grouped in teams. Each has skills adapted fr
 - **Scoped memory**: each agent's notes by role and by project, loaded selectively and read with `recall`; your own Claude Code notes shown beside them, read-only ([guide](docs/guides/memory.md)).
 - **Feedback** on finished tasks: a rating and a comment that the `feedback` agent turns into a memory note, which the rated agent reviews (you decide when it is unsure), or a system change you approve ([guide](docs/guides/feedback.md)).
 - **Project plugins**: another repo carries its own agents, teams and workflows in `.agentbus/`, and this server loads it without a restart, added from the CLI or from your Claude session ([guide](docs/guides/plugins.md)).
-- **Webhooks and schedules** that wake agents, their content treated as untrusted ([guide](docs/guides/outside-events.md)).
+- **Webhooks and schedules** that wake agents, webhook content treated as untrusted ([guide](docs/guides/outside-events.md)).
 - **Web page** (React) with threads, tasks, workflows, agents, memory, gate decisions, metrics and a read-only database view, all live over SSE ([guide](docs/guides/web-page.md)).
 
 ## The web page
@@ -174,7 +174,7 @@ This is a local tool. Read this before running it:
 - The server binds to `127.0.0.1` only, and the page and API need a token that changes on every start.
 - Claude Code agents run real commands and edits on your machine, limited by the gate and by their git worktree. A `bash:` prefix that runs code (such as `node`) can still reach outside the worktree, so keep those lists short.
 - Claude Code agents use your Claude subscription, and native agents use your provider keys. Task budgets cap Agent SDK runs, not the others.
-- Webhook and schedule content is passed to agents as untrusted data, and risky actions in those threads ask for your approval.
+- Webhook content is passed to agents as untrusted data, and risky actions in those threads ask for your approval. A schedule's body is read as your instruction and does not taint its thread; denials and rules that always ask still apply ([ADR 0189](docs/decisions/0189-schedules-do-not-taint.md)).
 
 ## Contributing
 
