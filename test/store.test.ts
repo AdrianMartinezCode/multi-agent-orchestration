@@ -360,12 +360,15 @@ describe("approvals", () => {
     rule: "needs_approval/1",
   });
 
-  it("reuses a pending request for the same agent and key only", () => {
+  it("reuses a pending request for the same agent, key and thread only", () => {
     const first = store.approvals.request(req());
     expect(first.created).toBe(true);
     expect(first.approval.id).toMatch(/^[0-9a-f]{8}$/);
     expect(store.approvals.request(req()).created).toBe(false);
     expect(store.approvals.request(req("k2")).created).toBe(true);
+    expect(store.approvals.request({ ...req(), thread: "t2" }).created).toBe(
+      true,
+    );
     store.approvals.decide(first.approval.id, false);
     expect(store.approvals.request(req()).created).toBe(true);
   });

@@ -54,6 +54,23 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
+describe("changed files", () => {
+  it("lists non-ASCII names unquoted, tracked and untracked", async () => {
+    const repo = join(tmp, "repo");
+    put(repo, "src/café.ts", "export const a = 1;\n");
+    sh(repo, "init", "-q");
+    const base = commitAll(repo, "base");
+    put(repo, "src/café.ts", "export const a = 2;\n");
+    put(repo, "src/naïve.ts", "export {};\n");
+
+    const changed = await git.changedFiles(repo, base);
+    expect([...(changed ?? [])].sort()).toEqual([
+      "src/café.ts",
+      "src/naïve.ts",
+    ]);
+  });
+});
+
 describe("a fixture workspace", () => {
   it("is a fresh git repo with one commit holding the fixture's files", async () => {
     const ws = await workspaces.create({

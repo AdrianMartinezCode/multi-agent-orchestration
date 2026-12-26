@@ -71,6 +71,32 @@ describe("delegation guards (ADR 0067)", () => {
     expect(out[4]).toBe("denied by open_tasks");
   });
 
+  it("splits the parent's budget left between two tasks created in one turn", async () => {
+    const { runner } = h.setup({
+      planner: [[task("writer", "a"), task("writer", "b")], [text("Asked.")]],
+      writer: () => [text("done")],
+    });
+    frontmatter("writer", "accepts_tasks_from: [planner]\nmax_budget_usd: 4");
+    const parent = h.store.tasks.create({
+      agent: "planner",
+      requestedBy: "human",
+      input: "x",
+      budgetUsd: 5,
+    });
+    h.store.tasks.setState(parent.id, "working");
+    h.store.enqueue({
+      thread: parent.thread,
+      from: "human",
+      to: "planner",
+      kind: "task",
+      body: "x",
+      hops: 0,
+    });
+    await runner.runOnce();
+    const budgets = h.store.tasks.children(parent.id).map((t) => t.budgetUsd);
+    expect(budgets).toEqual([4, 1]);
+  });
+
   it("keeps a task working while a task it created is open (ADR 0076)", async () => {
     const { runner } = h.setup({
       planner: [[task("writer")], [text("Asked.")], [text("Noted.")]],

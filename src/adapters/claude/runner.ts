@@ -76,6 +76,10 @@ export class ClaudeCodeRunner implements AgentRunner {
     signal?: AbortSignal,
   ): Promise<TurnResult> {
     let turn: OpenTurn | undefined;
+    let events: TurnStream | undefined;
+    // Before the message is failed or released, so a retry sees the cost.
+    const charge = () =>
+      whenFree(systemClock, "charge run", () => events?.chargeFailed());
     try {
       // agent.ts too: its context hook (ADR 0084); a broken one fails the turn.
       const loaded = await agent.loadWithCode();
@@ -115,6 +119,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         promptHash,
         ...(signal && { signal }),
       });
+      events = stream;
 
       if (exit.code === 0 && !exit.stopped && !exit.error && result?.success) {
         const commit = {
@@ -127,6 +132,7 @@ export class ClaudeCodeRunner implements AgentRunner {
           taskOps: turn.taskOps,
           steps: turn.steps,
           metrics,
+          chargedUsd: stream.chargedUsd,
         };
         await whenFree(systemClock, "commit turn", () =>
           commitTurn(this.deps.store, commit, this.deps.events),
@@ -134,6 +140,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         await whenFree(systemClock, "save session", () => stream.saveTotals());
         return { status: "done", output: result.text };
       }
+      await charge();
       const error = failure(exit, result);
       if (!exit.stopped && result?.reason === REFUSED) {
         // Retrying would only be refused again (ADR 0178).
@@ -150,6 +157,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       }
       return await this.release(message, error, exit.timedOut);
     } catch (err) {
+      await charge();
       return await this.release(message, errorMessage(err));
     } finally {
       // Drops held sends of a turn that did not commit; the token stops working.

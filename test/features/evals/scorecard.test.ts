@@ -81,6 +81,47 @@ const LEAD = profile("lead", ALL);
 const card = (facts: ScorecardFact[], p = DEFAULT) =>
   buildScorecard("builder", p, facts);
 
+describe("judge tiles", () => {
+  it.each([
+    ["rubric versions", { sha: "aaa" }, { sha: "bbb" }],
+    ["judge models", { model: "model-a" }, { model: "model-b" }],
+  ])(
+    "count a task once at its newest verdict across %s",
+    (_name, older, newer) => {
+      const root = mkdtempSync(join(tmpdir(), "scorecard-test-"));
+      const store = new SqliteStore(join(root, "agents.db"));
+      const db = openDatabase(join(root, "agents.db"));
+      try {
+        seedTask(db, "t_a");
+        judge(store.evals, "t_a", "fail", {
+          ...older,
+          at: "2026-12-19T10:00:00.000Z",
+        });
+        judge(store.evals, "t_a", "pass", {
+          ...newer,
+          at: "2026-12-19T11:00:00.000Z",
+        });
+        const c = scorecardFor(store.evals, "builder", {
+          ...profile("default", ["success"]),
+          dimensions: [
+            {
+              name: "overall",
+              grader: "judge",
+              rubric: "overall",
+              value: "rate",
+            },
+          ],
+        });
+        expect(c.total.judged?.overall).toMatchObject({ n: 1, pass: 1 });
+      } finally {
+        db.close();
+        store.close();
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
 describe("success", () => {
   it("counts completed and failed, and shows canceled apart", () => {
     const c = card([

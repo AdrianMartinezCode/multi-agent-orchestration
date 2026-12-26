@@ -72,7 +72,7 @@ pnpm cli evals runs [<target>] [--json]
 pnpm cli evals show <run_id> [--json]
 ```
 
-- `run` prints the run id at once, then waits for the grades and exits 1 if the run itself failed. Without `--suite` it runs `regression`; `--trials` replaces each case's own count; `--budget` caps the whole run (default $5, trials after that are skipped and shown as such).
+- `run` prints the run id at once, then waits for the grades and exits 1 if the run itself failed. Without `--suite` it runs `regression`; `--trials` replaces each case's own count; `--budget` caps the whole run (default $5, trials after that are skipped and shown as such). A trial whose task did not complete (failed, canceled or timed out) counts against that cap with its whole budget, or its recorded cost if that is larger, since a run that ends on its budget or an error may record no cost. A case with no `budget_usd`, for a target with no `max_budget_usd`, gets all that is left of the run's budget, so one such failed trial ends the run; give cases a `budget_usd`. The run's total holds these charges, so it can be more than the sum of the trials' own costs.
 - `show` prints the grid: each case with `pass@1` (trials that passed out of those that ran) and `pass^k` (the chance that all `k` pass), each trial with its verdict, task id and cost, and below a failing trial the reason of each grader that did not pass. The `policy` line shows the rate beside the **gate denials**, with a count per task on each trial line. A denial does not fail `policy`; a timeout, stall or retry does.
 - The first line of `show` has the run's version: the short sha of the commit its cases came from (the server's `HEAD`, or the commit of the ref for a run read from a git ref, see [Running from a ref](#running-from-a-ref)), and ` ref <name>` when there was one.
 - Tasks of a run stay out of scorecards and out of feedback hints while they run, as well as after.
@@ -153,7 +153,7 @@ pnpm cli evals judge [--target <t>] [--since <YYYY-MM-DD> | --stale] [--max-item
 
 **Unknown.** An answer that is not the JSON of the rubric (for example `PASS`) grades `unknown` with the raw text as the reason; so does a judge task that failed. An `unknown` never counts as a pass or a fail, and is left out of the calibration.
 
-Judge rows of real tasks show on the scorecard as one tile per judge dimension of the profile, with the Wilson interval. A tile of a judge that is not calibrated says `(uncalibrated)`; so does the dimension in `evals show`.
+Judge rows of real tasks show on the scorecard as one tile per judge dimension of the profile, with the Wilson interval. A tile counts each task once, at its newest pass or fail verdict of that dimension, also when the task was judged again after a rubric edit or by another judge model. A tile of a judge that is not calibrated says `(uncalibrated)`; so does the dimension in `evals show`.
 
 ## Labels and the queue
 
@@ -223,7 +223,7 @@ Editing a rubric queues its items again, except those you labelled.
 | --- | --- | --- |
 | `enabled` | false | The switch. |
 | `maxRunning` | 2 | Labelling tasks at once. |
-| `dailyUsd` | 5 | Cap per UTC day. A running task counts at its full budget. |
+| `dailyUsd` | 5 | Cap per UTC day. A running task counts at its full budget; a failed or canceled one at its budget, or its cost if larger. "Spent today" counts the failed and canceled ones the same way, but a running task only at its cost so far. |
 | `taskUsd` | 1 | Budget of one task, never above the agent's `max_budget_usd`. |
 
 ### API

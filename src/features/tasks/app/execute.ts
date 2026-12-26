@@ -72,7 +72,12 @@ export function executeTask(
       return `replied to task ${task.taskId}`;
     }
     case "cancel_task":
-      ctx.taskOps.push({ op: "cancel", taskId: task.taskId, by: spec.id });
+      ctx.taskOps.push({
+        op: "cancel",
+        taskId: task.taskId,
+        by: spec.id,
+        thread: trigger.thread,
+      });
       return `task ${task.taskId} is canceled when your turn ends`;
     // Reads answer at once; they change nothing (ADR 0090).
     case "get_task": {

@@ -69,6 +69,40 @@ describe("labellingTick", () => {
     expect(made()[0]?.budgetUsd).toBe(0.5);
   });
 
+  it.each(["failed", "canceled"] as const)(
+    "counts a %s labelling task with no cost as its budget against the daily cap",
+    async (state) => {
+      queue("t_a", "t_b", "t_c");
+      settings({ dailyUsd: 1, taskUsd: 1 });
+      for (let i = 0; i < 6; i++) {
+        await tick();
+        for (const task of made()) {
+          if (task.state !== state) end(task.id, state, "budget spent");
+        }
+      }
+      expect(made()).toHaveLength(1);
+    },
+  );
+
+  it("shows a failed labelling task's budget as spent today", async () => {
+    queue("t_a");
+    settings({ dailyUsd: 1, taskUsd: 1 });
+    await tick();
+    end(made()[0]?.id as string, "failed", "budget spent");
+    const { labellingView } = await import(
+      "../../../src/features/evals/app/labelling.ts"
+    );
+    const view = labellingView({
+      store: store.evals,
+      clock: { now: () => Date.now() },
+      rubricSha: () => null,
+      heldOut: () => false,
+      taskCost: () => 0,
+      labeller: () => false,
+    });
+    expect(view.today.spentUsd).toBe(1);
+  });
+
   it("leaves no job and keeps the item queued when the task insert fails", async () => {
     queue("t_a");
     settings();

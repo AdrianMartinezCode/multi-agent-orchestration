@@ -17,6 +17,8 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EventBus } from "../src/adapters/memory/event-bus.ts";
+import type { LiveEvent } from "../src/core/domain/events.ts";
 import { DiskPluginSource } from "../src/features/plugins/adapters/disk-source.ts";
 import { FilePluginRegistry } from "../src/features/plugins/adapters/file-registry.ts";
 import type { PluginsDeps } from "../src/features/plugins/app/deps.ts";
@@ -480,6 +482,33 @@ describe("unregister", () => {
       h.store.threadMessages("task:t_open").map((m) => m.status),
     ).not.toContain("queued");
     expect(deps.registry.read()).toEqual([]);
+  });
+
+  it("with force announces the notice it queues for a core agent that asked", () => {
+    register(deps, { path: repo() });
+    h.store.tasks.create({
+      id: "t_asked",
+      agent: "audio.mixer",
+      requestedBy: "planner",
+      input: "work",
+      replyThread: "chat",
+    });
+    h.store.tasks.setState("t_asked", "working");
+    const events = new EventBus();
+    const seen: LiveEvent[] = [];
+    events.subscribe((e) => seen.push(e));
+    unregister({ ...deps, tasks: { store: h.store, events } }, "audio", {
+      force: true,
+    });
+    expect(
+      seen.flatMap((e) =>
+        e.type === "message_queued"
+          ? [[e.message.thread, e.message.to, e.message.body]]
+          : [],
+      ),
+    ).toEqual([
+      ["chat", "planner", "Task t_asked (audio.mixer) was canceled."],
+    ]);
   });
 
   it("leaves the repo on disk", () => {

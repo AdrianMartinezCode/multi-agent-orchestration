@@ -58,6 +58,53 @@ const states = (id: string) =>
     .filter((e) => e.type === "task.state")
     .map((e) => e.data.state);
 
+describe("task cost", () => {
+  it("adds what a failed run's model calls cost to its task and the parent", async () => {
+    const { runner } = setup({
+      planner: [],
+      writer: (_req, call) => {
+        if (call > 0) throw new Error("model down");
+        return [
+          toolCall("update_task", { state: "working", message: "on it" }),
+          {
+            type: "done",
+            served: { name: "m", provider: "p", model: "m" },
+            costUsd: 0.5,
+          },
+        ];
+      },
+    });
+    const parent = h.store.tasks.create({
+      agent: "planner",
+      requestedBy: "human",
+      input: "work",
+    });
+    const child = h.store.tasks.create({
+      agent: "writer",
+      requestedBy: "planner",
+      input: "work",
+      parentTaskId: parent.id,
+    });
+    h.store.tasks.setState(child.id, "working");
+    const message = h.store.enqueue({
+      thread: child.thread,
+      from: "planner",
+      to: "writer",
+      kind: "task",
+      body: "work",
+      hops: 0,
+    });
+
+    await runner.runOnce();
+
+    expect(h.store.get(message.id)?.lastError).toBe("model down");
+    expect({
+      child: h.store.tasks.get(child.id)?.costUsd,
+      parent: h.store.tasks.get(parent.id)?.costUsd,
+    }).toEqual({ child: 0.5, parent: 0.5 });
+  });
+});
+
 describe("task tool arguments (ADR 0065)", () => {
   const parse = (name: string, args: Record<string, unknown>) =>
     toAction({ id: "c", name, args });

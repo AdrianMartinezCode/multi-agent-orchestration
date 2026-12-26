@@ -31,7 +31,7 @@ export function unregister(
       open,
     );
   }
-  const { cancelled } = store.transaction(() =>
+  const { queued, cancelled } = store.transaction(() =>
     applyTaskOps(
       store,
       open.map((taskId) => ({
@@ -43,6 +43,9 @@ export function unregister(
     ),
   );
   emitCancelled(deps.tasks, cancelled);
+  for (const message of queued) {
+    deps.tasks.events?.emit({ type: "message_queued", message });
+  }
   deps.registry.write(deps.registry.read().filter((e) => e.id !== id));
   return { id, cancelled: open };
 }
