@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { isOutside, type Pair } from "../chat.ts";
+import { useDraft } from "../hooks/useDraft.ts";
 import type { UiState } from "../model.ts";
 import {
   pickTarget,
@@ -22,7 +22,12 @@ type Props = {
 
 /** The one message box: it names the conversation a message joins (ADR 0111). */
 export function PostForm({ state, pair, onPost, onError }: Props) {
-  const [to, setTo] = useState("");
+  const draft = (thread: string) =>
+    `post:${thread}${pair ? `/${pair.a}/${pair.b}` : ""}`;
+  const draftKey = draft(state.selected ?? "new");
+  // The recipient goes with the text: a restored draft never changes hands.
+  const choice = useDraft(`to:${draftKey}`);
+  const to = choice.text;
   const inPair = pair ? [pair.a, pair.b].filter((id) => !isOutside(id)) : null;
   const options: RecipientOptions = inPair
     ? {
@@ -44,17 +49,17 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
   const name = targetName(target, state.teams);
   const where = pair ? `${pair.a} ↔ ${pair.b}` : "main thread";
 
-  const draft = (thread: string) =>
-    `post:${thread}${pair ? `/${pair.a}/${pair.b}` : ""}`;
-
   const send = async (body: string) => {
     if (!target) throw new Error("no agent to send to");
     try {
       const thread = await onPost(target, body);
-      // The first message opens its thread: what was typed meanwhile goes along.
-      return state.selected === null && typeof thread === "string"
-        ? draft(thread)
-        : undefined;
+      if (state.selected !== null || typeof thread !== "string") return;
+      // The first message opens its thread: the choice and what was typed
+      // meanwhile go along, and New thread starts afresh.
+      const next = draft(thread);
+      choice.store.write(`to:${next}`, choice.store.text(choice.key));
+      choice.setText("");
+      return next;
     } catch (e) {
       onError(e);
       throw e;
@@ -69,10 +74,10 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
           className="to"
           options={options}
           value={target}
-          onChange={setTo}
+          onChange={choice.setText}
         />
         <Composer
-          draftKey={draft(state.selected ?? "new")}
+          draftKey={draftKey}
           onSend={send}
           label={`message to ${name} in ${where}`}
           placeholder={`Message ${name}…`}
