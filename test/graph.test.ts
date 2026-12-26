@@ -117,6 +117,16 @@ describe("threadGraph", () => {
     expect(g?.edges.filter((e) => e.subconversation === null)).toHaveLength(2);
   });
 
+  it("roots a thread at the schedule that started it", () => {
+    n = 0;
+    const ev = m("schedule:x", "coder");
+    const cr = m("coder", "researcher", ev);
+    const g = threadGraph("t1", [ev, cr]);
+    expect(g?.root).toBe("schedule:x");
+    expect(g?.nodes[0]).toEqual({ id: "schedule:x", kind: "source" });
+    expect(g?.subconversations[0]?.parent).toBe("schedule:x");
+  });
+
   it("is null for an empty thread", () => {
     expect(threadGraph("t1", [])).toBeNull();
   });

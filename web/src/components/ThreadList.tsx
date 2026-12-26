@@ -131,7 +131,7 @@ function Row({
           )}
           {t.root !== "human" && (
             <span className="mark neutral tone-neutral">
-              {`from ${t.root.replace(/^source:/, "")}`}
+              {`from ${t.root.replace(/^(source|schedule):/, "")}`}
             </span>
           )}
           {t.workflow && <WorkflowChip workflow={t.workflow} step={t.step} />}

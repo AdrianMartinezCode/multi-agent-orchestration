@@ -106,4 +106,16 @@ describe("mainChat", () => {
       "turn builder",
     ]);
   });
+  it("keeps a schedule's opening message a row after the human writes in the thread (ADR 0189)", () => {
+    n = 0;
+    const state = reducer(initialState, {
+      type: "loaded",
+      questions: [],
+      agents: [],
+      teams: [],
+      approvals: [],
+      rows: [msg("schedule:x", "planner"), msg("human", "planner")],
+    });
+    expect(mainChat(state).map((i) => i.kind)).toEqual(["row", "row"]);
+  });
 });

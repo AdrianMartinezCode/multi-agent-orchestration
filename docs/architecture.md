@@ -226,7 +226,7 @@ type Envelope = {
 - **Ask/reply** parks the sender until the reply or a timeout. **Tasks** create a board row with owner and status.
 - **Human** is a participant who can post anywhere; rules can require approval.
 - **Safety rails:** hop limit, per-thread turn limit, budgets. Blocked messages show the rule that blocked them.
-- **Outside events** arrive as `kind: "event"`, `from: "source:<name>"`, only to subscribed agents, and are treated as untrusted data, never instructions.
+- **Outside events** arrive as `kind: "event"`, `from: "source:<name>"`, only to subscribed agents, and are treated as untrusted data, never instructions. A schedule is not an outside event in this sense: it arrives as `kind: "tell"`, `from: "schedule:<name>"` ([ADR 0189](decisions/0189-schedules-do-not-taint.md)).
 
 ### Standards
 
@@ -298,7 +298,7 @@ From iteration 6 ([plan](plan/iteration-6/README.md)), the page is a React app a
 
 Vocabulary ([ADR 0040](decisions/0040-subconversations-and-agent-kinds.md)):
 
-- **Thread (conversation):** every message with the same `thread` id. A thread is started by the human or by an outside event (`source:<name>`), which is its root.
+- **Thread (conversation):** every message with the same `thread` id. A thread is started by the human, by an outside event (`source:<name>`) or by a schedule (`schedule:<name>`), which is its root.
 - **Subconversation:** the messages in one thread between exactly two agents (not the human), in both directions; it can hold any number of messages from either agent. A thread's subconversations form a directed graph rooted at the human: if A, working on the human's message, asks B, and B asks C, the graph is `human → A → B → C`. An edge points from the agent that opened the subconversation to the one it asked.
 - **Instance:** one running context of an agent. Today a native agent has no lasting instance: each turn rebuilds its context from the store (§ Context). A Claude agent has one session per agent and thread (ADR 0025), resumed on its next message in that thread, all in the agent's one worktree (ADR 0024).
 

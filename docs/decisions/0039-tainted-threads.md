@@ -1,6 +1,6 @@
 # 0039. Tainted threads ask before Bash, edits and hand-offs to Claude
 
-- Status: accepted
+- Status: accepted; amended by [0189](0189-schedules-do-not-taint.md): a schedule does not taint its thread
 - Date: 2026-12-01
 
 ## Context
