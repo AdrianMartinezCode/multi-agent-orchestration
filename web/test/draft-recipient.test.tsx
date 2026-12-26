@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The unsent message's chosen recipient is kept with its draft, per conversation.
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   click,
@@ -86,5 +86,48 @@ describe("the chosen recipient is kept with the draft", () => {
     await enter(messageBox());
     await settle();
     expect(sentTo()).toEqual(["planner"]);
+  });
+});
+
+/** A message from the human to `to` joins t1 over the live stream. */
+const wroteTo = async (to: string) => {
+  const live = FakeSource.all.find((s) => s.url === "/api/events");
+  if (!live) throw new Error("no live stream");
+  const row = message({ id: "m5", to, body: "Also this" });
+  if (row.type !== "message") throw new Error("not a message");
+  await act(async () =>
+    live.emit("message_queued", {
+      type: "message_queued",
+      message: row.message,
+    }),
+  );
+  await settle();
+};
+
+describe("a draft goes to the agent the picker showed when it was written", () => {
+  it("keeps the default recipient the human never touched when the default changes", async () => {
+    await ready();
+    type(messageBox(), "for the planner");
+    await wroteTo("coder");
+    await openThread("Build failed");
+    await openThread("Plan the work");
+    expect(fieldValue(messageBox())).toBe("for the planner");
+    expect(fieldValue(recipient())).toBe("planner");
+    await enter(messageBox());
+    await settle();
+    expect(sentTo()).toEqual(["planner"]);
+  });
+
+  it.each([
+    ["emptied", async () => void type(messageBox(), "")],
+    ["sent", () => enter(messageBox())],
+  ])("follows the new default again once that draft is %s", async (_, done) => {
+    await ready();
+    type(messageBox(), "for the planner");
+    await wroteTo("coder");
+    expect(fieldValue(recipient())).toBe("planner");
+    await done();
+    await settle();
+    expect(fieldValue(recipient())).toBe("coder");
   });
 });

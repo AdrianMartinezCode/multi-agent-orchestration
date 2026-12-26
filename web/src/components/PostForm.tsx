@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { isOutside, type Pair } from "../chat.ts";
 import { useDraft } from "../hooks/useDraft.ts";
 import type { UiState } from "../model.ts";
@@ -26,8 +27,12 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
     `post:${thread}${pair ? `/${pair.a}/${pair.b}` : ""}`;
   const draftKey = draft(state.selected ?? "new");
   // The recipient goes with the text: a restored draft never changes hands.
+  // `choice` is what the human picked; `held` what the picker showed for the
+  // unsent text, also when they did not touch it.
   const choice = useDraft(`to:${draftKey}`);
-  const to = choice.text;
+  const held = useDraft(`held:${draftKey}`);
+  const written = useDraft(draftKey).text !== "";
+  const to = held.text || choice.text;
   const inPair = pair ? [pair.a, pair.b].filter((id) => !isOutside(id)) : null;
   const options: RecipientOptions = inPair
     ? {
@@ -48,6 +53,15 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
     : pickTarget(to, lastRecipient(state, state.selected), options);
   const name = targetName(target, state.teams);
   const where = pair ? `${pair.a} ↔ ${pair.b}` : "main thread";
+  // Held from the first character, forgotten when the text is sent or emptied.
+  useLayoutEffect(() => {
+    const next = written ? target : "";
+    if (next !== held.text) held.setText(next);
+  });
+  const pick = (value: string) => {
+    choice.setText(value);
+    held.setText(written ? value : "");
+  };
 
   const send = async (body: string) => {
     if (!target) throw new Error("no agent to send to");
@@ -74,7 +88,7 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
           className="to"
           options={options}
           value={target}
-          onChange={choice.setText}
+          onChange={pick}
         />
         <Composer
           draftKey={draftKey}
