@@ -28,7 +28,12 @@ export type DispatcherDeps = {
   store: TaskOpsStore &
     Pick<
       MessageQueue,
-      "claimNext" | "exhausted" | "get" | "release" | "unclaim"
+      | "activeBefore"
+      | "claimNext"
+      | "exhausted"
+      | "get"
+      | "release"
+      | "unclaim"
     > &
     AuditLog &
     Pick<ThreadQueries, "threadTurns" | "threadTainted">;
@@ -53,6 +58,9 @@ export type DispatcherDeps = {
 /** The gate's fail-closed rule (ADR 0031): the rules did not load or answer. */
 const RULES_ERROR = "rules_error/0";
 
+/** Later than any message: `activeBefore` it is everything queued or claimed. */
+const EVER = "9999-12-31T23:59:59.999Z";
+
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
@@ -63,19 +71,34 @@ const errorMessage = (e: unknown) =>
 export class Dispatcher {
   /** Writes about claimed messages that wait for the database to be free. */
   private waiting = 0;
-  /** The last gate answer was that the rules do not load. */
-  private rulesBroken = false;
+  /**
+   * Agents whose last gate answer was that the rules do not load. One leaves on
+   * its next good answer. `holding` also drops one that no longer exists, or has
+   * no message queued or claimed: no gate answer would come for it.
+   */
+  private readonly rulesBroken = new Set<AgentId>();
   /** The `hold` of the latest `runUntilIdle`. */
   private hold: (() => boolean) | undefined;
 
   constructor(private readonly deps: DispatcherDeps) {}
 
   /**
-   * Whether messages stay queued on purpose: the rules do not load, or a
-   * restart waits for the running turns. The watchdog does not count that wait.
+   * Whether messages stay queued on purpose: some agent's rules do not load, or
+   * a restart waits for the running turns. The watchdog does not count that wait.
    */
   get holding(): boolean {
-    return this.rulesBroken || (this.hold?.() ?? false);
+    return this.heldForRules() || (this.hold?.() ?? false);
+  }
+
+  private heldForRules(): boolean {
+    if (this.rulesBroken.size === 0) return false;
+    const waiting = new Set(this.deps.store.activeBefore(EVER).map((m) => m.to));
+    for (const id of this.rulesBroken) {
+      if (!waiting.has(id) || !this.deps.agents(id)) {
+        this.rulesBroken.delete(id);
+      }
+    }
+    return this.rulesBroken.size > 0;
   }
 
   /** A write about a claimed message: it must happen, or the claim stays (ADR 0187). */
@@ -237,8 +260,8 @@ export class Dispatcher {
       }),
       ...(message.team && { team: message.team }),
     });
-    this.rulesBroken = check.rule === RULES_ERROR;
-    if (this.rulesBroken) {
+    if (check.rule === RULES_ERROR) {
+      this.rulesBroken.add(message.to);
       // Not the message's fault: keep it queued, attempts unchanged.
       await this.write("unclaim message", () =>
         store.transaction(() => {
@@ -250,6 +273,7 @@ export class Dispatcher {
       );
       return "paused";
     }
+    this.rulesBroken.delete(message.to);
     // As "start run" found it: the human may cancel it while that write waits.
     const current =
       check.decision === "allow"
