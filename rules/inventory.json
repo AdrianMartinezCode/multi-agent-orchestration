@@ -486,6 +486,15 @@
     "adrs": ["0190"]
   },
   {
+    "name": "git_reads_outside/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0195"]
+  },
+  {
     "name": "bash_allowed/2",
     "kind": "decide",
     "scope": "feature:tools",

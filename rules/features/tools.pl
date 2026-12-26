@@ -60,6 +60,10 @@ feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'git_writes_or_runs/1') :-
     git_writes_or_runs(Words), !.
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'secret_path/1') :-
     reads_tokens(Raw), !.
+% A git command reads no file outside the repo (ADR 0195, lib/git.pl).
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'git_reads_outside/1') :-
+    shell_words(Raw, Words),
+    git_reads_outside(Words), !.
 feature_rule(tools, Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
     ( bash_ok(Agent, Cmd) -> D = allow ; D = deny ).
 feature_rule(tools, Agent, tool(Name, _), D, 'web_allowed/1') :-

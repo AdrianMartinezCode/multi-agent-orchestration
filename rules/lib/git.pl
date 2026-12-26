@@ -159,6 +159,132 @@ grep_plain(Flags) :-
     atom_chars('niwvlLchHaIropWqzEGFP', Known),
     forall(member(F, Flags), memberchk(F, Known)).
 
+% git_reads_outside(+Words): a git command would read a file outside the repo
+% (ADR 0195). git diff compares plain files once a path of it is outside, git
+% fetch reads a repo given as a path, and some options name a file to read. A
+% revision range such as main..HEAD or a...b has no .. part of a path.
+git_reads_outside(Words) :-
+    git_call(Words, _, Sub, Args),
+    git_parsed(Args, Sub, Parsed),
+    member(Item, Parsed),
+    git_read_path(Sub, Item, Path),
+    leaves_repo(Path), !.
+
+git_read_path(_, file(Path), Path).
+git_read_path(Sub, operand(Path), Path) :- memberchk(Sub, [diff, fetch]).
+git_read_path(fetch, operand(Url), '/') :- sub_atom(Url, 0, _, _, 'file:').
+
+% The words after the subcommand as file(Value), the value of an option that
+% names a file to read, and operand(Word). Other options and their values are
+% left out, so a message or a search string is never read as a path.
+git_parsed([], _, []).
+git_parsed(['--'|Ws], _, Items) :- !,
+    findall(operand(W), member(W, Ws), Items).
+git_parsed([W|Ws], Sub, Items) :-
+    sub_atom(W, 0, 2, _, '--'), !,
+    option_name(W, Name),
+    sub_atom(Name, 2, _, 0, Long),
+    (   file_option(Sub, Long)
+    ->  (   atom_concat(Name, '=', Head), atom_concat(Head, Value, W)
+        ->  Items = [file(Value)|More], Rest = Ws
+        ;   file_next(Ws, Items, More, Rest)
+        )
+    ;   Items = More,
+        ( W == Name, value_option(Sub, Long), Ws = [_|Rest] -> true ; Rest = Ws )
+    ),
+    git_parsed(Rest, Sub, More).
+git_parsed([W|Ws], Sub, Items) :-
+    short_flags(W, Flags),
+    Flags \== [], !,
+    (   value_cluster(Flags, Sub, Kind, Chars)
+    ->  short_value(Kind, Chars, Ws, Items, More, Rest)
+    ;   Items = More, Rest = Ws
+    ),
+    git_parsed(Rest, Sub, More).
+git_parsed([W|Ws], Sub, [operand(W)|Items]) :- git_parsed(Ws, Sub, Items).
+
+file_next([Value|Rest], [file(Value)|More], More, Rest) :- !.
+file_next([], More, More, []).
+
+% The first flag of a cluster that takes a value, and what is left after it.
+value_cluster([C|Cs], Sub, Kind, Chars) :-
+    (   short_option(Sub, C, Kind) -> Chars = Cs
+    ;   value_cluster(Cs, Sub, Kind, Chars)
+    ).
+
+% The value is the rest of the word, or else the next word unless the flag
+% takes only an attached one.
+short_value(file, [], Ws, Items, More, Rest) :- !,
+    file_next(Ws, Items, More, Rest).
+short_value(file, Chars, Ws, [file(Value)|More], More, Ws) :- !,
+    atom_chars(Value, Chars).
+short_value(next, [], [_|Rest], More, More, Rest) :- !.
+short_value(_, _, Ws, More, More, Ws).
+
+% The long options that name a file to read; git takes a beginning of one.
+file_option(Sub, Long) :-
+    atom_length(Long, N), N >= 1,
+    file_long(Sub, Full),
+    sub_atom(Full, 0, _, _, Long), !.
+
+file_long(blame, contents).
+file_long(blame, 'ignore-revs-file').
+file_long(commit, file).
+file_long(commit, template).
+file_long(merge, file).
+file_long('ls-files', 'exclude-from').
+file_long(Sub, 'pathspec-from-file') :-
+    memberchk(Sub, [add, checkout, commit, reset, restore, rm, stash]).
+
+value_option(commit, message).
+value_option(commit, author).
+value_option(commit, trailer).
+value_option(merge, message).
+
+short_option(diff, 'O', file).
+short_option(log, 'O', file).
+short_option(show, 'O', file).
+short_option(blame, 'S', file).
+short_option(commit, 'F', file).
+short_option(commit, t, file).
+short_option(merge, 'F', file).
+short_option(grep, f, file).
+short_option('ls-files', 'X', file).
+short_option(Sub, C, next) :-
+    memberchk(Sub-Letters,
+              [ diff-['S', 'G', 'I'], log-['S', 'G', 'L', n],
+                show-['S', 'G', 'L', n], blame-['L'], commit-[m, 'C', c],
+                merge-[m, s, 'X'], grep-[e, m, 'A', 'B', 'C'],
+                'ls-files'-[x] ]),
+    memberchk(C, Letters).
+short_option(Sub, C, attached) :-
+    memberchk(Sub-Letters,
+              [ diff-['M', 'C', 'B', 'X', 'U', l], blame-['C', 'M'],
+                commit-['S', u], merge-['S'] ]),
+    memberchk(C, Letters).
+
+% A path that is absolute (but for /dev/null), under a home folder or with a
+% .. part, also one a wildcard can expand to.
+leaves_repo(Path) :-
+    Path \== '/dev/null',
+    sub_atom(Path, 0, 1, _, C),
+    memberchk(C, ['/', '~']), !.
+leaves_repo(Path) :-
+    atomic_list_concat(Parts, '/', Path),
+    member(Part, Parts),
+    parent_part(Part), !.
+
+% The shell matches a leading dot only with a literal one.
+parent_part('..').
+parent_part(Part) :-
+    sub_atom(Part, 0, 1, _, '.'),
+    has_glob(Part),
+    (   sub_atom(Part, 0, _, _, '.[')
+    ->  true
+    ;   \+ sub_atom(Part, _, _, _, '['),
+        wildcard_match(Part, '..')
+    ).
+
 % A branch an agent may push to: claude/ and a name, as a plain ref.
 claude_branch(B) :-
     atom_concat('claude/', Name, B),
