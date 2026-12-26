@@ -151,6 +151,14 @@ const rows = (r: ResultRecord[], dim: string) =>
   r.filter((x) => x.dimension === dim);
 
 describe("a run", () => {
+  it("counts at least the trial budget for a trial that did not complete", async () => {
+    const t = setup([makeCase({ trials: 3, budgetUsd: 1 })], () => ({
+      snapshot: { state: "failed", result: null, costUsd: 0 },
+    }));
+    await start(t.deps, { budgetUsd: 1 }).done;
+    expect(t.created).toHaveLength(1);
+  });
+
   it("records one run with the git sha and dirty flag, and k trials as tasks", async () => {
     const t = setup([makeCase({ trials: 3, budgetUsd: 1 })]);
     const { runId, done } = start(t.deps);
@@ -549,8 +557,12 @@ describe("policy", () => {
 describe("trials, pass@1 and pass^k", () => {
   it("rolls each trial's graders into one trial row and summarizes per case", async () => {
     // Case a: three passes. Case b: one fails (state failed) of three.
+    // Case b has a budget, so its failed trial leaves the run budget for the next.
     const t = setup(
-      [makeCase({ id: "a", trials: 3 }), makeCase({ id: "b", trials: 3 })],
+      [
+        makeCase({ id: "a", trials: 3 }),
+        makeCase({ id: "b", trials: 3, budgetUsd: 1 }),
+      ],
       (n) => ({ snapshot: n === 5 ? { state: "failed" } : {} }),
     );
     const { runId, done } = start(t.deps);

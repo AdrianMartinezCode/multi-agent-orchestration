@@ -52,9 +52,10 @@ export function readSignalInput(
     since: iso(nowMs - HISTORY_MS),
   });
   const weekAgo = iso(nowMs - WEEK_MS);
+  const evalTasks = store.evalTaskIds();
   const recent = scorecards.map((c) => ({
     target: c.target,
-    facts: store.scorecardFacts(scopeOf(c.target), weekAgo),
+    facts: store.scorecardFacts(scopeOf(c.target), weekAgo, evalTasks),
   }));
   // The two latest finished regression runs of each target, newest first.
   const taken = new Map<string, number>();

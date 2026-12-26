@@ -232,6 +232,27 @@ describe("outside callers (ADR 0066)", () => {
     ).toEqual({ state: "completed", events: [], cursor: 5 });
   });
 
+  it("shows in watch_task that a task stalled and was resumed", async () => {
+    setup();
+    const client = await connect();
+    const { task_id: id } = (await call(client, "create_task", {
+      agent: "writer",
+      input: "Draft the intro.",
+    })) as { task_id: string };
+    const after = h.store.tasks.events(id).at(-1)?.seq ?? 0;
+    const stall = { kind: "silent", error: "no progress for 21 min" };
+    h.store.tasks.append(id, "run.stalled", { ...stall, resumed: true });
+    expect(
+      await call(client, "watch_task", {
+        task_id: id,
+        after_seq: after,
+        wait_seconds: 0,
+      }),
+    ).toMatchObject({
+      events: [{ type: "run.stalled", data: { ...stall, resumed: true } }],
+    });
+  });
+
   it("answers a waiting task's question with reply_task", async () => {
     const { runner } = setup([
       [toolCall("update_task", { state: "input-required", message: "Tone?" })],

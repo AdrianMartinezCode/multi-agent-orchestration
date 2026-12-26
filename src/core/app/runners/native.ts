@@ -35,7 +35,7 @@ import type { CancelRegistry } from "../cancel.ts";
 import { type CommitStore, commitTurn } from "../commit.ts";
 import { buildContext, HISTORY_LIMIT } from "../context.ts";
 import { pluginsEnv, taskOfThread } from "../plugins-env.ts";
-import type { TaskOp } from "../tasks.ts";
+import { chargeTask, type TaskOp } from "../tasks.ts";
 import { threadContext } from "../thread-context.ts";
 import { agentToolSpecs } from "../tools.ts";
 import { whenFree } from "../when-free.ts";
@@ -264,6 +264,14 @@ export async function runTurn(
       metrics: tracker.snapshot(),
     });
 
+  // A run that does not commit still spent its model calls (ADR 0192).
+  const charged = async (err: unknown): Promise<never> => {
+    await whenFree(deps.clock, "charge run", () =>
+      chargeTask(deps.store, trigger.thread, tracker.snapshot().costUsd),
+    );
+    throw err;
+  };
+
   try {
     for (let round = 1; ; round++) {
       signal?.throwIfAborted();
@@ -321,12 +329,14 @@ export async function runTurn(
         messages.push({ role: "tool", toolCallId: call.id, content });
       }
     }
+  } catch (err) {
+    return await charged(err);
   } finally {
     await capabilities?.close();
   }
 
   const output = fx.texts.join("\n");
-  signal?.throwIfAborted();
+  if (signal?.aborted) await charged(signal.reason);
   const commit = {
     trigger,
     agent: spec.id,
@@ -341,6 +351,6 @@ export async function runTurn(
   };
   await whenFree(deps.clock, "commit turn", () =>
     commitTurn(deps.store, commit, deps.events),
-  );
+  ).catch(charged);
   return { output };
 }

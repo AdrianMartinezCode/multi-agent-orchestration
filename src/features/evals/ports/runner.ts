@@ -62,7 +62,9 @@ export type TaskSnapshot = {
 export interface EvalTasks {
   /**
    * A task to `target` (`team:<id>` goes to the lead) as `requestedBy`, working
-   * in `workspace`; `budgetUsd` caps it. An error is the reason the task service refused.
+   * in `workspace`; `budgetUsd` caps it. The answer's `budgetUsd` is what the
+   * task got (the target's own cap can be lower). An error is the reason the
+   * task service refused.
    */
   create(req: {
     target: string;
@@ -71,7 +73,7 @@ export interface EvalTasks {
     workspace?: string;
     budgetUsd?: number;
     requestedBy: string;
-  }): Promise<{ id: string } | { error: string }>;
+  }): Promise<{ id: string; budgetUsd?: number } | { error: string }>;
   /** The task once it is final, or as it stands after `timeoutMs`. */
   waitFinal(id: string, timeoutMs: number): Promise<TaskSnapshot>;
   cancel(id: string): Promise<void>;

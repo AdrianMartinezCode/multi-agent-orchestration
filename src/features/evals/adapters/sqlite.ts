@@ -130,9 +130,12 @@ const TOOL_CALLS = `coalesce(sum((SELECT count(*) FROM turn_steps st
                                    WHERE st.message_id = tu.message_id
                                      AND st.kind = 'tool_call')), 0)`;
 
-// Exported so a test can read its query plan.
-export const SCORECARD_FACTS_SQL = `
-WITH RECURSIVE ${EVAL_TASKS}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
+// The eval tasks a caller already listed with `evalTaskIds`, as a JSON array.
+const GIVEN_EVAL_TASKS = `
+  eval_tasks(id) AS (SELECT value FROM json_each(@evalTasks))`;
+
+const factsSql = (evalTasks: string) => `
+WITH RECURSIVE ${evalTasks}, ${ROOTS}, ${TREE}, ${MEMBERS}, ${SHAPE}, ${CHECKS}
 SELECT u.id, u.agent, u.state, u.created_at, u.updated_at, u.cost_usd,
        (SELECT f.rating FROM feedback f WHERE f.task_id = u.id
           AND f.source <> 'reaction'
@@ -172,6 +175,10 @@ JOIN shape s ON s.unit = u.id
 LEFT JOIN checks ck ON ck.task_id = u.id
 LEFT JOIN tasks c ON c.id = ck.check_id AND c.state IN ('completed', 'failed', 'canceled')
 ORDER BY u.created_at, u.rowid`;
+
+// Exported so a test can read its query plan.
+export const SCORECARD_FACTS_SQL = factsSql(EVAL_TASKS);
+const FACTS_GIVEN_EVAL_TASKS_SQL = factsSql(GIVEN_EVAL_TASKS);
 
 type Row = {
   id: string;
@@ -568,11 +575,24 @@ export class SqliteEvals implements EvalsStore {
       .get({ id: taskId, tree: tree ? 1 : 0 }) as TaskCounts;
   }
 
-  scorecardFacts(scope: ScorecardScope, since?: string): ScorecardFact[] {
-    const rows = this.db.prepare(SCORECARD_FACTS_SQL).all({
+  evalTaskIds(): string[] {
+    return this.db
+      .prepare(`WITH RECURSIVE ${EVAL_TASKS} SELECT id FROM eval_tasks`)
+      .pluck()
+      .all() as string[];
+  }
+
+  scorecardFacts(
+    scope: ScorecardScope,
+    since?: string,
+    evalTasks?: readonly string[],
+  ): ScorecardFact[] {
+    const sql = evalTasks ? FACTS_GIVEN_EVAL_TASKS_SQL : SCORECARD_FACTS_SQL;
+    const rows = this.db.prepare(sql).all({
       id: scope.id,
       team: scope.kind === "team" ? 1 : 0,
       since: since ?? null,
+      ...(evalTasks && { evalTasks: JSON.stringify(evalTasks) }),
     }) as Row[];
     return rows.map((r) => ({
       id: r.id,
@@ -656,6 +676,7 @@ export class SqliteEvals implements EvalsStore {
                 r.judge_model, r.verdict
          FROM eval_results r JOIN tasks t ON t.id = r.task_id
          WHERE r.run_id IS NULL AND r.grader LIKE 'judge:%'
+           AND r.verdict IN ('pass', 'fail')
            AND (@since IS NULL OR t.created_at >= @since)
            AND CASE WHEN @team = 1 THEN t.team = @id ELSE t.agent = @id END
          ORDER BY r.created_at, r.rowid`,
@@ -672,10 +693,11 @@ export class SqliteEvals implements EvalsStore {
       judge_model: string | null;
       verdict: SampledGrade["verdict"];
     }[];
-    // A later row replaces an earlier one of the same task, dimension, rubric version and model.
+    // A later row replaces an earlier one of the same task and dimension, so a
+    // task judged again counts once.
     const latest = new Map<string, SampledGrade>();
     for (const r of rows) {
-      latest.set([r.task_id, r.dimension, r.grader, r.judge_model].join("\0"), {
+      latest.set([r.task_id, r.dimension].join("\0"), {
         taskId: r.task_id,
         taskCreatedAt: r.task_created_at,
         dimension: r.dimension,
@@ -791,9 +813,13 @@ export class SqliteEvals implements EvalsStore {
   }
 
   labellingSpend(sinceIso: string): number {
+    // A task that failed or was canceled may have recorded no cost, so it
+    // counts its budget at least (ADR 0185).
     const row = this.db
       .prepare(
-        `SELECT coalesce(SUM(cost_usd), 0) AS spent FROM tasks
+        `SELECT coalesce(SUM(CASE WHEN state IN ('failed', 'canceled')
+                  THEN max(cost_usd, coalesce(budget_usd, 0))
+                  ELSE cost_usd END), 0) AS spent FROM tasks
          WHERE requested_by = 'evals:label' AND created_at >= ?`,
       )
       .get(sinceIso) as { spent: number };
