@@ -33,7 +33,7 @@ End with that map. Do not hunt for bugs.
 ```
 Workflow: bug-hunt, file: map.md
 Target: <absolute repo path>. Base commit: <sha>. First `git checkout --detach <sha>`.
-Check: executable. Criteria: (1) the dependencies install, (2) the test command runs to the end.
+Check: executable. Criteria: (1) the dependencies install, and nothing to install is not a failure; (2) the test command runs to the end, whether or not tests fail.
 Commands: <commands>. Run the tests once. A dependency step you cannot run is `unknown`: say which.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret.
@@ -140,6 +140,7 @@ Fix these bugs, and only them:
 Proof tests: read with `git show <proof branch>:<file>` and write the file yourself. Never merge a proof branch.
 For each bug: the failing test first, then the fix, then one commit. A bug you cannot reproduce is returned unfixed, with what you tried.
 Commands: <commands>. Decision-record number, if one is needed: <number or none>.
+Tests that already failed at the base commit: <list or none>. Leave them, unless a bug above is why they fail.
 Do not push. This repo is <public|private>. A commit message states the new rule, not the hole, and no security finding goes in a decision record or a note.
 Limit: about <minutes> minutes. Commit each bug as it is done.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret.
@@ -153,7 +154,7 @@ Target: <absolute repo path>. Branch: <package branch>. Base: <start commit or b
 This is a fix, not a feature. It must fix:
 <each original finding in full, quoted, with every trigger>
 Answer first: is every trigger covered (one line per bug), and does the fix break something new? Then your usual findings.
-Commands: <commands>.
+Commands: <commands>. Tests that already failed at the base commit: <list or none>.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret. Security findings go in your result only, never in a note.
 End with your report.
@@ -169,6 +170,7 @@ The original findings, with every trigger:
 <quoted>
 Failing test first, one commit per finding. If the same kind of hole keeps coming back, change the approach instead of adding one more case.
 Commands: <commands>. Do not push. This repo is <public|private>. A commit message states the new rule, not the hole.
+Tests that already failed at the base commit: <list or none>. They do not count against your repair.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
 End with the branch, the commits and each command you ran with its result.
@@ -178,9 +180,9 @@ End with the branch, the commits and each command you ran with its result.
 ```
 Workflow: bug-hunt, file: review.md
 Target: <absolute repo path>. Branch: <repair branch>. First `git checkout --detach <repair branch>`.
-Check: executable. Criteria: (1) each finding below is repaired, (2) each trigger of the original findings is covered, (3) the tests pass.
+Check: executable. Criteria: (1) each finding below is repaired, (2) each trigger of the original findings is covered, (3) the tests pass, apart from those that already failed at the base commit: <list or none>.
 <the review findings, then the original findings, in full>
-Commands: <commands>.
+Commands: <commands>. A dependency step you cannot run does not fail the check when the tests still run.
 Limit: about <minutes> minutes.
 Safety: do not open .env files, keys, tokens or credential stores, use made-up files, and copy no value that looks like a secret. Save no note about a security finding.
 End with your verdict.
@@ -190,9 +192,9 @@ End with your verdict.
 ```
 Workflow: bug-hunt, file: finish.md
 Target: <absolute repo path>. Branch: <your branch>. First `git checkout --detach <your branch>`.
-Check: executable. Criteria: the dependencies install and every check passes.
-Commands: <commands, the slow ones split by folder>. Tests that already failed at the base commit: <list or none>.
-A test that fails: run the full command once more. One that fails both times may be a real race: report it, do not run it again.
+Check: executable. Criteria: the dependencies install and every check passes. Nothing to install is not a failure, and neither is a dependency step you cannot run when the tests still run.
+Commands: <commands, the slow ones split by folder>. Tests that already failed at the base commit: <list or none>. They do not count against the check.
+A test that fails and is not in that list: run the full command once more. One that fails both times may be a real race: report it, do not run it again.
 Safety: do not open .env files, keys, tokens or credential stores, and copy no value that looks like a secret.
 End with your verdict.
 ```

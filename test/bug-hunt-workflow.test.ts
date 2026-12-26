@@ -113,3 +113,32 @@ describe("workflows/bug-hunt", () => {
     expect(text()).toMatch(/never a third|no third/i);
   });
 });
+
+describe("finding 1: a rig that cannot run tests or install", () => {
+  const squash = (s: string) => s.replace(/\s+/g, " ");
+  const briefs = () => read("templates/task-input.md").split(/^## /m);
+  const brief = (name: string) =>
+    squash(briefs().find((b) => b.startsWith(`${name} (`)) ?? "");
+
+  it("confirms by reading and finds only when the tests cannot run", () => {
+    const blocks = read("map.md").split(/\n(?=[-*#]|\n)/);
+    const block = squash(blocks.find((b) => /cannot\s+run/i.test(b)) ?? "");
+    expect(block).toMatch(/cannot run/i);
+    expect(block).toMatch(/confirm\w* by reading/i);
+    expect(block).toMatch(/find only/i);
+  });
+
+  it("handles tests that already fail and nothing to install", () => {
+    const map = squash(read("map.md"));
+    expect(map).toMatch(/already fail/i);
+    expect(map).toMatch(/nothing to install is not a failure/i);
+    expect(brief("rig check")).toMatch(/nothing to install is not a failure/i);
+  });
+
+  it.each(["fix", "review", "repair", "repair check", "final check"])(
+    "tells the %s brief what already failed at the base commit",
+    (name) => {
+      expect(brief(name)).toMatch(/already failed at the base commit/i);
+    },
+  );
+});

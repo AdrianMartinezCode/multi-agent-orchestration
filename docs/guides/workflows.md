@@ -111,7 +111,8 @@ The lead keeps to the budget on its own; the gate enforces only the $50 ceiling 
 - **Hunt only repos you trust.** A hunt runs the repo's own install scripts and tests on this machine.
 - Tests run for Node (pnpm and npm), Python, Go, Cargo and `make test`. In another language findings are confirmed by reading the code, the report says so, and nothing is fixed.
 - Node dependencies install with `pnpm install --frozen-lockfile` or `npm ci`, so the repo needs the matching lockfile.
-- A Python repo works best with `uv` (`uv run pytest`). Without it only `builder` may install packages, so tests whose dependencies are not already on the machine do not run while bugs are found and proved.
+- A Python repo works best with `uv` (`uv run pytest`). Without it only `builder` may install packages, so when its dependencies are not already on the machine the tests cannot run: findings are confirmed by reading the code and nothing is fixed.
+- Tests that already fail are listed to the agents that fix and check, and do not count against a fix.
 - The page of another repo is opened with `npm run dev`, `npm start` or a URL the task gives. Otherwise its UI is read as source and reported as not opened. npm refuses a repo whose `package.json` requires another package manager in `devEngines`: give a URL.
 - The hunt covers the last commit, not uncommitted work.
 - It leaves worktrees and branches behind (`pnpm cli worktrees --prune`).

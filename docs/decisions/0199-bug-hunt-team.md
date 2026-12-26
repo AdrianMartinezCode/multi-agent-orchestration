@@ -29,7 +29,7 @@ The devserver also refuses an `npm` command where the working directory has no `
 - A budget below the ceiling is advisory: `create_task` has no budget field.
 - A hunt leaves worktrees and branches to prune.
 - A hunt runs the target's own install scripts and tests on this machine, so it is for trusted repos only.
-- Tests run for Node, Python, Go, Cargo and `make test`. In another language a finding is confirmed by reading and the hunt is find only.
+- Tests run for Node, Python, Go, Cargo and `make test`. In another language, or when the tests cannot run here, a finding is confirmed by reading and the hunt is find only. Tests that already fail at the base commit are passed to the fix, review and check briefs and do not count against a repair.
 - The page of another repo opens with `npm run dev`, `npm start` or a URL the task gives. Otherwise its UI is read as source and reported as not opened.
 - Real runs are pending: the eval cases and a real find-only hunt on a small repo come before any fix run.
 

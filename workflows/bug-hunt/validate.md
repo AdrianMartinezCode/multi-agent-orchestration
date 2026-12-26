@@ -14,6 +14,8 @@ order: 4
 - Minor findings and page findings: `verifier` (brief: judge).
 - A critical page finding also goes to a second `ux-evaluator` task (brief: page judge).
 
+When the tests cannot run (`map.md`), every finding goes to `verifier` (brief: judge) and none to `debugger`: it is confirmed by reading.
+
 Send each the claim and the trigger, never the crawler's reasoning, confidence or suggested proof.
 
 **Out:** one verdict line per finding. These lines count, not an overall pass or fail.

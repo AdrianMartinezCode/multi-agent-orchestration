@@ -10,7 +10,7 @@ order: 5
 
 **Do:** write `bugs.md`, critical first. Grade each bug yourself with the severity rules; a verdict's severity outweighs the crawler's guess. Findings `not reproduced` or `accepted by` a decision are listed apart, neither ranked nor fixed.
 
-**Find only:** write `report.md`, answer with it, and stop here.
+**Find only** (asked for, or because the tests cannot run): write `report.md`, answer with it, and stop here.
 
 **Ask** with `mcp__agentbus__ask_human` which bugs to fix, then end your turn. Offer critical and major, plus minors in the same files. Ask nothing when the task already says what to fix.
 

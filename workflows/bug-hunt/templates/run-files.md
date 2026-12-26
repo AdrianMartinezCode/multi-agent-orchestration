@@ -10,7 +10,7 @@ Phase, base commit, scope, size, budget and cost so far, public or private. Then
 `| step | task id | agent | state | path or branch |`
 
 ## map.md
-The areas (name, paths, has a UI or not), the rig (install and test commands, their times, how the UI starts) and the decision documents.
+The areas (name, paths, has a UI or not), the rig (install and test commands, their times, whether the tests run, how the UI starts), the tests that already fail at the base commit (or none) and the decision documents.
 
 ## bugs.md
 First line `Critical: n, major: n, minor: n`. Then one block per root cause, critical first:

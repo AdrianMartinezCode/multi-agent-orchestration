@@ -9,11 +9,13 @@ order: 2
 
 **Who:** `scout` (brief: map) and `verifier` (brief: rig check), at the same time. You may map a tiny repo yourself; the rig check still runs.
 
-**Out:** `map.md`: the areas, the UI and how it starts, the commands with their times, and the documents that hold decisions.
+**Out:** `map.md`: the areas, the UI and how it starts, the commands with their times, whether the tests run, those that already fail, and the documents that hold decisions.
 
-**What the answers change:**
-- Tests run here for Node, Python, Go, Cargo and `make test`. For any other stack, findings are confirmed by reading, the report says so, and the hunt is find only.
-- No tests: proofs use the language's default runner.
+**What the answers change.** Read the rig check by whether the test command ran to the end, not by its overall verdict:
+- Tests run: the hunt goes on as asked.
+- Tests cannot run (a package is missing that no one here can install, or the stack is not Node, Python, Go, Cargo or `make test`): confirm by reading, find only, and the report says so.
+- Some tests already fail: list them in `map.md`. The list goes into the fix, review, repair, repair check and final check briefs, and such a failure does not count against a repair.
+- Nothing to install is not a failure. A repo with no tests is not one either: proofs use the language's default runner.
 - No UI: no browser task. No documents: "should happen" rests on plain sense, with lower confidence.
 - A UI starts with `npm run dev` or `npm start`, or the task gives its URL. Otherwise read it as source and list it as "not opened".
 - A command over 8 minutes is split by folder. One that cannot be split goes to the report as "not run".
