@@ -41,7 +41,7 @@ Cheapest proof: command, query or test
 A findings file ends with `## Not reached`: areas, paths and situations.
 
 ## A verdict line
-`<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — severity — proof (test and branch, or command) — wider class or none`
+`<id>: confirmed | not reproduced | accepted by <decision> | duplicate of <id> — critical | major | minor — proof (test and branch, or command) — wider class or none`
 
 ## Severity
 - **Critical:** in normal use, data lost or corrupted, a usable security hole, or a wrong action in the human's name.
