@@ -192,7 +192,8 @@ word_path(W, Value) :-
 
 % -F, -t, -X, -f or -O among short flags (-F of the search commands is
 % --fixed-strings), the beginning of one of the long names, or a glob that
-% could become either.
+% could become either (a word with a space in it is text, such as a list in a
+% message).
 names_file(Sub, W) :-
     cluster(W, Letters),
     member(C, Letters),
@@ -207,6 +208,7 @@ names_file(_, W) :-
 names_file(_, W) :-
     sub_atom(W, 0, 1, _, '-'),
     option_name(W, Name),
+    \+ sub_atom(Name, _, _, _, ' '),
     has_glob(Name).
 
 % The letters and digits after the - of short flags.

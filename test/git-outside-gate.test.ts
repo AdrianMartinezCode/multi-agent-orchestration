@@ -142,6 +142,8 @@ describe("a git command that stays in the repo", () => {
     "git diff --relative HEAD",
     'git commit -am "see ../x and /etc/hosts"',
     'git commit -m "-F reads /etc/x"',
+    'git commit -m "Title" -m "- [x] see a/../b"',
+    'git commit -m "- ignore *.log" -m "/api is served"',
     "git grep -F '/api/' -- src",
     "git grep -nF '../x' src",
     "git log -F --grep=/api",
