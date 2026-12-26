@@ -1,6 +1,6 @@
 # 0037. Approvals: one-shot grants and a wake-up message; the grant key is the action list
 
-- Status: accepted
+- Status: accepted; amended by [0190](0190-one-approval-request-per-thread.md): a pending request is reused only within its thread
 - Date: 2026-12-01
 - Supersedes: "`ask` is answered as `deny`" in [0021](0021-gate-hook-turn-tokens.md); amends [0033](0033-prolog-decide-clauses.md) (`decide/4` now wraps `decide_rule/4`)
 

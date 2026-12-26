@@ -52,9 +52,11 @@ export class SqliteApprovals implements ApprovalStore {
     return this.db
       .transaction(() => {
         const existing = this.one(
-          "SELECT * FROM approvals WHERE agent = ? AND key = ? AND status = 'pending'",
+          `SELECT * FROM approvals WHERE agent = ? AND key = ? AND thread = ?
+             AND status = 'pending'`,
           req.agent,
           req.key,
+          req.thread,
         );
         if (existing) return { approval: existing, created: false };
         const id = randomBytes(4).toString("hex");
