@@ -10,7 +10,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setTimeout as delay } from "node:timers/promises";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AntigravityRunner } from "../src/adapters/antigravity/runner.ts";
 import { loadAgents } from "../src/adapters/definitions/agents.ts";
 import { fsDefinitions } from "../src/adapters/definitions/definitions.ts";
@@ -89,6 +90,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   if (oldTmpdir === undefined) delete process.env.TMPDIR;
   else process.env.TMPDIR = oldTmpdir;
   rmSync(tmp, { recursive: true, force: true });
@@ -202,6 +204,32 @@ const send = {
 const read = { tool: "read_file", args: { Path: "a.txt" } };
 const ls = { tool: "run_command", args: { CommandLine: "ls" } };
 const push = { tool: "run_command", args: { CommandLine: "git push" } };
+
+/**
+ * Runs one turn with the runner's timers held back until the fake has got to
+ * `ready`, so a slow machine cannot stop it sooner. The run must still go on
+ * 1 ms before `ms` have passed, and the timer of `ms` must then end it.
+ */
+async function runPast(
+  dispatcher: Dispatcher,
+  ms: number,
+  ready: () => boolean,
+): Promise<void> {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let ended = false;
+  const run = dispatcher.runOnce().finally(() => {
+    ended = true;
+  });
+  while (!ready() && !ended) await delay(20);
+  await vi.advanceTimersByTimeAsync(ms - 1);
+  await delay(200);
+  expect(ended).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  vi.useRealTimers();
+  await run;
+}
+
+const sentByFake = () => records().some((r) => r.mcp === "send_message");
 
 /** The turn failed for good: no retry, held sends dropped, nothing committed. */
 function expectStopped(outcomes: TurnOutcome[], msg: { id: string }): void {
@@ -334,19 +362,18 @@ describe("AntigravityRunner with a fake agy", () => {
           { ...push, states: ["ACTIVE"] },
           { sleep: 300 },
           send,
-          { sleep: 8000 },
+          // Longer than the test may take: only the timer can end the run.
+          { sleep: 60_000 },
         ],
       },
       { toolWaitMs: 2000 },
     );
     const msg = task();
-    const started = Date.now();
-    await dispatcher.runOnce();
-    expect(Date.now() - started).toBeLessThan(7000);
+    await runPast(dispatcher, 2000, sentByFake);
     // agy was still running after the ACTIVE step of the denied call.
-    expect(records().some((r) => r.mcp === "send_message")).toBe(true);
+    expect(sentByFake()).toBe(true);
     expectStopped(outcomes, msg);
-  }, 15_000);
+  }, 30_000);
 
   it("stops the turn for good on an ERROR step with no hook call", async () => {
     const { dispatcher, outcomes } = setup({
@@ -420,18 +447,16 @@ describe("AntigravityRunner with a fake agy", () => {
 
   it("stops after toolWaitMs a call with no hook call after an allowed one of its key ended in ERROR", async () => {
     const { dispatcher, outcomes } = setup(
-      { steps: [...unseenAfterError, { sleep: 300 }, send, { sleep: 8000 }] },
+      { steps: [...unseenAfterError, { sleep: 300 }, send, { sleep: 60_000 }] },
       { toolWaitMs: 2000 },
     );
     const msg = task();
-    const started = Date.now();
-    await dispatcher.runOnce();
-    expect(Date.now() - started).toBeLessThan(7000);
+    await runPast(dispatcher, 2000, sentByFake);
     // agy was still running after the ACTIVE step no hook saw.
-    expect(records().some((r) => r.mcp === "send_message")).toBe(true);
+    expect(sentByFake()).toBe(true);
     expectStopped(outcomes, msg);
     expect(outcomes[0]?.error).toContain("without an allow decision");
-  }, 15_000);
+  }, 30_000);
 
   it.each([
     ["at once", ls],
@@ -704,20 +729,20 @@ describe("AntigravityRunner with a fake agy", () => {
   it("stops after toolWaitMs when an ACTIVE step gets no decision", async () => {
     const { dispatcher, outcomes } = setup(
       {
+        // The send comes after, so the runner has read the ACTIVE step by then.
         steps: [
-          send,
           { ...ls, hook: false, states: ["ACTIVE"] },
-          { sleep: 8000 },
+          { sleep: 300 },
+          send,
+          { sleep: 60_000 },
         ],
       },
       { toolWaitMs: 200 },
     );
     const msg = task();
-    const started = Date.now();
-    await dispatcher.runOnce();
-    expect(Date.now() - started).toBeLessThan(6000);
+    await runPast(dispatcher, 200, sentByFake);
     expectStopped(outcomes, msg);
-  }, 15_000);
+  }, 30_000);
 
   it.each([
     ["no send", [{ stderr: "tool refused: no permission" }]],
@@ -745,18 +770,18 @@ describe("AntigravityRunner with a fake agy", () => {
 
   it("kills a run that takes too long and flags it as timed out", async () => {
     const { dispatcher, outcomes } = setup(
-      { steps: [{ sleep: 8000 }] },
+      { steps: [{ sleep: 60_000 }] },
       { timeoutMs: 500 },
     );
     task();
-    await dispatcher.runOnce();
+    await runPast(dispatcher, 500, () => starts().length > 0);
     expect(outcomes[0]).toMatchObject({
       status: "released",
       error: "timed out after 1s",
       timedOut: true,
     });
     expect(existsSync(runDir())).toBe(false);
-  });
+  }, 30_000);
 
   it("stops a running turn when the human cancels its thread; its send never commits", async () => {
     const cancels = new CancelRegistry(systemClock);
