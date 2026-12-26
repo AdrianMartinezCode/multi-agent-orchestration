@@ -94,7 +94,7 @@ Read a file with read_workflow("server-health", "<path>").
 
 `bug-hunt` (`workflows/bug-hunt/`) is a sequence of eight steps run by `bughunt-lead` of team `bughunt`: scope, map, crawl, validate, rank, fix, review, finish. A find-only hunt ends at rank. [How to ask for one](teams.md#hunting-the-bugs-of-a-repo), with an example of each kind, is in the teams guide; why it is built this way is [ADR 0199](../decisions/0199-bug-hunt-team.md). Real runs are pending.
 
-**It asks** for the scope and budget in `scope` and for the bugs to fix in `rank`, each only when the task does not say. **It returns** a ranked, validated bug list, and after fixes a local branch to merge.
+**It asks** for the scope and budget in `scope` and for the bugs to fix in `rank`, each only when the task does not say. Say "find only" or what to fix: a hunt waiting at `rank` holds up the next one. **It returns** a ranked, validated bug list, and after fixes a local branch to merge.
 
 **What it costs.** These are estimates, to agree as the task's budget:
 

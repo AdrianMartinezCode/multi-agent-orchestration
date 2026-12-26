@@ -278,3 +278,18 @@ describe("finding 7: smaller areas, and a turn stopped at 15 minutes", () => {
     expect(line).toMatch(/as you go/i);
   });
 });
+
+describe("callers say find only or what to fix", () => {
+  it("warns that otherwise the hunt waits at rank and holds the next", () => {
+    const guide = readFileSync(join(ROOT, "docs/guides/teams.md"), "utf8");
+    const paragraph = (
+      guide
+        .split(/\n\s*\n/)
+        .find((p) => /what\s+to\s+fix/i.test(p) && /rank/i.test(p)) ?? ""
+    ).replace(/\s+/g, " ");
+    expect(paragraph).toMatch(/find only/i);
+    expect(paragraph).toMatch(/what to fix/i);
+    expect(paragraph).toMatch(/wait\w* (at|in) `?rank/i);
+    expect(paragraph).toMatch(/(hold\w*( up)?|block\w*|delay\w*) the next/i);
+  });
+});

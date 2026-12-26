@@ -26,6 +26,8 @@ create_task("team:bughunt",
   workspace: "/home/you/code/shop")
 ```
 
+Always say "find only" or what to fix. A task that says neither waits at `rank` for your answer, with no time limit, and holds up the next hunt, since the lead takes one task at a time.
+
 Say in the task what the lead cannot guess: that the repo is private (it counts as public otherwise, and a public repo's commits and records say nothing about an open security hole), the URL of a running page, and the log files it may read.
 
 **What comes back.** The final answer is the report: the bugs ranked as critical, major and minor, what was not covered or not run, and the cost. After fixes it also names a local branch and the command that merges it. Merging is yours: nothing is pushed, and your checkout is not edited. The full list, with each bug's place, trigger and proof, is `bughunt/<task id>/bugs.md` in the lead's worktree under `data/worktrees/`. To fix more later, or to go on after a hunt that stopped short, send a new task with the same workspace: `Continue <run folder> from <step>, budget $<n>[, fix: <ids>]`. The step is `crawl`, `validate`, `rank` or `fix`, the budget is a new one, and the run folder is the absolute path of the old `bughunt/<task id>/`, for example "Continue /path/to/bughunt/t_1a2b from fix, budget $15, fix: B-01, B-04". The report of a hunt that stopped short ends with this text filled in. Before `fix` the hunt keeps its old base commit, and at `fix` it takes the current one.
