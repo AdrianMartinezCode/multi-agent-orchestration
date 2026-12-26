@@ -160,108 +160,64 @@ grep_plain(Flags) :-
     forall(member(F, Flags), memberchk(F, Known)).
 
 % git_reads_outside(+Words): a git command would read a file outside the repo
-% (ADR 0195). git diff compares plain files once a path of it is outside, git
-% fetch reads a repo given as a path, and some options name a file to read. A
-% revision range such as main..HEAD or a...b has no .. part of a path.
+% (ADR 0195). It never asks what role a word has, so an option it does not know
+% changes nothing: in diff, blame, fetch and ls-files every word is judged. The
+% other subcommands carry free text, so their words are judged only when one of
+% them could be an option that names a file to read.
 git_reads_outside(Words) :-
     git_call(Words, _, Sub, Args),
-    git_parsed(Args, Sub, Parsed),
-    member(Item, Parsed),
-    git_read_path(Sub, Item, Path),
-    leaves_repo(Path), !.
+    (   memberchk(Sub, [diff, blame, fetch, 'ls-files'])
+    ->  true
+    ;   member(Option, Args), names_file(Sub, Option)
+    ),
+    !,
+    member(W, Args),
+    word_path(W, Path),
+    (   leaves_repo(Path)
+    ;   Sub == fetch, sub_atom(Path, 0, _, _, 'file:')
+    ), !.
 
-git_read_path(_, file(Path), Path).
-git_read_path(Sub, operand(Path), Path) :- memberchk(Sub, [diff, fetch]).
-git_read_path(fetch, operand(Url), '/') :- sub_atom(Url, 0, _, _, 'file:').
+% A word, and what it may carry as a value: after a = of an option, or after
+% the letters of short flags.
+word_path(W, W).
+word_path(W, Value) :-
+    sub_atom(W, 0, 1, _, '-'),
+    sub_atom(W, _, 1, After, '='),
+    sub_atom(W, _, After, 0, Value).
+word_path(W, Value) :-
+    cluster(W, Letters),
+    length(Letters, N),
+    Start is N + 1,
+    sub_atom(W, Start, _, 0, Value).
 
-% The words after the subcommand as file(Value), the value of an option that
-% names a file to read, and operand(Word). Other options and their values are
-% left out, so a message or a search string is never read as a path.
-git_parsed([], _, []).
-git_parsed(['--'|Ws], _, Items) :- !,
-    findall(operand(W), member(W, Ws), Items).
-git_parsed([W|Ws], Sub, Items) :-
-    sub_atom(W, 0, 2, _, '--'), !,
+% -F, -t, -X, -f or -O among short flags (-F of the search commands is
+% --fixed-strings), the beginning of one of the long names, or a glob that
+% could become either.
+names_file(Sub, W) :-
+    cluster(W, Letters),
+    member(C, Letters),
+    memberchk(C, ['F', t, 'X', f, 'O']),
+    \+ ( C == 'F', memberchk(Sub, [grep, log, show]) ), !.
+names_file(_, W) :-
+    atom_concat('--', Long, W),
+    option_name(Long, Name),
+    Name \== '',
+    member(Full, [file, template, 'pathspec-from-file', 'exclude-from']),
+    sub_atom(Full, 0, _, _, Name), !.
+names_file(_, W) :-
+    sub_atom(W, 0, 1, _, '-'),
     option_name(W, Name),
-    sub_atom(Name, 2, _, 0, Long),
-    (   file_option(Sub, Long)
-    ->  (   atom_concat(Name, '=', Head), atom_concat(Head, Value, W)
-        ->  Items = [file(Value)|More], Rest = Ws
-        ;   file_next(Ws, Items, More, Rest)
-        )
-    ;   Items = More,
-        ( W == Name, value_option(Sub, Long), Ws = [_|Rest] -> true ; Rest = Ws )
-    ),
-    git_parsed(Rest, Sub, More).
-git_parsed([W|Ws], Sub, Items) :-
+    has_glob(Name).
+
+% The letters and digits after the - of short flags.
+cluster(W, Letters) :-
     short_flags(W, Flags),
-    Flags \== [], !,
-    (   value_cluster(Flags, Sub, Kind, Chars)
-    ->  short_value(Kind, Chars, Ws, Items, More, Rest)
-    ;   Items = More, Rest = Ws
-    ),
-    git_parsed(Rest, Sub, More).
-git_parsed([W|Ws], Sub, [operand(W)|Items]) :- git_parsed(Ws, Sub, Items).
+    leading_alnum(Flags, Letters).
 
-file_next([Value|Rest], [file(Value)|More], More, Rest) :- !.
-file_next([], More, More, []).
-
-% The first flag of a cluster that takes a value, and what is left after it.
-value_cluster([C|Cs], Sub, Kind, Chars) :-
-    (   short_option(Sub, C, Kind) -> Chars = Cs
-    ;   value_cluster(Cs, Sub, Kind, Chars)
-    ).
-
-% The value is the rest of the word, or else the next word unless the flag
-% takes only an attached one.
-short_value(file, [], Ws, Items, More, Rest) :- !,
-    file_next(Ws, Items, More, Rest).
-short_value(file, Chars, Ws, [file(Value)|More], More, Ws) :- !,
-    atom_chars(Value, Chars).
-short_value(next, [], [_|Rest], More, More, Rest) :- !.
-short_value(_, _, Ws, More, More, Ws).
-
-% The long options that name a file to read; git takes a beginning of one.
-file_option(Sub, Long) :-
-    atom_length(Long, N), N >= 1,
-    file_long(Sub, Full),
-    sub_atom(Full, 0, _, _, Long), !.
-
-file_long(blame, contents).
-file_long(blame, 'ignore-revs-file').
-file_long(commit, file).
-file_long(commit, template).
-file_long(merge, file).
-file_long('ls-files', 'exclude-from').
-file_long(Sub, 'pathspec-from-file') :-
-    memberchk(Sub, [add, checkout, commit, reset, restore, rm, stash]).
-
-value_option(commit, message).
-value_option(commit, author).
-value_option(commit, trailer).
-value_option(merge, message).
-
-short_option(diff, 'O', file).
-short_option(log, 'O', file).
-short_option(show, 'O', file).
-short_option(blame, 'S', file).
-short_option(commit, 'F', file).
-short_option(commit, t, file).
-short_option(merge, 'F', file).
-short_option(grep, f, file).
-short_option('ls-files', 'X', file).
-short_option(Sub, C, next) :-
-    memberchk(Sub-Letters,
-              [ diff-['S', 'G', 'I'], log-['S', 'G', 'L', n],
-                show-['S', 'G', 'L', n], blame-['L'], commit-[m, 'C', c],
-                merge-[m, s, 'X'], grep-[e, m, 'A', 'B', 'C'],
-                'ls-files'-[x] ]),
-    memberchk(C, Letters).
-short_option(Sub, C, attached) :-
-    memberchk(Sub-Letters,
-              [ diff-['M', 'C', 'B', 'X', 'U', l], blame-['C', 'M'],
-                commit-['S', u], merge-['S'] ]),
-    memberchk(C, Letters).
+leading_alnum([C|Cs], [C|Letters]) :-
+    char_type(C, alnum), !,
+    leading_alnum(Cs, Letters).
+leading_alnum(_, []).
 
 % A path that is absolute (but for /dev/null), under a home folder or with a
 % .. part, also one a wildcard can expand to.
