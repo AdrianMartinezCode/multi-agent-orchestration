@@ -209,8 +209,8 @@ describe("the reloaded log", () => {
     createdAt: AT,
   });
 
-  it("drops thinking entries whose message is done, failed or cancelled", () => {
-    const statuses = ["done", "failed", "cancelled", "claimed"] as const;
+  it("drops thinking entries whose message is done or failed", () => {
+    const statuses = ["done", "failed", "claimed"] as const;
     const thinking = Object.fromEntries(statuses.map((s) => [s, message(s)]));
     const next = reducer(
       { ...initialState, thinking },

@@ -110,7 +110,7 @@ export function reducer(state: UiState, action: Action): UiState {
       const ended = new Set(
         action.rows.flatMap((r) =>
           r.type === "message" &&
-          ["done", "failed", "cancelled"].includes(r.message.status)
+          (r.message.status === "done" || r.message.status === "failed")
             ? [r.message.id]
             : [],
         ),
