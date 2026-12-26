@@ -97,6 +97,29 @@ describe("task routes (ADR 0070)", () => {
     ).toBe(401);
   });
 
+  it("lists every unfinished task, however old, plus the newest finished ones", async () => {
+    setup();
+    const make = (input: string) =>
+      h.store.tasks.create({ agent: "writer", requestedBy: "human", input }).id;
+    const done = (input: string) => {
+      const id = make(input);
+      h.store.tasks.setState(id, "canceled");
+      return id;
+    };
+    const oldOpen = make("open");
+    done("oldest finished");
+    const second = done("second");
+    const waiting = make("waiting");
+    h.store.tasks.setState(waiting, "working");
+    h.store.tasks.setState(waiting, "input-required");
+    const newest = done("newest");
+    const res = await app.request(`${BASE}/api/tasks?limit=2`, {
+      headers: auth,
+    });
+    const list = (await res.json()) as Task[];
+    expect(list.map((t) => t.id)).toEqual([newest, waiting, second, oldOpen]);
+  });
+
   it("cancels a task", async () => {
     setup();
     const { id } = (await (
@@ -130,6 +153,50 @@ describe("task routes (ADR 0070)", () => {
       () => false,
     );
     expect(rest.map((m) => m.data.seq)).toEqual([seqs.at(-1)]);
+  });
+});
+
+describe("a reply names the question it answers", () => {
+  /** A task of writer's; `ask` puts a question and gives its event's seq. */
+  const asking = async () => {
+    setup();
+    const { id } = (await (
+      await post("/api/tasks", { agent: "writer", input: "Draft." })
+    ).json()) as { id: string };
+    const events = () => h.store.tasks.events(id, 0, 100);
+    const ask = (question: string) => {
+      h.store.tasks.setState(id, "working");
+      h.store.tasks.setState(id, "input-required", { question });
+      return events().findLast((e) => e.type === "task.state")?.seq;
+    };
+    const reply = (asked: number | undefined) =>
+      post(`/api/tasks/${id}/reply`, { message: "Engineers.", asked });
+    return { id, events, ask, reply };
+  };
+
+  it("answers 409 to an older question and applies only the latest one's reply", async () => {
+    const { id, events, ask, reply } = await asking();
+    const older = ask("Which audience?");
+    const latest = ask("Which length?");
+    const before = events();
+    const stale = await reply(older);
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toHaveProperty("error");
+    expect(events()).toEqual(before);
+    expect(h.store.tasks.get(id)?.state).toBe("input-required");
+    expect((await reply(latest)).status).toBe(200);
+    expect(h.store.tasks.get(id)?.state).not.toBe("input-required");
+  });
+
+  it("answers 409 when the task no longer waits for an answer", async () => {
+    const { id, events, ask, reply } = await asking();
+    const seq = ask("Which audience?");
+    h.store.tasks.setState(id, "working");
+    const before = events();
+    const res = await reply(seq);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toHaveProperty("error");
+    expect(events()).toEqual(before);
   });
 });
 

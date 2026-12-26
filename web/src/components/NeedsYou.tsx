@@ -24,7 +24,7 @@ type Props = {
   state: UiState;
   onDecide: (id: string, approve: boolean, reason?: string) => void;
   onAnswer: (id: string, answer: Answer) => void;
-  onAnswerTask: (id: string, message: string) => Promise<void>;
+  onAnswerTask: (id: string, message: string, asked?: number) => Promise<void>;
   onSelect: (thread: string) => void;
   onOpenTask: (id: string) => void;
 };
@@ -44,7 +44,8 @@ export function NeedsYou({
   const questions = need.questions.length + need.tasks.length;
   const total = need.count + verdicts.length;
   const box = useRef<HTMLElement>(null);
-  const before = useRef(total);
+  // The cards as last drawn: a removed one says where focus was taken from.
+  const drawn = useRef<HTMLElement[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   // Set by "Mark read": the report whose row gets focus once the read one is
   // gone (null: none follows).
@@ -59,14 +60,18 @@ export function NeedsYou({
     };
     markSeen(id);
   };
-  // After an answer the card is gone and focus falls to the page: move it to
-  // the next card, or to the list itself when none is left. After "Mark read"
-  // it stays among the reports, never on a button that answers or decides.
+  // After an answer the card is gone and focus falls to the page. A second or
+  // held Enter must not decide the next item, so focus goes to that card's
+  // heading, or the drawer's when none is left: never to a control. After
+  // "Mark read" it stays among the reports.
   useEffect(() => {
-    const dropped = total < before.current;
-    before.current = total;
     const el = box.current;
-    if (!dropped || !el || el.contains(document.activeElement)) return;
+    if (!el) return;
+    const previous = drawn.current;
+    const cards = [...el.querySelectorAll<HTMLElement>(".card.needs")];
+    drawn.current = cards;
+    const gone = previous.findIndex((c) => !c.isConnected);
+    if (gone < 0 || el.contains(document.activeElement)) return;
     const read = afterRead.current;
     afterRead.current = null;
     if (read) {
@@ -82,11 +87,13 @@ export function NeedsYou({
       ).focus();
       return;
     }
-    const next = el.querySelector<HTMLElement>(
-      "textarea, input, button, [tabindex]",
-    );
-    (next ?? el).focus();
-  }, [total]);
+    const next = cards[Math.min(gone, cards.length - 1)];
+    (
+      next?.querySelector<HTMLElement>(".card-head") ??
+      el.closest('[role="dialog"]')?.querySelector<HTMLElement>("h2") ??
+      el
+    ).focus();
+  });
   return (
     <section
       className="needs-you"
@@ -140,12 +147,12 @@ export function NeedsYou({
           className="card needs ev-rep-need"
           aria-label={`verdict on your report about ${targetName(state, r.target)}`}
         >
-          <div className="card-head">
+          <h4 className="card-head" tabIndex={-1}>
             <span>
               <b>{targetName(state, r.target)}</b> · {r.kind.replace("-", " ")}
             </span>
             {r.verdict && <VerdictChip verdict={r.verdict} />}
-          </div>
+          </h4>
           {r.verdict && (
             <p className="ev-rep-summary clamp">{r.verdict.summary}</p>
           )}

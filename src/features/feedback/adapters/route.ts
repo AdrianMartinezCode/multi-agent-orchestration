@@ -11,7 +11,12 @@ import { giveFeedback, listFeedback } from "../app/service.ts";
 import { feedbackView } from "../app/view.ts";
 import type { ReactionReader } from "../ports/reader.ts";
 
-const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
+const STATUS = {
+  not_found: 404,
+  denied: 403,
+  bad_request: 400,
+  conflict: 409,
+} as const;
 
 let reader: ReactionReader | null = null;
 

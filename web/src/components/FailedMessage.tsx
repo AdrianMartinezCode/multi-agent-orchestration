@@ -12,7 +12,7 @@ export function FailedMessage({
 }: {
   m: StoredMessage;
   state: UiState;
-  onRetry?: (m: StoredMessage) => void;
+  onRetry?: (m: StoredMessage) => unknown;
 }) {
   if (m.status !== "failed") return null;
   const text = failureText(m.lastError);

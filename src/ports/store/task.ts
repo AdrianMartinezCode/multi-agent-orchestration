@@ -91,7 +91,15 @@ export interface TaskStore {
   create(t: NewTask): Task;
   get(id: string): Task | null;
   /** Newest first. */
-  list(opts?: { limit?: number; requestedBy?: Caller }): Task[];
+  /**
+   * Newest first. `allUnfinished` returns every task not in a final state,
+   * however old, and `limit` then counts only the finished ones.
+   */
+  list(opts?: {
+    limit?: number;
+    requestedBy?: Caller;
+    allUnfinished?: boolean;
+  }): Task[];
   /**
    * Moves the task and appends its `task.state` event, in one transaction.
    * Throws on an unknown task or a move the state machine refuses.

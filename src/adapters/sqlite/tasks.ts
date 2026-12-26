@@ -118,21 +118,31 @@ export class SqliteTasks implements TaskStore {
     return row ? toTask(row) : null;
   }
 
-  list(opts: { limit?: number; requestedBy?: Caller } = {}): Task[] {
+  list(
+    opts: {
+      limit?: number;
+      requestedBy?: Caller;
+      allUnfinished?: boolean;
+    } = {},
+  ): Task[] {
+    const by = opts.requestedBy === undefined ? [] : [opts.requestedBy];
+    const mine = by.length > 0 ? "requested_by = ?" : "1";
+    const newest = "ORDER BY created_at DESC, rowid DESC";
     const limit = opts.limit ?? 100;
+    const final = FINAL_STATES.map(() => "?").join(", ");
     const rows = (
-      opts.requestedBy === undefined
+      opts.allUnfinished
         ? this.db
             .prepare(
-              "SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?",
+              `SELECT * FROM tasks WHERE ${mine} AND (state NOT IN (${final})
+                 OR rowid IN (SELECT rowid FROM tasks
+                   WHERE ${mine} AND state IN (${final}) ${newest} LIMIT ?))
+               ${newest}`,
             )
-            .all(limit)
+            .all(...by, ...FINAL_STATES, ...by, ...FINAL_STATES, limit)
         : this.db
-            .prepare(
-              `SELECT * FROM tasks WHERE requested_by = ?
-               ORDER BY created_at DESC, rowid DESC LIMIT ?`,
-            )
-            .all(opts.requestedBy, limit)
+            .prepare(`SELECT * FROM tasks WHERE ${mine} ${newest} LIMIT ?`)
+            .all(...by, limit)
     ) as TaskRow[];
     return rows.map(toTask);
   }

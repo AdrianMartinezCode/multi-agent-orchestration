@@ -66,7 +66,7 @@ afterEach(() => {
 // The page keeps the table in the address; here a state stands in for it.
 function Routed() {
   const [table, setTable] = useState<string | null>(null);
-  return <DatabaseTab table={table} onTable={setTable} onError={() => {}} />;
+  return <DatabaseTab table={table} onTable={setTable} />;
 }
 
 describe("DatabaseTab", () => {
@@ -101,7 +101,7 @@ describe("DatabaseTab", () => {
   it("keeps the last opened table pressed when the address drops it", async () => {
     const noop = () => {};
     const view = (table: string | null) => (
-      <DatabaseTab table={table} onTable={noop} onError={noop} />
+      <DatabaseTab table={table} onTable={noop} />
     );
     const { rerender } = render(view("tasks"));
     const tasks = () => screen.findByRole("button", { name: /^tasks/ });

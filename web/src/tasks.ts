@@ -78,12 +78,20 @@ export function runsOf(events: TaskEvent[]): RunRow[] {
   return runs;
 }
 
-/** The question an input-required task waits on, from its last state event. */
-export function questionOf(events: TaskEvent[]): string | undefined {
+/** The state event an input-required task waits on: its last one. */
+const waitingOn = (events: TaskEvent[]) => {
   const last = events.findLast((e) => e.type === "task.state");
-  return last?.data.state === "input-required"
-    ? str(last.data.question)
-    : undefined;
+  return last?.data.state === "input-required" ? last : undefined;
+};
+
+/** The question an input-required task waits on. */
+export function questionOf(events: TaskEvent[]): string | undefined {
+  return str(waitingOn(events)?.data.question);
+}
+
+/** What a reply names, so it cannot answer a newer question. */
+export function askedOf(events: TaskEvent[]): number | undefined {
+  return waitingOn(events)?.seq;
 }
 
 /** Merges streamed events into a detail, ignoring ones it already has. */

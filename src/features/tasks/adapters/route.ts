@@ -17,7 +17,12 @@ import {
 } from "../../../core/app/task-service.ts";
 import { isFinal } from "../../../core/domain/task.ts";
 
-const STATUS = { not_found: 404, denied: 403, bad_request: 400 } as const;
+const STATUS = {
+  not_found: 404,
+  denied: 403,
+  bad_request: 400,
+  conflict: 409,
+} as const;
 
 async function body(c: Context): Promise<Record<string, unknown>> {
   const b = await c.req.json().catch(() => null);
@@ -46,7 +51,9 @@ export function taskRoutes(app: Hono, deps: TaskServiceDeps): void {
       return c.json({ error: "limit must be a positive integer" }, 400);
     }
     const runs = reader();
-    return c.json(store.tasks.list({ limit }).map((t) => runs.annotate(t)));
+    // An unfinished task may wait for the human: it is never cut off.
+    const tasks = store.tasks.list({ limit, allUnfinished: true });
+    return c.json(tasks.map((t) => runs.annotate(t)));
   });
 
   app.get("/api/tasks/:id", (c) => {
@@ -91,12 +98,17 @@ export function taskRoutes(app: Hono, deps: TaskServiceDeps): void {
   });
 
   app.post("/api/tasks/:id/reply", async (c) => {
-    const { message } = await body(c);
+    const { message, asked } = await body(c);
     if (typeof message !== "string" || message.trim() === "") {
       return c.json({ error: 'expected JSON { "message": string }' }, 400);
     }
+    if (asked !== undefined && !Number.isInteger(asked)) {
+      return c.json({ error: "asked must be an integer" }, 400);
+    }
     try {
-      const task = await replyTask(http, "human", c.req.param("id"), message);
+      const id = c.req.param("id");
+      const seq = asked as number | undefined;
+      const task = await replyTask(http, "human", id, message, seq);
       return c.json(reader().annotate(task));
     } catch (e) {
       return fail(c, e);

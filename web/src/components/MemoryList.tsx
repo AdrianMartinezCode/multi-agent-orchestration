@@ -4,13 +4,16 @@ import {
   addressRoute,
   agentMatches,
   agentStats,
+  findProject,
   type MemoryAddress,
   type MemorySort,
   matchWord,
   needle,
   noteCount,
   plural,
+  projectId,
   projectMatches,
+  projectTitle,
   sortAgents,
   sortProjects,
 } from "../memory-view.ts";
@@ -132,7 +135,11 @@ export function MemoryList(p: ListProps) {
     addressRoute(
       mode === "project" ? { mode, project: id, q } : { mode, agent: id, q },
     );
-  const selected = mode === "project" ? address.project : address.agent;
+  const all = data?.projects ?? [];
+  // An old address by a shared key selects the one repo it opens.
+  const open = findProject(all, address.project);
+  const selected =
+    mode === "project" ? open && projectId(open, all) : address.agent;
   let total = "";
   let items: ReactNode = null;
   let none = false;
@@ -150,11 +157,12 @@ export function MemoryList(p: ListProps) {
       none = empty || shown.length === 0;
       items = shown.map((x) => (
         <RepoItem
-          key={x.key}
+          key={projectId(x, all)}
           p={x}
-          to={routeOf(x.key)}
+          title={projectTitle(x, all)}
+          to={routeOf(projectId(x, all))}
           go={p.go}
-          selected={x.key === selected}
+          selected={projectId(x, all) === selected}
           hits={filtering ? (hits.get(x) ?? 0) : null}
         />
       ));

@@ -99,7 +99,8 @@ export function Drawer({
           <div className="drawer-head with-tabs">
             <div className="drawer-title-row">
               {before}
-              <h2>{title}</h2>
+              {/* Focusable: where focus rests when the body has nothing left. */}
+              <h2 tabIndex={-1}>{title}</h2>
               {after}
               <button type="button" className="btn ghost sm" onClick={onClose}>
                 Close
@@ -110,7 +111,7 @@ export function Drawer({
         ) : (
           <div className="drawer-head">
             {before}
-            <h2>{title}</h2>
+            <h2 tabIndex={-1}>{title}</h2>
             {after}
             <button type="button" className="btn ghost sm" onClick={onClose}>
               Close

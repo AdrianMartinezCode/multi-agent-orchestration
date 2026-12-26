@@ -219,10 +219,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ agent, input }),
     }),
-  replyTask: (id: string, message: string) =>
+  /** `asked` names the question answered; the server refuses an older one. */
+  replyTask: (id: string, message: string, asked?: number) =>
     call<Task>(`/api/tasks/${encodeURIComponent(id)}/reply`, {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, asked }),
     }),
   cancelTask: (id: string) =>
     call<Task>(`/api/tasks/${encodeURIComponent(id)}/cancel`, {

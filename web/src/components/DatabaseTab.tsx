@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
+import { errorText } from "../format.ts";
 import type { DbTable, TablePage } from "../wire.ts";
 import { ListDetail } from "./ListDetail.tsx";
 
@@ -37,14 +38,12 @@ function Cell({ value }: { value: unknown }) {
 
 /** The stored data, read-only, one table at a time, newest first (ADR 0046). */
 export function DatabaseTab({
-  onError,
   table: routed = null,
   onTable,
   onBack,
 }: {
   /** "‹ Tables" on a phone: back to the list of tables. */
   onBack?: () => void;
-  onError: (e: unknown) => void;
   /** The table in the address (`/db/:table`), else the first one. */
   table?: string | null;
   onTable: (table: DbTable) => void;
@@ -56,22 +55,27 @@ export function DatabaseTab({
   const table = (routed ?? last.current ?? "messages") as DbTable;
   const setTable = onTable;
   const [pages, setPages] = useState<TablePage[]>([]);
+  // A failed read is said here, where the rows would be.
+  const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
+  const fail = useCallback((e: unknown) => setError(errorText(e)), []);
 
   useEffect(() => {
-    api.tables().then(setTables, onError);
-  }, [onError]);
+    api.tables().then(setTables, (e) => setListError(errorText(e)));
+  }, []);
 
   useEffect(() => {
     let live = true;
     setPages([]);
+    setError("");
     api.table(table, null).then(
       (p) => live && setPages([p]),
-      (e) => live && onError(e),
+      (e) => live && fail(e),
     );
     return () => {
       live = false;
     };
-  }, [table, onError]);
+  }, [table, fail]);
 
   const rows = pages.flatMap((p) => p.rows);
   const next = pages.at(-1)?.next ?? null;
@@ -87,9 +91,11 @@ export function DatabaseTab({
       }),
     ),
   );
-  const older = () =>
-    next !== null &&
-    api.table(table, next).then((p) => setPages((ps) => [...ps, p]), onError);
+  const older = () => {
+    if (next === null) return;
+    setError("");
+    api.table(table, next).then((p) => setPages((ps) => [...ps, p]), fail);
+  };
 
   return (
     <section className="database" aria-label="Database">
@@ -118,9 +124,17 @@ export function DatabaseTab({
           <div className="table-box">
             <h2 className="table-name">{table}</h2>
             <p className="hint">
-              Read-only. Newest first. {rows.length} rows shown.
+              Read-only. Newest first.
+              {pages.length > 0 && ` ${rows.length} rows shown.`}
             </p>
-            {rows.length === 0 ? (
+            {(error || listError) && (
+              <p className="error" role="alert">
+                {error || listError}
+              </p>
+            )}
+            {pages.length === 0 ? (
+              !error && <p className="hint">Loading…</p>
+            ) : rows.length === 0 ? (
               <p className="hint">No rows.</p>
             ) : (
               <table className="grid">

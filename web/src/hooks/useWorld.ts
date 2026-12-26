@@ -83,9 +83,14 @@ export function useWorld() {
     [],
   );
 
+  const thinking = useRef(state.thinking);
+  thinking.current = state.thinking;
   const reload = useCallback(async () => {
+    const since = thinking.current;
     await Promise.all([
-      api.agents().then((agents) => dispatch({ type: "agents", agents })),
+      api
+        .agents()
+        .then((agents) => dispatch({ type: "agents", agents, since })),
       api.teams().then((teams) => dispatch({ type: "teams", teams })),
       loadPlugins(),
       Promise.all([api.approvals(), api.questions()]).then(
