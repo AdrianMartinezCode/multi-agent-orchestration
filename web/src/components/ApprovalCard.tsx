@@ -88,7 +88,11 @@ export function ApprovalCard({ approval: a, onDecide, onSelect }: Props) {
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") reject();
-              if (e.key === "Escape") setRejecting(false);
+              if (e.key === "Escape") {
+                // Only the rejection is cancelled: a drawer must not close too.
+                e.stopPropagation();
+                setRejecting(false);
+              }
             }}
           />
         </label>
