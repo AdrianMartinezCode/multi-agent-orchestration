@@ -34,6 +34,7 @@ The load rules:
 - The folder name is the team id: lowercase letters, digits, `-` or `_`.
 - An agent is in **one team at most**; `agent.md` has no team field. The lead counts as a member, listed once and first.
 - Ids are plain and must be folders in `agents/`. A listed agent twice, an unknown agent or an agent already in another team is an error for that team only. A broken team is left out, and the others still load.
+- **Every agent a broken `team.md` names is denied everything** (`rules_error/0`) until the file is fixed, so a member it names does not work without the team's rules ([ADR 0195](../decisions/0195-broken-teams-saved-tokens-mockups-curl.md)). An agent that a team that loads already has is never held: it keeps that team's rules. A misspelled member name is not an agent's, so it holds nobody. The names are the words in its frontmatter (the whole file when the block is not closed) that are agents, leaving out `name`, `description`, `workflows` and `rules`. A file that names none holds every agent of the same project (core, or that plugin) that is in no team that loads. Fix the file from `pnpm cli teams`, which shows the error; you are never denied.
 
 ## Addressing a team
 

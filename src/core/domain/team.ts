@@ -34,7 +34,51 @@ export type Team = {
   dir: string;
 };
 
-export type TeamLoad = { teams: Team[]; errors: AgentConfigError[] };
+export type TeamLoad = {
+  teams: Team[];
+  errors: AgentConfigError[];
+  /** Each `team.md` that did not load, with the agents it names (ADR 0195). */
+  broken?: BrokenTeam[];
+};
+
+export type BrokenTeam = {
+  error: AgentConfigError;
+  /** Empty when the file names none, so its members are unknown. */
+  named: AgentId[];
+};
+
+/** Keys of `team.md` whose values name no member. */
+const NO_MEMBERS = /^(name|description|workflows|rules)\s*:/;
+
+/**
+ * The agents a `team.md` that did not load may mean as its lead or members:
+ * the words of its frontmatter (the whole file when that is not closed) that
+ * are agents. Read line by line, so a file that is not YAML still names them.
+ */
+export function namedInBrokenTeam(
+  text: string,
+  agents: AgentNames,
+  plugin?: string,
+): AgentId[] {
+  const lines = text.split(/\r?\n/);
+  const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
+  const closed = lines[0]?.trim() === "---" && end > 0;
+  const found = new Set<AgentId>();
+  let skip = false;
+  for (const line of closed ? lines.slice(1, end) : lines) {
+    // An indented line or a list item goes on with the key above it.
+    if (!/^[\s-]/.test(line)) skip = NO_MEMBERS.test(line);
+    if (skip) continue;
+    const value = line.replace(/#.*$/, "").replace(/^\s*[\w-]+\s*:/, "");
+    for (const word of value.match(/[a-z0-9_.-]+/gi) ?? []) {
+      const id = agents.resolve(word.toLowerCase().replace(/\.+$/, ""));
+      // A plugin's team is made of its own agents only.
+      const own = plugin === undefined || localName(plugin, id) !== undefined;
+      if (own && agents.has(id)) found.add(id);
+    }
+  }
+  return [...found];
+}
 
 const KEYS = ["name", "description", "lead", "members", "workflows", "rules"];
 /** A team folder: always plain; the loader adds the plugin's prefix. */

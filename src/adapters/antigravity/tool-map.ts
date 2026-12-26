@@ -215,8 +215,13 @@ export function mapAgyCall(
   let path = "";
   if (Object.hasOwn(kinds, "Path")) {
     path = rest.Path as string;
-    // `~` and `file://` mean somewhere else to a tool than to a path check.
-    if (path.startsWith("~") || /^[a-z][a-z0-9+.-]*:|\0/i.test(path)) {
+    // `~` and `file://` mean somewhere else to a tool than to a path check, and
+    // the gate trims surrounding spaces where this tool may not.
+    if (
+      path !== path.trim() ||
+      path.startsWith("~") ||
+      /^[a-z][a-z0-9+.-]*:|\0/i.test(path)
+    ) {
       return { deny: `argument 'Path' of ${name} is not a plain path` };
     }
     if (!isAbsolute(path)) {

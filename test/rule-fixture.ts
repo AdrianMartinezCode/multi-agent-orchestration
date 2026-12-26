@@ -81,6 +81,9 @@ export function ruleFixture() {
     /** Replace an agent's `agent.md`. */
     agentFile: (agent: string, text: string) =>
       write(fx.agentsDir, agent, "agent.md", text),
+    /** Write a team's `team.md`. */
+    teamFile: (id: string, text: string) =>
+      write(fx.teamsDir, id, "team.md", text),
     removeTeamRules: (file: string) =>
       unlinkSync(join(fx.teamsDir, "t", "rules", file)),
     /** Whether the next decisions have an approved grant. */
