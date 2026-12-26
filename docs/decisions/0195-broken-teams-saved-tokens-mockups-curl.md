@@ -14,7 +14,12 @@ A team's rules tighten what its members may do, so they must hold while `team.md
 
 **A path fact is about the path the tool opens.** One helper (`src/adapters/swipl/tool-path.ts`) serves reads, searches and edits: it trims surrounding spaces, expands `~`, resolves relative parts and `..`, and follows symlinks. The action term holds the path as the tool reads it; `real_path/1` and `real_dir/1` give the file and the working directory on disk when that differs, and a rule on a path holds for both (`opened_path/2`, `opened_in/4`, `all_inside/2`). So `edit_in_workspace`, `edit_only`, `search_scope` and the held-out checks judge where a link leads. What cannot be resolved for certain is denied (`path_unresolved/1`, invariant): a blank path, `~name`, a `..` that means one folder as text and another on disk, or a `..` in a search glob. A `Grep` glob only filters what is under its `path`, even when it starts with `/`.
 
-**A git command reads no file outside the repo** (`git_reads_outside/1`). A path that is absolute (but for `/dev/null`), starts with `~` or has a `..` part, also one a wildcard can expand to, is denied as a path of `git diff`, a repository of `git fetch` (with any `file:` URL), and the value of an option that names a file to read: `blame --contents`, `--ignore-revs-file`, `-S`; `commit -F`, `--file`, `-t`, `--template`; `merge -F`, `--file`; `--pathspec-from-file`; `grep -f`; `ls-files -X`, `--exclude-from`; `-O` of `diff`, `log` and `show`. A revision range has no `..` part of a path.
+**A git command reads no file outside the repo** (`git_reads_outside/1`). A path leaves the repo when it is absolute (but for `/dev/null`), starts with `~` or has a `..` part, also one a wildcard can expand to; a revision range has no such part. The rule asks no word what its role is, so an option it does not know changes nothing. It judges each word, what follows a `=` in an option, and what follows the letters and digits of short flags:
+
+- In `git diff`, `blame`, `fetch` and `ls-files`, no word after the subcommand may leave the repo (nor, in `git fetch`, start with `file:`).
+- The other subcommands carry free text. When a word could be an option that names a file to read, no word may leave the repo: `-F`, `-t`, `-X`, `-f` or `-O` among short flags (but `-F` of `grep`, `log` and `show`, which is `--fixed-strings`), the beginning of `--file`, `--template`, `--pathspec-from-file` or `--exclude-from`, or a wildcard in an option's name. Without such a word nothing is judged, so messages stay free.
+
+**A folder is known by its device and inode**, not by the text of its path. A search from a folder reaches the tokens when the folder is, by identity, one of the parents of the token folder. A search from a folder with a mount below it (`/proc/self/mounts`; none when the file is missing) reaches them too, unless it stays inside the agent's worktree, and then no glob is excused for starting in another folder. A `Grep`, `Glob` or `LS` of a folder that is a data folder under another name is judged by the data folder's own name too (`real_path/1`), so the held-out evals check holds for it.
 
 **No read tool and no search returns a saved token.** `secret_path/1` (invariant) denies:
 
@@ -35,6 +40,8 @@ A team's rules tighten what its members may do, so they must hold while `team.md
 - Moving the token files outside the repo is the stronger fix ([0094](0094-claude-push-deny-and-token-reads.md)).
 - An agent writes no file through a link that leaves its worktree.
 - `git diff` of an absolute path inside the worktree is denied too: name it relative.
+- A search string that looks like such a path is denied where every word is judged, such as `git diff -S '/api/'` or `git blame -L '/^x/,+3'`, and in any other subcommand beside a flag that could name a file.
+- A plain `Grep` of a folder with a mount below it, such as `/` or often `/tmp`, is denied: search a folder below it, or give a glob that no token file matches.
 - A URL with no scheme, such as `localhost:3000`, is denied to the builder's `curl`.
 - A mockup cannot use `?` or `#` to show a state.
 - The mockup rule judges the URL that is opened. Serving mockups over `http://localhost` and dropping `file_urls` from the browser capability is the stronger fix, and is not built.
