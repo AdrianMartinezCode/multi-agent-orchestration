@@ -88,8 +88,8 @@ function WholeNotice({
   if (whole?.thread === selected && whole.status === "failed") {
     return (
       <p className="whole-note run-error" role="alert">
-        Could not load the whole thread: {whole.why} Older messages may be
-        missing.{" "}
+        Could not load the whole thread: {whole.why.replace(/\.?$/, ".")} Older
+        messages may be missing.{" "}
         <button type="button" className="linkish" onClick={onRetry}>
           Try again
         </button>
