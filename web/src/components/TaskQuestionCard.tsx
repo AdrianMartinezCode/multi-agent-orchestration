@@ -41,6 +41,7 @@ export function TaskQuestionCard({
       </div>
       {question !== undefined && <Markdown text={question} />}
       <Composer
+        draftKey={`task:${task.id}`}
         label={`answer to ${task.agent}`}
         placeholder="Answer, then Enter"
         onSend={(text) => onAnswer(task.id, text)}

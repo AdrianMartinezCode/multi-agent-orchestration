@@ -25,6 +25,7 @@ import { WorkflowsView } from "./components/WorkflowsView.tsx";
 import { unseenVerdicts, useSeen } from "./evalsSeen.ts";
 import { OpenRouteContext } from "./hooks/openRoute.ts";
 import { useActions } from "./hooks/useActions.ts";
+import { DraftsContext, draftStore } from "./hooks/useDraft.ts";
 import { RefreshContext, useFetched } from "./hooks/useFetched.ts";
 import { useLayout } from "./hooks/useLayout.ts";
 import { useRoute } from "./hooks/useRoute.ts";
@@ -46,6 +47,7 @@ const BUSY = new Set(["running", "thinking", "working", "retrying"]);
 
 /** The page: loads the world, reads the address, lays the views out (ADR 0112). */
 export function App() {
+  const [drafts] = useState(draftStore);
   const world = useWorld();
   const { state, dispatch, threads, refresh, conn, error, showError } = world;
   // "Updated" is when the page last heard from the server: any change of what it shows.
@@ -218,204 +220,208 @@ export function App() {
     <RefreshContext.Provider value={refresh}>
       <PluginsContext.Provider value={listedPlugins}>
         <OpenRouteContext.Provider value={navigate}>
-          <div
-            className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
-          >
-            <SkipLink />
-            {!needsOpen && (
-              <ErrorNotice error={error} onDismiss={dismissError} />
-            )}
-            {narrow ? (
-              <MobileBar
-                title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
-                waiting={waiting}
-                menuOpen={menuOpen}
-                onMenu={() => setMenuOpen(true)}
-                onNeedsYou={() => setNeedsOpen(true)}
-              />
-            ) : (
-              <Nav {...nav} />
-            )}
-            <div className="stage">
-              {view === "database" ? (
-                <DatabaseTab
-                  table={route.id}
-                  onTable={(id) => navigate({ view: "database", id })}
-                  onBack={() => navigate({ view: "database", id: null })}
-                />
-              ) : view === "tasks" ? (
-                <TasksView
-                  agents={state.agents}
-                  teams={state.teams}
-                  tasks={world.tasks}
-                  onReload={world.loadTasks}
-                  selected={route.id}
-                  onSelect={(id) => navigate({ view: "tasks", id })}
-                  onThread={select}
-                  onError={showError}
-                />
-              ) : view === "workflows" ? (
-                <WorkflowsView
-                  listing={workflows.data}
-                  error={workflows.error}
-                  onRetry={() => setWorkflowTries((n) => n + 1)}
-                  selected={route.id}
-                  onSelect={(name) => navigate({ view: "workflows", id: name })}
-                  onOpen={navigate}
-                  narrow={narrow}
-                />
-              ) : view === "plugins" ? (
-                <PluginsView
-                  load={state.plugins}
-                  selected={route.id}
-                  onSelect={(id, opts) =>
-                    navigate({ view: "plugins", id }, opts)
-                  }
-                  narrow={narrow}
-                  workflows={workflows.data}
-                />
-              ) : view === "memory" ? (
-                <MemoryView
-                  data={memory.data}
-                  error={memory.error}
-                  onRetry={() => setMemoryTries((n) => n + 1)}
-                  agents={state.agents}
-                  address={readAddress(route.query)}
-                  onRoute={navigate}
-                />
-              ) : view === "gate" ? (
-                <GateView
-                  route={route}
-                  onRoute={navigate}
-                  agents={state.agents.map((a) => a.id)}
-                />
-              ) : view === "metrics" ? (
-                <MetricsView
-                  scope={route.query?.scope ?? "all"}
-                  range={readRange(route.query?.since)}
-                  threads={threads}
-                  agents={state.agents.map((a) => a.id)}
-                />
-              ) : view === "evals" ? (
-                <EvalsView
-                  sub={route.id}
-                  detail={route.sub ?? null}
-                  query={route.query}
-                  teams={state.teams}
-                  names={Object.fromEntries(
-                    state.agents.map((a) => [a.id, a.name ?? a.id]),
-                  )}
-                  onRoute={navigate}
-                  toLabel={counts.toLabel}
-                  onWaiting={setLabelsLive}
-                  onSent={() => setLabelsSent((n) => n + 1)}
-                />
-              ) : view === "agents" ? (
-                <AgentBoard
-                  state={state}
-                  threads={threads}
-                  onDetails={openAgent}
-                  onThread={select}
-                  onRetryPlugins={() => void world.reloadPlugins()}
+          <DraftsContext.Provider value={drafts}>
+            <div
+              className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
+            >
+              <SkipLink />
+              {!needsOpen && (
+                <ErrorNotice error={error} onDismiss={dismissError} />
+              )}
+              {narrow ? (
+                <MobileBar
+                  title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
+                  waiting={waiting}
+                  menuOpen={menuOpen}
+                  onMenu={() => setMenuOpen(true)}
+                  onNeedsYou={() => setNeedsOpen(true)}
                 />
               ) : (
-                <ThreadsView
+                <Nav {...nav} />
+              )}
+              <div className="stage">
+                {view === "database" ? (
+                  <DatabaseTab
+                    table={route.id}
+                    onTable={(id) => navigate({ view: "database", id })}
+                    onBack={() => navigate({ view: "database", id: null })}
+                  />
+                ) : view === "tasks" ? (
+                  <TasksView
+                    agents={state.agents}
+                    teams={state.teams}
+                    tasks={world.tasks}
+                    onReload={world.loadTasks}
+                    selected={route.id}
+                    onSelect={(id) => navigate({ view: "tasks", id })}
+                    onThread={select}
+                    onError={showError}
+                  />
+                ) : view === "workflows" ? (
+                  <WorkflowsView
+                    listing={workflows.data}
+                    error={workflows.error}
+                    onRetry={() => setWorkflowTries((n) => n + 1)}
+                    selected={route.id}
+                    onSelect={(name) =>
+                      navigate({ view: "workflows", id: name })
+                    }
+                    onOpen={navigate}
+                    narrow={narrow}
+                  />
+                ) : view === "plugins" ? (
+                  <PluginsView
+                    load={state.plugins}
+                    selected={route.id}
+                    onSelect={(id, opts) =>
+                      navigate({ view: "plugins", id }, opts)
+                    }
+                    narrow={narrow}
+                    workflows={workflows.data}
+                  />
+                ) : view === "memory" ? (
+                  <MemoryView
+                    data={memory.data}
+                    error={memory.error}
+                    onRetry={() => setMemoryTries((n) => n + 1)}
+                    agents={state.agents}
+                    address={readAddress(route.query)}
+                    onRoute={navigate}
+                  />
+                ) : view === "gate" ? (
+                  <GateView
+                    route={route}
+                    onRoute={navigate}
+                    agents={state.agents.map((a) => a.id)}
+                  />
+                ) : view === "metrics" ? (
+                  <MetricsView
+                    scope={route.query?.scope ?? "all"}
+                    range={readRange(route.query?.since)}
+                    threads={threads}
+                    agents={state.agents.map((a) => a.id)}
+                  />
+                ) : view === "evals" ? (
+                  <EvalsView
+                    sub={route.id}
+                    detail={route.sub ?? null}
+                    query={route.query}
+                    teams={state.teams}
+                    names={Object.fromEntries(
+                      state.agents.map((a) => [a.id, a.name ?? a.id]),
+                    )}
+                    onRoute={navigate}
+                    toLabel={counts.toLabel}
+                    onWaiting={setLabelsLive}
+                    onSent={() => setLabelsSent((n) => n + 1)}
+                  />
+                ) : view === "agents" ? (
+                  <AgentBoard
+                    state={state}
+                    threads={threads}
+                    onDetails={openAgent}
+                    onThread={select}
+                    onRetryPlugins={() => void world.reloadPlugins()}
+                  />
+                ) : (
+                  <ThreadsView
+                    state={state}
+                    summary={threads.find((t) => t.id === state.selected)}
+                    rail={rail}
+                    narrow={narrow}
+                    showList={route.id === null}
+                    onBack={() => navigate({ view: "threads", id: null })}
+                    detailsHidden={detailsHidden}
+                    onHideDetails={() => setDetailsHidden(!detailsHidden)}
+                    flowOpen={flowOpen}
+                    onFlow={setFlowOpen}
+                    chat={chat}
+                    actions={actions}
+                    onError={showError}
+                    side={side}
+                    onSide={openSide}
+                    onOpenPair={(pair) => openSide({ kind: "pair", pair })}
+                    onDetails={openAgent}
+                    states={states}
+                    live={
+                      state.selected ? liveInThread(state, state.selected) : []
+                    }
+                    timeline={timeline}
+                  />
+                )}
+              </div>
+              {menuOpen && narrow && (
+                <Drawer title="Menu" side="left" onClose={closeMenu}>
+                  <Nav {...nav} className="in-drawer" onPick={closeMenu} />
+                </Drawer>
+              )}
+              {needsOpen && (
+                <NeedsDrawer
                   state={state}
-                  summary={threads.find((t) => t.id === state.selected)}
-                  rail={rail}
-                  narrow={narrow}
-                  showList={route.id === null}
-                  onBack={() => navigate({ view: "threads", id: null })}
-                  detailsHidden={detailsHidden}
-                  onHideDetails={() => setDetailsHidden(!detailsHidden)}
-                  flowOpen={flowOpen}
-                  onFlow={setFlowOpen}
-                  chat={chat}
+                  count={waiting}
                   actions={actions}
-                  onError={showError}
-                  side={side}
-                  onSide={openSide}
-                  onOpenPair={(pair) => openSide({ kind: "pair", pair })}
-                  onDetails={openAgent}
-                  states={states}
-                  live={
-                    state.selected ? liveInThread(state, state.selected) : []
+                  error={error}
+                  onDismissError={dismissError}
+                  onClose={closeNeeds}
+                  onThread={select}
+                  onTask={(id) => navigate({ view: "tasks", id })}
+                  verdicts={verdicts}
+                  onReport={(id) =>
+                    navigate({
+                      view: "evals",
+                      id: "reports",
+                      query: { report: id },
+                    })
                   }
-                  timeline={timeline}
+                />
+              )}
+              {team && (
+                <TeamDetails
+                  team={team}
+                  agents={state.agents}
+                  states={states}
+                  tab={route.query?.tab}
+                  onTab={(tab) =>
+                    navigate(
+                      {
+                        view: "teams",
+                        id: team.id,
+                        ...(tab !== "overview" && { query: { tab } }),
+                      },
+                      { replace: true },
+                    )
+                  }
+                  onOpenAgent={openAgent}
+                  onClose={() => navigate({ view: "agents", id: null })}
+                />
+              )}
+              {details !== null && (
+                <AgentDetails
+                  id={details}
+                  live={liveUse(state, details)}
+                  teams={state.teams}
+                  {...(card && { card, status: agentState(state, card) })}
+                  others={state.agents
+                    .filter((a) => !a.error && a.id !== details)
+                    .map((a) => a.id)}
+                  questions={state.questions.filter((q) => q.agent === details)}
+                  approvals={state.approvals.filter((a) => a.agent === details)}
+                  tab={route.query?.tab}
+                  onTab={(tab) =>
+                    navigate(
+                      {
+                        view: "agents",
+                        id: details,
+                        ...(tab !== "overview" && { query: { tab } }),
+                      },
+                      { replace: true },
+                    )
+                  }
+                  onClose={closeDetails}
                 />
               )}
             </div>
-            {menuOpen && narrow && (
-              <Drawer title="Menu" side="left" onClose={closeMenu}>
-                <Nav {...nav} className="in-drawer" onPick={closeMenu} />
-              </Drawer>
-            )}
-            {needsOpen && (
-              <NeedsDrawer
-                state={state}
-                count={waiting}
-                actions={actions}
-                error={error}
-                onDismissError={dismissError}
-                onClose={closeNeeds}
-                onThread={select}
-                onTask={(id) => navigate({ view: "tasks", id })}
-                verdicts={verdicts}
-                onReport={(id) =>
-                  navigate({
-                    view: "evals",
-                    id: "reports",
-                    query: { report: id },
-                  })
-                }
-              />
-            )}
-            {team && (
-              <TeamDetails
-                team={team}
-                agents={state.agents}
-                states={states}
-                tab={route.query?.tab}
-                onTab={(tab) =>
-                  navigate(
-                    {
-                      view: "teams",
-                      id: team.id,
-                      ...(tab !== "overview" && { query: { tab } }),
-                    },
-                    { replace: true },
-                  )
-                }
-                onOpenAgent={openAgent}
-                onClose={() => navigate({ view: "agents", id: null })}
-              />
-            )}
-            {details !== null && (
-              <AgentDetails
-                id={details}
-                live={liveUse(state, details)}
-                teams={state.teams}
-                {...(card && { card, status: agentState(state, card) })}
-                others={state.agents
-                  .filter((a) => !a.error && a.id !== details)
-                  .map((a) => a.id)}
-                questions={state.questions.filter((q) => q.agent === details)}
-                approvals={state.approvals.filter((a) => a.agent === details)}
-                tab={route.query?.tab}
-                onTab={(tab) =>
-                  navigate(
-                    {
-                      view: "agents",
-                      id: details,
-                      ...(tab !== "overview" && { query: { tab } }),
-                    },
-                    { replace: true },
-                  )
-                }
-                onClose={closeDetails}
-              />
-            )}
-          </div>
+          </DraftsContext.Provider>
         </OpenRouteContext.Provider>
       </PluginsContext.Provider>
     </RefreshContext.Provider>

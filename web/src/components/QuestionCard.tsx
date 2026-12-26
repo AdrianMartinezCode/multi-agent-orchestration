@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDraft } from "../hooks/useDraft.ts";
 import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
 import { Avatar } from "./ui.tsx";
@@ -26,8 +27,8 @@ export function QuestionCard({
   inline = false,
 }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
-  const [other, setOther] = useState(q.options.length === 0);
-  const [text, setText] = useState("");
+  const { text, setText } = useDraft(`question:${q.id}`);
+  const [other, setOther] = useState(q.options.length === 0 || text !== "");
   const proposal = q.proposal;
   const send = (a: Answer) => onAnswer(q.id, a);
   const toggle = (o: string) =>

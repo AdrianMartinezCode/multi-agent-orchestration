@@ -201,7 +201,7 @@ const type = (el: HTMLElement, value: string) =>
 const enter = async (el: HTMLElement) => {
   await act(async () => fireEvent.keyDown(el, { key: "Enter" }));
 };
-const valueOf = (el: HTMLElement) => (el as HTMLTextAreaElement).value;
+const fieldValue = (el: HTMLElement) => (el as HTMLTextAreaElement).value;
 const isDisabled = (el: HTMLElement) => (el as HTMLButtonElement).disabled;
 
 /** The page on its latest thread, t1. */
@@ -277,7 +277,7 @@ describe("a failed action says so", () => {
     await enter(box);
     await settle();
     expect(posts).toContain("/api/tasks/t_1/reply");
-    expect(valueOf(box)).toBe("use Go");
+    expect(fieldValue(box)).toBe("use Go");
     expect(within(dialog).getByRole("alert").textContent).toContain(
       "reply exploded",
     );
@@ -289,12 +289,12 @@ describe("typed text is kept", () => {
     await ready();
     type(messageBox(), "draft for one");
     await openThread("Build failed");
-    expect(valueOf(messageBox())).toBe("");
+    expect(fieldValue(messageBox())).toBe("");
     type(messageBox(), "draft for nine");
     await openThread("Plan the work");
-    expect(valueOf(messageBox())).toBe("draft for one");
+    expect(fieldValue(messageBox())).toBe("draft for one");
     await openThread("Build failed");
-    expect(valueOf(messageBox())).toBe("draft for nine");
+    expect(fieldValue(messageBox())).toBe("draft for nine");
   });
 
   it("keeps a half-typed Other answer across a change of thread (U1-2)", async () => {
@@ -305,7 +305,7 @@ describe("typed text is kept", () => {
     await openThread("Build failed");
     await openThread("Plan the work");
     const box = screen.queryByRole("textbox", { name: "your answer" });
-    expect(box && valueOf(box)).toBe("Rust, beca");
+    expect(box && fieldValue(box)).toBe("Rust, beca");
   });
 
   it("keeps what was typed while a send was pending, and clears the sent part (U1-2)", async () => {
@@ -320,9 +320,9 @@ describe("typed text is kept", () => {
     const box = screen.getByRole("textbox", { name: "message" });
     type(box, "first");
     await enter(box);
-    type(box, `${valueOf(box)} second`);
+    type(box, `${fieldValue(box)} second`);
     await act(async () => resolve());
-    expect(valueOf(box).trim()).toBe("second");
+    expect(fieldValue(box).trim()).toBe("second");
   });
 });
 

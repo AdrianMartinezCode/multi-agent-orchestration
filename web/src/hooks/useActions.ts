@@ -84,6 +84,7 @@ export function useActions(d: Deps) {
       ...(at !== null && { thread: at }),
     });
     d.select(sent.thread);
+    return sent.thread;
   };
 
   /** No retry route exists: send the failed message again, in its thread (ADR 0113). */

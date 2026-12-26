@@ -163,6 +163,7 @@ export function TaskPanel({
           <Markdown text={question} />
           {task.requestedBy === "human" ? (
             <Composer
+              draftKey={`task:${task.id}`}
               label="answer"
               placeholder="Answer, then Enter"
               onSend={(text) =>

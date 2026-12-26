@@ -15,7 +15,8 @@ type Props = {
   state: UiState;
   /** The subconversation in focus; null writes in the main thread. */
   pair: Pair | null;
-  onPost: (to: string, body: string) => Promise<void>;
+  /** Resolves to the thread the message joined. */
+  onPost: (to: string, body: string) => Promise<string | undefined>;
   onError: (e: unknown) => void;
 };
 
@@ -43,10 +44,15 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
   const name = targetName(target, state.teams);
   const where = pair ? `${pair.a} ↔ ${pair.b}` : "main thread";
 
+  const draft = (thread: string) =>
+    `post:${thread}${pair ? `/${pair.a}/${pair.b}` : ""}`;
+
   const send = async (body: string) => {
     if (!target) throw new Error("no agent to send to");
     try {
-      await onPost(target, body);
+      const thread = await onPost(target, body);
+      // The first message opens its thread: what was typed meanwhile goes along.
+      return state.selected === null && thread ? draft(thread) : undefined;
     } catch (e) {
       onError(e);
       throw e;
@@ -64,6 +70,7 @@ export function PostForm({ state, pair, onPost, onError }: Props) {
           onChange={setTo}
         />
         <Composer
+          draftKey={draft(state.selected ?? "new")}
           onSend={send}
           label={`message to ${name} in ${where}`}
           placeholder={`Message ${name}…`}
