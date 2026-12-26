@@ -79,12 +79,26 @@ git_power_word(_, W) :-
         sub_atom(Name, 0, _, _, Shortest)
     ;   has_glob(Name)
     ), !.
-git_power_word(grep, W) :-
+git_power_word(Sub, W) :-
+    short_power_flag(Sub, Power),
     short_flags(W, Flags),
     member(C, Flags),
-    (   grep_value_flag(C) -> !, fail
-    ;   memberchk(C, ['O', '*', '?', '['])
+    (   short_value_flag(Sub, C) -> !, fail
+    ;   memberchk(C, [Power, '*', '?', '['])
     ), !.
+
+% The short flag of a git command that writes a file or runs a program.
+short_power_flag(grep, 'O').
+short_power_flag(rebase, x).
+short_power_flag(archive, o).
+short_power_flag('format-patch', o).
+
+% The short flags whose value is the rest of the word, per command: what
+% follows them is not a flag.
+short_value_flag(grep, C) :- grep_value_flag(C).
+short_value_flag(rebase, C) :- memberchk(C, [s, 'X', 'C', 'S']).
+short_value_flag('format-patch', C) :-
+    memberchk(C, [v, l, 'B', 'C', 'G', 'I', 'M', 'O', 'S', 'U']).
 
 % --name=value or --name: the name.
 option_name(W, Name) :-

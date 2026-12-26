@@ -95,6 +95,33 @@ describe("git options that write a file or run a program", () => {
     expect(await answers("scout", list, ["git"])).toEqual(all(list, GIT));
   });
 
+  it("include -x of rebase and -o of archive and format-patch", async () => {
+    const list = [
+      "git rebase -x make main",
+      "git rebase -xmake main",
+      "git rebase -ix make main",
+      "git archive -o out HEAD",
+      "git archive -oout HEAD",
+      "git archive -vo out HEAD",
+      "git format-patch -o out -1",
+      "git format-patch -oout -1",
+      "git format-patch -so out -1",
+    ];
+    expect(await answers("scout", list, ["git"])).toEqual(all(list, GIT));
+  }, 60_000);
+
+  it("leave -x and -o alone where they are not those options", async () => {
+    const list = [
+      "git rebase -i main",
+      "git rebase -Xtheirs main",
+      "git rebase -sx main",
+      "git format-patch -Oorder.txt -1",
+      "git format-patch -1 HEAD",
+      "git archive --format=tar HEAD",
+    ];
+    expect(await answers("scout", list, ["git"])).toEqual(all(list, PASS));
+  }, 60_000);
+
   it("leave normal git commands alone", async () => {
     const list = [
       "git log --oneline -5 --format=%h",
