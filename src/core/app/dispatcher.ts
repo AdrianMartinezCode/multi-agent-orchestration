@@ -63,8 +63,20 @@ const errorMessage = (e: unknown) =>
 export class Dispatcher {
   /** Writes about claimed messages that wait for the database to be free. */
   private waiting = 0;
+  /** The last gate answer was that the rules do not load. */
+  private rulesBroken = false;
+  /** The `hold` of the latest `runUntilIdle`. */
+  private hold: (() => boolean) | undefined;
 
   constructor(private readonly deps: DispatcherDeps) {}
+
+  /**
+   * Whether messages stay queued on purpose: the rules do not load, or a
+   * restart waits for the running turns. The watchdog does not count that wait.
+   */
+  get holding(): boolean {
+    return this.rulesBroken || (this.hold?.() ?? false);
+  }
 
   /** A write about a claimed message: it must happen, or the claim stays (ADR 0187). */
   private async write<T>(what: string, fn: () => T): Promise<T> {
@@ -112,6 +124,7 @@ export class Dispatcher {
     turns: number;
     stopped: "idle" | "paused" | "max_turns" | "held";
   }> {
+    this.hold = opts.hold;
     const parallel = Math.max(1, opts.parallel ?? 1);
     const pollMs = opts.pollMs ?? 1000;
     const running = new Set<Promise<void>>();
@@ -224,7 +237,8 @@ export class Dispatcher {
       }),
       ...(message.team && { team: message.team }),
     });
-    if (check.rule === RULES_ERROR) {
+    this.rulesBroken = check.rule === RULES_ERROR;
+    if (this.rulesBroken) {
       // Not the message's fault: keep it queued, attempts unchanged.
       await this.write("unclaim message", () =>
         store.transaction(() => {

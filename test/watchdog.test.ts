@@ -22,7 +22,7 @@ import type { AgentRunner, TurnResult } from "../src/ports/runner.ts";
 import type { Caller } from "../src/ports/store/task.ts";
 import { systemClock, testClock } from "./clock.ts";
 import { gitRepo } from "./git.ts";
-import { Harness } from "./harness.ts";
+import { Harness, text } from "./harness.ts";
 import { prolog } from "./prolog.ts";
 
 let h: Harness;
@@ -414,6 +414,47 @@ describe("work that is not stuck is left alone", () => {
 
     registry.done("some-other-turn");
     expect(checkStalled(busy, later(PAST))).toHaveLength(1);
+  });
+
+  it("messages the dispatcher leaves queued while the rules do not load", async () => {
+    let broken = true;
+    const { runner } = h.setup(
+      { writer: () => [text("done")] },
+      {
+        gate: (gate) => (input) =>
+          broken
+            ? Promise.resolve({ decision: "deny", rule: "rules_error/0" })
+            : gate(input),
+      },
+    );
+    const tasks = [startTask().task, startTask().task];
+    const watch = deps({ holding: () => runner.holding });
+    expect((await runner.runUntilIdle({ parallel: 4 })).stopped).toBe("paused");
+
+    expect(checkStalled(watch, later(PAST))).toEqual([]);
+    expect(tasks.map((t) => h.store.tasks.get(t.id)?.state)).toEqual([
+      "working",
+      "working",
+    ]);
+
+    broken = false;
+    await runner.runOnce();
+    expect(checkStalled(watch, later(PAST))).toHaveLength(1);
+  });
+
+  it("messages the dispatcher leaves queued while it waits for a restart", async () => {
+    const { runner } = h.setup({ writer: [[text("unused")]] });
+    const { task, message } = startTask();
+    let hold = true;
+    const watch = deps({ holding: () => runner.holding });
+    const held = await runner.runUntilIdle({ hold: () => hold });
+    expect(held).toEqual({ turns: 0, stopped: "held" });
+
+    expect(checkStalled(watch, later(PAST))).toEqual([]);
+    untouched(message.id, "queued", task.id);
+
+    hold = false;
+    expect(checkStalled(watch, later(PAST))).toHaveLength(1);
   });
 
   it("messages in a thread that is not a task", () => {
