@@ -72,6 +72,13 @@ export class Dispatcher {
    * no message queued or claimed: no gate answer would come for it.
    */
   private readonly rulesBroken = new Set<AgentId>();
+  /**
+   * The agents of `rulesBroken` that the claim leaves out: asked again by the
+   * next pass, and every `pollMs` while a turn runs.
+   */
+  private readonly skipped = new Set<AgentId>();
+  /** Turns a runner has now. */
+  private delivering = 0;
   /** The `hold` of the latest `runUntilIdle`. */
   private hold: (() => boolean) | undefined;
 
@@ -113,6 +120,7 @@ export class Dispatcher {
    * queued; "paused" when the rules do not load, with the message left queued.
    */
   async runOnce(): Promise<"worked" | "idle" | "paused"> {
+    this.skipped.clear();
     const message = this.claim();
     if (!message) return "idle";
     const outcome = await this.dispatch(message);
@@ -122,13 +130,13 @@ export class Dispatcher {
   }
 
   /**
-   * Runs turns until nothing is claimable and none is running, or the rules
-   * pause it. Up to `parallel` turns run at once (ADR 0050), never two of one
+   * Runs turns until nothing is claimable and none is running. An agent whose
+   * rules do not load keeps its messages queued while the others run, and the
+   * pass then ends "paused". Up to `parallel` turns run at once (ADR 0050), never two of one
    * instance (the claim skips busy ones, ADR 0049). A freed slot is refilled
    * at once; while slots are free, the queue is polled every `pollMs` for
    * messages that arrive during long turns, and `onTick` runs (schedules).
-   * After a pause no new turn starts; running ones finish. With `parallel: 1`
-   * turns run one after another, as before. The gate's turn limit ends loops;
+   * With `parallel: 1` turns run one after another. The gate's turn limit ends loops;
    * `maxTurns` (turns started) is only a guard for tests.
    */
   async runUntilIdle(
@@ -150,7 +158,8 @@ export class Dispatcher {
     const running = new Set<Promise<void>>();
     let started = 0;
     let turns = 0;
-    let paused = false;
+    let retryAt = this.deps.clock.now() + pollMs;
+    this.skipped.clear();
     const room = () =>
       !opts.hold?.() &&
       // A turn whose end is not written yet: its message may look claimable.
@@ -162,14 +171,19 @@ export class Dispatcher {
       let locked = false;
       try {
         opts.onTick?.();
-        while (!paused && room()) {
+        // Only beside a running turn: alone, a held agent would spin the pass.
+        if (this.delivering > 0 && this.deps.clock.now() >= retryAt) {
+          this.skipped.clear();
+          retryAt = this.deps.clock.now() + pollMs;
+        }
+        while (room()) {
           const message = this.claim();
           if (!message) break;
           started++;
           const run: Promise<void> = this.dispatch(message)
             .then((outcome) => {
               if (outcome === "paused") {
-                paused = true;
+                started--;
                 return;
               }
               turns++;
@@ -184,8 +198,8 @@ export class Dispatcher {
         logBusy("queue poll", err);
         locked = true;
       }
-      if (running.size === 0 && (!locked || paused || opts.hold?.())) {
-        const stopped = paused
+      if (running.size === 0 && (!locked || opts.hold?.())) {
+        const stopped = this.skipped.size
           ? "paused"
           : opts.hold?.()
             ? "held"
@@ -195,7 +209,7 @@ export class Dispatcher {
         return { turns, stopped };
       }
       // A waiting write holds `room()` shut: poll, so free slots fill after it.
-      const poll = locked || (!paused && (this.waiting > 0 || room()));
+      const poll = locked || this.waiting > 0 || room();
       await Promise.race(
         poll ? [...running, this.deps.clock.sleep(pollMs)] : running,
       );
@@ -219,6 +233,7 @@ export class Dispatcher {
     return this.deps.store.claimNext(null, {
       instantiated: this.deps.instantiated?.() ?? [],
       taskLimits: this.deps.taskLimits?.() ?? {},
+      except: [...this.skipped],
     });
   }
 
@@ -259,6 +274,7 @@ export class Dispatcher {
     });
     if (check.rule === RULES_ERROR) {
       this.rulesBroken.add(message.to);
+      this.skipped.add(message.to);
       // Not the message's fault: keep it queued, attempts unchanged.
       await this.write("unclaim message", () =>
         store.transaction(() => {
@@ -313,11 +329,13 @@ export class Dispatcher {
       return this.finished(message, { status: "failed", error });
     }
     const signal = this.deps.cancels?.start(message.id);
+    this.delivering++;
     try {
       const result = await runner.deliver(message, agent, signal);
       await afterTurn(agent, message, result);
       return await this.finished(message, result);
     } finally {
+      this.delivering--;
       this.deps.cancels?.done(message.id, signal);
     }
   }

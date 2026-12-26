@@ -163,6 +163,7 @@ export class SqliteStore implements Store {
     opts: {
       instantiated?: readonly AgentId[];
       taskLimits?: Readonly<Record<AgentId, number>>;
+      except?: readonly AgentId[];
     } = {},
   ): Envelope | null {
     return this.transaction(() => {
@@ -180,6 +181,7 @@ export class SqliteStore implements Store {
           `UPDATE messages SET status = 'claimed', attempts = attempts + 1, updated_at = @at
            WHERE seq = (SELECT m.seq FROM messages m
                         WHERE m.status = 'queued' AND (@agent IS NULL OR m.to_agent = @agent)
+                          AND m.to_agent NOT IN (SELECT value FROM json_each(@except))
                           -- Skip a message whose instance is busy (ADR 0049): any claimed
                           -- message to a static agent, or to an instantiated one in the thread.
                           AND NOT EXISTS (
@@ -208,6 +210,7 @@ export class SqliteStore implements Store {
           agent: agent ?? null,
           instantiated: JSON.stringify(opts.instantiated ?? []),
           limits: JSON.stringify(opts.taskLimits ?? {}),
+          except: JSON.stringify(opts.except ?? []),
         }) as MessageRow | undefined;
       return row ? toEnvelope(row) : null;
     });
