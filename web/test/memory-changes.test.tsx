@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api.ts";
 import { MemoryChanges } from "../src/components/MemoryChanges.tsx";
@@ -36,6 +37,12 @@ const change = (over: Partial<MemoryChange>): MemoryChange => ({
   reason: null,
   ...over,
 });
+
+/** The reload no longer lists a stale change. */
+function ReloadsToNothing() {
+  const [changes, setChanges] = useState([change({})]);
+  return <MemoryChanges changes={changes} onDone={() => setChanges([])} />;
+}
 
 describe("MemoryChanges", () => {
   it("shows nothing without changes", () => {
@@ -79,6 +86,25 @@ describe("MemoryChanges", () => {
     );
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(confirm).toHaveBeenCalledWith("mc_2");
+  });
+
+  it("keeps a stale change on show, not applied, until dismissed", async () => {
+    vi.spyOn(api, "confirmMemoryChange").mockRejectedValue(
+      new Error(
+        "change mc_1 is stale: the note changed since the proposal; the note was not changed",
+      ),
+    );
+    render(<ReloadsToNothing />);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/not applied/i);
+    expect(alert.textContent).toContain("the note changed since the proposal");
+    expect(screen.getByText("builder")).toBeTruthy();
+    expect(screen.getByText("Short", { exact: false })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText("Short", { exact: false })).toBeNull();
   });
 
   it("rejects, and shows a refused confirm", async () => {
