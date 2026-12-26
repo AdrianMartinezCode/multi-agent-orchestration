@@ -38,6 +38,11 @@ export interface MessageQueue {
       taskLimits?: Readonly<Record<AgentId, number>>;
     },
   ): Envelope | null;
+  /**
+   * Queued messages that used every attempt, oldest first: the next `claimNext`
+   * fails them, so their tasks are settled before it.
+   */
+  exhausted(): StoredMessage[];
   /** claimed → done. */
   complete(id: string): void;
   /** claimed → queued with the error recorded, so the message is redelivered. */

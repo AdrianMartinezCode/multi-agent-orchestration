@@ -26,7 +26,10 @@ import { isBusy, logBusy, whenFree } from "./when-free.ts";
 
 export type DispatcherDeps = {
   store: TaskOpsStore &
-    Pick<MessageQueue, "claimNext" | "get" | "release" | "unclaim"> &
+    Pick<
+      MessageQueue,
+      "claimNext" | "exhausted" | "get" | "release" | "unclaim"
+    > &
     AuditLog &
     Pick<ThreadQueries, "threadTurns" | "threadTainted">;
   /** Looked up on every claim, so an agent folder added while running is found. */
@@ -168,6 +171,18 @@ export class Dispatcher {
 
   /** The oldest queued message whose instance is free (ADR 0049). */
   private claim(): Envelope | null {
+    // A server stop cut off their last attempt, so no turn's end settled their
+    // tasks; `claimNext` fails the ones outside a task.
+    for (const m of this.deps.store.exhausted()) {
+      const error = m.lastError ?? "max attempts reached";
+      settleAfterFailure(
+        this.deps.store,
+        m,
+        "released",
+        error,
+        this.deps.events,
+      );
+    }
     return this.deps.store.claimNext(null, {
       instantiated: this.deps.instantiated?.() ?? [],
       taskLimits: this.deps.taskLimits?.() ?? {},
