@@ -142,6 +142,21 @@ const CODE_CASES: GateCase[] = [
     expected: deny("bash_simple/1"),
   },
   {
+    name: "Bash with a word the shell would rewrite is denied",
+    input: tool("Bash", { command: "git status {--short,-b}" }),
+    expected: deny("shell_expansion/1"),
+  },
+  {
+    name: "Bash with braces and a dollar in single quotes is allowed",
+    input: tool("Bash", { command: "ls 'a{b,c}$d'" }),
+    expected: allow("bash_allowed/2"),
+  },
+  {
+    name: "Bash with a git option that writes a file is denied",
+    input: tool("Bash", { command: "git log --output=x" }),
+    expected: deny("git_writes_or_runs/1"),
+  },
+  {
     name: "Bash with no command is denied",
     input: tool("Bash", {}),
     expected: deny("bash_allowed/2"),

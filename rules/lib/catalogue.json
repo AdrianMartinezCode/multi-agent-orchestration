@@ -60,7 +60,7 @@
     "params": [],
     "decisions": ["deny"],
     "strengths": ["default", "firm", "invariant"],
-    "means": "A git commit runs the repo's hooks: no --no-verify or -n in any spelling."
+    "means": "A git commit or merge runs the repo's hooks: no --no-verify, nor -n on a commit, in any spelling."
   },
   "no_heldout": {
     "params": [],

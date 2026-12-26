@@ -459,6 +459,24 @@
     "adrs": []
   },
   {
+    "name": "shell_expansion/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0190"]
+  },
+  {
+    "name": "git_writes_or_runs/1",
+    "kind": "decide",
+    "scope": "feature:tools",
+    "file": "rules/features/tools.pl",
+    "strength": "firm",
+    "decisions": ["deny"],
+    "adrs": ["0190"]
+  },
+  {
     "name": "bash_allowed/2",
     "kind": "decide",
     "scope": "feature:tools",
@@ -831,7 +849,7 @@
     "scope": "agent:eval-designer",
     "file": "agents/eval-designer/rules/eval-paths.pl",
     "strength": "default",
-    "adrs": ["0162", "0167"]
+    "adrs": ["0162", "0167", "0190"]
   },
   {
     "name": "uses(no_delegation)",
@@ -839,7 +857,15 @@
     "scope": "agent:eval-designer",
     "file": "agents/eval-designer/rules/eval-paths.pl",
     "strength": "default",
-    "adrs": ["0162", "0167"]
+    "adrs": ["0162", "0167", "0190"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:eval-designer",
+    "file": "agents/eval-designer/rules/eval-paths.pl",
+    "strength": "default",
+    "adrs": ["0162", "0167", "0190"]
   },
   {
     "name": "only_get_eval_item",
@@ -1015,7 +1041,15 @@
     "scope": "agent:onboarding-lead",
     "file": "agents/onboarding-lead/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160", "0161", "0165"]
+    "adrs": ["0160", "0161", "0165", "0190"]
+  },
+  {
+    "name": "uses(no_verify_skip)",
+    "kind": "restrict",
+    "scope": "agent:onboarding-lead",
+    "file": "agents/onboarding-lead/rules/onboard-only.pl",
+    "strength": "default",
+    "adrs": ["0160", "0161", "0165", "0190"]
   },
   {
     "name": "uses(delegate_only_or_ask(onboarding_delegates,[advocate,'onboard-researcher',scout,researcher,builder]))",
@@ -1023,7 +1057,7 @@
     "scope": "agent:onboarding-lead",
     "file": "agents/onboarding-lead/rules/onboard-only.pl",
     "strength": "default",
-    "adrs": ["0160", "0161", "0165"]
+    "adrs": ["0160", "0161", "0165", "0190"]
   },
   {
     "name": "push_claude_only",
