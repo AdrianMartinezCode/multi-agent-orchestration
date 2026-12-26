@@ -64,6 +64,10 @@ feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'secret_path/1') :-
 feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'git_reads_outside/1') :-
     shell_words(Raw, Words),
     git_reads_outside(Words), !.
+% No wildcard of a git command may stand for an option (ADR 0195, lib/shell.pl).
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'git_wildcard_option/1') :-
+    shell_words(Raw, [git|_]),
+    option_wildcard(Raw), !.
 feature_rule(tools, Agent, tool(_, bash(_, Cmd)), D, 'bash_allowed/2') :- !,
     ( bash_ok(Agent, Cmd) -> D = allow ; D = deny ).
 feature_rule(tools, Agent, tool(Name, _), D, 'web_allowed/1') :-

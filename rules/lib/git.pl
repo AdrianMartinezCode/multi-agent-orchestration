@@ -191,9 +191,8 @@ word_path(W, Value) :-
     sub_atom(W, Start, _, 0, Value).
 
 % -F, -t, -X, -f or -O among short flags (-F of the search commands is
-% --fixed-strings), the beginning of one of the long names, or a glob that
-% could become either (a word with a space in it is text, such as a list in a
-% message).
+% --fixed-strings) or the beginning of one of the long names. A wildcard that
+% could become either is denied on the raw command (option_wildcard/1).
 names_file(Sub, W) :-
     cluster(W, Letters),
     member(C, Letters),
@@ -205,11 +204,6 @@ names_file(_, W) :-
     Name \== '',
     member(Full, [file, template, 'pathspec-from-file', 'exclude-from']),
     sub_atom(Full, 0, _, _, Name), !.
-names_file(_, W) :-
-    sub_atom(W, 0, 1, _, '-'),
-    option_name(W, Name),
-    \+ sub_atom(Name, _, _, _, ' '),
-    has_glob(Name).
 
 % The letters and digits after the - of short flags.
 cluster(W, Letters) :-

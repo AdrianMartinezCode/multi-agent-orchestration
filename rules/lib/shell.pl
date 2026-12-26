@@ -35,6 +35,41 @@ double_quoted_rewrite([_|Cs]) :- double_quoted_rewrite(Cs).
 expands_after_dollar(C) :- code_type(C, csym), !.
 expands_after_dollar(C) :- memberchk(C, `{([*@#?-$!`).
 
+% A word whose text before its first unquoted `*`, `?` or `[` is empty or
+% starts with `-`: the shell may turn it into the name of a file that reads as
+% an option, which the rules never see (ADR 0195). A file wildcard is written
+% after `./`.
+option_wildcard(Raw) :-
+    % No wildcard at all is the usual case: do not walk the command for it.
+    once(( member(Char, [*, ?, '[']), sub_atom(Raw, _, _, _, Char) )),
+    atom_codes(Raw, Codes),
+    option_wildcard_words(Codes).
+
+option_wildcard_words(Codes) :-
+    sw_skip_space(Codes, Word),
+    Word \== [],
+    wild_word(Word, Before, Wild, After),
+    (   Wild == true, ( Before == [] ; Before = [45|_] )
+    ->  true
+    ;   option_wildcard_words(After)
+    ).
+
+% wild_word(+Codes, -Before, -Wild, -After): one word as sw_word/3 reads it,
+% with its text up to its first unquoted wildcard and whether it has one.
+wild_word([], [], false, []).
+wild_word([C|Cs], [], false, [C|Cs]) :- sw_space(C), !.
+wild_word([C|Cs], [], true, After) :-
+    memberchk(C, `*?[`), !,
+    sw_word(Cs, _, After).
+wild_word([Q|Cs], Before, Wild, After) :-
+    ( Q == 39 ; Q == 34 ), !,
+    sw_quoted(Q, Cs, Inside, Rest),
+    append(Inside, More, Before),
+    wild_word(Rest, More, Wild, After).
+wild_word([92, C|Cs], [C|Before], Wild, After) :- !,
+    wild_word(Cs, Before, Wild, After).
+wild_word([C|Cs], [C|Before], Wild, After) :- wild_word(Cs, Before, Wild, After).
+
 % The words of a command, cut also at `=`, `:`, `@`, `,` and braces, so the
 % path in `--file=.env` or `HEAD:.env` is one of them.
 command_path(Raw, Path) :-

@@ -6,6 +6,7 @@ import type { TeamSource } from "../../core/domain/address.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import type { PluginScope } from "../../core/domain/plugin-ids.ts";
 import {
+  frontmatterOpen,
   namedInBrokenTeam,
   parseTeam,
   type TeamLoad,
@@ -77,6 +78,7 @@ export function loadTeams(
       load.broken.push({
         error,
         named: namedInBrokenTeam(text, agents, scope?.id),
+        open: frontmatterOpen(text),
       });
     }
   }

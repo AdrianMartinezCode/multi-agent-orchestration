@@ -227,15 +227,16 @@ function assign(
   }
   const load = loadTeams(source.agentsDir, source.teamsDir, scope);
   const { teams, broken = [] } = load;
-  // A file that names no agent may hold any agent no loaded team has.
+  // A file that names no agent, or is not closed, may hold any agent no loaded
+  // team has.
   const inTeam = new Set(teams.flatMap((t) => t.members));
-  for (const { error, named } of broken) {
-    const teamless = () =>
-      agentFolders(source.agentsDir)
-        .map((folder) => `${prefix}${folder}`)
-        .filter((id) => !inTeam.has(id));
+  for (const { error, named, open } of broken) {
+    const teamless =
+      open || named.length === 0
+        ? agentFolders(source.agentsDir).map((folder) => `${prefix}${folder}`)
+        : [];
     // An agent a loaded team has keeps that team's rules, so it is not held.
-    for (const id of named.length > 0 ? named : teamless()) {
+    for (const id of new Set([...named, ...teamless])) {
       if (!inTeam.has(id)) hold(id, error);
     }
   }

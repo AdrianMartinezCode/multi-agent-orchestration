@@ -18,7 +18,21 @@ restrict(tool(_, bash(_, Cmd)), deny, cp_in_worktree) :-
 % curl takes only the flags listed below, so every other one is denied (ADR 0089, 0195).
 restrict(tool(_, bash(_, Cmd)), deny, curl_download_only) :-
     shell_words(Cmd, [curl|Args]),
-    \+ curl_downloads(Args).
+    ( \+ curl_downloads(Args) ; curl_names_git_file(Args) ), !.
+
+% -O takes the file's name from the URL, which may not be .git (ADR 0195). Any
+% part of a URL counts, as curl drops a query, a last slash and dot parts.
+curl_names_git_file(Args) :-
+    member(Flag, Args),
+    (   Flag == '--remote-name'
+    ;   sub_atom(Flag, 0, 1, _, '-'),
+        \+ sub_atom(Flag, 0, 2, _, '--'),
+        sub_atom(Flag, _, _, _, 'O')
+    ),
+    member(Url, Args),
+    url(Url),
+    split_string(Url, "/\\?#", "", Parts),
+    memberchk(".git", Parts), !.
 
 % Where cp writes: the target directory when a flag names one, else the last
 % argument that is no flag (all arguments after -- are none).

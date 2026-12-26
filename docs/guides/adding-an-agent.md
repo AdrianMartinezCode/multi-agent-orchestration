@@ -140,7 +140,7 @@ If the agent's team already has the rule in `teams/<team>/rules/`, do not repeat
 
 - **`restrict/3` and `uses` only tighten.** The strictest answer replaces the gate's decision only when it is stricter (allow → ask → deny), shown as `<id>:<Name>`. Neither can allow what the gate denies; to widen a permission, use a frontmatter field, or a reviewed `rule/4` as above.
 - An unknown decision or an error while running a clause is a deny (`<id>:rules_error` for an error).
-- A file that does not load denies that agent's actions with `rules_error/0` and pauses the queue when its turn comes, like a broken `rules/*.pl`, until it is fixed.
+- A file that does not load denies that agent's actions with `rules_error/0` and keeps its messages queued until it is fixed, while other agents keep running ([ADR 0195](../decisions/0195-broken-teams-saved-tokens-mockups-curl.md)).
 
 ### Sharing code between agents
 

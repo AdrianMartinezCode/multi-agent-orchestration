@@ -2,7 +2,7 @@
 // its strength (ADR 0148), so a browser can show them. The test builds the same
 // list from the engine and the rule files and compares it, so a rule added,
 // renamed or given another strength fails until the inventory is recorded:
-// INVENTORY_RECORD=1 pnpm vitest run test/rules-inventory.test.ts
+// pnpm inventory:record
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
