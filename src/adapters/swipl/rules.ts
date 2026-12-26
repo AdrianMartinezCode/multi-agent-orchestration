@@ -484,7 +484,7 @@ type Kind = "agent" | "team";
 export type Assignments = {
   rules: Assigned[];
   errors: ReadonlyMap<string, readonly Error[]>;
-  /** Core agents and teams whose own `rules:` do not load; each fails closed alone. */
+  /** Core agents and teams whose own `rules:` do not load, and agents a broken `team.md` names (ADR 0195); each fails closed alone. */
   failed?: readonly { kind: Kind; id: string; errors: readonly Error[] }[];
 };
 

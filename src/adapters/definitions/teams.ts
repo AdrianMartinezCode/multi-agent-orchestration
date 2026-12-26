@@ -6,6 +6,7 @@ import type { TeamSource } from "../../core/domain/address.ts";
 import { AgentConfigError } from "../../core/domain/agent-config/errors.ts";
 import type { PluginScope } from "../../core/domain/plugin-ids.ts";
 import {
+  namedInBrokenTeam,
   parseTeam,
   type TeamLoad,
   teamRoles,
@@ -49,12 +50,16 @@ export function loadTeams(
     return load;
   }
   for (const folder of folders) {
+    const dir = join(root, folder);
+    const file = join(dir, "team.md");
+    let text = "";
     try {
-      const dir = join(root, folder);
-      const file = join(dir, "team.md");
       const team = parseTeam(
         dir,
-        () => splitFrontmatter(readFileSync(file, "utf8"), file),
+        () => {
+          text = readFileSync(file, "utf8");
+          return splitFrontmatter(text, file);
+        },
         agents,
         claimed,
         scope?.id,
@@ -63,15 +68,16 @@ export function loadTeams(
       for (const m of team.members) claimed.set(m, team.id);
       load.teams.push(team);
     } catch (err) {
-      load.errors.push(
+      const error =
         err instanceof AgentConfigError
           ? err
-          : new AgentConfigError(
-              join(root, folder, "team.md"),
-              null,
-              (err as Error).message,
-            ),
-      );
+          : new AgentConfigError(file, null, (err as Error).message);
+      load.errors.push(error);
+      load.broken ??= [];
+      load.broken.push({
+        error,
+        named: namedInBrokenTeam(text, agents, scope?.id),
+      });
     }
   }
   return load;

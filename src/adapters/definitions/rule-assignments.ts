@@ -160,12 +160,19 @@ export function loadRuleAssignments(
     });
   };
 
+  /** Fail one agent closed for a team file that did not load (ADR 0195). */
+  const hold = (id: string, error: AgentConfigError): void => {
+    const held = out.failed.find((f) => f.kind === "agent" && f.id === id);
+    if (held) held.errors.push(error);
+    else out.failed.push({ kind: "agent", id, errors: [error] });
+  };
+
   const core: Source = {
     agentsDir,
     ...(teamsDir && { teamsDir }),
     resolveAgent: (name) => name,
   };
-  assign(core, [], checked, emit);
+  assign(core, [], checked, emit, hold);
   for (const p of loadPlugins(pluginRoots).plugins) {
     const scope = scopeOf(p, agentsDir);
     const source: Source = {
@@ -178,7 +185,7 @@ export function loadRuleAssignments(
       join(p.root.definitionsDir, "plugin.md"),
       source,
     );
-    assign(source, wide, checked, emit, scope);
+    assign(source, wide, checked, emit, hold, scope);
   }
   return out;
 }
@@ -199,6 +206,7 @@ function assign(
     plugin: string | undefined,
     lists: Located[],
   ) => void,
+  hold: (id: string, error: AgentConfigError) => void,
   scope?: ReturnType<typeof scopeOf>,
 ): void {
   const prefix = source.plugin ? `${source.plugin}.` : "";
@@ -217,7 +225,17 @@ function assign(
     }
     emit("agent", `${prefix}${folder}`, source.plugin, [...wide, ...own]);
   }
-  const { teams } = loadTeams(source.agentsDir, source.teamsDir, scope);
+  const load = loadTeams(source.agentsDir, source.teamsDir, scope);
+  const { teams, broken = [] } = load;
+  // A file that names no agent may hold any agent no loaded team has.
+  const inTeam = new Set(teams.flatMap((t) => t.members));
+  for (const { error, named } of broken) {
+    const teamless = () =>
+      agentFolders(source.agentsDir)
+        .map((folder) => `${prefix}${folder}`)
+        .filter((id) => !inTeam.has(id));
+    for (const id of named.length > 0 ? named : teamless()) hold(id, error);
+  }
   for (const team of teams) {
     emit(
       "team",
