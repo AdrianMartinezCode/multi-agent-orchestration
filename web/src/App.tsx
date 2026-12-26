@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.ts";
 import { mainChat } from "./chat.ts";
 import { AgentBoard } from "./components/AgentBoard.tsx";
 import { AgentDetails } from "./components/AgentDetails.tsx";
 import { DatabaseTab } from "./components/DatabaseTab.tsx";
 import { Drawer } from "./components/Drawer.tsx";
+import { ErrorNotice } from "./components/ErrorNotice.tsx";
 import { EvalsView } from "./components/EvalsView.tsx";
 import type { Side } from "./components/FlowPanel.tsx";
 import { GateView } from "./components/GateView.tsx";
@@ -94,6 +95,21 @@ export function App() {
   });
 
   const actions = useActions({ ...world, select });
+  // What failed belongs to where it failed: another view, thread or task drops
+  // it. The thread picked by itself on load is not a move the human made.
+  const { setError } = world;
+  const at = view === "threads" ? (route.id ?? state.selected) : route.id;
+  const was = useRef({ view: route.view, at });
+  useEffect(() => {
+    const before = was.current;
+    was.current = { view: route.view, at };
+    if (before.view === route.view) {
+      if (before.at === at) return;
+      if (before.at === null && route.view === "threads") return;
+    }
+    setError("");
+  }, [route.view, at, setError]);
+  const dismissError = () => setError("");
   const openAgent = useCallback(
     (id: string | null) => navigate({ view: "agents", id }),
     [navigate],
@@ -206,6 +222,9 @@ export function App() {
             className={`app view-${view}${flowOpen ? " flow-open" : ""}${detailsHidden ? " details-hidden" : ""}`}
           >
             <SkipLink />
+            {!needsOpen && (
+              <ErrorNotice error={error} onDismiss={dismissError} />
+            )}
             {narrow ? (
               <MobileBar
                 title={SECTIONS.find((s) => s.id === view)?.label ?? ""}
@@ -220,7 +239,6 @@ export function App() {
             <div className="stage">
               {view === "database" ? (
                 <DatabaseTab
-                  onError={showError}
                   table={route.id}
                   onTable={(id) => navigate({ view: "database", id })}
                   onBack={() => navigate({ view: "database", id: null })}
@@ -314,7 +332,6 @@ export function App() {
                   onFlow={setFlowOpen}
                   chat={chat}
                   actions={actions}
-                  error={error}
                   onError={showError}
                   side={side}
                   onSide={openSide}
@@ -338,6 +355,8 @@ export function App() {
                 state={state}
                 count={waiting}
                 actions={actions}
+                error={error}
+                onDismissError={dismissError}
                 onClose={closeNeeds}
                 onThread={select}
                 onTask={(id) => navigate({ view: "tasks", id })}

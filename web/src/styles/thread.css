@@ -353,10 +353,6 @@ main.thread {
   border-top: 1px solid var(--line);
   padding: 12px 20px 14px;
 }
-.post .error {
-  margin: 0 0 8px;
-  font-size: 13px;
-}
 .post-row {
   display: flex;
   align-items: flex-end;

@@ -41,6 +41,33 @@ button {
 .error {
   color: var(--bad);
 }
+/* A failed action, over whatever view is open. */
+.error-notice {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(560px, calc(100vw - 16px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--bad);
+  border-radius: 8px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+.error-notice.inline {
+  position: sticky;
+  top: 0;
+  left: auto;
+  transform: none;
+  width: auto;
+  justify-content: space-between;
+}
 .empty,
 .hint {
   color: var(--muted);

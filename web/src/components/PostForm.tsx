@@ -13,7 +13,6 @@ import { RecipientSelect } from "./RecipientSelect.tsx";
 
 type Props = {
   state: UiState;
-  error: string;
   /** The subconversation in focus; null writes in the main thread. */
   pair: Pair | null;
   onPost: (to: string, body: string) => Promise<void>;
@@ -21,7 +20,7 @@ type Props = {
 };
 
 /** The one message box: it names the conversation a message joins (ADR 0111). */
-export function PostForm({ state, error, pair, onPost, onError }: Props) {
+export function PostForm({ state, pair, onPost, onError }: Props) {
   const [to, setTo] = useState("");
   const inPair = pair ? [pair.a, pair.b].filter((id) => !isOutside(id)) : null;
   const options: RecipientOptions = inPair
@@ -56,11 +55,6 @@ export function PostForm({ state, error, pair, onPost, onError }: Props) {
 
   return (
     <div className="post">
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
       <div className="post-row">
         <RecipientSelect
           label={`Writing in ${where} to`}
