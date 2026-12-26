@@ -234,7 +234,10 @@ function assign(
       agentFolders(source.agentsDir)
         .map((folder) => `${prefix}${folder}`)
         .filter((id) => !inTeam.has(id));
-    for (const id of named.length > 0 ? named : teamless()) hold(id, error);
+    // An agent a loaded team has keeps that team's rules, so it is not held.
+    for (const id of named.length > 0 ? named : teamless()) {
+      if (!inTeam.has(id)) hold(id, error);
+    }
   }
   for (const team of teams) {
     emit(

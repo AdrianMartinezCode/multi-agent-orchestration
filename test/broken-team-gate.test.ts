@@ -58,6 +58,19 @@ describe("a core team.md that does not load", () => {
     expect(await fx.decide("other", edit)).toBe(ALLOW);
   });
 
+  it.each([
+    ["a member", "u", "lead: other\nmembers: [builder]", "builder"],
+    ["the lead", "u", "lead: lead\nmembers: [other]", "lead"],
+    ["a team read first", "a", "lead: other\nmembers: [builder, x]", "builder"],
+  ])(
+    "never holds an agent a loaded team already has: %s",
+    async (_name, id, lines, held) => {
+      fx.teamFile(id, teamMd(lines));
+      expect(await fx.decide(held, edit)).toMatch(/^allow /);
+      expect(await fx.decide("other", edit)).toMatch(/^deny /);
+    },
+  );
+
   it("with names that cannot be known is rules_error for every agent in no loaded team", async () => {
     fx.agentFile(
       "loner",
