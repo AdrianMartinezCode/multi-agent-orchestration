@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_queue ON messages (status, to_agent, seq);
 CREATE INDEX IF NOT EXISTS messages_thread ON messages (thread, seq);
+-- messages_created, audit_created and turns_created: the log takes the newest
+-- rows of each table, and the metrics the turns of a time range.
+CREATE INDEX IF NOT EXISTS messages_created ON messages (created_at);
 
 CREATE TABLE IF NOT EXISTS audit (
   seq        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,6 +70,7 @@ CREATE TABLE IF NOT EXISTS audit (
 -- reads); without it SQLite builds a temporary index over every audit row on each
 -- of its runs.
 CREATE INDEX IF NOT EXISTS audit_message ON audit (message_id);
+CREATE INDEX IF NOT EXISTS audit_created ON audit (created_at);
 
 -- Proof trees of gate decisions, pruned by size and age (version 19, ADR 0153).
 -- trace_gz is the gzip of the trace JSON and size its length in bytes (ADR 0153).
@@ -102,6 +106,7 @@ CREATE TABLE IF NOT EXISTS turns (
   -- What the turn used (version 8, ADR 0053); null for older turns.
   metrics_json    TEXT
 );
+CREATE INDEX IF NOT EXISTS turns_created ON turns (created_at);
 
 -- Claude Code session per agent and thread (version 2, ADR 0025).
 CREATE TABLE IF NOT EXISTS sessions (
