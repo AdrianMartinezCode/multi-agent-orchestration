@@ -2,12 +2,16 @@
 :- discontiguous feature_rule/5.
 
 % Outside callers' saved tokens (data/externals/<name>.token) are never read
-% by an agent: with one it could act as that session (ADR 0094).
+% by an agent: with one it could act as that session (ADR 0094, 0195). Not by
+% their path or a symlink to it, a search that would reach them, or a command
+% that names them or lets git read past the repo.
 feature_rule(tools, _, tool(_, read(Path, _)), deny, 'secret_path/1') :-
-    atom(Path), Path \== none,
-    ( sub_atom(Path, _, _, _, '/data/externals/')
-    ; sub_atom(Path, _, _, 0, '.token')
-    ), !.
+    ( Read = Path ; read_real(Read) ),
+    token_path(Read), !.
+feature_rule(tools, _, tool(Tool, read(_, _)), deny, 'secret_path/1') :-
+    search_reaches_tokens(Tool), !.
+feature_rule(tools, _, tool(_, bash(Raw, _)), deny, 'secret_path/1') :-
+    reads_tokens(Raw), !.
 % agy's per-turn run folders (agentbus-agy-* in the temp folder, one file holds
 % the turn token) are read, edited or named by no agent.
 feature_rule(tools, _, tool(_, Info), deny, 'secret_path/1') :-
@@ -72,6 +76,83 @@ read_only_tool('Grep').
 read_only_tool('LS').
 read_only_tool('TodoWrite').
 read_only_tool('ToolSearch').
+
+% The token folder, something in it, or a saved token by its name (ADR 0195).
+token_path(Path) :-
+    atom(Path),
+    (   atom_concat(Path, '/', Folder),
+        sub_atom(Folder, _, _, _, '/data/externals/')
+    ;   sub_atom(Path, _, _, 0, '.token')
+    ), !.
+
+% A Grep reads what its globs match, ignored or not; with no glob only what
+% the ignore rules leave. A Glob only lists names.
+search_reaches_tokens('Grep') :-
+    tokens_below(_, open), \+ search_glob(_).
+search_reaches_tokens('Grep') :-
+    tokens_below(First, _), search_glob(Glob), \+ misses_tokens(Glob, First).
+search_reaches_tokens('Glob') :-
+    tokens_below(_, _), search_glob(Glob),
+    atomic_list_concat(Segments, '/', Glob),
+    memberchk(externals, Segments).
+
+% A glob that can match no saved token: its last part ends in text that no
+% *.token file ends in, or it starts in another folder.
+misses_tokens(Glob, _) :-
+    atomic_list_concat(Segments, '/', Glob),
+    last(Segments, Last),
+    literal_tail(Last, Tail),
+    Tail \== '',
+    \+ sub_atom('.token', _, _, 0, Tail),
+    \+ sub_atom(Tail, _, _, 0, '.token').
+misses_tokens(Glob, First) :-
+    atomic_list_concat([Head, _|_], '/', Glob),
+    \+ memberchk(Head, ['', '.', '..', First]),
+    literal_tail(Head, Head).
+
+% The end of a glob part after its last wildcard character.
+literal_tail(Part, Tail) :-
+    atom_chars(Part, Chars),
+    reverse(Chars, Backwards),
+    plain_chars(Backwards, Kept),
+    reverse(Kept, TailChars),
+    atom_chars(Tail, TailChars).
+
+plain_chars([C|Cs], [C|Kept]) :-
+    \+ memberchk(C, ['*', '?', '[', ']', '{', '}', '\\']), !,
+    plain_chars(Cs, Kept).
+plain_chars(_, []).
+
+% A command naming the token folder or a token file, or a git search that
+% reads outside what the repo tracks and ignores.
+reads_tokens(Raw) :-
+    shell_words(Raw, [git|Args]),
+    ( memberchk(grep, Args) ; memberchk(diff, Args) ),
+    member(Arg, Args),
+    no_ignore_option(Arg), !.
+reads_tokens(Raw) :-
+    command_path(Raw, Path),
+    atomic_list_concat(Parts, '/', Path),
+    exclude(same_folder, Parts, Segments),
+    token_segments(Segments), !.
+
+% git takes a long option by a prefix of it.
+no_ignore_option(Arg) :-
+    atom(Arg),
+    atom_length(Arg, N), N >= 6,
+    member(Long, ['--no-index', '--no-exclude-standard']),
+    sub_atom(Long, 0, _, _, Arg), !.
+
+same_folder('').
+same_folder('.').
+
+token_segments(Segments) :- append(_, [data, externals|_], Segments), !.
+token_segments(Segments) :-
+    memberchk('..', Segments), memberchk(externals, Segments), !.
+token_segments(Segments) :-
+    Segments = [_, _|_],
+    last(Segments, Last),
+    sub_atom(Last, _, _, 0, '.token').
 
 % A path or one word of a command naming <config>/projects/<project>/memory/.
 % The config dir is not a fact, so match its usual `.claude` name; an encoded

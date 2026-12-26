@@ -37,6 +37,11 @@
 % task_registered(Plugin): this task registered the plugin (ADR 0161).
 :- dynamic task_landed/1, task_registered/1.
 :- dynamic thread_hops/1, thread_turns/1, granted/0, tainted/0.
+% read_real(Path): the file or folder a read tool really reads, its symlinks
+% resolved. tokens_below(First, ignored|open): the folder a Grep or Glob
+% searches holds the saved tokens, under First, and whether ripgrep's ignore
+% rules keep them out. search_glob(Pattern): a glob of that search (ADR 0195).
+:- dynamic read_real/1, tokens_below/2, search_glob/1.
 
 % feature_rule(Feature, Agent, Action, Decision, Rule): one rule of a feature,
 % each file in rules/features/ holding its own clauses (ADR 0147).

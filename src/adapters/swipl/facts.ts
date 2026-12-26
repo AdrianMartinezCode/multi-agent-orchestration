@@ -2,7 +2,7 @@
 // decide on (ADR 0032). TypeScript only normalises values here: paths are
 // resolved, whitespace squashed. Every decision is made by the rules.
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { qualifiedSkill } from "../../core/domain/skills.ts";
 import type { AgentSpec } from "../../core/domain/types.ts";
 import { isFeatureAction, registry } from "../../features/registry.ts";
@@ -10,6 +10,7 @@ import type { GateInput } from "../../ports/gate.ts";
 import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
 import { realPath, workspaceRoots } from "../git/workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
+import { realPrefix, searchFacts } from "./search-facts.ts";
 
 /** Claude Code tools that write a file, and the input key holding its path. */
 const EDIT_TOOLS: Record<string, string> = {
@@ -182,8 +183,26 @@ export function contextFacts(input: GateInput): Fact[] {
   return [
     ...threadFacts(input),
     ...taskFacts(input),
+    ...readFacts(input),
     ...(input.team ? [{ name: "addressed_team", args: [input.team] }] : []),
     ...capabilityFacts(),
+  ];
+}
+
+/**
+ * For a read tool: `read_real/1`, the path with its symlinks resolved when that
+ * differs from the one in the action term, and what a search could reach
+ * (`search-facts.ts`, ADR 0195).
+ */
+function readFacts({ action, workdir }: GateInput): Fact[] {
+  if (action.kind !== "tool" || !("tool" in action)) return [];
+  if (!READ_TOOLS.has(action.tool)) return [];
+  const path = readPath(action.tool, action.input);
+  const full = path && workdir ? resolve(workdir, path) : path;
+  const real = full && isAbsolute(full) ? realPrefix(full) : full;
+  return [
+    ...(real !== full && real ? [{ name: "read_real", args: [real] }] : []),
+    ...searchFacts(action.tool, action.input, workdir),
   ];
 }
 
