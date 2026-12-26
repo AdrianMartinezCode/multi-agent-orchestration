@@ -30,7 +30,9 @@ export function QuestionCard({
 }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const { text, setText } = useDraft(`question:${q.id}`);
-  const [other, setOther] = useState(q.options.length === 0 || text !== "");
+  const [opened, setOpened] = useState(q.options.length === 0);
+  // Another card of this question may have typed it: what is sent is shown.
+  const other = opened || text !== "";
   const proposal = q.proposal;
   const [busy, run] = usePending();
   const send = (a: Answer) => run(() => onAnswer(q.id, a));
@@ -101,7 +103,7 @@ export function QuestionCard({
           <button
             type="button"
             className="btn ghost"
-            onClick={() => setOther(true)}
+            onClick={() => setOpened(true)}
           >
             Other…
           </button>
@@ -112,7 +114,11 @@ export function QuestionCard({
           aria-label="your answer"
           rows={2}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            // Emptying the box must not take it away from under the cursor.
+            setOpened(true);
+            setText(e.target.value);
+          }}
         />
       )}
       <div className="card-foot">
