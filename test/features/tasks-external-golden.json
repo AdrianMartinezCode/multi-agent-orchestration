@@ -3068,6 +3068,30 @@
           "costUsd": 0,
           "createdAt": "<time>",
           "updatedAt": "<time>"
+        },
+        {
+          "id": "<task1>",
+          "agent": "leaf",
+          "requestedBy": "boss",
+          "parentTaskId": "<task2>",
+          "thread": "task:<task1>",
+          "replyThread": "task:<task2>",
+          "input": "Seeded <task1>",
+          "state": "working",
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        },
+        {
+          "id": "<task2>",
+          "agent": "boss",
+          "requestedBy": "human",
+          "thread": "task:<task2>",
+          "input": "Seeded <task2>",
+          "state": "input-required",
+          "costUsd": 0,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
         }
       ],
       "gate": [],

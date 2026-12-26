@@ -207,10 +207,12 @@ export function TaskPanel({
               onSend={(text) => {
                 onStart?.();
                 const asked = askedOf(detail.events);
-                return api.replyTask(task.id, text, asked).then(refresh, (e) => {
-                  onError(e);
-                  throw e;
-                });
+                return api
+                  .replyTask(task.id, text, asked)
+                  .then(refresh, (e) => {
+                    onError(e);
+                    throw e;
+                  });
               }}
             />
           ) : (

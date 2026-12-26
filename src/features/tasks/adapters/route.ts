@@ -99,15 +99,11 @@ export function taskRoutes(app: Hono, deps: TaskServiceDeps): void {
 
   app.post("/api/tasks/:id/reply", async (c) => {
     const { message, asked } = await body(c);
-    if (
-      typeof message !== "string" ||
-      message.trim() === "" ||
-      (asked !== undefined && !Number.isInteger(asked))
-    ) {
-      return c.json(
-        { error: 'expected JSON { "message": string, "asked"?: number }' },
-        400,
-      );
+    if (typeof message !== "string" || message.trim() === "") {
+      return c.json({ error: 'expected JSON { "message": string }' }, 400);
+    }
+    if (asked !== undefined && !Number.isInteger(asked)) {
+      return c.json({ error: "asked must be an integer" }, 400);
     }
     try {
       const id = c.req.param("id");

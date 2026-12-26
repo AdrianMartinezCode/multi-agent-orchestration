@@ -70,8 +70,7 @@ const tryToAnswer = async () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" })),
   );
 };
-const type = (value: string) =>
-  fireEvent.change(box(), { target: { value } });
+const type = (value: string) => fireEvent.change(box(), { target: { value } });
 
 describe("TaskQuestionCard", () => {
   it("reads the question again when the task changes", async () => {
@@ -120,9 +119,7 @@ describe("TaskQuestionCard", () => {
       .mockResolvedValueOnce(detail("t_fail", 3, "Which audience?"));
     const onAnswer = vi.fn(async () => {});
     render(card(task("t_fail"), onAnswer));
-    expect(
-      await screen.findByText("The question did not load."),
-    ).toBeTruthy();
+    expect(await screen.findByText("The question did not load.")).toBeTruthy();
     type("Engineers.");
     await tryToAnswer();
     expect(onAnswer).not.toHaveBeenCalled();

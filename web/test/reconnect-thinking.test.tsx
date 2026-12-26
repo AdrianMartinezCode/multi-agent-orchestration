@@ -33,8 +33,7 @@ const turnStarted = async (id: string, agent: string) => {
   );
 };
 /** Past the debounced refetch of the agents that live events cause. */
-const debounced = () =>
-  act(() => new Promise<void>((r) => setTimeout(r, 220)));
+const debounced = () => act(() => new Promise<void>((r) => setTimeout(r, 220)));
 /** The first open is the connection; the second is a reconnect, which reloads. */
 const reconnect = async () => {
   await act(async () => {
@@ -47,9 +46,7 @@ const reconnect = async () => {
 const thinking = () =>
   [...document.querySelectorAll(".line.thinking b")].map((e) => e.textContent);
 const run = (id: string, running: number) => {
-  world.agents = world.agents.map((a) =>
-    a.id === id ? { ...a, running } : a,
-  );
+  world.agents = world.agents.map((a) => (a.id === id ? { ...a, running } : a));
 };
 
 describe("thinking rows after a reload on reconnect", () => {
