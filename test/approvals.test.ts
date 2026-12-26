@@ -127,7 +127,7 @@ describe("approvals in native turns", () => {
   });
 });
 
-describe("two tasks that ask for the same action (ADR 0190)", () => {
+describe("two tasks that ask for the same action (ADR 0191)", () => {
   /** Two tasks of the planner, each held at its own send to the writer. */
   async function twoAsks() {
     const { runner } = h.setup(

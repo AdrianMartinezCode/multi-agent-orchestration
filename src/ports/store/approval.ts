@@ -13,7 +13,7 @@ export type ApprovalRequest = Pick<
 >;
 
 export interface ApprovalStore {
-  /** The thread's pending request for the same agent and key, or a new one (ADR 0190). */
+  /** The thread's pending request for the same agent and key, or a new one (ADR 0191). */
   request(req: ApprovalRequest): { approval: Approval; created: boolean };
   /** pending → approved or rejected. Throws when not pending. */
   decide(id: string, approve: boolean, reason?: string, by?: Caller): Approval;

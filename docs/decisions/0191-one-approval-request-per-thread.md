@@ -1,4 +1,4 @@
-# 0190. One approval request per waiting thread
+# 0191. One approval request per waiting thread
 
 - Status: accepted
 - Date: 2026-12-26
