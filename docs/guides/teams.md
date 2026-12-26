@@ -8,7 +8,7 @@ A team may name workflows with `workflows: [names]` in `team.md`: its lead lists
 
 ## Hunting the bugs of a repo
 
-Give `team:bughunt` a task with the repo as its workspace (a git repo with at least one commit, under `~`), and say the scope, the budget and whether to fix what is found ([ADR 0199](../decisions/0199-bug-hunt-team.md)). It has hunted a real repo once, find only ([first runs](../plan/bug-hunt/first-run.md)); fixing has not run for real yet.
+Give `team:bughunt` a task with the repo as its workspace (a git repo with at least one commit, under `~`), and say the scope, the budget and whether to fix what is found ([ADR 0199](../decisions/0199-bug-hunt-team.md)). It has had one real find-only hunt and one real fix run ([first runs](../plan/bug-hunt/first-run.md)).
 
 Find only, from an outside session:
 
