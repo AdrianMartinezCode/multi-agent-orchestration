@@ -1,4 +1,4 @@
-# 0190. A run that does not commit charges its task what it spent
+# 0192. A run that does not commit charges its task what it spent
 
 - Status: accepted
 - Date: 2026-12-26

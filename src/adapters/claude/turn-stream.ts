@@ -162,7 +162,7 @@ export class TurnStream {
   /**
    * For a run that did not commit: charges its task what a result said it
    * spent, and notes it beside the baseline, so the session's next run does not
-   * charge it again (ADR 0190). Without a result the cost is unknown.
+   * charge it again (ADR 0192). Without a result the cost is unknown.
    */
   chargeFailed(): void {
     const spent = this.tracker.snapshot().costUsd;

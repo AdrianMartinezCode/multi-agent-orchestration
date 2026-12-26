@@ -264,7 +264,7 @@ export async function runTurn(
       metrics: tracker.snapshot(),
     });
 
-  // A run that does not commit still spent its model calls (ADR 0190).
+  // A run that does not commit still spent its model calls (ADR 0192).
   const charged = async (err: unknown): Promise<never> => {
     await whenFree(deps.clock, "charge run", () =>
       chargeTask(deps.store, trigger.thread, tracker.snapshot().costUsd),

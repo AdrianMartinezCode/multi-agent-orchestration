@@ -13,7 +13,7 @@ export type SessionTotals = {
   output: number;
   /**
    * Cost beyond `costUsd` that failed runs already charged to the thread's task
-   * (ADR 0190).
+   * (ADR 0192).
    */
   chargedUsd?: number;
 };

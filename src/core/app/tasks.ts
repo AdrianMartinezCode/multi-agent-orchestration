@@ -437,7 +437,7 @@ const waitsOnSubtask = (store: TaskOpsStore, task: Task) =>
 
 /**
  * Adds what a run cost to the thread's task and every task above it (ADR 0067),
- * also for a run that did not commit (ADR 0190). Nothing outside a task.
+ * also for a run that did not commit (ADR 0192). Nothing outside a task.
  */
 export function chargeTask(
   store: Transactional & Pick<Repositories, "tasks">,
