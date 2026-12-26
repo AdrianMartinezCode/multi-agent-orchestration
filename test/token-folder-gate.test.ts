@@ -117,6 +117,9 @@ describe("the token folder", () => {
     ]),
     ["Grep of the root's parent with glob **", grep(top, "**")],
     ["plain Grep of a repo that does not ignore data/", grep(bare)],
+    // Linux always has /proc mounted below /.
+    ["Grep of / with glob proc/**/*", grep("/", "proc/**/*")],
+    ["plain Grep of /, which has mounts below it", grep("/")],
     ["Glob of dat?/externals/*", glob(`${repo}/dat?/externals/*`)],
     ...[
       `git grep --no-index . ${ext}`,
@@ -133,6 +136,8 @@ describe("the token folder", () => {
   it.each([
     ["plain Grep of the root", grep(repo)],
     ["plain Grep of the root's parent", grep(top)],
+    ["Grep of / with glob *.ts", grep("/", "*.ts")],
+    ["plain Grep of its worktree", grep(workdir)],
     ["Grep of the root with glob *.ts", grep(repo, "*.ts")],
     ["Grep of the root with glob **/*.{ts,tsx}", grep(repo, "**/*.{ts,tsx}")],
     ["Glob **/* of the root", glob("**/*", repo)],

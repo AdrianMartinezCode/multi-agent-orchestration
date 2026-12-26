@@ -1,23 +1,19 @@
 // What a Grep or Glob could reach of the outside callers' saved tokens
 // (data/externals, ADR 0094, 0195): `tokens_below/2` when the folder it
-// searches holds them, with `search_glob/1` for each of its glob patterns.
-// The rules decide.
-import { existsSync, readFileSync } from "node:fs";
+// searches holds them, or could through a mount below it, with `search_glob/1`
+// for each of its glob patterns. And `real_path/1` when the folder a search or
+// a list opens is a data folder under another name. The rules decide.
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type { Fact } from "./engine.ts";
 import { onDisk, toolPath } from "./tool-path.ts";
 
-/** The token folder below `dir`: a project's, or the server's own. */
-function tokensBelow(dir: string): string | undefined {
-  const project = join(dir, "data", "externals");
-  if (existsSync(project)) return project;
-  const data = join(dir, "externals");
-  if (basename(dir) === "data" && existsSync(data)) return data;
-  // The server saves them under its own folder (`bridge-command.ts`).
-  const saved = resolve("data", "externals");
-  const own = onDisk(saved) ?? saved;
-  const under = own.startsWith(dir.endsWith(sep) ? dir : `${dir}${sep}`);
-  return under && existsSync(own) ? own : undefined;
+/** What the system says of folders; a test passes its own, as it cannot mount. */
+export interface Disk {
+  /** The same for every name of one folder: its device and inode. */
+  identity: (path: string) => string | undefined;
+  /** Where something is mounted. */
+  mounts: () => string[];
 }
 
 const lines = (file: string): string[] =>
@@ -26,6 +22,69 @@ const lines = (file: string): string[] =>
         .split("\n")
         .map((l) => l.trim())
     : [];
+
+const DISK: Disk = {
+  identity(path) {
+    try {
+      const { dev, ino } = statSync(path, { bigint: true });
+      return `${dev}:${ino}`;
+    } catch {
+      return undefined;
+    }
+  },
+  // The second field of a line, with a space and the like written as \040.
+  mounts: () =>
+    lines("/proc/self/mounts").flatMap((line) => {
+      const at = line.split(" ")[1];
+      if (!at) return [];
+      return at.replace(/\\([0-7]{3})/g, (_, code) =>
+        String.fromCharCode(Number.parseInt(code, 8)),
+      );
+    }),
+};
+
+/** Whether `path` is `folder` or below it. */
+const within = (path: string, folder: string): boolean =>
+  path === folder ||
+  path.startsWith(folder.endsWith(sep) ? folder : `${folder}${sep}`);
+
+/** The token folder below `dir`, as seen from it: a project's, or the server's own. */
+function tokensBelow(dir: string, disk: Disk): string | undefined {
+  const project = join(dir, "data", "externals");
+  if (existsSync(project)) return project;
+  const data = join(dir, "externals");
+  if (basename(dir) === "data" && existsSync(data)) return data;
+  // The server saves them under its own folder (`bridge-command.ts`).
+  const saved = resolve("data", "externals");
+  const own = onDisk(saved) ?? saved;
+  const id = disk.identity(dir);
+  if (id === undefined || !existsSync(own)) return undefined;
+  // `dir` is above them when it is one of their parents, by whatever name.
+  for (let at = own; at !== dirname(at); ) {
+    at = dirname(at);
+    if (disk.identity(at) === id) return join(dir, relative(at, own));
+  }
+  return undefined;
+}
+
+/**
+ * The data folder that `dir` is another name of: one the workspace is inside,
+ * or its own when it is no worktree, as `lib/eval_holdout.pl` tells them.
+ */
+function dataNamed(dir: string, work: string, disk: Disk): string | undefined {
+  const parts = work.split(sep);
+  const folders = parts.flatMap((part, i) =>
+    part === "data" && i < parts.length - 1
+      ? [parts.slice(0, i + 1).join(sep)]
+      : [],
+  );
+  if (!work.includes(`${sep}data${sep}worktrees${sep}`)) {
+    folders.push(join(work, "data"));
+  }
+  const id = disk.identity(dir);
+  if (id === undefined) return undefined;
+  return folders.find((f) => f !== dir && disk.identity(f) === id);
+}
 
 /**
  * Whether ripgrep's ignore rules keep the project's `data/` out of a search
@@ -87,8 +146,9 @@ export function searchFacts(
   tool: string,
   args: Record<string, unknown>,
   workdir: string | undefined,
+  disk: Disk = DISK,
 ): Fact[] {
-  if (tool !== "Grep" && tool !== "Glob") return [];
+  if (tool !== "Grep" && tool !== "Glob" && tool !== "LS") return [];
   const path = typeof args.path === "string" && args.path ? args.path : ".";
   const text = tool === "Grep" ? args.glob : args.pattern;
   const glob = typeof text === "string" ? text : "";
@@ -100,15 +160,26 @@ export function searchFacts(
   const from = base ? `${base.path}/${start}` : start;
   const dir = toolPath(from, cwd)?.real;
   if (dir === undefined) return [];
-  const tokens = tokensBelow(dir);
-  if (!tokens) return [];
+  const work = workdir ? onDisk(resolve(workdir)) : undefined;
+  const named = work ? dataNamed(dir, work, disk) : undefined;
+  const facts: Fact[] = named ? [{ name: "real_path", args: [named] }] : [];
+  // A list only names what is in the folder itself.
+  if (tool === "LS") return facts;
+  // A mount below may show any folder under any name, so then the way to the
+  // tokens is not told (''), unless the search stays in the agent's worktree.
+  const mounted =
+    !(work && within(dir, work)) &&
+    disk.mounts().some((m) => m !== dir && within(m, dir));
+  const tokens = mounted ? undefined : tokensBelow(dir, disk);
+  if (!mounted && !tokens) return facts;
   const globs = tool === "Grep" ? grepGlobs(glob) : [rest];
   return [
+    ...facts,
     {
       name: "tokens_below",
       args: [
-        relative(dir, tokens).split(sep)[0] ?? "",
-        ignored(tokens, dir) ? "ignored" : "open",
+        tokens ? (relative(dir, tokens).split(sep)[0] ?? "") : "",
+        tokens && ignored(tokens, dir) ? "ignored" : "open",
       ],
     },
     ...globs
