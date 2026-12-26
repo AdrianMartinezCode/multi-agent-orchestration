@@ -139,6 +139,37 @@ describe("the ui team (ADR 0101)", () => {
     },
   );
 
+  it("given ux-evaluator, when it loads, then ui, dev and start are its commands", async () => {
+    const commands = (id: string) => {
+      const use = spec(id).capabilities?.find((c) => c.name === "devserver");
+      const options = use?.options as
+        | { commands: Record<string, unknown> }
+        | undefined;
+      return options?.commands ?? {};
+    };
+    expect(commands("ux-evaluator")).toEqual({
+      ui: {
+        run: "pnpm sandbox:ui {port}",
+        urlFile: "data/sandbox-ui-{port}/url",
+      },
+      dev: { run: "npm run dev -- --port {port}" },
+      start: { run: "npm start" },
+    });
+    for (const name of ["dev", "start"]) {
+      await expect(
+        decide("ux-evaluator", {
+          kind: "tool",
+          tool: "mcp__devserver__devserver_start",
+          input: { name },
+        }),
+        name,
+      ).resolves.toEqual({ decision: "allow", rule: "capability_allowed/2" });
+    }
+    expect(Object.keys(commands("ui-designer"))).toEqual(["ui"]);
+    expect(spec("ux-evaluator").systemPrompt).toContain("`dev`");
+    expect(spec("ux-evaluator").systemPrompt).toContain("`start`");
+  });
+
   it("the lead no longer asks the caller to start this repo's page", () => {
     expect(spec("ui-lead").systemPrompt).not.toContain("pnpm sandbox:ui");
     expect(spec("ui-lead").systemPrompt).toContain(

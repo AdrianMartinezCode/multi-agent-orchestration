@@ -2,9 +2,35 @@
 
 A **team** groups agents under a lead. What is addressed to the team comes to its lead, and the lead hands each step to a member with `create_task` ([ADR 0096](../decisions/0096-teams.md)). A team is an address plus facts: there is no new runtime, queue or shared board. The queue, tasks and the gate work as they did.
 
-The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`), `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`), `ui` (lead `ui-lead`: `ux-evaluator`, `ui-designer`; it hands approved designs to `builder` across teams, [ADR 0101](../decisions/0101-ui-quality-team.md)) and `evals` (lead `eval-lead`: `eval-designer`, `eval-auditor`, `eval-judge`; it reviews how the other agents and teams are doing and asks the human once for a batch of proposals, [evals guide](evals.md#evals-team)). `ops`, `researcher` and `verifier` are in no team.
+The shipped teams are `dev` (lead `lead`: `scout`, `architect`, `builder`, `reviewer`, `debugger`), `ml` (lead `ml-planner`: `data-generator`, `data-curator`, `ml-engineer`, `model-evaluator`), `ui` (lead `ui-lead`: `ux-evaluator`, `ui-designer`; it hands approved designs to `builder` across teams, [ADR 0101](../decisions/0101-ui-quality-team.md)) and `evals` (lead `eval-lead`: `eval-designer`, `eval-auditor`, `eval-judge`; it reviews how the other agents and teams are doing and asks the human once for a batch of proposals, [evals guide](evals.md#evals-team)) and `bughunt` (lead `bughunt-lead`: `bug-crawler`; it [hunts the bugs of a repo](#hunting-the-bugs-of-a-repo)). `ops`, `researcher` and `verifier` are in no team.
 
-A team may name workflows with `workflows: [names]` in `team.md`: its lead lists them in its prompt and every member may read them ([guide](workflows.md)). Team `dev` runs `dev-change`; team `evals` runs `eval-review`.
+A team may name workflows with `workflows: [names]` in `team.md`: its lead lists them in its prompt and every member may read them ([guide](workflows.md)). Team `dev` runs `dev-change`; team `evals` runs `eval-review`; team `bughunt` runs `bug-hunt`.
+
+## Hunting the bugs of a repo
+
+Give `team:bughunt` a task with the repo as its workspace (a git repo with at least one commit, under `~`), and say the scope, the budget and whether to fix what is found ([ADR 0199](../decisions/0199-bug-hunt-team.md)). Real runs of this team are pending.
+
+Find only, from an outside session:
+
+```
+create_task("team:bughunt",
+  "Hunt the bugs of the import and export code. Budget $15. Find only, fix nothing. This repo is private.",
+  workspace: "/home/you/code/shop")
+```
+
+Find and fix:
+
+```
+create_task("team:bughunt",
+  "Hunt the bugs of the whole repo. Budget $30 to find and $24 to fix. Fix all critical and major bugs. The app already runs at http://127.0.0.1:5173/.",
+  workspace: "/home/you/code/shop")
+```
+
+Say in the task what the lead cannot guess: that the repo is private (it counts as public otherwise, and a public repo's commits and records say nothing about an open security hole), the URL of a running page, and the log files it may read.
+
+**What comes back.** The final answer is the report: the bugs ranked as critical, major and minor, what was not covered or not run, and the cost. After fixes it also names a local branch and the command that merges it. Merging is yours: nothing is pushed, and your checkout is not edited. The full list, with each bug's place, trigger and proof, is `bughunt/<task id>/bugs.md` in the lead's worktree under `data/worktrees/`. To fix more later, send a new task: `Continue <path of the old run folder>, fix: B-01, B-04`.
+
+**What it asks.** At most two questions: the scope and budget, when the task leaves one of them out, and which bugs to fix, when the task does not say. What a hunt costs and where it stops short is in the [workflows guide](workflows.md#bug-hunt).
 
 ## `teams/<id>/team.md`
 
