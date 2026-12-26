@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useDraft } from "../hooks/useDraft.ts";
+import { usePending } from "../hooks/usePending.ts";
 import type { Question } from "../wire.ts";
 import { Markdown } from "./Markdown.tsx";
 import { Avatar } from "./ui.tsx";
@@ -9,7 +10,8 @@ export type Answer = { choices?: string[]; text?: string; confirm?: string };
 
 type Props = {
   question: Question;
-  onAnswer: (id: string, answer: Answer) => void;
+  /** A returned promise keeps the buttons off until it settles. */
+  onAnswer: (id: string, answer: Answer) => unknown;
   /** Omitted inside the chat, where the thread is the one shown. */
   onSelect?: (thread: string) => void;
   /** In the chat: no card header, the row's head already names the agent. */
@@ -30,7 +32,8 @@ export function QuestionCard({
   const { text, setText } = useDraft(`question:${q.id}`);
   const [other, setOther] = useState(q.options.length === 0 || text !== "");
   const proposal = q.proposal;
-  const send = (a: Answer) => onAnswer(q.id, a);
+  const [busy, run] = usePending();
+  const send = (a: Answer) => run(() => onAnswer(q.id, a));
   const toggle = (o: string) =>
     setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
   const submit = () =>
@@ -64,6 +67,7 @@ export function QuestionCard({
           <button
             type="button"
             className="btn primary"
+            disabled={busy}
             onClick={() => send({ confirm: proposal.at })}
           >
             Confirm
@@ -86,6 +90,7 @@ export function QuestionCard({
               key={o}
               type="button"
               className="btn secondary option"
+              disabled={busy}
               onClick={() => send({ choices: [o] })}
             >
               {o}
@@ -126,7 +131,7 @@ export function QuestionCard({
           <button
             type="button"
             className="btn primary"
-            disabled={!ready}
+            disabled={!ready || busy}
             onClick={submit}
           >
             Send answer
