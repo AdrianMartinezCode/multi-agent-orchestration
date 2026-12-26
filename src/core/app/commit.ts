@@ -28,6 +28,8 @@ export type TurnCommit = {
   steps?: TurnStep[];
   /** What the turn used (ADR 0053). */
   metrics?: TurnMetrics;
+  /** Of `metrics.costUsd`, what failed runs already charged to the task (ADR 0190). */
+  chargedUsd?: number;
   /** Questions to the human the turn asked (ADR 0055). */
   questions?: NewQuestion[];
   /** Task changes the turn asked for (ADR 0065). */
@@ -76,7 +78,7 @@ export function commitTurn(
       turn.trigger,
       turn.agent,
       turn.output,
-      turn.metrics?.costUsd,
+      Math.max(0, (turn.metrics?.costUsd ?? 0) - (turn.chargedUsd ?? 0)),
     );
     return {
       sent: [

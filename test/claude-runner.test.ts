@@ -185,6 +185,58 @@ describe("ClaudeCodeRunner with a fake claude", () => {
     expect(argv).not.toContain("real-only");
   });
 
+  /** A working coder task under a parent task, its message queued. */
+  function subtask() {
+    const parent = store.tasks.create({
+      agent: "planner",
+      requestedBy: "human",
+      input: "work",
+    });
+    const child = store.tasks.create({
+      agent: "coder",
+      requestedBy: "planner",
+      input: "work",
+      parentTaskId: parent.id,
+    });
+    store.tasks.setState(child.id, "working");
+    const message = store.enqueue({
+      thread: child.thread,
+      from: "planner",
+      to: "coder",
+      kind: "task",
+      body: "work",
+      hops: 0,
+    });
+    const costs = () => ({
+      child: store.tasks.get(child.id)?.costUsd,
+      parent: store.tasks.get(parent.id)?.costUsd,
+    });
+    return { message, costs };
+  }
+
+  it("adds a failed run's cost to its task and the tasks above", async () => {
+    const line = JSON.stringify({
+      type: "result",
+      subtype: "error_during_execution",
+      is_error: true,
+      errors: ["something broke"],
+      total_cost_usd: 2,
+    });
+    const { dispatcher } = setup({ steps: [{ raw: line }], result: "none" });
+    const { message, costs } = subtask();
+    await dispatcher.runOnce();
+    expect(store.get(message.id)?.lastError).toBe("something broke");
+    expect(costs()).toEqual({ child: 2, parent: 2 });
+  });
+
+  it("leaves the cost unchanged when a run dies without a result line", async () => {
+    const { dispatcher } = setup({ result: "none", exitCode: 1 });
+    const { message, costs } = subtask();
+    await dispatcher.runOnce();
+    expect(store.get(message.id)?.status).toBe("queued");
+    expect(costs()).toEqual({ child: 0, parent: 0 });
+  });
+
   it("runs in the worktree, gates tools, commits a send and saves the session", async () => {
     const { dispatcher, outcomes } = setup({
       steps: [

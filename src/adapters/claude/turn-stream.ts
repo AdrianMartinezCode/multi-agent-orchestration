@@ -1,13 +1,14 @@
 // What a Claude turn's events do, for both runners (ADR 0068): the CLI
 // runner reads them from stream-json lines, the SDK runner from query().
 
+import { chargeTask } from "../../core/app/tasks.ts";
 import { type OpenTurn, TASK_PREFIX } from "../../core/app/turns.ts";
 import { MetricsTracker, type TurnMetrics } from "../../core/domain/metrics.ts";
 import type { TurnStep } from "../../core/domain/steps.ts";
 import { taskIdOf } from "../../core/domain/task.ts";
 import type { EventPublisher } from "../../ports/events.ts";
 import type { SessionRepo, SessionTotals } from "../../ports/store/session.ts";
-import type { Repositories } from "../../ports/store/store.ts";
+import type { Repositories, Transactional } from "../../ports/store/store.ts";
 import { throttle } from "../headless/throttle.ts";
 import { type ClaudeEvent, REFUSED } from "./stream.ts";
 
@@ -41,6 +42,10 @@ export class TurnStream {
   /** The session's totals before this turn, and after its latest result (ADR 0175). */
   private readonly before: SessionTotals | undefined;
   private latest: SessionTotals | undefined;
+  /** The totals this turn's share was taken from; none when it counts from zero. */
+  private base: SessionTotals | undefined;
+  /** Committed or charged: nothing more is owed for this run. */
+  private settled = false;
 
   constructor(
     private readonly turn: OpenTurn,
@@ -49,7 +54,8 @@ export class TurnStream {
         SessionRepo,
         "getSession" | "saveSession" | "saveSessionTotals"
       > &
-        Pick<Repositories, "tasks">;
+        Pick<Repositories, "tasks"> &
+        Transactional;
       events?: EventPublisher;
     },
     private readonly promptHash: string,
@@ -121,21 +127,29 @@ export class TurnStream {
               errors: [this.refusal ?? "the model refused the request"],
             }
           : event;
-      this.latest = endMetrics(
+      const { totals, base } = endMetrics(
         this.tracker,
         event,
         this.mainModel,
         this.before,
       );
+      this.latest = totals;
+      this.base = base;
     }
+  }
+
+  /** Of this turn's cost, what failed runs already charged to the task. */
+  get chargedUsd(): number {
+    return this.base?.chargedUsd ?? 0;
   }
 
   /**
    * After the turn is committed: its result's running totals become the
    * baseline of the next turn. A failed turn leaves the baseline, so its
-   * spend counts in the next committed turn of the session.
+   * spend counts in the next committed turn's metrics.
    */
   saveTotals(): void {
+    this.settled = true;
     if (this.latest) {
       this.deps.store.saveSessionTotals(
         this.turn.agent.id,
@@ -143,6 +157,36 @@ export class TurnStream {
         this.latest,
       );
     }
+  }
+
+  /**
+   * For a run that did not commit: charges its task what a result said it
+   * spent, and notes it beside the baseline, so the session's next run does not
+   * charge it again (ADR 0190). Without a result the cost is unknown.
+   */
+  chargeFailed(): void {
+    const spent = this.tracker.snapshot().costUsd;
+    if (this.settled || !this.taskId || spent === undefined) return;
+    const { store } = this.deps;
+    const { agent, message } = this.turn;
+    store.transaction(() => {
+      if (spent <= this.chargedUsd) return;
+      chargeTask(store, message.thread, spent - this.chargedUsd);
+      if (this.latest) {
+        const { sessionId } = this.latest;
+        store.saveSessionTotals(agent.id, message.thread, {
+          ...(this.base ?? {
+            sessionId,
+            costUsd: 0,
+            input: 0,
+            cached: 0,
+            output: 0,
+          }),
+          chargedUsd: spent,
+        });
+      }
+    });
+    this.settled = true;
   }
 
   /** Flushes live metrics and returns what the turn used. */
@@ -225,7 +269,8 @@ function resolveParents(turn: OpenTurn): void {
 /**
  * This turn's share of the result's totals over every model (subagents
  * included) and of its cost, its time, and the main model's context window,
- * remembered for next turns. Returns the result's running totals.
+ * remembered for next turns. Returns the result's running totals and the
+ * earlier ones taken off them.
  *
  * Results carry the session's running totals, a resumed session's included
  * (ADR 0175), so the totals before the turn are taken off. They count as
@@ -237,7 +282,7 @@ function endMetrics(
   result: ClaudeResult,
   mainModel: string | undefined,
   before: SessionTotals | undefined,
-): SessionTotals | undefined {
+): { totals: SessionTotals | undefined; base: SessionTotals | undefined } {
   const models = Object.entries(result.models);
   for (const [model, m] of models) {
     if (m.contextWindow !== undefined) knownWindows.set(model, m.contextWindow);
@@ -279,5 +324,5 @@ function endMetrics(
     }),
     ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
   });
-  return now;
+  return { totals: now, base };
 }

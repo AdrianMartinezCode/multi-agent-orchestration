@@ -242,6 +242,10 @@ export class ClaudeSdkRunner implements AgentRunner {
     };
     const onAbort = () => stop(errorMessage(signal?.reason ?? "cancelled"));
     signal?.addEventListener("abort", onAbort, { once: true });
+    let stream: TurnStream | undefined;
+    // Before the message is failed or released, so a retry sees the cost.
+    const charge = () =>
+      whenFree(systemClock, "charge run", () => stream?.chargeFailed());
     const timeoutMs = this.deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const timer = setTimeout(() => {
       // Only when nothing else stopped the run first (ADR 0116).
@@ -274,12 +278,13 @@ export class ClaudeSdkRunner implements AgentRunner {
       const promptHash = sha256(system);
       const session = this.deps.store.getSession(spec.id, message.thread);
       const changed = session !== null && session.promptHash !== promptHash;
-      const stream = new TurnStream(
+      const events = new TurnStream(
         open,
         this.deps,
         promptHash,
         !isToolless(spec),
       );
+      stream = events;
       const hook: HookCallback = async (input) => {
         if (input.hook_event_name !== "PreToolUse") return {};
         return (await decideToolUse(
@@ -319,7 +324,7 @@ export class ClaudeSdkRunner implements AgentRunner {
         try {
           for await (const msg of run) {
             const event = parseMessage(msg);
-            if (event) stream.handle(event, stop);
+            if (event) events.handle(event, stop);
             if (stopped) break;
           }
         } catch (e) {
@@ -348,13 +353,13 @@ export class ClaudeSdkRunner implements AgentRunner {
         soft !== undefined &&
         !stopped &&
         thrown === undefined &&
-        stream.result?.reason === BUDGET_SPENT &&
+        events.result?.reason === BUDGET_SPENT &&
         resumed
       ) {
         await runQuery(WRAP_UP_PROMPT, resumed.id, budget - soft);
       }
-      const metrics = stream.finish();
-      const { result } = stream;
+      const metrics = events.finish();
+      const { result } = events;
       if (!stopped && thrown === undefined && result?.success) {
         const commit = {
           trigger: message,
@@ -366,13 +371,15 @@ export class ClaudeSdkRunner implements AgentRunner {
           taskOps: open.taskOps,
           steps: open.steps,
           metrics,
+          chargedUsd: events.chargedUsd,
         };
         await whenFree(systemClock, "commit turn", () =>
           commitTurn(this.deps.store, commit, this.deps.events),
         );
-        await whenFree(systemClock, "save session", () => stream.saveTotals());
+        await whenFree(systemClock, "save session", () => events.saveTotals());
         return { status: "done", output: result.text };
       }
+      await charge();
       const error = failure(stopped, thrown, result);
       if (result?.reason === BUDGET_SPENT || result?.reason === REFUSED) {
         // Retrying would spend more of a budget that is gone, or be refused again.
@@ -390,6 +397,7 @@ export class ClaudeSdkRunner implements AgentRunner {
         releaseOrCancelled(this.deps.store, message, error, { timedOut }),
       );
     } catch (err) {
+      await charge();
       return await whenFree(systemClock, "release turn", () =>
         releaseOrCancelled(this.deps.store, message, errorMessage(err), {
           timedOut,
