@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { errorText } from "../format.ts";
+import { openStream } from "../events.ts";
 import { money, questionOf, type TaskDetail, withEvents } from "../tasks.ts";
 import type { TaskEvent, TeamView } from "../wire.ts";
 import { BudgetMeter } from "./BudgetMeter.tsx";
@@ -56,8 +57,8 @@ export function TaskPanel({
   }, [refresh]);
 
   // Live: the task's own SSE stream (the shared one carries no task events),
-  // opened once per task from the last event loaded; the browser resumes it
-  // with Last-Event-ID.
+  // opened from the last event loaded; the browser resumes it with
+  // Last-Event-ID, and a page that was hidden opens it again and reloads.
   const after = useRef(0);
   after.current = detail?.events.at(-1)?.seq ?? 0;
   const reload = useRef(refresh);
@@ -69,23 +70,27 @@ export function TaskPanel({
   const done = detail !== null && FINAL.has(detail.task.state);
   useEffect(() => {
     if (!loaded || done) return;
-    const source = new EventSource(
-      `/api/tasks/${encodeURIComponent(id)}/stream?after=${after.current}`,
+    return openStream(
+      () =>
+        `/api/tasks/${encodeURIComponent(id)}/stream?after=${after.current}`,
+      (source, returned) => {
+        if (returned) void reload.current();
+        source.addEventListener("task_event", (m) => {
+          let e: TaskEvent;
+          try {
+            e = JSON.parse((m as MessageEvent<string>).data) as TaskEvent;
+          } catch {
+            return; // a malformed frame must not stop the stream
+          }
+          setDetail((d) => (d ? withEvents(d, [e]) : d));
+          // Children and cost live on other rows: reload them on milestones.
+          if (e.type === "task.state" || e.type === "run.done") {
+            void reload.current();
+          }
+        });
+        return undefined;
+      },
     );
-    source.addEventListener("task_event", (m) => {
-      let e: TaskEvent;
-      try {
-        e = JSON.parse((m as MessageEvent<string>).data) as TaskEvent;
-      } catch {
-        return; // a malformed frame must not stop the stream
-      }
-      setDetail((d) => (d ? withEvents(d, [e]) : d));
-      // Children and cost live on other rows: reload them on milestones.
-      if (e.type === "task.state" || e.type === "run.done") {
-        void reload.current();
-      }
-    });
-    return () => source.close();
   }, [id, loaded, done]);
 
   if (!detail) {

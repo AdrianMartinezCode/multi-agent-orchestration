@@ -187,6 +187,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0187](0187-locked-database-does-not-end-the-server.md) | Store transactions take the write lock at the start, so they wait for another process instead of failing at once; a longer lock is logged and tried again, and a finished turn keeps trying its commit; any other loop error closes the server and exits with code 1, so systemd restarts it; extends 0018 and 0109 |
 | [0189](0189-schedules-do-not-taint.md) | A schedule sends a `tell` from `schedule:<name>` instead of an `event` from `source:<name>`, so only webhooks taint a thread and a scheduled run gets the same gate answers as one the human started; the gate rules do not change; amends 0038 and 0039 |
 | [0194](0194-page-drafts-and-one-error-notice.md) | The page keeps unsent text and its recipient per conversation, in memory only, and shows one error notice in a row of its own, cleared by navigation and by the next action; a failed background read is said next to what it feeds |
+| [0196](0196-hidden-pages-close-their-streams.md) | A hidden page closes its event streams and, when shown, reopens them and loads what was missed, so tabs do not use up the browser's six connections; the footer says "Live" only when every stream the page wants is open |
 
 ## Template
 

@@ -106,8 +106,20 @@ export function reducer(state: UiState, action: Action): UiState {
       return parts.reduce(reducer, state);
     }
     case "log": {
+      // A turn whose end was missed (a closed stream) must not stay "thinking".
+      const ended = new Set(
+        action.rows.flatMap((r) =>
+          r.type === "message" &&
+          ["done", "failed", "cancelled"].includes(r.message.status)
+            ? [r.message.id]
+            : [],
+        ),
+      );
+      const thinking = Object.fromEntries(
+        Object.entries(state.thinking).filter(([id]) => !ended.has(id)),
+      );
       const next = withRows(
-        { ...state, rows: [], threadOf: {}, loaded: true },
+        { ...state, rows: [], threadOf: {}, loaded: true, thinking },
         action.rows,
       );
       return next.selected === null
