@@ -40,6 +40,8 @@ expands_after_dollar(C) :- memberchk(C, `{([*@#?-$!`).
 % an option, which the rules never see (ADR 0195). A file wildcard is written
 % after `./`.
 option_wildcard(Raw) :-
+    % No wildcard at all is the usual case: do not walk the command for it.
+    once(( member(Char, [*, ?, '[']), sub_atom(Raw, _, _, _, Char) )),
     atom_codes(Raw, Codes),
     option_wildcard_words(Codes).
 
