@@ -11,7 +11,7 @@ import {
 import type { LiveEvent } from "../src/core/domain/events.ts";
 import type { Caller } from "../src/ports/store/task.ts";
 import { systemClock } from "./clock.ts";
-import { Harness } from "./harness.ts";
+import { Harness, text, toolCall } from "./harness.ts";
 
 let h: Harness;
 beforeEach(() => {
@@ -129,10 +129,55 @@ describe("cancelling a task tree (ADR 0090)", () => {
   it("does not tell a requester about its own cancel", () => {
     tree();
     const { queued } = h.store.transaction(() =>
-      applyTaskOps(h.store, [{ op: "cancel", taskId: "t_a", by: "planner" }]),
+      applyTaskOps(h.store, [
+        { op: "cancel", taskId: "t_a", by: "planner", thread: "task:t_root" },
+      ]),
     );
     expect(state("t_a")).toBe("canceled");
     expect(queued).toEqual([]);
+  });
+
+  it("tells the thread above when its requester cancels from another thread", () => {
+    tree();
+    const [first] = queuedIn("t_root");
+    h.store.fail(first?.id as string, "its turn is over");
+    const { queued } = h.store.transaction(() =>
+      applyTaskOps(h.store, [
+        { op: "cancel", taskId: "t_a", by: "planner", thread: "chat" },
+      ]),
+    );
+    expect(state("t_a")).toBe("canceled");
+    expect(queued.map((m) => [m.thread, m.to, m.body])).toEqual([
+      ["task:t_root", "planner", "Task t_a (evaluator) was canceled."],
+    ]);
+  });
+
+  it("the cancel_task tool in another thread tells the thread that waits", async () => {
+    const { runner } = h.setup({
+      planner: [
+        [toolCall("cancel_task", { task_id: "t_mine" })],
+        [text("Canceled it.")],
+        [text("Noted.")],
+      ],
+    });
+    h.store.tasks.create({
+      id: "t_mine",
+      agent: "writer",
+      requestedBy: "planner",
+      input: "work",
+      replyThread: "t1",
+    });
+    h.store.tasks.setState("t_mine", "working");
+    h.fromHuman("planner", "drop that task", "chat");
+    await runner.runUntilIdle();
+
+    expect(state("t_mine")).toBe("canceled");
+    expect(
+      h.store
+        .threadMessages("t1")
+        .filter((m) => m.to === "planner")
+        .map((m) => m.body),
+    ).toEqual(["Task t_mine (writer) was canceled."]);
   });
 
   it("a task that fails stops the tasks below it", () => {

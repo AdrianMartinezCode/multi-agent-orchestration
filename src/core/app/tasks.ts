@@ -56,7 +56,9 @@ export type TaskOp =
       op: "cancel";
       taskId: string;
       by: Caller;
-      /** Replaces `canceled by <by>` as the task's error and its subtasks' (ADR 0154: `plugin removed`). */
+      /** The thread the cancel is made from; absent outside an agent's turn. */
+      thread?: string;
+      /** Replaces `canceled by <by>`as the task's error and its subtasks' (ADR 0154: `plugin removed`). */
       reason?: string;
     };
 
@@ -331,8 +333,11 @@ export function applyTaskOps(
         const own = endThread(store, task.thread, why);
         if (changed(own)) cancelled.push(own);
         cancelled.push(...cancelSubtasks(store, task.id, op.reason));
-        // Its requester may wait on it (ADR 0090); one that cancels it knows.
-        if (op.by !== task.requestedBy) push(notifyCaller(store, task));
+        // Its requester may wait on it (ADR 0090). Only one that cancels it
+        // from the thread the result would reach already knows.
+        const knows =
+          op.by === task.requestedBy && op.thread === task.replyThread;
+        if (!knows) push(notifyCaller(store, task));
       }
     }
   }

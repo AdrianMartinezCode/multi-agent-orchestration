@@ -825,7 +825,8 @@
               {
                 "op": "cancel",
                 "taskId": "<task2>",
-                "by": "boss"
+                "by": "boss",
+                "thread": "t1"
               }
             ]
           }
@@ -3733,7 +3734,8 @@
             {
               "op": "cancel",
               "taskId": "<task1>",
-              "by": "boss"
+              "by": "boss",
+              "thread": "task:t_root0001"
             }
           ]
         }
@@ -4485,7 +4487,8 @@
               {
                 "op": "cancel",
                 "taskId": "<task2>",
-                "by": "boss"
+                "by": "boss",
+                "thread": "t1"
               }
             ]
           }
@@ -7599,7 +7602,8 @@
             {
               "op": "cancel",
               "taskId": "<task1>",
-              "by": "boss"
+              "by": "boss",
+              "thread": "task:t_root0001"
             }
           ]
         }
@@ -8581,7 +8585,8 @@
               {
                 "op": "cancel",
                 "taskId": "<task0>",
-                "by": "boss"
+                "by": "boss",
+                "thread": "t1"
               }
             ]
           }
