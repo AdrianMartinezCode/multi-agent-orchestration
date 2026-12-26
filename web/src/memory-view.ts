@@ -86,14 +86,18 @@ export function projectId(p: Named, among: Named[]): string {
   return shared ? (p.path ?? p.key) : p.key;
 }
 
-/** The repo an address names; an old address by a shared key opens the first. */
+/**
+ * The repo an address names; an old address by a shared key opens the first,
+ * and one by path still opens its repo once the key is no longer shared.
+ */
 export function findProject<T extends Named>(
   projects: T[],
   picked: string | null,
 ): T | undefined {
   return (
     projects.find((p) => projectId(p, projects) === picked) ??
-    projects.find((p) => p.key === picked)
+    projects.find((p) => p.key === picked) ??
+    projects.find((p) => picked !== null && p.path === picked)
   );
 }
 
