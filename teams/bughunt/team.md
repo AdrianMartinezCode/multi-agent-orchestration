@@ -11,4 +11,4 @@ A task names the repo, the scope and the budget. The lead routes each step to th
 - `bug-crawler` reads one area for bugs and writes each finding to a file. It changes no code and hands work to no one.
 - `scout`, `verifier`, `debugger`, `builder`, `reviewer` and `ux-evaluator` are not members: the lead hands them tasks to map, prove, check, fix, review and use the pages.
 
-Every file of a hunt is under `bughunt/<task id>/` in the writer's own worktree. The target's checkout is never edited, and nothing is pushed or merged into its branches.
+The files the lead and the crawler write are under `bughunt/<task id>/` in the writer's own worktree; `ux-evaluator` writes its report to `runs/<id>/UX-REPORT.md` in its own. The target's checkout is never edited, and nothing is pushed or merged into its branches.
