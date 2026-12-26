@@ -411,7 +411,7 @@
     "file": "rules/features/tools.pl",
     "strength": "invariant",
     "decisions": ["deny"],
-    "adrs": ["0094"]
+    "adrs": ["0094", "0195"]
   },
   {
     "name": "claude_memory_path/1",
@@ -737,7 +737,7 @@
     "scope": "agent:builder",
     "file": "agents/builder/rules/files.pl",
     "strength": "default",
-    "adrs": ["0089"]
+    "adrs": ["0089", "0195"]
   },
   {
     "name": "push_claude_only",
@@ -1629,6 +1629,34 @@
     "scope": "global",
     "file": "rules/core/gate.pl",
     "adrs": ["0032", "0033", "0035"]
+  },
+  {
+    "name": "read_real/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0195"]
+  },
+  {
+    "name": "tokens_below/2",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0195"]
+  },
+  {
+    "name": "search_glob/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0195"]
+  },
+  {
+    "name": "acting_workdir/1",
+    "kind": "fact",
+    "scope": "global",
+    "file": "rules/core/gate.pl",
+    "adrs": ["0195"]
   },
   {
     "name": "max_hops/1",

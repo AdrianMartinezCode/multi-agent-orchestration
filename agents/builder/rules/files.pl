@@ -15,7 +15,7 @@ restrict(tool(_, bash(_, Cmd)), deny, cp_in_worktree) :-
     Words = [cp|Args],
     cp_dest(Args, Dest),
     outside(Dest), !.
-% curl takes only the flags listed below, so every other one is denied (ADR 0195).
+% curl takes only the flags listed below, so every other one is denied (ADR 0089, 0195).
 restrict(tool(_, bash(_, Cmd)), deny, curl_download_only) :-
     shell_words(Cmd, [curl|Args]),
     \+ curl_downloads(Args).
