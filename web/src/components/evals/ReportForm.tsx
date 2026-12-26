@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { api } from "../../api.ts";
+import { api, Unreachable } from "../../api.ts";
 import { OpenRouteContext } from "../../hooks/openRoute.ts";
 import { useDraft } from "../../hooks/useDraft.ts";
 import { Icon } from "../ui.tsx";
@@ -165,7 +165,13 @@ export function ReportForm({
           setSent(done);
           onSent?.();
         },
-        (err) => setProblem(err instanceof Error ? err.message : String(err)),
+        // An unreachable server's message already says what was not sent.
+        (err) =>
+          setProblem(
+            err instanceof Unreachable
+              ? err.message
+              : `Couldn't send the report: ${err instanceof Error ? err.message : String(err)}.`,
+          ),
       )
       .finally(() => whatDraft.store.setSending(whatDraft.key, false));
   };
@@ -275,7 +281,7 @@ export function ReportForm({
       {problem && (
         <div className="mx-error" role="alert">
           <Icon.Alert size={16} aria-hidden="true" />
-          <p>{`Couldn't send the report: ${problem}.`}</p>
+          <p>{problem}</p>
         </div>
       )}
       <div className="ev-form-actions">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Explanation } from "../../../src/contract/gate.ts";
-import { api } from "../api.ts";
+import { api, Unreachable } from "../api.ts";
 import { matchedPath } from "../gate.ts";
 import type { Route } from "../route.ts";
 import { DecisionChip, Note } from "./GateBits.tsx";
@@ -73,7 +73,9 @@ export function ExplainForm({ agents, query, onRoute }: Props) {
         },
         (e) =>
           setProblem(
-            `Could not explain: ${e instanceof Error ? e.message : String(e)}`,
+            e instanceof Unreachable
+              ? e.message
+              : `Could not explain: ${e instanceof Error ? e.message : String(e)}`,
           ),
       )
       .finally(() => setBusy(false));
