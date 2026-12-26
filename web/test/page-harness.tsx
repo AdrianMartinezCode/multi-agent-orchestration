@@ -206,9 +206,7 @@ export const openThread = async (title: string) => {
   await settle();
 };
 export const newThread = async () => {
-  await click(
-    within(threadList()).getByRole("button", { name: "New thread" }),
-  );
+  await click(within(threadList()).getByRole("button", { name: "New thread" }));
   await settle();
 };
 export const messageBox = () =>
