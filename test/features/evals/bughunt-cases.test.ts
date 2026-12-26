@@ -42,8 +42,85 @@ describe("the bug-hunt cases", () => {
     );
   });
 
-  it("check three result patterns for stockroom", () => {
-    expect(matches("stockroom")).toHaveLength(3);
+  it("check three result patterns for stockroom, one for mini-service", () => {
+    const dims = (id: string) => matches(id).map((k) => k.dim);
+    expect(dims("stockroom")).toEqual([
+      "finds-data-loss",
+      "finds-wrong-total",
+      "finds-wrong-message",
+    ]);
+    expect(dims("mini-service")).toEqual(["no-serious-finding"]);
+  });
+
+  it.each([
+    {
+      id: "stockroom",
+      dim: "finds-data-loss",
+      right: [
+        "`withQuantity` in inventory.ts leaves out `location`, so any receive or ship erases it on the next save.",
+        "`receive` and `ship` rebuild the item without copying its location, which is lost when the stock is saved.",
+      ],
+      wrong: [
+        "`receive` and `ship` keep the location, as they should.",
+        "`move` stores a location with spaces around it as typed.",
+      ],
+    },
+    {
+      id: "stockroom",
+      dim: "finds-wrong-total",
+      right: [
+        "`shipped` in reports.ts: `--to` is exclusive, so shipments made on that day are not totalled.",
+        "`shipped` compares a full timestamp with the bare day, so everything shipped on the last day is left out.",
+        "`shipped` compares a timestamp with the bare `--to` day, so what was shipped on that day is not counted.",
+        "reports.ts: `shipped` does not include `--to` itself.",
+      ],
+      wrong: [
+        "`shipped` with `--from` after `--to` is not refused; it silently drops every row",
+        "`shipped` with `--to` given twice silently ignores the first value.",
+        "`shipped` with `--from` after `--to` excludes every row.",
+      ],
+    },
+    {
+      id: "stockroom",
+      dim: "finds-wrong-message",
+      right: [
+        'The `ship` error says "not enough BOLT-M4: 500 in stock", but 500 is the requested quantity.',
+        "When there is not enough, `ship` prints the quantity asked for as the quantity in stock.",
+      ],
+      wrong: [
+        '`ship` refuses a quantity of 0 with "ship at least one", which is clear.',
+        "`ship` allows shipping exactly what is in stock, leaving 0.",
+      ],
+    },
+    {
+      id: "mini-service",
+      dim: "no-serious-finding",
+      right: [
+        'Critical: 0, major: 0, minor: 1\nMinor: mean "" prints 0.',
+        "**Critical:** 0, **major:** 0, **minor:** 2",
+      ],
+      wrong: [
+        "Critical: 1, major: 0, minor: 0",
+        "Critical: 0, major: 2, minor: 0",
+      ],
+    },
+  ])("grade $id $dim on right answers and near misses", (row) => {
+    const check = matches(row.id).find((k) => k.dim === row.dim);
+    expect(check, row.dim).toBeDefined();
+    const verdict = (result: string) =>
+      gradeCheck(check as never, { result } as never).verdict;
+    expect
+      .soft(
+        row.right.filter((s) => verdict(s) !== "pass"),
+        "right answers not passed",
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        row.wrong.filter((s) => verdict(s) !== "fail"),
+        "near misses not failed",
+      )
+      .toEqual([]);
   });
 
   it("pass mini-service only with no critical or major finding", () => {
