@@ -67,7 +67,7 @@ type Props = {
  */
 export function AgentEvals({ target, name }: Props) {
   const team = target.startsWith("team:");
-  const report = useReportForm();
+  const report = useReportForm(target);
   const [range, setRange] = useState<EvalRange>("8w");
   const [dim, setDim] = useState<RateDim>("success");
   const [tries, setTries] = useState(0);
@@ -128,8 +128,10 @@ export function AgentEvals({ target, name }: Props) {
   );
   const reportForm = report.open && (
     <ReportForm
+      key={target}
       target={target}
       targetName={name}
+      takeFocus={report.takeFocus}
       onClose={report.onClose}
       onSent={() => setFiled((n) => n + 1)}
     />
