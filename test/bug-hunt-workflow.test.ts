@@ -362,3 +362,15 @@ describe("a verdict line names the severity words", () => {
     expect(line).toContain(`— ${WORDS} — proof`);
   });
 });
+
+describe("the phase in run.md", () => {
+  it("is one line at the top that is replaced", () => {
+    const run = read("templates/run-files.md")
+      .split(/^## /m)
+      .find((s) => s.startsWith("run.md"))
+      ?.replace(/\s+/g, " ");
+    expect(run).toMatch(/\bone line\b/i);
+    expect(run).toMatch(/\btop\b/i);
+    expect(run).toMatch(/replace/i);
+  });
+});

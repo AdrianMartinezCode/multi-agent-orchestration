@@ -5,7 +5,7 @@ description: The formats of the run folder, a finding, a verdict line and the se
 Your files are in `bughunt/<task id>/` in your worktree. Give other agents absolute paths.
 
 ## run.md
-Phase, base commit, scope, size, budget and cost so far, public or private. Then one row per subtask:
+The phase is one line at the top, `Phase: <step>`: replace it when the step changes, and write the phase nowhere else in the file. Then base commit, scope, size, budget and cost so far, public or private. Then one row per subtask:
 
 `| step | task id | agent | state | path or branch |`
 
