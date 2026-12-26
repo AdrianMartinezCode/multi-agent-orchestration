@@ -183,7 +183,10 @@ export type SampleCandidate = {
   rated: boolean;
 };
 
-/** One judge row on a real task (a row of no run), for the scorecard's judge tiles. */
+/**
+ * A real task's newest pass or fail judge row of one dimension (a row of no
+ * run), for the scorecard's judge tiles.
+ */
 export type SampledGrade = {
   taskId: string;
   /** When the task was created, which buckets it into a week. */

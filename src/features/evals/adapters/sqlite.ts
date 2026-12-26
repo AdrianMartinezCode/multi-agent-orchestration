@@ -656,6 +656,7 @@ export class SqliteEvals implements EvalsStore {
                 r.judge_model, r.verdict
          FROM eval_results r JOIN tasks t ON t.id = r.task_id
          WHERE r.run_id IS NULL AND r.grader LIKE 'judge:%'
+           AND r.verdict IN ('pass', 'fail')
            AND (@since IS NULL OR t.created_at >= @since)
            AND CASE WHEN @team = 1 THEN t.team = @id ELSE t.agent = @id END
          ORDER BY r.created_at, r.rowid`,
@@ -672,10 +673,11 @@ export class SqliteEvals implements EvalsStore {
       judge_model: string | null;
       verdict: SampledGrade["verdict"];
     }[];
-    // A later row replaces an earlier one of the same task, dimension, rubric version and model.
+    // A later row replaces an earlier one of the same task and dimension, so a
+    // task judged again counts once.
     const latest = new Map<string, SampledGrade>();
     for (const r of rows) {
-      latest.set([r.task_id, r.dimension, r.grader, r.judge_model].join("\0"), {
+      latest.set([r.task_id, r.dimension].join("\0"), {
         taskId: r.task_id,
         taskCreatedAt: r.task_created_at,
         dimension: r.dimension,
