@@ -10,6 +10,8 @@ import type { GateInput } from "../../ports/gate.ts";
 import { capabilityFacts, capabilityTool } from "../capabilities/registry.ts";
 import { realPath, workspaceRoots } from "../git/workspace.ts";
 import type { Fact, PlValue } from "./engine.ts";
+import { searchFacts } from "./search-facts.ts";
+import { onDisk, type ToolPath, toolPath } from "./tool-path.ts";
 
 /** Claude Code tools that write a file, and the input key holding its path. */
 const EDIT_TOOLS: Record<string, string> = {
@@ -22,30 +24,75 @@ const EDIT_TOOLS: Record<string, string> = {
 /** Claude Code tools that read files (ADR 0087). */
 const READ_TOOLS = new Set(["Read", "Grep", "Glob", "LS", "NotebookRead"]);
 
+/** The key each read tool takes its path from, when not `path`. */
+const PATH_KEYS: Record<string, string> = {
+  Read: "file_path",
+  NotebookRead: "notebook_path",
+};
+
+/** A path tool's path: the one for the action term, and what it opens. */
+interface Target {
+  /** The argument as sent, for a path that cannot be resolved. */
+  raw: string;
+  /** Undefined when not certain. */
+  opened: ToolPath | undefined;
+}
+
+/** The `..` of a glob that would leave the folder the term names. */
+const GREP_PARENT = /(^|[\s,/{])\.\.($|[\s,/}])/;
+const GLOB_PARENT = /[*?[\]{}].*(^|\/)\.\.($|\/|\})/;
+
 /**
- * The path a read tool reads, undefined when it names none (it then reads
- * its working directory). A Glob pattern or a Grep glob is part of the path:
- * absolute, it is the path; relative, it sits under `path` or the working
- * directory, so a rule on the path sees `**\/evals-holdout/*.md` too.
+ * What a read tool reads; a path naming none is its working directory. A Glob
+ * pattern or a Grep glob is part of the path, so a rule on the path sees
+ * `**\/evals-holdout/*.md` too. An absolute Glob pattern is the path; a Grep
+ * glob only filters what is under `path`.
  */
-function readPath(
+function readTarget(
   tool: string,
   args: Record<string, unknown>,
-): string | undefined {
-  let base: string | undefined;
-  for (const key of ["file_path", "notebook_path", "path"]) {
-    const value = args[key];
-    if (typeof value === "string" && value) {
-      base = value;
-      break;
-    }
-  }
-  const extra =
+  workdir: string | undefined,
+): Target | undefined {
+  const base = [PATH_KEYS[tool] ?? "path", "file_path", "notebook_path", "path"]
+    .map((key) => args[key])
+    .find((v): v is string => typeof v === "string" && v !== "");
+  const glob =
     tool === "Glob" ? args.pattern : tool === "Grep" ? args.glob : undefined;
-  if (typeof extra !== "string" || !extra) return base;
-  if (extra.startsWith("/")) return extra;
-  return base === undefined ? extra : `${base.replace(/\/+$/, "")}/${extra}`;
+  const extra = typeof glob === "string" ? glob : "";
+  if (!extra) {
+    const raw = base ?? workdir;
+    if (raw === undefined) return undefined;
+    return { raw, opened: toolPath(raw, workdir) };
+  }
+  if (tool === "Glob" && /^\s*[/~]/.test(extra)) {
+    const opened = GLOB_PARENT.test(extra)
+      ? undefined
+      : toolPath(extra, workdir);
+    return { raw: extra, opened };
+  }
+  const raw = base === undefined ? extra : `${base}/${extra}`;
+  if ((tool === "Grep" ? GREP_PARENT : GLOB_PARENT).test(extra)) {
+    return { raw, opened: undefined };
+  }
+  if (base === undefined) return { raw, opened: toolPath(extra, workdir) };
+  const from = toolPath(base, workdir);
+  return { raw, opened: from && toolPath(`${from.path}/${extra}`, workdir) };
 }
+
+/** What an edit tool writes; undefined when the call names no path. */
+function editTarget(
+  tool: string,
+  args: Record<string, unknown>,
+  workdir: string | undefined,
+): Target | undefined {
+  const raw = args[EDIT_TOOLS[tool] as string];
+  if (typeof raw !== "string") return undefined;
+  return { raw, opened: toolPath(raw, workdir) };
+}
+
+/** The path for the action term: as the tool reads it, else as sent. */
+const termPath = ({ raw, opened }: Target, workdir: string | undefined) =>
+  opened?.path ?? (workdir ? resolve(workdir, raw) : raw);
 
 export const squash = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -182,9 +229,48 @@ export function contextFacts(input: GateInput): Fact[] {
   return [
     ...threadFacts(input),
     ...taskFacts(input),
+    ...pathFacts(input),
+    ...browserFacts(input),
     ...(input.team ? [{ name: "addressed_team", args: [input.team] }] : []),
     ...capabilityFacts(),
   ];
+}
+
+/**
+ * For a tool that reads or edits a file: `real_path/1` and `real_dir/1`, the
+ * path and the working directory with their symlinks followed when that
+ * differs from the action term, `path_unresolved/0` when the path is not
+ * certain, and what a search could reach (`search-facts.ts`, ADR 0195).
+ */
+function pathFacts({ action, workdir }: GateInput): Fact[] {
+  if (isFeatureAction(action) || action.kind !== "tool") return [];
+  const { tool, input } = action;
+  const reads = READ_TOOLS.has(tool);
+  if (!reads && !EDIT_TOOLS[tool]) return [];
+  const target = reads
+    ? readTarget(tool, input, workdir)
+    : editTarget(tool, input, workdir);
+  const dir = workdir ? resolve(workdir) : undefined;
+  const realDir = dir && onDisk(dir);
+  const opened = target?.opened;
+  const unresolved = (target && !opened) || (dir && !realDir);
+  return [
+    ...(unresolved ? [{ name: "path_unresolved", args: [] }] : []),
+    ...(opened && opened.real !== opened.path
+      ? [{ name: "real_path", args: [opened.real] }]
+      : []),
+    ...(realDir && realDir !== dir
+      ? [{ name: "real_dir", args: [realDir] }]
+      : []),
+    ...searchFacts(tool, input, workdir),
+  ];
+}
+
+/** `acting_workdir/1` for a browser call: its own mockups are under it (ADR 0195). */
+function browserFacts({ action, workdir }: GateInput): Fact[] {
+  if (isFeatureAction(action) || action.kind !== "tool" || !workdir) return [];
+  if (capabilityTool(action.tool)?.capability.name !== "browser") return [];
+  return [{ name: "acting_workdir", args: [resolve(workdir)] }];
 }
 
 /** `task_depth/1`, `task_chain_agent/1`, `open_tasks/1`, `budget_left/1`, `task_over_budget/0` (ADR 0067), `task_landed/1` and `task_registered/1` (ADR 0161), `acting_workspace/1` (ADR 0164). */
@@ -279,12 +365,10 @@ function toolInfo(
   tool: string,
   args: Record<string, unknown>,
 ): PlValue[] {
-  const key = EDIT_TOOLS[tool];
-  if (key) {
-    const path = args[key];
+  if (EDIT_TOOLS[tool]) {
+    const target = editTarget(tool, args, workdir);
     const dir = workdir ? resolve(workdir) : "none";
-    if (typeof path !== "string") return ["edit", "none", dir];
-    return ["edit", workdir ? resolve(workdir, path) : path, dir];
+    return ["edit", target ? termPath(target, workdir) : "none", dir];
   }
   // A capability's tool, and what it reaches (ADR 0100).
   const cap = capabilityTool(tool);
@@ -310,9 +394,8 @@ function toolInfo(
   // rules can keep it out of a folder; the gate itself still allows any read.
   if (READ_TOOLS.has(tool)) {
     const dir = workdir ? resolve(workdir) : "none";
-    const path = readPath(tool, args);
-    if (path === undefined) return ["read", dir, dir];
-    return ["read", workdir ? resolve(workdir, path) : path, dir];
+    const target = readTarget(tool, args, workdir);
+    return ["read", target ? termPath(target, workdir) : dir, dir];
   }
   return ["none"];
 }

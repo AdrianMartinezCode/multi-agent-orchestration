@@ -1,0 +1,116 @@
+// A git command that would read a file outside the repo is denied.
+// Everything is made up and lives in temp folders.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { loadSpecs } from "../src/adapters/definitions/agents.ts";
+import { prolog } from "./prolog.ts";
+
+const agentsDir = join(import.meta.dirname, "..", "agents");
+const specs = loadSpecs(agentsDir);
+const { gate } = prolog(agentsDir);
+
+const top = mkdtempSync(join(tmpdir(), "git-outside-"));
+const repo = join(top, "repo");
+const workdir = join(repo, "data", "worktrees", "w");
+
+function put(file: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, "MADEUP\n");
+}
+
+for (const dir of [repo, workdir]) {
+  mkdirSync(dir, { recursive: true });
+  execFileSync("git", ["init", "-q"], { cwd: dir, stdio: "pipe" });
+}
+put(join(repo, "data", "externals", "a.token"));
+for (const f of ["README.md", "msg.txt", "src/a.ts", "docs/d.md"]) {
+  put(join(workdir, f));
+}
+put(join(workdir, ".github", "ci.yml"));
+
+beforeAll(() => {
+  vi.spyOn(process, "cwd").mockReturnValue(repo);
+});
+afterAll(() => {
+  vi.restoreAllMocks();
+  rmSync(top, { recursive: true, force: true });
+});
+
+const decide = async (agent: string, command: string) => {
+  const spec = specs.find((s) => s.id === agent);
+  if (!spec) throw new Error(`no agent ${agent}`);
+  const r = await gate({
+    agent,
+    spec,
+    action: { kind: "tool", tool: "Bash", input: { command } },
+    workdir,
+    thread: { id: "task:t_1", hops: 0, turns: 0 },
+  });
+  return r.decision;
+};
+
+describe("a git command that reads a file outside the repo", () => {
+  it.each([
+    "git diff /dev/null ../../external?/a.toke?",
+    "git diff docs ../..",
+    "git diff /etc/hostname /dev/null",
+    "git diff ~/a ~/b",
+    "git diff -- /dev/null /tmp/x",
+    "git diff /dev/null .?/.?/x",
+    "git commit -F /tmp/x",
+    "git commit --file=../x",
+    "git commit -aF/tmp/x",
+    "git add --pathspec-from-file=/tmp/x",
+    "git merge origin/main -F /tmp/x",
+    "git fetch ../other main",
+    "git fetch /tmp/other",
+  ])("is denied to builder: %s", async (command) => {
+    expect(await decide("builder", command)).toBe("deny");
+  });
+
+  it.each([
+    "git blame --contents ../../ext*/a* README.md",
+    "git blame --contents=/tmp/x README.md",
+    "git blame --cont /tmp/x README.md",
+    "git blame --ignore-revs-file=/tmp/x README.md",
+    "git ls-files -o -X /tmp/x",
+  ])("is denied to scout: %s", async (command) => {
+    expect(await decide("scout", command)).toBe("deny");
+  });
+});
+
+describe("a git command that stays in the repo", () => {
+  it.each([
+    "git diff",
+    "git diff main..HEAD",
+    "git diff origin/main...HEAD --stat",
+    "git diff HEAD~3..HEAD -- src/a.ts",
+    "git diff a...b",
+    "git diff ..HEAD",
+    "git diff HEAD..",
+    "git diff /dev/null src/a.ts",
+    "git diff -S '/api/' main",
+    "git diff -- .github/*",
+    "git log main..HEAD",
+    "git log --grep=/api -S../x",
+    "git show HEAD~1:src/a.ts",
+    "git grep -n '../' src",
+    "git grep /api/ -- src",
+    'git commit -m "/api keeps ~ and .. paths"',
+    "git commit -F msg.txt",
+    "git fetch origin",
+    "git merge origin/main --no-edit",
+  ])("is not denied to builder: %s", async (command) => {
+    expect(await decide("builder", command)).not.toBe("deny");
+  });
+
+  it.each([
+    "git blame -L '/^x/,+3' src/a.ts",
+    "git blame --contents src/a.ts README.md",
+  ])("is not denied to scout: %s", async (command) => {
+    expect(await decide("scout", command)).not.toBe("deny");
+  });
+});

@@ -32,11 +32,16 @@ local_rest(Rest) :-
     ;   Tail = [47|_]
     ), !.
 
-% A mockup: a file:// URL of an .html file under a runs/ folder, with no
-% parent step in any spelling (.. or a percent escape).
+% A mockup: a file:// URL of an .html file under the agent's own runs/ folder,
+% written so the browser cannot read another file from it: no query or fragment
+% (the file would end before .html), no parent step in any spelling (.. or a
+% percent escape), and nothing the browser drops or turns into a / (a control
+% character or a backslash) (ADR 0195).
 mockup_page(URL) :-
-    sub_atom(URL, 0, _, _, 'file:///'),
-    sub_atom(URL, _, _, _, '/runs/'),
+    acting_workdir(Dir),
+    atomic_list_concat(['file://', Dir, '/runs/'], Runs),
+    sub_atom(URL, 0, _, _, Runs),
     sub_atom(URL, _, 5, 0, '.html'),
     \+ sub_atom(URL, _, _, _, '..'),
-    \+ sub_atom(URL, _, _, _, '%').
+    atom_codes(URL, Codes),
+    \+ ( member(C, Codes), ( C < 32 ; memberchk(C, `%?#\\`) ) ).
