@@ -97,6 +97,12 @@ export function loosenedRule(rule: string): string | undefined {
   return rule.slice(at + LOOSENS.length, -1);
 }
 
+/** What to do instead, for a rule whose name alone does not tell. */
+const HINTS: Record<string, string> = {
+  git_wildcard_option:
+    "a git word may not start with a wildcard or - before one: write ./* for files",
+};
+
 /** Text shown in `log` and returned to the model, e.g. "denied by can_message". */
 export function describeDecision(result: GateResult): string {
   const verb = {
@@ -104,7 +110,9 @@ export function describeDecision(result: GateResult): string {
     deny: "denied",
     ask: "needs approval",
   }[result.decision];
-  return `${verb} by ${ruleName(result.rule)}`;
+  const name = ruleName(result.rule);
+  const hint = HINTS[name];
+  return `${verb} by ${name}${hint ? ` (${hint})` : ""}`;
 }
 
 /** A value the gate's rules see: strings become atoms, arrays become lists. */

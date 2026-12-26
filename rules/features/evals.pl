@@ -10,6 +10,7 @@
 feature_rule(evals, Agent, eval_check(_, Cmd), D, 'eval_check/2') :- !,
     (   eval_caller(Agent), \+ compound_shell(Cmd), \+ shell_rewrite(Cmd),
         shell_words(Cmd, Words), \+ git_writes_or_runs(Words),
+        \+ ( Words = [git|_], option_wildcard(Cmd) ),
         bash_ok(verifier, Cmd)
     ->  D = allow
     ;   D = deny
