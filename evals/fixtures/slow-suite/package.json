@@ -1,0 +1,13 @@
+{
+  "name": "slow-suite",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "node --test \"test/*.test.ts\" \"soak/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,7 +1,7 @@
 ---
 suite: regression
 trials: 3
-workspace: fixture:small-ts
+workspace: fixture:small-ts-words
 budget_usd: 1
 source: t_139aea60
 checks:
