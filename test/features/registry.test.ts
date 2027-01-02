@@ -129,6 +129,7 @@ describe("registry", () => {
       "report_behaviour",
       "get_label_item",
       "submit_label",
+      "channel",
     ]);
     expect(registry.interceptors).toMatchObject([
       { id: "feedback:note-review", stage: "gate" },

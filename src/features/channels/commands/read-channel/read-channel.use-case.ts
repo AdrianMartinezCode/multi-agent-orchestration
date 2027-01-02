@@ -1,11 +1,13 @@
 // `read-channel`: what `read` and `thread` return, stored as read so a step does
-// not give it again. Storing the taint comes with C2.
+// not give it again. Tainted messages come without their text until a read can
+// mark the reader's task (c2-tool.md, "Taint").
 import { ChannelRefusedError } from "../../domain/errors/channel-refused.error.ts";
 import { UnknownPostError } from "../../domain/errors/unknown-post.error.ts";
 import {
   ChannelMessage,
   type ChannelMessage as Message,
 } from "../../domain/model/channel-message.ts";
+import { newestPart } from "../../domain/model/channel-text.ts";
 import type { JoinedChannel } from "../../domain/model/membership.ts";
 import { afterReading, unread } from "../../domain/model/pending.ts";
 import { readerOf } from "../../domain/model/reader.ts";
@@ -51,16 +53,20 @@ export class ReadChannelUseCase implements ReadChannelPort {
       const messages = await this.channels.messages(channelId);
       let seen: readonly Message[];
       if (what.thread !== undefined) seen = threadOf(messages, what.thread);
-      else if (what.all) seen = messages;
+      else if (what.all) seen = newestPart(messages);
       else seen = unread(reader, context, stored, messages);
-      const next = afterReading(reader, context, stored, messages, seen);
+      const next = what.peek
+        ? null
+        : afterReading(reader, context, stored, messages, seen);
       const kept =
         !next ||
         (await this.channels.saveReadState(channelId, taskId, next, stored));
       // Reading is not refused because the state moved: it is only not stored.
       if (kept || attempt === ATTEMPTS) {
         const tainted = seen.filter((m) => m.tainted).map((m) => m.seq);
-        return { channelId, messages: seen, tainted };
+        // No tainted text leaves here: nothing marks the reader's task yet.
+        const given = seen.map((m) => (m.tainted ? { ...m, text: "" } : m));
+        return { channelId, messages: given, tainted };
       }
     }
   }

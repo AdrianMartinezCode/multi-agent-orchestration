@@ -78,6 +78,8 @@ export type FeatureTool<
   offeredIn?: (
     repositories: FeatureRepositories,
     turn: { agent: string; thread: string },
+    /** The features' use cases, where what is stored does not answer it. */
+    useCases: Partial<FeatureUseCases>,
   ) => boolean;
   /**
    * Offered only to agents that a server option lets have it; a server without

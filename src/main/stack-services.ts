@@ -188,7 +188,7 @@ export async function stackServices(core: StackCore, opts: StackOptions) {
     }),
     runApprovalLimitUsd: opts.runApprovalLimitUsd,
   });
-  const toolOffers = new RegistryToolOfferReader(store, audience);
+  const toolOffers = new RegistryToolOfferReader(store, audience, features);
   const turnBlocks = workflowBlocks({
     features,
     tasks,
