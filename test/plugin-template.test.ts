@@ -12,10 +12,11 @@ import {
   scaffoldFiles,
   TEMPLATE_PLUGIN,
 } from "../src/features/plugins/domain/model/scaffold.ts";
+import { AGENTS, DEFINITIONS, RULES } from "./definitions.ts";
 import { tempHome } from "./plugins-repo.ts";
 
 const repo = join(import.meta.dirname, "..");
-const TEMPLATE_REPO = join(repo, "templates", "plugin");
+const TEMPLATE_REPO = join(DEFINITIONS, "templates", "plugin");
 const DEFS = join(TEMPLATE_REPO, ".agentbus");
 
 type Entry = {
@@ -23,7 +24,7 @@ type Entry = {
   strengths: string[];
 };
 const catalogue: Record<string, Entry> = JSON.parse(
-  readFileSync(join(repo, "rules", "lib", "catalogue.json"), "utf8"),
+  readFileSync(join(RULES, "lib", "catalogue.json"), "utf8"),
 );
 
 describe("the plugin template", () => {
@@ -83,7 +84,7 @@ describe("the plugin template", () => {
 
   // E6: an agent scaffolded from the template could neither take a task nor commit.
   it("gives an agent that takes tasks from anyone and commits its change", () => {
-    const spec = loadAllSpecs(join(repo, "agents"), [
+    const spec = loadAllSpecs(AGENTS, [
       { definitionsDir: DEFS, repoDir: TEMPLATE_REPO, serverRoot: repo },
     ]).find((s) => s.id === `${TEMPLATE_PLUGIN}.assistant`);
     expect(spec?.acceptsTasksFrom).toEqual(["*"]);

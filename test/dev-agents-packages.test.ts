@@ -21,10 +21,10 @@ import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
 import { landingInput } from "../src/features/evals/domain/model/landing-task.ts";
 import { LANDING_TESTS } from "../src/features/evals/domain/model/landing-tests.ts";
 import type { FeatureAction } from "../src/features/types.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const AGENTS = join(ROOT, "agents");
 const WORK = "/home/u/work/repo";
 
 const { gate } = prolog(AGENTS);

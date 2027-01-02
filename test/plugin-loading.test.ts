@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
 import { prologDeps } from "../src/main/deps.ts";
+import { AGENTS } from "./definitions.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 import { fsProject } from "./support/agents.ts";
 import { loadSpecs } from "./support/definitions.ts";
@@ -90,7 +91,8 @@ describe("the project repositories with plugin roots", () => {
 
 describe("the project repositories with no plugin roots", () => {
   it("gives the same specs as loadSpecs and no plugins", () => {
-    const agentsDir = join(repo, "agents");
+    const agentsDir = AGENTS;
+    expect(loadSpecs(agentsDir).length).toBeGreaterThan(0);
     const defs = fsProject(agentsDir);
     expect(defs.agents.all().map((s) => s.id)).toEqual(
       loadSpecs(agentsDir).map((s) => s.id),

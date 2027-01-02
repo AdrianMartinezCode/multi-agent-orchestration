@@ -2,9 +2,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DEFINITIONS } from "../../definitions.ts";
 import { turns } from "./support/workflow-turns.ts";
 
-const skills = join(import.meta.dirname, "../../../shared/skills");
+const skills = join(DEFINITIONS, "shared/skills");
 const file = (path: string) => readFileSync(join(skills, path), "utf8");
 
 const TOPICS = [

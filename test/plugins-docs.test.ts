@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLUGINS_EXTERNAL } from "../src/features/plugins/adapters/in/mcp/plugin.tools.ts";
+import { AGENTS } from "./definitions.ts";
 
 const repo = join(import.meta.dirname, "..");
 const read = (...p: string[]) => readFileSync(join(repo, ...p), "utf8");
@@ -16,7 +17,7 @@ const GUIDE = read("docs", "guides", "plugins.md");
 const regexEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 describe("the orchestrate skill", () => {
-  const agents = readdirSync(join(repo, "agents"), { withFileTypes: true })
+  const agents = readdirSync(AGENTS, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name);
 

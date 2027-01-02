@@ -88,26 +88,27 @@ describe("recordedDocsReads", () => {
 
 describe("evalFile", () => {
   it.each([
-    "agents/x/evals/regression/a.md",
-    "teams/x/evals/a.md",
-    "evals/fixtures/a/b.txt",
-    "evals/rubrics/a.md",
+    "agentbus/agents/x/evals/regression/a.md",
+    "agentbus/teams/x/evals/a.md",
+    "agentbus/evals/fixtures/a/b.txt",
+    "agentbus/evals/rubrics/a.md",
   ])("names the eval file %s relative to the root", (file) => {
     expect(evalFile(ROOT, join(ROOT, file))).toBe(file);
   });
 
   it("takes a file URL and a path relative to the working folder", () => {
-    const file = "evals/rubrics/overall.md";
+    const file = "agentbus/evals/rubrics/overall.md";
     expect(evalFile(ROOT, pathToFileURL(join(ROOT, file)))).toBe(file);
     expect(evalFile(process.cwd(), file)).toBe(file);
   });
 
   it.each([
-    join(ROOT, "agents/x/agent.md"),
-    join(ROOT, "evals/profiles/a.md"),
-    join(ROOT, "agents/x/evals"),
-    join(ROOT, "evals/rubrics"),
-    join(ROOT, "../elsewhere/evals/rubrics/a.md"),
+    join(ROOT, "agentbus/agents/x/agent.md"),
+    join(ROOT, "agentbus/evals/profiles/a.md"),
+    join(ROOT, "agentbus/agents/x/evals"),
+    join(ROOT, "agentbus/evals/rubrics"),
+    join(ROOT, "evals/rubrics/a.md"),
+    join(ROOT, "../elsewhere/agentbus/evals/rubrics/a.md"),
     3,
   ])("is undefined for %s", (path) => {
     expect(evalFile(ROOT, path)).toBeUndefined();
@@ -115,7 +116,7 @@ describe("evalFile", () => {
 });
 
 describe("unlisted", () => {
-  const read = "evals/rubrics/overall.md";
+  const read = "agentbus/evals/rubrics/overall.md";
 
   it("accepts a test file that read no eval file", () => {
     expect(unlisted("test/other.test.ts", new Set())).toBeUndefined();
@@ -143,21 +144,26 @@ describe("unlisted", () => {
 
 describe("recordedEvalReads", () => {
   it("records a readFileSync of an eval file", () => {
-    readFileSync(join(ROOT, "evals/rubrics/overall.md"), "utf8");
-    expect([...recordedEvalReads()]).toContain("evals/rubrics/overall.md");
+    readFileSync(join(ROOT, "agentbus/evals/rubrics/overall.md"), "utf8");
+    expect([...recordedEvalReads()]).toContain(
+      "agentbus/evals/rubrics/overall.md",
+    );
   });
 
   it("records a promises readFile of an eval file", async () => {
-    await readFile(join(ROOT, "evals/rubrics/covers-request.md"), "utf8");
+    await readFile(
+      join(ROOT, "agentbus/evals/rubrics/covers-request.md"),
+      "utf8",
+    );
     expect([...recordedEvalReads()]).toContain(
-      "evals/rubrics/covers-request.md",
+      "agentbus/evals/rubrics/covers-request.md",
     );
   });
 
   it("records nothing for statSync and readdirSync", () => {
     const before = [...recordedEvalReads()];
-    statSync(join(ROOT, "evals/rubrics/no-uv-run.md"));
-    readdirSync(join(ROOT, "evals/rubrics"));
+    statSync(join(ROOT, "agentbus/evals/rubrics/no-uv-run.md"));
+    readdirSync(join(ROOT, "agentbus/evals/rubrics"));
     expect([...recordedEvalReads()]).toEqual(before);
   });
 

@@ -12,6 +12,7 @@ import { ListAgentsUseCase } from "../src/core/agent/queries/list-agents/list-ag
 import { ListTeamsQuery } from "../src/core/agent/queries/list-teams/list-teams.query.ts";
 import { ListTeamsUseCase } from "../src/core/agent/queries/list-teams/list-teams.use-case.ts";
 import type { Caller } from "../src/core/shared/caller.ts";
+import { AGENTS } from "./definitions.ts";
 import { fsProject, type TestProject } from "./support/agents.ts";
 
 const listTeams = (
@@ -35,7 +36,6 @@ const listAgents = (
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
 import { withTurnContext } from "../src/features/context.ts";
 
-const AGENTS = join(import.meta.dirname, "..", "agents");
 const CORE = join(import.meta.dirname, "..");
 const MEMORY = mkdtempSync(join(tmpdir(), "pctx-mem-"));
 

@@ -8,6 +8,7 @@ import { expect, it, onTestFinished } from "vitest";
 import { FakeModel } from "../../../src/adapters/out/fake/fake-model.ts";
 import { SqliteDatabase } from "../../../src/adapters/out/sqlite/sqlite-database.ts";
 import { startStack } from "../../../src/main/stack.ts";
+import { RULES } from "../../definitions.ts";
 import { lastToolResult } from "../../harness.ts";
 import { enqueue } from "../../support/messages.ts";
 import { seedTask } from "../../support/seed-task.ts";
@@ -73,7 +74,7 @@ it("runs from `start` to the report", { timeout: 300_000 }, async () => {
   const stack = await startStack({
     store,
     agentsDir: join(root, "agents"),
-    rulesDir: join(import.meta.dirname, "../../../rules"),
+    rulesDir: RULES,
     port: 0,
     models: { get: () => model },
     workflowTool: ["planner"],

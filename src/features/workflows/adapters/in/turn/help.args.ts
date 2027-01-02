@@ -4,7 +4,10 @@
 import { readFileSync } from "node:fs";
 import type { Verb } from "./verb.args.ts";
 
-const SKILLS = new URL("../../../../../../shared/skills/", import.meta.url);
+const SKILLS = new URL(
+  "../../../../../../agentbus/shared/skills/",
+  import.meta.url,
+);
 
 const TOPICS: ReadonlyMap<string, { file: string; line: string }> = new Map([
   [

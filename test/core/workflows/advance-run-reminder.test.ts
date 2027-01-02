@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DecideNodeCommand } from "../../../src/features/workflows/commands/decide-node/decide-node.command.ts";
 import { FinishNodeCommand } from "../../../src/features/workflows/commands/finish-node/finish-node.command.ts";
 import { THREAD_TURNS } from "../../../src/features/workflows/domain/model/engine-limits.ts";
+import { RULES } from "../../definitions.ts";
 import { runWorld } from "./support/engine-fakes.ts";
 import {
   advance,
@@ -228,7 +229,7 @@ describe("advance-run: a quiet owner", () => {
   });
 
   it("keeps as many turns as the rules allow", () => {
-    const rules = readFileSync("rules/core/limits.pl", "utf8");
+    const rules = readFileSync(`${RULES}/core/limits.pl`, "utf8");
     expect(rules).toContain(`max_thread_turns(${THREAD_TURNS}).`);
   });
 

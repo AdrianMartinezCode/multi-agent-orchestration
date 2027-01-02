@@ -25,6 +25,7 @@ import {
   sanitizeKey,
 } from "../src/features/memory/domain/model/topic-name.ts";
 import type { Repositories } from "../src/main/repositories.ts";
+import { AGENTS } from "./definitions.ts";
 import {
   type MemoryToolContext,
   memoryDir,
@@ -257,7 +258,7 @@ describe("remember, recall, forget", () => {
 /** The spec keys that decide an agent's tools, read from its real `agent.md`. */
 const loadSpecFor = (id: string) => {
   const md = readFileSync(
-    join(import.meta.dirname, "..", "agents", id, "agent.md"),
+    join(AGENTS, id, "agent.md"),
     "utf8",
   );
   const judges = /^judges_evals: true$/m.test(md);
@@ -274,10 +275,13 @@ const NEW_GUIDANCE =
   "Role notes (true in any project) and notes for this project only. Before you start, recall(scope, topic) each listed topic whose description matches the task. Before you end a task, remember at most one or two notes, and only when something taught you one: a denied command and what worked instead, a repo command, path or convention found the hard way, a correction from your caller, a reviewer or the human, an approach that failed. Scope project when it holds only for this repo, role otherwise. One short sentence per note; check the topics before adding one; when a note is wrong, forget it and remember the corrected one.";
 
 describe("every agent's finish step (ADR 0150)", () => {
-  const agents = join(import.meta.dirname, "..", "agents");
-  const files = readdirSync(agents)
-    .map((id) => join(agents, id, "agent.md"))
+  const files = readdirSync(AGENTS)
+    .map((id) => join(AGENTS, id, "agent.md"))
     .filter((file) => existsSync(file));
+
+  it("finds the agents", () => {
+    expect(files.length).toBeGreaterThan(0);
+  });
 
   it.each(files.map((file) => [file.split("/").at(-2), file] as const))(
     "%s tells the agent to save a note before it ends, not only for a lasting lesson",
