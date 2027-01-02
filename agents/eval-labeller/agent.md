@@ -4,6 +4,7 @@ description: Labels one judged item (a finished task against one rubric) without
 runner: claude-sdk
 model: sonnet
 kind: instantiated
+channel: false
 labels_evals: true
 eval_profile: checker
 # Only the server makes its tasks.

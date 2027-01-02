@@ -332,6 +332,7 @@ export class TasksWorld {
       outgoing: [],
       questions: [],
       taskOps: [],
+      givenReads: new Map(),
     };
     const steps: unknown[] = [];
     for (const [name, args] of calls) {

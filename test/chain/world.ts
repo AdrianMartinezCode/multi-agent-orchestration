@@ -206,6 +206,7 @@ export class World {
       outgoing: [],
       questions: [],
       taskOps: [],
+      givenReads: new Map(),
     };
     return { ctx, project, gateInputs, audit };
   }

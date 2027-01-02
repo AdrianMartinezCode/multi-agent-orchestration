@@ -89,6 +89,8 @@ export type StackOptions = {
   runApprovalLimitUsd?: number;
   /** Narrows who is offered the `workflow` tool: ids, `*` for all (unset), `[]` for nobody. */
   workflowTool?: readonly string[];
+  /** Who is offered the `channel` tool: ids or `*` for all; nobody when unset. */
+  channelTool?: readonly string[];
   /** Turns the dispatcher runs at once; the watchdog waits while all are busy. */
   parallel?: number;
   /** Where agents' notes live; defaults to `data/memory` under the process root (ADR 0125). */

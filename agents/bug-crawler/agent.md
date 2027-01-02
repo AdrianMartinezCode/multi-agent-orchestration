@@ -8,6 +8,7 @@ effort: high
 workspace: .
 workspaces: ["~"]
 kind: instantiated
+channel: false
 accepts_tasks_from: ["bughunt-lead"]
 skills: [crawl-method, shared:reporting-behaviour]
 max_budget_usd: 4

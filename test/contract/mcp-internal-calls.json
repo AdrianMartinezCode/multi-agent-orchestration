@@ -1110,7 +1110,7 @@
         },
         {
           "path": ".agentbus/agents/<name>/agent.md",
-          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer."
+          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer. `channel: false` keeps it out of channels: it neither reads nor posts."
         },
         {
           "path": ".agentbus/agents/<name>/SOUL.md",
@@ -1118,7 +1118,7 @@
         },
         {
           "<more>": 6,
-          "<digest>": "f33489d6820b097e"
+          "<digest>": "3cc471b70b6671c1"
         }
       ],
       "loadErrors": [
@@ -1256,6 +1256,18 @@
               "type": "name"
             }
           ],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel": {
+          "decisions": ["deny"],
+          "means": "The agent neither reads nor posts on a channel.",
+          "params": [],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel_posts": {
+          "decisions": ["deny"],
+          "means": "The agent reads its channels and posts nothing.",
+          "params": [],
           "strengths": ["default", "firm", "invariant"]
         },
         "no_delegation": {
@@ -1322,7 +1334,7 @@
         },
         {
           "path": ".agentbus/agents/<name>/agent.md",
-          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer."
+          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer. `channel: false` keeps it out of channels: it neither reads nor posts."
         },
         {
           "path": ".agentbus/agents/<name>/SOUL.md",
@@ -1330,7 +1342,7 @@
         },
         {
           "<more>": 6,
-          "<digest>": "f33489d6820b097e"
+          "<digest>": "3cc471b70b6671c1"
         }
       ],
       "loadErrors": [
@@ -1468,6 +1480,18 @@
               "type": "name"
             }
           ],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel": {
+          "decisions": ["deny"],
+          "means": "The agent neither reads nor posts on a channel.",
+          "params": [],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel_posts": {
+          "decisions": ["deny"],
+          "means": "The agent reads its channels and posts nothing.",
+          "params": [],
           "strengths": ["default", "firm", "invariant"]
         },
         "no_delegation": {

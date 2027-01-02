@@ -36,6 +36,8 @@ export type OpenTurn = {
   steps: TurnStep[];
   /** Subagent task id → the id of the tool call that started it (ADR 0048). */
   tasks: Map<string, string>;
+  /** The newest item each kind of read gave; not stored. */
+  givenReads: Map<string, number>;
   /** Every agy hook call and its decision, in order, for the runner's check. */
   hookCalls: HookCall[];
 };

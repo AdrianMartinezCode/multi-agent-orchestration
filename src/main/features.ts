@@ -33,6 +33,7 @@ import type { WaitForTaskPort } from "../core/task/ports/in/wait-for-task.port.t
 import type { TaskRepository } from "../core/task/ports/out/task.repository.ts";
 import { ListOpenedTasksUseCase } from "../core/task/queries/list-opened-tasks/list-opened-tasks.use-case.ts";
 import { installFeatures } from "../features/adapter-registry.ts";
+import { DefinitionChannelSettingReader } from "../features/channels/adapters/out/agent/definition-channel-setting.reader.ts";
 import { ThreadRunningTurnsReader } from "../features/channels/adapters/out/message/thread-running-turns.reader.ts";
 import { channelModule } from "../features/channels/index.ts";
 import { WorkflowsInvestigationRunGateway } from "../features/evals/adapters/out/workflows/workflows-investigation-run.gateway.ts";
@@ -249,8 +250,10 @@ export function featureUseCases(deps: FeatureUseCasesDeps): FeatureUseCases {
       turns: new ThreadRunningTurnsReader(
         new ListThreadMessagesUseCase(deps.runEngine.threads),
       ),
-      // `channel: false` of a team.md or agent.md is read from C2 on.
-      settings: { takesPart: () => true, opensChannel: () => true },
+      settings: new DefinitionChannelSettingReader(
+        agents.find,
+        agents.loadTeams,
+      ),
     }),
     plans: planModule(deps),
     plugins: pluginUseCases(deps, pluginWorkflows(shapes)),

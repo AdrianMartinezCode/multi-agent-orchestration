@@ -176,6 +176,7 @@ function propose(fb: string, triage: string) {
     outgoing: [],
     questions: [],
     taskOps: [],
+    givenReads: new Map(),
   };
   return runTool(
     {

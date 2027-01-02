@@ -82,7 +82,11 @@ function sortFor(reader: Reader, messages: readonly ChannelMessage[]) {
   };
 }
 
-/** What `read` gives: what is pending, and the new replies to own posts. */
+/**
+ * What `read` gives: what is pending, and the new replies to own posts. A step
+ * counts a tainted message as given but only announces it, and no read gives its
+ * text yet, so each one is still not read.
+ */
 export function unread(
   reader: Reader,
   context: string,
@@ -92,8 +96,8 @@ export function unread(
   const read = readIn(context, stored);
   const { relevant, answers } = sortFor(reader, messages);
   const wanted = new Set([
-    ...relevant.filter((m) => m.seq > read.given),
-    ...answers.filter((m) => m.seq > read.repliesRead),
+    ...relevant.filter((m) => m.seq > read.given || m.tainted),
+    ...answers.filter((m) => m.seq > read.repliesRead || m.tainted),
   ]);
   return messages.filter((m) => wanted.has(m));
 }

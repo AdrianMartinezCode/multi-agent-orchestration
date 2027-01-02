@@ -7,6 +7,7 @@ model: opus
 effort: high
 workspace: data/sandbox
 kind: instantiated
+channel: false
 skills: [roster-sizing, shared:reporting-behaviour]
 accepts_tasks_from: ["onboarding-lead"]
 max_budget_usd: 1.5

@@ -8,6 +8,7 @@ effort: high
 workspace: .
 workspaces: ["~"]
 kind: instantiated
+channel: false
 skills: [review-method, security-review, shared:architecture-fit, shared:follow-conventions, shared:reporting-behaviour]
 accepts_tasks_from: ["*"]
 max_budget_usd: 4

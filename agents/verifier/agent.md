@@ -8,6 +8,7 @@ effort: medium
 workspace: .
 workspaces: ["~"]
 kind: instantiated
+channel: false
 skills: [verdict, shared:architecture-fit, shared:incremental-restructure, shared:verification-before-completion, shared:reporting-behaviour]
 accepts_tasks_from: ["*"]
 max_budget_usd: 1

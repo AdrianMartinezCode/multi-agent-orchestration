@@ -17,7 +17,7 @@ The orchestrator is the outside Claude session that wrote this plan. It writes t
 |---|---|---|---|
 | C0 | Rules, independent review, ADR | [semantics.md](semantics.md) | Done |
 | C1 | Domain and store | [c1-store.md](c1-store.md) | Built: store, rules and use cases; nothing calls them yet |
-| C2 | The tool, gate rules, `channel:` in `agent.md` and `team.md`, subagents kept out | [c2-tool.md](c2-tool.md) | |
+| C2 | The tool, gate rules, `channel:` in `agent.md` and `team.md`, subagents kept out | [c2-tool.md](c2-tool.md) | First half built: `channel:`, the tool and the gate; taint inside a turn and subagents are left |
 | C3 | Delivery at each step | [c3-delivery.md](c3-delivery.md) | |
 | C4 | `channel` on workflow shapes and runs | | |
 | C5 | Prompts and a shared skill | | |

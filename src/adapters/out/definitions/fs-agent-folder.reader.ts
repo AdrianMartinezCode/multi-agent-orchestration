@@ -62,10 +62,20 @@ export type AgentOptions = {
   pluginRoots?: PluginRoots;
 };
 
-/** The feature fields set to something but false, by spec key (ADR 0130). */
+/**
+ * The feature fields set to something but false, by spec key (ADR 0130). A key
+ * that is true when left out keeps its `false`.
+ */
 function setFields(fields: Record<string, unknown> = {}) {
+  const keepsFalse = new Set(
+    [...registry.fields.values()]
+      .filter((f) => f.trueWhenUnset)
+      .map((f) => f.specKey),
+  );
   return Object.fromEntries(
-    Object.entries(fields).filter(([, v]) => v !== false && v !== undefined),
+    Object.entries(fields).filter(
+      ([key, v]) => v !== undefined && (v !== false || keepsFalse.has(key)),
+    ),
   );
 }
 
