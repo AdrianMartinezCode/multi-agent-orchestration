@@ -532,7 +532,7 @@
         },
         {
           "path": ".agentbus/agents/<name>/agent.md",
-          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer."
+          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer. `channel: false` keeps it out of channels: it neither reads nor posts."
         },
         {
           "path": ".agentbus/agents/<name>/SOUL.md",
@@ -744,7 +744,7 @@
         },
         {
           "path": ".agentbus/agents/<name>/agent.md",
-          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer."
+          "what": "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer. `channel: false` keeps it out of channels: it neither reads nor posts."
         },
         {
           "path": ".agentbus/agents/<name>/SOUL.md",
