@@ -59,6 +59,12 @@ describe("what eval-labeller may do", () => {
     ["Grep path=src", grep({ path: "src" })],
     ["Grep path=src glob=*.ts", grep({ path: "src", glob: "*.ts" })],
     ["Glob src/**/*.ts", tool("Glob", { pattern: "src/**/*.ts" })],
+    ["Grep path=agentbus/rules", grep({ path: "agentbus/rules" })],
+    ["Grep path=agentbus/evals", grep({ path: "agentbus/evals" })],
+    [
+      "Read an agent definition under agentbus/",
+      read(`${REPO}/agentbus/agents/builder/agent.md`),
+    ],
   ])("allows %s", async (_name, action) => {
     expect(await decide(action)).toBe("allow");
   });
@@ -161,6 +167,8 @@ describe("what eval-labeller may not do", () => {
     `${REPO}/docs/research/evals/r.md`,
     `${REPO}/agents/builder/evals/c.yaml`,
     `${REPO}/teams/dev/evals/c.yaml`,
+    `${REPO}/agentbus/agents/builder/evals/c.yaml`,
+    `${REPO}/agentbus/teams/dev/evals/c.yaml`,
     `${REPO}/plugins/p/agents/a/evals/c.yaml`,
     join(homedir(), ".claude", "x.json"),
     "/other/repo/data/x",
@@ -177,6 +185,10 @@ describe("what eval-labeller may not do", () => {
     ["Grep with no path", grep({})],
     ["Grep path=agents", grep({ path: "agents" })],
     ["Grep path=docs", grep({ path: "docs" })],
+    // agentbus/ holds agentbus/agents/*/evals.
+    ["Grep path=<repo>/agentbus", grep({ path: `${REPO}/agentbus` })],
+    ["Grep glob=agentbus/**", grep({ glob: "agentbus/**" })],
+    ["Glob agentbus/**", tool("Glob", { pattern: "agentbus/**" })],
     ["Grep glob=*.md", grep({ glob: "*.md" })],
     ["Grep glob=!x", grep({ glob: "!x" })],
     ["Grep glob=report.md", grep({ glob: "report.md" })],
@@ -206,6 +218,7 @@ describe("what eval-labeller may not do", () => {
     "git grep foo",
     "git grep foo -- .",
     "git grep foo -- agents",
+    "git grep -e x -- agentbus",
     "git grep -Ovim foo -- src",
     "git grep --no-index foo -- src",
     "git status",

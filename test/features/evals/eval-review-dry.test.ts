@@ -72,7 +72,7 @@ const ARGS = {
   ],
   case_changes: {
     branch: "agent/eval-designer@t_1",
-    files: ["agents/builder/evals/regression/tests-first.md"],
+    files: ["agentbus/agents/builder/evals/regression/tests-first.md"],
   },
 };
 
@@ -210,7 +210,7 @@ const sums = () => {
 // only, and asks for the cases alone. Each tool goes through the real gate. A turn takes
 // five tool rounds, so the flow is two turns: reads and a run, then the batch.
 const BRANCH = "agent/eval-designer@t_1";
-const TESTS_FIRST = "agents/builder/evals/regression/tests-first.md";
+const TESTS_FIRST = "agentbus/agents/builder/evals/regression/tests-first.md";
 const READS = [
   toolCall("list_label_queue", { limit: 3 }),
   toolCall("sample_tasks", { target: "builder", n: 5 }),
@@ -223,7 +223,7 @@ const CASES = [
   toolCall("propose_change", {
     case_changes: {
       branch: BRANCH,
-      files: ["agents/builder/evals/regression/tests-first.md"],
+      files: ["agentbus/agents/builder/evals/regression/tests-first.md"],
     },
   }),
 ];
@@ -375,13 +375,13 @@ describe("propose_change checks what the branch holds before it asks", () => {
   it.each([
     [
       "a rubric without '## Examples'",
-      "evals/rubrics/tests-first.md",
+      "agentbus/evals/rubrics/tests-first.md",
       "---\nname: tests-first\ndescription: Tests come first.\n---\n## Pass\n## Fail\n## Not a failure\n## Output\n",
       "## Examples",
     ],
     [
       "a bad case file",
-      "agents/builder/evals/regression/broken.md",
+      "agentbus/agents/builder/evals/regression/broken.md",
       "no frontmatter at all\n",
       "broken.md",
     ],

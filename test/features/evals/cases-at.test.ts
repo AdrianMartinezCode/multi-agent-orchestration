@@ -227,6 +227,57 @@ describe("fileErrorAt", () => {
   });
 });
 
+describe("a repo whose definitions moved under agentbus/", () => {
+  let movedSha: string;
+  let dir: string;
+
+  beforeEach(() => {
+    dir = join(repo, "agentbus");
+    mkdirSync(dir);
+    sh("mv", "agents", "agentbus/agents");
+    sh("mv", "teams", "agentbus/teams");
+    put("agentbus/agents/builder/evals/regression/new.md", CASE("New case."));
+    movedSha = commit("move under agentbus");
+  });
+
+  const casesAt = (ref: string, target: string) => {
+    const out = loadCasesAt(dir, ref, target);
+    if ("error" in out) throw new Error(out.error);
+    return out.cases.map((c) => [c.id, c.file]);
+  };
+
+  it("reads an agent's cases at a commit from before the move from the root", () => {
+    expect(casesAt(mainSha, "builder")).toEqual([
+      ["old", join(repo, "agents/builder/evals/regression/old.md")],
+    ]);
+  });
+
+  it("reads a team's cases at a commit from before the move from the root", () => {
+    expect(casesAt(mainSha, "team:dev")).toEqual([
+      ["team-case", join(repo, "teams/dev/evals/regression/team-case.md")],
+    ]);
+  });
+
+  it("reads the cases at a commit from after the move from agentbus/", () => {
+    expect(casesAt(movedSha, "builder")).toEqual(
+      ["new", "old"].map((id) => [
+        id,
+        join(repo, `agentbus/agents/builder/evals/regression/${id}.md`),
+      ]),
+    );
+  });
+
+  it.each([
+    "agentbus/agents/builder/evals/regression/bad.md",
+    "agentbus/teams/dev/evals/regression/bad.md",
+    "agentbus/evals/rubrics/r.md",
+  ])("names a file under agentbus/ that does not parse: %s", (path) => {
+    put(path, "no frontmatter at all");
+    const sha = commit("bad file");
+    expect(fileErrorAt(dir, sha, path)).toContain(path);
+  });
+});
+
 describe("branchChanges", () => {
   const OLD = "agents/builder/evals/regression/old.md";
 

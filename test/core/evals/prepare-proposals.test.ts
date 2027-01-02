@@ -20,7 +20,7 @@ import { PrepareProposalsUseCase } from "../../../src/features/evals/queries/pre
 import { anApproval } from "../fakes/an-approval.ts";
 import { anEvalRun } from "./report-fakes.ts";
 
-const FILE = "evals/rubrics/a.md";
+const FILE = "agentbus/evals/rubrics/a.md";
 const cases: CaseChanges = { branch: "agent/cases", files: [FILE] };
 const pinned = { ...cases, commit: "abc" };
 const held: BranchRead = {
