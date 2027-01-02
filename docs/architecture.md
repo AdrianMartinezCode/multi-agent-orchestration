@@ -160,7 +160,7 @@ Claude Code CLI details (hooks, `--resume`, `stream-json`, `@imports`) must be c
 An agent is a folder; code only points at it. This section is the target layout; what is built today, and how to add an agent, is in [docs/guides/adding-an-agent.md](guides/adding-an-agent.md).
 
 ```
-agents/reviewer/
+agentbus/agents/reviewer/
   agent.md        # frontmatter = config, body = system prompt
   rules/*.pl      # this agent's rules, restrict-only (ADR 0083)
   knowledge/       # reference docs for humans, not loaded
@@ -183,8 +183,8 @@ You review pull requests for correctness and clarity...
 ```
 
 ```ts
-const reviewer = new Agent({ dir: "agents/reviewer" });
-const dev = new Agent({ dir: "agents/dev" });
+const reviewer = new Agent({ dir: "agentbus/agents/reviewer" });
+const dev = new Agent({ dir: "agentbus/agents/dev" });
 runtime.register(reviewer, dev);
 ```
 
@@ -194,7 +194,7 @@ runtime.register(reviewer, dev);
 - `capabilities:` opts an agent into shared powers such as a browser, each an MCP server per turn defined in `src/adapters/out/capabilities/` and gated by `capability_allowed/2` (ADR 0100, [guide](guides/capabilities.md)).
 - An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); per-agent `events.json` (ADR 0085) ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelGateway`). No LangChain, no Claude Agent SDK.
-- `shared/` (at the project root) holds modules several `agent.ts` files import; shared rules are `rules/*.pl`; shared skills are `shared/skills/<name>/SKILL.md`, listed as `shared:<name>` in `skills:` and loaded as a second plugin (ADR 0127); the dev agents share four on sizing architecture to the project.
+- `agentbus/shared/` holds modules several `agent.ts` files import; shared rules are `agentbus/rules/*.pl`; shared skills are `agentbus/shared/skills/<name>/SKILL.md`, listed as `shared:<name>` in `skills:` and loaded as a second plugin (ADR 0127); the dev agents share four on sizing architecture to the project.
 
 ## Components (target)
 
@@ -209,7 +209,7 @@ All in one server process at first.
 | Agent runtime | Runs one turn: context, model call, tool calls |
 | Message bus | Mailboxes, topics, ask/reply, delivery and retries; persisted |
 | Logic engine | Facts + rules: who may message whom, who takes a task, which route; every decision logged with its rule |
-| Model router | The catalog in `config/models.json` (ADR 0062): a native agent's `model:` names a fixed model, a fallback chain or a rule-based router; Claude Code agents keep their `claude --model` |
+| Model router | The catalog in `agentbus/config/models.json` (ADR 0062): a native agent's `model:` names a fixed model, a fallback chain or a rule-based router; Claude Code agents keep their `claude --model` |
 | Claude Code workers | Headless `claude` turns in git worktrees |
 | Store | Messages, runs, tasks, costs, audit log (SQLite) |
 
@@ -246,7 +246,7 @@ type Envelope = {
 
 ### Teams
 
-A team is a folder `teams/<id>/team.md` naming a lead and members from `agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops`, `researcher` and `feedback` are in none.
+A team is a folder `agentbus/teams/<id>/team.md` naming a lead and members from `agentbus/agents/`, with a charter as its body ([ADR 0096](decisions/0096-teams.md), [guide](guides/teams.md)). Each agent is in one team or none. `team:<id>` is accepted wherever an agent id is and resolves to the lead before the gate; the message or task records the team. The lead sees its team block (charter, members) every turn and hands work to members with `create_task` (`team_routes/2`). Members stay directly addressable. Teams are flat; nested teams, team-only entry and team broadcast are deferred. Starting teams: `dev` (lead `lead`) and `ml` (lead `ml-planner`); `ops`, `researcher` and `feedback` are in none.
 
 ## Persistence and recovery
 
@@ -289,7 +289,7 @@ interface ModelGateway {
 
 ## Context
 
-Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. It uses: system prompt + memory + last N messages + trigger. The memory block lists the agent's role topics and the topics of this turn's project (the task's `workspace`, else the agent's), inlines only `load: always` topics, and leaves the rest to `recall` ([ADR 0125](decisions/0125-scoped-agent-memory.md)). The system message is, in order: the `agent.md` body, the agent's `SOUL.md`, the human's `user/USER.md` (shared, git-ignored, capped at 4,000 characters; [ADR 0097](decisions/0097-user-and-soul-files.md)), Runtime, the team block, memory and the `context` hook's text. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
+Rebuilt from the store on every model call, so switching model or recovering from a crash just rebuilds it. It uses: system prompt + memory + last N messages + trigger. The memory block lists the agent's role topics and the topics of this turn's project (the task's `workspace`, else the agent's), inlines only `load: always` topics, and leaves the rest to `recall` ([ADR 0125](decisions/0125-scoped-agent-memory.md)). The system message is, in order: the `agent.md` body, the agent's `SOUL.md`, the human's `agentbus/user/USER.md` (shared, git-ignored, capped at 4,000 characters; [ADR 0097](decisions/0097-user-and-soul-files.md)), Runtime, the team block, memory and the `context` hook's text. Later layers (skill index, thread summary, current task steps, compaction, on-demand search tools) are deferred. Claude Code manages its own context; the runner passes the same system prompt with `--append-system-prompt` on a new session and in the message when it changes on a resumed one ([ADR 0026](decisions/0026-claude-system-prompt-flag.md), [0029](decisions/0029-resumed-session-prompt-updates.md)). Re-injecting a summary via `SessionStart` / `PreCompact` hooks is deferred.
 
 ## UI (iteration 2+)
 
@@ -336,9 +336,9 @@ needs_approval(Tool) :- tool_effect(Tool, external).
 ```
 
 - Explainable: every block or route shows the rule that fired.
-- Editable in `rules/*.pl` without touching TypeScript.
-- Behind one function: a TypeScript rule table in iteration 1, Prolog in `rules/*.pl` on swipl-wasm since iteration 4 (ADR 0033, 0034).
-- **Injection and self-modification guards:** a thread with outside content is tainted, and Claude Code routing, Bash or edits in it require approval; `rules/` is read-only to agents; memory stays writable.
+- Editable in `agentbus/rules/*.pl` without touching TypeScript.
+- Behind one function: a TypeScript rule table in iteration 1, Prolog in `agentbus/rules/*.pl` on swipl-wasm since iteration 4 (ADR 0033, 0034).
+- **Injection and self-modification guards:** a thread with outside content is tainted, and Claude Code routing, Bash or edits in it require approval; `agentbus/rules/` is read-only to agents; memory stays writable.
 
 ## Access: local only
 

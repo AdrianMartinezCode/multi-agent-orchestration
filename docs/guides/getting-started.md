@@ -6,14 +6,14 @@ Install MAORCH, connect a model, send the agents a message from the CLI and read
 
 - **Node 24** or newer.
 - **pnpm**. If it is not on your PATH, `corepack enable` provides it.
-- **Claude Code** installed and logged in (`claude` on the PATH): every agent in `agents/` is a Claude agent and runs on your Claude subscription. See [Claude Code agents](claude-code-agents.md).
+- **Claude Code** installed and logged in (`claude` on the PATH): every agent in `agentbus/agents/` is a Claude agent and runs on your Claude subscription. See [Claude Code agents](claude-code-agents.md).
 - Optional, for native agents you add yourself: an [OpenRouter](https://openrouter.ai) API key (the default model is a free one), or [Ollama](https://ollama.com) running locally (the `local` alias uses `qwen3:8b`).
 
 ## Install and check
 
 ```sh
 pnpm install
-cp config/env.example .env  # add OPENROUTER_API_KEY, or set OLLAMA_BASE_URL
+cp agentbus/config/env.example .env  # add OPENROUTER_API_KEY, or set OLLAMA_BASE_URL
 pnpm check                  # typecheck, lint, page build and tests; no model needed
 ```
 
@@ -22,6 +22,27 @@ For a native agent, check that one real model call works:
 ```sh
 pnpm smoke:model            # or: pnpm smoke:model local
 ```
+
+## Updating a server from before `agentbus/`
+
+[ADR 0231](../decisions/0231-definitions-under-agentbus.md) moved `agents/`, `teams/`, `shared/`, `rules/`, `config/`, `templates/`, `evals/` and `user/` into `agentbus/`. Take this update by hand, never with the self-update (`apply_update`): the running server reads these folders from its checkout.
+
+1. Stop the server.
+2. In its checkout, commit or set aside your own edits to files in those folders, then `git pull`.
+3. Move the files git does not track, before you commit anything (`.gitignore` no longer covers their old places):
+
+   ```sh
+   [ -f user/USER.md ] && mv -n user/USER.md agentbus/user/USER.md
+   [ -f config/events.json ] && mv -n config/events.json agentbus/config/events.json
+   for d in agents/*/memory agents/*/knowledge/papers/pdf; do
+     [ -d "$d" ] && mkdir -p "agentbus/$(dirname "$d")" && mv -n "$d" "agentbus/$d"
+   done
+   ```
+
+4. Check what is left with `git status`, and remove the old folders once they hold nothing you want.
+5. Change any `--agents` or `--models` you pass to the new paths, then start the server. It refuses an agents folder that does not exist, and for `--agents agents` it names the new path.
+
+`data/` and `.env` stay at the root. A plugin's `.agentbus/` layout does not change.
 
 ## First run
 
@@ -35,7 +56,7 @@ pnpm cli log
 
 `scout` reads this repo in its own git worktree and ends its turn with a map of `file:line` entry points; the log shows each tool call and the gate's decision. A denied action shows as `denied by <rule>`. For real work, hand the agents tasks from a Claude session instead: see [Tasks and outside sessions](tasks-and-orchestrators.md).
 
-**Addressing a team.** Where an agent id fits, `team:<id>` names a team from `teams/` instead: `pnpm cli send team:dev "..."` goes to the team's lead, and the log shows `team:dev (lead)`. The lead's own rules apply, as for a direct send. An unknown team is an error: `unknown team 'x'`.
+**Addressing a team.** Where an agent id fits, `team:<id>` names a team from `agentbus/teams/` instead: `pnpm cli send team:dev "..."` goes to the team's lead, and the log shows `team:dev (lead)`. The lead's own rules apply, as for a direct send. An unknown team is an error: `unknown team 'x'`.
 
 `run` without `--once` keeps polling until Ctrl-C. Common options:
 
@@ -44,15 +65,15 @@ pnpm cli log
 | `--thread <id>` | `send`, `log` | Use or show one thread. |
 | `--limit <n>` | `log` | Show the last `n` entries. |
 | `--db <path>` | all | Database file (default `data/agents.db`). |
-| `--agents <dir>` | all | Agents folder (default `agents/`). |
+| `--agents <dir>` | all | Agents folder (default `agentbus/agents/`). `serve` and `run` refuse a folder that does not exist. |
 | `--parallel <n>` | `run`, `serve` | Turns run at once (default 4). |
-| `--models <file>` | `run`, `serve`, `models` | Model catalog (default `config/models.json`). |
+| `--models <file>` | `run`, `serve`, `models` | Model catalog (default `config/models.json` next to the agents folder, `agentbus/config/models.json`). |
 
 For the web page instead of the CLI, run `pnpm build:web` once, then `pnpm cli serve`. See [The web page](web-page.md).
 
 ## Agents
 
-Each folder under `agents/` is an agent:
+Each folder under `agentbus/agents/` is an agent:
 
 - `agent.md`: YAML frontmatter (model, who it may message, runner, kind, permissions) and the system prompt below it.
 - `SOUL.md`: its stance and voice.
@@ -108,7 +129,7 @@ To add your own agent, follow [Adding an agent](adding-an-agent.md).
 
 ## Models
 
-`config/models.json` is the model catalog ([ADR 0062](../decisions/0062-providers-chains-routers.md)):
+`agentbus/config/models.json` is the model catalog ([ADR 0062](../decisions/0062-providers-chains-routers.md)):
 
 - **providers**: OpenAI-compatible endpoints and the environment variable holding each key. OpenRouter and Ollama are built in; Groq, Cerebras and Gemini are configured.
 - **models**: aliases such as `default` and `local`, with optional `context` size (shown on the page) and rate `limits`.

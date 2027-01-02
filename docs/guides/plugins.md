@@ -2,7 +2,7 @@
 
 How to give another repo its own agents, teams, workflows and skills, and have this server load them without a restart. For people who write a plugin, and for Claude Code sessions that write one for a user. Why it is built this way: [ADR 0154](../decisions/0154-project-plugins.md) and [ADR 0155](../decisions/0155-plugin-skill-names.md); the plan is in [plan/project-plugins](../plan/project-plugins/README.md).
 
-A **plugin** is a folder `.agentbus/` at the root of a git repo. This repo is the built-in plugin `core`; every other plugin is a repo registered on this server. One plugin per repo. Plugin agents look and behave like the ones in `agents/`: same tasks, same gate, same page. The differences are the id prefix, a few limits (below), and that a plugin carries no Prolog.
+A **plugin** is a folder `.agentbus/` at the root of a git repo. This repo is the built-in plugin `core`; every other plugin is a repo registered on this server. One plugin per repo. Plugin agents look and behave like the ones in `agentbus/agents/`: same tasks, same gate, same page. The differences are the id prefix, a few limits (below), and that a plugin carries no Prolog.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ From a Claude Code session on the server's `agentbus` MCP (the [`orchestrate` sk
 5. `register_plugin(repo)`: the agents appear in `list_agents` as `<id>.<name>`.
 6. If the plugin has code (`agent.ts` or `events.json`), the human runs `pnpm cli plugins trust <id>` once in a terminal.
 
-From a terminal the same flow is `pnpm cli plugins scaffold <repo> --id <id> [<agent>...]` (this one writes the files, and refuses to overwrite), `plugins validate <repo>`, `plugins add <repo>`. The starting files are the template in `templates/plugin/.agentbus/`; it is itself a valid plugin (a test checks it).
+From a terminal the same flow is `pnpm cli plugins scaffold <repo> --id <id> [<agent>...]` (this one writes the files, and refuses to overwrite), `plugins validate <repo>`, `plugins add <repo>`. The starting files are the template in `agentbus/templates/plugin/.agentbus/`; it is itself a valid plugin (a test checks it).
 
 ## Layout
 
