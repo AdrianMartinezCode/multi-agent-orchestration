@@ -23,7 +23,7 @@ A proposal needs at least one finding and at least one run that shows the proble
 `case_changes` holds the designer's branch and the files on it. Once the call is allowed they land on `main`, for a batch of case changes alone with nobody looking first, so they must be exact. A case with no finding behind it is out.
 
 - **Every changed file, and no other.** `git log --no-renames --name-only --format= origin/main..<branch>` lists them; read each with `git show`. A file left out, or listed and unchanged, is refused.
-- **Names.** The branch is `agent/` then letters, digits, `_`, `@` or `-` (at most 120 characters). Each file is below `agents/<id>/evals/`, `teams/<id>/evals/`, `evals/fixtures/` or `evals/rubrics/`, with only letters, digits, `.`, `_` and `-` in each part (at most 200 characters). No symlink, submodule or held-out case.
+- **Names.** The branch is `agent/` then letters, digits, `_`, `@` or `-` (at most 120 characters). Each file is below `agentbus/agents/<id>/evals/`, `agentbus/teams/<id>/evals/`, `agentbus/evals/fixtures/` or `agentbus/evals/rubrics/`, with only letters, digits, `.`, `_` and `-` in each part (at most 200 characters). No symlink, submodule or held-out case.
 - **Contents.** Case and rubric `.md` files are parsed at the branch's commit. Fixtures are not, and a missing judge rubric or workspace fixture is not detected: check those yourself.
 
 ## 5. The batch

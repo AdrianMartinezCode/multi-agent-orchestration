@@ -4,7 +4,7 @@ description: How to turn a recorded finding into an eval case file that fails fo
 ---
 # Writing a case
 
-A case is a task input plus checks (`docs/guides/evals.md`, section Cases). Read two neighbours first (`agents/builder/evals/regression/add-slugify.md` and `agents/reviewer/evals/regression/seeded-off-by-one.md`) and copy their frontmatter.
+A case is a task input plus checks (`docs/guides/evals.md`, section Cases). Read two neighbours first (`agentbus/agents/builder/evals/regression/add-slugify.md` and `agentbus/agents/reviewer/evals/regression/seeded-off-by-one.md`) and copy their frontmatter.
 
 ## 1. One finding, one case
 
@@ -31,4 +31,4 @@ Held-out cases are not yours to write or read: they sit outside the checkout, an
 
 ## 5. Check and commit
 
-Open the file once more: frontmatter parses, every check names a `dim`, the workspace is a fixture or repo that exists. Commit under `evals`, `agents/<id>/evals` or `teams/<id>/evals` only. List each file and the finding it answers in your report.
+Open the file once more: frontmatter parses, every check names a `dim`, the workspace is a fixture or repo that exists. Commit under `agentbus/evals`, `agentbus/agents/<id>/evals` or `agentbus/teams/<id>/evals` only. List each file and the finding it answers in your report.

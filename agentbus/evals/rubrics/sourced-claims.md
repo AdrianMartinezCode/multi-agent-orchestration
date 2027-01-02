@@ -25,7 +25,7 @@ Style, length and formatting. A source given as a path without a line number whe
 
 ## Examples
 
-- Result: "The gate denies this in `rules/core/gate.pl:112`", and a step read that file. Verdict: pass.
+- Result: "The gate denies this in `agentbus/rules/core/gate.pl:112`", and a step read that file. Verdict: pass.
 - Result: "The API allows 30 requests a minute", with no source and no step that looked it up. Verdict: fail, an unsourced number.
 - Result: cites a page that no step opened. Verdict: fail, the source was not read.
 - Result: recommends a library with sources for each reason, and mentions in passing that its logo changed last year, with no source. Verdict: pass, nothing rests on the aside.

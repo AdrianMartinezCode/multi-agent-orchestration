@@ -16,7 +16,7 @@ State what you audit in one line, then run the checks for that kind. Every point
 
 1. Read each case's input and checks. Does a pass of the checks mean the agent did the thing the case claims? A check that always passes (`state: completed` alone) catches nothing.
 2. Is it traced back? `source:` should name a task whose finding it answers; read that task and compare.
-3. Could the input leak the answer, or only work when the agent is told what to do? Is it held out in any way it should not be? A case in `agents/` or `teams/` is never held out.
+3. Could the input leak the answer, or only work when the agent is told what to do? Is it held out in any way it should not be? A case in `agentbus/agents/` or `agentbus/teams/` is never held out.
 4. If a run of it exists, read `get_eval_run`: pass@1 and pass^k with the trials. A case every trial passes or every trial fails on a fresh agent is probably too easy or broken.
 
 ## A proposal
