@@ -35,6 +35,8 @@ export type StartOptions = ClaudeOverrides & {
   runApprovalLimitUsd?: number;
   /** Narrows who is offered the `workflow` tool. */
   workflowTool?: readonly string[];
+  /** Who is offered the `channel` tool. */
+  channelTool?: readonly string[];
   /** Where agents' notes live (ADR 0125); sandboxes pass their own. */
   memoryDir?: string;
   /** Sweep worktrees and branches at start and hourly; it pushes and opens PRs. */
@@ -88,6 +90,7 @@ function recoverAndStart(
       runApprovalLimitUsd: dev.runApprovalLimitUsd,
     }),
     ...(dev.workflowTool && { workflowTool: dev.workflowTool }),
+    ...(dev.channelTool && { channelTool: dev.channelTool }),
     ...(dev.noAuth && { noAuth: true }),
     ...(dev.memoryDir !== undefined && { memoryDir: dev.memoryDir }),
     // The registry sits beside the database, so a sandbox's own database has its own (ADR 0154).
@@ -183,6 +186,7 @@ export async function run(
     stallMinutes?: number;
     runApprovalLimitUsd?: number;
     workflowTool?: readonly string[];
+    channelTool?: readonly string[];
     memoryDir?: string;
   } = {},
 ): Promise<void> {
@@ -202,6 +206,7 @@ export async function run(
         runApprovalLimitUsd: opts.runApprovalLimitUsd,
       }),
       ...(opts.workflowTool && { workflowTool: opts.workflowTool }),
+      ...(opts.channelTool && { channelTool: opts.channelTool }),
     },
     parallel,
   );
