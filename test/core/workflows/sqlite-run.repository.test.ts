@@ -232,7 +232,7 @@ describe("a database of version 30", () => {
       )
       .all();
 
-  it("gets the tables of a fresh one at version 32 and keeps its data", () => {
+  it("gets the tables of a fresh one at the newest version and keeps its data", () => {
     new SqliteShapeRepository(db).add(persistent());
     const fresh = schema();
     expect(fresh).not.toEqual([]);
@@ -244,7 +244,7 @@ describe("a database of version 30", () => {
 
     db = openDatabase(path);
     expect(schema()).toEqual(fresh);
-    expect(db.pragma("user_version", { simple: true })).toBe(33);
+    expect(db.pragma("user_version", { simple: true })).toBe(34);
     expect(new SqliteShapeRepository(db).get("s1")).toEqual(persistent());
   });
 });

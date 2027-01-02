@@ -222,6 +222,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0223](0223-trust-aware-relay-guidance.md) | A session the human trusts is told, in the question notice and the server instructions (also over the stdio bridge, which asks the server at start), to ask the human here and relay at once; an untrusted one sees the old text; `answer_question` on a question already answered in the caller's trees says by whom and when (`conflict`) instead of `no pending question`; refines 0146 |
 | [0225](0225-one-core-two-stacks.md) | Proposed: one core runs on two stacks, an open one and an AWS one; will supersede parts of 0002, 0005, 0014, 0036 and 0099 as its epics land |
 | [0227](0227-evals-weekly-judging.md) | While automatic labelling is on, the server judges the last full ISO week, one item at a time with no pace, 3 tries on a failed judge task, capped at $5 a week; extends 0180 and 0183 |
+| [0228](0228-channels.md) | Channels: a shared place for the tasks of one piece of work, with mentions, threads and reading at each step |
 | [0230](0230-three-builder-tasks.md) | `builder` works on 3 tasks at once instead of 2, because it was the only agent others waited for; `--parallel` stays at 4 |
 
 ## Template

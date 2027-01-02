@@ -2,6 +2,7 @@
 // (docs/plan/workflow-graphs/w5-agents.md, "What the prompt says"): a part that
 // stays the same while nothing happens, and the open runs of the task.
 
+import { oneLine } from "../../../../../core/shared/data-block.ts";
 import { Task } from "../../../../../core/task/domain/model/task.ts";
 import { recommendedShapes } from "../../../../../core/workflow/domain/model/recommended-shapes.ts";
 import type {
@@ -9,7 +10,6 @@ import type {
   FeatureUseCases,
   TurnBlocks,
 } from "../../../../types.ts";
-import { oneLine } from "../../../domain/model/data-block.ts";
 import { runLine } from "../../../domain/model/run-status.ts";
 import { ListRunsQuery } from "../../../queries/list-runs/list-runs.query.ts";
 import { ListShapesQuery } from "../../../queries/list-shapes/list-shapes.query.ts";

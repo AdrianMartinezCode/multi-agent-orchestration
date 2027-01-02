@@ -11,6 +11,7 @@ import type { ActionPolicy } from "../core/gate/ports/out/action.policy.ts";
 import type { AnnounceEndedThreadsPort } from "../core/message/ports/in/announce-ended-threads.port.ts";
 import type { FindMessagePort } from "../core/message/ports/in/find-message.port.ts";
 import type { SendMessagePort } from "../core/message/ports/in/send-message.port.ts";
+import { ListThreadMessagesUseCase } from "../core/message/queries/list-thread-messages/list-thread-messages.use-case.ts";
 import type { PluginRoots } from "../core/plugin/domain/model/plugin-root.ts";
 import type { Clock } from "../core/shared/clock.ts";
 import type { EventPublisher } from "../core/shared/event.publisher.ts";
@@ -32,6 +33,8 @@ import type { WaitForTaskPort } from "../core/task/ports/in/wait-for-task.port.t
 import type { TaskRepository } from "../core/task/ports/out/task.repository.ts";
 import { ListOpenedTasksUseCase } from "../core/task/queries/list-opened-tasks/list-opened-tasks.use-case.ts";
 import { installFeatures } from "../features/adapter-registry.ts";
+import { ThreadRunningTurnsReader } from "../features/channels/adapters/out/message/thread-running-turns.reader.ts";
+import { channelModule } from "../features/channels/index.ts";
 import { WorkflowsInvestigationRunGateway } from "../features/evals/adapters/out/workflows/workflows-investigation-run.gateway.ts";
 import { evalsModule } from "../features/evals/index.ts";
 import { feedbackModule } from "../features/feedback/index.ts";
@@ -239,6 +242,16 @@ export function featureUseCases(deps: FeatureUseCasesDeps): FeatureUseCases {
     approvalLimitUsd: deps.runApprovalLimitUsd,
   });
   return {
+    channels: channelModule({
+      ...deps,
+      listTeams: agents.listTeams,
+      checkAgentExists: agents.exists,
+      turns: new ThreadRunningTurnsReader(
+        new ListThreadMessagesUseCase(deps.runEngine.threads),
+      ),
+      // `channel: false` of a team.md or agent.md is read from C2 on.
+      settings: { takesPart: () => true, opensChannel: () => true },
+    }),
     plans: planModule(deps),
     plugins: pluginUseCases(deps, pluginWorkflows(shapes)),
     memory,

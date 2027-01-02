@@ -69,7 +69,7 @@ describe("RegistryToolOfferReader", () => {
 });
 
 describe("registry", () => {
-  it("holds the tasks, workflows, plans, memory, feedback, questions, approvals, plugins and evals features", () => {
+  it("holds the tasks, workflows, plans, memory, feedback, questions, approvals, plugins, evals and channels features", () => {
     expect(FEATURES.map((f) => f.id)).toEqual([
       "tasks",
       "workflows",
@@ -80,6 +80,7 @@ describe("registry", () => {
       "approvals",
       "plugins",
       "evals",
+      "channels",
     ]);
     expect([...registry.tools.keys()]).toEqual([
       "create_task",
@@ -175,6 +176,7 @@ describe("registry", () => {
       "memory",
       "feedback",
       "evals",
+      "channels",
     ]);
     expect(adapterRegistry.routes.length).toBeGreaterThan(0);
     expect(adapterRegistry.cli.size).toBeGreaterThan(0);

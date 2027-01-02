@@ -66,6 +66,15 @@ export type LiveEventBody =
       /** The run it is a step of. */
       parent?: string;
     }
+  /** A message of a channel was stored: read its channel again (ADR 0228). */
+  | {
+      type: "channel_message_posted";
+      channel: string;
+      /** Its number in the channel. */
+      seq: number;
+      /** The task that wrote it. */
+      task: string;
+    }
   /** The human stopped a thread: these messages will not run (ADR 0058). */
   | { type: "thread_cancelled"; thread: string; messageIds: string[] }
   /** An agent's question to the human is pending (ADR 0055). */

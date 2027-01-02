@@ -1,7 +1,7 @@
 // The question of a `human` node, and what its answer means.
 
 import { MAX_OPTIONS } from "../../../../core/question/domain/model/question.ts";
-import { oneLine } from "./data-block.ts";
+import { oneLine } from "../../../../core/shared/data-block.ts";
 import type { GraphDocument } from "./graph.ts";
 import { inputSection, type OuterStep, runPlace } from "./node-brief.ts";
 import type { NodeInput } from "./run-inputs.ts";

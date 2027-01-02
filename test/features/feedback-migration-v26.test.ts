@@ -124,7 +124,7 @@ CREATE INDEX feedback_triage ON feedback (triage_task_id);
 
   it("a fresh store is at the newest user_version and takes a reaction row", () => {
     const db = openDatabase(":memory:");
-    expect(db.pragma("user_version", { simple: true })).toBe(33);
+    expect(db.pragma("user_version", { simple: true })).toBe(34);
     expect(() => insert(db, "fb_1", "reaction")).not.toThrow();
     expect(columns(db, "feedback")).toContain("quote");
   });
