@@ -162,7 +162,7 @@ describe("explain: the trace of an assigned rule", () => {
       action: "tool('Bash',bash('git status','git status'))",
     });
     expect(JSON.stringify(core.trace)).not.toContain('"plugin"');
-    expect(core.trace.steps[0]?.clause?.file).toMatch(/^rules\//);
+    expect(core.trace.steps[0]?.clause?.file).toMatch(/^agentbus\/rules\//);
   });
 });
 
