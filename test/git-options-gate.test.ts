@@ -204,6 +204,31 @@ describe("a command with words the shell would rewrite", () => {
   });
 });
 
+describe("what eval-designer may stage", () => {
+  it("includes the three folders that hold cases, under agentbus", async () => {
+    const list = [
+      "git add agentbus/evals",
+      "git add agentbus/agents",
+      "git add agentbus/teams",
+    ];
+    expect(await answers("eval-designer", list)).toEqual(all(list, PASS));
+  });
+
+  it("excludes the old root folders and the rest of the repo", async () => {
+    const outside = await ask("eval-designer", "make build");
+    expect(outside).not.toBe(PASS);
+    const list = [
+      "git add evals",
+      "git add agents",
+      "git add teams",
+      "git add agentbus",
+      "git add agentbus/rules",
+      "git add src",
+    ];
+    expect(await answers("eval-designer", list)).toEqual(all(list, outside));
+  });
+});
+
 describe("no_verify_skip", () => {
   it("covers every agent that may commit", async () => {
     const commits = specs.filter((s) => s.bash.includes("git commit"));
