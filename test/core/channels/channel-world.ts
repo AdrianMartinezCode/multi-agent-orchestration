@@ -78,7 +78,12 @@ export function channelWorld() {
   const repo = new InMemoryChannelRepository();
   /** The tasks that have a turn running. */
   const running = new Set<string>();
-  const turns = { runsTurn: (id: string) => running.has(id) };
+  /** The attempt of each message that a test gives one. */
+  const attempts = new Map<string, number>();
+  const turns = {
+    runsTurn: (id: string) => running.has(id),
+    attemptOf: (_: string, message: string) => attempts.get(message) ?? 0,
+  };
 
   /** Stores a message directly, past the use case that posts. */
   let count = 0;
@@ -131,6 +136,7 @@ export function channelWorld() {
     checkAgentExists,
     repo,
     running,
+    attempts,
     turns,
     seed,
   };

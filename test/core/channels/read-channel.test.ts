@@ -16,7 +16,7 @@ function setup() {
     world.listTeams,
     world.settings,
   );
-  const useCase = new ReadChannelUseCase(find, world.repo);
+  const useCase = new ReadChannelUseCase(find, world.repo, world.turns);
   const takeStep = new TakeStepUseCase(find, world.repo);
   const read = (what?: ReadChannelCommand["what"], taskId = "a") =>
     useCase.execute(new ReadChannelCommand(taskId, "s1", what));
@@ -24,7 +24,8 @@ function setup() {
     (await read(what)).messages.map((m) => m.seq);
   const step = () =>
     takeStep.execute(
-      new TakeStepCommand("a", { context: "s1", turn: "t1", toolCall: 0 }),
+      // The same context as the reads of message s1, claimed no time.
+      new TakeStepCommand("a", { context: "s1:0", turn: "t1", toolCall: 0 }),
     );
   return { world, read, seqs, step };
 }

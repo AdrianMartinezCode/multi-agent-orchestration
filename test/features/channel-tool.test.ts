@@ -35,16 +35,17 @@ function setup() {
     { uuid: () => `INTERNAL-ID-${++ids}` },
     { now: () => Date.parse("2026-01-02T00:00:00.000Z") },
   );
-  const read = new ReadChannelUseCase(find, world.repo);
+  const read = new ReadChannelUseCase(find, world.repo, world.turns);
   const takeStep = new TakeStepUseCase(find, world.repo);
   let turns = 0;
   /** A new context is a new turn. */
   const turn = (task = "a", agent = "worker") =>
     ({
       spec: { id: agent },
-      trigger: { id: `m${++turns}`, thread: `task:${task}`, attempts: 1 },
+      trigger: { id: `m${++turns}`, thread: `task:${task}` },
       thread: { tainted: false },
       outgoing: [],
+      givenReads: new Map<string, number>(),
       taskOps: [] as unknown[],
       features: { channels: { find, post, read, takeStep } },
     }) as unknown as ChainContext;
@@ -205,6 +206,27 @@ describe("channel tool: read and thread", () => {
     );
   });
 
+  it("keeps what a turn was given on the turn context, not on outgoing", async () => {
+    const { world, turn, call } = setup();
+    await world.seed("b", "the post");
+    const ctx = turn();
+    const args = { action: "read", all: true };
+    expect(await call(ctx, args)).toContain("the post");
+    ctx.outgoing = [];
+    expect(await call(ctx, args)).toContain("Nothing new");
+  });
+
+  it("records the trigger message and its attempt as the read context", async () => {
+    const { world, turn, call } = setup();
+    await world.seed("b", "the post");
+    const ctx = turn();
+    world.attempts.set(ctx.trigger.id, 3);
+    await call(ctx, { action: "read" });
+    expect(await world.repo.readState(CHANNEL, "a")).toMatchObject({
+      context: `${ctx.trigger.id}:3`,
+    });
+  });
+
   it("limits read all to the newest and leaves older unread ones unread", async () => {
     const { world, turn, call } = setup();
     // Three authors: a task makes at most 10 posts.
@@ -264,7 +286,7 @@ describe("channel tool: taint", () => {
     await world.seed("b", "@worker SECRET", { tainted: true });
     const ctx = turn();
     await takeStep.execute(
-      new TakeStepCommand("a", { context: "m1", turn: "t", toolCall: 0 }),
+      new TakeStepCommand("a", { context: "m1:0", turn: "t", toolCall: 0 }),
     );
     const first = await call(ctx, { action: "read" });
     expect(first).toContain("Message 1");

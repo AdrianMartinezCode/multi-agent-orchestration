@@ -21,6 +21,7 @@ export class OpenTurnRegistry {
       toolCalls: [],
       steps: [],
       tasks: new Map<string, string>(),
+      givenReads: new Map<string, number>(),
       hookCalls: [],
     };
     this.turns.set(open.token, open);

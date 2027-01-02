@@ -109,30 +109,19 @@ const channelsOf = (
 function read(ctx: ChainContext, action: ChannelAction, peek: boolean) {
   const { op, id, all, channel } = action;
   return ctx.features.channels.read.execute(
-    new ReadChannelCommand(
-      Task.idOf(ctx.trigger.thread),
-      // The context of what is read: the message that started the turn.
-      ctx.trigger.id,
-      {
-        ...(channel !== undefined && { channel }),
-        ...(op === "thread" && id !== undefined && { thread: id }),
-        ...(all && { all }),
-        ...(peek && { peek }),
-      },
-    ),
+    new ReadChannelCommand(Task.idOf(ctx.trigger.thread), ctx.trigger.id, {
+      ...(channel !== undefined && { channel }),
+      ...(op === "thread" && id !== undefined && { thread: id }),
+      ...(all && { all }),
+      ...(peek && { peek }),
+    }),
   );
 }
 
-// The last message each kind of read gave in a turn. `outgoing` is the buffer
-// that one turn has for all its calls, so it stands for the turn.
-const givenInTurn = new WeakMap<object, Map<string, number>>();
-
 /** Whether the turn has not had `newest` from this read yet. */
-function isNew(turn: object, key: string, newest: number): boolean {
-  const given = givenInTurn.get(turn) ?? new Map<string, number>();
-  givenInTurn.set(turn, given);
-  if (newest <= (given.get(key) ?? 0)) return false;
-  given.set(key, newest);
+function isNew(ctx: ChainContext, key: string, newest: number): boolean {
+  if (newest <= (ctx.givenReads.get(key) ?? 0)) return false;
+  ctx.givenReads.set(key, newest);
   return true;
 }
 
@@ -244,7 +233,7 @@ export const CHANNEL_TOOL: AnyFeatureTool = {
     const key = [channelId, asked.op, asked.id, asked.all].join(" ");
     const newest = messages.at(-1)?.seq ?? 0;
     return readText(channelId, {
-      messages: isNew(ctx.outgoing, key, newest) ? messages : [],
+      messages: isNew(ctx, key, newest) ? messages : [],
       whole: asked.all === true,
       others,
     });

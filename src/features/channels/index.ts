@@ -92,7 +92,7 @@ export function channelModule({
       events,
     ),
     takeStep: new TakeStepUseCase(find, channels),
-    read: new ReadChannelUseCase(find, channels),
+    read: new ReadChannelUseCase(find, channels, turns),
     list: new ListMessagesUseCase(channels, findTaskChain),
   };
 }

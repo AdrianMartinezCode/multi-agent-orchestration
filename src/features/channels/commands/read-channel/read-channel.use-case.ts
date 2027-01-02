@@ -17,6 +17,7 @@ import type {
   ReadChannelPort,
 } from "../../ports/in/read-channel.port.ts";
 import type { ChannelRepository } from "../../ports/out/channel.repository.ts";
+import type { RunningTurnsReader } from "../../ports/out/running-turns.reader.ts";
 import { FindChannelsQuery } from "../../queries/find-channels/find-channels.query.ts";
 import type { ReadChannelCommand } from "./read-channel.command.ts";
 
@@ -40,11 +41,14 @@ export class ReadChannelUseCase implements ReadChannelPort {
       ChannelRepository,
       "messages" | "readState" | "saveReadState"
     >,
+    private readonly turns: Pick<RunningTurnsReader, "attemptOf">,
   ) {}
 
   async execute(command: ReadChannelCommand): Promise<ChannelRead> {
-    const { context, what } = command;
+    const { trigger, what } = command;
     const { taskId, joined } = this.joined(command);
+    // A retried turn is another context: it is told again what the dead one had.
+    const context = `${trigger}:${this.turns.attemptOf(taskId, trigger)}`;
     const channelId = joined.channel.id;
     const reader = readerOf(taskId, joined);
     for (let attempt = 1; ; attempt += 1) {
