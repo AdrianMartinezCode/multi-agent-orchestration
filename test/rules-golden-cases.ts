@@ -5,13 +5,13 @@
 // the server reads them, so team_member/2 and team_lead/2 exist; the workdir
 // is fixed, so no machine path reaches a decision. Editing an agent's
 // frontmatter or rules, or a team, changes the golden on purpose: re-record it.
-import { join } from "node:path";
 import type { AgentSpec } from "../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
 import type { FeatureAction } from "../src/features/types.ts";
+import { AGENTS } from "./definitions.ts";
 import { loadSpecs } from "./support/definitions.ts";
 
-export const AGENTS = join(import.meta.dirname, "..", "agents");
+export { AGENTS };
 
 export const specs = [...loadSpecs(AGENTS)].sort((a, b) =>
   a.id.localeCompare(b.id),

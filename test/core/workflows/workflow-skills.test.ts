@@ -14,8 +14,9 @@ import type {
   UsedUp,
 } from "../../../src/features/workflows/domain/model/owner-messages.ts";
 import * as ownerMessages from "../../../src/features/workflows/domain/model/owner-messages.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
-const root = join(import.meta.dirname, "../../..");
+const root = DEFINITIONS;
 const folders = (path: string) =>
   readdirSync(join(root, path), { withFileTypes: true })
     .filter((e) => e.isDirectory())

@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { agentFacts } from "../../../src/adapters/out/swipl/facts.ts";
 import { PrologAgentRuleReader } from "../../../src/adapters/out/swipl/prolog-agent-rule.reader.ts";
 import { ruleNames } from "../../../src/adapters/out/swipl/rules.ts";
+import { RULES } from "../../definitions.ts";
 import { anAgentSpec } from "../fakes/an-agent-spec.ts";
 
-const RULES_DIR = join(import.meta.dirname, "..", "..", "..", "rules");
+const RULES_DIR = RULES;
 
 describe("PrologAgentRuleReader", () => {
   it("gives each fact of the spec as a text line", () => {

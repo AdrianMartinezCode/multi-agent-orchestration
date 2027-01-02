@@ -1,11 +1,11 @@
 // ui-designer's browser opens a mockup in its own worktree, or localhost, and no
 // other file.
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "agents");
+const agentsDir = AGENTS;
 const spec = loadSpecs(agentsDir).find((s) => s.id === "ui-designer");
 const { gate } = prolog(agentsDir);
 

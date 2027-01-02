@@ -2,12 +2,12 @@
 // git options that write a file or run a program are denied, and so is a
 // command with words the shell would rewrite. Every agent gets the same answer
 // (test/rules-golden.json has a few of these for each of them).
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "agents");
+const agentsDir = AGENTS;
 const specs = loadSpecs(agentsDir);
 const { gate } = prolog(agentsDir);
 

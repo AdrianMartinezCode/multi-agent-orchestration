@@ -15,6 +15,7 @@ import { PrologReachReader } from "../src/adapters/out/swipl/prolog-reach.reader
 import { PrologRules, readRules } from "../src/adapters/out/swipl/rules.ts";
 import type { AgentSpec } from "../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
+import { AGENTS } from "./definitions.ts";
 import { GATE_CASES, mem } from "./gate.cases.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
@@ -152,8 +153,8 @@ describe("PrologReachReader.tasks (ADR 0104)", () => {
 
   it("applies each agent's own rules: the real roster", async () => {
     const hands = new PrologReachReader({
-      rules: new PrologRules(await PrologEngine.start(), RULES_DIR, "agents"),
-      agents: () => loadSpecs("agents"),
+      rules: new PrologRules(await PrologEngine.start(), RULES_DIR, AGENTS),
+      agents: () => loadSpecs(AGENTS),
     }).tasks();
     expect(hands.lead).toEqual([
       "architect",

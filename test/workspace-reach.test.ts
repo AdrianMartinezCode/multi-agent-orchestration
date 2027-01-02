@@ -10,10 +10,10 @@ import { describe, expect, it } from "vitest";
 import type { Action } from "../src/core/gate/domain/model/action.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 import { fsProject } from "./support/agents.ts";
 
-const AGENTS = join(import.meta.dirname, "..", "agents");
 const CORE = join(import.meta.dirname, "..");
 
 /** A plugin repo with the named agents, each taking tasks from anyone. */
