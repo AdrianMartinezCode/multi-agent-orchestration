@@ -25,7 +25,7 @@ pnpm smoke:model            # or: pnpm smoke:model local
 
 ## Updating a server from before `agentbus/`
 
-[ADR 0231](../decisions/0231-definitions-under-agentbus.md) moved `agents/`, `teams/`, `shared/`, `rules/`, `config/`, `templates/`, `evals/` and `user/` into `agentbus/`. Take this update by hand, never with the self-update (`apply_update`): the running server reads these folders from its checkout.
+[ADR 0232](../decisions/0232-definitions-under-agentbus.md) moved `agents/`, `teams/`, `shared/`, `rules/`, `config/`, `templates/`, `evals/` and `user/` into `agentbus/`. Take this update by hand, never with the self-update (`apply_update`): the running server reads these folders from its checkout.
 
 1. Stop the server.
 2. In its checkout, commit or set aside your own edits to files in those folders, then `git pull`.
