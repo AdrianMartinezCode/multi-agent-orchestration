@@ -41,7 +41,7 @@ RUN pnpm build:web
 
 # Agents with `workspace: .` work in git worktrees of /app, so it must be a
 # repository. It has one commit and no remote: the server cannot pull an update
-# of itself (agents/ops, apply_update).
+# of itself (agentbus/agents/ops, apply_update).
 RUN git init -q -b main \
  && git config user.name "maorch container" \
  && git config user.email "maorch@localhost" \

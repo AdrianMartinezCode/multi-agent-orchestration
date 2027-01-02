@@ -32,8 +32,8 @@ const SCAN_DIRS = [
   "src",
   "test",
   "scripts",
-  "agents",
-  "shared",
+  "agentbus/agents",
+  "agentbus/shared",
   "web",
   ".claude/skills",
 ];
