@@ -7,6 +7,13 @@ lib_restrict(no_delegation, _, create_task(_, _), deny, no_delegation).
 % uses(no_workflows): the agent has no use of the workflow tool.
 lib_restrict(no_workflows, _, workflow(_, _), deny, no_workflows).
 
+% uses(no_channel): the agent neither reads nor posts on a channel.
+lib_restrict(no_channel, _, channel(_, _), deny, no_channel).
+
+% uses(no_channel_posts): the agent only reads its channels.
+lib_restrict(no_channel_posts, _, channel(Op, _), deny, no_channel_posts) :-
+    memberchk(Op, [post, reply]).
+
 % uses(delegate_team_or(Name, Cross)): a team's lead creates tasks only for the
 % other members of its team, for the agents in Cross (across teams), and for a
 % plugin's agent its task can reach (workspace_reach/2, ADR 0086, 0147, 0164).

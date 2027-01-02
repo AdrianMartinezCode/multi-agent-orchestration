@@ -43,6 +43,8 @@ The clause is built only from values that passed their type, written as quoted P
 |---|---|---|---|---|
 | `no_delegation` | none | deny | default, firm, invariant | `no_delegation` → `uses(no_delegation).` |
 | `no_workflows` | none | deny | default, firm, invariant | `no_workflows` → `uses(no_workflows).` |
+| `no_channel` | none | deny | default, firm, invariant | `no_channel` → `uses(no_channel).` |
+| `no_channel_posts` | none | deny | default, firm, invariant | `no_channel_posts` → `uses(no_channel_posts).` |
 | `delegate_only` | `name`, `agents` | deny | default, firm, invariant | `delegate_only: { name: asks_scout, agents: [scout] }` → `uses(delegate_only(asks_scout, [scout])).` |
 | `delegate_only_or_ask` | `name`, `agents` | ask, deny | default, firm | `delegate_only_or_ask: { name: onboarder_delegates, agents: [scout, researcher] }` → `uses(delegate_only_or_ask(onboarder_delegates, [scout, researcher])).` A task for a plugin agent (id with a `.`) asks, unless that plugin is one this same task registered with `register_plugin` (then it is allowed: the human's "evaluate now" covers it, [0161](../decisions/0161-plugin-onboarder-first-run-fixes.md)); any other agent not listed is denied. |
 | `delegate_team_or` | `name`, `agents` | deny | default, firm, invariant | `delegate_team_or: { name: flow_only, agents: [researcher] }` → `uses(delegate_team_or(flow_only, [researcher])).` |

@@ -58,7 +58,7 @@
 % turn, create_task(Agent, Workspace), update_task, reply_task(Rel),
 % cancel_task(Rel), get_task(Rel) with Rel own | below | other and
 % list_tasks(mine | all) (ADR 0090), workflow(Op, [Reach, Content]) and
-% finish_node(Outcome) (ADR 0221),
+% finish_node(Outcome) (ADR 0221), channel(Op, [OwnerTask, OwnerAgent, Taint]),
 % feedback(Op) with Op get | list | resolve, amend_memory(Target, Scope,
 % Op, NoteJson) with Op remember | forget (ADR 0126),
 % eval_check(Target, Cmd) for a case's command in a trial (ADR 0162),
@@ -322,8 +322,9 @@ decide_rule(A, Act, D, R) :-
     feature_rule(F, A, Act, D, R), !.
 decide_rule(_, _, deny, 'default_deny/0').
 
-feature_order([messaging, turns, memory, tasks, workflows, feedback, plugins,
-               agent_code, questions, antigravity, tools, capabilities, evals]).
+feature_order([messaging, turns, memory, tasks, workflows, channels, feedback,
+               plugins, agent_code, questions, antigravity, tools,
+               capabilities, evals]).
 
 % Claude Code's subagent tool (ADR 0048): Agent, called Task before. A
 % subagent's own tool calls reach the gate as the same agent's.

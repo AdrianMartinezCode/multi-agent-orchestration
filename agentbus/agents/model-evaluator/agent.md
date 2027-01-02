@@ -8,6 +8,7 @@ effort: high
 workspace: .
 workspaces: ["~"]
 kind: instantiated
+channel: false
 skills: [eval-protocol, shared:reporting-behaviour]
 accepts_tasks_from: ["*"]
 max_budget_usd: 1.5

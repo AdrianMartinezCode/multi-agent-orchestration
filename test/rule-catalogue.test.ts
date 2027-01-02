@@ -276,7 +276,10 @@ describe("rule catalogue to uses/1", () => {
   });
 
   it("covers every catalogue entry with a sample, or one no agent uses yet", () => {
-    // edit_except and no_workflows are in the library, but no agent declares them
+    // edit_except, no_workflows, no_channel and no_channel_posts are in the
+    // library, but no agent declares them
+    expect(uses("no_channel", {})).toBe("uses(no_channel).");
+    expect(uses("no_channel_posts", {})).toBe("uses(no_channel_posts).");
     expect(
       uses("edit_except", { name: "keep_out", paths: ["/src/ui", "/docs"] }),
     ).toBe("uses(edit_except(keep_out, ['/src/ui', '/docs'])).");
@@ -285,6 +288,8 @@ describe("rule catalogue to uses/1", () => {
       ...SAMPLES.map(([rule]) => rule),
       "edit_except",
       "no_workflows",
+      "no_channel",
+      "no_channel_posts",
     ]);
     expect(covered).toEqual(new Set(Object.keys(catalogue)));
   });

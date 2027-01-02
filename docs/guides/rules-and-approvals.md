@@ -71,6 +71,8 @@ No shipped file has a `rule/4`; `git grep "rule("` over `agentbus/agents/` and `
 | `no_edit(Name)` | no edits | reviewer, scout, verifier, planner, ops, feedback, lead, ui-lead |
 | `no_delegation` | no `create_task` | builder, debugger, the four ML agents, researcher, reviewer, scout, verifier, planner, ui-designer, ux-evaluator |
 | `no_workflows` | no `workflow` tool call | none yet |
+| `no_channel` | no `channel` tool call: neither reads nor posts | none yet |
+| `no_channel_posts` | reads channels, posts and replies nothing | none yet |
 | `delegate_only(Name, List)` | tasks only for `List` | architect, feedback, ops |
 | `delegate_team_or(Name, Cross)` | a team lead tasks the other members of its team and `Cross` | lead, ui-lead, ml-planner |
 | `no_verify_skip` | no `git commit --no-verify`, `--no-v…` (git's shorter spellings) or `-n`, read word by word with quotes removed: every word starting `--no-v` is denied, values included (`git commit -m "--no-verify"` is denied); `-n` is read only in flags, and the values of `-m`, `--message`, `-F`, `--file`, `-C`, `-c` and `-t` are skipped | teams `dev` and `ml`, `firm` (`agentbus/teams/<id>/rules/commits.pl`): builder, debugger and the ML agents that commit show it as `team:<id>:no_verify_skip`; `eval-designer` and `onboarding-lead` declare it themselves. It also denies `git merge --no-verify` (`-n` there only hides the stat) |

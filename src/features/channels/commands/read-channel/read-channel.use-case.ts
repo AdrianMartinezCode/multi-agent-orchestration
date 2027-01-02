@@ -1,11 +1,13 @@
 // `read-channel`: what `read` and `thread` return, stored as read so a step does
-// not give it again. Storing the taint comes with C2.
+// not give it again. Tainted messages come without their text until a read can
+// mark the reader's task (c2-tool.md, "Taint").
 import { ChannelRefusedError } from "../../domain/errors/channel-refused.error.ts";
 import { UnknownPostError } from "../../domain/errors/unknown-post.error.ts";
 import {
   ChannelMessage,
   type ChannelMessage as Message,
 } from "../../domain/model/channel-message.ts";
+import { newestPart } from "../../domain/model/channel-text.ts";
 import type { JoinedChannel } from "../../domain/model/membership.ts";
 import { afterReading, unread } from "../../domain/model/pending.ts";
 import { readerOf } from "../../domain/model/reader.ts";
@@ -15,6 +17,7 @@ import type {
   ReadChannelPort,
 } from "../../ports/in/read-channel.port.ts";
 import type { ChannelRepository } from "../../ports/out/channel.repository.ts";
+import type { RunningTurnsReader } from "../../ports/out/running-turns.reader.ts";
 import { FindChannelsQuery } from "../../queries/find-channels/find-channels.query.ts";
 import type { ReadChannelCommand } from "./read-channel.command.ts";
 
@@ -38,11 +41,14 @@ export class ReadChannelUseCase implements ReadChannelPort {
       ChannelRepository,
       "messages" | "readState" | "saveReadState"
     >,
+    private readonly turns: Pick<RunningTurnsReader, "attemptOf">,
   ) {}
 
   async execute(command: ReadChannelCommand): Promise<ChannelRead> {
-    const { context, what } = command;
+    const { trigger, what } = command;
     const { taskId, joined } = this.joined(command);
+    // A retried turn is another context: it is told again what the dead one had.
+    const context = `${trigger}:${this.turns.attemptOf(taskId, trigger)}`;
     const channelId = joined.channel.id;
     const reader = readerOf(taskId, joined);
     for (let attempt = 1; ; attempt += 1) {
@@ -51,16 +57,20 @@ export class ReadChannelUseCase implements ReadChannelPort {
       const messages = await this.channels.messages(channelId);
       let seen: readonly Message[];
       if (what.thread !== undefined) seen = threadOf(messages, what.thread);
-      else if (what.all) seen = messages;
+      else if (what.all) seen = newestPart(messages);
       else seen = unread(reader, context, stored, messages);
-      const next = afterReading(reader, context, stored, messages, seen);
+      const next = what.peek
+        ? null
+        : afterReading(reader, context, stored, messages, seen);
       const kept =
         !next ||
         (await this.channels.saveReadState(channelId, taskId, next, stored));
       // Reading is not refused because the state moved: it is only not stored.
       if (kept || attempt === ATTEMPTS) {
         const tainted = seen.filter((m) => m.tainted).map((m) => m.seq);
-        return { channelId, messages: seen, tainted };
+        // No tainted text leaves here: nothing marks the reader's task yet.
+        const given = seen.map((m) => (m.tainted ? { ...m, text: "" } : m));
+        return { channelId, messages: given, tainted };
       }
     }
   }

@@ -52,6 +52,7 @@ const CALLS: Record<string, [Record<string, unknown>, string]> = {
   list_tasks: [{}, lead],
   workflow: [{ action: "list" }, lead],
   finish_node: [{ outcome: "done" }, lead],
+  channel: [{ action: "read" }, lead],
   report_behaviour: [
     { target: "builder", kind: "bug", what: "It skipped the tests" },
     "t1",

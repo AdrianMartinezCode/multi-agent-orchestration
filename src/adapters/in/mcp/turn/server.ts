@@ -76,6 +76,7 @@ function agentbus(turn: OpenTurn, deps: AgentbusDeps): Server {
       taskOps: turn.taskOps,
       toolCalls: turn.toolCalls,
       steps: turn.steps,
+      givenReads: turn.givenReads,
       audit: [],
       texts: [],
     };

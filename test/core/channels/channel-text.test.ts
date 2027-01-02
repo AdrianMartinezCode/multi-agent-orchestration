@@ -166,10 +166,11 @@ describe("stepText of replies", () => {
 });
 
 describe("threadText", () => {
-  it("starts with the frame and gives each message in full, a tainted one too", () => {
-    const messages = [message(1), secret];
-    const out = threadText(messages);
+  it("starts with the frame and gives each message in full, not a tainted text", () => {
+    const out = threadText([message(1), secret]);
     expect(out.startsWith(FRAME)).toBe(true);
-    for (const one of messages) expect(out).toContain(messageText(one));
+    expect(out).toContain(messageText(message(1)));
+    expect(out).not.toContain("SECRET");
+    expect(out).toMatch(/tainted.*not shown/);
   });
 });

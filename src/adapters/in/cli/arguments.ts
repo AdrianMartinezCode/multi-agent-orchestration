@@ -21,6 +21,7 @@ export function parse(argv: string[]) {
       "stall-minutes": { type: "string" },
       "run-approval-usd": { type: "string" },
       "workflow-tool": { type: "string" },
+      "channel-tool": { type: "string" },
       "trace-max-mb": { type: "string" },
       "trace-max-days": { type: "string" },
       "url-file": { type: "string" },
@@ -197,6 +198,7 @@ export function runOptions(values: CliValues) {
     }),
     ...runApproval(values["run-approval-usd"]),
     ...workflowTool(values["workflow-tool"]),
+    ...channelTool(values["channel-tool"]),
     ...(values.models !== undefined && { modelsConfig: values.models }),
     ...(values.memory !== undefined && { memoryDir: values.memory }),
   };
@@ -204,10 +206,19 @@ export function runOptions(values: CliValues) {
 
 /** `--workflow-tool a,b`, `*` (as without it) or `none`. */
 function workflowTool(raw: string | undefined): { workflowTool?: string[] } {
-  if (raw === undefined) return {};
-  const named = raw.split(",").map((id) => id.trim());
-  return { workflowTool: named.filter((id) => id !== "" && id !== "none") };
+  return raw === undefined ? {} : { workflowTool: namedAgents(raw) };
 }
+
+/** `--channel-tool a,b`, `*` or `none` (as without it). */
+function channelTool(raw: string | undefined): { channelTool?: string[] } {
+  return raw === undefined ? {} : { channelTool: namedAgents(raw) };
+}
+
+const namedAgents = (raw: string): string[] =>
+  raw
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id !== "" && id !== "none");
 
 /** What `serve` takes. */
 export function serveOptions(values: CliValues) {
@@ -219,6 +230,7 @@ export function serveOptions(values: CliValues) {
     }),
     ...runApproval(values["run-approval-usd"]),
     ...workflowTool(values["workflow-tool"]),
+    ...channelTool(values["channel-tool"]),
     ...(values["url-file"] !== undefined && {
       urlFile: values["url-file"],
     }),

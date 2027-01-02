@@ -60,6 +60,8 @@ options:
                     for run and serve: a workflow run above this needs an approval (default 10)
   --workflow-tool <ids, * or none>
                     for run and serve: only these agents are offered the workflow tool (default *)
+  --channel-tool <ids, * or none>
+                    for run and serve: these agents are offered the channel tool (default none)
   --trace-max-mb <n>, --trace-max-days <n>
                     how much of the gate's decision traces to keep, by size or age,
                     whichever is reached first (default 200 MB, 30 days; audit rows stay)

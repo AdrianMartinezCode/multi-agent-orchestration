@@ -413,7 +413,7 @@ export const featuresApi = ({
     createTask,
     noteReviewer,
     ...noTaskWork,
-    runEngine: noRunEngine,
+    runEngine: { ...noRunEngine, threads: store },
     findMessage: new FindMessageUseCase(store),
     gate: {
       decide: () => Promise.reject(new Error("featuresApi has no gate")),
