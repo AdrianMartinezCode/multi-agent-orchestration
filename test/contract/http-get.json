@@ -871,6 +871,7 @@
           "rules/features/agent_code.pl": "string",
           "rules/features/antigravity.pl": "string",
           "rules/features/capabilities.pl": "string",
+          "rules/features/channels.pl": "string",
           "rules/features/evals.pl": "string",
           "rules/features/feedback.pl": "string",
           "rules/features/memory.pl": "string",
