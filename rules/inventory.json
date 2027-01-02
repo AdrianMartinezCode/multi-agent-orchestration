@@ -63,6 +63,15 @@
     "adrs": ["0100"]
   },
   {
+    "name": "channel/2",
+    "kind": "decide",
+    "scope": "feature:channels",
+    "file": "rules/features/channels.pl",
+    "strength": "default",
+    "decisions": ["allow"],
+    "adrs": ["0228"]
+  },
+  {
     "name": "eval_check/2",
     "kind": "decide",
     "scope": "feature:evals",
@@ -640,6 +649,24 @@
   },
   {
     "name": "no_workflows/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/delegation.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0086", "0147"]
+  },
+  {
+    "name": "no_channel/0",
+    "kind": "lib_rule",
+    "scope": "global",
+    "file": "rules/lib/delegation.pl",
+    "strength": "default",
+    "params": [],
+    "adrs": ["0086", "0147"]
+  },
+  {
+    "name": "no_channel_posts/0",
     "kind": "lib_rule",
     "scope": "global",
     "file": "rules/lib/delegation.pl",
