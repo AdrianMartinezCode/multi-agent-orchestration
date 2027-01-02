@@ -680,6 +680,18 @@
           ],
           "strengths": ["default", "firm", "invariant"]
         },
+        "no_channel": {
+          "decisions": ["deny"],
+          "means": "The agent neither reads nor posts on a channel.",
+          "params": [],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel_posts": {
+          "decisions": ["deny"],
+          "means": "The agent reads its channels and posts nothing.",
+          "params": [],
+          "strengths": ["default", "firm", "invariant"]
+        },
         "no_delegation": {
           "decisions": ["deny"],
           "means": "The agent creates no task for anyone.",
@@ -890,6 +902,18 @@
               "type": "name"
             }
           ],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel": {
+          "decisions": ["deny"],
+          "means": "The agent neither reads nor posts on a channel.",
+          "params": [],
+          "strengths": ["default", "firm", "invariant"]
+        },
+        "no_channel_posts": {
+          "decisions": ["deny"],
+          "means": "The agent reads its channels and posts nothing.",
+          "params": [],
           "strengths": ["default", "firm", "invariant"]
         },
         "no_delegation": {
