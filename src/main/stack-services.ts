@@ -50,6 +50,14 @@ export function workflowAudience(
   };
 }
 
+/** Who is offered the `channel` tool: those the option names, nobody without it. */
+export function channelAudience(
+  named: readonly string[] = [],
+): (tool: string, agent: string) => boolean {
+  return (tool, agent) =>
+    tool === "channel" && (named.includes("*") || named.includes(agent));
+}
+
 export async function stackServices(core: StackCore, opts: StackOptions) {
   const { store, agentsDir } = opts;
   const {
@@ -188,7 +196,12 @@ export async function stackServices(core: StackCore, opts: StackOptions) {
     }),
     runApprovalLimitUsd: opts.runApprovalLimitUsd,
   });
-  const toolOffers = new RegistryToolOfferReader(store, audience);
+  const channelOffered = channelAudience(opts.channelTool);
+  const toolOffers = new RegistryToolOfferReader(
+    store,
+    (tool, agent) => audience(tool, agent) || channelOffered(tool, agent),
+    features,
+  );
   const turnBlocks = workflowBlocks({
     features,
     tasks,

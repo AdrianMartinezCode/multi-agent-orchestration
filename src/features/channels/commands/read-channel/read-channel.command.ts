@@ -8,8 +8,10 @@ export class ReadChannelCommand {
       readonly channel?: string;
       /** The number of a message: its post with the replies. */
       readonly thread?: number;
-      /** Every message, not only what is pending. */
+      /** Every message, not only what is pending; the newest ones when long. */
       readonly all?: boolean;
+      /** Only say what would be given: nothing is stored as read. */
+      readonly peek?: boolean;
     } = {},
   ) {}
 }

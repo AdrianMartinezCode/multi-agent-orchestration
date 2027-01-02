@@ -43,7 +43,7 @@ export const pluginFormat = (
     },
     {
       path: ".agentbus/agents/<name>/agent.md",
-      what: "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer.",
+      what: "An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer. `channel: false` keeps it out of channels: it neither reads nor posts.",
     },
     {
       path: ".agentbus/agents/<name>/SOUL.md",
@@ -55,7 +55,7 @@ export const pluginFormat = (
     },
     {
       path: ".agentbus/teams/<name>/team.md",
-      what: "A team: a lead and members, all from this plugin. Its id is team:<plugin>.<name>.",
+      what: "A team: a lead and members, all from this plugin. Its id is team:<plugin>.<name>. `channel: false` opens no channel for the team.",
     },
     {
       path: ".agentbus/workflows/<name>.json",

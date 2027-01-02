@@ -11,6 +11,18 @@
     "strengths": ["default", "firm", "invariant"],
     "means": "The agent has no use of the workflow tool."
   },
+  "no_channel": {
+    "params": [],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent neither reads nor posts on a channel."
+  },
+  "no_channel_posts": {
+    "params": [],
+    "decisions": ["deny"],
+    "strengths": ["default", "firm", "invariant"],
+    "means": "The agent reads its channels and posts nothing."
+  },
   "delegate_only": {
     "params": [
       { "name": "name", "type": "name" },

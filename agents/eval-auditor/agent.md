@@ -7,6 +7,7 @@ model: sonnet
 effort: medium
 workspace: .
 kind: instantiated
+channel: false
 accepts_tasks_from: ["eval-lead"]
 runs_evals: auditor
 skills: [eval-audit, shared:reporting-behaviour]

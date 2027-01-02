@@ -34,8 +34,8 @@
       "  shapes cancel-run <id> [--reason <text>]  cancel a run and its tasks",
       "  shapes decide <run> <step> <decision> [<outcome>]  take, again, skip, end or fail a held step",
       {
-        "<more>": 100,
-        "<digest>": "5c33faabd4abca0a"
+        "<more>": 102,
+        "<digest>": "771d9f3ef499649b"
       }
     ]
   },
@@ -2184,9 +2184,9 @@
       "        clause decide_steps(builder,tool('Bash',bash('git status','git status')),steps(_G4-_G5,_G6-_G7,_G8-_G9),_G1,_G2)  rules/core/gate.pl:<line>",
       "          goal decide_rule(builder,tool('Bash',bash('git status','git status')),allow,'bash_allowed/2')",
       "            clause decide_rule(builder,tool('Bash',bash('git status','git status')),_G4,_G5)  rules/core/gate.pl:<line>",
-      "              goal feature_order([messaging,turns,memory,tasks,workflows,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
-      "                clause feature_order([messaging,turns,memory,tasks,workflows,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])  rules/core/gate.pl:<line>",
-      "              builtin member(tools,[messaging,turns,memory,tasks,workflows,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
+      "              goal feature_order([messaging,turns,memory,tasks,workflows,channels,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
+      "                clause feature_order([messaging,turns,memory,tasks,workflows,channels,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])  rules/core/gate.pl:<line>",
+      "              builtin member(tools,[messaging,turns,memory,tasks,workflows,channels,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
       "              goal feature_rule(tools,builder,tool('Bash',bash('git status','git status')),allow,'bash_allowed/2')",
       "                clause feature_rule(tools,builder,tool('Bash',bash('git status','git status')),_G4,'bash_allowed/2')  rules/features/tools.pl:<line>",
       "                  goal bash_ok(builder,'git status')",
@@ -2224,9 +2224,9 @@
       "        clause decide_steps(builder,tool('Bash',bash('git status','git status')),steps(_G4-_G5,_G6-_G7,_G8-_G9),_G1,_G2)  rules/core/gate.pl:<line>",
       "          goal decide_rule(builder,tool('Bash',bash('git status','git status')),allow,'bash_allowed/2')",
       "            clause decide_rule(builder,tool('Bash',bash('git status','git status')),_G4,_G5)  rules/core/gate.pl:<line>",
-      "              goal feature_order([messaging,turns,memory,tasks,workflows,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
-      "                clause feature_order([messaging,turns,memory,tasks,workflows,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])  rules/core/gate.pl:<line>",
-      "              builtin member(tools,[messaging,turns,memory,tasks,workflows,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
+      "              goal feature_order([messaging,turns,memory,tasks,workflows,channels,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
+      "                clause feature_order([messaging,turns,memory,tasks,workflows,channels,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])  rules/core/gate.pl:<line>",
+      "              builtin member(tools,[messaging,turns,memory,tasks,workflows,channels,feedback,plugins,agent_code,questions,antigravity,tools,capabilities,evals])",
       "              goal feature_rule(tools,builder,tool('Bash',bash('git status','git status')),allow,'bash_allowed/2')",
       "                clause feature_rule(tools,builder,tool('Bash',bash('git status','git status')),_G4,'bash_allowed/2')  rules/features/tools.pl:<line>",
       "                  goal bash_ok(builder,'git status')",
@@ -2672,13 +2672,13 @@
       "  .agentbus/plugin.md",
       "    The manifest: YAML frontmatter plus a description body. One plugin per repo.",
       "  .agentbus/agents/<name>/agent.md",
-      "    An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer.",
+      "    An agent: frontmatter (model, runner, workspace, can_message, skills, ...) and its system prompt. Its id is <plugin>.<name>, such as audio.mixer. `channel: false` keeps it out of channels: it neither reads nor posts.",
       "  .agentbus/agents/<name>/SOUL.md",
       "    The agent's stance and voice. Every agent has one.",
       "  .agentbus/agents/<name>/skills/, subagents/, knowledge/",
       "    Optional: the agent's own skills, subagents and notes. No rules/*.pl.",
       "  .agentbus/teams/<name>/team.md",
-      "    A team: a lead and members, all from this plugin. Its id is team:<plugin>.<name>.",
+      "    A team: a lead and members, all from this plugin. Its id is team:<plugin>.<name>. `channel: false` opens no channel for the team.",
       "  .agentbus/workflows/<name>.json",
       "    A workflow shape, as the workflow tool's `define` takes it: name (equal to <name>), title, description, when_to_use, not_for, start, nodes and edges. Its name is <plugin>.<name>. A node's agent, or a nested shape, may be written by its short name in this plugin. \"$owner\" is who runs it.",
       "  .agentbus/workflows/<name>/",
@@ -2699,8 +2699,8 @@
       "    What the plugin is for; the body of the file when absent.",
       "  contributes: { agents?, teams?, workflows? }: lists of folder names",
       {
-        "<more>": 55,
-        "<digest>": "339d9d82ddecb9e1"
+        "<more>": 59,
+        "<digest>": "02762da27f44a49f"
       }
     ]
   },
