@@ -6,6 +6,7 @@ model: sonnet
 # A Claude runner requires a workspace; the judge reads no files in it.
 workspace: .
 kind: instantiated
+channel: false
 judges_evals: true
 eval_profile: checker
 # Eval runs reach it through ADR 0163's rule for evals: callers; eval-lead may also hand it a task.

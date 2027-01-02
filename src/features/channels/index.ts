@@ -14,6 +14,10 @@ import { SqliteChannelRepository } from "./adapters/out/sqlite/sqlite-channel.re
 import { PostMessageUseCase } from "./commands/post-message/post-message.use-case.ts";
 import { ReadChannelUseCase } from "./commands/read-channel/read-channel.use-case.ts";
 import { TakeStepUseCase } from "./commands/take-step/take-step.use-case.ts";
+import {
+  CHANNEL_FIELD,
+  CHANNEL_TEAM_FIELD,
+} from "./domain/model/channel-setting.ts";
 import type { FindChannelsPort } from "./ports/in/find-channels.port.ts";
 import type { ListMessagesPort } from "./ports/in/list-messages.port.ts";
 import type { PostMessagePort } from "./ports/in/post-message.port.ts";
@@ -93,6 +97,9 @@ export function channelModule({
 
 export const channels = defineFeature({
   id: "channels",
+  // `channel:` in agent.md and team.md (docs/plan/channels/c2-tool.md).
+  frontmatter: [CHANNEL_FIELD],
+  teamFrontmatter: [CHANNEL_TEAM_FIELD],
   // docs/plan/channels/c1-store.md.
   migrations: [CHANNELS_MIGRATION],
   stores: (db) => ({ channels: new SqliteChannelRepository(db) }),
