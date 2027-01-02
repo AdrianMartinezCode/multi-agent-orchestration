@@ -16,8 +16,9 @@ import { PrologActionPolicy } from "../src/adapters/out/swipl/prolog-action.poli
 import { PrologRules, readRules } from "../src/adapters/out/swipl/rules.ts";
 import type { AgentSpec } from "../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
+import { RULES } from "./definitions.ts";
 
-const RULES_DIR = join(import.meta.dirname, "..", "rules");
+const RULES_DIR = RULES;
 
 const dirs: string[] = [];
 afterAll(() => {

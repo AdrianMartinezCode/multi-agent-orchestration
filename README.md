@@ -10,9 +10,9 @@ It is an experimental project, built in small iterations with every design choic
 
 Most agent frameworks hide the loop. MAORCH writes its own, so every part stays visible and editable:
 
-- **Agents are files.** An agent is `agents/<name>/agent.md` (frontmatter plus a system prompt) and a `SOUL.md` for its voice. It can also bring skills, knowledge, subagents, Prolog rules and its own tools (`agent.ts`). Edit a file and the change applies on the agent's next turn. What an agent learns goes to its notes in `data/memory/<agent>/`, by role and by project, git-ignored.
+- **Agents are files.** An agent is `agentbus/agents/<name>/agent.md` (frontmatter plus a system prompt) and a `SOUL.md` for its voice. It can also bring skills, knowledge, subagents, Prolog rules and its own tools (`agent.ts`). Edit a file and the change applies on the agent's next turn. What an agent learns goes to its notes in `data/memory/<agent>/`, by role and by project, git-ignored.
 - **Agents never call each other.** They send messages and tasks through a queue that survives crashes, so every exchange is stored, replayable and visible.
-- **One gate decides.** Who may message whom, which commands and edits an agent may run, how deep delegation may go and how much it may spend: all of it is Prolog in `rules/`, reloaded on save, layered core, then team, then agent. Frontmatter becomes Prolog facts, so a new agent needs no Prolog. If the rules break, the gate fails closed, and any decision can be traced back to the clauses that made it.
+- **One gate decides.** Who may message whom, which commands and edits an agent may run, how deep delegation may go and how much it may spend: all of it is Prolog in `agentbus/rules/`, reloaded on save, layered core, then team, then agent. Frontmatter becomes Prolog facts, so a new agent needs no Prolog. If the rules break, the gate fails closed, and any decision can be traced back to the clauses that made it.
 - **You stay in the loop.** Risky actions ask for approval, agents can ask you questions with options, your feedback on a result becomes a memory note the rated agent reviews, and a web page shows every thread, task, tool call, note, gate decision and cost as it happens.
 
 ## How it works
@@ -26,7 +26,7 @@ flowchart LR
   loop -->|runner: native| model[Model catalog<br/>OpenRouter, Ollama, Groq...]
   loop -->|runner: claude-sdk| claude[Claude Code / Agent SDK<br/>in its own git worktree]
   loop -->|runner: antigravity-cli| agy[Google agy<br/>in its own git worktree]
-  loop -. every action .-> gate{{Prolog gate<br/>rules/*.pl}}
+  loop -. every action .-> gate{{Prolog gate<br/>agentbus/rules/*.pl}}
   claude -. every tool call .-> gate
   agy -. every tool call .-> gate
   loop -->|send_message, create_task| queue
@@ -99,14 +99,14 @@ Pending approvals and questions collect under **Needs you** at the bottom left; 
 
 ## Quick start
 
-Needs Node 24, pnpm (`corepack enable pnpm` if you don't have it), and Claude Code logged in (`claude` on the PATH): the agents in `agents/` are Claude agents. Native agents you add use an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
+Needs Node 24, pnpm (`corepack enable pnpm` if you don't have it), and Claude Code logged in (`claude` on the PATH): the agents in `agentbus/agents/` are Claude agents. Native agents you add use an [OpenRouter](https://openrouter.ai) key or a local [Ollama](https://ollama.com).
 
 ```sh
 git clone https://github.com/AdrianMartinezCode/MAORCH-multiagent-orchestration.git
 cd MAORCH-multiagent-orchestration
 pnpm install
-cp config/env.example .env  # optional: OPENROUTER_API_KEY for native agents
-cp user/README.md user/USER.md   # optional: your preferences, read by every agent
+cp agentbus/config/env.example .env  # optional: OPENROUTER_API_KEY for native agents
+cp agentbus/user/README.md agentbus/user/USER.md   # optional: your preferences, read by every agent
 pnpm check                  # typecheck, lint, page build and tests; no model needed
 ```
 
@@ -160,13 +160,15 @@ The full map is in [docs/README.md](docs/README.md).
 ## Project layout
 
 ```
-agents/      one folder per agent (agent.md, SOUL.md, skills/, subagents/, rules/, agent.ts)
-teams/       one folder per team (team.md: lead, members, workflows, rules/)
-evals/       eval profiles, rubrics and fixtures (cases live in agents/ and teams/)
-rules/       the Prolog gate (core/, features/, lib/)
-config/      model catalog (models.json), webhooks and schedules
-shared/      code agents import from their agent.ts, and shared skills
-user/        your preferences (USER.md, git-ignored; template in README.md)
+agentbus/    what the server loads for this repo
+  agents/    one folder per agent (agent.md, SOUL.md, skills/, subagents/, rules/, agent.ts)
+  teams/     one folder per team (team.md: lead, members, workflows, rules/)
+  evals/     eval profiles, rubrics and fixtures (cases live in agents/ and teams/)
+  rules/     the Prolog gate (core/, features/, lib/)
+  config/    model catalog (models.json), webhooks and schedules
+  shared/    code agents import from their agent.ts, and shared skills
+  templates/ the starting files of a project plugin
+  user/      your preferences (USER.md, git-ignored; template in README.md)
 src/         hexagonal: core/ (domain, app), ports/, adapters/, features/, main/
 web/         the React page
 plugin/      the agentbus Claude Code plugin for outside sessions

@@ -5,7 +5,7 @@ model: default
 kind: static
 can_message: [<agent it reports to>]
 # accepts_tasks_from: [<caller ids>, "external:<name>", human, "*"]
-# tags: [<labels a router in config/models.json can match>]
+# tags: [<labels a router in agentbus/config/models.json can match>]
 ---
 You are the <role>. <Who sends you work, and in what form: a message from `<agent>`, or a task whose first message says `Task <id> from <caller>`.>
 

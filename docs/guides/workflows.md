@@ -30,9 +30,9 @@ Agents have one tool for all of this, `workflow`. Its `action` is one of:
 
 The agent that starts a run owns it. The server gives each step to its agent as a subtask and follows the graph. It wakes the owner when a step needs judgement, and at the end. An agent ends its step with the tool `finish_node`, which names the outcome. The next step depends on that outcome. The owner's task stays open while the run is.
 
-A run has one budget for all its steps. Above $10 the human approves it first. The gate's rules for the tool are in `rules/features/workflows.pl`.
+A run has one budget for all its steps. Above $10 the human approves it first. The gate's rules for the tool are in `agentbus/rules/features/workflows.pl`.
 
-Every agent has the tool. `pnpm cli serve --workflow-tool <ids, * or none>` (also for `run`) offers it to fewer. The skills `running-workflows` and `defining-workflow-shapes` in `shared/skills/` teach agents the rest.
+Every agent has the tool. `pnpm cli serve --workflow-tool <ids, * or none>` (also for `run`) offers it to fewer. The skills `running-workflows` and `defining-workflow-shapes` in `agentbus/shared/skills/` teach agents the rest.
 
 ## Recommending shapes
 

@@ -26,6 +26,7 @@ import { registry as featureRegistry } from "../src/features/registry.ts";
 import { main } from "../src/main/cli-main.ts";
 import { wireFeatures } from "../src/main/features.ts";
 import { systemClock } from "./clock.ts";
+import { AGENTS } from "./definitions.ts";
 import { Harness } from "./harness.ts";
 import { pluginRepo, tempHome } from "./plugins-repo.ts";
 import { prolog } from "./prolog.ts";
@@ -183,7 +184,8 @@ describe("trust is reachable from the CLI alone", () => {
     for (const name of registryTools.filter((n) => /plugin/i.test(n))) {
       expect(SIX, name).toContain(name);
     }
-    const agents = loadAgents(join(import.meta.dirname, "..", "agents"));
+    const agents = loadAgents(AGENTS);
+    expect(agents.length).toBeGreaterThan(0);
     const names = [...registryTools];
     for (const agent of agents) {
       const spec = agent.load();

@@ -13,9 +13,14 @@ import {
   gradeCheck,
   type TrialFacts,
 } from "../src/features/evals/domain/model/grade.ts";
+import { DEFINITIONS } from "./definitions.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const read = (...p: string[]): string => readFileSync(join(ROOT, ...p), "utf8");
+/** The product's source is under the repo's root, the definitions are not. */
+const read = (...p: string[]): string => {
+  const base = p[0]?.startsWith("src/") ? ROOT : DEFINITIONS;
+  return readFileSync(join(base, ...p), "utf8");
+};
 
 const FIXTURE = join("evals", "fixtures", "text-to-audio");
 const TOOLS = [
@@ -165,7 +170,7 @@ describe("(b) the advocate flags a roster that covers development only", () => {
   });
 
   describe("the live case over the fixture (ADR 0162), a draft with only a coding agent", () => {
-    const { cases, errors } = loadCases([{ definitionsDir: ROOT }]);
+    const { cases, errors } = loadCases([{ definitionsDir: DEFINITIONS }]);
     const find = (target: string, id: string): EvalCase => {
       const c = cases.find((x) => x.target === target && x.id === id);
       if (!c) throw new Error(`no case ${target}/${id}`);

@@ -9,12 +9,12 @@ Two runner kinds exist ([ADR 0081](../decisions/0081-runner-registry.md); the ol
 | `claude-cli` | `claude -p`, resumed per thread | An HTTP `PreToolUse` hook calling the server |
 | `claude-sdk` | The Claude Agent SDK `query()` in-process ([ADR 0068](../decisions/0068-agent-sdk-runner.md)) | An in-process `PreToolUse` callback; `maxBudgetUsd` from the task |
 
-Every agent in `agents/` uses the SDK runner.
+Every agent in `agentbus/agents/` uses the SDK runner.
 
 ## Requirements
 
 - Claude Code installed and logged in (`claude` on the PATH). These agents run on your Claude subscription, not on OpenRouter.
-- A git repo to work in. The agents in `agents/` default to this repo (`workspace: .`), and a task may name any git repo under your home folder (`workspaces: ["~"]`, [ADR 0073](../decisions/0073-task-workspace.md)).
+- A git repo to work in. The agents in `agentbus/agents/` default to this repo (`workspace: .`), and a task may name any git repo under your home folder (`workspaces: ["~"]`, [ADR 0073](../decisions/0073-task-workspace.md)).
 
 Then hand one a job:
 
@@ -127,7 +127,7 @@ It creates the branch again, never over an existing one, lists the other commits
 | `model` | Optional Claude model: an alias (`opus`, `sonnet`, `haiku`, `fable`) or a full id. See [Models](#models). |
 | `fallback_model` | Optional: a model or a list, tried in order when `model` is overloaded or unavailable ([ADR 0178](../decisions/0178-claude-5-6-and-fallback-models.md)). |
 | `effort` | Optional: `low`, `medium`, `high`, `xhigh` or `max` ([ADR 0047](../decisions/0047-claude-effort.md)). Unset uses Claude Code's default, `medium` on Opus 5.6 and Sonnet 5.6. A task may set its own effort, which replaces this one in the turns of its thread ([ADR 0221](../decisions/0221-workflow-graphs.md)). |
-| `subagents` | `true` allows Claude's own subagent tool; a list of names loads the agent's subagents from `agents/<agent>/subagents/*.md` and allows only those (SDK runner only, [ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)). A subagent's tool calls pass the same gate. |
+| `subagents` | `true` allows Claude's own subagent tool; a list of names loads the agent's subagents from `agentbus/agents/<agent>/subagents/*.md` and allows only those (SDK runner only, [ADR 0069](../decisions/0069-agent-owned-subagents-researcher.md)). A subagent's tool calls pass the same gate. |
 | `web` | `true` allows WebSearch and WebFetch. |
 | `max_budget_usd`, `max_concurrent_tasks` | Limits for task runs ([ADR 0067](../decisions/0067-delegation-guards.md)). |
 
@@ -150,4 +150,4 @@ An alias means whatever the `claude` binary says it does. With the pinned SDK (0
 
 ## The researcher
 
-`agents/researcher` is a standalone web researcher run by the server, with two subagents of its own: `research-worker` (searches and reads) and `citation-checker` (checks the cited report). It takes tasks from other agents and from outside Claude sessions, under a $3 cap per task and two runs at once. See [Tasks and outside sessions](tasks-and-orchestrators.md).
+`agentbus/agents/researcher` is a standalone web researcher run by the server, with two subagents of its own: `research-worker` (searches and reads) and `citation-checker` (checks the cited report). It takes tasks from other agents and from outside Claude sessions, under a $3 cap per task and two runs at once. See [Tasks and outside sessions](tasks-and-orchestrators.md).

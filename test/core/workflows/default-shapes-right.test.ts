@@ -7,8 +7,9 @@ import { FsDefaultShapeReader } from "../../../src/features/workflows/adapters/o
 import { checkGraph } from "../../../src/features/workflows/domain/model/graph-check.ts";
 import { knownShapeOf } from "../../../src/features/workflows/domain/model/shape-nesting.ts";
 import type { ShapeDraft } from "../../../src/features/workflows/domain/model/shape-request.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
-const root = join(import.meta.dirname, "../../..");
+const root = DEFINITIONS;
 const folders = (path: string) =>
   readdirSync(join(root, path), { withFileTypes: true })
     .filter((e) => e.isDirectory())

@@ -1,6 +1,6 @@
 # Antigravity agents
 
-An agent with `runner: antigravity-cli` runs Google's `agy` CLI instead of a catalog model. Each message it gets runs one headless `agy` turn in its own git worktree, and every tool call it makes passes the same gate as any other agent ([ADR 0181](../decisions/0181-antigravity-cli-runner.md)). No agent in `agents/` uses it.
+An agent with `runner: antigravity-cli` runs Google's `agy` CLI instead of a catalog model. Each message it gets runs one headless `agy` turn in its own git worktree, and every tool call it makes passes the same gate as any other agent ([ADR 0181](../decisions/0181-antigravity-cli-runner.md)). No agent in `agentbus/agents/` uses it.
 
 On 2026-12-24, with `agy` 1.6.4, five turns passed through this runner on the real CLI: work with a commit and a message, a resumed conversation, forbidden actions denied, a web search, and the agentbus tools. Read [What is not verified](#what-is-not-verified) before you rely on it.
 
@@ -13,7 +13,7 @@ On 2026-12-24, with `agy` 1.6.4, five turns passed through this runner on the re
 
 ## A sample agent
 
-`agents/agy-helper/agent.md` (it also needs a `SOUL.md`, see [Adding an agent](adding-an-agent.md)):
+`agentbus/agents/agy-helper/agent.md` (it also needs a `SOUL.md`, see [Adding an agent](adding-an-agent.md)):
 
 ```markdown
 ---

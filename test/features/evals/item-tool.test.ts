@@ -2,7 +2,7 @@
 // the item as JSON out (input, result, the task's tool calls with the gate's
 // decisions, the rubric text and its sha).
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
 import { SqliteDecisionReader } from "../../../src/adapters/out/sqlite/sqlite-decision.reader.ts";
@@ -21,9 +21,10 @@ import { blobSha } from "../../../src/features/evals/domain/model/judge.ts";
 import type { EvalsRepository } from "../../../src/features/evals/ports/out/evals.repository.ts";
 import { GetEvalItemUseCase } from "../../../src/features/evals/queries/get-eval-item/get-eval-item.use-case.ts";
 import type { FeatureAction } from "../../../src/features/types.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 import { loadSpecs } from "../../support/definitions.ts";
 
-const repo = resolve(".");
+const repo = DEFINITIONS;
 const NOW = "2026-12-19T10:00:00.000Z";
 
 type Db = ReturnType<typeof openDatabase>;

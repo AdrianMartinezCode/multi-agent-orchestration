@@ -114,8 +114,8 @@ describe("owningLead", () => {
   });
 });
 
-const CASE_FILE = "agents/builder/evals/regression/a.md";
-const OTHER_CASE_FILE = "agents/builder/evals/regression/c.md";
+const CASE_FILE = "agentbus/agents/builder/evals/regression/a.md";
+const OTHER_CASE_FILE = "agentbus/agents/builder/evals/regression/c.md";
 
 const payload = (over: Record<string, unknown> = {}) => ({
   proposals: [
@@ -187,7 +187,7 @@ describe("parseProposeChange", () => {
         proposals: [],
         case_changes: {
           branch: "agent/b",
-          files: ["agents/builder/evals/evals-holdout/h.md"],
+          files: ["agentbus/agents/builder/evals/evals-holdout/h.md"],
         },
       },
     ],
@@ -246,7 +246,7 @@ describe("parseProposeChange case_changes names", () => {
   const branchOf = (n: number) => `agent/${"a".repeat(n - "agent/".length)}`;
   /** A rubric path of exactly `n` characters. */
   const fileOf = (n: number) =>
-    `evals/rubrics/${"a".repeat(n - "evals/rubrics/.md".length)}.md`;
+    `agentbus/evals/rubrics/${"a".repeat(n - "agentbus/evals/rubrics/.md".length)}.md`;
 
   it.each([
     ["main", "main"],
@@ -265,39 +265,43 @@ describe("parseProposeChange case_changes names", () => {
   });
 
   it.each([
-    ["outside evals/ in an agent folder", "agents/a/agent.md"],
-    ["that climbs out with '..'", "agents/a/evals/../agent.md"],
-    ["with a '.' segment", "agents/a/evals/./h.md"],
-    ["with a segment starting with '-'", "agents/a/evals/-h.md"],
+    ["outside evals/ in an agent folder", "agentbus/agents/a/agent.md"],
+    ["that climbs out with '..'", "agentbus/agents/a/evals/../agent.md"],
+    ["with a '.' segment", "agentbus/agents/a/evals/./h.md"],
+    ["with a segment starting with '-'", "agentbus/agents/a/evals/-h.md"],
     ["that is absolute", "/etc/x"],
     ["in src/", "src/a.ts"],
-    ["with a space", "agents/a/evals/a b.md"],
-    ["with a backtick", "agents/a/evals/a`b.md"],
-    ["with an embedded newline", "agents/a/evals/a\nb.md"],
-    ["with a trailing newline", "agents/a/evals/a.md\n"],
-    ["with leading whitespace", " agents/a/evals/a.md"],
-    ["with trailing whitespace", "agents/a/evals/a.md "],
+    ["with a space", "agentbus/agents/a/evals/a b.md"],
+    ["with a backtick", "agentbus/agents/a/evals/a`b.md"],
+    ["with an embedded newline", "agentbus/agents/a/evals/a\nb.md"],
+    ["with a trailing newline", "agentbus/agents/a/evals/a.md\n"],
+    ["with leading whitespace", " agentbus/agents/a/evals/a.md"],
+    ["with trailing whitespace", "agentbus/agents/a/evals/a.md "],
+    ["of an agent's evals at the root", "agents/a/evals/regression/h.md"],
+    ["of a team's evals at the root", "teams/dev/evals/regression/h.md"],
+    ["of a rubric at the root", "evals/rubrics/r.md"],
+    ["of a fixture at the root", "evals/fixtures/x/y"],
     ["over 200 characters", fileOf(201)],
   ])("refuses a file %s", (_name, file) => {
     expect(withCases(BRANCH, [file])).toEqual(refused);
   });
 
-  it.each(["agents/a/evals/holdout/h.md", "agents/a/evals/evals-holdout/h.md"])(
-    "refuses a held-out folder inside an allowed one: %s",
-    (file) => {
-      expect(withCases(BRANCH, [file])).toEqual(refused);
-    },
-  );
+  it.each([
+    "agentbus/agents/a/evals/holdout/h.md",
+    "agentbus/agents/a/evals/evals-holdout/h.md",
+  ])("refuses a held-out folder inside an allowed one: %s", (file) => {
+    expect(withCases(BRANCH, [file])).toEqual(refused);
+  });
 
   it("refuses the same file named twice", () => {
     expect(withCases(BRANCH, [CASE_FILE, CASE_FILE])).toEqual(refused);
   });
 
   it.each([
-    "agents/a/evals/regression/h.md",
-    "teams/dev/evals/regression/h.md",
-    "evals/fixtures/small-ts/.gitignore",
-    "evals/rubrics/r.md",
+    "agentbus/agents/a/evals/regression/h.md",
+    "agentbus/teams/dev/evals/regression/h.md",
+    "agentbus/evals/fixtures/small-ts/.gitignore",
+    "agentbus/evals/rubrics/r.md",
   ])("accepts a file below an allowed folder: %s", (file) => {
     expect(withCases(BRANCH, [file])).toMatchObject({
       action: { caseChanges: { branch: BRANCH, files: [file] } },

@@ -2,15 +2,16 @@
 // the dispatcher's switch and one item labelled on request.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteDatabase } from "../../../src/adapters/out/sqlite/sqlite-database.ts";
 import { lastFullWeek } from "../../../src/features/evals/domain/model/judge-week.ts";
 import { main } from "../../../src/main/cli-main.ts";
+import { AGENTS } from "../../definitions.ts";
 import { seedTask } from "../../support/seed-task.ts";
 import { judge } from "./label-seed.ts";
 
-const agentsDir = resolve("agents");
+const agentsDir = AGENTS;
 
 let root: string;
 let dbFile: string;

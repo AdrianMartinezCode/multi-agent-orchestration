@@ -141,7 +141,7 @@ export function signed(delta: number, unit = ""): string {
 
 /** Everything up to `agents/`, `teams/` or `.agentbus/` is dropped: no absolute path reaches the page. */
 export function repoRelative(file: string): string {
-  const at = file.search(/(?:^|\/)(?:\.agentbus|agents|teams)\//);
+  const at = file.search(/(?:^|\/)(?:\.agentbus|agentbus|agents|teams)\//);
   if (at < 0) return file.split("/").pop() ?? file;
   return file.slice(file.startsWith("/", at) ? at + 1 : at);
 }

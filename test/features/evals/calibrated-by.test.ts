@@ -2,7 +2,7 @@
 // grades: the human's, an agent's, or both.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
 import { SqliteDatabase } from "../../../src/adapters/out/sqlite/sqlite-database.ts";
@@ -27,6 +27,7 @@ import { buildScorecard } from "../../../src/features/evals/domain/model/scoreca
 import type { SampledGrade } from "../../../src/features/evals/domain/model/scorecard-fact.ts";
 import type { EvalsRepository } from "../../../src/features/evals/ports/out/evals.repository.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { createApp } from "../../support/app.ts";
 import { idsIn, judge, MODEL, SHA, seedTask } from "./label-seed.ts";
@@ -222,7 +223,7 @@ describe("calibratedBy", () => {
 describe("calibratedBy over HTTP", () => {
   const TOKEN = "test-token";
   const BASE = "http://127.0.0.1:7777";
-  const agentsDir = resolve("agents");
+  const agentsDir = AGENTS;
 
   let root: string;
   let store: SqliteDatabase;

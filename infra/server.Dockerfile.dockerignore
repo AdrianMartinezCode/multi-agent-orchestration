@@ -13,19 +13,12 @@
 !pnpm-workspace.yaml
 !tsconfig.json
 !vitest.config.ts
-!agents
-!config
+!agentbus
 !docs
-!evals
 !plugin
-!rules
 !scripts
-!shared
 !src
-!teams
-!templates
 !test
-!user
 !web
 
 # Private or built files inside the folders above.
@@ -39,6 +32,6 @@
 **/*.db
 **/*.db-wal
 **/*.db-shm
-user/USER.md
-agents/*/memory
-agents/*/knowledge/papers/pdf
+agentbus/user/USER.md
+agentbus/agents/*/memory
+agentbus/agents/*/knowledge/papers/pdf

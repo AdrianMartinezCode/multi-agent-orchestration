@@ -224,6 +224,7 @@ One file per design decision, numbered in order: `NNNN-short-title.md`. Never re
 | [0227](0227-evals-weekly-judging.md) | While automatic labelling is on, the server judges the last full ISO week, one item at a time with no pace, 3 tries on a failed judge task, capped at $5 a week; extends 0180 and 0183 |
 | [0228](0228-channels.md) | Channels: a shared place for the tasks of one piece of work, with mentions, threads and reading at each step |
 | [0230](0230-three-builder-tasks.md) | `builder` works on 3 tasks at once instead of 2, because it was the only agent others waited for; `--parallel` stays at 4 |
+| [0232](0232-definitions-under-agentbus.md) | `agents/`, `teams/`, `shared/`, `rules/`, `config/`, `templates/`, `evals/` and `user/` live under `agentbus/`; `data/` stays at the root and a running server is updated by hand (decision 6 of 0225) |
 
 ## Template
 

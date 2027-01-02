@@ -2,12 +2,12 @@
 // git options that write a file or run a program are denied, and so is a
 // command with words the shell would rewrite. Every agent gets the same answer
 // (test/rules-golden.json has a few of these for each of them).
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "agents");
+const agentsDir = AGENTS;
 const specs = loadSpecs(agentsDir);
 const { gate } = prolog(agentsDir);
 
@@ -201,6 +201,31 @@ describe("a command with words the shell would rewrite", () => {
       "ls src/*.ts",
     ];
     expect(await answers("debugger", quoted)).toEqual(all(quoted, PASS));
+  });
+});
+
+describe("what eval-designer may stage", () => {
+  it("includes the three folders that hold cases, under agentbus", async () => {
+    const list = [
+      "git add agentbus/evals",
+      "git add agentbus/agents",
+      "git add agentbus/teams",
+    ];
+    expect(await answers("eval-designer", list)).toEqual(all(list, PASS));
+  });
+
+  it("excludes the old root folders and the rest of the repo", async () => {
+    const outside = await ask("eval-designer", "make build");
+    expect(outside).not.toBe(PASS);
+    const list = [
+      "git add evals",
+      "git add agents",
+      "git add teams",
+      "git add agentbus",
+      "git add agentbus/rules",
+      "git add src",
+    ];
+    expect(await answers("eval-designer", list)).toEqual(all(list, outside));
   });
 });
 

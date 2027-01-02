@@ -1,6 +1,6 @@
 # Rule catalogue
 
-The library rules an agent, team or plugin may declare in a `rules:` list, with the parameters each takes. A plugin author learns no Prolog: the loader checks every entry against this catalogue and writes the `uses(...)` clauses itself ([ADR 0154](../decisions/0154-project-plugins.md), decision 7). The data is `rules/lib/catalogue.json`; `test/rule-catalogue.test.ts` keeps it in step with the `lib_restrict/5` clauses in `rules/lib/*.pl`.
+The library rules an agent, team or plugin may declare in a `rules:` list, with the parameters each takes. A plugin author learns no Prolog: the loader checks every entry against this catalogue and writes the `uses(...)` clauses itself ([ADR 0154](../decisions/0154-project-plugins.md), decision 7). The data is `agentbus/rules/lib/catalogue.json`; `test/rule-catalogue.test.ts` keeps it in step with the `lib_restrict/5` clauses in `agentbus/rules/lib/*.pl`.
 
 ## What the catalogue is
 
@@ -56,7 +56,7 @@ The clause is built only from values that passed their type, written as quoted P
 | `local_pages` | `name` | deny | default, firm, invariant | `local_pages: { name: local_only }` → `uses(local_pages(local_only)).` |
 | `local_pages_and_mockups` | `name` | deny | default, firm, invariant | `local_pages_and_mockups: { name: local_only }` → `uses(local_pages_and_mockups(local_only)).` |
 
-What each one means is in the `means` field of `rules/lib/catalogue.json`.
+What each one means is in the `means` field of `agentbus/rules/lib/catalogue.json`.
 
 ## Mistakes the loader names
 
@@ -87,9 +87,9 @@ Where an entry is written decides who it applies to:
 ## Where to see them
 
 - **Gate trace.** The gate's stored trace and `pnpm cli gate explain <agent> <term>` name the rule as `audio.mixer:own_area` and the file and line of the entry that wrote it (`.../agents/mixer/agent.md:11`, or `.../plugin.md:7` for a plugin-wide entry), with the plugin's id. The generated `agentbus-rules.pl` never appears; the entry in your own `agent.md`, `team.md` or `plugin.md` does.
-- **Inventory.** `rules/inventory.json` records each assignment as an `assignment` entry with its `scope` (`agent:audio.mixer`), `file`, `line`, `plugin` and `strength`; `test/rules-inventory.test.ts` records the fixture plugin's.
+- **Inventory.** `agentbus/rules/inventory.json` records each assignment as an `assignment` entry with its `scope` (`agent:audio.mixer`), `file`, `line`, `plugin` and `strength`; `test/rules-inventory.test.ts` records the fixture plugin's.
 - **Golden.** `test/rules-golden.json` keeps the decisions of the fixture audio plugin's agents (`audio.mixer`, `audio.reviewer`): an edit outside `/src/audio` is `deny audio.mixer:own_area`, and `git commit --no-verify` is `deny audio.<agent>:no_verify_skip` for both.
 
 ## Adding a library rule
 
-Write the `lib_restrict/5` clause in `rules/lib/*.pl` and add its entry to the catalogue; the catalogue test fails until both exist.
+Write the `lib_restrict/5` clause in `agentbus/rules/lib/*.pl` and add its entry to the catalogue; the catalogue test fails until both exist.

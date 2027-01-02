@@ -25,6 +25,7 @@ import {
   type SignalInput,
 } from "../../../src/features/evals/domain/model/signal.ts";
 import { wilson } from "../../../src/features/evals/domain/model/stats.ts";
+import { AGENTS } from "../../definitions.ts";
 import { fsProject } from "../../support/agents.ts";
 import { evalsFeatures } from "../../support/evals.ts";
 
@@ -369,7 +370,6 @@ describe("bad ratings, timeouts and stalls", () => {
 
 // Acting on signals: a temp database, the real agents, a clock that is moved by hand.
 describe("the signal check: dedupe and the daily cap", () => {
-  const AGENTS = join(import.meta.dirname, "..", "..", "..", "agents");
   let dir: string;
   let store: SqliteDatabase;
   let now: number;

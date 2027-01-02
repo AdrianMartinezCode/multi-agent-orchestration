@@ -1,6 +1,6 @@
 // Ops's `apply_update` says when the restart it asked for is held (ADR 0091).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ops from "../agents/ops/agent.ts";
+import ops from "../agentbus/agents/ops/agent.ts";
 import { restart } from "../src/adapters/out/system/self-update.ts";
 
 vi.mock(

@@ -18,11 +18,11 @@ import { auditDetail } from "../src/core/gate/domain/model/gate-result.ts";
 const ROOT = join(import.meta.dirname, "..");
 
 export async function seedGate(store: SqliteDatabase): Promise<void> {
-  const agentsDir = join(ROOT, "agents");
+  const agentsDir = join(ROOT, "agentbus", "agents");
   const engine = await PrologEngine.start();
   const rules = new PrologRules(
     engine,
-    join(ROOT, "rules"),
+    join(ROOT, "agentbus", "rules"),
     agentsDir,
     teamsDirFor(agentsDir),
   );

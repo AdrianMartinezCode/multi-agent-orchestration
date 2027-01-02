@@ -4,7 +4,7 @@
 
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -13,6 +13,7 @@ import type { QueryFn } from "../src/adapters/out/claude/claude-sdk.runner.ts";
 import { SqliteDatabase } from "../src/adapters/out/sqlite/sqlite-database.ts";
 import type { AgentId } from "../src/core/agent/domain/model/agent-id.ts";
 import { startStack } from "../src/main/stack.ts";
+import { AGENTS, DEFINITIONS, RULES } from "./definitions.ts";
 import { addExternal } from "./support/externals.ts";
 
 export type TeamSandbox = {
@@ -136,17 +137,20 @@ export async function startTeamSandbox(root: string): Promise<TeamSandbox> {
     !src.split(sep).includes("memory") &&
     !src.endsWith(".pdf") &&
     basename(src) !== "agent.ts";
-  cpSync(resolve("agents"), join(root, "agents"), {
+  cpSync(AGENTS, join(root, "agents"), {
     recursive: true,
     filter: skip,
   });
-  cpSync(resolve("shared/skills"), join(root, "shared", "skills"), {
+  cpSync(join(DEFINITIONS, "shared/skills"), join(root, "shared", "skills"), {
     recursive: true,
   });
-  cpSync(resolve("teams"), join(root, "teams"), { recursive: true });
-  cpSync(resolve("rules"), join(root, "rules"), { recursive: true });
+  cpSync(join(DEFINITIONS, "teams"), join(root, "teams"), { recursive: true });
+  cpSync(RULES, join(root, "rules"), { recursive: true });
   mkdirSync(join(root, "config"), { recursive: true });
-  cpSync(resolve("config/models.json"), join(root, "config", "models.json"));
+  cpSync(
+    join(DEFINITIONS, "config/models.json"),
+    join(root, "config", "models.json"),
+  );
   writeFileSync(join(root, ".gitignore"), "data/\nagents.db*\n");
   git(root, "init", "-q");
   git(root, "add", ".");

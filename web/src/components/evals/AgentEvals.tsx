@@ -150,8 +150,8 @@ export function AgentEvals({ target, name }: Props) {
               <strong>
                 Can't score {name}: profile "{problem.name}" is missing.
               </strong>{" "}
-              Add <code>evals/profiles/{problem.name}.md</code>, or change{" "}
-              <code>eval_profile</code> in <code>{problem.path}</code>.
+              Add <code>agentbus/evals/profiles/{problem.name}.md</code>, or
+              change <code>eval_profile</code> in <code>{problem.path}</code>.
             </p>
             <button type="button" className="btn secondary sm" onClick={retry}>
               Retry
@@ -176,7 +176,7 @@ export function AgentEvals({ target, name }: Props) {
     weeksBefore(data.before?.scorecards[0]?.weeks ?? [], data.range, at),
   );
   const collab = card.total.collaboration;
-  const folder = `${team ? "teams" : "agents"}/${team ? target.slice(5) : target}/evals/regression/`;
+  const folder = `agentbus/${team ? "teams" : "agents"}/${team ? target.slice(5) : target}/evals/regression/`;
   return (
     <div className="ev-drawer">
       <div className="ev-bar">

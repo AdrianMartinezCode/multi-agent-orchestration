@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { DEFAULT_PARALLEL } from "../adapters/in/cli/arguments.ts";
 import type { CommandContext } from "../adapters/in/cli/command-context.ts";
 import { formatOutcome } from "../adapters/in/cli/turn/turn-line.ts";
@@ -12,6 +12,7 @@ import {
 } from "../adapters/out/system/self-update.ts";
 import { lockDatabase } from "../adapters/out/system/server-lock.ts";
 import { systemClock } from "../adapters/out/system/system-clock.ts";
+import { DEFINITIONS_DIR } from "../core/plugin/domain/model/plugin-root.ts";
 import { feedbackGatewaysModule } from "./feedback-gateways.module.ts";
 import { registryFileFor } from "./plugin-root.module.ts";
 import type { Repositories } from "./repositories.ts";
@@ -42,6 +43,24 @@ export type StartOptions = ClaudeOverrides & {
 };
 
 /**
+ * A server with no agents folder would run with nothing, so it refuses; the
+ * folder an old command names is the one that moved under `agentbus/`.
+ */
+function checkAgentsDir(agentsDir: string): void {
+  const path = resolve(agentsDir);
+  if (statSync(path, { throwIfNoEntry: false })?.isDirectory()) return;
+  const moved =
+    basename(path) === "agents" && basename(dirname(path)) !== DEFINITIONS_DIR;
+  throw new Error(
+    `no agents folder at ${path}${
+      moved
+        ? ": core's agents are in agentbus/agents now, so start with --agents agentbus/agents or without --agents"
+        : ""
+    }`,
+  );
+}
+
+/**
  * Locks the database for this process (ADR 0099), recovers unfinished claims,
  * then starts the server and the dispatcher. `release` frees the lock; it is
  * also freed when the process exits.
@@ -58,6 +77,7 @@ async function start(
   const release = () => lock?.release();
   process.once("exit", release);
   try {
+    checkAgentsDir(ctx.agentsDir);
     // After the lock, like recover: a second server must not strip or vacuum a
     // database the first one is writing. Synchronous, so the server listens only after it.
     ctx.repair?.();

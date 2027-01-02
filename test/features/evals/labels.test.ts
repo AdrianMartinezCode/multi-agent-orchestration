@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
 import { SqliteDecisionReader } from "../../../src/adapters/out/sqlite/sqlite-decision.reader.ts";
@@ -26,6 +26,7 @@ import { ListLabelQueueQuery } from "../../../src/features/evals/queries/list-la
 import { ListLabelQueueUseCase } from "../../../src/features/evals/queries/list-label-queue/list-label-queue.use-case.ts";
 import { main } from "../../../src/main/cli-main.ts";
 import { systemClock } from "../../clock.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 import { idsIn, judge, MODEL, rate, SHA, seedTask } from "./label-seed.ts";
 
 type Db = ReturnType<typeof openDatabase>;
@@ -518,7 +519,7 @@ describe("cli evals label and calibration", () => {
       "---\nmodel: default\ncan_message: []\n---\nYou are a.\n",
     );
     copyFileSync(
-      resolve("evals", "rubrics", "overall.md"),
+      join(DEFINITIONS, "evals", "rubrics", "overall.md"),
       join(root, "evals", "rubrics", "overall.md"),
     );
   });

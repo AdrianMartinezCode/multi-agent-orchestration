@@ -6,8 +6,13 @@ data/
 .env
 coverage/
 dist/
-agents/*/knowledge/papers/pdf/
+agentbus/agents/*/knowledge/papers/pdf/
 # The human's own preferences, read by every agent (ADR 0097); private.
-user/USER.md
+agentbus/user/USER.md
 # Legacy agent notes (ADR 0125); notes now live in data/memory.
-agents/*/memory/
+agentbus/agents/*/memory/
+# The places of these private files before agentbus/ (ADR 0232): a checkout may
+# still hold them, and this repo is public.
+/user/USER.md
+/agents/*/memory/
+/agents/*/knowledge/papers/pdf/

@@ -13,10 +13,10 @@ import type { FsAgentFolderReader } from "../src/adapters/out/definitions/fs-age
 import { loadTeams } from "../src/adapters/out/definitions/teams.ts";
 import type { AgentSpec } from "../src/core/agent/domain/model/agent-spec.ts";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const AGENTS = join(ROOT, "agents");
 const FIXTURE = join(import.meta.dirname, "fixtures", "plugins", "audio");
 const AUDIO: PluginRoot = {
   definitionsDir: join(FIXTURE, ".agentbus"),

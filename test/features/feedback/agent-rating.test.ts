@@ -21,6 +21,7 @@ import {
   nativeRunnerModule,
 } from "../../../src/main/engine.module.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject, projectDeps } from "../../support/agents.ts";
@@ -30,8 +31,6 @@ import { approvalApi, taskApi, taskPorts } from "../../support/tasks.ts";
 import { withToolCalls } from "../../support/tool-calls.ts";
 
 const { toolCall, text } = FakeModel;
-const ROOT = join(import.meta.dirname, "..", "..", "..");
-const AGENTS = join(ROOT, "agents");
 
 let dir: string;
 let store: SqliteDatabase;

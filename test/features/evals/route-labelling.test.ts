@@ -2,7 +2,7 @@
 // judged items with their state, and the dispatcher's settings.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteDatabase } from "../../../src/adapters/out/sqlite/sqlite-database.ts";
@@ -10,6 +10,7 @@ import { systemIds } from "../../../src/adapters/out/system/ids.ts";
 import { loadRubrics } from "../../../src/features/evals/adapters/out/fs/rubrics.ts";
 import { lastFullWeek } from "../../../src/features/evals/domain/model/judge-week.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS, DEFINITIONS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { createApp } from "../../support/app.ts";
 import { seedTask } from "../../support/seed-task.ts";
@@ -18,8 +19,8 @@ import { judge } from "./label-seed.ts";
 const TOKEN = "test-token";
 const BASE = "http://127.0.0.1:7777";
 const auth = { authorization: `Bearer ${TOKEN}` };
-const agentsDir = resolve("agents");
-const sha = loadRubrics(resolve(".")).rubrics.get("overall")?.sha as string;
+const agentsDir = AGENTS;
+const sha = loadRubrics(DEFINITIONS).rubrics.get("overall")?.sha as string;
 const STARTED = "2026-12-19T12:00:00.000Z";
 
 let root: string;

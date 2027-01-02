@@ -6,10 +6,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENTS } from "./definitions.ts";
 import { RULES_DIR } from "./prolog.ts";
-
-const ROOT = join(import.meta.dirname, "..");
-const AGENTS = join(ROOT, "agents");
 
 type ParamType = "name" | "agents" | "paths";
 type Entry = {

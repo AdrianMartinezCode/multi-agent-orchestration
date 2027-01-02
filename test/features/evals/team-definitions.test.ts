@@ -8,11 +8,10 @@ import type { AgentSpec } from "../../../src/core/agent/domain/model/agent-spec.
 import type { GateInput } from "../../../src/core/gate/domain/model/gate-input.ts";
 import { loadProfiles } from "../../../src/features/evals/adapters/out/fs/profiles.ts";
 import { profileErrors } from "../../../src/features/evals/domain/model/scorecard-targets.ts";
+import { AGENTS, DEFINITIONS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { loadSpecs } from "../../support/definitions.ts";
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
-const AGENTS = join(ROOT, "agents");
 const specs = loadSpecs(AGENTS);
 const spec = (id: string): AgentSpec & Record<string, unknown> => {
   const s = specs.find((x) => x.id === id);
@@ -113,7 +112,7 @@ describe("the reporting skill (ADR 0173)", () => {
 
   it("has the shared skill file with the five kinds and the three-report cap", () => {
     const body = readFileSync(
-      join(ROOT, "shared", "skills", "reporting-behaviour", "SKILL.md"),
+      join(DEFINITIONS, "shared", "skills", "reporting-behaviour", "SKILL.md"),
       "utf8",
     );
     expect(body).toMatch(/^---\nname: reporting-behaviour\n/);
@@ -195,20 +194,24 @@ describe("the evals designer's edits and held-out cases", () => {
     });
 
   it.each([
-    "agents/builder/evals/regression/x.md",
-    "teams/dev/evals/capability/x.md",
-    "evals/rubrics/x.md",
+    "agentbus/agents/builder/evals/regression/x.md",
+    "agentbus/teams/dev/evals/capability/x.md",
+    "agentbus/evals/rubrics/x.md",
   ])("allows an edit of %s", async (path) => {
     const r = await gate.decide(edit(path));
     expect(r.decision).toBe("allow");
   });
 
   it.each([
+    "agents/builder/evals/regression/x.md",
+    "teams/dev/evals/capability/x.md",
+    "evals/rubrics/x.md",
     "src/x.ts",
-    "agents/builder/agent.md",
-    "agents/builder/rules/x.pl",
-    "rules/core/gate.pl",
-    "teams/dev/team.md",
+    "agentbus/agents/builder/agent.md",
+    "agentbus/agents/builder/rules/x.pl",
+    "agentbus/rules/core/gate.pl",
+    "agentbus/teams/dev/team.md",
+    "agentbus/x.md",
   ])("denies an edit of %s", async (path) => {
     const r = await gate.decide(edit(path));
     expect(r).toMatchObject({
@@ -223,7 +226,7 @@ describe("the evals designer's edits and held-out cases", () => {
         kind: "tool",
         tool: "Read",
         input: {
-          file_path: `${WORKDIR}/agents/builder/evals/evals-holdout/x.md`,
+          file_path: `${WORKDIR}/agentbus/agents/builder/evals/evals-holdout/x.md`,
         },
       }),
     );

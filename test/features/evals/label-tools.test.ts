@@ -2,7 +2,7 @@
 // task names, blind to how it was judged; submit_label checks the evidence and
 // writes the label with its job.
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
 import { SqliteDecisionReader } from "../../../src/adapters/out/sqlite/sqlite-decision.reader.ts";
@@ -27,10 +27,11 @@ import { GetEvalItemUseCase } from "../../../src/features/evals/queries/get-eval
 import { IsHeldOutUseCase } from "../../../src/features/evals/queries/is-held-out/is-held-out.use-case.ts";
 import { ListLabellingItemsQuery } from "../../../src/features/evals/queries/list-labelling-items/list-labelling-items.query.ts";
 import type { FeatureTool } from "../../../src/features/types.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 import { toolAnswer } from "../../support/tool-answer.ts";
 import { judge, rate, SHA } from "./label-seed.ts";
 
-const repo = resolve(".");
+const repo = DEFINITIONS;
 const NOW = "2026-12-24T12:00:00.000Z";
 // Loaded per call, so each test reports the missing module on its own.
 const tools = () =>

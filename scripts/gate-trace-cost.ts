@@ -62,7 +62,7 @@ export async function measure(agentIds?: string[]): Promise<Sample[]> {
   const engine = await PrologEngine.start();
   const rules = new PrologRules(
     engine,
-    join(ROOT, "rules"),
+    join(ROOT, "agentbus", "rules"),
     AGENTS,
     teamsDirFor(AGENTS),
   );

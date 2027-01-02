@@ -23,6 +23,7 @@ import { loadTeams } from "../../../../../adapters/out/definitions/teams.ts";
 import { CodeOffError } from "../../../../../core/plugin/domain/errors/code-off.error.ts";
 import { within } from "../../../../../core/plugin/domain/model/plugin-code.ts";
 import {
+  DEFINITIONS_DIR,
   PLUGIN_DIR,
   type PluginRoot,
 } from "../../../../../core/plugin/domain/model/plugin-root.ts";
@@ -206,8 +207,9 @@ export class FsPluginSourceReader implements PluginSourceReader {
 
 // The template and the catalogue ship with this code, not with a server's data.
 const CODE_ROOT = join(import.meta.dirname, "../../../../../..");
-const TEMPLATE_DIR = join(CODE_ROOT, "templates", "plugin", PLUGIN_DIR);
-const CATALOGUE_FILE = join(CODE_ROOT, "rules", "lib", "catalogue.json");
+const CODE_DEFINITIONS = join(CODE_ROOT, DEFINITIONS_DIR);
+const TEMPLATE_DIR = join(CODE_DEFINITIONS, "templates", "plugin", PLUGIN_DIR);
+const CATALOGUE_FILE = join(CODE_DEFINITIONS, "rules", "lib", "catalogue.json");
 
 function rootOf(
   repo: string,

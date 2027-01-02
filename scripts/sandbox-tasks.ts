@@ -60,12 +60,17 @@ export async function startTasksSandbox(opts: {
   const root = resolve(opts.root);
   rmSync(root, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
-  cpSync(resolve("rules"), join(root, "rules"), { recursive: true });
-  cpSync(resolve("config/models.json"), join(root, "config", "models.json"));
+  cpSync(resolve("agentbus/rules"), join(root, "rules"), { recursive: true });
+  cpSync(
+    resolve("agentbus/config/models.json"),
+    join(root, "config", "models.json"),
+  );
   const researcher = join(root, "agents", "researcher");
-  cpSync(resolve("agents/researcher"), researcher, { recursive: true });
+  cpSync(resolve("agentbus/agents/researcher"), researcher, {
+    recursive: true,
+  });
   // The researcher lists shared skills; without them its folder does not load.
-  cpSync(resolve("shared/skills"), join(root, "shared", "skills"), {
+  cpSync(resolve("agentbus/shared/skills"), join(root, "shared", "skills"), {
     recursive: true,
   });
   rmSync(join(researcher, "memory"), { recursive: true, force: true });

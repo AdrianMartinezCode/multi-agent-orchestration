@@ -16,6 +16,7 @@ import {
   nativeRunnerModule,
 } from "../../../src/main/engine.module.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject, projectDeps } from "../../support/agents.ts";
@@ -32,9 +33,8 @@ import { withToolCalls } from "../../support/tool-calls.ts";
 import { branchRepo, GOOD_CASE } from "./branch-repo.ts";
 
 const { toolCall, text } = FakeModel;
-const AGENTS = join(import.meta.dirname, "..", "..", "..", "agents");
 const BRANCH = "agent/eval-designer@t_1";
-const CASE = "agents/builder/evals/regression/tests-first.md";
+const CASE = "agentbus/agents/builder/evals/regression/tests-first.md";
 
 let dir: string;
 let store: SqliteDatabase;
@@ -244,10 +244,10 @@ const OTHER = "agent/eval-designer@t_2";
 const onOther = (files: Record<string, string>) => () => {
   repo.onBranch(OTHER, files);
 };
-const SECOND = "agents/builder/evals/regression/second.md";
-const HELD = "agents/builder/evals-holdout/x.md";
-const LINK = "agents/builder/evals/regression/link.md";
-const SUB = "evals/fixtures/sub";
+const SECOND = "agentbus/agents/builder/evals/regression/second.md";
+const HELD = "agentbus/agents/builder/evals-holdout/x.md";
+const LINK = "agentbus/agents/builder/evals/regression/link.md";
+const SUB = "agentbus/evals/fixtures/sub";
 
 describe("the server's checks of case changes alone", () => {
   it.each([
@@ -280,7 +280,7 @@ describe("the server's checks of case changes alone", () => {
       make: () =>
         stagedBranch(OTHER, () => {
           mkdirSync(join(repo.dir, LINK, ".."), { recursive: true });
-          symlinkSync("../../../../README.md", join(repo.dir, LINK));
+          symlinkSync("../../../../../README.md", join(repo.dir, LINK));
           git("add", "-A");
         }),
       files: [LINK],
@@ -305,10 +305,10 @@ describe("the server's checks of case changes alone", () => {
     {
       name: "a rubric file that does not parse",
       make: onOther({
-        "evals/rubrics/tests-first.md":
+        "agentbus/evals/rubrics/tests-first.md":
           "---\nname: tests-first\ndescription: Tests come first.\n---\n## Pass\n## Fail\n## Not a failure\n## Output\n",
       }),
-      files: ["evals/rubrics/tests-first.md"],
+      files: ["agentbus/evals/rubrics/tests-first.md"],
       why: "## Examples",
     },
   ])("refuses $name, with no task and no approval", async (row) => {

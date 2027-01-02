@@ -4,8 +4,12 @@
 import { type Dirent, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENTS, DEFINITIONS } from "./definitions.ts";
 
 const ROOT = join(import.meta.dirname, "..");
+/** The product's source is under the repo's root, the definitions are not. */
+const at = (path: string): string =>
+  join(path.startsWith("src/") ? ROOT : DEFINITIONS, path);
 const DEFAULTS = "src/features/workflows/defaults";
 const GIVEN = [
   "agents",
@@ -50,27 +54,27 @@ function files(path: string): string[] {
   if (CASES.test(path)) return [];
   let entries: Dirent[];
   try {
-    entries = readdirSync(join(ROOT, path), { withFileTypes: true });
+    entries = readdirSync(at(path), { withFileTypes: true });
   } catch {
     return [path];
   }
   return entries.flatMap((e) => files(`${path}/${e.name}`));
 }
 
-const read = (file: string): string => readFileSync(join(ROOT, file), "utf8");
+const read = (file: string): string => readFileSync(at(file), "utf8");
 
 const texts = GIVEN.flatMap(files)
   .filter((f) => /\.(md|json|ts)$/.test(f))
   .map((file) => ({ file, text: read(file) }));
 
 const shapes = new Set(
-  readdirSync(join(ROOT, DEFAULTS))
+  readdirSync(at(DEFAULTS))
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(read(`${DEFAULTS}/${f}`)).shape.name as string),
 );
 
 const agents = new Set(
-  readdirSync(join(ROOT, "agents"), { withFileTypes: true })
+  readdirSync(AGENTS, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name),
 );

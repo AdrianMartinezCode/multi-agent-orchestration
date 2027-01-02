@@ -7,8 +7,9 @@ import { PrologEngine } from "../src/adapters/out/swipl/engine.ts";
 import type { Granted } from "../src/adapters/out/swipl/prolog-action.policy.ts";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
 import { prologDeps } from "../src/main/deps.ts";
+import { RULES } from "./definitions.ts";
 
-export const RULES_DIR = join(import.meta.dirname, "..", "rules");
+export const RULES_DIR = RULES;
 
 export const engine = await PrologEngine.start();
 

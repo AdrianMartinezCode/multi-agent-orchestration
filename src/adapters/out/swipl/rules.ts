@@ -4,7 +4,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { RulesLoadError } from "../../../core/gate/domain/errors/rules-load.error.ts";
 import type {
   ClauseRef,
@@ -12,6 +12,7 @@ import type {
 } from "../../../core/gate/domain/model/gate-trace.ts";
 import { pluginOf } from "../../../core/plugin/domain/model/plugin-id.ts";
 import {
+  DEFINITIONS_DIR,
   PLUGIN_DIR,
   repoRootOf,
 } from "../../../core/plugin/domain/model/plugin-root.ts";
@@ -140,7 +141,15 @@ const sha256 = (text: string): string =>
 /** The version of the rule files consulted: a hash over all, and one per repo path. */
 export type RulesVersion = { hash: string; files: Record<string, string> };
 
+/** What a repo path of a rules file starts with: `agentbus/` when the rules are in it. */
+const repoPrefixOf = (rulesDir: string): string =>
+  basename(dirname(resolve(rulesDir))) === DEFINITIONS_DIR
+    ? `${DEFINITIONS_DIR}/`
+    : "";
+
 export class PrologRules {
+  /** See `repoPrefixOf`; version paths and clause refs carry it. */
+  readonly prefix: string;
   #signature: string | null = null;
   #error: RulesLoadError | null = null;
   /** sha256 of each global rules file consulted, by repo path. */
@@ -170,7 +179,9 @@ export class PrologRules {
      * .pl files. Called on every `load()`.
      */
     readonly assigned?: () => Assignments,
-  ) {}
+  ) {
+    this.prefix = repoPrefixOf(dir);
+  }
 
   /**
    * Throws a `RulesLoadError` while this agent's own rules do not load, so
@@ -228,10 +239,15 @@ export class PrologRules {
         }
       }
     }
-    const lines = Object.entries(files)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([path, hash]) => `${path}:${hash}`);
-    return { hash: sha256(lines.join("\n")), files };
+    const entries = Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1));
+    const lines = entries.map(([path, hash]) => `${path}:${hash}`);
+    // The hash is of the rules, so where their folder is does not change it.
+    return {
+      hash: sha256(lines.join("\n")),
+      files: Object.fromEntries(
+        Object.entries(files).map(([path, h]) => [this.prefix + path, h]),
+      ),
+    };
   }
 
   /**
@@ -472,18 +488,23 @@ export class PrologRules {
   /**
    * Where a rules file's clause came from, when it is one a `rules:` entry
    * generated: the entry's own file and line, with its plugin. Any other ref is
-   * given back as it is.
+   * given its repo path (`prefix`), once.
    */
   relocate(ref: ClauseRef): ClauseRef {
     const own = /^(agents|teams)\/([^/]+)\/rules\//.exec(ref.file);
-    if (!own) return ref;
-    const loaded = own[1] === "agents" ? this.#agents : this.#teams;
-    const hit = loaded
-      .get(own[2] as string)
-      ?.entries.find(
-        (e) => e.generated.file === ref.file && e.generated.line === ref.line,
-      );
-    return hit ? { ...hit.source } : ref;
+    const loaded = own?.[1] === "agents" ? this.#agents : this.#teams;
+    const hit =
+      own &&
+      loaded
+        .get(own[2] as string)
+        ?.entries.find(
+          (e) => e.generated.file === ref.file && e.generated.line === ref.line,
+        );
+    if (hit) return { ...hit.source };
+    // A ref already relocated starts with the prefix, or is an absolute file.
+    return this.prefix && /^(rules|agents|teams)\//.test(ref.file)
+      ? { ...ref, file: this.prefix + ref.file }
+      : ref;
   }
 
   /**

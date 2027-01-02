@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { adapterRegistry } from "../../src/features/adapter-registry.ts";
 import { main } from "../../src/main/cli-main.ts";
+import { RULES } from "../definitions.ts";
 import { snapshot } from "./snapshot.ts";
 import type { Opened, World } from "./world.ts";
 
@@ -23,8 +24,6 @@ const BUILT_IN = [
   "mcp-stdio",
   "worktrees",
 ];
-
-const RULES = join(import.meta.dirname, "..", "..", "rules");
 
 type Args = string[] | ((o: Opened) => string[]);
 

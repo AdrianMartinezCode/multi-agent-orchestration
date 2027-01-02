@@ -1,13 +1,13 @@
 // Who is offered the `workflow` tool by the server, without `--workflow-tool`,
 // over this repo's agents and rules.
 import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { expect, it } from "vitest";
 import { workflowAudience } from "../../../src/main/stack-services.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject, projectDeps } from "../../support/agents.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const agentsDir = AGENTS;
 const { agents } = projectDeps(fsProject(agentsDir));
 const ids = readdirSync(agentsDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())

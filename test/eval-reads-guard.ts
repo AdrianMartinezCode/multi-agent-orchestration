@@ -11,7 +11,7 @@ import { DOCS_TESTS } from "../scripts/lib/docs-tests.ts";
 import { LANDING_TESTS } from "../src/features/evals/domain/model/landing-tests.ts";
 
 const EVAL_FILE =
-  /^(?:(?:agents|teams)\/[^/]+\/evals|evals\/(?:fixtures|rubrics))\/./;
+  /^agentbus\/(?:(?:agents|teams)\/[^/]+\/evals|evals\/(?:fixtures|rubrics))\/./;
 
 /** On the global object: a reused worker loads this module once per test file. */
 const shared = globalThis as {

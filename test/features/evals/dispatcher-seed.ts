@@ -17,6 +17,7 @@ import { storedStatus } from "../../../src/features/evals/domain/model/judge-wee
 import { evalLabelsModule } from "../../../src/features/evals/eval-labels.module.ts";
 import { GetEvalItemUseCase } from "../../../src/features/evals/queries/get-eval-item/get-eval-item.use-case.ts";
 import { IsHeldOutUseCase } from "../../../src/features/evals/queries/is-held-out/is-held-out.use-case.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 import { moveTask, seedTask } from "../../support/seed-task.ts";
 import { taskPorts } from "../../support/tasks.ts";
 import { judge } from "./label-seed.ts";
@@ -24,7 +25,8 @@ import { judge } from "./label-seed.ts";
 export const repo = resolve(".");
 export const MISSING = "/nonexistent/project";
 /** The version of the `overall` rubric as the dispatcher loads it. */
-export const CURRENT = loadRubrics(repo).rubrics.get("overall")?.sha as string;
+export const CURRENT = loadRubrics(DEFINITIONS).rubrics.get("overall")
+  ?.sha as string;
 type Deps = {
   store: SqliteDatabase;
   tasks: ReturnType<typeof taskPorts>;
@@ -134,7 +136,7 @@ export const deps = (): Deps =>
   ({
     store,
     tasks: taskPorts(store, publisher()),
-    projectRoot: { repoDir: repo, definitionsDir: repo },
+    projectRoot: { repoDir: repo, definitionsDir: DEFINITIONS },
     agents: {
       find: {
         execute: ({ id }: FindAgentQuery) => ({ id, ...specs[id] }),

@@ -13,12 +13,12 @@ import {
   usesClause,
 } from "../src/core/gate/domain/model/rule-assignments.ts";
 import { AgentConfigError } from "../src/core/shared/agent-config.error.ts";
+import { RULES } from "./definitions.ts";
 
-const ROOT = join(import.meta.dirname, "..");
 const FILE = "plugins/audio/plugin.md";
 
 const catalogue: Catalogue = JSON.parse(
-  readFileSync(join(ROOT, "rules", "lib", "catalogue.json"), "utf8"),
+  readFileSync(join(RULES, "lib", "catalogue.json"), "utf8"),
 );
 
 /** The clause for one `rules:` item that must be valid. */

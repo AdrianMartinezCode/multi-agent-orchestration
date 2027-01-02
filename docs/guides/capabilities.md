@@ -83,7 +83,7 @@ A call to `mcp__<cap>__<tool>` is the action `tool(Name, capability(Cap, Tool, T
 An agent's own rules can tighten this ([rules and approvals](rules-and-approvals.md)). For example, only local pages:
 
 ```prolog
-% agents/debugger/rules/browser.pl
+% agentbus/agents/debugger/rules/browser.pl
 restrict(tool(_, capability(browser, browser_navigate, URL)), deny, local_pages_only) :-
     \+ sub_atom(URL, 0, _, _, 'http://localhost'),
     \+ sub_atom(URL, 0, _, _, 'http://127.0.0.1').

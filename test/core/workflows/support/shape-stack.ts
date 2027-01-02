@@ -4,12 +4,13 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import Database from "better-sqlite3";
 import { expect, onTestFinished, vi } from "vitest";
 import { SqliteDatabase } from "../../../../src/adapters/out/sqlite/sqlite-database.ts";
 import type { Stack } from "../../../../src/main/stack.ts";
+import { DEFINITIONS } from "../../../definitions.ts";
 import { addExternal } from "../../../support/externals.ts";
 import { enqueue } from "../../../support/messages.ts";
 import { seedTask } from "../../../support/seed-task.ts";
@@ -59,8 +60,6 @@ export type Scenario = {
 
 export type Reply = { choices?: string[]; text?: string };
 
-const REPO = resolve(import.meta.dirname, "../../../..");
-
 function git(cwd: string, ...args: string[]): void {
   execFileSync(
     "git",
@@ -77,10 +76,16 @@ function sandbox(): string {
     !src.endsWith(".pdf") &&
     basename(src) !== "agent.ts";
   for (const dir of ["agents", "shared/skills", "teams", "rules"]) {
-    cpSync(join(REPO, dir), join(root, dir), { recursive: true, filter });
+    cpSync(join(DEFINITIONS, dir), join(root, dir), {
+      recursive: true,
+      filter,
+    });
   }
   mkdirSync(join(root, "config"), { recursive: true });
-  cpSync(join(REPO, "config/models.json"), join(root, "config", "models.json"));
+  cpSync(
+    join(DEFINITIONS, "config/models.json"),
+    join(root, "config", "models.json"),
+  );
   writeFileSync(join(root, ".gitignore"), "data/\n");
   git(root, "init", "-q");
   git(root, "add", ".");

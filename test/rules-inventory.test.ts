@@ -15,11 +15,11 @@ import { PrologRules } from "../src/adapters/out/swipl/rules.ts";
 import { clauseRefOf } from "../src/adapters/out/swipl/trace.ts";
 import { teamsDirFor } from "../src/core/agent/domain/model/team.ts";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
+import { AGENTS, DEFINITIONS } from "./definitions.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const AGENTS = join(ROOT, "agents");
 const TEAMS = teamsDirFor(AGENTS);
 const FILE = join(RULES_DIR, "inventory.json");
 // The fixture plugin's `rules:` (ADR 0154): its assignments are recorded too.
@@ -48,7 +48,12 @@ type Entry = {
   adrs: string[];
 };
 
-const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
+/** A fixture's file is under the repo's root, a rule file of ours is not. */
+const read = (file: string) =>
+  readFileSync(
+    join(file.startsWith("test/") ? ROOT : DEFINITIONS, file),
+    "utf8",
+  );
 const lines = (file: string) => read(file).split("\n");
 
 /** The ADR numbers cited in the comment lines just above `line` (1-based), else in the file's first comment block. */

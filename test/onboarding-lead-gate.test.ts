@@ -12,9 +12,9 @@ import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
 import type { PluginsSpec } from "../src/features/plugins/domain/model/manages-plugins.ts";
 import type { FeatureAction } from "../src/features/types.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 
-const AGENTS = join(import.meta.dirname, "..", "agents");
 const ID = "onboarding-lead";
 const WORK = "/home/u/work/target";
 

@@ -7,9 +7,9 @@ import { FsAgentFolderReader as Agent } from "../src/adapters/out/definitions/fs
 import { loadTeams } from "../src/adapters/out/definitions/teams.ts";
 import type { Action } from "../src/core/gate/domain/model/action.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 
-const AGENTS = join(import.meta.dirname, "..", "agents");
 const LEAD = "bughunt-lead";
 const CRAWLER = "bug-crawler";
 const WORK = "/home/u/work/target";

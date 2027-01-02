@@ -1,12 +1,10 @@
 // The cases on how an agent comes by its workflow read, and the patterns on the
 // line they ask for take the answers they are meant for.
-import { join } from "node:path";
 import { expect, it } from "vitest";
 import { loadCases } from "../../../src/features/evals/adapters/out/fs/cases.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
-const load = loadCases([
-  { definitionsDir: join(import.meta.dirname, "..", "..", "..") },
-]);
+const load = loadCases([{ definitionsDir: DEFINITIONS }]);
 
 it.each([
   ["lead", "draws-its-own-workflow", "Done.\n**Workflow:** `drawn`", true],

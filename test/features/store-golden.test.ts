@@ -22,6 +22,7 @@ import { Task } from "../../src/core/task/domain/model/task.ts";
 import type { TaskState } from "../../src/core/task/domain/model/task-state.ts";
 import { loadRubrics } from "../../src/features/evals/adapters/out/fs/rubrics.ts";
 import { systemClock } from "../clock.ts";
+import { DEFINITIONS } from "../definitions.ts";
 import { prolog } from "../prolog.ts";
 import { createApp } from "../support/app.ts";
 import { golden, Masker } from "./golden.ts";
@@ -324,9 +325,10 @@ describe("store golden (before phase 7)", () => {
 
     // Approval ids are 8 random hex digits, which the shared masker leaves.
     const approvalIds = store.approvals.pending().map((a) => a.id);
-    const rubricShas = [...loadRubrics(REPO).rubrics.values()].map(
+    const rubricShas = [...loadRubrics(DEFINITIONS).rubrics.values()].map(
       (r) => [r.name, r.sha] as const,
     );
+    expect(rubricShas.length).toBeGreaterThan(0);
     const maskApprovals = <T>(value: T): T => {
       let text = JSON.stringify(value);
       // The seed labels against the rubric as it is, so editing it changes nothing here.

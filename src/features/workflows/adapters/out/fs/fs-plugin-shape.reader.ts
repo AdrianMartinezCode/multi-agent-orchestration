@@ -179,7 +179,7 @@ export class FsPluginShapeReader implements PluginShapeReader {
   constructor(
     private readonly roots: PluginRoots = [],
     /** Core's `agents/`, which a short agent name of a plugin falls back to. */
-    private readonly coreAgentsDir: string = "agents",
+    private readonly coreAgentsDir: string = "agentbus/agents",
   ) {}
 
   all(): readonly PluginShapes[] {

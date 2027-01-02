@@ -29,7 +29,7 @@ const MAX_BRANCH = 120;
 const SEGMENT = /^[A-Za-z0-9._][A-Za-z0-9._-]*$/;
 const MAX_FILE = 200;
 const EVAL_FOLDERS =
-  /^((agents|teams)\/[^/]+\/evals|evals\/(fixtures|rubrics))\//;
+  /^agentbus\/((agents|teams)\/[^/]+\/evals|evals\/(fixtures|rubrics))\//;
 
 /** Whether a case file is a plain path below an eval folder. */
 const caseFilePath = (file: string) =>
@@ -53,7 +53,7 @@ export function caseNamesProblem(
   }
   const bad = files.find((f) => !caseFilePath(f));
   if (bad !== undefined) {
-    return `propose_change: file ${JSON.stringify(bad)} must be below agents/<id>/evals/, teams/<id>/evals/, evals/fixtures/ or evals/rubrics/, with only letters, digits, '.', '_' and '-' in each part, at most ${MAX_FILE} characters`;
+    return `propose_change: file ${JSON.stringify(bad)} must be below agentbus/agents/<id>/evals/, agentbus/teams/<id>/evals/, agentbus/evals/fixtures/ or agentbus/evals/rubrics/, with only letters, digits, '.', '_' and '-' in each part, at most ${MAX_FILE} characters`;
   }
   const twice = files.find((f, i) => files.indexOf(f) !== i);
   if (twice !== undefined) {

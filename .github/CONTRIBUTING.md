@@ -24,7 +24,7 @@ Only one full test suite runs on a machine at a time: a second `pnpm test` or `p
 
 ## Adding an agent
 
-Follow [docs/guides/adding-an-agent.md](../docs/guides/adding-an-agent.md). `test/agents-folder.test.ts` checks every folder in `agents/`.
+Follow [docs/guides/adding-an-agent.md](../docs/guides/adding-an-agent.md). `test/agents-folder.test.ts` checks every folder in `agentbus/agents/`.
 
 ## Working with Claude Code
 

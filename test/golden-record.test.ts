@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { goldenFiles } from "../scripts/golden-record.ts";
+import { AGENTS } from "./definitions.ts";
 import { golden } from "./features/golden.ts";
 import { prolog } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
@@ -28,7 +29,7 @@ describe("pnpm inventory:record", () => {
   });
 
   it("is allowed to the builder by the gate", async () => {
-    const agentsDir = join(ROOT, "agents");
+    const agentsDir = AGENTS;
     const spec = loadSpecs(agentsDir).find((s) => s.id === "builder");
     if (!spec) throw new Error("no builder");
     const command = "pnpm inventory:record";

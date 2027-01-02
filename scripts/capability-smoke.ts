@@ -7,7 +7,7 @@ import { CapabilitySession } from "../src/adapters/out/capabilities/session.ts";
 const url = process.argv[2] ?? "data:text/html,<h1>capability smoke</h1>";
 const session = await CapabilitySession.open({
   id: "smoke",
-  dir: join(process.cwd(), "agents", "smoke"),
+  dir: join(process.cwd(), "agentbus", "agents", "smoke"),
   capabilities: [
     {
       name: "browser",

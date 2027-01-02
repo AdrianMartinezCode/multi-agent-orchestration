@@ -12,6 +12,7 @@ import { systemIds } from "../../../src/adapters/out/system/ids.ts";
 import { CheckTaskCreationQuery } from "../../../src/core/engine/check-task-creation/check-task-creation.query.ts";
 import { runEngineModule } from "../../../src/main/run-engine.module.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject } from "../../support/agents.ts";
 import { seedTask } from "../../support/seed-task.ts";
@@ -65,7 +66,7 @@ it("allows every agent step of every default shape to its owner", {
     store.close();
     rmSync(root, { recursive: true, force: true });
   });
-  const agentsDir = join(repo, "agents");
+  const agentsDir = AGENTS;
   const { gate } = await prolog(agentsDir);
   const built = withTasks({
     store,

@@ -7,10 +7,11 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FeatureAction } from "../src/core/gate/domain/model/action.ts";
 import { describeDecision } from "../src/core/gate/domain/model/gate-result.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 import { loadSpecs } from "./support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "agents");
+const agentsDir = AGENTS;
 const specs = loadSpecs(agentsDir);
 const { gate } = prolog(agentsDir);
 

@@ -7,6 +7,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
 import { FsPluginShapeReader } from "../src/features/workflows/adapters/out/fs/fs-plugin-shape.reader.ts";
+import { AGENTS } from "./definitions.ts";
 import { fsProject } from "./support/agents.ts";
 
 const repo = join(import.meta.dirname, "..");
@@ -19,7 +20,7 @@ const ROOT: PluginRoot = {
 };
 
 /** Core's real agents, teams and workflows, with the fixture beside them. */
-const defs = fsProject(join(repo, "agents"), [ROOT]);
+const defs = fsProject(AGENTS, [ROOT]);
 
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -82,7 +83,7 @@ describe("the audio fixture plugin's ids", () => {
   });
 
   it("reads its workflow folder change as the shape audio.change, which its team names", () => {
-    const [read] = new FsPluginShapeReader([ROOT], join(repo, "agents")).all();
+    const [read] = new FsPluginShapeReader([ROOT], AGENTS).all();
     expect(read?.files).toMatchObject([
       { ref: "audio.change", draft: { name: "audio.change" } },
     ]);

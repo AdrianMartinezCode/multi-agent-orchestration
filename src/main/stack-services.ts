@@ -18,7 +18,7 @@ import { cancellingModule } from "./engine.module.ts";
 import { featureUseCases } from "./features.ts";
 import { gateModule } from "./gate.module.ts";
 import { threadReadsModule } from "./message.module.ts";
-import { modelCatalogOf } from "./model.module.ts";
+import { defaultModelsFile, modelCatalogOf } from "./model.module.ts";
 import { questionModule } from "./question.module.ts";
 import { runEngineModule } from "./run-engine.module.ts";
 import type { StackOptions } from "./stack.ts";
@@ -68,7 +68,10 @@ export async function stackServices(core: StackCore, opts: StackOptions) {
   const workspace = new GitWorkspaceGateway();
   let { catalog, models } = opts;
   if (!models) {
-    catalog ??= modelCatalogOf(opts.modelsConfig, clock, opts.env);
+    const file =
+      opts.modelsConfig ??
+      defaultModelsFile(entities.projectRoot.definitionsDir);
+    catalog ??= modelCatalogOf(file, clock, opts.env);
     models = catalog;
   }
   const rulesDir =

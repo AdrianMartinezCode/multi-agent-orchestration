@@ -4,9 +4,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENTS } from "./definitions.ts";
 import { RULES_DIR } from "./prolog.ts";
 
-const ROOT = join(import.meta.dirname, "..");
 // The onboarding team's skills (ADR 0160, 0165): the lead keeps three, the
 // advocate has roster-sizing and the onboard researcher repo-profiling.
 const OWNER: Record<string, string> = {
@@ -17,8 +17,7 @@ const OWNER: Record<string, string> = {
   "evaluation-planning": "onboarding-lead",
 };
 const NAMES = Object.keys(OWNER);
-const skillsOf = (agent: string): string =>
-  join(ROOT, "agents", agent, "skills");
+const skillsOf = (agent: string): string => join(AGENTS, agent, "skills");
 
 const catalogue: Record<string, unknown> = JSON.parse(
   readFileSync(join(RULES_DIR, "lib", "catalogue.json"), "utf8"),

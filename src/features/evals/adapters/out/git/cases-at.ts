@@ -10,6 +10,7 @@ import {
   namesTeam,
   TEAM_PREFIX,
 } from "../../../../../core/agent/domain/model/team-address.ts";
+import { repoRootOf } from "../../../../../core/plugin/domain/model/plugin-root.ts";
 import { AgentConfigError } from "../../../../../core/shared/agent-config.error.ts";
 import {
   HOLDOUT_FOLDER,
@@ -33,7 +34,16 @@ const git = (dir: string, ...args: string[]): string =>
     maxBuffer: 16 * 1024 * 1024,
   });
 
-/** The cases of `target` at `ref` in the repo at `dir`, with the commit and tree read; or why not. */
+/**
+ * Where the definitions are in commit `sha`: `dir`, or the repo root for a
+ * commit from before they moved under `agentbus/` (ADR 0231).
+ */
+const definitionsAt = (dir: string, sha: string): string =>
+  git(dir, "ls-tree", "--name-only", sha, "--", "agents") === ""
+    ? repoRootOf(dir)
+    : dir;
+
+/** The cases of `target` at `ref` of the definitions in `dir`, with the commit and tree read; or why not. */
 export function loadCasesAt(
   dir: string,
   ref: string,
@@ -53,9 +63,11 @@ export function loadCasesAt(
     : `agents/${target}`;
   const load: CaseLoad = { cases: [], errors: [] };
   let listing: string;
+  let from = dir;
   try {
+    from = definitionsAt(dir, at.sha);
     listing = git(
-      dir,
+      from,
       "ls-tree",
       "-r",
       "--name-only",
@@ -80,7 +92,7 @@ export function loadCasesAt(
         skipped.add(folder);
         load.errors.push(
           new AgentConfigError(
-            join(dir, owner, "evals", folder),
+            join(from, owner, "evals", folder),
             null,
             folder === HOLDOUT_FOLDER
               ? `held-out cases live in <data>/${HOLDOUT_FOLDER}/<target>/, outside the repo; not loaded`
@@ -90,11 +102,11 @@ export function loadCasesAt(
       }
       continue;
     }
-    const file = join(dir, path);
+    const file = join(from, path);
     try {
       addCase(
         file,
-        git(dir, "show", `${at.sha}:./${path}`),
+        git(from, "show", `${at.sha}:./${path}`),
         { target, heldout: false },
         load,
       );
@@ -108,10 +120,12 @@ export function loadCasesAt(
   return { ...load, sha: at.sha, tree: at.tree };
 }
 
+// Repo paths, as git names them: below `agentbus/`, or at the root as before it.
 /** `<owner>/evals/<folder>/<case>.md` of an agent or team, as `loadCases` reads it. */
-const CASE_PATH = /^(agents|teams)\/([^/]+)\/evals\/[^/]+\/[^/]+\.md$/;
+const CASE_PATH =
+  /^(?:agentbus\/)?(agents|teams)\/([^/]+)\/evals\/[^/]+\/[^/]+\.md$/;
 /** `evals/rubrics/<name>.md`, as `loadRubrics` reads it. */
-const RUBRIC_PATH = /^evals\/rubrics\/[^/]+\.md$/;
+const RUBRIC_PATH = /^(?:agentbus\/)?evals\/rubrics\/[^/]+\.md$/;
 
 /**
  * Why the case or rubric file `path` does not parse as it stands in commit `sha`

@@ -17,7 +17,7 @@ How to use it.
 | [Memory](guides/memory.md) | Agent notes by role and project, `remember`/`recall`/`forget`, `pnpm cli memory`, the Memory view, the human's Claude Code notes |
 | [Feedback](guides/feedback.md) | `give_feedback` on finished tasks, the `feedback` agent, memory notes the rated agent reviews |
 | [Evals](guides/evals.md) | Scorecards of agents and teams from stored traces, eval profiles, case files and fixtures, suite runs (`pnpm cli evals run`, `run_eval`), held-out cases, denials per task |
-| [Teams](guides/teams.md) | `teams/<id>/team.md`, `team:<id>` addresses, the lead's team block, `team_routes/2` |
+| [Teams](guides/teams.md) | `agentbus/teams/<id>/team.md`, `team:<id>` addresses, the lead's team block, `team_routes/2` |
 | [Workflows](guides/workflows.md) | Graphs of steps that the server runs: shapes, runs, the defaults, the `workflow` tool, `workflows:` in `agent.md`/`team.md`, `pnpm cli shapes` |
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |
 | [Capabilities](guides/capabilities.md) | `capabilities:` (the browser, the dev server), their options and gate rules, adding a new one |

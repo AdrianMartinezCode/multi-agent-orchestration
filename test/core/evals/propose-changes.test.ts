@@ -27,7 +27,7 @@ const proposal = {
 };
 const caseChanges = {
   branch: "agent/cases",
-  files: ["evals/rubrics/a.md"],
+  files: ["agentbus/evals/rubrics/a.md"],
   commit: "abc",
 };
 const batch = { proposals: [proposal], caseChanges, hash: "h" };

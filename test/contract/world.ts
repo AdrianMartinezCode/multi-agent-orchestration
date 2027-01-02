@@ -26,6 +26,7 @@ import { prologDeps } from "../../src/main/deps.ts";
 import { wireFeatures } from "../../src/main/features.ts";
 import { modelCatalogOf, modelModule } from "../../src/main/model.module.ts";
 import { pluginRootModule } from "../../src/main/plugin-root.module.ts";
+import { RULES } from "../definitions.ts";
 import { Masker } from "../features/golden.ts";
 import { fsProject } from "../support/agents.ts";
 import { createApp } from "../support/app.ts";
@@ -37,7 +38,6 @@ export const HOOK_SECRET = "hook-secret";
 
 const REPO = join(import.meta.dirname, "..", "..");
 const FIXTURE = join(import.meta.dirname, "root");
-const RULES = join(REPO, "rules");
 /** Every date in the world counts from here; after the seed's own fixed dates. */
 const NOW = Date.parse("2026-12-21T12:00:00.000Z");
 

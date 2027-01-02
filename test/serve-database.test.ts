@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freePort } from "../src/adapters/in/http/start.ts";
 import { SqliteDatabase } from "../src/adapters/out/sqlite/sqlite-database.ts";
 import { exited, holdWriteLock } from "./db-lock.ts";
+import { RULES } from "./definitions.ts";
 import { enqueue } from "./support/messages.ts";
 
 let root: string;
@@ -50,7 +51,7 @@ beforeEach(async () => {
   ran = join(root, "ran.txt");
   go = join(root, "go");
   mkdirSync(join(root, "agents", "bot"), { recursive: true });
-  cpSync(resolve("rules"), join(root, "rules"), { recursive: true });
+  cpSync(RULES, join(root, "rules"), { recursive: true });
   writeFileSync(
     join(root, "agents", "bot", "agent.md"),
     "---\nrunner: code\n---\nA bot.\n",

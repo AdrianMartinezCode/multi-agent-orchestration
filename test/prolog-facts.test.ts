@@ -4,6 +4,7 @@ import { loadAgents } from "../src/adapters/out/definitions/agents.ts";
 import { actionTerm, agentFacts } from "../src/adapters/out/swipl/facts.ts";
 import type { AgentSpec } from "../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
+import { AGENTS } from "./definitions.ts";
 import { mem } from "./gate.cases.ts";
 import { decisionFacts } from "./support/definitions.ts";
 
@@ -36,7 +37,7 @@ const fmt = (facts: { name: string; args: unknown[] }[]) =>
 
 describe("agentFacts", () => {
   it("matches two of the real agents", () => {
-    const specs = loadAgents("agents")
+    const specs = loadAgents(AGENTS)
       .filter((a) => a.id === "researcher" || a.id === "scout")
       .map((a) => a.load());
     expect(fmt(agentFacts(specs))).toMatchInlineSnapshot(`

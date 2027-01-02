@@ -1,13 +1,13 @@
 // What the planner may do with the `workflow` tool, in the real gate over this
 // repo's agents: it draws and stores a graph, and never runs one
 // (docs/plan/workflow-graphs/w7-cutover.md, decision 8).
-import { join } from "node:path";
 import { expect, it } from "vitest";
 import type { FeatureAction } from "../../../src/features/types.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject } from "../../support/agents.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const agentsDir = AGENTS;
 const { gate } = prolog(agentsDir);
 const spec = fsProject(agentsDir).agents.find("planner") ?? undefined;
 

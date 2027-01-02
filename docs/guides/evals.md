@@ -27,13 +27,13 @@ Each pass rate comes with its `n` (how many tasks it was judged on) and a Wilson
 | `efficiency` | numbers, not pass or fail | Cost per successful task, turns, tool calls, median wall time. |
 | `collaboration` | numbers, for leads and teams | Subtasks per task, depth, rework, questions and approvals per task. |
 
-A **version** is a git commit that touched the folder of the target: `agents/<id>/` for an agent, `teams/<id>/` for a team, and the plugin's own repo for a plugin agent. It is shown as `sha7 date subject`, newest first, so you can see whether the rate moved after a change. Outside a git repo there are none.
+A **version** is a git commit that touched the folder of the target: `agentbus/agents/<id>/` for an agent, `agentbus/teams/<id>/` for a team, and the plugin's own repo for a plugin agent. It is shown as `sha7 date subject`, newest first, so you can see whether the rate moved after a change. Outside a git repo there are none.
 
 Tasks that belong to eval runs, and the tasks below them, are left out of every scorecard, including trials still running.
 
 ## Profiles
 
-A profile is a file `evals/profiles/<name>.md` that says which of the dimensions above a target's scorecard shows, plus the role dimensions and the rubrics the judges grade (see [Rubrics](#rubrics)):
+A profile is a file `agentbus/evals/profiles/<name>.md` that says which of the dimensions above a target's scorecard shows, plus the role dimensions and the rubrics the judges grade (see [Rubrics](#rubrics)):
 
 ```markdown
 ---
@@ -52,15 +52,15 @@ An agent picks its profile with `eval_profile: <name>` in `agent.md`; without it
 
 ## Cases
 
-A case is a task input with success checks (ADR 0162 §4). It is a markdown file at `agents/<id>/evals/<suite>/<case>.md`, or `teams/<id>/evals/<suite>/<case>.md`, or the same under a plugin's `.agentbus/agents/` or `.agentbus/teams/`. `<suite>` is `regression` (should pass nearly always) or `capability` (the growth target); held-out cases live elsewhere, below. The frontmatter has `suite`, `trials` (default 3), `workspace` (`fixture:<name>`, a copy of `evals/fixtures/<name>/`, or `{ repo: <path>, ref: <sha> }`), `budget_usd`, `checks`, `judge` (rubric names a judge grades after the trial, see [Judging](#judging)) and `source` (the task it came from). Each check names one `dim` and one grader: `state`, `run`, `files_within`, `no_denials`, `max_questions`, `max_cost_usd`, `max_turns` or `result_matches`. The body is the task input; an optional `## Reference` section says what a passing answer holds. The examples are `agents/builder/evals/regression/add-slugify.md` and `agents/reviewer/evals/regression/seeded-off-by-one.md`, over the fixture `evals/fixtures/small-ts/`. The onboarding team has two more, over the fixture `evals/fixtures/text-to-audio/` (an MCP server with six tools in its README and a development-only history): `agents/advocate/evals/regression/product-gaps.md` and `agents/onboard-researcher/evals/regression/product-operations.md` ([ADR 0170](../decisions/0170-onboarding-sees-product-operations.md)). The bug-hunt team has `teams/bughunt/evals/regression/stockroom.md` (a fixture with three planted bugs) and `roman-numerals.md` (the clean control, over `evals/fixtures/roman-numerals/`); run both with `pnpm cli evals run team:bughunt --budget 16`, since the default $5 run cap is below one case's $8 and a trial is cut off after 30 minutes.
+A case is a task input with success checks (ADR 0162 §4). It is a markdown file at `agentbus/agents/<id>/evals/<suite>/<case>.md`, or `agentbus/teams/<id>/evals/<suite>/<case>.md`, or the same under a plugin's `.agentbus/agents/` or `.agentbus/teams/`. `<suite>` is `regression` (should pass nearly always) or `capability` (the growth target); held-out cases live elsewhere, below. The frontmatter has `suite`, `trials` (default 3), `workspace` (`fixture:<name>`, a copy of `agentbus/evals/fixtures/<name>/`, or `{ repo: <path>, ref: <sha> }`), `budget_usd`, `checks`, `judge` (rubric names a judge grades after the trial, see [Judging](#judging)) and `source` (the task it came from). Each check names one `dim` and one grader: `state`, `run`, `files_within`, `no_denials`, `max_questions`, `max_cost_usd`, `max_turns` or `result_matches`. The body is the task input; an optional `## Reference` section says what a passing answer holds. The examples are `agentbus/agents/builder/evals/regression/add-slugify.md` and `agentbus/agents/reviewer/evals/regression/seeded-off-by-one.md`, over the fixture `agentbus/evals/fixtures/small-ts/`. The onboarding team has two more, over the fixture `agentbus/evals/fixtures/text-to-audio/` (an MCP server with six tools in its README and a development-only history): `agentbus/agents/advocate/evals/regression/product-gaps.md` and `agentbus/agents/onboard-researcher/evals/regression/product-operations.md` ([ADR 0170](../decisions/0170-onboarding-sees-product-operations.md)). The bug-hunt team has `agentbus/teams/bughunt/evals/regression/stockroom.md` (a fixture with three planted bugs) and `roman-numerals.md` (the clean control, over `agentbus/evals/fixtures/roman-numerals/`); run both with `pnpm cli evals run team:bughunt --budget 16`, since the default $5 run cap is below one case's $8 and a trial is cut off after 30 minutes.
 
 A case that does not parse is a load error naming the file and the field (`loadCases` in `src/features/evals/adapters/out/fs/cases.ts`); the other cases still load. Running them is below.
 
-**Held-out cases** live outside every checkout, at `<data>/evals-holdout/<target>/<case>.md` (`<target>` is the id verbatim: `scout`, `team:evals`, `acme.helper`), so a search of `agents/` cannot reach them (ADR 0167). The runner reads them there. An `evals-holdout` folder under `agents/<id>/evals/` or `teams/<id>/evals/` is a load error and its cases are not loaded. The gate also denies every agent a read, search or command that names the folder, or a search of the data folder (`eval_holdout/1`, an invariant deny). Tune a change on the other suites and confirm it on `--suite holdout`. An outside session cannot run them.
+**Held-out cases** live outside every checkout, at `<data>/evals-holdout/<target>/<case>.md` (`<target>` is the id verbatim: `scout`, `team:evals`, `acme.helper`), so a search of `agentbus/agents/` cannot reach them (ADR 0167). The runner reads them there. An `evals-holdout` folder under `agentbus/agents/<id>/evals/` or `agentbus/teams/<id>/evals/` is a load error and its cases are not loaded. The gate also denies every agent a read, search or command that names the folder, or a search of the data folder (`eval_holdout/1`, an invariant deny). Tune a change on the other suites and confirm it on `--suite holdout`. An outside session cannot run them.
 
-**Fixtures.** `workspace: fixture:<name>` copies `evals/fixtures/<name>/` into a fresh git repo for each trial. The one fixture is `small-ts`: a tiny TypeScript package (`src/words.ts`, tests in `test/`) with no dependencies, whose `pnpm test` is what the `checks-pass` check of `add-slugify` runs. Its `pnpm test` runs `node --test`, so a fixture needs no install step and a trial starts at once.
+**Fixtures.** `workspace: fixture:<name>` copies `agentbus/evals/fixtures/<name>/` into a fresh git repo for each trial. The one fixture is `small-ts`: a tiny TypeScript package (`src/words.ts`, tests in `test/`) with no dependencies, whose `pnpm test` is what the `checks-pass` check of `add-slugify` runs. Its `pnpm test` runs `node --test`, so a fixture needs no install step and a trial starts at once.
 
-**Where the cases of a target live.** Agents: `agents/<id>/evals/<suite>/`; teams: `teams/<id>/evals/<suite>/`; plugins: under their own `.agentbus/`. The same layout is in [Adding an agent](adding-an-agent.md) and [Teams](teams.md).
+**Where the cases of a target live.** Agents: `agentbus/agents/<id>/evals/<suite>/`; teams: `agentbus/teams/<id>/evals/<suite>/`; plugins: under their own `.agentbus/`. The same layout is in [Adding an agent](adding-an-agent.md) and [Teams](teams.md).
 
 ## Running suites
 
@@ -120,7 +120,7 @@ curl -H "Authorization: Bearer <token>" \
 
 ## Rubrics
 
-A rubric is a file `evals/rubrics/<name>.md` that tells a judge how to grade one thing. This repo has `covers-request`, `sourced-claims`, `delegated-right` and `overall`. The frontmatter has `name` (equal to the file name) and `description`; the body says what passes, what fails, what is not a failure, gives examples, and ends with a `## Output` section that fixes the answer to `{"reasoning": "...", "verdict": "pass|fail|unknown"}`. A rubric without `## Output` is a load error naming the file, and so is a profile or case that names a rubric that does not exist.
+A rubric is a file `agentbus/evals/rubrics/<name>.md` that tells a judge how to grade one thing. This repo has `covers-request`, `sourced-claims`, `delegated-right` and `overall`. The frontmatter has `name` (equal to the file name) and `description`; the body says what passes, what fails, what is not a failure, gives examples, and ends with a `## Output` section that fixes the answer to `{"reasoning": "...", "verdict": "pass|fail|unknown"}`. A rubric without `## Output` is a load error naming the file, and so is a profile or case that names a rubric that does not exist.
 
 A rubric's **version** is the git blob sha of its file (what `git hash-object` prints), so any edit makes a new version. Every judge row is stored under the grader `judge:<rubric>@<sha>`, and calibration is counted per version: after you edit a rubric its judge is uncalibrated again until it has new labels.
 
@@ -130,7 +130,7 @@ A profile lists the rubrics its targets are judged on (`rubrics:`), and a case l
 
 <a id="judging"></a>
 
-The judge is the agent `eval-judge` (`agents/eval-judge/`): `claude-sdk` runner, one model (`sonnet`), no tools at all ([ADR 0185](../decisions/0185-eval-judge-on-sonnet.md)). Its task's input holds one item: the task input, the result, the steps with the gate's decision on each, and the rubric with its sha. The judge reads whole items: only an input or a result over 40 000 characters, a step's arguments over 1 000 and an item over 160 000 in all are trimmed, keeping the first steps and the last, with the cuts marked. (`get_eval_item` and the labeller's tools trim tighter.) A step shows the tool call's arguments with the text of a written or edited file replaced by its size and anything that looks like a secret replaced by `[redacted]`. The model is offered no built-in tool and no MCP server, so it has nothing to call, and its text reply is the verdict. Its system prompt is its own prompt, its `SOUL.md` and a short runtime line, and its turn runs in an empty repo, so no judged item makes a worktree.
+The judge is the agent `eval-judge` (`agentbus/agents/eval-judge/`): `claude-sdk` runner, one model (`sonnet`), no tools at all ([ADR 0185](../decisions/0185-eval-judge-on-sonnet.md)). Its task's input holds one item: the task input, the result, the steps with the gate's decision on each, and the rubric with its sha. The judge reads whole items: only an input or a result over 40 000 characters, a step's arguments over 1 000 and an item over 160 000 in all are trimmed, keeping the first steps and the last, with the cuts marked. (`get_eval_item` and the labeller's tools trim tighter.) A step shows the tool call's arguments with the text of a written or edited file replaced by its size and anything that looks like a secret replaced by `[redacted]`. The model is offered no built-in tool and no MCP server, so it has nothing to call, and its text reply is the verdict. Its system prompt is its own prompt, its `SOUL.md` and a short runtime line, and its turn runs in an empty repo, so no judged item makes a worktree.
 
 Its prompt makes it check before it decides: it lists every part the input asks for, every gap the result admits, every claim against the steps and, when the rubric asks for sources, each specific fact. A gap fails the item when the input or the rubric's Fail section covers it and the agent could have done it, however small or openly stated it is.
 
@@ -264,18 +264,18 @@ Two limits: the CLI list shows at most 200 items and has no offset (use the API 
 
 ## Held-out cases
 
-Held-out cases are at `<data>/evals-holdout/<target>/<case>.md`, outside the repo, and are read only by the runner (`--suite holdout`). Why: an agent that can read the cases it is tested on can be tuned to them, and a search such as `Grep(path="agents")` reached an in-repo folder even when the rules named the folder. Now there is nothing in a checkout to find, the loader refuses an `evals-holdout` folder inside `agents/` or `teams/`, and the gate's name deny stays as a second layer. See [ADR 0167](../decisions/0167-evals-holdout-outside-checkout.md).
+Held-out cases are at `<data>/evals-holdout/<target>/<case>.md`, outside the repo, and are read only by the runner (`--suite holdout`). Why: an agent that can read the cases it is tested on can be tuned to them, and a search such as `Grep(path="agents")` reached an in-repo folder even when the rules named the folder. Now there is nothing in a checkout to find, the loader refuses an `evals-holdout` folder inside `agentbus/agents/` or `agentbus/teams/`, and the gate's name deny stays as a second layer. See [ADR 0167](../decisions/0167-evals-holdout-outside-checkout.md).
 
 ## Evals team
 
 <a id="evals-team"></a>
 
-The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the other agents and teams are doing and asks you for decisions. It never changes an agent or a team itself: a change goes through a proposal you approve, and then the lead that owns the target does it.
+The team `evals` (`agentbus/teams/evals/team.md`, [Teams](teams.md)) reviews how the other agents and teams are doing and asks you for decisions. It never changes an agent or a team itself: a change goes through a proposal you approve, and then the lead that owns the target does it.
 
 | Agent | Does | Edits |
 | --- | --- | --- |
 | `eval-lead` | Leads the team and runs the `eval-review` workflow. Reads scorecards, runs suites, writes conclusions and makes the one `propose_change` call. Takes tasks only from `human` and outside sessions. | nothing |
-| `eval-designer` | Reads the tasks the lead names, labels each failure with `record_finding` and writes cases for them, on its own branch. | only `/evals`, `/agents/<id>/evals` and `/teams/<id>/evals` |
+| `eval-designer` | Reads the tasks the lead names, labels each failure with `record_finding` and writes cases for them, on its own branch. | only `/agentbus/evals`, `/agentbus/agents/<id>/evals` and `/agentbus/teams/<id>/evals` |
 | `eval-auditor` | Checks the team's own work: a judge against the human labels, a case against what it claims to grade, a proposal against its evidence. | nothing |
 | `eval-judge` | Grades one item against one rubric ([Judging](#judging)). Takes tasks only from `eval-lead` and from eval runs. | nothing |
 
@@ -283,7 +283,7 @@ The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the othe
 
 **What the review does alone.** It needs no help from a session ([ADR 0168](../decisions/0168-evals-first-review-fixes.md)): the lead picks the tasks to read with `sample_tasks`, runs the designer's unmerged cases with `run_eval(…, ref)` on the designer's branch, ends its turn and reads each run when the end message arrives (and may `cancel_eval_run`), and reports what waits in the label queue. When the findings call for cases and no change to an agent, it makes a case-only `propose_change`, which asks you nothing (except in a tainted thread) and lands those cases on `main`.
 
-**Weekly.** `agents/eval-lead/events.json` has the schedule `weekly-review`, every 7 days at 06:00, with the body "Run the eval-review workflow for the past week." A scheduled thread is not tainted ([ADR 0189](../decisions/0189-schedules-do-not-taint.md)), so the review runs without approvals until it asks you with a `propose_change` that holds a proposal. You can start a review yourself with a task to `team:evals`, for example `pnpm cli send team:evals "review the weakest agent"`.
+**Weekly.** `agentbus/agents/eval-lead/events.json` has the schedule `weekly-review`, every 7 days at 06:00, with the body "Run the eval-review workflow for the past week." A scheduled thread is not tainted ([ADR 0189](../decisions/0189-schedules-do-not-taint.md)), so the review runs without approvals until it asks you with a `propose_change` that holds a proposal. You can start a review yourself with a task to `team:evals`, for example `pnpm cli send team:evals "review the weakest agent"`.
 
 **The tools** are feature tools, offered only to an agent with `runs_evals: lead | designer | auditor` in `agent.md` (core agents only, like `judges_evals`). The gate decides by role:
 
@@ -305,7 +305,7 @@ The team `evals` (`teams/evals/team.md`, [Teams](teams.md)) reviews how the othe
 **Case changes land by themselves** ([ADR 0201](../decisions/0201-approved-eval-cases-land-by-themselves.md)). Your standing decision of 2026-12-27: a batch with only case changes needs no approval and still lands on `main`. A batch with a proposal asks once, and your grant covers its case changes too. You have no step after that, and for a batch that was not asked none before it, so the call is strict about what it takes:
 
 - `files` is exactly what the branch changes since `origin/main`: a changed file left out, or a listed one unchanged, is refused, and so is a symlink or submodule.
-- The branch is `agent/` then letters, digits, `_`, `@` or `-` (at most 120 characters). Each file is below `agents/<id>/evals/`, `teams/<id>/evals/`, `evals/fixtures/` or `evals/rubrics/`, with only letters, digits, `.`, `_` and `-` in each part (at most 200 characters), and never held-out.
+- The branch is `agent/` then letters, digits, `_`, `@` or `-` (at most 120 characters). Each file is below `agentbus/agents/<id>/evals/`, `agentbus/teams/<id>/evals/`, `agentbus/evals/fixtures/` or `agentbus/evals/rubrics/`, with only letters, digits, `.`, `_` and `-` in each part (at most 200 characters), and never held-out.
 - Changed case and rubric `.md` files are parsed as they stand in the branch's commit. Fixtures and deeper nesting are not parsed, and a missing judge rubric or workspace fixture is not detected.
 - The branch's commit is pinned before the gate decides; when you are asked, it is part of what you approve. Nobody should commit to the branch after proposing.
 
@@ -317,7 +317,7 @@ For a batch that was not asked, the server's checks and `ops`' checks are the on
 
 **Confirm or refute.** When the owning lead reports that its change landed, `eval-lead` runs the target again on `regression` and on `holdout` and calls `conclude_run` with the proposal: `confirmed` only when the run beats `before_run` by more than its interval, `refuted` when it does not. A run that did not finish is neither.
 
-**Profile `evaluator`** (`evals/profiles/evaluator.md`) scores `eval-lead` and `eval-designer`; the auditor uses `checker`. Besides `success`, `policy` and `efficiency` it has four **self-measures** of the team, which say whether the team is worth its cost (ADR 0162 §7):
+**Profile `evaluator`** (`agentbus/evals/profiles/evaluator.md`) scores `eval-lead` and `eval-designer`; the auditor uses `checker`. Besides `success`, `policy` and `efficiency` it has four **self-measures** of the team, which say whether the team is worth its cost (ADR 0162 §7):
 
 - **proposals confirmed**: confirmed / (confirmed + refuted), with a Wilson interval; proposals not yet re-run are not counted.
 - **judge agreement**: kappa and `n` between the judge and your labels, from the [calibration](#calibration).

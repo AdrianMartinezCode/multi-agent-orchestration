@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import { FsAgentFolderReader as Agent } from "../src/adapters/out/definitions/fs-agent-folder.reader.ts";
 import type { Action } from "../src/core/gate/domain/model/action.ts";
 import type { GateInput } from "../src/core/gate/domain/model/gate-input.ts";
+import { AGENTS } from "./definitions.ts";
 import { prolog } from "./prolog.ts";
 
-const AGENTS = join(import.meta.dirname, "..", "agents");
 const WORK = "/home/u/work/repo";
 const HELDOUT = "/home/u/ml-heldout/books/test/labels.json";
 const STORE = "/home/u/ml-store/books/runs/r1/metrics.json";

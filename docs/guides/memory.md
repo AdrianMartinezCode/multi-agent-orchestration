@@ -160,7 +160,7 @@ pnpm cli memory move-worktrees --only my-worktree          # move only this one
 
 ## Moving the old MEMORY.md
 
-Before this change notes lived in `agents/<id>/memory/MEMORY.md`. While that file exists, it shows as the read-only role topic `legacy`. To sort it into scopes:
+Before this change notes lived in `agentbus/agents/<id>/memory/MEMORY.md`. While that file exists, it shows as the read-only role topic `legacy`. To sort it into scopes:
 
 ```
 pnpm cli memory import --dry-run     # print what would move
