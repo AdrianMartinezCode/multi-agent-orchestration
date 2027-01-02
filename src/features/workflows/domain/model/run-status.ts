@@ -1,7 +1,7 @@
 // A run as lines that a model reads at a glance: the answer of `status` and the
 // open runs in the prompt. Outputs are named and never shown.
 
-import { oneLine } from "./data-block.ts";
+import { oneLine } from "../../../../core/shared/data-block.ts";
 import type { GraphNode } from "./graph.ts";
 import { loopEdges } from "./graph-paths.ts";
 import { money } from "./owner-messages.ts";

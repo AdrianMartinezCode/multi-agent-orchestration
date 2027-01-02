@@ -1,7 +1,11 @@
 // What the engine tells the owner of a run: a held node, limits used up, the
 // reminder and dropped branches. The `workflow` tool takes the ids named here.
 
-import { type Cut, oneLine, quoted } from "./data-block.ts";
+import {
+  type Cut,
+  oneLine,
+  quoted,
+} from "../../../../core/shared/data-block.ts";
 import type { GraphOutput } from "./graph.ts";
 import type { DroppedJoin, RunValues } from "./run.ts";
 

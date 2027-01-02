@@ -1,6 +1,10 @@
 // The message to the owner when a run is over, short whatever the run's size.
 
-import { type Cut, oneLine, quoted } from "./data-block.ts";
+import {
+  type Cut,
+  oneLine,
+  quoted,
+} from "../../../../core/shared/data-block.ts";
 import type { GraphValue } from "./graph.ts";
 import { money } from "./owner-messages.ts";
 import type { DroppedJoin, RunResult } from "./run.ts";

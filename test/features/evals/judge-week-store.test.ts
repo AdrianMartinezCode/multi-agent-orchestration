@@ -64,7 +64,7 @@ const task = (
 };
 
 describe("the judge weeks table", () => {
-  it("is in a fresh store at user_version 33", () => {
+  it("is in a fresh store at the newest user_version", () => {
     expect(columns(db, "eval_judge_weeks")).toEqual(WEEK_COLUMNS);
     expect(version(db)).toBe(35);
   });

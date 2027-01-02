@@ -1,5 +1,6 @@
 import type { FullFeature } from "../features/adapter-types.ts";
 import { approvals } from "../features/approvals/index.ts";
+import { channels } from "../features/channels/index.ts";
 import { evals } from "../features/evals/index.ts";
 import { feedback } from "../features/feedback/index.ts";
 import { ClaudePersonalNotesReader } from "../features/memory/adapters/out/fs/claude-personal-notes.reader.ts";
@@ -33,5 +34,6 @@ export const FEATURES: FullFeature[] = [
   approvals,
   plugins,
   evals,
+  channels,
   skills,
 ];

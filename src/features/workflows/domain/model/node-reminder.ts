@@ -1,6 +1,6 @@
 // For the agent of a node that ended its turn without `finish_node`.
 
-import { oneLine } from "./data-block.ts";
+import { oneLine } from "../../../../core/shared/data-block.ts";
 import { type Ending, howToEnd } from "./node-brief.ts";
 
 export function nodeReminder(step: string, ending: Ending): string {

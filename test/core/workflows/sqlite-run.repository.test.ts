@@ -232,7 +232,7 @@ describe("a database of version 30", () => {
       )
       .all();
 
-  it("gets the tables of a fresh one at version 35 and keeps its data", () => {
+  it("gets the tables of a fresh one at the newest version and keeps its data", () => {
     new SqliteShapeRepository(db).add(persistent());
     const fresh = schema();
     expect(fresh).not.toEqual([]);
