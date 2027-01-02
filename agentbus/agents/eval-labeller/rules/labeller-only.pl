@@ -79,7 +79,7 @@ hidden(Segs) :-
 holder([]).
 holder(Segs) :-
     last(Segs, Last),
-    memberchk(Last, [agents, teams, plugins, docs]).
+    memberchk(Last, [agentbus, agents, teams, plugins, docs]).
 holder(Segs) :-
     append(_, [Top, _], Segs),
     memberchk(Top, [agents, teams, plugins]).

@@ -1,5 +1,5 @@
-% The eval designer writes cases and rubrics, so it edits only /evals,
-% /agents/<id>/evals and /teams/<id>/evals of its workspace. edit_only takes
+% The eval designer writes cases and rubrics, so it edits only agentbus/evals,
+% agentbus/agents/<id>/evals and agentbus/teams/<id>/evals of its workspace. edit_only takes
 % whole folders and no wildcard, so the two per-id folders are matched here
 % (ADR 0162 §6). It never reads a held-out case: eval_holdout/1 denies every
 % agent that (ADR 0167). It hands no task to anyone, and its commits run the
@@ -12,11 +12,11 @@ restrict(tool(_, edit(Path, Dir)), deny, eval_paths_only) :-
 
 designer_may_edit(Dir, Path) :-
     Dir \== none,
-    atom_concat(Dir, '/evals', Area),
+    atom_concat(Dir, '/agentbus/evals', Area),
     inside(Area, Path).
 designer_may_edit(Dir, Path) :-
     Dir \== none,
-    member(Top, ['/agents', '/teams']),
+    member(Top, ['/agentbus/agents', '/agentbus/teams']),
     atom_concat(Dir, Top, Base),
     atom_concat(Base, '/', Prefix),
     atom_concat(Prefix, Rest, Path),
