@@ -1,6 +1,7 @@
+import { table } from "../../../../../adapters/in/cli/table.ts";
 import { UsageError } from "../../../../../adapters/in/cli/usage-error.ts";
 import { ListShapesQuery } from "../../../queries/list-shapes/list-shapes.query.ts";
-import { type Ctx, HUMAN, table } from "./format.cli.ts";
+import { type Ctx, HUMAN } from "./format.cli.ts";
 
 export function listShapesCommand(ctx: Ctx, args: string[]): void {
   if (args.length > 0) throw new UsageError("shapes list takes no argument");

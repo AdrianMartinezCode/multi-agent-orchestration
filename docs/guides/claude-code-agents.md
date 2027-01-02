@@ -148,6 +148,12 @@ An alias means whatever the `claude` binary says it does. With the pinned SDK (0
 - To stay on one model, name its full id, for example `model: claude-opus-5-5`. Opus 5.6 needs 30-day data retention, so an account under zero data retention needs this.
 - Each turn's metrics show the model that answered. When a model refuses a request and no other takes over, the turn fails with the reason and is not retried.
 
+## Skills
+
+An agent's `skills:` are read from its folder and from `shared/skills/` ([Adding an agent](adding-an-agent.md)). The [skill store](skills.md) holds a copy that no agent loads yet.
+
+Skills cannot run shell while they load. Both Claude runners set `disableSkillShellExecution`, so Claude Code replaces `` !`command` `` and ```` ```! ```` blocks in a skill with a placeholder, and nothing runs before the gate sees a tool call. This covers plugin agents too. **No real run has confirmed it yet**: tests check only that the setting is passed.
+
 ## The researcher
 
 `agents/researcher` is a standalone web researcher run by the server, with two subagents of its own: `research-worker` (searches and reads) and `citation-checker` (checks the cited report). It takes tasks from other agents and from outside Claude sessions, under a $3 cap per task and two runs at once. See [Tasks and outside sessions](tasks-and-orchestrators.md).

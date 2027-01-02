@@ -8,6 +8,8 @@ import {
   DomainError,
   type ErrorKind,
 } from "../../../core/shared/domain.error.ts";
+import { SkillInUseError } from "../../../features/skills/domain/errors/skill-in-use.error.ts";
+import { SkillRefusedError } from "../../../features/skills/domain/errors/skill-refused.error.ts";
 import { ShapeRefusedError } from "../../../features/workflows/domain/errors/shape-refused.error.ts";
 import { gateErrorResponse } from "./gate/gate-error.response.ts";
 
@@ -48,9 +50,12 @@ export function mapErrors(app: Hono): void {
       return c.json({ error: e.message }, 500);
     const gate = gateErrorResponse(e);
     if (gate) return c.json(gate.body, gate.status);
-    // A shape's refusal lists every problem, to correct them at once.
-    if (e instanceof ShapeRefusedError) {
+    // A shape's or a skill's refusal lists every problem, to correct them at once.
+    if (e instanceof ShapeRefusedError || e instanceof SkillRefusedError) {
       return c.json({ error: e.message, problems: e.problems }, STATUS[e.kind]);
+    }
+    if (e instanceof SkillInUseError) {
+      return c.json({ error: e.message, agents: e.agents }, STATUS[e.kind]);
     }
     if (e instanceof DomainError) return refusal(c, e);
     if (e instanceof HTTPException) return e.getResponse();

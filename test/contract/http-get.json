@@ -115,6 +115,26 @@
       {
         "name": "workflow_run_attempts",
         "rows": 0
+      },
+      {
+        "name": "skills",
+        "rows": 0
+      },
+      {
+        "name": "skill_versions",
+        "rows": 0
+      },
+      {
+        "name": "skill_texts",
+        "rows": 0
+      },
+      {
+        "name": "skill_decisions",
+        "rows": 0
+      },
+      {
+        "name": "skill_store_state",
+        "rows": 1
       }
     ],
     "status": 200

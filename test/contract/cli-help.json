@@ -88,6 +88,16 @@
       "  evals labelling [--state <s>] [--json]  judged items and their automatic labelling: queued, working, labelled, needs_human or failed",
       "  evals labelling on|off [--max-running <n>] [--daily-usd <x>] [--task-usd <y>]  the labelling switch and its limits",
       "  evals labelling run <task_id>:<rubric> [--trial] [--agent <id>]  label one item now and print the task id (needs `serve` on this database); --trial records nothing",
+      "  skills list [--scope <s>] [--tag <t>] [--agent <id>] [--drafts] [--all] [--json]",
+      "  skills show <ref> [--file <path>] [--json]  one skill: a version and its SKILL.md, or one file",
+      "  skills versions <ref> [--json]",
+      "  skills add <folder> [--scope <s>] [--tags a,b] [--draft]  a new skill, named by its SKILL.md",
+      "  skills change <name> <folder> --why <text> [--base <n>] [--scope <s>] [--draft]  its next version",
+      "  skills publish|reject <name>@<n>       publish an older one to roll back",
+      "  skills archive|restore <name>",
+      "  skills tag <name> <tags>",
+      "  skills export [<name>] --to <dir> [--force]  published global skills as folders",
+      "  skills sync                            bring the seed skills into the store",
       "  gate explain <agent> '<term>'           evaluate an action against the current rules, read-only",
       "       [--fact <f>]… [--json]             (--fact: a decision fact such as tainted or thread_hops(3))",
       "  gate trace <decision-id> [--json]       the stored proof of a gate decision, as layers and a tree",
@@ -292,6 +302,21 @@
       "  shapes decide <run> <step> <decision> [<outcome>]  take, again, skip, end or fail a held step",
       "      decide ... [--item <n>] [--outputs <json>]  one item of a list; outputs the step lacks",
       "  shapes revise <run> [--file <graph.json>] [--budget <usd>] [--reason <text>]  change an open run"
+    ]
+  },
+  "skills --help": {
+    "code": 0,
+    "out": [
+      "usage: pnpm cli skills list [--scope <s>] [--tag <t>] [--agent <id>] [--drafts] [--all] [--json]",
+      "  skills show <ref> [--file <path>] [--json]  one skill: a version and its SKILL.md, or one file",
+      "  skills versions <ref> [--json]",
+      "  skills add <folder> [--scope <s>] [--tags a,b] [--draft]  a new skill, named by its SKILL.md",
+      "  skills change <name> <folder> --why <text> [--base <n>] [--scope <s>] [--draft]  its next version",
+      "  skills publish|reject <name>@<n>       publish an older one to roll back",
+      "  skills archive|restore <name>",
+      "  skills tag <name> <tags>",
+      "  skills export [<name>] --to <dir> [--force]  published global skills as folders",
+      "  skills sync                            bring the seed skills into the store"
     ]
   },
   "teams --help": {

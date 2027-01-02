@@ -1,4 +1,5 @@
 // `pnpm cli evals calibration`: each judge against the labels.
+import { table } from "../../../../../adapters/in/cli/table.ts";
 import { UsageError } from "../../../../../adapters/in/cli/usage-error.ts";
 import type { CalibrationRow } from "../../../domain/model/calibration.ts";
 import { GetCalibrationQuery } from "../../../queries/get-calibration/get-calibration.query.ts";
@@ -22,19 +23,10 @@ export function calibrationLines(rows: readonly CalibrationRow[]): string[] {
         ? "calibrated"
         : `calibrated (agent ${r.agentLabels}, human ${r.humanLabels})`,
   ]);
-  const table = [
+  return table([
     ["rubric", "sha", "model", "n", "TPR", "TNR", "κ", "flag"],
     ...body,
-  ];
-  const widths = table[0]?.map((_, i) =>
-    Math.max(...table.map((row) => (row[i] ?? "").length)),
-  );
-  return table.map((row) =>
-    row
-      .map((cell, i) => cell.padEnd(widths?.[i] ?? 0))
-      .join("  ")
-      .trimEnd(),
-  );
+  ]);
 }
 
 export function calibrationCommand(ctx: Ctx, args: string[]): number {

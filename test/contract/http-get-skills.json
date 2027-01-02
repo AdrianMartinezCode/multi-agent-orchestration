@@ -1,0 +1,140 @@
+{
+  "GET /api/skills :: bad tag": {
+    "body": {
+      "error": "tag is one of: testing, ui, review, evals, ml, planning, research, ops, onboarding, architecture, writing",
+      "field": "tag"
+    },
+    "status": 400
+  },
+  "GET /api/skills :: every skill": {
+    "body": {
+      "skills": [
+        {
+          "changed": {
+            "at": "2026-01-02T03:04:05.000Z",
+            "by": {
+              "id": "human",
+              "kind": "human",
+              "task": null
+            }
+          },
+          "description": "Reviews a change.",
+          "drafts": 0,
+          "id": "sk-review",
+          "latestVersion": 1,
+          "name": "review",
+          "publishedVersion": 1,
+          "scope": "global",
+          "status": "active",
+          "tags": ["review"],
+          "used_by": []
+        }
+      ]
+    },
+    "status": 200
+  },
+  "GET /api/skills :: no token": {
+    "body": {
+      "error": "missing or bad token"
+    },
+    "status": 401
+  },
+  "GET /api/skills/:id :: one skill": {
+    "body": {
+      "decisions": [
+        {
+          "at": "2026-01-02T03:04:05.000Z",
+          "by": {
+            "id": "human",
+            "kind": "human",
+            "task": null
+          },
+          "kind": "published",
+          "seq": 1,
+          "version": 1
+        }
+      ],
+      "drafts": [],
+      "skill": {
+        "id": "sk-review",
+        "latestVersion": 1,
+        "name": "review",
+        "publishedVersion": 1,
+        "scope": "global",
+        "status": "active",
+        "tags": ["review"]
+      },
+      "used_by": [],
+      "versions": [
+        {
+          "at": "2026-01-02T03:04:05.000Z",
+          "basedOn": null,
+          "by": {
+            "id": "human",
+            "kind": "human",
+            "task": null
+          },
+          "contentHash": "hash-1",
+          "description": "Reviews a change.",
+          "files": [
+            {
+              "bytes": 15,
+              "path": "SKILL.md",
+              "sha256": "<hash>"
+            }
+          ],
+          "tainted": false,
+          "version": 1,
+          "why": ""
+        }
+      ]
+    },
+    "status": 200
+  },
+  "GET /api/skills/:id :: unknown skill": {
+    "body": {
+      "error": "No skill `nope`. `skills list --all` shows every skill."
+    },
+    "status": 404
+  },
+  "GET /api/skills/:id/versions/:version :: one version": {
+    "body": {
+      "skill": {
+        "id": "sk-review",
+        "latestVersion": 1,
+        "name": "review",
+        "publishedVersion": 1,
+        "scope": "global",
+        "status": "active",
+        "tags": ["review"]
+      },
+      "version": {
+        "at": "2026-01-02T03:04:05.000Z",
+        "basedOn": null,
+        "by": {
+          "id": "human",
+          "kind": "human",
+          "task": null
+        },
+        "contentHash": "hash-1",
+        "description": "Reviews a change.",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "text": "Read the diff.\n"
+          }
+        ],
+        "tainted": false,
+        "version": 1,
+        "why": ""
+      }
+    },
+    "status": 200
+  },
+  "GET /api/skills/:id/versions/:version :: unknown version": {
+    "body": {
+      "error": "The skill `review` has no version 9; its latest is 1."
+    },
+    "status": 404
+  }
+}

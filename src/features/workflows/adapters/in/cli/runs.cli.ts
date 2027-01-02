@@ -2,6 +2,7 @@
 // of runs and what the human may do with one.
 
 import { readFileSync } from "node:fs";
+import { table } from "../../../../../adapters/in/cli/table.ts";
 import { UsageError } from "../../../../../adapters/in/cli/usage-error.ts";
 import { CancelRunCommand } from "../../../commands/cancel-run/cancel-run.command.ts";
 import { DecideNodeCommand } from "../../../commands/decide-node/decide-node.command.ts";
@@ -11,7 +12,7 @@ import { sentRecord } from "../../../domain/model/run-record.ts";
 import { CountWorkflowUseQuery } from "../../../queries/count-workflow-use/count-workflow-use.query.ts";
 import { GetRunQuery } from "../../../queries/get-run/get-run.query.ts";
 import { ListRunsQuery } from "../../../queries/list-runs/list-runs.query.ts";
-import { type Ctx, one, table } from "./format.cli.ts";
+import { type Ctx, one } from "./format.cli.ts";
 import { harmless, recordLines } from "./run-record.cli.ts";
 
 const NEWEST = 20;

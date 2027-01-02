@@ -34,8 +34,8 @@
       "  shapes cancel-run <id> [--reason <text>]  cancel a run and its tasks",
       "  shapes decide <run> <step> <decision> [<outcome>]  take, again, skip, end or fail a held step",
       {
-        "<more>": 100,
-        "<digest>": "5c33faabd4abca0a"
+        "<more>": 110,
+        "<digest>": "8d5e3971d0244eac"
       }
     ]
   },
@@ -2798,6 +2798,25 @@
   "shapes show none": {
     "code": 1,
     "err": ["error: No shape is named `none`; use a listed name, or an id."],
+    "out": [""]
+  },
+  "skills": {
+    "code": 2,
+    "err": [
+      "error: skills needs: list | show | versions | add | change | publish | reject | archive | restore | tag | export | sync"
+    ],
+    "out": [""]
+  },
+  "skills list": {
+    "code": 0,
+    "err": [],
+    "out": [
+      "no skills yet; `pnpm cli skills sync` fills the store from the seed folders"
+    ]
+  },
+  "skills show none": {
+    "code": 1,
+    "err": ["error: No skill `none`. `skills list --all` shows every skill."],
     "out": [""]
   },
   "teams": {

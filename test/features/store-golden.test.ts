@@ -128,6 +128,10 @@ const ROUTES: Record<string, (s: Seen) => string[]> = {
   ],
   "/api/gate/rules/affected": () => ["/api/gate/rules/affected?rule=x"],
   "/api/settings/gate-traces": () => ["/api/settings/gate-traces"],
+  // The demo store has no skills: the empty list and the refusals.
+  "/api/skills": () => ["/api/skills", "/api/skills?tag=nope"],
+  "/api/skills/:id": () => ["/api/skills/nope"],
+  "/api/skills/:id/versions/:version": () => ["/api/skills/nope/versions/1"],
   "/api/db": () => ["/api/db"],
   "/api/db/:table": (s) => [
     ...s.tables.map((t) => `/api/db/${t}`),

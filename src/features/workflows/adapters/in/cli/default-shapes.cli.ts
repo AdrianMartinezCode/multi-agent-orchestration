@@ -1,3 +1,4 @@
+import { table } from "../../../../../adapters/in/cli/table.ts";
 import { UsageError } from "../../../../../adapters/in/cli/usage-error.ts";
 import { SwitchDefaultShapesCommand } from "../../../commands/switch-default-shapes/switch-default-shapes.command.ts";
 import type {
@@ -5,7 +6,7 @@ import type {
   DefaultSwitched,
 } from "../../../domain/model/default-shape.ts";
 import { ListDefaultShapesQuery } from "../../../queries/list-default-shapes/list-default-shapes.query.ts";
-import { type Ctx, HUMAN, table } from "./format.cli.ts";
+import { type Ctx, HUMAN } from "./format.cli.ts";
 
 const names = (list: readonly string[]) =>
   list.map((n) => `\`${n}\``).join(", ");

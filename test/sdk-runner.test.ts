@@ -622,6 +622,35 @@ describe("Agent SDK runner (ADR 0068)", () => {
     expect(options("/usr/bin/claude").settingsDelivery).toBe("argv");
   });
 
+  it("turns skill shell execution off for plain and plugin agents, with and without a custom binary", () => {
+    const plain = { id: "coder", bash: [], disableSkillShellExecution: false };
+    const plugin = {
+      ...plain,
+      id: "acme.coder",
+      plugin: "acme",
+      repoDir: root,
+      serverRoot: root,
+    };
+    for (const spec of [plain, plugin]) {
+      for (const bin of [undefined, "/usr/bin/claude"]) {
+        const options = sdkOptions({
+          spec: spec as unknown as AgentSpec,
+          system: "SYS",
+          session: null,
+          port: 1,
+          turn: { workdir: root, token: "t" } as unknown as OpenTurn,
+          hook: async () => ({}),
+          abortController: new AbortController(),
+          env: {},
+          ...(bin && { bin }),
+        });
+        expect(options.settings).toMatchObject({
+          disableSkillShellExecution: true,
+        });
+      }
+    }
+  });
+
   it("flags a run its own timer stopped as timed out", async () => {
     const { dispatcher, outcomes } = setup(hangsUntilAborted, {
       timeoutMs: 50,

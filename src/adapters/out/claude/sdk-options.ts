@@ -68,6 +68,8 @@ export function sdkOptions(opts: {
     // Auto memory off, as in the CLI's settings (ADR 0149).
     settings: {
       autoMemoryEnabled: false,
+      // A skill's text must not run a command before the gate sees a tool call.
+      disableSkillShellExecution: true,
       permissions: { deny: claudeDeny(spec) },
     },
     // Off the command line, and confirmed before the first prompt is sent. A

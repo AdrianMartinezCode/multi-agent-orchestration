@@ -128,6 +128,9 @@ const RUNS: Args[] = [
   ["evals", "run"],
   ["evals", "label"],
   ["evals", "report"],
+  ["skills"],
+  ["skills", "list"],
+  ["skills", "show", "none"],
 ];
 
 export function cliSuite(world: () => World) {

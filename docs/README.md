@@ -19,6 +19,7 @@ How to use it.
 | [Evals](guides/evals.md) | Scorecards of agents and teams from stored traces, eval profiles, case files and fixtures, suite runs (`pnpm cli evals run`, `run_eval`), held-out cases, denials per task |
 | [Teams](guides/teams.md) | `teams/<id>/team.md`, `team:<id>` addresses, the lead's team block, `team_routes/2` |
 | [Workflows](guides/workflows.md) | Graphs of steps that the server runs: shapes, runs, the defaults, the `workflow` tool, `workflows:` in `agent.md`/`team.md`, `pnpm cli shapes` |
+| [The skill store](guides/skills.md) | Skills in the database as versions, `pnpm cli skills`, what a start does with the skill files; agents do not load from it yet |
 | [Webhooks and schedules](guides/outside-events.md) | Waking agents from outside, tainted threads |
 | [Capabilities](guides/capabilities.md) | `capabilities:` (the browser, the dev server), their options and gate rules, adding a new one |
 | [Adding an agent](guides/adding-an-agent.md) | When to add one, the design card, every frontmatter field, the checklist |
@@ -59,7 +60,7 @@ Each iteration was planned as a set of epics before it was built.
 
 Two refactors were planned the same way: [feature modules and one tool-call chain](plan/feature-modules/README.md) and [the full hexagonal layout](plan/hexagonal/README.md).
 
-Later work is planned by topic, not by iteration: [project plugins](plan/project-plugins/README.md), [evals](plan/evals/README.md), [automatic labelling](plan/evals-labelling/README.md), [the Antigravity runner](plan/antigravity-cli/spec.md) and [the bug-hunt team](plan/bug-hunt/spec.md).
+Later work is planned by topic, not by iteration: [project plugins](plan/project-plugins/README.md), [evals](plan/evals/README.md), [automatic labelling](plan/evals-labelling/README.md), [the Antigravity runner](plan/antigravity-cli/spec.md), [the bug-hunt team](plan/bug-hunt/spec.md) and [one store of skills](plan/skill-store/README.md).
 
 ## Research
 

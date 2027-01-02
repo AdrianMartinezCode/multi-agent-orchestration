@@ -156,7 +156,7 @@ describe("a database of version 29", () => {
 
     const db = openDatabase(path);
     expect(schema(db)).toEqual(fresh);
-    expect(db.pragma("user_version", { simple: true })).toBe(34);
+    expect(db.pragma("user_version", { simple: true })).toBe(35);
     expect(db.prepare("SELECT input FROM tasks").all()).toEqual([
       { input: "compare X and Y" },
     ]);

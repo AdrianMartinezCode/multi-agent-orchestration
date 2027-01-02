@@ -44,6 +44,8 @@ export function claudeSettings(
 ): object {
   return {
     autoMemoryEnabled: false,
+    // A skill's text must not run a command before the gate sees a tool call.
+    disableSkillShellExecution: true,
     hooks: {
       PreToolUse: [
         {

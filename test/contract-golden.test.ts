@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadAllAgents } from "../src/adapters/out/definitions/agents.ts";
+import { Skill } from "../src/features/skills/domain/model/skill.ts";
 import { cliSuite } from "./contract/cli.ts";
 import { mcpSuite } from "./contract/mcp.ts";
 import {
@@ -252,7 +253,43 @@ const propose1 = (o: Opened) =>
 
 // --- GET ---
 
+/** One published skill: the world's store has none. */
+const seedSkill = ({ store }: Opened) => {
+  const write = Skill.create(
+    { id: "sk-review", name: "review", scope: "global", tags: ["review"] },
+    {
+      description: "Reviews a change.",
+      files: [{ path: "SKILL.md", text: "Read the diff.\n" }],
+      contentHash: "hash-1",
+      by: { kind: "human", id: "human", task: null },
+      why: "",
+      tainted: false,
+      at: "2026-01-02T03:04:05.000Z",
+    },
+    true,
+  );
+  store.skills.add(write.skill, write.version, write.decision);
+};
+const seeded = { setup: seedSkill };
+
 const reads: Case[] = [
+  get("/api/skills", "every skill", "/api/skills", seeded),
+  get("/api/skills", "bad tag", "/api/skills?tag=nope"),
+  get("/api/skills", "no token", "/api/skills", { headers: {} }),
+  get("/api/skills/:id", "one skill", "/api/skills/sk-review", seeded),
+  get("/api/skills/:id", "unknown skill", "/api/skills/nope"),
+  get(
+    "/api/skills/:id/versions/:version",
+    "one version",
+    "/api/skills/sk-review/versions/1",
+    seeded,
+  ),
+  get(
+    "/api/skills/:id/versions/:version",
+    "unknown version",
+    "/api/skills/sk-review/versions/9",
+    seeded,
+  ),
   get("/api/agents", "every agent", "/api/agents", { keep: 30 }),
   get("/api/agents", "no token", "/api/agents", { headers: {} }),
   get("/api/agents/:id", "lead", "/api/agents/lead", { view: noRuleFiles }),
@@ -1109,7 +1146,7 @@ const EVENTS = "GET /api/events :: a queued message";
 /** Each golden file and its cases; the GETs are split to keep files small. */
 const under = (prefix: string) => (c: Case) =>
   c.route.startsWith(`GET ${prefix}`);
-const apart = ["agents", "evals", "workflows"];
+const apart = ["agents", "evals", "skills", "workflows"];
 const rest = (c: Case) => !apart.some((area) => under(`/api/${area}`)(c));
 const groups = [
   { file: golds("get"), cases: reads.filter(rest), more: [EVENTS] },

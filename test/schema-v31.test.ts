@@ -38,6 +38,6 @@ it("adds tasks.tainted to a file at version 30", () => {
 
   const db = openDatabase(path);
   expect(names(db)).toContain("tainted");
-  expect(db.pragma("user_version", { simple: true })).toBe(34);
+  expect(db.pragma("user_version", { simple: true })).toBe(35);
   db.close();
 });

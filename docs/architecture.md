@@ -57,7 +57,7 @@ A request goes one way: an entry point in `adapters/in` parses it into a command
 | `schedule` | Timed and webhook messages |
 | `metrics` | Cost, tokens and time over turns |
 
-The features are `memory`, `feedback`, `evals`, `plans` (stored plans of old workflows, only read), `plugins` and `workflows` (shapes, runs and their engine). `approvals`, `questions` and `tasks` are also entries of the registry, but their code is in the core entity of the same name.
+The features are `memory`, `feedback`, `evals`, `plans` (stored plans of old workflows, only read), `plugins`, `workflows` (shapes, runs and their engine) and `skills` (the [skill store](guides/skills.md): skills as versions in the database; no agent loads from it yet). `approvals`, `questions` and `tasks` are also entries of the registry, but their code is in the core entity of the same name.
 
 ## Tool-call chain and feature registry
 
@@ -130,7 +130,7 @@ Every agent, native or Claude Code, follows one contract. Only the runner differ
 
 | Part | Contract | Native agent | Claude Code agent |
 | --- | --- | --- | --- |
-| Folder | `agent.md`, `rules/`, `knowledge/`, `skills/`, `events.json`; notes in `data/memory/<agent>/` (ADR 0125) | Read by the context builder | The same memory block in its system prompt; skills linked into `.claude/skills/` |
+| Folder | `agent.md`, `rules/`, `knowledge/`, `skills/`, `events.json`; notes in `data/memory/<agent>/` (ADR 0125) | Read by the context builder | The same memory block in its system prompt; skills loaded from the agent's folder as a local plugin (ADR 0078) |
 | Bus tools | One **agentbus** MCP server: `read_inbox`, `send_message`, `ask`, `reply`, `update_task`, `remember`, `recall`, `forget`, `load_skill` | Called by the runtime | Added to its MCP config |
 | Rules | Every action goes through `POST /gate` | Runtime calls the gate before each tool call and send | `PreToolUse` hook calls the gate, blocks on deny |
 | Lifecycle | `turn.started`, `tool.called`, `waiting`, `turn.done` | Emitted by the runtime | Emitted by Claude Code hooks |
@@ -195,6 +195,7 @@ runtime.register(reviewer, dev);
 - An optional `agent.ts` (own tools, ADR 0082) and restrict-only `rules/*.pl` per agent (ADR 0083); `agent.ts` hooks and `runner: code` (ADR 0084); per-agent `events.json` (ADR 0085) ([docs/research/agent-packages](research/agent-packages/README.md)).
 - `Agent` is our own class. A provider library only handles model calls (wrapped by `ModelGateway`). No LangChain, no Claude Agent SDK.
 - `shared/` (at the project root) holds modules several `agent.ts` files import; shared rules are `rules/*.pl`; shared skills are `shared/skills/<name>/SKILL.md`, listed as `shared:<name>` in `skills:` and loaded as a second plugin (ADR 0127); the dev agents share four on sizing architecture to the project.
+- Agents load skills from these folders and their own `skills/`. The database also keeps every core skill as versions that never change, filled from the folders at a server start or by `pnpm cli skills sync` ([ADR 0224](decisions/0224-one-store-of-skills.md), [guide](guides/skills.md)); loading from it is the next epic.
 
 ## Components (target)
 

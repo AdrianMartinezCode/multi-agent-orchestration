@@ -13,7 +13,7 @@ const columns = (
 describe("evals schema", () => {
   it("a fresh store has the five tables at the newest user_version", () => {
     const db = openDatabase(":memory:");
-    expect(db.pragma("user_version", { simple: true })).toBe(34);
+    expect(db.pragma("user_version", { simple: true })).toBe(35);
     expect(columns(db, "eval_runs")).toEqual([
       "id",
       "target",

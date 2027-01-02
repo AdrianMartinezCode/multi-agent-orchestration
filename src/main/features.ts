@@ -57,6 +57,7 @@ import {
 import type { ListLoadableRootsPort } from "../features/plugins/ports/in/list-loadable-roots.port.ts";
 import type { PluginWorkflowReader } from "../features/plugins/ports/out/plugin-workflow.reader.ts";
 import { registry as installed } from "../features/registry.ts";
+import { skillModule } from "../features/skills/skill.module.ts";
 import type {
   FeatureRepositories,
   FeatureUseCases,
@@ -257,6 +258,13 @@ export function featureUseCases(deps: FeatureUseCasesDeps): FeatureUseCases {
     memory,
     shapes,
     runs,
+    skills: skillModule({
+      skills: store.skills,
+      listAgentListings: agents.listListings,
+      definitionsDir: deps.projectRoot.definitionsDir,
+      ids: deps.ids,
+      clock: deps.clock,
+    }),
     feedback: feedbackModule({
       ...deps,
       feedback: store.feedback,

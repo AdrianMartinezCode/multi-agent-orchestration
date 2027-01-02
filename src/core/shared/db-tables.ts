@@ -25,7 +25,12 @@ export type DbTable =
   | "workflow_default_switches"
   | "workflow_runs"
   | "workflow_run_graphs"
-  | "workflow_run_attempts";
+  | "workflow_run_attempts"
+  | "skills"
+  | "skill_versions"
+  | "skill_texts"
+  | "skill_decisions"
+  | "skill_store_state";
 
 export const DB_TABLES = allOf<DbTable>()([
   "messages",
@@ -52,6 +57,11 @@ export const DB_TABLES = allOf<DbTable>()([
   "workflow_runs",
   "workflow_run_graphs",
   "workflow_run_attempts",
+  "skills",
+  "skill_versions",
+  "skill_texts",
+  "skill_decisions",
+  "skill_store_state",
 ]);
 
 export const isDbTable = (name: string): name is DbTable =>

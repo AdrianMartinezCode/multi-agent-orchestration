@@ -178,6 +178,22 @@ function patternsFor(repo: PushTarget): [string, RegExp][] {
   return [...SECRETS, ...names];
 }
 
+/**
+ * The kind of secret that a text or a path holds, or null; a path is also
+ * checked for the name of a secret file. Never returns the secret.
+ */
+export function secretIn(
+  texts: readonly string[],
+  paths: readonly string[] = [],
+): string | null {
+  const all = [...texts, ...paths];
+  const found = SECRETS.find(([, re]) => all.some((text) => re.test(text)));
+  if (found) return found[0];
+  return paths.some((path) => SECRET_FILE.test(path))
+    ? "a secret file name"
+    : null;
+}
+
 /** Why the commits must not be pushed, or null. Never quotes a secret. */
 export function scanOutgoing(
   commits: readonly OutgoingCommit[],

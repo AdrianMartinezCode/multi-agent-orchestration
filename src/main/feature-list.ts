@@ -10,6 +10,7 @@ import { memoryFeature, memoryReads } from "../features/memory/index.ts";
 import { plans } from "../features/plans/index.ts";
 import { plugins } from "../features/plugins/index.ts";
 import { questions } from "../features/questions/index.ts";
+import { skills } from "../features/skills/index.ts";
 import { tasks } from "../features/tasks/index.ts";
 import { workflows } from "../features/workflows/index.ts";
 
@@ -34,4 +35,5 @@ export const FEATURES: FullFeature[] = [
   plugins,
   evals,
   channels,
+  skills,
 ];

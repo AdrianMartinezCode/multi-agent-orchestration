@@ -84,6 +84,11 @@ describe("database API", () => {
       "workflow_runs",
       "workflow_run_graphs",
       "workflow_run_attempts",
+      "skills",
+      "skill_versions",
+      "skill_texts",
+      "skill_decisions",
+      "skill_store_state",
     ]);
     expect(tables.find((t) => t.name === "messages")?.rows).toBe(5);
   });

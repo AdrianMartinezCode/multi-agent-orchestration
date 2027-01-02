@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { scanOutgoing } from "../src/core/worktree/domain/model/push-scan.ts";
+import {
+  scanOutgoing,
+  secretIn,
+} from "../src/core/worktree/domain/model/push-scan.ts";
 
 // The secrets a push must not carry (docs/plan/worktree-sweep/spec.md).
 
@@ -385,6 +388,36 @@ describe("a secret file by name", () => {
     "config/.example.secrets.yaml",
   ])("lets %s through", (path) => {
     expect(scanPath(path)).toBeNull();
+  });
+});
+
+describe("a secret in a text or a path", () => {
+  const github = "ghp_" + alnum(36);
+
+  it.each([
+    ["a GitHub token", "a text", ["ok", "t = " + github], []],
+    ["a GitHub token", "a path", [], ["src/a.ts", `notes/${github}.md`]],
+    ["a private key", "a text", ["-----BEGIN " + "PRIVATE KEY-----"], []],
+  ])("names %s in %s", (kind, _where, texts, paths) => {
+    const found = secretIn(texts, paths);
+    expect(found).toBe(kind);
+  });
+
+  it.each([
+    ".env",
+    "config/prod.env",
+    "keys/id_rsa",
+    "certs/server.pem",
+    "credentials.json",
+  ])("names the secret file %s without quoting it", (path) => {
+    const found = secretIn([], [path]);
+    expect(found).toContain("secret file");
+    expect(found).not.toContain(path);
+  });
+
+  it("finds nothing in plain texts and paths", () => {
+    expect(secretIn(["see process.env", "the config.key"])).toBeNull();
+    expect(secretIn([], ["docs/env.md", ".env.example"])).toBeNull();
   });
 });
 

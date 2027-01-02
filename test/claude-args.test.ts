@@ -222,6 +222,17 @@ describe("claudeSettings", () => {
       "http://127.0.0.1:7788/gate",
     );
   });
+
+  it("turns skill shell execution off for any agent, whatever its spec says", () => {
+    const own = { ...spec, disableSkillShellExecution: false };
+    for (const settings of [
+      claudeSettings(7788, spec),
+      claudeSettings(7788),
+      claudeSettings(7788, own),
+    ]) {
+      expect(settings).toMatchObject({ disableSkillShellExecution: true });
+    }
+  });
 });
 
 describe("prompts", () => {
