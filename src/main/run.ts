@@ -71,13 +71,13 @@ async function start(
   dev: StartOptions = {},
   parallel: number = DEFAULT_PARALLEL,
 ): Promise<{ stack: Stack; release: () => void }> {
-  checkAgentsDir(ctx.agentsDir);
   // Before recover: a second server must not requeue the first one's turns.
   const lock =
     ctx.db !== undefined && ctx.db !== ":memory:" ? lockDatabase(ctx.db) : null;
   const release = () => lock?.release();
   process.once("exit", release);
   try {
+    checkAgentsDir(ctx.agentsDir);
     // After the lock, like recover: a second server must not strip or vacuum a
     // database the first one is writing. Synchronous, so the server listens only after it.
     ctx.repair?.();
