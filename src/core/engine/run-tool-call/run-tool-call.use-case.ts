@@ -96,6 +96,7 @@ export class RunToolCallUseCase implements RunToolCallPort {
       outgoing: effects.outgoing,
       questions: effects.questions,
       taskOps: effects.taskOps,
+      givenReads: effects.givenReads,
       tools,
       ...(capabilities && { capabilities }),
       path,

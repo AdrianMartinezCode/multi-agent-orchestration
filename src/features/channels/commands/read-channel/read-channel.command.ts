@@ -2,7 +2,8 @@
 export class ReadChannelCommand {
   constructor(
     readonly taskId: string | null,
-    readonly context: string,
+    /** The message that started the turn that reads. */
+    readonly trigger: string,
     readonly what: {
       /** A channel id; without it, the one the instance posts to. */
       readonly channel?: string;

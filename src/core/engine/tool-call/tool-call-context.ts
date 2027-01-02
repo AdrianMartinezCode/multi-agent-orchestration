@@ -52,6 +52,8 @@ export type ToolCallContext = {
   questions: NewQuestion[];
   /** Task changes, held like `outgoing` until the turn commits (ADR 0065). */
   taskOps: TaskChange[];
+  /** The newest item each kind of read gave in this turn, by the read's key. */
+  givenReads: Map<string, number>;
   /** Whether this turn is offered a tool it names. */
   toolOffers: ToolOfferReader;
   /** Tools from the agent's `agent.ts` (ADR 0082). */

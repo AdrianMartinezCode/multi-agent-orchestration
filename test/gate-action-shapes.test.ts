@@ -48,6 +48,7 @@ const SAMPLES: Record<string, string> = {
   "ask_human/0": "ask_human",
   "cancel_eval_run/1": "cancel_eval_run(e_1)",
   "cancel_task/1": "cancel_task(own)",
+  "channel/2": "channel(read,['t1','lead',clean])",
   "close_report/1": "close_report(r_1)",
   "conclude_run/1": "conclude_run(e_1)",
   "create_task/2": "create_task(lead,none)",

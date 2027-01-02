@@ -19,4 +19,12 @@ describe("ThreadRunningTurnsReader", () => {
     expect(turns.runsTurn("t1")).toBe(false);
     expect(turns.runsTurn("t2")).toBe(false);
   });
+
+  it("gives the attempt of a message of the task thread", () => {
+    const turns = new ThreadRunningTurnsReader({
+      execute: () => [{ id: "m1", attempts: 2 } as StoredMessage],
+    });
+    expect(turns.attemptOf("t1", "m1")).toBe(2);
+    expect(turns.attemptOf("t1", "m2")).toBe(0);
+  });
 });

@@ -14,6 +14,8 @@ export type Effects = {
   steps: TurnStep[];
   questions: NewQuestion[];
   taskOps: TaskChange[];
+  /** The newest item each kind of read gave; not stored. */
+  givenReads: Map<string, number>;
 };
 
 export const newEffects = (): Effects => ({
@@ -24,4 +26,5 @@ export const newEffects = (): Effects => ({
   steps: [],
   questions: [],
   taskOps: [],
+  givenReads: new Map(),
 });

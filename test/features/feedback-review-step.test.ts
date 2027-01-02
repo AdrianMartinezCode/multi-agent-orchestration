@@ -213,6 +213,7 @@ function propose(
     outgoing: [],
     questions: [],
     taskOps: [],
+    givenReads: new Map(),
   };
   return runTool(
     { id: `c_${Math.random()}`, name: "amend_memory", args },
