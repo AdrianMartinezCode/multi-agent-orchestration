@@ -21,6 +21,7 @@ import {
   nativeRunnerModule,
 } from "../../../src/main/engine.module.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject, projectDeps } from "../../support/agents.ts";
@@ -36,8 +37,6 @@ import { withToolCalls } from "../../support/tool-calls.ts";
 import { branchRepo, GOOD_CASE } from "./branch-repo.ts";
 
 const { toolCall, text } = FakeModel;
-const ROOT = join(import.meta.dirname, "..", "..", "..");
-const AGENTS = join(ROOT, "agents");
 const NOW = "2026-12-19T10:00:00.000Z";
 
 let dir: string;

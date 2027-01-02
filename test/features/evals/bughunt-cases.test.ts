@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import { loadCases } from "../../../src/features/evals/adapters/out/fs/cases.ts";
 import type { EvalCase } from "../../../src/features/evals/domain/model/case.ts";
 import { gradeCheck } from "../../../src/features/evals/domain/model/grade.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = DEFINITIONS;
 const IDS = ["roman-numerals", "stockroom"];
 
 describe("the bug-hunt cases", () => {

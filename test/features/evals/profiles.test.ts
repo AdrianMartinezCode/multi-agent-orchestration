@@ -17,10 +17,8 @@ import {
   parseProfile,
 } from "../../../src/features/evals/domain/model/profile.ts";
 import { profileErrors } from "../../../src/features/evals/domain/model/scorecard-targets.ts";
+import { AGENTS } from "../../definitions.ts";
 import { loadSpecs } from "../../support/definitions.ts";
-
-const ROOT = join(import.meta.dirname, "..", "..", "..");
-const AGENTS = join(ROOT, "agents");
 
 const parse = (name: string, data: unknown, body = ""): Profile =>
   parseProfile(`/p/evals/profiles/${name}.md`, { data, body });

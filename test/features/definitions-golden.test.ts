@@ -30,9 +30,9 @@ import {
 } from "../../src/core/engine/turn-context.ts";
 import type { Message } from "../../src/core/message/domain/model/message.ts";
 import { systemClock } from "../clock.ts";
+import { DEFINITIONS } from "../definitions.ts";
 import { golden, Masker } from "./golden.ts";
 
-const REPO = join(import.meta.dirname, "..", "..");
 const check = golden(join(import.meta.dirname, "definitions-golden.json"));
 
 let root: string;
@@ -45,7 +45,7 @@ beforeAll(() => {
   agentsDir = join(root, "agents");
   memoryRoot = join(root, "data", "memory");
   for (const dir of ["agents", "teams", "config", "shared"]) {
-    cpSync(join(REPO, dir), join(root, dir), {
+    cpSync(join(DEFINITIONS, dir), join(root, dir), {
       recursive: true,
       filter: (src) => !src.split("/").includes("node_modules"),
     });

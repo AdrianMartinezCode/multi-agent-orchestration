@@ -6,6 +6,7 @@ import { sdkOptions } from "../src/adapters/out/claude/sdk-options.ts";
 import { FsAgentFolderReader as Agent } from "../src/adapters/out/definitions/fs-agent-folder.reader.ts";
 import { parseSubagent } from "../src/adapters/out/definitions/subagents.ts";
 import type { OpenTurn } from "../src/core/engine/open-turn.ts";
+import { AGENTS } from "./definitions.ts";
 
 let dir: string;
 beforeEach(() => {
@@ -103,7 +104,7 @@ describe("subagent files (ADR 0069)", () => {
 
   it("the repo's researcher loads with its two workers", () => {
     const spec = new Agent({
-      dir: join(import.meta.dirname, "..", "agents", "researcher"),
+      dir: join(AGENTS, "researcher"),
     }).load();
     expect(spec).toMatchObject({
       runner: "claude-sdk",

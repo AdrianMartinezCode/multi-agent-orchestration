@@ -9,13 +9,14 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AGENTS } from "./definitions.ts";
 
 const repo = resolve(import.meta.dirname, "..");
 
 /** Agents in the repo with a legacy MEMORY.md. */
 const legacyMemories = () =>
-  readdirSync(join(repo, "agents"))
-    .filter((id) => existsSync(join(repo, "agents", id, "memory", "MEMORY.md")))
+  readdirSync(AGENTS)
+    .filter((id) => existsSync(join(AGENTS, id, "memory", "MEMORY.md")))
     .sort();
 
 let root: string;

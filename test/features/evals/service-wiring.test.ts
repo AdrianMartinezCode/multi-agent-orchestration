@@ -27,6 +27,7 @@ import { GetEvalRunQuery } from "../../../src/features/evals/queries/get-eval-ru
 import { ListEvalRunsQuery } from "../../../src/features/evals/queries/list-eval-runs/list-eval-runs.query.ts";
 import { systemClock } from "../../clock.ts";
 import { aTask } from "../../core/fakes/a-task.ts";
+import { AGENTS, DEFINITIONS } from "../../definitions.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject, projectDeps } from "../../support/agents.ts";
@@ -68,14 +69,14 @@ function pluginRoot(): PluginRoot {
   };
 }
 
-const agentsDir = resolve("agents");
+const agentsDir = AGENTS;
 
 describe("case sources", () => {
   const project = fsProject(agentsDir, [pluginRoot()]);
 
   it("name core's folders, then each loaded plugin with its id", () => {
     const sources = caseSources(project.root, project.plugins.all().plugins);
-    expect(sources[0]).toEqual({ definitionsDir: repo });
+    expect(sources[0]).toEqual({ definitionsDir: DEFINITIONS });
     expect(sources.slice(1).map((s) => s.plugin)).toEqual(["audio"]);
   });
 

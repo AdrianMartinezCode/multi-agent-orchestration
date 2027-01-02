@@ -1,16 +1,16 @@
 // The real gate over the label tools (L2 P5): only an agent with labels_evals
 // may call them, whatever its id.
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AgentSpec } from "../../../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../../../src/core/gate/domain/model/gate-input.ts";
 import * as field from "../../../src/features/evals/domain/model/eval-role.ts";
 import { evals } from "../../../src/features/evals/index.ts";
 import type { FeatureAction } from "../../../src/features/types.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { loadSpecs } from "../../support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const agentsDir = AGENTS;
 const specs = loadSpecs(agentsDir);
 const spec = (id: string): AgentSpec => {
   const s = specs.find((x) => x.id === id);

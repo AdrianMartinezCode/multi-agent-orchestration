@@ -9,8 +9,9 @@ import { loadProfiles } from "../../../src/features/evals/adapters/out/fs/profil
 import { loadRubrics } from "../../../src/features/evals/adapters/out/fs/rubrics.ts";
 import { blobSha } from "../../../src/features/evals/domain/model/judge.ts";
 import { parseRubric } from "../../../src/features/evals/domain/model/rubric.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = DEFINITIONS;
 
 const SECTIONS = [
   "## Pass",

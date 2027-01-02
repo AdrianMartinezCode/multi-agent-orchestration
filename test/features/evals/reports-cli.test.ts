@@ -2,13 +2,14 @@
 // temp database: the reporter of a report made here is the human.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SqliteDatabase } from "../../../src/adapters/out/sqlite/sqlite-database.ts";
 import { main } from "../../../src/main/cli-main.ts";
+import { AGENTS } from "../../definitions.ts";
 import { seedTask } from "../../support/seed-task.ts";
 
-const agentsDir = resolve("agents");
+const agentsDir = AGENTS;
 
 let root: string;
 let dbFile: string;

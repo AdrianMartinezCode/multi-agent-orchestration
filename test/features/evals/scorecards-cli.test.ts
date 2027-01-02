@@ -8,11 +8,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
 import type { ScorecardsView } from "../../../src/contract/evals.ts";
 import { main } from "../../../src/main/cli-main.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
 let root: string;
 
@@ -38,14 +39,14 @@ beforeEach(() => {
   for (const p of ["default", "team"]) {
     mkdirSync(join(root, "evals", "profiles"), { recursive: true });
     copyFileSync(
-      resolve("evals", "profiles", `${p}.md`),
+      join(DEFINITIONS, "evals", "profiles", `${p}.md`),
       join(root, "evals", "profiles", `${p}.md`),
     );
   }
   // The profiles name the `overall` rubric, which must have a file (ADR 0162 §5).
   mkdirSync(join(root, "evals", "rubrics"), { recursive: true });
   copyFileSync(
-    resolve("evals", "rubrics", "overall.md"),
+    join(DEFINITIONS, "evals", "rubrics", "overall.md"),
     join(root, "evals", "rubrics", "overall.md"),
   );
   const db = openDatabase(join(root, "data", "agents.db"));

@@ -16,6 +16,7 @@ import {
   nativeRunnerModule,
 } from "../../../src/main/engine.module.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { hostPorts } from "../../ports.ts";
 import { prolog } from "../../prolog.ts";
 import { fsProject, projectDeps } from "../../support/agents.ts";
@@ -32,7 +33,6 @@ import { withToolCalls } from "../../support/tool-calls.ts";
 import { branchRepo, GOOD_CASE } from "./branch-repo.ts";
 
 const { toolCall, text } = FakeModel;
-const AGENTS = join(import.meta.dirname, "..", "..", "..", "agents");
 const BRANCH = "agent/eval-designer@t_1";
 const CASE = "agents/builder/evals/regression/tests-first.md";
 

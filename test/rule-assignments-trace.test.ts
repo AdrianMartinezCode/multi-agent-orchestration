@@ -21,10 +21,10 @@ import type { ExplainedActionPolicy } from "../src/core/gate/ports/out/explained
 import { ExplainActionUseCase } from "../src/core/gate/queries/explain-action/explain-action.use-case.ts";
 import type { PluginRoot } from "../src/core/plugin/domain/model/plugin-root.ts";
 import { prologDeps } from "../src/main/deps.ts";
+import { AGENTS } from "./definitions.ts";
 import { engine, RULES_DIR } from "./prolog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const AGENTS = join(ROOT, "agents");
 const FIXTURE = join(import.meta.dirname, "fixtures", "plugins", "audio");
 const DEFS = join(FIXTURE, ".agentbus");
 const MIXER_MD = join(DEFS, "agents", "mixer", "agent.md");

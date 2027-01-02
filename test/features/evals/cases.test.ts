@@ -9,8 +9,8 @@ import {
   type EvalCase,
   parseCase,
 } from "../../../src/features/evals/domain/model/case.ts";
+import { DEFINITIONS } from "../../definitions.ts";
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
 const FILE = "/p/agents/builder/evals/regression/slug.md";
 
 const VALID = {
@@ -322,7 +322,7 @@ describe("loadCases", () => {
 });
 
 describe("the example cases", () => {
-  const load = loadCases([{ definitionsDir: ROOT }]);
+  const load = loadCases([{ definitionsDir: DEFINITIONS }]);
 
   it("load with no error", () => {
     expect(load.errors).toEqual([]);

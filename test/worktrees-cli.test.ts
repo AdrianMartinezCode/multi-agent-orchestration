@@ -20,6 +20,7 @@ import type { SweepPlan } from "../src/core/worktree/domain/model/sweep-plan.ts"
 import { main } from "../src/main/cli-main.ts";
 import { wireFeatures } from "../src/main/features.ts";
 import { exited } from "./db-lock.ts";
+import { RULES } from "./definitions.ts";
 import { gitRepo } from "./git.ts";
 import { enqueue } from "./support/messages.ts";
 
@@ -464,7 +465,7 @@ describe("serve --sweep-worktrees", () => {
   });
 
   async function serve(...flags: string[]) {
-    cpSync(resolve("rules"), join(root, "rules"), { recursive: true });
+    cpSync(RULES, join(root, "rules"), { recursive: true });
     mkdirSync(join(root, "server"));
     output = "";
     const child = spawn(

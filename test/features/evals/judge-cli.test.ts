@@ -2,7 +2,7 @@
 // through its command function with a fake service; one test runs the CLI.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { UsageError } from "../../../src/adapters/in/cli/usage-error.ts";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
@@ -10,6 +10,7 @@ import { RefusedError } from "../../../src/core/shared/refused.error.ts";
 import { EVALS_CLI } from "../../../src/features/evals/adapters/in/cli/cli.ts";
 import { judgeCommand } from "../../../src/features/evals/adapters/in/cli/judge-sample.cli.ts";
 import { main } from "../../../src/main/cli-main.ts";
+import { AGENTS } from "../../definitions.ts";
 
 function run(
   args: string[],
@@ -191,7 +192,7 @@ describe("pnpm cli evals judge --stale", () => {
           "--db",
           path,
           "--agents",
-          resolve("agents"),
+          AGENTS,
         ],
         { out: (l) => out.push(l), err: (l) => err.push(l) },
       );
@@ -220,7 +221,7 @@ describe("pnpm cli evals judge --stale", () => {
           "--db",
           join(dir, "agents.db"),
           "--agents",
-          resolve("agents"),
+          AGENTS,
         ],
         { out: () => {}, err: (l) => err.push(l) },
       );

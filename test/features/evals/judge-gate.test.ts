@@ -1,15 +1,15 @@
 // The real gate over the real eval-judge (ADR 0162 §5): it may call
 // get_eval_item and nothing else, other agents may not call it, and an eval run
 // may hand it a task without the judge listing a caller.
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AgentSpec } from "../../../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../../../src/core/gate/domain/model/gate-input.ts";
 import type { FeatureAction } from "../../../src/features/types.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { loadSpecs } from "../../support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const agentsDir = AGENTS;
 const specs = loadSpecs(agentsDir);
 const spec = (id: string): AgentSpec => {
   const s = specs.find((x) => x.id === id);

@@ -3,7 +3,7 @@
 // calibration rows out. Rubrics are the real ones of this repo.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/adapters/out/sqlite/schema.ts";
@@ -14,6 +14,7 @@ import type {
   EvalLabelQueueItem,
 } from "../../../src/contract/evals.ts";
 import { systemClock } from "../../clock.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { createApp } from "../../support/app.ts";
 import { idsIn, judge, MODEL, rate, SHA, seedTask } from "./label-seed.ts";
@@ -21,7 +22,7 @@ import { idsIn, judge, MODEL, rate, SHA, seedTask } from "./label-seed.ts";
 const TOKEN = "test-token";
 const BASE = "http://127.0.0.1:7777";
 const auth = { authorization: `Bearer ${TOKEN}` };
-const agentsDir = resolve("agents");
+const agentsDir = AGENTS;
 
 let root: string;
 let store: SqliteDatabase;

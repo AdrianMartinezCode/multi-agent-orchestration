@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AgentSpec } from "../../../src/core/agent/domain/model/agent-spec.ts";
 import type { GateInput } from "../../../src/core/gate/domain/model/gate-input.ts";
+import { AGENTS } from "../../definitions.ts";
 import { prolog } from "../../prolog.ts";
 import { loadSpecs } from "../../support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const agentsDir = AGENTS;
 const specs = loadSpecs(agentsDir);
 const spec = (): AgentSpec => {
   const s = specs.find((x) => x.id === "eval-labeller");

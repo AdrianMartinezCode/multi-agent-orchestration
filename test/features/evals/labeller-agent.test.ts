@@ -1,5 +1,4 @@
 // The eval-labeller agent file, and the check that reads its verdict line.
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AgentSpec } from "../../../src/core/agent/domain/model/agent-spec.ts";
 import type { Check } from "../../../src/features/evals/domain/model/case.ts";
@@ -8,9 +7,10 @@ import {
   gradeCheck,
   type TrialFacts,
 } from "../../../src/features/evals/domain/model/grade.ts";
+import { AGENTS } from "../../definitions.ts";
 import { loadSpecs } from "../../support/definitions.ts";
 
-const agentsDir = join(import.meta.dirname, "..", "..", "..", "agents");
+const agentsDir = AGENTS;
 
 describe("the eval-labeller agent file", () => {
   const load = () => {

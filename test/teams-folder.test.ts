@@ -13,10 +13,9 @@ import { describe, expect, it } from "vitest";
 import { FsAgentFolderReader as Agent } from "../src/adapters/out/definitions/fs-agent-folder.reader.ts";
 import { loadTeams } from "../src/adapters/out/definitions/teams.ts";
 import { readRules } from "../src/adapters/out/swipl/rules.ts";
+import { AGENTS, DEFINITIONS } from "./definitions.ts";
 import { engine } from "./prolog.ts";
 
-const ROOT = join(import.meta.dirname, "..");
-const AGENTS = join(ROOT, "agents");
 const { teams, errors } = loadTeams(AGENTS);
 const load = (id: string) => new Agent({ dir: join(AGENTS, id) }).load();
 
@@ -104,7 +103,7 @@ describe("teams/", () => {
     });
 
     it("loads its rules, if it has any (ADR 0147)", () => {
-      const dir = join(ROOT, "teams", t.id, "rules");
+      const dir = join(DEFINITIONS, "teams", t.id, "rules");
       if (!existsSync(dir)) return;
       expect(() =>
         engine.consultTeam(t.id, readRules(dir, false)),
