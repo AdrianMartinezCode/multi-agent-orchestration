@@ -36,7 +36,7 @@ const git = (dir: string, ...args: string[]): string =>
 
 /**
  * Where the definitions are in commit `sha`: `dir`, or the repo root for a
- * commit from before they moved under `agentbus/` (ADR 0231).
+ * commit from before they moved under `agentbus/` (ADR 0232).
  */
 const definitionsAt = (dir: string, sha: string): string =>
   git(dir, "ls-tree", "--name-only", sha, "--", "agents") === ""

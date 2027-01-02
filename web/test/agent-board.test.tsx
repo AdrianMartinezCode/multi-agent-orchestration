@@ -283,7 +283,7 @@ describe("AgentBoard with no agents", () => {
     const empty = container.querySelector(".empty");
     expect(empty?.textContent).toContain("No agents yet");
     expect(empty?.textContent).toContain(
-      "Add a folder under agents/ to create one.",
+      "Add a folder under agentbus/agents/ to create one.",
     );
     expect(container.querySelector("article.agent-card")).toBeNull();
   });

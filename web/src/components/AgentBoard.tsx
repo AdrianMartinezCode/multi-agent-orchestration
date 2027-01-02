@@ -73,7 +73,7 @@ export function AgentBoard({
         <div className="empty">
           <h2>No agents yet</h2>
           <p>
-            Add a folder under <code>agents/</code> to create one.
+            Add a folder under <code>agentbus/agents/</code> to create one.
           </p>
         </div>
       </main>
