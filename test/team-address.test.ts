@@ -12,7 +12,6 @@ import { AGENTS } from "./definitions.ts";
 import { fsProject, projectDeps } from "./support/agents.ts";
 import { messageApi } from "./support/tasks.ts";
 
-
 const post = (store: SqliteDatabase, to: string, body: string) =>
   messageApi({
     store,

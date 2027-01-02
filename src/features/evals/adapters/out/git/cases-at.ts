@@ -5,12 +5,12 @@
 // case or rubric file parses at a commit, asked before a branch is approved.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { repoRootOf } from "../../../../../core/plugin/domain/model/plugin-root.ts";
 import { splitFrontmatter } from "../../../../../adapters/out/definitions/frontmatter.ts";
 import {
   namesTeam,
   TEAM_PREFIX,
 } from "../../../../../core/agent/domain/model/team-address.ts";
+import { repoRootOf } from "../../../../../core/plugin/domain/model/plugin-root.ts";
 import { AgentConfigError } from "../../../../../core/shared/agent-config.error.ts";
 import {
   HOLDOUT_FOLDER,

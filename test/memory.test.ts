@@ -257,10 +257,7 @@ describe("remember, recall, forget", () => {
 
 /** The spec keys that decide an agent's tools, read from its real `agent.md`. */
 const loadSpecFor = (id: string) => {
-  const md = readFileSync(
-    join(AGENTS, id, "agent.md"),
-    "utf8",
-  );
+  const md = readFileSync(join(AGENTS, id, "agent.md"), "utf8");
   const judges = /^judges_evals: true$/m.test(md);
   const labels = /^labels_evals: true$/m.test(md);
   return {

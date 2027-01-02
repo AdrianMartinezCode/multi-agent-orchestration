@@ -185,15 +185,7 @@ describe("pnpm cli evals judge --stale", () => {
       const out: string[] = [];
       const err: string[] = [];
       const code = await main(
-        [
-          "evals",
-          "judge",
-          "--stale",
-          "--db",
-          path,
-          "--agents",
-          AGENTS,
-        ],
+        ["evals", "judge", "--stale", "--db", path, "--agents", AGENTS],
         { out: (l) => out.push(l), err: (l) => err.push(l) },
       );
       expect({ code, err }).toEqual({ code: 0, err: [] });

@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import { AGENTS } from "./definitions.ts";
 import { RULES_DIR } from "./prolog.ts";
 
-
 type ParamType = "name" | "agents" | "paths";
 type Entry = {
   params: { name: string; type: ParamType }[];

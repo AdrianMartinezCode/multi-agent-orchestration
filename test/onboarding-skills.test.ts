@@ -17,8 +17,7 @@ const OWNER: Record<string, string> = {
   "evaluation-planning": "onboarding-lead",
 };
 const NAMES = Object.keys(OWNER);
-const skillsOf = (agent: string): string =>
-  join(AGENTS, agent, "skills");
+const skillsOf = (agent: string): string => join(AGENTS, agent, "skills");
 
 const catalogue: Record<string, unknown> = JSON.parse(
   readFileSync(join(RULES_DIR, "lib", "catalogue.json"), "utf8"),
