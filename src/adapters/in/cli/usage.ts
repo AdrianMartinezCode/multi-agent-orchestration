@@ -51,7 +51,7 @@ commands:
 
 options:
   --db <path>       SQLite file (default data/agents.db)
-  --agents <dir>    agent folders (default agents/)
+  --agents <dir>    agent folders (default agentbus/agents/)
   --parallel <n>    turns running at once, never two of one instance (default 4)
   --stall-minutes <n>
                     for run and serve: a task whose message waits unclaimed or runs without
@@ -63,7 +63,8 @@ options:
   --trace-max-mb <n>, --trace-max-days <n>
                     how much of the gate's decision traces to keep, by size or age,
                     whichever is reached first (default 200 MB, 30 days; audit rows stay)
-  --models <path>   models, chains and routers (default config/models.json)
+  --models <path>   models, chains and routers (default config/models.json next to
+                    the agents folder)
   --memory <dir>    for run, serve and memory: where agents' notes live (default data/memory)
   --since <time>    for evals scorecard: only tasks created since an ISO date or Nd (7d = a week)
   --suite <s>, --trials <k>, --budget <usd>

@@ -24,7 +24,7 @@ export type UpdateResult =
     };
 
 /** Files agents change while the server runs: their memory notes. */
-const AGENT_NOTES = /^agents\/[^/]+\/memory\//;
+const AGENT_NOTES = /^(agentbus\/)?agents\/[^/]+\/memory\//;
 
 /** The branch the server's checkout must be on. */
 export const SERVER_BRANCH = "main";
@@ -48,7 +48,7 @@ export function pullUpdate(root: string, exec: Exec = execReal): UpdateResult {
       `the server's checkout ${root} is on '${branch}', not '${SERVER_BRANCH}'`,
     );
   }
-  // Legacy notes in agents/*/memory/MEMORY.md (new ones live in data/memory,
+  // Legacy notes in agentbus/agents/*/memory/MEMORY.md (new ones live in data/memory,
   // ADR 0125) stay and ride along the pull until imported (ADR 0095).
   const dirty = exec("git", ["status", "--porcelain", "-uno"], root)
     .split("\n")

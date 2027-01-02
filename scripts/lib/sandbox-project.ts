@@ -1,6 +1,6 @@
 // An isolated project root for `pnpm sandbox:ui` (ADR 0101). The agents'
-// `workspace: .` is the folder that holds `agents/`, so a server started on
-// the checkout's own `agents/` makes its worktrees and `agent/<agent>@<thread>`
+// `workspace: .` is the repo of their definitions folder, so a server started on
+// the checkout's own `agentbus/agents/` makes its worktrees and `agent/<agent>@<thread>`
 // branches in the checkout's git repository. Every sandbox run uses the same
 // seeded thread names, so the second run (and any run beside another) fails
 // with "branch already used by worktree". Here the definitions are linked into
@@ -16,8 +16,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { DEFINITIONS_DIR } from "../../src/core/plugin/domain/model/plugin-root.ts";
 
-/** What the server reads from the project root: definitions, rules and config. */
+/** What the server reads from the definitions folder: agents, rules and config. */
 const LINKED = ["agents", "teams", "rules", "shared", "config", "user"];
 
 const gitIn = (cwd: string, ...args: string[]) =>
@@ -48,16 +49,17 @@ export function sandboxProject(
 ): string {
   const project = resolve(root, "project");
   rmSync(project, { recursive: true, force: true });
-  mkdirSync(project, { recursive: true });
+  const definitions = join(project, DEFINITIONS_DIR);
+  mkdirSync(definitions, { recursive: true });
   for (const name of LINKED) {
-    const target = resolve(repo, name);
-    if (existsSync(target)) symlinkSync(target, join(project, name));
+    const target = resolve(repo, DEFINITIONS_DIR, name);
+    if (existsSync(target)) symlinkSync(target, join(definitions, name));
   }
   // The eval profiles are copied, not linked, so the demo can leave some out:
   // the agents that name them then show the "profile missing" state.
-  const evals = resolve(repo, "evals");
+  const evals = resolve(repo, DEFINITIONS_DIR, "evals");
   if (existsSync(evals)) {
-    cpSync(evals, join(project, "evals"), {
+    cpSync(evals, join(definitions, "evals"), {
       recursive: true,
       filter: (src) =>
         !omitProfiles.some((p) => src.endsWith(`profiles/${p}.md`)),

@@ -1,4 +1,9 @@
-import { loadModelsConfig } from "../adapters/out/definitions/models.ts";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import {
+  DEFAULT_MODELS_FILE,
+  loadModelsConfig,
+} from "../adapters/out/definitions/models.ts";
 import { CatalogModelGatewayFactory } from "../adapters/out/models/catalog-model-gateway.factory.ts";
 import { openaiModelFactory } from "../adapters/out/openai/factory.ts";
 import type { ListAgentSpecsPort } from "../core/agent/ports/in/list-agent-specs.port.ts";
@@ -21,7 +26,16 @@ export function modelCatalog(
   return new CatalogModelGatewayFactory(config, clock, env, openaiModelFactory);
 }
 
-/** `modelCatalog` of a models file, `config/models.json` by default. */
+/**
+ * `config/models.json` of the definitions folder that holds the agents; a
+ * project with none keeps the repo's own, from the working directory.
+ */
+export function defaultModelsFile(definitionsDir: string): string {
+  const own = join(definitionsDir, "config", "models.json");
+  return existsSync(own) ? own : DEFAULT_MODELS_FILE;
+}
+
+/** `modelCatalog` of a models file, the repo's own by default. */
 export function modelCatalogOf(
   file: string | undefined,
   clock: Clock,

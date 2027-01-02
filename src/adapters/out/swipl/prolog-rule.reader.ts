@@ -191,10 +191,17 @@ export class PrologRuleReader implements RuleReader {
     return null;
   }
 
+  /** A path of `version().files` without the prefix of its definitions folder. */
+  private inner(path: string): string {
+    return path.slice(this.rules.prefix.length);
+  }
+
   private ids(specs: AgentSpec[] = this.agents()): string[] {
     this.rules.load();
     const found = new Set(
-      Object.keys(this.rules.version().files).map(entityOf),
+      Object.keys(this.rules.version().files).map((p) =>
+        entityOf(this.inner(p)),
+      ),
     );
     for (const s of specs) {
       found.add(`agent:${s.id}`);
@@ -210,7 +217,7 @@ export class PrologRuleReader implements RuleReader {
 
   private filesOf(id: string): { path: string; hash: string }[] {
     return Object.entries(this.rules.version().files)
-      .filter(([path]) => entityOf(path) === id)
+      .filter(([path]) => entityOf(this.inner(path)) === id)
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([path, hash]) => ({ path, hash }));
   }
@@ -261,14 +268,20 @@ export class PrologRuleReader implements RuleReader {
       const [line, pred, body] = row as [number, string, string];
       const index = (seen.get(pred) ?? 0) + 1;
       seen.set(pred, index);
-      const ref = clauseRefOf(wasmPath(path), line, pred, index);
-      if (ref) parsed.clauses.push({ ref, text: String(body).trimEnd() });
+      const ref = clauseRefOf(wasmPath(this.inner(path)), line, pred, index);
+      if (ref) {
+        parsed.clauses.push({
+          ref: { ...ref, file: path },
+          text: String(body).trimEnd(),
+        });
+      }
     }
     return parsed;
   }
 
   /** Where a repo path (as in `version().files`) sits on disk. */
-  private diskPath(repo: string): string {
+  private diskPath(path: string): string {
+    const repo = this.inner(path);
     const owned = /^(teams|agents)\/([^/]+)\/rules\/(.+)$/.exec(repo);
     if (owned) {
       const root =

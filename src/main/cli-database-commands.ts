@@ -33,7 +33,11 @@ import { openCliContext } from "./cli-context.ts";
 import { entityDeps, startExplainer } from "./deps.ts";
 import { gateQueriesModule } from "./gate.module.ts";
 import { messageEntries } from "./message.module.ts";
-import { modelCatalogOf, modelUsageModule } from "./model.module.ts";
+import {
+  defaultModelsFile,
+  modelCatalogOf,
+  modelUsageModule,
+} from "./model.module.ts";
 import { run, serve } from "./run.ts";
 
 export async function databaseCommand(
@@ -75,7 +79,11 @@ export async function databaseCommand(
         // Built with no plugin roots: this command lists core's agents alone.
         listModelsCli({
           ...modelUsageModule({
-            catalog: modelCatalogOf(values.models, systemClock),
+            catalog: modelCatalogOf(
+              values.models ??
+                defaultModelsFile(entities.projectRoot.definitionsDir),
+              systemClock,
+            ),
             listSpecs: entityDeps(ctx.agentsDir, []).agents.listSpecs,
           }),
           out: ctx.out,

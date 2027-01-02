@@ -147,7 +147,9 @@ async function freePort(): Promise<number> {
 /** A server root of its own: `--agents` decides where rules and data/ are. */
 function makeRoot(dir: string, agents: readonly string[]): void {
   for (const folder of ["rules", "config"]) {
-    cpSync(join(ROOT, folder), join(dir, folder), { recursive: true });
+    cpSync(join(ROOT, "agentbus", folder), join(dir, folder), {
+      recursive: true,
+    });
   }
   for (const folder of ["data", "home"]) mkdirSync(join(dir, folder));
   // A Claude agent's workspace has to be a git repository.

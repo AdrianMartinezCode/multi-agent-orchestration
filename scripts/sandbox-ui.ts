@@ -47,7 +47,7 @@ const server: ChildProcess = spawn(
     "--db",
     db,
     "--agents",
-    join(project, "agents"),
+    join(project, "agentbus", "agents"),
     "--url-file",
     join(root, "url"),
     "--claude-bin",

@@ -13,7 +13,7 @@ export function parse(argv: string[]) {
     allowPositionals: true,
     options: {
       db: { type: "string", default: "data/agents.db" },
-      agents: { type: "string", default: "agents" },
+      agents: { type: "string", default: "agentbus/agents" },
       thread: { type: "string" },
       limit: { type: "string" },
       port: { type: "string" },

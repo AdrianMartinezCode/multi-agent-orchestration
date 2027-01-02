@@ -30,7 +30,7 @@ export async function startRoutingSandbox(opts: {
   rmSync(root, { recursive: true, force: true });
   mkdirSync(root, { recursive: true });
   const fake = await startFakeOpenAI(0);
-  cpSync(resolve("rules"), join(root, "rules"), { recursive: true });
+  cpSync(resolve("agentbus/rules"), join(root, "rules"), { recursive: true });
   for (const [id, frontmatter] of Object.entries(AGENTS)) {
     mkdirSync(join(root, "agents", id), { recursive: true });
     writeFileSync(
